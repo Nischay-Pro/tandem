@@ -1,31 +1,87 @@
 # Receipt scanning
 
-Tandem includes an offline **Receipt OCR Scanner** built directly into the transaction editor and accessible from app shortcuts, widgets, and iOS Control Center (`Scan receipt`).
+Scan a paper receipt to fill in a new transaction. Tandem reads the photo on this device; nothing is sent over the network to read it.
 
-- **Camera capture**: Tap **Scan receipt** when adding a transaction, then **Take a photo** of a paper receipt or **Choose a photo** from your library.
-- **Share a photo**: Share an existing receipt photo or screenshot from your gallery or another app directly into Tandem.
-- **100% on-device processing**: Tandem runs bundled TensorFlow Lite models locally on this device to locate text lines and read the **total amount**, **merchant name**, and **date**, then prefills the transaction form for you to verify before saving.
-- **Receipt photos stay with the transaction**: with **Keep receipt photos** on under **Settings → Receipt photos** (off by default), the scanned photo is compressed (greyscale, about 100 KB by default) and saved with the transaction when you save it. Open the transaction to view, replace or remove it, or to add a photo to any transaction. Photos are encrypted with your planning details, travel only through the optional extension sync server and, unless you turn it off, Tandem backups, and are never sent to Actual. Deleting the transaction or the budget deletes its photos.
+## Scan a receipt
+
+1. Tap **Add transaction**, then **Scan receipt** next to **Split transaction**. You can also start a scan from the **Scan a receipt** app shortcut on Android or the **Scan receipt** control on iPhone and iPad.
+2. Tap **Take a photo**, or **Choose a photo** from your library. On a device without a camera, the library opens straight away.
+3. While Tandem reads it, the photo shows with **Reading receipt** and "Finding the total, store and date on this device". Tap **Cancel** to stop.
+4. Check what was filled in, then save.
+
+You can also share a receipt photo or screenshot into Tandem from your gallery or another app. Tandem opens a new transaction and reads it the same way.
+
+**Scan receipt** isn't offered for transfers.
+
+## What Tandem reads
+
+On Android, Tandem reads the text with machine-learning models bundled in the app. On iPhone and iPad it uses Apple's on-device text recognition. Then it looks for three things:
+
+- **Total**: the amount on a line such as "Total", "Grand total", "Amount due" or "Balance due", ignoring subtotal, tax, tip, discount and change lines. If it finds none, it tries card or cash payment lines, then takes the largest amount on the receipt. Amounts need two decimal places, such as `12.50` or `12,50`.
+- **Date**: the latest date on the receipt that isn't after today, between 2000 and 2099.
+- **Store**: the first line near the top that is mostly letters and isn't an address, phone number, website or heading like "Receipt".
+
+The total becomes the amount and the date becomes the transaction date. If the store matches one of your payees, Tandem picks that payee and suggests the category you usually use with it. If not, the store name goes in the notes so you can pick or add the payee yourself.
+
+When it's done, the form says "Filled in from the receipt. Check the details before saving." If it found nothing, it says "No total found. Try a flatter, well-lit photo." If it couldn't read the photo at all, it says "Couldn't read this receipt."
+
+## Split by item
+
+When Tandem finds two or more priced items on the receipt, **Split by item** appears on the form with how many it found. Items are lines that end in a price, above the subtotal or total. Tax, tips, discounts, fees, shipping and payment lines aren't items, and neither are credits such as `-1.00`.
+
+1. Tap **Split by item**.
+2. Every item starts in the form's category. Tap an item to **Choose a category** for it.
+3. Tap the cross next to a line that isn't really an item to leave it out. It shows **Left out**; tap again to include it.
+4. Tap **Split into** the number of categories.
+
+Under the items, **Items** adds up the items you kept, **Tax and discounts** is the difference to the **Total**, and **Total** is the form's amount (or the sum of the items if the amount is empty). The total is shared across the items in proportion to their prices, so tax and discounts land on each item by price. Items in the same category become one part, and rounding never leaves the parts short of the total.
+
+You need at least two categories. Until then the sheet says "Choose at least two categories to split." The result is a normal [split](../features/transactions.md#split-a-transaction) you can still change.
+
+**Split by item** isn't shown for transfers, off-budget accounts, or once the transaction is already split.
+
+## Photos on a transaction
+
+With **Keep receipt photos** on (see [below](#receipt-photos)), a scanned photo stays with the new transaction. A **Receipt photo** row on the form says it's "Kept with this transaction when you save". Tap it to look at the photo, or tap its cross to leave it out.
+
+On a saved transaction's details, the **Receipt** card shows the photo:
+
+- Tap the photo to view it full screen. Pinch to zoom, drag to look around, and double-tap to zoom in or back out. Tap **Close** when done.
+- Tap **Replace photo** to take or choose another.
+- Tap **Remove photo**, then **Remove photo** again to confirm. It's removed from the transaction on every device and left out of future backups.
+- With no photo yet, tap **Add receipt photo** to add one to any transaction.
+
+A split keeps one photo for the whole split. While amounts are hidden, the photo is hidden too; tap it to show it. With **Keep receipt photos** off, you can still view and remove existing photos, but not add or replace them. Photos can't be added, replaced or removed in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
+
+Photos are encrypted with your planning details. They travel only through the optional extension sync server and, unless you turn it off, Tandem backups, and are never sent to Actual. Deleting the transaction or the budget deletes its photos.
 
 ## Receipt photos
 
-Open **Settings → Receipt photos** to choose what Tandem keeps:
+Open **Settings → Receipt photos** to choose what Tandem keeps. The section appears only when a real budget is open, not the sample budget. Its heading shows how many photos this budget has, the space they take, and about how much 100 more receipts would take, based on your photos so far or the chosen size.
 
-- **Keep receipt photos**: save the photo with its transaction. When it's off, a scanned receipt is read and the photo is dropped.
-- **Photo size** and **Colour**: from **Small, about 60 KB** to **High, about 250 KB**, in **Greyscale** or **Full colour**.
-- **Delete photos older than** and **Storage limit**: older photos, or photos over the limit, are deleted automatically, oldest first. Their transactions stay.
-- **Include in backups**: put photos in Tandem backups.
+- **Keep receipt photos**: save the photo with its transaction. Off by default. When it's off, a scanned receipt is read and the photo is dropped.
+- **Photo size**: **Small, about 60 KB**, **Standard, about 100 KB** (the default) or **High, about 250 KB**.
+- **Colour**: **Greyscale** (the default) or **Full colour**.
+- **Delete photos older than**: **Never**, or 3, 6, 12 (the default) or 24 months.
+- **Storage limit**: 100 MB, 250 MB (the default), 500 MB, 1 GB or **No limit**.
+- **Include in backups**: put photos in Tandem backups. On by default. Extension sync always carries them, encrypted.
 - **Delete all receipt photos**: deletes every receipt photo in this budget, on every device. Transactions stay as they are.
+
+Photos past their age or over the limit are deleted automatically, oldest first. Their transactions stay. Photos are encrypted with your planning details and never sent to Actual.
+
+If you use a Tandem extension sync server and the limit you choose is more than it has room for, a warning says about how much room the server has for this budget. Photos beyond that won't sync to your other devices, so choose a lower limit to keep them all in sync.
+
+These settings can't be changed while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on.
 
 To hear when Tandem deletes old photos, turn on **Receipt photo clean-up** under **Settings → Notifications**.
 
 ## Share an order confirmation or e-receipt
 
-Share an order confirmation or e-receipt into Tandem from your mail app, a shop's app, or a file manager. On Android, choose **Add to Tandem** in the share sheet. Tandem reads plain text, an HTML email body, a saved `.html` or `.txt` file, a shared email message on Android, or a PDF on this device and opens a new transaction with the **merchant**, **order date**, and **total** filled in. Nothing is sent over the network.
+Share an order confirmation or e-receipt into Tandem from your mail app, a shop's app, or a file manager. On Android, choose **Add to Tandem** in the share sheet. Tandem reads plain text, an HTML email body, a saved `.html` or `.txt` file, a shared email message on Android, or a PDF on this device and opens a new transaction with the **merchant**, **order date**, and **total** filled in. The form says "Filled in from the order. Check the details before saving." Nothing is sent over the network.
 
-- **Items**: When the order lists two or more priced items, **Split by item** appears on the form, the same as after scanning a receipt. Shipping, tax, tips, and discounts are spread across the items by price.
+- **Items**: When the order lists two or more priced items, [Split by item](#split-by-item) appears on the form, the same as after scanning a receipt. Shipping, tax, tips, and discounts are spread across the items by price.
 - **Other currencies**: If the order was paid in a currency other than your budget's, Tandem leaves the amount empty, puts the order total (such as `USD 67.39`) in the notes, and asks you to enter the amount in your budget's currency.
 - **PDFs**: On Android 15 and later, and on iPhone and iPad, Tandem reads the PDF's text. On older Android versions it reads the first page like a receipt photo.
 - **Read-only and app lock**: Tandem waits until the app is unlocked, and doesn't open the form while the budget is read-only.
 
-The result is a normal Actual transaction or split. Text that doesn't look like an order, such as a bank alert, is read as a [payment message](../automations/payment-messages.md) instead.
+The merchant is matched to your payees the same way as a scanned store name. The result is a normal Actual transaction or split. Text that doesn't look like an order, such as a bank alert, is read as a [payment message](../automations/payment-messages.md) instead.

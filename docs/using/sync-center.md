@@ -2,24 +2,124 @@
 
 Sync Center shows whether this device is in step with your Actual server, and helps when it isn't.
 
-Open it from the sync status in the header, from **Sync Center** in the App Menu or the Accounts menu, or from **Settings → Sync preferences**.
+Open it from the sync status in the header, from **Sync Center** in the App Menu or the Accounts menu, or from **Settings → Sync preferences**. The settings icon in its header, **Sync settings**, opens [Sync preferences](bank-sync/bank-connections.md#configurable-sync-intervals).
+
+With no budget open, it shows **Choose a budget** instead.
 
 ## What it shows
 
-- **Status**: such as **Up to date**, **Syncing now**, **You're offline** or **Couldn't finish syncing**, with when the budget last synced. Tap **Sync now** to sync.
-- **Pending changes** and **Needs review**: edits waiting to reach Actual, and changes that need your decision. See [Sync status names](sync-status.md).
-- **Budgets**: when your server has more than one budget, each one's sync state. Tap the list to open **Switch budget**.
-- **Bank links**: each linked account, and any that failed. Tap **Manage** to open bank connections.
-- **Extension sync**: whether your planning details sync through the optional [Extension Sync](tandem-extension.md) service.
-- **Sent from this device**: your transaction changes from the last 90 days.
+From top to bottom:
+
+- **Server notices**: when your server needs an update. See [Server update notices](#server-update-notices).
+- **Status**: the budget name, a heading such as **Up to date.**, and **Last synced** with when, or **Not synced yet**. See [Status headings](#status-headings).
+- **What went wrong**: the full error, when the last sync failed.
+- **Pending changes**: how many edits are saved on this device and not yet in Actual, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes).
+- **Needs review**: how many changes need your decision, or **Nothing needs a decision**. Tap it to open the first one.
+- The main button. See [Sync now](#sync-now).
+- **Receipt photos almost full**: when receipt photos use 90% or more of their storage limit. The oldest photos are deleted once the limit is reached. **Manage** opens Settings; see [Receipt scanning](bank-sync/receipt-scanning.md#receipt-photos).
+- **Needs review** list and **Fix sync problems**, when something needs attention. See [Fix sync problems](#fix-sync-problems).
+- **Budgets**: when your server has more than one budget. See [Other budgets](#other-budgets).
+- **Bank links**: each linked account. See [Bank links](#bank-links).
+- **Extension sync**: whether your planning details sync through the optional [Extension Sync](tandem-extension.md) service. See [Extension sync](#extension-sync).
+- **Sent from this device**: your transaction changes from the last 90 days. See [Sent from this device](#sent-from-this-device).
+- **Start over**: see [Start over](#start-over).
+
+For the sample budget, the status is **Saved on this device** and there's nothing to sync.
+
+### Status headings
+
+- **Syncing now**: getting the latest from Actual and sending your changes.
+- **You're offline**: the device has no network. Tandem shows the budget saved on this device, and says how many changes will sync when you reconnect.
+- **Can't reach** your server (named by its address), or **Can't reach Actual**: the device is online but the server didn't answer.
+- **Couldn't finish syncing**: the last sync failed. Your saved copy and any waiting changes are still on this device.
+- **Needs review**: one or more changes need a decision.
+- **Ready to sync**: changes are waiting to be sent, or the budget hasn't synced yet.
+- **Up to date**: everything is in sync.
+
+### Sync now
+
+The main button changes with the state:
+
+- **Sync now**, or **Sync N changes** when changes are waiting.
+- **Syncing…** while a sync runs.
+- **Try connecting again** when the server can't be reached.
+- **Try again** after a failed sync.
+
+Some failures need another step first, and the button offers it:
+
+- **Sign in again**: your sign-in expired or was refused. Opens sign-in.
+- **Check server address**: the address doesn't lead to a usable Actual server. Opens the server address screen.
+- **Choose another budget**: the budget is gone from the server, or you can't open it. Opens **Switch budget**.
+- **Download again**: the budget was reset in Actual, got a new encryption key, or is out of step. See [Start over](#start-over).
 
 ## Fix sync problems
 
-When something failed or needs a decision, **Fix sync problems** appears:
+Changes that need a decision are listed under **Needs review**, each with what changed and its status: **Needs review**, **Status unknown** or **Rejected**. Tap one to open it:
+
+- A transaction marked **Needs review** opens the conflict review. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict).
+- A transaction marked **Status unknown** or **Rejected** opens its details. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm) and [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
+- A schedule action, such as **Skip** or **Post** a scheduled transaction, opens Schedules.
+- A budget change, such as an assigned amount or a category rename, opens its review. See [Budget changes](offline-sync-and-conflicts.md#budget-changes).
+
+When something failed or needs a decision, **Fix sync problems** appears with a count on each row:
 
 - **Try again**: sends unconfirmed edits again and retries bank links and planning sync.
 - **Resolve conflicts**: choose which version to keep. See [Offline & conflicts](offline-sync-and-conflicts.md).
 
+## Other budgets
+
+**Budgets** lists every budget on your Actual server and where its sync stands, so a second budget doesn't fall behind unnoticed:
+
+- **Synced** with when, plus how many changes are waiting or need review.
+- **Not on this device yet**: never opened here.
+- **Encrypted · Open it to sync**: locked until you open it.
+- A **Needs attention** or **Changes waiting** badge when it has work to do.
+
+The open budget is marked **Open**. Tap another to open **Switch budget**.
+
+## Bank links
+
+**Bank links** lists each linked account with its provider and **Synced** with when, **Not synced yet**, or **Failed** with the reason. The heading says **All linked accounts are healthy** or how many links need attention.
+
+Each link has a badge: **Linked to a bank**, **Bank sync is behind** when it hasn't synced for more than three days, or **Bank sync failed**. Tap **Manage** or a link to open bank connections. See [Bank sync](bank-sync/bank-connections.md).
+
+## Extension sync
+
+This row shows where the optional extension service stands for this budget's planning details:
+
+- **Not running on your server**: savings goals and debt details stay on this device. Your budget syncs with Actual as usual.
+- **Planning details synced**.
+- **Waiting for the extension service**, **Extension service is busy**: they sync on a later try.
+- **Sign in again to sync planning details**: your Actual sign-in expired.
+- **Extension service can't open this budget**.
+- **Planning storage on your server is full**: new changes stay on this device. Choose a lower receipt photo storage limit, or ask whoever runs the server to raise it.
+- **Needs your recovery key**: another device already shares planning details for this budget. Tap the row to enter its recovery key in Settings.
+
+## Sent from this device
+
+This list shows transactions you added, edited or deleted on this device in the last 90 days, with the amount and when. The first eight show; tap **Show all** for the rest.
+
+Each one has a status: **Sent**, **Waiting**, **Sending**, **Unconfirmed**, **Needs review**, **Rejected**, **Replaced by a later edit**, **Discarded** or **Undone**. See [Sync status](sync-status.md).
+
+## Server update notices
+
+Notices at the top say when part of your server should be updated:
+
+- **Tandem gateway … update available**: this app is newer than the Tandem gateway on your server.
+- **Actual server … is older than Tandem supports**: Tandem supports the three latest Actual releases. On an older server the budget is read-only until you update Actual, then editing unlocks by itself.
+- **Support for Actual … ends soon**: your server runs the oldest supported release. The next Tandem update that adds a newer Actual release drops it.
+
+Tandem only tells you; it never updates your server.
+
 ## Start over
 
-If this device's copy stays out of step with Actual, tap **Reset sync state** under **Start over**. Tandem keeps this device's copy as a backup, then downloads the budget again. It's not offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
+If this device's copy stays out of step with Actual, tap **Reset sync state** under **Start over**.
+
+1. Tandem asks **Download this budget again?** and says whether any changes aren't in Actual yet.
+2. Tap **Download again**, or **Keep this copy** to stop.
+
+Tandem sets this device's copy aside as a backup, downloads a fresh one, and opens **Switch budget**. Changes Actual doesn't have yet are sent again after the download.
+
+For an encrypted budget, Tandem must be able to read those changes first. If it can't, the dialog asks you to unlock the budget, or lock and unlock it again, and **Download again** stays off.
+
+**Start over** isn't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on, or when this device isn't signed in.

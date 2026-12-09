@@ -1,0 +1,97 @@
+# Schedules
+
+Schedules are Actual's scheduled transactions: bills, subscriptions, pay and other money that comes and goes on a pattern. Tandem shows them as **Upcoming bills**, and lets you post, skip, add, edit and delete them.
+
+## Upcoming bills
+
+Open the menu and tap **Schedules**. The menu shows how many are upcoming.
+
+Each schedule shows its name, its next date and account, and its amount. The list is sorted by next date. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows as two amounts.
+
+- Tap **Find recurring payments** to find bills already in your transactions.
+- Tap **Add schedule** to add one.
+- Tap a schedule for its actions.
+
+When there are none you see **No upcoming bills**. On a wide screen the schedule opens beside the list.
+
+Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Upcoming bills.
+
+## Post, skip, edit or delete
+
+Tap a schedule, then:
+
+- **Post now**: adds the transaction for the next date to the schedule's account, uncleared, linked to the schedule. Actual's [rules](rules.md) run on it, so the schedule's category is set. The schedule moves on to its following date after the next sync. For an amount range, Tandem posts the middle of the range.
+- **Skip next date**: moves the schedule to its following date without adding a transaction. One-time schedules can't be skipped.
+- **Edit schedule**: opens the form below.
+- **Delete**: asks **Delete schedule?** Tap **Delete** to confirm, or **Keep schedule**. This also deletes the rule Actual keeps for the schedule.
+
+These work offline. Tandem queues them and sends them when it next syncs; the schedule shows a notice while one is waiting. If the schedule moved on elsewhere before your post or skip arrived, Tandem doesn't apply it and tells you, so a bill is never posted twice. **Post now** and **Skip next date** are off while an earlier change for the same schedule is still waiting.
+
+## Add or edit a schedule
+
+1. Tap **Add schedule**, or a schedule and then **Edit schedule**.
+2. Fill in the form.
+3. Check **Next:** under the repeat settings. It lists the next four dates.
+4. Tap **Add schedule** or **Save schedule**.
+
+The form has:
+
+- **Name**: optional for a new schedule; when empty Actual uses the payee. Required when editing. Up to 100 characters, and each schedule needs a different name.
+- **Money out** or **Money in**: the direction. Type the amount without a sign.
+- **Amount** and **Amount rule**: see [Amount matching](#amount-matching).
+- **Account**: an open account. Required.
+- **Payee**: required. Transfer payees show as **Transfer:** and the account, at the end of the list.
+- **Category**: the category posted transactions get, or **No category**. Hidden categories aren't offered.
+- **Repeats** and its settings: see [Repeat options](#repeat-options).
+- **Add automatically**: see [Adding automatically](#adding-automatically).
+
+If something is missing or wrong, Tandem points at the field, for example **Choose a payee.** or **The end date must be on or after the start date.**
+
+### Make a schedule from a transaction
+
+Open a transaction and tap **Make this a schedule**. Tandem opens a new monthly schedule filled from it: amount, direction, account, payee, category and start date. Saving links that transaction to the new schedule. Split transactions can't be used.
+
+## Amount matching
+
+**Amount rule** decides which transactions count as this bill:
+
+- **Exact amount**: the amount must match.
+- **About this amount**: within 7.5% either way. This is the default.
+- **Between two amounts**: from **Minimum amount** to **Maximum amount**. The maximum must be at least the minimum.
+
+A transaction is matched to a schedule when it has the same payee and account, an amount that fits the rule, and a date within two days of the schedule's next date. Actual links it to the schedule, and the schedule moves on to its next date after a sync.
+
+## Repeat options
+
+**Repeats** can be:
+
+- **One time**: a single **Date**.
+- **Daily**, **Weekly**, **Monthly** or **Yearly**, with **Every (days)**, **Every (weeks)**, **Every (months)** or **Every (years)** from 1 to 999, and a **Starts** date.
+
+For **Monthly**, tap **Repeat on specific days** to choose the days instead of the start date's day. Each row has **Which** (**Last**, or **1st** to **31st**) and **Day** (**Day** for a day of the month, or a weekday). For example **Last** and **Day** is the last day of the month; **2nd** and **Friday** is the second Friday. Use **Add another day** for more, and the remove button to drop one.
+
+For repeating schedules:
+
+- **Skip weekends** moves a date that falls on a weekend. **On a weekend, move to** is **The Friday before** or **The Monday after**.
+- **Ends** is **Never**, **After a number of repeats** (**Number of repeats**), or **On a date** (**End date**).
+
+When the settings never produce another date, you see **No upcoming dates**.
+
+## Adding automatically
+
+With **Add automatically** on, the transaction is added on its date, the next time Tandem syncs. Tandem runs this once a day, after a successful sync, the same way Actual does. If some dates were missed, it adds each missed one. Nothing is added for closed accounts, or while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
+
+With it off, the schedule waits for a matching transaction from your bank or one you add, or for **Post now**.
+
+## Find recurring payments
+
+Tap **Find recurring payments**. Tandem looks through your open accounts for payments that have no schedule yet. A payment counts as recurring when the same payee paid a similar amount (within 7.5%) within two days of each of the last three dates of a pattern. The patterns are weekly, every two weeks, monthly, the last day of the month, and the 1st and 3rd or 2nd and 4th of a weekday. Transfers are left out. For each payee Tandem keeps the best fit, then moves the start back while older payments still match.
+
+Each result shows the payee, how often, the account, the next date and the amount (**About** when the amounts varied).
+
+1. Tap the payments to add.
+2. Tap **Add … schedules**.
+
+Each new schedule has no name, so Actual shows the payee. It uses an exact or about amount and date, as found, and Tandem links every past transaction it matches. If adding fails part way, the ones already added leave the list, so trying again never adds one twice.
+
+When nothing is found you see **No recurring payments found**.

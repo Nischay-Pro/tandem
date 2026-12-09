@@ -1,19 +1,34 @@
 # Privacy mode
 
-Open **Settings → Security and privacy** to control what appears on screen when other people are nearby or when you are sharing your screen.
+Open **Settings → Security and privacy** to control what appears on screen when other people are nearby or when you are sharing your screen. The switches are under **Privacy**.
 
 ## Hide budget amounts
 
-- **Hide budget amounts**: Masks dollar and currency figures across the app, widgets, watches, and notifications. Tap any masked amount to reveal it briefly without turning privacy mode off.
-- **Two-finger double tap**: Toggle this gesture on to turn **Hide budget amounts** on or off instantly from any screen with a quick two-finger double tap.
-- **Shake to hide amounts**: Shake the phone to turn **Hide budget amounts** on or off. Tandem only listens to the motion sensor while the app is open and this setting is on.
-- **Hide names too**: When turned on alongside **Hide budget amounts**, Tandem also masks account names, category names, and payee names — ideal for screen sharing, screenshots, or showing someone how you organize your budget without exposing personal details.
+- **Hide budget amounts**: masks money figures across the app, widgets, watches and notifications with dots. Tap any masked amount to show it for about 3 seconds without turning privacy mode off.
+- **Two-finger double tap**: when on, a quick two-finger double tap on any screen turns **Hide budget amounts** on or off.
+- **Shake to hide amounts**: when on, shaking the phone turns **Hide budget amounts** on or off. Tandem only listens to the motion sensor while the app is open and this setting is on.
+- **Hide names too**: while **Hide budget amounts** is on, also masks account, category and payee names, for screen sharing, screenshots or showing someone how you organize your budget.
+
+You can also turn amounts on and off from the Budget header menu: tick or untick **Hide amounts** under **Privacy**.
+
+Gestures and shaking are off by default. All four settings apply to this device only.
+
+### What else hides amounts
+
+While **Hide budget amounts** is on:
+
+- Automation apps, Siri and assistants can't read balances. See [Automations](../automations/index.md#security-gates).
+- Widgets and watches show a prompt to open Tandem instead of numbers. See [Widgets & watches](../widgets/index.md#privacy-and-encrypted-budgets).
+- Notifications leave amounts out.
 
 ## App-switcher and screenshot protection
 
-On Android, when privacy protections or app lock are active, Tandem blocks the system app switcher (Recents) from capturing a thumbnail of your budget (using Android’s `setRecentsScreenshotEnabled(false)` on modern versions and `FLAG_SECURE` where required), so your balances never linger in the recent-apps carousel.
+- **Android 13 and later**: when **Biometric unlock**, **Hide budget amounts** or an encrypted budget is in use, Tandem keeps its screen out of the recent-apps carousel. Ordinary screenshots still work.
+- **Android 12 and earlier**: in the same cases, Tandem marks its window as secure, which hides it from recent apps and also blocks screenshots and screen recording.
+- **iOS**: Tandem always covers its screen when it goes to the background, so the app switcher never shows your balances. Split View and Slide Over windows stay visible while you use another app beside them.
 
 ## Private lock-screen notifications
 
-- When **Hide budget amounts** is on, Tandem omits amounts from every notification automatically.
-- For **encrypted budgets**, open **Settings → Notifications** and keep **Show details** turned off to hide both names and amounts from notifications. When **Show details** is turned on, your device’s own lock-screen notification settings control whether details appear before unlock.
+- When **Hide budget amounts** is on, Tandem leaves amounts out of every notification.
+- For **encrypted budgets**, open **Settings → Notifications** and keep **Show details on all encrypted budgets** off. Alerts from every encrypted budget then hide names and amounts. When it's on, alerts can show names and amounts, and your device's own lock-screen settings decide whether they appear before you unlock. The switch shows while an encrypted budget is open.
+- On Android, a transaction an automation app adds shows only **Transaction added** and **Unlock to see the details.** on a locked screen.

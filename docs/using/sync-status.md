@@ -1,32 +1,46 @@
-# Sync status names
+# Sync status
 
 These labels show whether a change has reached your Actual server through
 direct sync and whether you need to make a choice. (If you also run the optional
 Tandem Extension Sync service, it syncs encrypted planning records separately
 and does not handle budget edits.)
 
-| Status                   | Meaning                                                                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Synced**               | Actual confirmed the change and this device read back the saved result.                                                             |
-| **Pending Changes**      | One or more local changes still need to be sent to or confirmed by Actual.                                                          |
-| **Saved on this device** | The change is stored locally. Actual has not confirmed it yet.                                                                      |
-| **Needs review**         | Actual changed or removed the same record while this edit was waiting. Compare the versions and choose what to keep.                |
-| **Status unknown**       | This device did not receive a final response from Actual. The change may have reached Actual. Check its status before trying again. |
-| **Rejected**             | Actual did not apply the change. Open it to see the available actions.                                                              |
+## Change statuses
+
+- **Waiting to sync** (**Waiting** on a transaction): the change is saved on this device and is sent on the next sync.
+- **Syncing** (**Sending** in history): Tandem is sending the change to Actual.
+- **Status unknown** (**Unconfirmed** on a transaction): Tandem sent the change but didn't get a final answer. It may already be in Actual. Check its status before trying again. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm).
+- **Needs review**: Actual changed or removed the same record while this edit was waiting. Compare the versions and choose what to keep. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict).
+- **Rejected** (**Change rejected**): Actual didn't apply the change and kept the previous value. Open it to see why. See [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
+- **Saved** or **Sent**: Actual confirmed the change.
+- **Discarded**: the change was removed from this device before it reached Actual.
+- **Undone**: you removed it yourself.
+- **Replaced by a later edit**: a newer edit to the same transaction took its place.
+
+## Where statuses show
+
+- **Header**: under the budget name, such as **Synced just now**, **Synced 5 min ago**, **Waiting to sync · 2 changes**, **Syncing…**, **Couldn't sync** or **3 changes need review**. Tap it to open [Sync Center](sync-center.md).
+- **Transactions**: a transaction with an unsent edit shows a small chip: **Waiting**, **Syncing**, **Unconfirmed**, **Rejected** or **Needs review**. Its details show a note you can tap.
+- **Activity**: a card says how many changes are waiting to sync (tap for [Pending changes](offline-sync-and-conflicts.md#pending-changes)) or need review (tap for Sync Center).
+- **Budget**: a card appears when changes were **Rejected** or have **Status unknown**, with **Review** or **Check status**.
+- **App Menu**: **Needs review** appears with a count while transactions need a decision.
+- [Sync Center](sync-center.md): every status, with fixes.
+
+## What to do
 
 If a rejected budget change offers **Try again**, use it after the underlying
 problem is fixed. If the app offers **Refresh budget** or **Check Actual**,
 follow that action to get the latest information before deciding what to do.
 
 Direct budget sync talks to your Actual server directly without a gateway
-service. If [Sync Center](sync-center.md) reports that an edit or optional extension sync feature
-requires a newer version, install a [newer app build](install/index.md) or ask
-your operator to [update extension sync](../deploy/upgrade.md).
+service. If [Sync Center](sync-center.md#server-update-notices) reports that
+your Actual server or the optional gateway needs an update, update it or ask
+your operator to [update extension sync](../deploy/upgrade.md). Install a
+[newer app build](install/index.md) if Tandem itself is out of date.
 
 Conflict choices need a connection to Actual and are complete only after Actual
 confirms them. If this device goes offline, keep the item and reconnect before
 trying again. Do not clear app data, uninstall, or sign out while changes are
 pending, need review, or have an unknown status.
 
-See [Use Tandem offline and review conflicts](offline-sync-and-conflicts.md) for
-the full flow.
+See [Offline & conflicts](offline-sync-and-conflicts.md) for the full flow.

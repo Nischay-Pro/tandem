@@ -1,34 +1,193 @@
 # Reports & dashboards
 
-![Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens](../../images/screenshots/features/insights-reports-light.webp)
-
 ![Tandem Dashboards, Custom Reports, and Subscriptions screens](../../images/screenshots/features/dashboards-subscriptions-light.webp)
 
 ![iPad showing Tandem spending and cash flow reports](../../images/screenshots/ipad-reports-light.webp)
 
-Tandem includes a full suite of local analytics built directly on your synced budget database:
+Tandem works out every report on this device from your synced budget, so reports also work offline.
 
-- **Built-in reports**: **Spending by category**, **Spending over time**, **Income and spending**, **Budgeted and spent**, and **Net worth** on the Reports tab, plus a separate **Cash flow** screen.
-- **Custom Reports builder**: Build and save your own reports with custom date ranges, grouping, filters, and chart types.
-- **Custom Dashboards**: Arrange multiple report cards onto personalized dashboards.
-- **Formula cards**: Formula cards from Actual’s dashboards (turned on with Actual’s experimental formula mode) show their result in Tandem, worked out on your device from the card’s named queries with `QUERY`, `QUERY_COUNT`, `BALANCE_OF`, `BUDGET_QUERY` and common spreadsheet functions such as `SUM`, `IF` and `ROUND`. A card that uses a function Tandem can’t calculate yet, such as date or finance functions, says which one instead of showing a number. Create and edit formula cards in Actual.
-- **Monthly review**: A guided end-of-month recap comparing income, spending, savings rate, and top category changes.
-- **Spending trends & Spending forecast**: Track category trends over time and project where this month’s spending is headed based on your current pace.
-- **Bill calendar**: A calendar view of every scheduled bill and credit card due date across the month.
-- **Subscriptions**: Automatically surfaces recurring subscriptions and their monthly and annual cost, and lists price increases first with the old price and what the rise costs a year. Changes under 2% (such as exchange rates) are ignored.
-- **Budget checkup**: A checklist of bookkeeping problems worth a look. See [below](#budget-checkup).
+This page covers the built-in reports, custom reports and the dashboards from Actual. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
 
-## Budget checkup
+## Open Reports
 
-Open **Budget checkup** from the App Menu. It checks the open budget without changing anything, and lists:
+- In **Advanced** mode, tap the **Reports** tab.
+- In **Minimal** mode, open the App Menu and tap **Reports**.
 
-- **Uncategorized**: on-budget transactions that don't count toward any category yet.
-- **Possible duplicates**: transactions with the same account, date, payee and amount. Tap **Delete this copy**, or **Not a duplicate** to stop listing them.
-- **Dated in the future**: transactions dated after today that aren't from a schedule, so they may be typos.
-- **Uncleared for over a month**: check them against your bank and clear them.
-- **Accounts to reconcile**: open accounts with no reconciliation in the last 60 days.
-- **Without a payee**: adding a payee helps rules and reports.
-- **Unused payees**: payees no transaction or rule uses. Tap **Delete payee**, or **Ignore** to stop listing one.
-- **Rules to check**: rules that won't work as written, such as one that points to something deleted or never runs, and rules that may not do what you meant, such as duplicates. Some offer a fix, like **Keep one rule** or **Merge into one rule**.
+If no budget is open, Reports asks you to **Choose budget** first. See [Navigation & layouts](navigation.md#minimal-mode-vs-advanced-mode) for the two modes.
 
-When nothing needs attention, it shows **All clear**.
+The Reports screen shows, from the top:
+
+1. The period picker.
+2. A card with links to **Custom reports**, **Dashboards**, **Spending trends** and **Spending forecast**. Under **Custom reports** it shows how many you have saved.
+3. One card for each of the five built-in reports. Tap a card's title to open the full report.
+
+On a wide screen the cards sit in columns.
+
+## Choose a period
+
+The row of pills at the top picks the period every report on the screen uses, except **Net worth**, which has its own range (see [Net worth](#net-worth)).
+
+- **Month**: one month. Use the arrows under the pills (**Previous month** and **Next month**) to step through months.
+- **3M**, **6M**, **1Y** and **3Y**: the last 3, 6, 12 or 36 months, ending with the month shown. The arrows move the end month, so you can look at any run of months.
+- **All**: everything from your budget's first month to today.
+- **Year to date**: from January 1 of this year to today.
+- **Last year**: January to December of last year.
+
+**All**, **Year to date** and **Last year** are fixed, so they show their dates without arrows. The full reports use the same period, and Tandem remembers it while the app is open.
+
+## What the built-in reports count
+
+The built-in reports follow the same rules:
+
+- Transactions in off-budget accounts are left out.
+- Spending is money out of non-income categories. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows as zero.
+- Income is money into income categories, plus deposits that have no category and aren't transfers.
+- Uncategorized spending isn't in any spending report. Use [Budget checkup](checkup.md#uncategorized) to find and categorize it.
+- Split transactions count by their split lines, so each line goes to its own category.
+
+## Spending by category
+
+A ring chart of how much you spent in each category in the period. The summary reads, for example, "You spent $1,250.00 across 12 categories."
+
+- The ring names up to 7 categories. Categories under 4% of the total are grouped into one **Other** slice.
+- On the Reports screen, the card lists your 5 biggest categories. When there are more, the rest are added up in an **Other** row that opens the full report.
+- In the full report, a legend under the ring gives each slice's share of the total, and the **Details** list shows every category with its amount.
+
+Tap a slice, a legend entry or a row to see that category's transactions for the period in Activity. **Other** isn't a real category, so its slice doesn't open anything.
+
+## Spending over time
+
+A bar for each month's spending in the period. The dashed line, labelled **Average** in the legend, shows your average monthly spending.
+
+The average only counts full months. The current month isn't over yet, so it's left out, and so are months at the start of the period before you recorded anything. If the only month with data is the current one, the summary says how much you've spent so far this month instead.
+
+The **Details** list shows each month's spending. Tap a month to see all of that month's transactions.
+
+## Income and spending
+
+Two bars for each month: **Income** in solid green and **Spending** in hatched red. The summary says whether, over the whole period, you are spending less than you make, more than you make, or as much as you make. It turns green or red to match.
+
+Each row in **Details** shows a month's income, spending, and **Net** (income minus spending). Tap a row or a bar to see that month's transactions.
+
+## Budgeted and spent
+
+For each category, what you budgeted against what you spent over the period, largest spending first. The summary reads, for example, "You spent $900.00 of $1,000.00 budgeted."
+
+- **Budgeted** adds up what you assigned to the category in each month of the period. Money carried over from earlier months isn't included.
+- Hidden categories, categories in hidden groups and income categories are left out.
+- A category that spent more than it was budgeted shows **Over budget**.
+
+The card on the Reports screen shows the 5 categories with the most spending. The full report shows them all. Tap a category to see its transactions for the period.
+
+## Net worth
+
+What all your accounts held at the end of each month, split into **Assets** (accounts with a positive balance) and **Debts** (accounts with a negative balance). Net worth is assets minus debts.
+
+Net worth doesn't use the period picker. In the full report, its own pills pick **3M**, **6M**, **1Y**, **3Y** or **All**, always ending with this month. **All** is the default, and the card on the Reports screen uses the same range.
+
+How Tandem works it out:
+
+- It starts from each account's balance today and works back through your transactions to find the balance at the end of each month. That's why the summary says "Estimated net worth".
+- The current month uses today's balance.
+- Accounts in another currency are converted into the budget's currency at the rate for the end of each month. An account with no rate is left out.
+
+Tap a point on the chart to see that month's net worth, assets and debts at the top. The **Monthly history** list shows the same figures for every month. Net worth doesn't open transactions.
+
+## Read and explore the charts
+
+- Tap a bar, point or slice to select it. A label shows its amount. Where it can, the label has **View transactions**, which opens the matching transactions in Activity.
+- When a period has more months than fit on the screen, the chart scrolls sideways and starts at the latest month. Touch and hold, then drag, to move the selection from month to month.
+- The current month's name is highlighted under the bars.
+- The amounts beside the chart are shortened, for example $2.5K.
+- With **Hide amounts** on, every amount and axis label is hidden. See [Privacy mode](../security/privacy-mode.md).
+- With a screen reader, each chart reads its title, its summary and every point. Adjust the chart like a slider to move the selection.
+
+On a wide screen, a full report shows the chart and its list side by side.
+
+When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report**; tap **Try again**.
+
+## Custom reports
+
+Build your own report when the built-in ones don't answer your question, then save it to come back to.
+
+Open it from the **Custom reports** link on the Reports screen, or from the App Menu (**Custom reports**, "Build and save your own"). The screen lists your **Saved reports**, each with a one-line summary and its current total. Tap **New report** to start one.
+
+### Build a report
+
+The custom reports builder has these controls. A new report starts with **Spending**, **Category** and **Last 3 months**.
+
+- **Show**: **Spending** (money out), **Income** (money in), or **Net** (money in minus money out).
+- **Group by**: **Category**, **Payee** or **Account**.
+- **Period**: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** or **Custom**. "Last 3 months" means this month and the two before it, up to today.
+- **Custom** adds **From** and **To** date fields. Until both are filled in, the report says "Enter both dates like 2026-01-31."
+- **Interval**: **None**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per month, quarter or year.
+- **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included.
+
+Custom reports follow the **Month starts on** setting, so "this month" runs from your chosen start day. A **Custom** period always uses the exact dates you enter. See [Settings reference](settings.md#reports-and-insights).
+
+### What a custom report counts
+
+- Transfers between accounts and split parents are left out. Each split line counts on its own.
+- A transaction in an income category, or a deposit with no category, is income. Everything else is spending.
+- Unlike the built-in reports, custom reports include off-budget accounts unless you filter by account.
+- Amounts in another currency are converted into the budget's currency.
+
+### Read the result
+
+The top shows what the report counts and its dates, the total, and how many transactions and groups it covers, for example "42 transactions across 8 categories".
+
+Without an interval:
+
+- When the period covers 3 months or more, a line chart shows the total for each month. Above it, **Highest** names the month with the largest total. Touch the chart to read any month.
+- **Chart** shows bars for the 8 largest groups. The rest are counted in **Table**.
+- **Table** lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of everything that added up above zero. It isn't shown for **Net**.
+
+With an interval:
+
+- When there are 2 periods or more, a line chart shows the total for each period.
+- **Trend** shows a row of small bars for each of the 8 largest groups, one bar per period. Touch a bar to read that period for every group.
+- **Table** has one column per period, with totals for each group and each period. It scrolls sideways.
+
+If nothing matches, the report says **Nothing matches**. Try a longer period or fewer filters.
+
+### Save, change or delete a report
+
+1. Tap **Save report**.
+2. Type a **Name** (up to 60 characters). Tandem suggests one, such as "Spending by category".
+3. Tap **Save**.
+
+After you change a saved report, the button reads **Save changes**. When nothing has changed, it reads **Saved**. If you leave with unsaved changes, Tandem asks first.
+
+To delete a report, open it, tap **Delete**, then tap **Delete** again to confirm.
+
+Saved reports are kept with this budget's planning data. They show on your other devices that share planning data, and deleting one removes it there too.
+
+## Dashboards
+
+**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add cards in Actual. Tandem shows them but doesn't change them.
+
+Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. A dashboard with no cards says **No cards on this dashboard**.
+
+How each kind of card shows:
+
+- Net worth, cash flow and spending cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending) or [Spending by category](#spending-by-category) report.
+- Text cards show their text, or **No text yet** when they're empty.
+- Formula cards show their result. See [Formula cards](#formula-cards).
+- Other cards say "Shown in Actual on the desktop; Tandem doesn’t draw this card yet".
+
+## Formula cards
+
+Formula cards come from Actual's dashboards, where they need Actual's experimental formula mode. Create and edit them in Actual. Tandem works out each result on your device and updates it when your transactions change.
+
+Tandem can calculate:
+
+- The card's named queries with `QUERY`, `QUERY_COUNT` and `BALANCE_OF`, plus `BUDGET_QUERY`, `QUERY_EXTRACT_TIMEFRAME_START`, `QUERY_EXTRACT_TIMEFRAME_END`, `QUERY_EXTRACT_CATEGORIES` and `INTEGER_TO_AMOUNT`.
+- Common spreadsheet functions: `SUM`, `PRODUCT`, `MIN`, `MAX`, `AVERAGE`, `ABS`, `SQRT`, `POWER`, `MOD`, `SIGN`, `INT`, `PI`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `TRUE`, `FALSE`, `CONCATENATE`, `LEN`, `UPPER`, `LOWER`, `TRIM`, `LEFT`, `RIGHT`, `FIXED`, `FORMATNUMBER` and `FORMATCURRENCY`.
+
+A number shows as money in the budget's currency. The card keeps the title setting, text size and colour chosen in Actual.
+
+When a card can't show a result, it says why:
+
+- "Uses ..., which Tandem can’t calculate yet; see this card in Actual" for a function Tandem doesn't support, such as date or finance functions.
+- "Formula error: ..." when the formula can't be worked out.
+- "Formula must start with =" when it doesn't.
