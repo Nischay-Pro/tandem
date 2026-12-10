@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.format.platformFormatReportCurrency
 import app.tandemforactual.ui.core.format.platformFormatReportPercentage
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformParseDecimalMinorUnits
+import app.tandemforactual.ui.core.format.setAppFormattingLanguage
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.transactionAmountNeedsFormatConfirmation
 import app.tandemforactual.ui.core.format.uiText
@@ -299,7 +300,7 @@ class IosLocaleFormattingTest {
         val deviceLocale = NSLocale.currentLocale
         val deviceRegion = deviceLocale.objectForKey(NSLocaleCountryCode)
         try {
-            defaults.setObject("te", APP_LANGUAGE_LOCALE_KEY)
+            setAppFormattingLanguage("te")
 
             val locale = appFormattingLocale()
             assertTrue(locale.localeIdentifier.startsWith("te"), locale.localeIdentifier)
@@ -308,11 +309,7 @@ class IosLocaleFormattingTest {
             val month = platformFormatMonth(2026, 11, abbreviated = false)
             assertTrue(month.any { it in '\u0C00'..'\u0C7F' }, month)
         } finally {
-            if (previousLanguage == null) {
-                defaults.removeObjectForKey(APP_LANGUAGE_LOCALE_KEY)
-            } else {
-                defaults.setObject(previousLanguage, APP_LANGUAGE_LOCALE_KEY)
-            }
+            setAppFormattingLanguage(previousLanguage as? String)
         }
     }
 

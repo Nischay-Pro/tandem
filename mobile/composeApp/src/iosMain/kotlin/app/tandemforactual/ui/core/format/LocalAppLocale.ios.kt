@@ -3,8 +3,12 @@ package app.tandemforactual.ui.core.format
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import platform.Foundation.NSCurrentLocaleDidChangeNotification
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.currentLocale
 import platform.Foundation.localeIdentifier
@@ -25,16 +29,40 @@ actual object LocalAppLocale {
         val defaults = NSUserDefaults.standardUserDefaults
         if (value == null) {
             defaults.removeObjectForKey(LANGUAGES_KEY)
-            defaults.removeObjectForKey(APP_LANGUAGE_LOCALE_KEY)
         } else {
             defaults.setObject(listOf(value), LANGUAGES_KEY)
-            defaults.setObject(value, APP_LANGUAGE_LOCALE_KEY)
         }
+        setAppFormattingLanguage(value)
         return localLanguage.provides(value ?: deviceLanguage)
     }
 }
 
-internal fun appFormattingLocale(): NSLocale {
+@OptIn(ExperimentalAtomicApi::class)
+private object FormattingLocaleCache {
+    private val locale = AtomicReference<NSLocale?>(null)
+
+    init {
+        NSNotificationCenter.defaultCenter.addObserverForName(NSCurrentLocaleDidChangeNotification, null, null) { _ -> clear() }
+    }
+
+    fun get(): NSLocale = locale.load() ?: resolveFormattingLocale().also { locale.store(it) }
+
+    fun clear() = locale.store(null)
+}
+
+internal fun setAppFormattingLanguage(languageTag: String?) {
+    val defaults = NSUserDefaults.standardUserDefaults
+    if (languageTag == null) {
+        defaults.removeObjectForKey(APP_LANGUAGE_LOCALE_KEY)
+    } else {
+        defaults.setObject(languageTag, APP_LANGUAGE_LOCALE_KEY)
+    }
+    FormattingLocaleCache.clear()
+}
+
+internal fun appFormattingLocale(): NSLocale = FormattingLocaleCache.get()
+
+private fun resolveFormattingLocale(): NSLocale {
     val deviceLocale = NSLocale.currentLocale
     val languageTag = NSUserDefaults.standardUserDefaults.objectForKey(APP_LANGUAGE_LOCALE_KEY) as? String ?: return deviceLocale
     val base = languageTag.replace('-', '_')
