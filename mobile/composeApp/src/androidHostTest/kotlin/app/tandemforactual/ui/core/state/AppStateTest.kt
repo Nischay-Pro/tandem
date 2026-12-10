@@ -72,23 +72,16 @@ class AppStateTest {
     }
 
     @Test
-    fun oldEssentialsLayoutLabelsMigrateToEssentials() {
+    fun removedEssentialsLayoutLabelsFallBackToComfortable() {
         mapOf(
-            "Essentials" to "Essentials",
-            "Essentials first" to "Essentials",
-            "Bills first" to "Essentials",
+            "Essentials" to "Comfortable",
+            "Essentials first" to "Comfortable",
+            "Bills first" to "Comfortable",
         ).forEach { (oldLabel, expectedLabel) ->
             val restored = AppState().apply { restorePersistentSettings(mapOf("homeLayout" to oldLabel)) }
 
             assertEquals(expectedLabel, restored.homeLayout)
         }
-    }
-
-    @Test
-    fun onlyEssentialsHidesUpcomingBillsAndRecentActivityOnBudget() {
-        assertTrue(AppState().budgetShowsActivity)
-        assertTrue(AppState().apply { homeLayout = "Compact" }.budgetShowsActivity)
-        assertFalse(AppState().apply { homeLayout = "Essentials" }.budgetShowsActivity)
     }
 
     @Test

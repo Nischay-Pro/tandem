@@ -356,7 +356,6 @@
     <string name="watch_per_day_first">Afficher d’abord le budget par jour</string>
     <string name="watch_per_day_first_detail">La montre affiche en priorité le montant disponible réparti sur la fin du mois, par exemple 93 € par jour. Désactivez cette option pour afficher d’abord le total du mois.</string>
     <string name="watch_pinned">Catégories épinglées</string>
-    <string name="watch_pinned_detail">Jusqu’à 6 catégories, dans l’ordre de votre choix. Sans sélection, la montre affiche les 6 premières.</string>
     <string name="watch_pinned_empty">Ouvrez le budget une première fois pour choisir ses catégories.</string>
     <string name="watch_quick_add">Ajout rapide depuis la montre</string>
     <string name="watch_quick_add_detail">Un montant, une catégorie et, si besoin, un bénéficiaire récent, enregistrés sur le dernier compte utilisé. Chaque transaction rejoint le budget ouvert comme n’importe quelle autre, et l’Historique des modifications indique la montre. Avec un budget chiffré, elles ne sont enregistrées qu’après déverrouillage dans Tandem.</string>

@@ -363,7 +363,6 @@
     <string name="watch_per_day_first">Tagesbudget zuerst anzeigen</string>
     <string name="watch_per_day_first_detail">Die Watch zeigt zuerst an, wie viel dir pro Tag im restlichen Monat bleibt – z. B. 93 € pro Tag. Schalte das aus, um stattdessen mit dem Monatsrestbetrag zu starten.</string>
     <string name="watch_pinned">Angepinnte Kategorien</string>
-    <string name="watch_pinned_detail">Bis zu 6 Stück in deiner gewählten Reihenfolge. Ohne Auswahl zeigt die Watch die ersten 6 an.</string>
     <string name="watch_pinned_empty">Öffne das Budget einmal, um Kategorien auszuwählen.</string>
     <string name="watch_quick_add">Schnelleingabe über die Watch</string>
     <string name="watch_quick_add_detail">Betrag, Kategorie und optional ein kürzlicher Empfänger für das zuletzt genutzte Konto. Jede Buchung landet wie gewohnt im offenen Budget und der Änderungsverlauf nennt die Watch. Ein verschlüsseltes Budget übernimmt sie erst, wenn du es in Tandem entsperrst.</string>

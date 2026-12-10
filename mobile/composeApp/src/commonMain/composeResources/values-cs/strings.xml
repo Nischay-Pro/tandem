@@ -372,7 +372,6 @@
     <string name="watch_per_day_first">Nejprve částka na den</string>
     <string name="watch_per_day_first_detail">Hodinky nejdřív ukážou zbývající částku rozpočítanou do konce měsíce, například 93 Kč na den. Po vypnutí zobrazí jako první celkovou částku za měsíc.</string>
     <string name="watch_pinned">Připnuté kategorie</string>
-    <string name="watch_pinned_detail">Až 6 v pořadí, které si vyberete. Pokud žádnou nevyberete, hodinky zobrazí prvních 6.</string>
     <string name="watch_pinned_empty">Pro výběr kategorií nejprve jednou otevřete rozpočet.</string>
     <string name="watch_quick_add">Rychlé přidání z hodinek</string>
     <string name="watch_quick_add_detail">Částka, kategorie a volitelně nedávný příjemce na naposledy použitý účet. Každý záznam se uloží do otevřeného rozpočtu jako běžná transakce a v Historii změn se uvedou hodinky. Šifrovaný rozpočet je přijme až po odemčení v aplikaci Tandem.</string>

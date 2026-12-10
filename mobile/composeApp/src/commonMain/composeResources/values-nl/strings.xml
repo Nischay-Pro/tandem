@@ -362,7 +362,6 @@
     <string name="watch_per_day_first">Beginnen met een bedrag per dag</string>
     <string name="watch_per_day_first_detail">Je horloge toont eerst wat je per dag overhoudt voor de rest van de maand, zoals € 93 per dag. Zet dit uit om te beginnen met het maandtotaal.</string>
     <string name="watch_pinned">Vastgezette categorieën</string>
-    <string name="watch_pinned_detail">Maximaal 6, in de volgorde die jij kiest. Kies je niets, dan toont je horloge de eerste 6.</string>
     <string name="watch_pinned_empty">Open het budget een keer om categorieën te kiezen.</string>
     <string name="watch_quick_add">Snel toevoegen vanaf je horloge</string>
     <string name="watch_quick_add_detail">Een bedrag, een categorie en optioneel een recente tegenpartij, op de rekening die je het laatst gebruikte. Elke transactie gaat naar het geopende budget zoals elke andere nieuwe transactie, en in de Wijzigingsgeschiedenis staat je horloge vermeld. Een versleuteld budget verwerkt ze pas nadat je het in Tandem ontgrendelt.</string>

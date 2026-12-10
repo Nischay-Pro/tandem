@@ -361,7 +361,6 @@
     <string name="watch_per_day_first">Visa belopp per dag först</string>
     <string name="watch_per_day_first_detail">Klockan visar först vad som finns kvar fördelat på resten av månaden, till exempel 93 kr om dagen. Stäng av för att visa månadens totalsumma först.</string>
     <string name="watch_pinned">Fästa kategorier</string>
-    <string name="watch_pinned_detail">Upp till 6, i den ordning du väljer dem. Om inga väljs visar klockan de 6 första.</string>
     <string name="watch_pinned_empty">Öppna budgeten en gång så kan du välja kategorier.</string>
     <string name="watch_quick_add">Snabbtillägg från klockan</string>
     <string name="watch_quick_add_detail">Ange belopp, kategori och valfritt en nyligen använd mottagare på det konto du använde senast. Transaktionen läggs till i den öppna budgeten som vanligt, och Ändringshistorik visar att den kom från klockan. För en krypterad budget läggs den till först när du låser upp den i Tandem.</string>
