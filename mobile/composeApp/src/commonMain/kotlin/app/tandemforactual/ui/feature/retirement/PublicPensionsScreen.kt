@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.global.pension.PublicPensions
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -43,8 +44,10 @@ import app.tandemforactual.ui.generated.resources.retirement_pensions_add
 import app.tandemforactual.ui.generated.resources.retirement_pensions_find_in
 import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_intro
+import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly
 import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly_at
 import app.tandemforactual.ui.generated.resources.retirement_pensions_save
+import app.tandemforactual.ui.generated.resources.retirement_pensions_start_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_start_at
 import app.tandemforactual.ui.generated.resources.route_public_pensions
 import com.composables.icons.lucide.Landmark
@@ -74,6 +77,8 @@ internal fun PublicPensionsScreen(
             }
         }
     val ages = remember { mutableStateMapOf<String, Int>().apply { saved.forEach { (id, e) -> put(id, e.startAge) } } }
+    val birthYear = mobileSession.planning.retirementProfiles.firstNotNullOfOrNull { it.birthYear }
+    val today = platformTodayIsoDate()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             stringResource(Res.string.retirement_pensions_intro),
@@ -81,9 +86,17 @@ internal fun PublicPensionsScreen(
             fontSize = TandemTypography.compactBody,
         )
         pensions.forEach { pension ->
-            PensionCard(pension, amounts[pension.id].orEmpty(), { amounts[pension.id] = it }, ages[pension.id] ?: pension.standardAge) {
-                ages[pension.id] = it
-            }
+            val onAmountChange: (String) -> Unit = { amounts[pension.id] = it }
+            PensionCard(
+                pension,
+                amounts[pension.id].orEmpty(),
+                onAmountChange,
+                ages[pension.id] ?: defaultStartAge(pension, birthYear),
+                { age ->
+                    ages.remove(pension.id)
+                    if (age != null) ages[pension.id] = age
+                },
+            ) { PensionHelp(pension, today, onAmountChange) }
         }
         TandemActionButton(
             stringResource(Res.string.retirement_pensions_save),
@@ -96,7 +109,8 @@ internal fun PublicPensionsScreen(
                 pensions
                     .associate { pension ->
                         val monthly = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
-                        pension.id to monthly?.let { PensionEstimate(pension.id, it, ages[pension.id] ?: pension.standardAge) }
+                        val age = ages[pension.id] ?: defaultStartAge(pension, birthYear)
+                        pension.id to monthly?.let { m -> age?.let { PensionEstimate(pension.id, m, it) } }
                     }.filter { (id, estimate) -> estimate != saved[id] }
             submit.attempt { if (mobileSession.planning.savePensionEstimates(state.selectedBudgetId, changed)) navigation.back() }
         }
@@ -108,24 +122,40 @@ private fun PensionCard(
     pension: PublicPension,
     amount: String,
     onAmountChange: (String) -> Unit,
-    age: Int,
-    onAgeChange: (Int) -> Unit,
+    age: Int?,
+    onAgeChange: (Int?) -> Unit,
+    help: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
+    val number = KeyboardOptions(keyboardType = KeyboardType.Number)
     SectionCard(pension.displayName, stringResource(pension.descriptionResource)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             if (pension.startAges.size > 1) {
-                FilterPills(pension.startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }, age, onAgeChange)
+                val options = pension.startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }
+                FilterPills(options, age ?: pension.startAges.first(), { onAgeChange(it) })
+            }
+            if (pension.startAges.isEmpty()) {
+                TextFieldCard(
+                    stringResource(Res.string.retirement_pensions_start_age),
+                    age?.toString().orEmpty(),
+                    { onAgeChange(it.filter(Char::isDigit).take(2).toIntOrNull()) },
+                    TextFieldOptions(keyboardOptions = number),
+                )
             }
             TextFieldCard(
-                stringResource(Res.string.retirement_pensions_monthly_at, age),
+                if (age == null) {
+                    stringResource(Res.string.retirement_pensions_monthly)
+                } else {
+                    stringResource(Res.string.retirement_pensions_monthly_at, age)
+                },
                 amount,
                 { onAmountChange(it.filter(Char::isDigit).take(7)) },
                 TextFieldOptions(
                     placeholder = stringResource(Res.string.retirement_optional),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = number,
                 ),
             )
+            help()
             Text(
                 stringResource(Res.string.retirement_pensions_find_in, stringResource(pension.sourceResource)),
                 color = palette.muted,

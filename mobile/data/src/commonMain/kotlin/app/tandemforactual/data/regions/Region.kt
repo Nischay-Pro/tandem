@@ -10,4 +10,7 @@ enum class Region {
     BR,
     NZ,
     IN,
+    AU,
+    DE,
+    NL,
 }

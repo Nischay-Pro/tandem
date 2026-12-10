@@ -15,6 +15,9 @@ data class AnnualLimit(
     val superCatchUpMinor: Long? = null,
 )
 
+/** Which deposits use up a plan's room: your own, your employer's, or both. */
+enum class CountedMoney { OWN, EMPLOYER, ALL }
+
 /** The limit that applies in a year, and whether it is that year's published figure or the latest one known. */
 data class LimitLookup(
     val limit: AnnualLimit,
@@ -43,6 +46,23 @@ abstract class RetirementPlan {
     /** Less common plans, offered behind the advanced options in setup. */
     open val advanced: Boolean = false
 
+    /** Which deposits count against the limit; a UK pension's annual allowance counts your employer's too. */
+    open val counts: CountedMoney = CountedMoney.OWN
+
+    /** What uses up room, from your own and your employer's deposits in a year. */
+    fun used(
+        yoursMinor: Long,
+        employerMinor: Long,
+    ): Long =
+        when (counts) {
+            CountedMoney.OWN -> yoursMinor
+            CountedMoney.EMPLOYER -> employerMinor
+            CountedMoney.ALL -> yoursMinor + employerMinor
+        }
+
+    /** No published limits: the person enters each year's limit, as for an EU country without its own preset. */
+    val entersOwnLimits: Boolean get() = limits.isEmpty()
+
     /** Another plan whose yearly room this one uses, as a group RRSP uses the RRSP's. */
     open val sharesRoomWith: String? = null
 
@@ -58,11 +78,14 @@ abstract class RetirementPlan {
     open val catchUpAge: Int? = null
     open val superCatchUpAges: IntRange? = null
 
-    /** That year's limits, or the closest earlier year's when the year isn't published yet, flagged as such. */
+    /**
+     * That year's limits, or the closest earlier year's when the year isn't published yet, flagged as such. A plan without
+     * published limits gets zero, unpublished.
+     */
     fun limitFor(year: Int): LimitLookup {
         val sorted = limits.sortedBy { it.year }
         sorted.firstOrNull { it.year == year }?.let { return LimitLookup(it, true) }
-        val fallback = sorted.lastOrNull { it.year < year } ?: sorted.first()
+        val fallback = sorted.lastOrNull { it.year < year } ?: sorted.firstOrNull() ?: AnnualLimit(year, 0)
         return LimitLookup(fallback, false)
     }
 

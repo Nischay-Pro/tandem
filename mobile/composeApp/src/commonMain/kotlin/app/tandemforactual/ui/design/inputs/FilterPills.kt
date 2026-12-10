@@ -35,7 +35,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -79,7 +81,7 @@ internal fun <T> FilterPills(
     }
 }
 
-/** The same choices as [FilterPills], laid out in rows of [columns] so every option shows at once. */
+/** The same choices as [FilterPills], in rows of up to [columns]; fewer when a word would not fit, so every option shows whole. */
 @Composable
 internal fun <T> PillGrid(
     options: List<Pair<T, String>>,
@@ -88,9 +90,14 @@ internal fun <T> PillGrid(
     columns: Int,
     modifier: Modifier = Modifier,
 ) {
+    val measurer = rememberTextMeasurer()
+    val style = TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
+    val longestWord =
+        options.maxOfOrNull { (_, label) -> label.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } } ?: 0
+    val cell = maxOf(PILL_GRID_MIN_CELL, with(LocalDensity.current) { longestWord.toDp() } + TandemSpacing.extraSmall * 2)
     BoxWithConstraints(modifier) {
         val gap = TandemSpacing.small
-        val fit = ((maxWidth + gap) / (PILL_GRID_MIN_CELL + gap)).toInt().coerceAtLeast(1)
+        val fit = ((maxWidth + gap) / (cell + gap)).toInt().coerceAtLeast(1)
         val shown = columns.coerceAtMost(fit)
         Column {
             options.chunked(shown).forEach { row ->
