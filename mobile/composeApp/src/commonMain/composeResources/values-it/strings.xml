@@ -30,12 +30,10 @@
     <string name="activity_search_placeholder">Beneficiario, conto, categoria o importo</string>
     <string name="activity_search_remove_filter">Rimuovi %1$s</string>
     <string name="automation_encrypted">Budget crittografati</string>
-    <string name="automation_encrypted_tasker">Funzionano solo finché Pianifica sincronizzazione in background conserva la password sul dispositivo</string>
     <string name="automation_exposed">Cosa possono aggiungere e vedere le app</string>
     <string name="automation_intro">Consenti ad app come Tasker di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
     <string name="automation_intro_assistants">Consenti a Tasker e agli assistenti di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
     <string name="automation_intro_shortcuts">Consenti a Comandi Rapidi e Siri di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
-    <string name="automation_needs_background_key">Budget crittografato: richiede Pianifica sincronizzazione in background</string>
     <string name="automation_reads">Leggi saldi</string>
     <string name="automation_reads_alerts">Dopo la sincronizzazione in background: una categoria fuori budget, una scadenza di oggi o una sincronizzazione non riuscita</string>
     <string name="automation_reads_amounts">Disponibile, a budget, speso e da assegnare, per l’intero budget o una singola categoria</string>

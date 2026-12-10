@@ -86,7 +86,7 @@ class AutomationScreenTest {
         composeTestRule.onNodeWithText("Nothing can be changed or deleted").assertExists()
         composeTestRule.onNodeWithText("No transactions, payees or notes").assertExists()
         composeTestRule
-            .onNodeWithText("Work only while Schedule background sync keeps the password on this device")
+            .onNodeWithText("Reads work only while Schedule background sync keeps the password on this device", substring = true)
             .assertExists()
     }
 
@@ -100,7 +100,7 @@ class AutomationScreenTest {
             },
         )
 
-        composeTestRule.onAllNodesWithText("Encrypted budget: needs Schedule background sync").assertCountEquals(2)
+        composeTestRule.onAllNodesWithText("Encrypted budget: reads need Schedule background sync").assertCountEquals(2)
         composeTestRule.onNodeWithText("Log new transactions from other apps").assertDoesNotExist()
     }
 

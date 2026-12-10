@@ -641,8 +641,8 @@
     <string name="automation_date_format">Use a date written as year-month-day, such as %1$s.</string>
     <string name="automation_date_too_far">That date is too far ahead. Use a date in the next few years.</string>
     <string name="automation_encrypted">Encrypted budgets</string>
+    <string name="automation_encrypted_android">Saves while locked wait, sealed, until you next unlock the budget. Reads work only while Schedule background sync keeps the password on this device.</string>
     <string name="automation_encrypted_shortcuts">Saves while locked wait, sealed, until you next unlock the budget. Reads work only with Read while locked on.</string>
-    <string name="automation_encrypted_tasker">Work only while Schedule background sync keeps the password on this device</string>
     <string name="automation_error_actual_unsupported">Tandem no longer supports your Actual server’s version. Update Actual to add transactions again.</string>
     <string name="automation_error_amounts_hidden">Amounts are hidden in Tandem. Turn off Hide budget amounts to read them.</string>
     <string name="automation_error_app_locked">Tandem is locked. Turn off app lock in Tandem to read budget numbers.</string>
@@ -667,7 +667,6 @@
     <string name="automation_left_month_over">This month is %1$s over budget.</string>
     <string name="automation_month_format">Use a month written as year-month, such as %1$s.</string>
     <string name="automation_month_missing">This device has no budget for %1$s yet. Open Tandem to sync it.</string>
-    <string name="automation_needs_background_key">Encrypted budget: needs Schedule background sync</string>
     <string name="automation_needs_read_while_locked">Encrypted budget: reads need Read while locked</string>
     <plurals name="automation_period_compare_less">
         <item quantity="one">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
@@ -723,6 +722,7 @@
     <string name="automation_reads_balance">Each account’s balance</string>
     <string name="automation_reads_hidden">Nothing while app lock or Hide budget amounts is on</string>
     <string name="automation_reads_limit">No transactions, payees or notes</string>
+    <string name="automation_reads_need_background_sync">Encrypted budget: reads need Schedule background sync</string>
     <string name="automation_reads_short">Reading</string>
     <string name="automation_reads_subtitle">Share left to spend and balances</string>
     <string name="automation_review_first">Review before adding</string>

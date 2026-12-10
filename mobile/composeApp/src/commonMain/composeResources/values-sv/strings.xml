@@ -30,12 +30,10 @@
     <string name="activity_search_placeholder">Mottagare, konto, kategori eller belopp</string>
     <string name="activity_search_remove_filter">Ta bort %1$s</string>
     <string name="automation_encrypted">Krypterade budgetar</string>
-    <string name="automation_encrypted_tasker">Fungerar bara när Schemalägg bakgrundssynkning sparar lösenordet på den här enheten</string>
     <string name="automation_exposed">Vad appar kan lägga till och se</string>
     <string name="automation_intro">Låt appar som Tasker lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
     <string name="automation_intro_assistants">Låt Tasker och assistenter lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
     <string name="automation_intro_shortcuts">Låt Genvägar och Siri lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
-    <string name="automation_needs_background_key">Krypterad budget: kräver Schemalägg bakgrundssynkning</string>
     <string name="automation_reads">Läs saldon</string>
     <string name="automation_reads_alerts">Efter bakgrundssynkning: när en kategori går över budget, en schemalagd betalning förfaller idag eller en synkning misslyckas</string>
     <string name="automation_reads_amounts">Kvar att spendera, budgeterat, spenderat och att fördela – för hela budgeten eller en enskild kategori</string>
