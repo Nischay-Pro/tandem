@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.ui.CardPaymentLaunch
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.DebtOverviewCard
 import app.tandemforactual.ui.core.ui.PlanningEditors
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.cardReadinessRows
 import app.tandemforactual.ui.core.ui.cardReadinessStatus
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.payableCards
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -34,6 +36,8 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.card_pay_home_row
+import app.tandemforactual.ui.generated.resources.card_pay_home_row_detail
 import app.tandemforactual.ui.generated.resources.card_ready_carried_amount
 import app.tandemforactual.ui.generated.resources.card_ready_interest_short
 import app.tandemforactual.ui.generated.resources.card_ready_pick_category
@@ -95,6 +99,18 @@ internal fun CardReadinessHomeCard(
                     navigation.open(AppRoute.ACCOUNT_DETAIL)
                 }
             }
+        }
+        payableCards(rows).firstOrNull()?.takeIf { !state.readOnlyMode }?.let { card ->
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.card_pay_home_row),
+                stringResource(Res.string.card_pay_home_row_detail),
+                onClick = {
+                    CardPaymentLaunch.accountId = card.account.id
+                    state.selectedAccountId = card.account.id
+                    navigation.open(AppRoute.ACCOUNT_DETAIL)
+                },
+            )
         }
         val missing = rows.mapNotNull { it.missingRate }.distinct().sorted()
         if (missing.isNotEmpty()) {
