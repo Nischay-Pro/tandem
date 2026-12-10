@@ -25,7 +25,8 @@ class KeyboardShortcutsTest {
     private fun commands(
         rows: List<Shortcut>,
         enabled: Boolean,
-    ) = keyboardCommands(rows, enabled, rows.map { it.id }, ShortcutScope::name)
+        available: (Shortcut) -> Boolean = { true },
+    ) = keyboardCommands(rows, enabled, rows.map { it.id }, ShortcutScope::name, available)
 
     @Test
     fun platformListsCarryEveryRowInTableOrder() {
@@ -33,12 +34,23 @@ class KeyboardShortcutsTest {
         assertEquals(table.map { it.id }, commands.map { it.commandId })
         assertEquals(table.map { it.id }, commands.map { it.title })
         assertEquals(table.map { it.scope.name }, commands.map { it.group })
-        assertEquals(table.map { it.keys.first().symbol }, commands.map { it.key })
+        assertEquals(table.map { row -> row.keys.firstOrNull()?.let { it.symbol } ?: "" }, commands.map { it.key })
         assertEquals(
-            listOf("n", "f", "r", "[", ",", "1", "2", "3", "4", "/"),
+            listOf("n", "n", "i", "", "o", "f", "r", "[", ",", "1", "2", "3", "4") + List(8) { "" } +
+                listOf("[", "]", "t", "", "", "", "/"),
             commands.filter { it.menu.isNotEmpty() }.map { it.key },
         )
         assertEquals(table.count { it.menu == ShortcutMenu.GO }, commands.count { it.menu == KeyboardCommands.MENU_GO })
+        assertEquals(table.count { it.menu == ShortcutMenu.BUDGET }, commands.count { it.menu == KeyboardCommands.MENU_BUDGET })
+        val plain = commands.filter { it.key.isEmpty() }
+        assertEquals(listOf(0L), plain.map { it.keyCode }.distinct())
+        assertEquals(emptyList(), plain.filter { it.command || it.shift || it.menu.isEmpty() }.map { it.commandId })
+    }
+
+    @Test
+    fun rowsThatCannotRunAreDisabled() {
+        val commands = commands(table, enabled = true) { it.id != "move-money" }
+        assertEquals(listOf("move-money"), commands.filterNot { it.enabled }.map { it.commandId })
     }
 
     @Test
@@ -66,6 +78,9 @@ class KeyboardShortcutsTest {
         )
         assertEquals(listOf("Ctrl S", "Ctrl Enter"), forms.first().second)
         assertEquals("?", shortcutKeyText(table.first { it.id == "shortcuts-list" }.keys.single()))
+        assertEquals("Ctrl Shift [", shortcutKeyText(table.first { it.id == "previous-month" }.keys.single()))
+        val anywhere = sections.first { it.first == Res.string.shortcuts_scope_anywhere }.second
+        assertEquals(table.count { it.scope == ShortcutScope.GLOBAL && it.keys.isNotEmpty() }, anywhere.size)
     }
 
     @Test

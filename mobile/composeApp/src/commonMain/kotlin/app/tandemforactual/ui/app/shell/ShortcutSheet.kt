@@ -59,9 +59,13 @@ internal fun ShortcutSheet(
     }
 }
 
-/** The table's rows by section title, keeping table order and showing a row listed in two scopes once per section. */
+/**
+ * The table's rows that have keys, by section title, keeping table order and showing a row listed in two scopes once per
+ * section.
+ */
 internal fun shortcutSections(shortcuts: List<Shortcut>): List<Pair<StringResource, List<Pair<UiText, List<String>>>>> =
     shortcuts
+        .filter { it.keys.isNotEmpty() }
         .groupBy { it.scope.title }
         .map { (title, rows) ->
             title to rows.map { it.label to it.keys.map(::shortcutKeyText).distinct() }
@@ -70,7 +74,7 @@ internal fun shortcutSections(shortcuts: List<Shortcut>): List<Pair<StringResour
 internal fun shortcutKeyText(key: ShortcutKey): String =
     buildList {
         if (key.command) add(commandKeyLabel)
-        if (key.shift && (!key.printable || key.symbol.single().isLetter())) add("Shift")
+        if (key.shift && (key.command || !key.printable || key.symbol.single().isLetter())) add("Shift")
         add(if (key.printable) key.symbol.uppercase() else key.symbol)
     }.joinToString(" ")
 

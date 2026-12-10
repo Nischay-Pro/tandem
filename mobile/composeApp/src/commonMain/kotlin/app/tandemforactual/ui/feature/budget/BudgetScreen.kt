@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.budgetOrderForScreen
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetSheetRequest
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -65,6 +66,7 @@ import app.tandemforactual.ui.feature.budget.components.BudgetMonthsToggle
 import app.tandemforactual.ui.feature.budget.components.BudgetPinnedCategoriesSection
 import app.tandemforactual.ui.feature.budget.components.BudgetReorderActions
 import app.tandemforactual.ui.feature.budget.components.BudgetReorderState
+import app.tandemforactual.ui.feature.budget.components.BudgetScreenDialogs
 import app.tandemforactual.ui.feature.budget.components.BudgetScreenDock
 import app.tandemforactual.ui.feature.budget.components.BudgetScreenSheets
 import app.tandemforactual.ui.feature.budget.components.HoldSheetFigures
@@ -128,7 +130,12 @@ internal fun BudgetScreen(
         remember(liveBudgetMonth, groups, displayGroups, holdFigures) {
             BudgetListMonth(liveBudgetMonth, groups, displayGroups, holdFigures)
         }
+    val openHold = {
+        mobileSession.feedback.clearBudgetActionMessage()
+        hold.open(readyToAssignMinor)
+    }
     BudgetScrollToSummaryEffect(state)
+    BudgetSheetRequestEffect(state, dialogs, openHold)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalFloatingActionClearance provides FloatingActionClearance) {
             BudgetList(
@@ -140,10 +147,7 @@ internal fun BudgetScreen(
                 onSyncNow = onSyncNow,
                 onCopyLastMonth = { dialogs.showCopyLastMonth = true },
                 onPlanTemplates = { dialogs.showTemplates = true },
-                onOpenHold = {
-                    mobileSession.feedback.clearBudgetActionMessage()
-                    hold.open(readyToAssignMinor)
-                },
+                onOpenHold = openHold,
                 onAutoAssign = { dialogs.showAutoAssign = true },
             )
         }
@@ -257,6 +261,23 @@ private fun BudgetScrollToSummaryEffect(state: AppState) {
             delay(1_000)
             listState.animateScrollToItem(2)
             state.budgetScrollToSummaryRequested = false
+        }
+    }
+}
+
+@Composable
+private fun BudgetSheetRequestEffect(
+    state: AppState,
+    dialogs: BudgetScreenDialogs,
+    openHold: () -> Unit,
+) {
+    LaunchedEffect(state.budgetSheetRequest) {
+        val request = state.budgetSheetRequest ?: return@LaunchedEffect
+        state.budgetSheetRequest = null
+        when (request) {
+            BudgetSheetRequest.AUTO_ASSIGN -> dialogs.showAutoAssign = true
+            BudgetSheetRequest.COPY_LAST_MONTH -> dialogs.showCopyLastMonth = true
+            BudgetSheetRequest.HOLD -> openHold()
         }
     }
 }

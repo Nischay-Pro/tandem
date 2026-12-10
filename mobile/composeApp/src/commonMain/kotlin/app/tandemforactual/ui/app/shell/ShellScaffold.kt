@@ -87,6 +87,7 @@ internal fun ShellScaffold(
     val tabRoutes = tabs.map { it.first }
     val shortcuts = remember(tabs) { shortcutTable(tabs.map { it.second }) }
     ShellKeyboardCommands(ctx, shortcutsEnabled, shortcuts, tabRoutes)
+    ShellStatementPicker(ctx)
     LaunchedEffect(ctx.contentLocked) {
         if (ctx.contentLocked && ctx.shell.transactionSheetClosing) ctx.shell.finishTransactionSheetClose()
     }

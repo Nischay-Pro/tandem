@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.keyboard
 import androidx.compose.ui.input.key.Key
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,6 +52,16 @@ class ShortcutTableTest {
     }
 
     @Test
+    fun rowsWithoutKeysAreMenuItemsThatKnowWhatTheyOpen() {
+        val plain = SHORTCUTS.filter { it.keys.isEmpty() }
+        assertEquals(emptyList(), plain.filter { it.menu == null || it.scope != ShortcutScope.GLOBAL }.map { it.id })
+        val destinations = SHORTCUTS.filter { it.action == ShortcutAction.OPEN }
+        assertEquals(emptyList(), destinations.filter { it.route == null || it.keys.isNotEmpty() }.map { it.id })
+        assertEquals("open-sync-center", destinations.first { it.route == AppRoute.SYNC_CENTER }.id)
+        assertEquals(setOf(ShortcutMenu.GO), destinations.mapTo(mutableSetOf()) { it.menu })
+    }
+
+    @Test
     fun keysFindTheirRowOnlyInTheirScope() {
         val table = shortcutTable(navigationRoutes(InterfaceMode.MINIMAL).map { it.name })
         assertEquals("new-transaction", table.match(KeyPress(Key.N, command = true), ShortcutScope.GLOBAL)?.id)
@@ -58,6 +69,11 @@ class ShortcutTableTest {
         assertEquals("shortcuts-list", table.match(KeyPress(Key.Slash, shift = true), ShortcutScope.LIST)?.id)
         assertEquals("save", table.match(KeyPress(Key.Enter, command = true), ShortcutScope.TEXT_FIELD)?.id)
         assertEquals("close", table.match(KeyPress(Key.Escape), ShortcutScope.EDITOR)?.id)
+        assertEquals("scan-receipt", table.match(KeyPress(Key.N, command = true, shift = true), ShortcutScope.GLOBAL)?.id)
+        assertEquals("back", table.match(KeyPress(Key.LeftBracket, command = true), ShortcutScope.GLOBAL)?.id)
+        assertEquals("previous-month", table.match(KeyPress(Key.LeftBracket, command = true, shift = true), ShortcutScope.GLOBAL)?.id)
+        assertEquals("next-month", table.match(KeyPress(Key.RightBracket, command = true, shift = true), ShortcutScope.GLOBAL)?.id)
+        assertEquals("switch-budget", table.match(KeyPress(Key.O, command = true), ShortcutScope.GLOBAL)?.id)
         assertNull(table.match(KeyPress(Key.N), ShortcutScope.GLOBAL))
         assertNull(table.match(KeyPress(Key.N, command = true, alt = true), ShortcutScope.GLOBAL))
         assertNull(table.match(KeyPress(Key.Slash, shift = true), ShortcutScope.GLOBAL))

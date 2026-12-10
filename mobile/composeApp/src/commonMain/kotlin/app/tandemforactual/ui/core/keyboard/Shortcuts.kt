@@ -12,7 +12,17 @@ import androidx.compose.ui.input.key.type
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_statement
+import app.tandemforactual.ui.generated.resources.budget_auto_assign
+import app.tandemforactual.ui.generated.resources.budget_copy_last_month
+import app.tandemforactual.ui.generated.resources.budget_hold_next_month
+import app.tandemforactual.ui.generated.resources.budget_move_money
+import app.tandemforactual.ui.generated.resources.budget_this_month
+import app.tandemforactual.ui.generated.resources.date_picker_next_month
+import app.tandemforactual.ui.generated.resources.date_picker_previous_month
+import app.tandemforactual.ui.generated.resources.menu_switch_budget
 import app.tandemforactual.ui.generated.resources.shortcuts_back
 import app.tandemforactual.ui.generated.resources.shortcuts_close_form
 import app.tandemforactual.ui.generated.resources.shortcuts_confirm
@@ -27,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.shortcuts_settings
 import app.tandemforactual.ui.generated.resources.shortcuts_sync
 import app.tandemforactual.ui.generated.resources.shortcuts_tab
 import app.tandemforactual.ui.generated.resources.shortcuts_title
+import app.tandemforactual.ui.generated.resources.transactions_scan_receipt
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -45,10 +56,21 @@ internal enum class ShortcutScope(
     GRID(Res.string.shortcuts_scope_budget_grid, preview = false, whileTyping = false),
 }
 
-internal enum class ShortcutMenu { FILE, GO, HELP }
+internal enum class ShortcutMenu { FILE, GO, BUDGET, HELP }
 
 internal enum class ShortcutAction {
     NEW_TRANSACTION,
+    SWITCH_BUDGET,
+    IMPORT_STATEMENT,
+    SCAN_RECEIPT,
+    MOVE_MONEY,
+    PREVIOUS_MONTH,
+    NEXT_MONTH,
+    THIS_MONTH,
+    AUTO_ASSIGN,
+    COPY_LAST_MONTH,
+    HOLD,
+    OPEN,
     SEARCH,
     SYNC,
     BACK,
@@ -101,7 +123,10 @@ internal data class KeyPress(
 internal fun KeyEvent.keyPress(): KeyPress? =
     if (type == KeyEventType.KeyDown) KeyPress(key, isMetaPressed || isCtrlPressed, isShiftPressed, isAltPressed) else null
 
-/** One row of the table; the platforms list and the menu bar use the first of its [keys]. [tab] is a navigation index. */
+/**
+ * One row of the table; the platforms list and the menu bar use the first of its [keys], and a menu row without keys is
+ * only a menu item. [tab] is a navigation index and [route] the screen an [ShortcutAction.OPEN] row opens.
+ */
 internal data class Shortcut(
     val id: String,
     val action: ShortcutAction,
@@ -110,6 +135,7 @@ internal data class Shortcut(
     val keys: List<ShortcutKey>,
     val menu: ShortcutMenu? = null,
     val tab: Int? = null,
+    val route: AppRoute? = null,
 )
 
 private fun command(
@@ -117,13 +143,41 @@ private fun command(
     symbol: String,
 ) = ShortcutKey(key, symbol, command = true)
 
+private fun commandShift(
+    key: Key,
+    symbol: String,
+) = ShortcutKey(key, symbol, command = true, shift = true)
+
 private fun global(
     id: String,
     action: ShortcutAction,
     label: StringResource,
-    key: ShortcutKey,
+    key: ShortcutKey?,
     menu: ShortcutMenu,
-) = Shortcut(id, action, uiText(label), ShortcutScope.GLOBAL, listOf(key), menu)
+) = Shortcut(id, action, uiText(label), ShortcutScope.GLOBAL, listOfNotNull(key), menu)
+
+private fun destination(route: AppRoute) =
+    Shortcut(
+        "open-${route.name.lowercase().replace('_', '-')}",
+        ShortcutAction.OPEN,
+        uiText(route.title),
+        ShortcutScope.GLOBAL,
+        emptyList(),
+        ShortcutMenu.GO,
+        route = route,
+    )
+
+private val MENU_DESTINATIONS =
+    listOf(
+        AppRoute.SCHEDULES,
+        AppRoute.MANAGE_PAYEES,
+        AppRoute.BUDGET_RULES,
+        AppRoute.REVIEW_TRANSACTIONS,
+        AppRoute.SPENDING_TRENDS,
+        AppRoute.CUSTOM_REPORTS,
+        AppRoute.SYNC_CENTER,
+        AppRoute.PENDING_CHANGES,
+    )
 
 internal val TAB_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five)
 
@@ -137,6 +191,22 @@ internal val SHORTCUTS: List<Shortcut> =
             command(Key.N, "n"),
             ShortcutMenu.FILE,
         ),
+        global(
+            "scan-receipt",
+            ShortcutAction.SCAN_RECEIPT,
+            Res.string.transactions_scan_receipt,
+            commandShift(Key.N, "n"),
+            ShortcutMenu.FILE,
+        ),
+        global(
+            "import-statement",
+            ShortcutAction.IMPORT_STATEMENT,
+            Res.string.accounts_import_statement,
+            command(Key.I, "i"),
+            ShortcutMenu.FILE,
+        ),
+        global("move-money", ShortcutAction.MOVE_MONEY, Res.string.budget_move_money, null, ShortcutMenu.FILE),
+        global("switch-budget", ShortcutAction.SWITCH_BUDGET, Res.string.menu_switch_budget, command(Key.O, "o"), ShortcutMenu.FILE),
         global("search", ShortcutAction.SEARCH, Res.string.shortcuts_search, command(Key.F, "f"), ShortcutMenu.GO),
         global("sync", ShortcutAction.SYNC, Res.string.shortcuts_sync, command(Key.R, "r"), ShortcutMenu.GO),
         global("back", ShortcutAction.BACK, Res.string.shortcuts_back, command(Key.LeftBracket, "["), ShortcutMenu.GO),
@@ -153,7 +223,26 @@ internal val SHORTCUTS: List<Shortcut> =
                 index,
             )
         } +
+        MENU_DESTINATIONS.map(::destination) +
         listOf(
+            global(
+                "previous-month",
+                ShortcutAction.PREVIOUS_MONTH,
+                Res.string.date_picker_previous_month,
+                commandShift(Key.LeftBracket, "["),
+                ShortcutMenu.BUDGET,
+            ),
+            global(
+                "next-month",
+                ShortcutAction.NEXT_MONTH,
+                Res.string.date_picker_next_month,
+                commandShift(Key.RightBracket, "]"),
+                ShortcutMenu.BUDGET,
+            ),
+            global("this-month", ShortcutAction.THIS_MONTH, Res.string.budget_this_month, commandShift(Key.T, "t"), ShortcutMenu.BUDGET),
+            global("auto-assign", ShortcutAction.AUTO_ASSIGN, Res.string.budget_auto_assign, null, ShortcutMenu.BUDGET),
+            global("copy-last-month", ShortcutAction.COPY_LAST_MONTH, Res.string.budget_copy_last_month, null, ShortcutMenu.BUDGET),
+            global("hold", ShortcutAction.HOLD, Res.string.budget_hold_next_month, null, ShortcutMenu.BUDGET),
             global("shortcuts", ShortcutAction.SHORTCUTS, Res.string.shortcuts_title, command(Key.Slash, "/"), ShortcutMenu.HELP),
             Shortcut(
                 "shortcuts-list",

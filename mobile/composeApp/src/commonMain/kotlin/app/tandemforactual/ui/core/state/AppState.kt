@@ -87,6 +87,7 @@ internal class AppState :
     var pendingScheduleSeed by mutableStateOf<ScheduleSeed?>(null)
     var categoryEditRequested by mutableStateOf(false)
     var categoryMoveMoneyRequest by mutableStateOf<MoveMoneyRequest?>(null)
+    var budgetSheetRequest by mutableStateOf<BudgetSheetRequest?>(null)
     var selectedTransactionRecordId by mutableStateOf("")
     var selectedCustomReportId by mutableStateOf("")
     var selectedCustomReportName by mutableStateOf("")
@@ -303,6 +304,7 @@ internal class AppState :
         pendingScheduleSeed = null
         categoryEditRequested = false
         categoryMoveMoneyRequest = null
+        budgetSheetRequest = null
         selectedTransactionRecordId = ""
         selectedTransactionAccountId = ""
         selectedTransactionPayeeId = ""

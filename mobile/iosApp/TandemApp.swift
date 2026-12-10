@@ -62,7 +62,7 @@ private final class TandemKeyboardCommands: ObservableObject {
     }
 
     func menu(_ name: String) -> [KeyboardCommand] {
-        commands.filter { $0.menu == name && $0.key.count == 1 }
+        commands.filter { $0.menu == name && $0.key.count <= 1 }
     }
 }
 
@@ -76,19 +76,37 @@ private struct TandemCommands: Commands {
         CommandMenu("Go") {
             buttons(KeyboardCommands.shared.MENU_GO)
         }
+        CommandMenu("Budget") {
+            buttons(KeyboardCommands.shared.MENU_BUDGET)
+        }
         CommandGroup(replacing: .help) {
             buttons(KeyboardCommands.shared.MENU_HELP)
         }
     }
 
+    /// Rows with a key first, then a divider and the rows that are only menu items.
+    @ViewBuilder
     private func buttons(_ menu: String) -> some View {
-        ForEach(model.menu(menu), id: \.commandId) { command in
-            Button(command.title) {
-                KeyboardCommands.shared.perform(id: command.commandId)
-            }
-            .keyboardShortcut(KeyEquivalent(Character(command.key)), modifiers: Self.modifiers(command))
-            .disabled(!command.enabled)
+        let rows = model.menu(menu)
+        let keyed = rows.filter { !$0.key.isEmpty }
+        let plain = rows.filter { $0.key.isEmpty }
+        ForEach(keyed, id: \.commandId) { command in
+            button(command)
+                .keyboardShortcut(KeyEquivalent(Character(command.key)), modifiers: Self.modifiers(command))
         }
+        if !keyed.isEmpty && !plain.isEmpty {
+            Divider()
+        }
+        ForEach(plain, id: \.commandId) { command in
+            button(command)
+        }
+    }
+
+    private func button(_ command: KeyboardCommand) -> some View {
+        Button(command.title) {
+            KeyboardCommands.shared.perform(id: command.commandId)
+        }
+        .disabled(!command.enabled)
     }
 
     private static func modifiers(_ command: KeyboardCommand) -> EventModifiers {

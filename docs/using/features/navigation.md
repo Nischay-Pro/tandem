@@ -52,11 +52,16 @@ Each pane shows one tab. Tap a pane to focus it, which outlines it in your accen
 
 ## Hardware keyboard shortcuts and iPad menu bar
 
-With a hardware keyboard on an iPad, tablet, foldable or Chromebook, Tandem supports full keyboard navigation. Its commands are in the **iPad menu bar** (`File`, `Go`, `Help`) and in Android's keyboard shortcuts helper (`Meta + /`).
+With a hardware keyboard on an iPad, tablet, foldable or Chromebook, Tandem supports full keyboard navigation. Its commands are in the **iPad menu bar** (`File`, `Go`, `Budget`, `Help`) and in Android's keyboard shortcuts helper (`Meta + /`).
 
 Use `⌘` on iPad and `Ctrl` on Android:
 
 - `⌘/Ctrl + N`: new transaction.
+- `⌘/Ctrl + Shift + N`: **Scan receipt** into a new transaction.
+- `⌘/Ctrl + I`: **Import statement** into the account on screen, or choose the account in **Accounts**.
+- `⌘/Ctrl + O`: switch budget.
+- `⌘/Ctrl + Shift + [` and `⌘/Ctrl + Shift + ]`: previous month and next month.
+- `⌘/Ctrl + Shift + T`: this month.
 - `⌘/Ctrl + F`: search activity.
 - `⌘/Ctrl + R`: sync now.
 - `⌘/Ctrl + 1` to `5`: switch tabs.
@@ -65,6 +70,14 @@ Use `⌘` on iPad and `Ctrl` on Android:
 - `⌘/Ctrl + S` or `⌘/Ctrl + Enter`: save the form.
 - `Enter` in a dialog or sheet: confirm.
 - `⌘/Ctrl + /` or `?`: show the keyboard shortcuts.
+
+The iPad menu bar also has commands without a key:
+
+- **File**: **Move money**, for the category on screen. Envelope budgets only.
+- **Go**: **Upcoming bills**, **Manage payees**, **Budget rules**, **Review transactions**, **Spending trends**, **Custom reports**, **Sync Center** and **Pending changes**.
+- **Budget**: **Auto-assign**, **Copy last month** and **Hold for next month**. Each opens the **Budget** tab with that sheet. **Auto-assign** and **Hold for next month** are for envelope budgets.
+
+Commands that change the budget are greyed out in read-only mode.
 
 On the **Budget grid**:
 
