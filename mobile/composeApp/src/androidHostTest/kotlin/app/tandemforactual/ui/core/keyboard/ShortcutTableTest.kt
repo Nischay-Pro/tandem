@@ -25,13 +25,13 @@ class ShortcutTableTest {
     fun scopedKeysNeverShadowGlobalOnes() {
         val global = SHORTCUTS.filter { it.scope == ShortcutScope.GLOBAL }.flatMap { row -> row.keys.map { it.chord() } }.toSet()
         val clashes = SHORTCUTS.filter { it.scope != ShortcutScope.GLOBAL }.filter { row -> row.keys.any { it.chord() in global } }
-        assertEquals(emptyList(), clashes.map { it.id })
+        assertEquals(emptyList<String>(), clashes.map { it.id })
     }
 
     @Test
     fun bareLettersAndSymbolsOnlyWorkWhenNobodyIsTyping() {
         val typed = SHORTCUTS.filter { row -> row.scope.whileTyping && row.keys.any { it.printable && !it.command } }
-        assertEquals(emptyList(), typed.map { it.id })
+        assertEquals(emptyList<String>(), typed.map { it.id })
     }
 
     @Test
@@ -54,9 +54,9 @@ class ShortcutTableTest {
     @Test
     fun rowsWithoutKeysAreMenuItemsThatKnowWhatTheyOpen() {
         val plain = SHORTCUTS.filter { it.keys.isEmpty() }
-        assertEquals(emptyList(), plain.filter { it.menu == null || it.scope != ShortcutScope.GLOBAL }.map { it.id })
+        assertEquals(emptyList<String>(), plain.filter { it.menu == null || it.scope != ShortcutScope.GLOBAL }.map { it.id })
         val destinations = SHORTCUTS.filter { it.action == ShortcutAction.OPEN }
-        assertEquals(emptyList(), destinations.filter { it.route == null || it.keys.isNotEmpty() }.map { it.id })
+        assertEquals(emptyList<String>(), destinations.filter { it.route == null || it.keys.isNotEmpty() }.map { it.id })
         assertEquals("open-sync-center", destinations.first { it.route == AppRoute.SYNC_CENTER }.id)
         assertEquals(setOf(ShortcutMenu.GO), destinations.mapTo(mutableSetOf()) { it.menu })
     }
