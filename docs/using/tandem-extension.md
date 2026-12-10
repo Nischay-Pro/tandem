@@ -30,6 +30,7 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 | Shared bills & reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
 | Transaction templates, custom reports & saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
 | Multi-currency account settings & exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
+| Foreign transaction fees & recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
 | Custom payment message formats                         | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |
 | Household / planning settings & ignored checkups       | No                          | **Yes**                     | Checkup dismissals, preferences, device names and who owns accounts.     |
 

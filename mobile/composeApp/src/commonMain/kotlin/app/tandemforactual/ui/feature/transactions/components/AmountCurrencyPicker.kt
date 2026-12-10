@@ -78,15 +78,16 @@ internal fun AmountCurrencyPicker(
         val current = form.foreign ?: account
         val names = remember { mutableMapOf<String, CurrencyNames>() }
         val namesOf = { info: CurrencyInfo -> names.getOrPut(info.code) { deviceNames(info) } }
-        val recent = state.recentTransactionCurrencies
+        val recent = form.recentCurrencies
         val choices =
             remember(account, recent, query) {
-                currencyChoices(account, recent.split(','), query) { info ->
+                currencyChoices(account, recent, query) { info ->
                     namesOf(info).let { listOfNotNull(it.currency) + it.countries }
                 }
             }
         val pick = { info: CurrencyInfo ->
             query = ""
+            form.onCurrencyUsed(info.code)
             entry.choose(info.code, state, form.account)
             form.amountEntry.resetCalculator()
         }

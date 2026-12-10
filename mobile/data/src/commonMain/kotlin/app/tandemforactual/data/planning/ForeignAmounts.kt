@@ -58,24 +58,47 @@ fun rateFromCharged(
     return rounded(text.substring(leading), whole.length - leading + foreignDigits - chargedDigits)
 }
 
-/** An amount in another currency kept in a transaction's notes: [amountMinor] of [currency] at [rate] [accountCurrency] each. */
+/**
+ * An amount in another currency kept in a transaction's notes: [amountMinor] of [currency] at [rate] [accountCurrency]
+ * each, and the foreign transaction fee the card added: [feeMinor] hundredths of [accountCurrency], named [feeLabel].
+ */
 data class ForeignAmountNote(
     val currency: String,
     val amountMinor: Long,
     val rate: String,
     val accountCurrency: String,
+    val feeMinor: Long = 0L,
+    val feeLabel: String = "",
 ) {
-    /** Like "[FX EUR 42.50 @ 1.0853 USD]": readable, and read back by [parseForeignAmountNote]. */
-    fun text(): String = "[FX $currency ${minorText(amountMinor, currencyMinorDigits(currency))} @ $rate $accountCurrency]"
+    /**
+     * Like "[FX EUR 42.50 @ 1.0853 USD]", or "[FX EUR 42.50 @ 1.0853 USD + 1.38 Foreign transaction fee · 3%]" with a
+     * fee: readable, and read back by [parseForeignAmountNote].
+     */
+    fun text(): String {
+        val base = "[FX $currency ${minorText(amountMinor, currencyMinorDigits(currency))} @ $rate $accountCurrency"
+        if (feeMinor <= 0) return "$base]"
+        val fee = "$base + ${minorText(feeMinor, FEE_DIGITS)}"
+        val label = foreignFeeLabel(feeLabel)
+        return if (label.isEmpty()) "$fee]" else "$fee $label]"
+    }
 }
+
+/** [label] as it can be kept in notes: on one line, without brackets that would end the foreign amount. */
+fun foreignFeeLabel(label: String): String =
+    label
+        .replace('[', '(')
+        .replace(']', ')')
+        .replace(WHITESPACE, " ")
+        .trim()
 
 /** The last foreign amount kept in [notes], or null when there is none Tandem can read. */
 fun parseForeignAmountNote(notes: String): ForeignAmountNote? {
     val match = FOREIGN_AMOUNT_NOTE.findAll(notes).lastOrNull() ?: return null
-    val (currency, amount, rateText, accountCurrency) = match.destructured
+    val (currency, amount, rateText, accountCurrency, feeText, label) = match.destructured
     val minor = minorFromText(amount, currencyMinorDigits(currency)) ?: return null
     val rate = exchangeRate(rateText) ?: return null
-    return ForeignAmountNote(currency, minor, rate, accountCurrency)
+    val fee = if (feeText.isEmpty()) 0L else minorFromText(feeText, FEE_DIGITS) ?: return null
+    return ForeignAmountNote(currency, minor, rate, accountCurrency, fee, label.trim())
 }
 
 /** [notes] without any foreign amount, as the person wrote them. */
@@ -100,8 +123,9 @@ fun notesWithForeignAmountHidden(
     hidden: String,
 ): String =
     FOREIGN_AMOUNT_NOTE.replace(notes) { match ->
-        val (currency, _, rate, accountCurrency) = match.destructured
-        "${match.value.substringBefore('[')}[FX $currency $hidden @ $rate $accountCurrency]"
+        val (currency, _, rate, accountCurrency, fee, label) = match.destructured
+        val feePart = if (fee.isEmpty()) "" else listOf(" +", hidden, label.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+        "${match.value.substringBefore('[')}[FX $currency $hidden @ $rate $accountCurrency$feePart]"
     }
 
 private const val RATE_DIGITS = 10
@@ -112,7 +136,10 @@ private val ZERO_DECIMAL_CURRENCIES =
 private val THREE_DECIMAL_CURRENCIES = setOf("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND")
 private val FOUR_DECIMAL_CURRENCIES = setOf("CLF", "UYW")
 private val DECIMAL = Regex("^(\\d*)(?:\\.(\\d*))?(?:[eE]([+-]?\\d{1,2}))?$")
-private val FOREIGN_AMOUNT_NOTE = Regex(" ?\\[FX ([A-Z]{3}) (\\d+(?:\\.\\d+)?) @ (\\d+(?:\\.\\d+)?) ([A-Z]{3})\\]")
+private const val FEE_DIGITS = 2
+private val WHITESPACE = Regex("\\s+")
+private val FOREIGN_AMOUNT_NOTE =
+    Regex(" ?\\[FX ([A-Z]{3}) (\\d+(?:\\.\\d+)?) @ (\\d+(?:\\.\\d+)?) ([A-Z]{3})(?: \\+ (\\d+(?:\\.\\d+)?)(?: ([^\\[\\]\\n]*))?)?\\]")
 
 /** A number above zero as its digits, without leading zeros, and how many of them follow the point. */
 private class Decimal(

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -70,13 +72,20 @@ import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** The amount's currency and what it's converted with: everything the editor needs to show and change it. */
+/**
+ * The amount's currency and what it's converted with: everything the editor needs to show and change it. Picking a
+ * currency tells [onCurrencyUsed]; [splitsFee] lets this transaction record a foreign transaction fee as its own line.
+ */
 internal class ForeignAmountForm(
     val entry: ForeignAmountEntry,
     val account: TransactionCurrency,
     val amountEntry: TransactionAmountEntryState,
+    val recentCurrencies: List<String> = emptyList(),
+    val onCurrencyUsed: (String) -> Unit = {},
+    val splitsFee: Boolean = false,
 ) {
     val foreign: String? get() = entry.foreignTo(account)
 
@@ -116,9 +125,25 @@ internal fun rememberForeignAmountForm(
     mobileSession: TandemMobileSession,
     amountEntry: TransactionAmountEntryState,
     key: Any?,
+    splitsFee: Boolean = false,
 ): ForeignAmountForm {
-    val form = ForeignAmountForm(rememberForeignAmountEntry(state, key), mobileSession.transactionCurrency(state), amountEntry)
+    val account = mobileSession.transactionCurrency(state)
+    val entry = rememberForeignAmountEntry(state, key)
+    val card = mobileSession.planning.foreignTransactionFees[state.newTransactionAccountId]
+    entry.cardFee = card
+    entry.defaultFeeLabel = defaultForeignFeeLabel(state, card, account.code)
+    val scope = rememberCoroutineScope()
+    val form =
+        ForeignAmountForm(
+            entry,
+            account,
+            amountEntry,
+            mobileSession.planning.recentCurrencies,
+            onCurrencyUsed = { code -> scope.launch { mobileSession.planning.useRecentCurrency(state.selectedBudgetId, code) } },
+            splitsFee = splitsFee,
+        )
     ForeignRateLookupEffect(state, mobileSession, form.entry, form.account)
+    ForeignFeeEffect(state, form)
     return form
 }
 
@@ -180,6 +205,7 @@ internal fun ForeignAmountDetails(
                 )
                 ForeignRateSource(state, form)
                 ForeignRateStatus(state, entry)
+                ForeignFeeFields(state, form)
             }
         }
     }

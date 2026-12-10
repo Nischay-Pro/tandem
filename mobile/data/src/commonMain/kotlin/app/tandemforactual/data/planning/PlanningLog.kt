@@ -20,8 +20,8 @@ private const val MAX_HISTORY = 5_000
 
 private const val SCAN_PER_SET = 40
 
-/** Receipt photos are attachments rather than edits, and too large to keep twice. */
-private val UNTRACKED = setOf(ReceiptPhotos.TYPE, ReceiptPhotos.PART_TYPE)
+/** Receipt photos are attachments rather than edits, and too large to keep twice; recent currencies are bookkeeping. */
+private val UNTRACKED = setOf(ReceiptPhotos.TYPE, ReceiptPhotos.PART_TYPE, RecentCurrencies.TYPE)
 
 /**
  * A budget's planning messages, applied with Actual's rules: each field of each record keeps the message with the newest
