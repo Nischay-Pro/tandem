@@ -63,6 +63,9 @@ internal class FakeActualServer {
     val unreachableHosts = mutableSetOf<String>()
     val stalledHosts = mutableSetOf<String>()
     val strangerHosts = mutableSetOf<String>()
+    val otherDeviceHosts = mutableSetOf<String>()
+    val otherVersionHosts = mutableSetOf<String>()
+    val tokenHosts: MutableList<String> = CopyOnWriteArrayList()
     val requestedHosts: MutableList<String> = CopyOnWriteArrayList()
     val downloads = AtomicInteger()
     var extension = false
@@ -91,6 +94,8 @@ internal class FakeActualServer {
                 requestedHosts += request.url.host
                 if (request.url.host in unreachableHosts) throw IOException("unreachable")
                 if (request.url.host in stalledHosts) awaitCancellation()
+                if (request.headers["x-actual-token"] != null) tokenHosts += request.url.host
+                if (request.url.host in otherDeviceHosts) return@MockEngine respond("<html>Router</html>")
                 if (request.url.encodedPath.startsWith("/secret")) return@MockEngine respondSecret(this, request)
                 bankRoutes[request.url.encodedPath]?.let { body ->
                     lastOrigin = request.headers["Origin"]
@@ -108,7 +113,8 @@ internal class FakeActualServer {
                     }
 
                     "/info" -> {
-                        respond("""{"build":{"name":"@actual-app/sync-server","version":"$actualVersion"}}""")
+                        val version = if (request.url.host in otherVersionHosts) "25.1.0" else actualVersion
+                        respond("""{"build":{"name":"@actual-app/sync-server","version":"$version"}}""")
                     }
 
                     "/account/validate" -> {

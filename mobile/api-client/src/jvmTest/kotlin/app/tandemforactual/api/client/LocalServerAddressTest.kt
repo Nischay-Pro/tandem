@@ -75,6 +75,35 @@ class LocalServerAddressTest {
         }
 
     @Test
+    fun aLocalAddressThatAnswersLikeTheServerIsConfirmedWithTheToken() =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = signedIn(server, allowInsecurePrivateNetwork = true)
+            server.tokenHosts.clear()
+            client.setLocalServerUrl("http://$lanHost:5006")
+            assertTrue(client.refreshLocalServer())
+            assertEquals(listOf(lanHost), server.tokenHosts)
+        }
+
+    @Test
+    fun aLocalAddressThatAnswersDifferentlyNeverReceivesTheToken() =
+        runBlocking {
+            val server = FakeActualServer().apply { otherDeviceHosts += lanHost }
+            val client = signedIn(server, allowInsecurePrivateNetwork = true)
+            client.setLocalServerUrl("http://$lanHost:5006")
+            assertFalse(client.refreshLocalServer())
+            server.otherDeviceHosts.clear()
+            server.otherVersionHosts += lanHost
+            assertFalse(client.refreshLocalServer())
+            server.otherVersionHosts.clear()
+            server.unreachableHosts += main
+            assertFalse(client.refreshLocalServer())
+            assertTrue(lanHost in server.requestedHosts)
+            assertFalse(lanHost in server.tokenHosts)
+            assertEquals(url, client.activeServerUrl)
+        }
+
+    @Test
     fun anUnreachableOrSilentLocalAddressIsNotUsed() =
         runBlocking {
             val server = FakeActualServer().apply { unreachableHosts += lanHost }

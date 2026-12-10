@@ -3884,6 +3884,12 @@
     <string name="server_local_address_explainer">Tandem uses this address on your home network or VPN once your server proves it’s yours, and %1$s everywhere else.</string>
     <string name="server_local_address_hint">Optional · faster on your home network</string>
     <string name="server_local_address_unconfirmed">Tandem couldn’t confirm your server at this address on this network. It will keep using your main address and try again when the network changes.</string>
+    <string name="server_local_http_cancel">Cancel</string>
+    <string name="server_local_http_check">Before signing in, Tandem checks that the device answering looks like your server. A device made to imitate it could still receive your sign-in.</string>
+    <string name="server_local_http_confirm">Use anyway</string>
+    <string name="server_local_http_https">An https:// address with a certificate avoids this.</string>
+    <string name="server_local_http_title">Use an unencrypted address?</string>
+    <string name="server_local_http_unencrypted">This address starts with http://, so the connection isn’t encrypted. On other networks, people nearby could read your sign-in.</string>
     <string name="server_local_in_use">In use</string>
     <string name="server_local_not_in_use">Not in use</string>
     <string name="server_network_cronet">Cronet (post-quantum TLS)</string>

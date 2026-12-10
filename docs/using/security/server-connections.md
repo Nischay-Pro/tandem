@@ -44,11 +44,16 @@ Tandem sends these headers with every request to your Actual server, background 
 
 The address follows the same rules as your **Server URL**: `http://` only works for home network addresses, such as a private IP address, and a self-signed certificate needs to be trusted for that host.
 
-Tandem saves the address and checks it: the server there has to accept your current sign-in within a few seconds. **Your server confirmed this address. Tandem uses it on this network.** means requests from the open app now go to the local address. Background sync keeps using your main **Server URL**. Otherwise Tandem says it couldn't confirm your server at this address and keeps using your main **Server URL**. The **Local address** row on **Server and device** shows **In use** or **Not in use**. To stop using it, tap **Remove local address**.
+For an `http://` address, Tandem first asks **Use an unencrypted address?** The connection to that address isn't encrypted, so on networks other than yours, people nearby could read your sign-in. Tap **Use anyway** to save it, or **Cancel** to change it. An `https://` address with a certificate avoids this, and Tandem saves it without asking.
+
+Tandem saves the address and checks it in two steps, within a few seconds:
+
+1. **Without signing in**, Tandem asks the device at that address the questions Actual answers for anyone (its version, whether it's set up and how it signs people in) and compares the answers with your main **Server URL**'s. If they differ, or your main **Server URL** can't answer, Tandem doesn't send your sign-in there.
+2. Only when the answers match, the server there has to accept your current sign-in. **Your server confirmed this address. Tandem uses it on this network.** means requests from the open app now go to the local address. Background sync keeps using your main **Server URL**. Otherwise Tandem says it couldn't confirm your server at this address and keeps using your main **Server URL**. The **Local address** row on **Server and device** shows **In use** or **Not in use**. To stop using it, tap **Remove local address**.
 
 Tandem checks the address again when you open the app signed in and whenever the network changes. If the local address stops answering, Tandem goes back to your main **Server URL** straight away and checks the local address again on the next network change.
 
-> **Note:** To check the address, Tandem sends your Actual sign-in to it, as it does with your main **Server URL**. Only enter an address that belongs to your own server.
+> **Note:** The first step keeps your sign-in from going to an unrelated device that happens to use the same address on another network, such as a router. A device made to imitate your server could still pass it and receive your sign-in. Only enter an address that belongs to your own server, and prefer `https://`.
 
 ## Self-signed certificate trust
 

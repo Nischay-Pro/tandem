@@ -49,7 +49,7 @@ private fun JsonElement.text(name: String): String? =
         ?.takeIf { it.isString }
         ?.content
 
-private suspend fun jsonAt(
+internal suspend fun jsonAt(
     http: HttpClient,
     url: String,
 ): JsonObject? =

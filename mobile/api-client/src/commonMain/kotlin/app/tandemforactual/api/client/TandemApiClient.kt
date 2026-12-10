@@ -106,19 +106,20 @@ class TandemApiClient(
     }
 
     /**
-     * Sends requests to the local address while it accepts this session's token within [timeoutMillis], and to the
-     * server address otherwise. Returns whether the local address is in use.
+     * Sends requests to the local address while, within [timeoutMillis], it answers like the server address and then
+     * accepts this session's token, and to the server address otherwise. Returns whether the local address is in use.
      */
     suspend fun refreshLocalServer(timeoutMillis: Long = LOCAL_SERVER_CHECK_MILLIS): Boolean {
         val candidate = localServerUrl
         val client = server
         val token = client?.token
-        if (candidate == null || client == null || token == null || candidate == serverUrl) {
+        val main = serverUrl
+        if (candidate == null || client == null || token == null || main == null || candidate == main) {
             useServerUrl()
             return false
         }
         val probe = ActualServerClient(serverHttp, candidate).also { it.token = token }
-        val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(probe) } == true
+        val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(main, probe) } == true
         if (localServerUrl != candidate || server !== client) return isUsingLocalServer
         if (confirmed) {
             verifiedLocalServerUrl = candidate
@@ -129,9 +130,12 @@ class TandemApiClient(
         return confirmed
     }
 
-    private suspend fun acceptsSession(probe: ActualServerClient): Boolean =
+    private suspend fun acceptsSession(
+        main: String,
+        probe: ActualServerClient,
+    ): Boolean =
         try {
-            withContext(Dispatchers.IO) { probe.validate() }
+            withContext(Dispatchers.IO) { answersLikeServer(serverHttp, main, probe.base) && probe.validate() }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
