@@ -58,7 +58,7 @@ class ShortcutTableTest {
         val destinations = SHORTCUTS.filter { it.action == ShortcutAction.OPEN }
         assertEquals(emptyList<String>(), destinations.filter { it.route == null || it.keys.isNotEmpty() }.map { it.id })
         assertEquals("open-sync-center", destinations.first { it.route == AppRoute.SYNC_CENTER }.id)
-        assertEquals(setOf(ShortcutMenu.GO), destinations.mapTo(mutableSetOf()) { it.menu })
+        assertEquals(setOf(ShortcutMenu.GO), destinations.map { it.menu }.toSet())
     }
 
     @Test
