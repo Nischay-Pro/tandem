@@ -60,7 +60,7 @@ class NotificationCaptureTest {
         val salary = assertNotNull(notificationPayment("₹1,200.05 credited to your account", BUILT_IN_PAYMENT_FORMATS))
         assertTrue(salary.isIncome)
         val input = notificationPaymentInput(salary, emptyList())
-        assertEquals("1200.05", input.amount)
+        assertEquals("+1200.05", input.amount)
         assertNull(input.account)
         assertNull(input.externalId)
     }
