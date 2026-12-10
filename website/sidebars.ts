@@ -277,6 +277,11 @@ const sidebars: SidebarsConfig = {
             },
             {
               type: "doc",
+              id: "using/bank-sync/order-matching",
+              label: "Order matching",
+            },
+            {
+              type: "doc",
               id: "using/bank-sync/backups",
               label: "Backups & export",
             },

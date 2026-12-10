@@ -1,0 +1,79 @@
+package app.tandemforactual.ui.core.session.transactions
+
+import app.tandemforactual.data.orders.OrderApplication
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.toProjection
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bulk_orders_matched
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Writes confirmed order matches into their transactions as one action with one undo, through the outbox: each
+ * transaction's notes get the order tags, and its items become split lines or, for one item, its category.
+ */
+internal suspend fun TransactionController.applyOrderMatches(
+    budgetId: String,
+    applications: List<OrderApplication>,
+): Boolean {
+    if (!canWriteBulk()) return false
+    val selection = readBulkSelection(budgetId, applications.map { it.transactionId }) ?: return false
+    val now = host.nowEpochMillis()
+    val writes = applications.mapNotNull { selection.orderWrite(budgetId, it, now) }
+    return enqueueBulk(
+        budgetId,
+        writes,
+        bulkMessage(uiText(Res.string.session_bulk_orders_matched), writes.size, applications.size - writes.size),
+    )
+}
+
+/** The write for one match, or null when its transaction is a split already or can't change now. */
+private fun BulkSelection.orderWrite(
+    budgetId: String,
+    application: OrderApplication,
+    now: Long,
+): BulkWrite? {
+    val target = targets.firstOrNull { it.id == application.transactionId } ?: return null
+    val split = (target.body["subtransactions"] as? JsonArray).orEmpty().isNotEmpty()
+    if (target.parent != null || split) return null
+    val write = updateWrite(budgetId, application.transactionId, orderFields(application), now) ?: return null
+    if (application.lines.isEmpty()) return write
+    val optimistic =
+        write.request.optimisticJson?.let { json ->
+            JsonObject(Json.parseToJsonElement(json).jsonObject + ("isParent" to JsonPrimitive(true)))
+        }
+    val request = write.request.copy(optimisticJson = optimistic?.toString(), optimisticProjection = optimistic?.toProjection())
+    return BulkWrite(request, write.previous)
+}
+
+private fun orderFields(application: OrderApplication): JsonObject =
+    buildJsonObject {
+        put("notes", application.notes)
+        when {
+            application.lines.isNotEmpty() -> {
+                put("category", JsonNull)
+                put(
+                    "subtransactions",
+                    JsonArray(
+                        application.lines.map { line ->
+                            buildJsonObject {
+                                put("amount", line.amountMinor)
+                                put("category", line.categoryId)
+                                put("notes", line.notes)
+                            }
+                        },
+                    ),
+                )
+            }
+
+            application.categoryId != null -> {
+                put("category", application.categoryId)
+            }
+        }
+    }

@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
+import app.tandemforactual.data.orders.spreadProportionally
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
-import kotlin.math.floor
 
 /** One priced line read from a receipt: what was bought and what it cost, in minor units. */
 internal data class ReceiptLineItem(
@@ -77,28 +77,6 @@ private fun itemName(label: String): String? {
             .trim(*edgeMarks)
     if (name.count(Char::isLetter) < 2) return null
     return if (name.none(Char::isLowerCase)) capitalizeWords(name) else name
-}
-
-/**
- * Shares [total] across [amounts] in proportion to each, so tax and discounts land on items by price. The shares are
- * rounded to minor units and still add up to [total] exactly: the units lost to rounding go to the largest remainders.
- */
-internal fun spreadProportionally(
-    amounts: List<Long>,
-    total: Long,
-): List<Long> {
-    val sum = amounts.sum()
-    if (sum <= 0) return amounts.map { 0L }
-    val exact = amounts.map { total * (it.toDouble() / sum) }
-    val shares = exact.map { floor(it).toLong() }.toMutableList()
-    val order = exact.indices.sortedByDescending { exact[it] - floor(exact[it]) }
-    var left = total - shares.sum()
-    for (index in order) {
-        if (left <= 0) break
-        shares[index] += 1
-        left--
-    }
-    return shares
 }
 
 /**

@@ -188,6 +188,7 @@ internal enum class AppRoute(
     HOUSEHOLD_SETUP(Res.string.route_household_setup),
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
     TAGS(Res.string.route_tags),
+    RETAIL_ORDERS(Res.string.route_retail_orders),
 }
 
 internal fun AppRoute.isSetupRoute(): Boolean =
