@@ -5,29 +5,28 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.interpretObjCPointer
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.rawValue
-import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
-import platform.CoreFoundation.CFBooleanRef
+import platform.CoreFoundation.CFDictionaryAddValue
+import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
-import platform.Foundation.NSMutableDictionary
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.UTF8String
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
-import platform.Foundation.setObject
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
@@ -46,7 +45,6 @@ import platform.Security.kSecMatchLimit
 import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
-import platform.darwin.NSObject
 
 internal class IosCredentialUnavailableBeforeFirstUnlockException(
     status: Int,
@@ -149,33 +147,37 @@ internal class SecurityIosKeychainClient(
         NSString.create(this).dataUsingEncoding(NSUTF8StringEncoding)
             ?: error("Could not encode device credential for Keychain")
 
-    private inline fun <T> withKeychainQuery(
+    private fun <T> withKeychainQuery(
         includeIdentity: Boolean = true,
         includeReadResult: Boolean = false,
         data: NSData? = null,
-        block: (CFDictionaryRef) -> T,
+        block: (CFDictionaryRef?) -> T,
     ): T {
-        val query = NSMutableDictionary()
-        if (includeIdentity) {
-            query.setObject(kSecClassGenericPassword.asNSString(), forKey = kSecClass.asNSString())
-            query.setObject(NSString.create(KEYCHAIN_SERVICE), forKey = kSecAttrService.asNSString())
-            query.setObject(NSString.create(account), forKey = kSecAttrAccount.asNSString())
+        val query = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+        val bridged = mutableListOf<CFTypeRef?>()
+        val putObject = { key: CFStringRef?, value: Any ->
+            val retained = CFBridgingRetain(value)
+            bridged += retained
+            CFDictionaryAddValue(query, key, retained)
         }
-        if (includeReadResult) {
-            query.setObject(kCFBooleanTrue.asNSObject(), forKey = kSecReturnData.asNSString())
-            query.setObject(kSecMatchLimitOne.asNSString(), forKey = kSecMatchLimit.asNSString())
-        }
-        if (data != null) {
-            query.setObject(data, forKey = kSecValueData.asNSString())
-            query.setObject(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly.asNSString(), forKey = kSecAttrAccessible.asNSString())
-        }
-
-        val retainedQuery = CFBridgingRetain(query) ?: error("Could not create Keychain query")
-        val cfQuery: CFDictionaryRef = retainedQuery.reinterpret()
         return try {
-            block(cfQuery)
+            if (includeIdentity) {
+                CFDictionaryAddValue(query, kSecClass, kSecClassGenericPassword)
+                putObject(kSecAttrService, KEYCHAIN_SERVICE)
+                putObject(kSecAttrAccount, account)
+            }
+            if (includeReadResult) {
+                CFDictionaryAddValue(query, kSecReturnData, kCFBooleanTrue)
+                CFDictionaryAddValue(query, kSecMatchLimit, kSecMatchLimitOne)
+            }
+            if (data != null) {
+                putObject(kSecValueData, data)
+                CFDictionaryAddValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+            }
+            block(query)
         } finally {
-            CFRelease(cfQuery)
+            bridged.forEach { it?.let(::CFRelease) }
+            CFRelease(query)
         }
     }
 
@@ -184,11 +186,3 @@ internal class SecurityIosKeychainClient(
         const val KEYCHAIN_ACCOUNT = "authenticated-device"
     }
 }
-
-@OptIn(ExperimentalForeignApi::class)
-private fun CFStringRef?.asNSString(): NSString =
-    interpretObjCPointer(this?.rawValue ?: error("Required Security string constant is unavailable"))
-
-@OptIn(ExperimentalForeignApi::class)
-private fun CFBooleanRef?.asNSObject(): NSObject =
-    interpretObjCPointer(this?.rawValue ?: error("Required CoreFoundation boolean is unavailable"))
