@@ -82,9 +82,12 @@ export interface ExtensionStore {
 
 export const WRITES_KEPT_PER_RECORD = 500;
 
-/** How long a deletion stays in the change feed before it is pruned. */
+/** How long a deletion stays in the change feed before it is pruned; past the record quota the oldest go first. */
 export const TOMBSTONE_RETENTION_DAYS = 90;
 const DAY_MS = 86_400_000;
+
+/** A deletion of a record the service doesn't hold stores nothing, so no tombstone is made for it. */
+const NOTHING_TO_DELETE = { status: "stored" as const, seq: 0 };
 
 /** Accepts a write only as the next revision of what the server holds, so concurrent edits surface as conflicts. */
 function acceptable(current: SealedRecord | undefined, write: RecordWrite) {
@@ -156,6 +159,7 @@ export class InMemoryExtensionStore implements ExtensionStore {
     const current = scoped.get(recordId);
     if (!acceptable(current, write))
       return { status: "conflict" as const, current };
+    if (write.deleted && !current) return NOTHING_TO_DELETE;
     const others = [...scoped.values()].filter(
       (r) => r.recordId !== recordId && !r.deleted,
     );
@@ -188,8 +192,11 @@ export class InMemoryExtensionStore implements ExtensionStore {
     deletions: Map<string, number>,
   ) {
     const cutoff = this.now() - TOMBSTONE_RETENTION_DAYS * DAY_MS;
-    for (const [recordId, at] of deletions) {
-      if (at >= cutoff) continue;
+    const newestFirst = [...deletions].sort(
+      ([a], [b]) => scoped.get(b)!.seq - scoped.get(a)!.seq,
+    );
+    for (const [index, [recordId, at]] of newestFirst.entries()) {
+      if (at >= cutoff && index < this.quota.records) continue;
       const seq = scoped.get(recordId)!.seq;
       scoped.delete(recordId);
       deletions.delete(recordId);
@@ -242,6 +249,8 @@ CREATE TABLE IF NOT EXISTS planning_records (
 );
 CREATE INDEX IF NOT EXISTS planning_records_scope_seq ON planning_records (scope, seq);
 CREATE INDEX IF NOT EXISTS planning_records_tombstones ON planning_records (scope, updated_at) WHERE deleted;
+CREATE INDEX IF NOT EXISTS planning_records_tombstone_seq ON planning_records (scope, seq) WHERE deleted;
+CREATE INDEX IF NOT EXISTS planning_records_live ON planning_records (scope) WHERE NOT deleted;
 CREATE TABLE IF NOT EXISTS planning_prunes (
   scope TEXT PRIMARY KEY,
   pruned_through BIGINT NOT NULL
@@ -364,6 +373,7 @@ export class PostgresExtensionStore implements ExtensionStore {
       const current = existing.rows[0] && toRecord(existing.rows[0]);
       if (!acceptable(current, write))
         return { status: "conflict" as const, current };
+      if (write.deleted && !current) return NOTHING_TO_DELETE;
       const usage = await client.query<{ records: string; bytes: string }>(
         `SELECT count(*) AS records, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
          FROM planning_records WHERE scope = $1 AND record_id <> $2 AND NOT deleted`,
@@ -409,14 +419,16 @@ export class PostgresExtensionStore implements ExtensionStore {
       );
       await client.query(
         `WITH pruned AS (
-           DELETE FROM planning_records WHERE scope = $1 AND deleted AND updated_at < now() - make_interval(days => $2)
+           DELETE FROM planning_records WHERE scope = $1 AND deleted AND (
+             updated_at < now() - make_interval(days => $2) OR seq <= (
+               SELECT seq FROM planning_records WHERE scope = $1 AND deleted ORDER BY seq DESC OFFSET $3 LIMIT 1))
            RETURNING record_id, seq
          ), anchors AS (
            DELETE FROM planning_writes w USING pruned p WHERE w.scope = $1 AND w.record_id = p.record_id
          )
          INSERT INTO planning_prunes (scope, pruned_through) SELECT $1, max(seq) FROM pruned HAVING count(*) > 0
          ON CONFLICT (scope) DO UPDATE SET pruned_through = GREATEST(planning_prunes.pruned_through, EXCLUDED.pruned_through)`,
-        [scope, TOMBSTONE_RETENTION_DAYS],
+        [scope, TOMBSTONE_RETENTION_DAYS, this.quota.records],
       );
       return { status: "stored" as const, seq };
     });
