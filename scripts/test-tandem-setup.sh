@@ -193,6 +193,7 @@ printf 'beta\nhttp://actual:5006\n' |
     TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
     TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
     TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404 \
+    TANDEM_ALLOW_UNVERIFIED=1 \
     bash "$project_root/deploy/tandem-setup.sh" > "$test_root/legacy.log" 2>&1
 grep -Fq 'this release has no checksum file; installing without verification' "$test_root/legacy.log"
 test -s "$test_root/legacy/docker-compose.yml"
@@ -201,8 +202,9 @@ test -s "$test_root/legacy/.env"
 for failure in TANDEM_SETUP_TEST_TAMPER=docker-compose.yml TANDEM_SETUP_TEST_TAMPER=example.env \
   TANDEM_SETUP_TEST_NO_CHECKSUMS=1 TANDEM_SETUP_TEST_CHECKSUMS_STATUS=500 \
   "TANDEM_SETUP_TEST_TAMPER=example.env TANDEM_SETUP_TEST_CHECKSUMS_STATUS=200" \
-  "TANDEM_REQUIRE_CHECKSUMS=1 TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404" \
-  "TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404"; do
+  TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404 \
+  "TANDEM_ALLOW_UNVERIFIED=0 TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404" \
+  "TANDEM_ALLOW_UNVERIFIED=1 TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404"; do
   read -r -a failure_environment <<< "$failure"
   if printf 'beta\nhttp://actual:5006\n' | env "${failure_environment[@]}" PATH="$fake_bin:$PATH" \
     TANDEM_INSTALL_DIRECTORY="$test_root/unverified" \
@@ -274,4 +276,4 @@ for query_url in 'http://actual:5006/?a=b' 'http://actual:5006/#top'; do
   test ! -e "$test_root/query/.env"
 done
 
-echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, verifies download checksums (warning only for releases without them), and uses a mutable API tag.'
+echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, verifies download checksums (skipped only on explicit opt-in for releases without them), and uses a mutable API tag.'

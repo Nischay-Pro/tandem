@@ -63,16 +63,22 @@ export function client(fetch, getToken) {
       body: body ? JSON.stringify(body) : undefined,
     });
     const text = await response.text();
-    return { status: response.status, json: text ? JSON.parse(text) : null };
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      if (response.status >= 200 && response.status < 300) {
+        throw new Error(
+          `${method} ${path} returned a response that isn't JSON.`,
+        );
+      }
+    }
+    return { status: response.status, json };
   };
 }
 
 export async function find(call, path) {
-  const { status, json } = await call("GET", path);
-  if (status !== 200) {
-    throw new Error(`GET ${path} failed with ${status}.`);
-  }
-  return json.data[0];
+  return expect(await call("GET", path), [200], `GET ${path}`).data[0];
 }
 
 export function findApp(call) {
@@ -97,9 +103,19 @@ export function versionState(appStoreVersion) {
   return appVersionState ?? appStoreState;
 }
 
+export function apiErrors(result) {
+  return (result.json?.errors ?? [])
+    .map((error) => error.detail ?? error.title ?? error.code)
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function expect(result, statuses, what) {
   if (!statuses.includes(result.status)) {
-    throw new Error(`${what} failed with ${result.status}.`);
+    const errors = apiErrors(result);
+    throw new Error(
+      `${what} failed with ${result.status}${errors ? `: ${errors}` : "."}`,
+    );
   }
   return result.json;
 }

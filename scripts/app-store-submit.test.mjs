@@ -20,7 +20,8 @@ function appStoreConnect(routes) {
     }
     return {
       status: reply.status,
-      text: async () => (reply.json ? JSON.stringify(reply.json) : ""),
+      text: async () =>
+        reply.text ?? (reply.json ? JSON.stringify(reply.json) : ""),
     };
   };
   return { calls, fetch };
@@ -172,14 +173,70 @@ test("treats a version already in review as submitted", async () => {
   assert.ok(!calls.some((call) => call.method === "PATCH"));
 });
 
-test("treats an item or submission that already exists as done", async () => {
-  const { fetch } = appStoreConnect(
+const conflict = {
+  status: 409,
+  json: { errors: [{ detail: "Missing screenshots." }] },
+};
+
+function items(versionId) {
+  return {
+    status: 200,
+    json: {
+      data: [
+        {
+          relationships: {
+            appStoreVersion: {
+              data: { type: "appStoreVersions", id: versionId },
+            },
+          },
+        },
+      ],
+    },
+  };
+}
+
+test("treats a version already in the review submission as added", async () => {
+  const { calls, fetch } = appStoreConnect(
     happyRoutes({
-      "POST /reviewSubmissionItems": { status: 409 },
-      "PATCH /reviewSubmissions/submission-1": { status: 409 },
+      "POST /reviewSubmissionItems": conflict,
+      "GET /reviewSubmissions/submission-1/items": items("version-1"),
     }),
   );
   assert.match((await run(fetch)).at(-1), /Submitted iOS/);
+  assert.match(
+    calls.find((call) => call.path.includes("/items?")).path,
+    /include=appStoreVersion/,
+  );
+});
+
+test("fails when the review submission rejects the version", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({
+      "POST /reviewSubmissionItems": conflict,
+      "GET /reviewSubmissions/submission-1/items": items("version-0"),
+    }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /Adding iOS 2026\.12\.1 .* failed with 409: Missing screenshots\./,
+  );
+});
+
+test("fails with Apple's errors when the submission is rejected", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({ "PATCH /reviewSubmissions/submission-1": conflict }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /App Store review failed with 409: Missing screenshots\./,
+  );
+});
+
+test("fails clearly on responses that aren't JSON", async () => {
+  const html = (status) =>
+    appStoreConnect(happyRoutes({ "GET /apps": { status, text: "<html>" } }));
+  await assert.rejects(run(html(200).fetch), /GET \/apps.* isn't JSON/);
+  await assert.rejects(run(html(503).fetch), /GET \/apps.*failed with 503\./);
 });
 
 test("fails on other API errors", async () => {

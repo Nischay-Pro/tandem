@@ -65,10 +65,13 @@ done
 checksums_status="$(curl --silent --show-error --location --proto '=https' \
   --write-out '%{http_code}' --output "$temporary_directory/checksums" "$checksums_url")" ||
   checksums_status=failed
-if [[ "$checksums_status" == 404 && "$release_checksums" == 1 && "${TANDEM_REQUIRE_CHECKSUMS:-0}" != 1 ]]; then
+if [[ "$checksums_status" == 404 && "$release_checksums" == 1 && "${TANDEM_ALLOW_UNVERIFIED:-0}" == 1 ]]; then
   printf 'Warning: this release has no checksum file; installing without verification.\n' >&2
 elif [[ "$checksums_status" != 200 ]]; then
   printf 'Could not download the checksums of the deployment files from %s.\n' "$checksums_url" >&2
+  if [[ "$checksums_status" == 404 && "$release_checksums" == 1 ]]; then
+    printf 'This release has no checksum file. Set TANDEM_ALLOW_UNVERIFIED=1 to install it without verification.\n' >&2
+  fi
   exit 1
 else
   for file in docker-compose.yml example.env configure-docker-nginx.sh; do
