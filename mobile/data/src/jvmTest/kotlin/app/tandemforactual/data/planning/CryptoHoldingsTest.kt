@@ -99,12 +99,14 @@ class CryptoHoldingsTest {
                 val store = PlanningStore(db.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
                 val eth = holding("c-2", name = "ethereum")
                 val btc = holding("c-1")
+                val cold = holding("c-0", name = "bitcoin")
                 store.saveCryptoHolding(eth)
                 store.saveCryptoHolding(btc)
-                assertEquals(listOf(btc, eth), store.cryptoHoldings().first())
+                store.saveCryptoHolding(cold)
+                assertEquals(listOf(cold, btc, eth), store.cryptoHoldings().first())
                 assertTrue(PlanningStore.isBackedUp(CryptoHolding.TYPE))
                 store.deleteCryptoHolding("c-1")
-                assertEquals(listOf(eth), store.cryptoHoldings().first())
+                assertEquals(listOf(cold, eth), store.cryptoHoldings().first())
             } finally {
                 db.close()
             }

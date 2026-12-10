@@ -88,20 +88,8 @@ private fun createTandemViewController(
                 }
             }
             val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
-            val bankIcons =
-                remember {
-                    NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-                        .firstOrNull()
-                        ?.let { bankIcons("$it/bank-icons") { Clock.System.now().toEpochMilliseconds() } }
-                }
-            val coinMarket =
-                remember {
-                    cryptoMarket(
-                        NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-                            .firstOrNull()
-                            ?.let { "$it/coinlore-coins.json" },
-                    )
-                }
+            val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
+            val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
             val backupSecrets =
                 remember {
                     BackupSecrets(
@@ -156,6 +144,12 @@ private fun createTandemViewController(
     privacyCover = IosPrivacyCover(controller)
     return controller
 }
+
+/** [name] inside the app's Application Support folder, or null when iOS doesn't give one. */
+private fun supportFile(name: String): String? =
+    NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
+        .firstOrNull()
+        ?.let { "$it/$name" }
 
 private data class NotificationPermissionSettings(
     val enabled: Boolean?,
