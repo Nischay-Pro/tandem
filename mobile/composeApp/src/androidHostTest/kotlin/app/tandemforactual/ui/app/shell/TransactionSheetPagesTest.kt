@@ -33,6 +33,7 @@ class TransactionSheetPagesTest {
     private val home = AppRouteEntry(AppRoute.HOME, 1)
     private val form = AppRouteEntry(AppRoute.NEW_TRANSACTION, 2)
     private val payees = AppRouteEntry(AppRoute.CHOOSE_PAYEE, 3)
+    private val previews = mutableListOf<AppRouteEntry>()
 
     private fun show(
         reduceMotion: Boolean,
@@ -42,7 +43,8 @@ class TransactionSheetPagesTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = reduceMotion) {
                 Box(Modifier.fillMaxSize()) {
-                    TransactionSheetPages(shell, shell.backStack.last(), reduceMotion, InterfaceMode.MINIMAL) { entry, modifier, _ ->
+                    TransactionSheetPages(shell, shell.backStack.last(), reduceMotion, InterfaceMode.MINIMAL) { entry, modifier, current ->
+                        if (!current) previews += entry
                         Box(modifier) { BasicText(entry.route.name) }
                     }
                 }
@@ -140,7 +142,7 @@ class TransactionSheetPagesTest {
         }
         fewFrames()
 
-        shown(form).assertExists()
+        assertTrue(form in previews)
         assertTrue(shown(payees).getBoundsInRoot().left > 0.dp)
     }
 
@@ -156,7 +158,7 @@ class TransactionSheetPagesTest {
         }
         fewFrames()
 
-        shown(home).assertDoesNotExist()
+        assertTrue(previews.isEmpty())
         assertEquals(0.dp, shown(form).getBoundsInRoot().left)
     }
 }
