@@ -83,7 +83,7 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
 /** "Undo" while the notice can undo its change, or the screen to go to when it can't. */
 internal fun undoNoticeActionLabel(notice: UndoNotice): UiText? =
     when {
-        notice.transactionIds.isNotEmpty() || notice.undo != null -> uiText(Res.string.session_undo)
+        notice.transactionIds.isNotEmpty() || notice.undo != null -> notice.actionLabel ?: uiText(Res.string.session_undo)
         else -> notice.actionLabel ?: notice.openRoute?.title?.let { uiText(it) }
     }
 

@@ -1,0 +1,190 @@
+package app.tandemforactual.ui.feature.sync
+
+import androidx.compose.runtime.Composable
+import app.tandemforactual.data.actual.ChangeSet
+import app.tandemforactual.data.actual.CrdtValue
+import app.tandemforactual.data.actual.FieldChange
+import app.tandemforactual.data.actual.RowChange
+import app.tandemforactual.data.planning.PRIVATE
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.formatRateBasisPoints
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_fields_pair
+import app.tandemforactual.ui.generated.resources.sync_history_added
+import app.tandemforactual.ui.generated.resources.sync_history_changed_items
+import app.tandemforactual.ui.generated.resources.sync_history_changed_on
+import app.tandemforactual.ui.generated.resources.sync_history_changed_on_a
+import app.tandemforactual.ui.generated.resources.sync_history_deleted
+import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_from
+import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_from_a
+import app.tandemforactual.ui.generated.resources.sync_history_fields_more
+import app.tandemforactual.ui.generated.resources.sync_history_no
+import app.tandemforactual.ui.generated.resources.sync_history_restored
+import app.tandemforactual.ui.generated.resources.sync_history_title_many
+import app.tandemforactual.ui.generated.resources.sync_history_value_details
+import app.tandemforactual.ui.generated.resources.sync_history_verb_added
+import app.tandemforactual.ui.generated.resources.sync_history_verb_changed
+import app.tandemforactual.ui.generated.resources.sync_history_verb_deleted
+import app.tandemforactual.ui.generated.resources.sync_history_yes
+import app.tandemforactual.ui.generated.resources.sync_value_none
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Describes changes to Tandem extension records in plain sentences, with each kind of record's own names and fields. */
+internal class ExtensionChangeDescriber(
+    private val names: Map<String, String>,
+    private val state: AppState,
+) {
+    @Composable
+    fun title(set: ChangeSet): String {
+        val rows = set.rows
+        val kinds = rows.map { it.dataset }.distinct()
+        if (rows.size > 1 && kinds.size == 1) {
+            return stringResource(Res.string.sync_history_title_many, verb(rows), rows.size, noun(kinds.single(), rows.size))
+        }
+        if (rows.size > 1) return pluralStringResource(Res.plurals.sync_history_changed_items, rows.size, formatInteger(rows.size))
+        return title(rows.single())
+    }
+
+    @Composable
+    fun title(row: RowChange): String {
+        val subject = subject(row)
+        val named = listOfNotNull(noun(row.dataset), subject).joinToString(" ")
+        val fields = visible(row)
+        val only = fields.singleOrNull()
+        return when {
+            row.isCreated() -> stringResource(Res.string.sync_history_added, named)
+            row.deleted -> stringResource(Res.string.sync_history_deleted, named)
+            row.isRestored() -> stringResource(Res.string.sync_history_restored, named)
+            only != null && simple(only.before) && simple(only.after) -> changedFrom(row, only, subject)
+            else -> changedFields(row, fields, subject)
+        }
+    }
+
+    @Composable
+    fun details(row: RowChange): List<Pair<String, String>> =
+        visible(row).map { field ->
+            val after = format(field.column, field.after)
+            label(field.column) to if (field.before == CrdtValue.Null) after else "${format(field.column, field.before)} → $after"
+        }
+
+    @Composable
+    private fun changedFrom(
+        row: RowChange,
+        field: FieldChange,
+        subject: String?,
+    ): String {
+        val kind = noun(row.dataset).replaceFirstChar(Char::uppercaseChar)
+        val label = label(field.column).lowercase()
+        val before = format(field.column, field.before)
+        val after = format(field.column, field.after)
+        return subject?.let { stringResource(Res.string.sync_history_extension_changed_from, kind, it, label, before, after) }
+            ?: stringResource(Res.string.sync_history_extension_changed_from_a, kind, label, before, after)
+    }
+
+    @Composable
+    private fun changedFields(
+        row: RowChange,
+        fields: List<FieldChange>,
+        subject: String?,
+    ): String {
+        val labels = fields.map { label(it.column).lowercase() }.distinct()
+        val shown =
+            when (labels.size) {
+                0 -> ""
+                1 -> labels.single()
+                else -> stringResource(Res.string.sync_conflict_fields_pair, labels[0], labels[1])
+            }
+        val changed = if (labels.size > 2) stringResource(Res.string.sync_history_fields_more, shown) else shown
+        return subject?.let { stringResource(Res.string.sync_history_changed_on, changed, it) }
+            ?: stringResource(Res.string.sync_history_changed_on_a, changed, noun(row.dataset))
+    }
+
+    @Composable
+    private fun verb(rows: List<RowChange>) =
+        stringResource(
+            when {
+                rows.all { it.isCreated() } -> Res.string.sync_history_verb_added
+                rows.all { it.deleted } -> Res.string.sync_history_verb_deleted
+                else -> Res.string.sync_history_verb_changed
+            },
+        )
+
+    @Composable
+    private fun noun(
+        recordType: String,
+        count: Int = 1,
+    ) = pluralStringResource(extensionNoun(recordType), count)
+
+    @Composable
+    private fun label(field: String) = extensionFieldLabel(field)?.let { stringResource(it) } ?: extensionFieldWords(field)
+
+    /** The record's name, from the record as it is now or, once deleted, from the change itself. */
+    private fun subject(row: RowChange): String? {
+        val key = NAME_FIELDS.firstOrNull { row.current[it] != null || row.fields.any { field -> field.column == it } }
+        val named =
+            key?.let { field ->
+                row.current[field] ?: row.fields.firstOrNull { it.column == field }?.let { text(it.after) ?: text(it.before) }
+            }
+        return named?.takeIf { it.isNotBlank() }
+    }
+
+    @Composable
+    private fun format(
+        field: String,
+        value: CrdtValue,
+    ): String {
+        val json = (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) }.getOrNull() }
+        val primitive = json as? JsonPrimitive
+        val number = primitive?.longOrNull
+        val flag = primitive?.booleanOrNull
+        return when {
+            value == CrdtValue.Null -> stringResource(Res.string.sync_value_none)
+            value is CrdtValue.Number -> yesNo(value.value == 1.0)
+            flag != null -> yesNo(flag)
+            number != null && field.endsWith("Minor") -> state.maskedCurrency(number)
+            number != null && field.endsWith("BasisPoints") -> formatRateBasisPoints(number.toInt())
+            primitive != null && primitive.isString -> readable(primitive.content)
+            primitive != null -> primitive.content
+            json is JsonArray && json.all { it is JsonPrimitive } -> json.joinToString(", ") { (it as JsonPrimitive).content }
+            else -> stringResource(Res.string.sync_history_value_details)
+        }
+    }
+
+    /** An id as the name it stands for, and a date as the app shows dates. */
+    private fun readable(content: String) = names[content] ?: content.takeUnless(DATE::matches) ?: formatLiveDate(content)
+
+    @Composable
+    private fun yesNo(value: Boolean) = stringResource(if (value) Res.string.sync_history_yes else Res.string.sync_history_no)
+
+    private fun simple(value: CrdtValue) =
+        (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) is JsonPrimitive }.getOrNull() } == true
+
+    private fun text(value: CrdtValue): String? =
+        (value as? CrdtValue.Text)?.let { runCatching { (Json.parseToJsonElement(it.value) as? JsonPrimitive)?.contentOrNull }.getOrNull() }
+
+    private fun visible(row: RowChange) = row.fields.filter { it.column !in HIDDEN_FIELDS }
+
+    private companion object {
+        val NAME_FIELDS = listOf("name", "payeeName", "label", "title")
+        val HIDDEN_FIELDS = setOf("tombstone", PRIVATE)
+        val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
+    }
+}
+
+/** A record the change set brought into being: its deletion flag went from unset to live. */
+internal fun RowChange.isCreated(): Boolean =
+    fields.any { it.column == "tombstone" && it.before == CrdtValue.Null && it.after == CrdtValue.Number(0.0) } ||
+        (fields.none { it.column == "tombstone" } && fields.all { it.before == CrdtValue.Null })
+
+private fun RowChange.isRestored(): Boolean =
+    fields.any { it.column == "tombstone" && it.before == CrdtValue.Number(1.0) && it.after == CrdtValue.Number(0.0) }

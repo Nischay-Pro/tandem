@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PaySchedule
+import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeyMismatchException
@@ -236,6 +237,10 @@ internal class PlanningController(
     }
 
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
+        internal set
+
+    /** Records with changes extension sync hasn't stored yet, for the pending changes list. */
+    var pendingChanges by mutableStateOf<List<PendingPlanningChange>>(emptyList())
         private set
 
     /** How much the server's extension sync stores per budget, once known; null when unknown or sync is off. */
@@ -591,6 +596,7 @@ internal class PlanningController(
         launch { store.paySchedule().collect { paySchedule = it } }
         launch { store.retirementOutlook().collect { retirementOutlook = it } }
         launch { store.household().collect { household = it } }
+        launch { store.pendingChanges().collect { pendingChanges = it } }
     }
 }
 

@@ -111,8 +111,52 @@ interface PlanningRecordDao {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
     suspend fun pendingMessages(budgetId: String): List<PlanningMessageEntity>
 
+    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
+    fun observePending(budgetId: String): Flow<List<PlanningMessageEntity>>
+
+    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared")
+    suspend fun message(
+        budgetId: String,
+        cell: String,
+        shared: Boolean,
+    ): PlanningMessageEntity?
+
     @Query("SELECT timestamp FROM planning_messages WHERE budgetId = :budgetId AND shared = 1")
     suspend fun sharedTimestamps(budgetId: String): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHistory(entry: PlanningHistoryEntity)
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun recentHistory(
+        budgetId: String,
+        limit: Int,
+    ): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId AND timestamp > :after AND timestamp < :before ORDER BY timestamp")
+    suspend fun historyBetween(
+        budgetId: String,
+        after: String,
+        before: String,
+    ): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId AND timestamp > :after ORDER BY timestamp")
+    suspend fun historyAfter(
+        budgetId: String,
+        after: String,
+    ): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId")
+    suspend fun allHistory(budgetId: String): List<PlanningHistoryEntity>
+
+    @Query(
+        "DELETE FROM planning_history WHERE budgetId = :budgetId AND timestamp <= " +
+            "(SELECT timestamp FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT 1 OFFSET :keep)",
+    )
+    suspend fun trimHistory(
+        budgetId: String,
+        keep: Int,
+    )
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMessage(message: PlanningMessageEntity): Long
@@ -172,6 +216,9 @@ interface PlanningRecordDao {
     @Query("DELETE FROM planning_clocks WHERE budgetId = :budgetId")
     suspend fun deleteClock(budgetId: String)
 
+    @Query("DELETE FROM planning_history WHERE budgetId = :budgetId")
+    suspend fun deleteHistory(budgetId: String)
+
     @Query("DELETE FROM planning_records")
     suspend fun deleteAllRecords()
 
@@ -180,6 +227,9 @@ interface PlanningRecordDao {
 
     @Query("DELETE FROM planning_clocks")
     suspend fun deleteAllClocks()
+
+    @Query("DELETE FROM planning_history")
+    suspend fun deleteAllHistory()
 }
 
 /** Keeps [message] unless this device already holds the same or a newer one for its cell; true when it was stored. */
@@ -198,11 +248,12 @@ suspend fun PlanningRecordDao.storeIfNewer(message: PlanningMessageEntity): Bool
             message.pending,
         ) > 0
 
-/** Forgets one budget's planning records, messages and clock. */
+/** Forgets one budget's planning records, messages, clock and history. */
 suspend fun PlanningRecordDao.deleteBudget(budgetId: String) {
     deleteRecords(budgetId)
     deleteMessages(budgetId)
     deleteClock(budgetId)
+    deleteHistory(budgetId)
 }
 
 /** Forgets every budget's planning data in this database. */
@@ -210,6 +261,7 @@ suspend fun PlanningRecordDao.deleteAll() {
     deleteAllRecords()
     deleteAllMessages()
     deleteAllClocks()
+    deleteAllHistory()
 }
 
 data class UnsyncedPlanningRecord(

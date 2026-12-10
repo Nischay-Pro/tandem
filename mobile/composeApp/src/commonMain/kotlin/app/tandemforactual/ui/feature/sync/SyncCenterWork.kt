@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
 /** The selected budget's sync work, split by what needs review and what is waiting to send. */
 internal data class SyncCenterWork(
@@ -19,9 +21,11 @@ internal data class SyncCenterWork(
     val budgetMutationReviews: List<OutboxOperationEntity>,
     val schedulesNeedingReview: List<OutboxOperationEntity>,
     val schedulesWaiting: List<OutboxOperationEntity>,
+    /** Tandem extension records waiting for extension sync, while the server runs it. */
+    val extensionWaiting: List<PendingPlanningChange>,
 ) {
     val attentionCount = transactionsNeedingReview.size + budgetMutationReviews.size + schedulesNeedingReview.size
-    val waitingCount = transactionsWaiting.size + budgetMutations.size + schedulesWaiting.size
+    val waitingCount = transactionsWaiting.size + budgetMutations.size + schedulesWaiting.size + extensionWaiting.size
 }
 
 internal fun syncCenterWork(
@@ -55,5 +59,8 @@ internal fun syncCenterWork(
         budgetMutationReviews,
         schedulesNeedingReview,
         schedulesWaiting,
+        mobileSession.planning.pendingChanges
+            .takeIf { mobileSession.planning.syncStatus != PlanningSyncStatus.OFF }
+            .orEmpty(),
     )
 }

@@ -19,9 +19,27 @@ internal class TransactionController(
         message: UiText,
         budgetId: String,
         undo: suspend () -> Unit,
+    ) = showUndoNotice(message, budgetId, null, undo)
+
+    /** The undo notice with its own action, such as Redo after an undo. */
+    fun showUndoNotice(
+        message: UiText,
+        budgetId: String,
+        actionLabel: UiText?,
+        undo: suspend () -> Unit,
     ) {
         undoNoticeCount += 1
-        undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), undo)
+        undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), undo, actionLabel = actionLabel)
+    }
+
+    /** A short message in the undo notice's place, with no action. */
+    fun showNotice(
+        message: UiText,
+        budgetId: String,
+        kind: InlineMessageKind,
+    ) {
+        undoNoticeCount += 1
+        undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), kind = kind)
     }
 
     /** Shows a short confirmation in the same place as the undo notice, with nothing to undo. */

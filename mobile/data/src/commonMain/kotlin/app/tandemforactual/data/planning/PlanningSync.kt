@@ -48,7 +48,7 @@ class PlanningSync(
     private val writeLock: WriteLock = UnlockedWriteLock,
     now: () -> Long,
 ) {
-    private val log = PlanningLog(dao, budgetId, now)
+    private val log = PlanningLog(dao, budgetId, now = now)
 
     /** Agrees on one planning key: shares this device's key if none exists yet, else adopts the shared one. */
     suspend fun agreeOnKey(
