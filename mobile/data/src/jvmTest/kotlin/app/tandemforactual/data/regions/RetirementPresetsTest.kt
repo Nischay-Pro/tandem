@@ -172,7 +172,7 @@ class RetirementPresetsTest {
         val tapered = RetirementProfile(UkPension.id, ukAllowance = UkAllowanceInputs(2026, 30_000_000, 30_000_000))
         val taperedRoom = RetirementRoom.forYear(UkPension, tapered, 2026, years, 2026)
         assertEquals(PlanYearRoom(4_000_000, 1_000_000, 500_000, 2_500_000, true), taperedRoom)
-        assertEquals(4_500_000, RetirementRoom.forYear(UkPension, tapered, 2025, years, 2026).roomMinor)
+        assertEquals(4_500_000, RetirementRoom.forYear(UkPension, tapered, 2025, mapOf(2025 to years.getValue(2026)), 2026).roomMinor)
         assertEquals(4_500_000, RetirementRoom.forYear(Sipp, RetirementProfile(Sipp.id), 2026, years, 2026).roomMinor)
         val overridden = tapered.copy(limitOverrides = mapOf(2026 to 5_000_000L))
         val overriddenRoom = RetirementRoom.forYear(UkPension, overridden, 2026, years, 2026)

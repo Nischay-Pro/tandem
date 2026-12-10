@@ -83,20 +83,11 @@ private fun UkPensionNotes(
         NoteLink(stringResource(Res.string.retirement_uk_allowance_set), onOpenLimits)
     }
     val reliefAtSource = plan == Sipp || inputs?.reliefAtSource == true
-    when {
-        reliefAtSource && room.roomMinor > 0 -> {
-            val net = UkPension.netCost(room.roomMinor)
-            NoteText(stringResource(Res.string.retirement_uk_relief_at_source, money(net), money(room.roomMinor - net)))
-        }
-
-        inputs != null && !reliefAtSource -> {
-            NoteText(stringResource(Res.string.retirement_uk_net_pay))
-        }
-
-        else -> {
-            Unit
-        }
+    if (reliefAtSource && room.roomMinor > 0) {
+        val net = UkPension.netCost(room.roomMinor)
+        NoteText(stringResource(Res.string.retirement_uk_relief_at_source, money(net), money(room.roomMinor - net)))
     }
+    if (inputs != null && !reliefAtSource) NoteText(stringResource(Res.string.retirement_uk_net_pay))
 }
 
 @Composable
