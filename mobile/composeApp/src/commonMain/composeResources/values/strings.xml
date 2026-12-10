@@ -2902,6 +2902,15 @@
     <string name="planning_keep_private">Keep private</string>
     <string name="planning_keep_private_detail">Stays on this device. Others on this budget won’t see it.</string>
     <string name="planning_open_month_first">Open a budget month first</string>
+    <string name="planning_sync_backend_detail">Where this device shares savings goals, debt details and other planning details. Each device chooses its own.</string>
+    <string name="planning_sync_backend_gateway">Tandem extension service</string>
+    <string name="planning_sync_backend_gateway_detail">Uses your server when it runs Tandem’s extension service.</string>
+    <string name="planning_sync_backend_off">Off</string>
+    <string name="planning_sync_backend_off_detail">Planning details stay on this device.</string>
+    <string name="planning_sync_backend_title">Planning details sync</string>
+    <string name="planning_sync_backend_webdav">WebDAV folder</string>
+    <string name="planning_sync_backend_webdav_detail">Uses the WebDAV folder from Automatic backups. Everything Tandem keeps there is encrypted.</string>
+    <string name="planning_sync_backend_webdav_missing">Set up a WebDAV folder in Automatic backups first.</string>
     <string name="planning_sync_busy_detail">Tandem’s extension service is busy. They’ll sync on the next try.</string>
     <string name="planning_sync_no_access_detail">The extension service says your Actual sign-in can’t open this budget. They’ll sync once it can.</string>
     <string name="planning_sync_recovery_key_detail">Another device already shares planning details for this budget. Enter its recovery key in Settings.</string>
@@ -2909,6 +2918,7 @@
     <string name="planning_sync_storage_full_detail">This budget has used all the planning storage your Tandem server allows, so new changes stay on this device. Choose a lower receipt photo storage limit in Settings, or ask whoever runs the server to raise it.</string>
     <string name="planning_sync_synced_detail">Savings goals and debt details match your other devices.</string>
     <string name="planning_sync_waiting_detail">They’ll sync when Tandem’s extension service is reachable. Your budget syncs as usual.</string>
+    <string name="planning_sync_webdav_waiting_detail">They’ll sync when your WebDAV folder is reachable. Your budget syncs as usual.</string>
     <plurals name="planning_typical_average">
         <item quantity="one">Average of the last %1$d full month</item>
         <item quantity="other">Average of the last %1$d full months</item>
@@ -5145,7 +5155,10 @@
     <string name="sync_center_extension_sign_in_expired">Sign in again to sync planning details</string>
     <string name="sync_center_extension_storage_full">Planning storage on your server is full</string>
     <string name="sync_center_extension_synced">Planning details synced</string>
+    <string name="sync_center_extension_turned_off">Off on this device</string>
+    <string name="sync_center_extension_turned_off_detail">Planning details stay on this device. Choose where they sync in Sync preferences.</string>
     <string name="sync_center_extension_waiting">Waiting for the extension service</string>
+    <string name="sync_center_extension_waiting_webdav">Waiting for your WebDAV folder</string>
     <string name="sync_center_fix_problems">Fix sync problems</string>
     <string name="sync_center_gateway_outdated_detail">This app is newer than the Tandem gateway on your server. Update the gateway to get the latest fixes.</string>
     <string name="sync_center_gateway_outdated_title">Tandem gateway %1$s — update available</string>

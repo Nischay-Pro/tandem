@@ -105,6 +105,23 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 3. **Verify readiness**: on the server, `curl http://127.0.0.1:19753/extension/v1/health/ready` should return `{"status":"ok"}`. The reverse proxy keeps the health checks private.
 4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
 
+---
+
+## 5. Sync Through a WebDAV Folder
+
+If you don't run the extension service, planning details can sync through a WebDAV folder instead, such as one on Nextcloud or a NAS. Set up the folder with **Upload to WebDAV** under **Settings → Export & backup → Automatic backups**, then choose **WebDAV folder** under **Settings → Sync preferences → Planning details sync** on each device. The choice belongs to the device and is off by default; every device that shares the budget's planning details needs the same folder.
+
+It carries exactly the same per-field changes as the extension service, so status, pending changes, change history and undo work the same, edits made offline wait on the device, and devices converge.
+
+**What the folder holds.** Files whose names start with `tandem-planning-`, next to your backups:
+
+- One key file per budget, holding the planning key wrapped the same way the extension service stores it.
+- Each device's own numbered batches of changes, and now and then a snapshot that replaces its older batches. A device only ever writes and deletes its own files, so devices never overwrite each other.
+
+Every batch and snapshot is encrypted again as a whole with the planning key, bound to its file name, so the WebDAV server sees no names, amounts, record types or record IDs, and a changed, renamed or half-uploaded file is refused. File names carry only random device IDs, file numbers, and short tags derived from the budget and the key. A file that can't be read yet is skipped and read again on the next sync. If a device's own files go missing, it uploads its changes again.
+
+**Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the **planning recovery key** from **Settings** on the first device. If you replace the key, each device moves to new files and deletes its old ones.
+
 ### Deployment & Technical References
 
 - [Install extension sync](../deploy/install.md) — step-by-step Docker Compose setup
