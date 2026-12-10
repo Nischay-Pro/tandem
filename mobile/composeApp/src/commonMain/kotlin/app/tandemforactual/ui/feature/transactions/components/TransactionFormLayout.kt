@@ -143,8 +143,8 @@ internal fun TransactionFormKeypad(
     layout: TransactionFormLayout,
     actions: AmountKeypadActions,
     modifier: Modifier,
+    fractionDigits: Int,
 ) {
-    val fractionDigits = state.amountFractionDigits
     TransactionAmountKeypad(
         actions = if (fractionDigits > 0) actions else actions.withoutDecimal(),
         modifier = modifier.reservesNoticeSpace(),

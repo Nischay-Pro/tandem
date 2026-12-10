@@ -100,35 +100,6 @@ import kotlin.math.round
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-internal val COMMON_CURRENCIES =
-    listOf(
-        "USD",
-        "EUR",
-        "GBP",
-        "CAD",
-        "AUD",
-        "NZD",
-        "INR",
-        "JPY",
-        "CHF",
-        "SEK",
-        "NOK",
-        "DKK",
-        "PLN",
-        "CZK",
-        "HUF",
-        "BRL",
-        "MXN",
-        "SGD",
-        "HKD",
-        "CNY",
-        "KRW",
-        "ZAR",
-        "AED",
-        "ILS",
-        "TRY",
-    )
-
 /**
  * Accounts kept in other currencies and the rates to report them in the budget's currency. Actual has one currency per
  * budget, so this is a reporting layer only: Actual's balances are never rewritten.

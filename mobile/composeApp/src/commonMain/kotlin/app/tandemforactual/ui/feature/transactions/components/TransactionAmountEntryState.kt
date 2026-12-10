@@ -96,15 +96,23 @@ internal fun dismissKeypadAction(entry: TransactionAmountEntryState): () -> Unit
     }
 }
 
-private fun setAmount(
-    state: AppState,
-    minorUnits: Long,
-) {
-    val magnitude = transactionAmountInputMagnitude(minorUnits)
-    state.transactionAmount = state.formatAmount(magnitude)
-}
+/** What the keypad types into: how many decimals it has, how to read and write it, and the message past its largest amount. */
+internal class AmountTarget(
+    val fractionDigits: Int,
+    val read: () -> Long,
+    val write: (Long) -> Unit,
+    val largestAmountMessage: () -> UiText,
+)
 
-private fun AppState.calculatorErrorMessage(
+private fun AppState.amountTarget(editing: Boolean): AmountTarget =
+    AmountTarget(
+        amountFractionDigits,
+        read = { currentAmountMagnitude(editing) },
+        write = { transactionAmount = formatAmount(transactionAmountInputMagnitude(it)) },
+        largestAmountMessage = { largestAmountMessage() },
+    )
+
+private fun AmountTarget.calculatorErrorMessage(
     operator: String,
     currentAmount: Long,
 ): UiText =
@@ -126,46 +134,17 @@ private fun AppState.currentAmountMagnitude(editing: Boolean): Long =
         },
     )
 
-internal fun TransactionAmountEntryState.enterDigit(
-    state: AppState,
-    digit: Int,
-) = enterAmountDigit(state, digit, editing = false)
-
-internal fun TransactionAmountEntryState.chooseOperator(
-    state: AppState,
-    operator: String,
-) = chooseAmountOperator(state, operator, editing = false)
-
-internal fun TransactionAmountEntryState.calculate(state: AppState) = calculateAmount(state, editing = false)
-
-internal fun TransactionAmountEntryState.deleteDigit(state: AppState) = deleteAmountDigit(state, editing = false)
-
-internal fun TransactionAmountEntryState.enterEditDigit(
-    state: AppState,
-    digit: Int,
-) = enterAmountDigit(state, digit, editing = true)
-
-internal fun TransactionAmountEntryState.chooseEditOperator(
-    state: AppState,
-    operator: String,
-) = chooseAmountOperator(state, operator, editing = true)
-
-internal fun TransactionAmountEntryState.calculateEditAmount(state: AppState) = calculateAmount(state, editing = true)
-
-internal fun TransactionAmountEntryState.deleteEditDigit(state: AppState) = deleteAmountDigit(state, editing = true)
-
 private fun TransactionAmountEntryState.enterAmountDigit(
-    state: AppState,
+    target: AmountTarget,
     digit: Int,
-    editing: Boolean,
 ) {
-    val current = if (enterNewOperand) 0L else state.currentAmountMagnitude(editing)
-    if (enterFractionDigit(state, current, digit)) return
+    val current = if (enterNewOperand) 0L else target.read()
+    if (enterFractionDigit(target, current, digit)) return
     val exceededLimit = amountDigitExceedsLimit(current, digit)
-    setAmount(state, appendAmountDigit(current, digit))
+    target.write(appendAmountDigit(current, digit))
     amountEntryMessage =
         if (exceededLimit) {
-            state.largestAmountMessage()
+            target.largestAmountMessage()
         } else {
             null
         }
@@ -173,26 +152,19 @@ private fun TransactionAmountEntryState.enterAmountDigit(
 }
 
 private fun TransactionAmountEntryState.chooseAmountOperator(
-    state: AppState,
+    target: AmountTarget,
     operator: String,
-    editing: Boolean,
 ) {
     val previous = calculatorAccumulator
     val pending = calculatorOperator
-    val currentAmount = state.currentAmountMagnitude(editing)
+    val currentAmount = target.read()
     if (previous != null && pending != null && !enterNewOperand) {
-        val result =
-            calculateAmountMinorUnits(
-                previous,
-                currentAmount,
-                pending,
-                state.amountFractionDigits,
-            )
+        val result = calculateAmountMinorUnits(previous, currentAmount, pending, target.fractionDigits)
         if (result == null) {
-            amountEntryMessage = state.calculatorErrorMessage(pending, currentAmount)
+            amountEntryMessage = target.calculatorErrorMessage(pending, currentAmount)
             return
         }
-        setAmount(state, result)
+        target.write(result)
         calculatorAccumulator = kotlin.math.abs(result)
     } else if (previous == null) {
         calculatorAccumulator = currentAmount
@@ -203,30 +175,22 @@ private fun TransactionAmountEntryState.chooseAmountOperator(
     enterNewOperand = true
 }
 
-private fun TransactionAmountEntryState.calculateAmount(
-    state: AppState,
-    editing: Boolean,
-) {
+private fun TransactionAmountEntryState.calculateAmount(target: AmountTarget) {
     val previous = calculatorAccumulator
     val operator = calculatorOperator
     if (previous != null && operator != null) {
-        val currentAmount = state.currentAmountMagnitude(editing)
+        val currentAmount = target.read()
         val result =
             if (enterNewOperand) {
                 previous
             } else {
-                calculateAmountMinorUnits(
-                    previous,
-                    currentAmount,
-                    operator,
-                    state.amountFractionDigits,
-                )
+                calculateAmountMinorUnits(previous, currentAmount, operator, target.fractionDigits)
             }
         if (result == null) {
-            amountEntryMessage = state.calculatorErrorMessage(operator, currentAmount)
+            amountEntryMessage = target.calculatorErrorMessage(operator, currentAmount)
             return
         }
-        setAmount(state, result)
+        target.write(result)
     }
     amountEntryMessage = null
     calculatorAccumulator = null
@@ -235,15 +199,12 @@ private fun TransactionAmountEntryState.calculateAmount(
     enterNewOperand = true
 }
 
-private fun TransactionAmountEntryState.deleteAmountDigit(
-    state: AppState,
-    editing: Boolean,
-) {
+private fun TransactionAmountEntryState.deleteAmountDigit(target: AmountTarget) {
     if (enterNewOperand) {
         calculatorAccumulator = null
         calculatorOperator = null
     }
-    setAmount(state, removeDigitOrFraction(state, state.currentAmountMagnitude(editing)))
+    target.write(removeDigitOrFraction(target, target.read()))
     amountEntryMessage = null
     enterNewOperand = false
 }
@@ -251,13 +212,13 @@ private fun TransactionAmountEntryState.deleteAmountDigit(
 internal val AppState.amountFractionDigits: Int get() = typedAmountDigits(budgetDisplaySettings?.currencyFractionDigits ?: 2)
 
 private fun TransactionAmountEntryState.enterFractionDigit(
-    state: AppState,
+    target: AmountTarget,
     current: Long,
     digit: Int,
 ): Boolean {
     val typed = fractionDigitsTyped ?: return false
-    if (typed < state.amountFractionDigits) {
-        setAmount(state, appendAmountFractionDigit(current, digit, typed, state.amountFractionDigits))
+    if (typed < target.fractionDigits) {
+        target.write(appendAmountFractionDigit(current, digit, typed, target.fractionDigits))
         fractionDigitsTyped = typed + 1
     }
     amountEntryMessage = null
@@ -266,27 +227,24 @@ private fun TransactionAmountEntryState.enterFractionDigit(
 }
 
 private fun TransactionAmountEntryState.removeDigitOrFraction(
-    state: AppState,
+    target: AmountTarget,
     current: Long,
 ): Long {
     val typed = fractionDigitsTyped ?: return removeAmountDigit(current)
     fractionDigitsTyped = (typed - 1).takeIf { it >= 0 }
-    return removeAmountFractionDigit(current, typed, state.amountFractionDigits)
+    return removeAmountFractionDigit(current, typed, target.fractionDigits)
 }
 
 /** Typed digits become whole units and the next ones fill the fraction, as when typing an amount with a decimal point. */
-internal fun TransactionAmountEntryState.enterDecimalSeparator(
-    state: AppState,
-    editing: Boolean,
-) {
-    if (state.amountFractionDigits == 0 || fractionDigitsTyped != null) return
-    val current = if (enterNewOperand) 0L else state.currentAmountMagnitude(editing)
-    val whole = startAmountFraction(current, state.amountFractionDigits)
+private fun TransactionAmountEntryState.enterDecimalSeparator(target: AmountTarget) {
+    if (target.fractionDigits == 0 || fractionDigitsTyped != null) return
+    val current = if (enterNewOperand) 0L else target.read()
+    val whole = startAmountFraction(current, target.fractionDigits)
     if (whole == null) {
-        amountEntryMessage = state.largestAmountMessage()
+        amountEntryMessage = target.largestAmountMessage()
         return
     }
-    setAmount(state, whole)
+    target.write(whole)
     fractionDigitsTyped = 0
     amountEntryMessage = null
     enterNewOperand = false
@@ -297,23 +255,34 @@ internal fun TransactionAmountEntryState.keypadActions(
     state: AppState,
     editing: Boolean,
     onDone: () -> Unit,
+): AmountKeypadActions = keypadActions(state.amountTarget(editing), onDone)
+
+/** The keypad's keys for [target]. */
+internal fun TransactionAmountEntryState.keypadActions(
+    target: AmountTarget,
+    onDone: () -> Unit,
 ): AmountKeypadActions =
     AmountKeypadActions(
-        onDigit = { enterAmountDigit(state, it, editing) },
-        onDelete = { deleteAmountDigit(state, editing) },
-        onOperator = { chooseAmountOperator(state, it, editing) },
-        onEquals = { calculateAmount(state, editing) },
+        onDigit = { enterAmountDigit(target, it) },
+        onDelete = { deleteAmountDigit(target) },
+        onOperator = { chooseAmountOperator(target, it) },
+        onEquals = { calculateAmount(target) },
         onDone = onDone,
-        onDecimal = { enterDecimalSeparator(state, editing) },
-        onClear = { clearAmount(state) },
+        onDecimal = { enterDecimalSeparator(target) },
+        onClear = { clearAmount(target) },
     )
 
-/** Long-pressing delete starts the amount again from zero, dropping any half-finished sum. */
-internal fun TransactionAmountEntryState.clearAmount(state: AppState) {
+/** Drops a half-finished sum and decimal entry, as when the amount's currency changes. */
+internal fun TransactionAmountEntryState.resetCalculator() {
     calculatorAccumulator = null
     calculatorOperator = null
     fractionDigitsTyped = null
     amountEntryMessage = null
     enterNewOperand = false
-    setAmount(state, 0L)
+}
+
+/** Long-pressing delete starts the amount again from zero, dropping any half-finished sum. */
+private fun TransactionAmountEntryState.clearAmount(target: AmountTarget) {
+    resetCalculator()
+    target.write(0L)
 }

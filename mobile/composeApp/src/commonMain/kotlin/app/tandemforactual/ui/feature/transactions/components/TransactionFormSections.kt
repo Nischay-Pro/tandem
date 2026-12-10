@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.planning.notesWithForeignAmount
+import app.tandemforactual.data.planning.notesWithoutForeignAmount
+import app.tandemforactual.data.planning.parseForeignAmountNote
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
@@ -151,7 +156,8 @@ internal fun ColumnScope.TransactionFormPage(
     }
 }
 
-/** The amount, its format preview and errors, and the spending/income/transfer picker. */
+/** The amount, its format preview and errors, the spending/income/transfer picker and the amount's currency. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TransactionAmountHeader(
     state: AppState,
@@ -160,30 +166,39 @@ internal fun TransactionAmountHeader(
     keypadVisible: Boolean,
     budgetAmountPreview: String?,
     transactionFieldError: String?,
+    foreign: ForeignAmountForm,
     onShowKeypad: () -> Unit,
     onDismissKeypad: () -> Unit,
 ) {
+    val entry = foreign.entry.takeIf { foreign.foreign != null }
     TransactionAmountField(
-        amount = state.formatAmount(amountMinorUnits),
-        amountMinorUnits = amountMinorUnits,
+        amount = entry?.let { state.formatForeignAmount(it.amountMinor, it.digits) } ?: state.formatAmount(amountMinorUnits),
+        amountMinorUnits = entry?.amountMinor ?: amountMinorUnits,
         transactionType = state.transactionType,
         showCursor = keypadVisible,
-        fractionDigits = state.amountFractionDigits,
+        fractionDigits = entry?.digits ?: state.amountFractionDigits,
         onShowKeypad = onShowKeypad,
     )
-    budgetAmountPreview?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
+    budgetAmountPreview?.takeIf { entry == null }?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
     val transactionActionError = mobileSession.transactionWriteMessage?.resolve()
     AnimatedReveal(visible = transactionFieldError != null || transactionActionError != null) {
         TransactionFormFeedback(transactionFieldError, transactionActionError)
     }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
         TransactionTypePicker(
             state.transactionType,
             allowTransfer = true,
             onBeforeOpen = onDismissKeypad,
             onSelect = { type -> selectTransactionType(state, type) },
         )
+        AmountCurrencyChip(foreign, onBeforeOpen = onDismissKeypad)
     }
+    ForeignAmountDetails(state, foreign)
+    AmountCurrencyPicker(state, foreign)
 }
 
 @Composable
@@ -283,8 +298,8 @@ internal fun TransactionNotesField(
     val tags by rememberBudgetTags(mobileSession, state.selectedBudgetId)
     TagNotesField(
         stringResource(Res.string.sync_field_notes),
-        state.transactionNotes,
-        { state.transactionNotes = it },
+        notesWithoutForeignAmount(state.transactionNotes),
+        { state.transactionNotes = notesWithForeignAmount(it, parseForeignAmountNote(state.transactionNotes)) },
         tags,
         TextFieldOptions(
             placeholder = stringResource(Res.string.transactions_add_note),

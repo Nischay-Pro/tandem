@@ -148,6 +148,7 @@ private fun EditTransactionFormContent(
     val baseline = remember(state.selectedTransactionRecordId) { EditTransactionBaseline(state) }
     val confirmations = rememberTransactionSaveConfirmationState(state.selectedTransactionRecordId)
     val amountEntry = rememberTransactionAmountEntryState(state.selectedTransactionRecordId, keypadVisible = false)
+    val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.selectedTransactionRecordId)
     CollapseKeypadWhenShort(layout, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }
     val parsedAmount = state.parseAmountMinorUnits(state.transactionAmount)
@@ -163,7 +164,7 @@ private fun EditTransactionFormContent(
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
-        keypad = { TransactionFormKeypad(state, layout, amountEntry.keypadActions(state, editing = true, dismissKeypad), it) },
+        keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(
@@ -173,6 +174,7 @@ private fun EditTransactionFormContent(
                 amountEntry.keypadVisible,
                 budgetAmountPreview,
                 (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve(),
+                foreign,
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )

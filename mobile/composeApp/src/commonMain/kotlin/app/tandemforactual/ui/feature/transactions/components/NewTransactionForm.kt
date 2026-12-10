@@ -64,6 +64,7 @@ private fun NewTransactionFormContent(
     onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
+    val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.transactionsAddedInARow)
     CollapseKeypadWhenShort(layout, amountEntry)
     ReturnToAmountAfterAddAnother(state, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }
@@ -83,7 +84,7 @@ private fun NewTransactionFormContent(
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
-        keypad = { TransactionFormKeypad(state, layout, amountEntry.keypadActions(state, editing = false, dismissKeypad), it) },
+        keypad = foreign.keypad(state, layout, editing = false, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(
@@ -93,6 +94,7 @@ private fun NewTransactionFormContent(
                 amountEntry.keypadVisible,
                 budgetAmountPreview,
                 (transactionAmountInputErrorMessage(state, parsedAmountMinorUnits) ?: amountEntry.amountEntryMessage)?.resolve(),
+                foreign,
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )
@@ -126,8 +128,7 @@ private fun NewTransactionFormContent(
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
-    NewTransactionAccountPicker(state, liveAccounts, pickers)
-    TransactionFormDatePicker(state, pickers)
+    NewTransactionPickers(state, liveAccounts, pickers)
     TransactionSaveConfirmationDialogs(save.confirmations, budgetAmountPreview, save.create)
 }
 
@@ -219,13 +220,14 @@ private fun newTransactionTargetIsValid(
     }
 }
 
-/** Picks the new transaction's account and remembers it for the next one. */
+/** Picks the new transaction's account, remembering it for the next one, and its date. */
 @Composable
-private fun NewTransactionAccountPicker(
+private fun NewTransactionPickers(
     state: AppState,
     liveAccounts: List<LiveAccountSummary>,
     pickers: TransactionFormPickerState,
 ) {
+    TransactionFormDatePicker(state, pickers)
     TransactionAccountPickerDialog(
         visible = pickers.showAccountPicker,
         liveAccounts,
