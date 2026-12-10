@@ -25,9 +25,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -46,6 +47,10 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_tfsa_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_confirm
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_dismiss
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_message
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_title
 import org.jetbrains.compose.resources.stringResource
 
 private val dollars = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -86,38 +91,48 @@ internal fun RrspRoomScreen(
             )
         }
         val save = stringResource(Res.string.debt_terms_save)
-        TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
-            submit.launch {
-                val planning = mobileSession.planning
-                if (rrsp != null || carried.isEmpty()) {
-                    planning.saveRetirementProfile(
-                        state.selectedBudgetId,
-                        (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs()),
-                    )
-                }
-                carried.forEach { profile ->
-                    val amount =
-                        starts
-                            .getValue(profile.planId)
-                            .value
-                            .toLongOrNull()
-                            ?.times(100)
-                    val start = amount?.let { RoomStart(year, it) } ?: profile.roomStart?.takeIf { it.year != year }
-                    planning.saveRetirementProfile(state.selectedBudgetId, profile.copy(roomStart = start))
-                }
-                navigation.back()
-            }
+        val enabled = !state.readOnlyMode
+        TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = enabled, loading = submit.running) {
+            val rrspSaved = (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs())
+            val changed =
+                listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +
+                    carried.map { profile ->
+                        val amount =
+                            starts
+                                .getValue(profile.planId)
+                                .value
+                                .toLongOrNull()
+                                ?.times(100)
+                        profile.copy(roomStart = amount?.let { RoomStart(year, it) } ?: profile.roomStart?.takeIf { it.year != year })
+                    }
+            submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
         if (rrsp?.rrspInputs != null || carried.any { it.roomStart != null }) {
-            SecondaryButton(stringResource(Res.string.retirement_rrsp_use_limits), Modifier.fillMaxWidth(), enabled = !submit.running) {
-                submit.launch {
-                    rrsp?.let { mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, it.copy(rrspInputs = null)) }
-                    carried.forEach { mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, it.copy(roomStart = null)) }
-                    navigation.back()
-                }
+            UseLimitsButton(enabled && !submit.running) {
+                val cleared = listOfNotNull(rrsp?.copy(rrspInputs = null)) + carried.map { it.copy(roomStart = null) }
+                submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, cleared)) navigation.back() }
             }
         }
     }
+}
+
+@Composable
+private fun UseLimitsButton(
+    enabled: Boolean,
+    onConfirm: () -> Unit,
+) {
+    ConfirmedDestructiveButton(
+        stringResource(Res.string.retirement_rrsp_use_limits),
+        DestructiveConfirmation(
+            stringResource(Res.string.retirement_rrsp_use_limits_title),
+            stringResource(Res.string.retirement_rrsp_use_limits_message),
+            stringResource(Res.string.retirement_rrsp_use_limits_confirm),
+            stringResource(Res.string.retirement_rrsp_use_limits_dismiss),
+        ),
+        Modifier.fillMaxWidth(),
+        enabled = enabled,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable

@@ -140,14 +140,16 @@ internal class PlanningController(
         store.deleteAccountKind(fromAccountId)
     }
 
-    /** Saves a pension estimate, or removes it when [estimate] has no amount. */
-    suspend fun savePensionEstimate(
+    /** Saves pension estimates by pension id, removing those with no amount. */
+    suspend fun savePensionEstimates(
         budgetId: String,
-        pensionId: String,
-        estimate: PensionEstimate?,
-    ) {
-        val store = writableStore(budgetId) ?: return
-        if (estimate == null) store.deletePensionEstimate(pensionId) else store.save(estimate)
+        estimates: Map<String, PensionEstimate?>,
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        estimates.forEach { (pensionId, estimate) ->
+            if (estimate == null) store.deletePensionEstimate(pensionId) else store.save(estimate)
+        }
+        return true
     }
 
     suspend fun saveExchangeRate(
@@ -198,9 +200,10 @@ internal class PlanningController(
     suspend fun saveHousehold(
         budgetId: String,
         household: Household?,
-    ) {
-        val store = planningStore(budgetId) ?: return
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
         if (household == null) store.deleteHousehold() else store.save(household)
+        return true
     }
 
     /** The assumptions behind the retirement simulation. */
@@ -382,8 +385,15 @@ internal class PlanningController(
     suspend fun saveRetirementProfile(
         budgetId: String,
         profile: RetirementProfile,
-    ) {
-        writableStore(budgetId)?.save(profile)
+    ): Boolean = writableStore(budgetId)?.save(profile) != null
+
+    suspend fun saveRetirementProfiles(
+        budgetId: String,
+        profiles: List<RetirementProfile>,
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        profiles.forEach { store.save(it) }
+        return true
     }
 
     /** Saves the wizard's answers in one go: the chosen countries and the plans kept, removing plans no longer picked. */
@@ -391,27 +401,27 @@ internal class PlanningController(
         budgetId: String,
         regions: List<String>,
         profiles: List<RetirementProfile>,
-    ) {
-        val store = writableStore(budgetId) ?: return
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
         store.save(settings.copy(regions = regions))
         retirementProfiles.filter { old -> profiles.none { it.planId == old.planId } }.forEach { store.deleteRetirementProfile(it.planId) }
         profiles.forEach { store.save(it) }
+        return true
     }
 
     suspend fun saveJurisdictionPeriods(
         budgetId: String,
         periods: List<JurisdictionPeriod>,
-    ) {
-        val store = writableStore(budgetId) ?: return
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
         periods.forEach { store.save(it) }
+        return true
     }
 
     suspend fun deleteJurisdictionPeriod(
         budgetId: String,
         id: String,
-    ) {
-        writableStore(budgetId)?.deleteJurisdictionPeriod(id)
-    }
+    ): Boolean = writableStore(budgetId)?.deleteJurisdictionPeriod(id) != null
 
     /** Adds [region] to the countries planning covers, so its plans are offered in retirement setup. */
     suspend fun addRegion(

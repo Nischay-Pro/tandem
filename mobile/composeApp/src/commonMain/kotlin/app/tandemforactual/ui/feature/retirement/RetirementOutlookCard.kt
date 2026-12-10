@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +31,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.charts.BandChart
@@ -64,7 +64,6 @@ import app.tandemforactual.ui.generated.resources.retirement_outlook_runs_short
 import app.tandemforactual.ui.generated.resources.retirement_outlook_title
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,7 +87,7 @@ internal fun RetirementOutlookCard(
     currentYear: Int,
 ) {
     var editing by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val outlook = mobileSession.planning.retirementOutlook
     val currentAge = profiles.firstNotNullOfOrNull { it.ageIn(currentYear) }
     val money = rememberOutlookMoney(state, mobileSession, liveAccounts, profiles)
@@ -108,8 +107,15 @@ internal fun RetirementOutlookCard(
             MissingRatesMessage(money.missingRates)
         }
     }
-    RetirementOutlookSheet(editing, outlook, currentAge ?: 0, mobileSession.budgetDisplaySettings, onDismiss = { editing = false }) {
-        scope.launch { if (mobileSession.planning.saveRetirementOutlook(state.selectedBudgetId, it)) editing = false }
+    RetirementOutlookSheet(
+        editing,
+        outlook,
+        currentAge ?: 0,
+        mobileSession.budgetDisplaySettings,
+        SaveState(!state.readOnlyMode, submit.running),
+        onDismiss = { editing = false },
+    ) {
+        submit.attempt { if (mobileSession.planning.saveRetirementOutlook(state.selectedBudgetId, it)) editing = false }
     }
 }
 
