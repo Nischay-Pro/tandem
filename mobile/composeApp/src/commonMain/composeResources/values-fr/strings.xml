@@ -26,14 +26,10 @@
     <string name="activity_search_placeholder">Bénéficiaire, compte, catégorie ou montant</string>
     <string name="activity_search_remove_filter">Retirer %1$s</string>
     <string name="automation_encrypted">Budgets chiffrés</string>
-    <string name="automation_encrypted_shortcuts">Indisponibles depuis Raccourcis</string>
-    <string name="automation_encrypted_tasker">Fonctionnent uniquement tant que Planifier la synchronisation en arrière-plan conserve le mot de passe sur cet appareil</string>
     <string name="automation_exposed">Accès autorisés aux autres applications</string>
     <string name="automation_intro">Autorisez des applications comme Tasker à ajouter des transactions ou consulter votre budget. Les deux options sont désactivées par défaut.</string>
     <string name="automation_intro_assistants">Autorisez Tasker et les assistants à ajouter des transactions ou consulter votre budget. Les deux options sont désactivées par défaut.</string>
     <string name="automation_intro_shortcuts">Autorisez Raccourcis et Siri à ajouter des transactions ou consulter votre budget. Les deux options sont désactivées par défaut.</string>
-    <string name="automation_needs_background_key">Budget chiffré : nécessite Planifier la synchronisation en arrière-plan</string>
-    <string name="automation_no_encrypted">Indisponible pour les budgets chiffrés</string>
     <string name="automation_reads">Consulter les soldes</string>
     <string name="automation_reads_alerts">Après une synchronisation en arrière-plan : dépassement de budget, échéance du jour ou échec de synchronisation</string>
     <string name="automation_reads_amounts">Reste à dépenser, budgété, dépensé et à répartir, pour l’ensemble du budget ou une catégorie</string>
@@ -358,7 +354,6 @@
     <string name="watch_per_day_first">Afficher d’abord le budget par jour</string>
     <string name="watch_per_day_first_detail">La montre affiche en priorité le montant disponible réparti sur la fin du mois, par exemple 93 € par jour. Désactivez cette option pour afficher d’abord le total du mois.</string>
     <string name="watch_pinned">Catégories épinglées</string>
-    <string name="watch_pinned_detail">Jusqu’à 6 catégories, dans l’ordre de votre choix. Sans sélection, la montre affiche les 6 premières.</string>
     <string name="watch_pinned_empty">Ouvrez le budget une première fois pour choisir ses catégories.</string>
     <string name="watch_quick_add">Ajout rapide depuis la montre</string>
     <string name="watch_quick_add_detail">Un montant, une catégorie et, si besoin, un bénéficiaire récent, enregistrés sur le dernier compte utilisé. Chaque transaction rejoint le budget ouvert comme n’importe quelle autre, et l’Historique des modifications indique la montre. Avec un budget chiffré, elles ne sont enregistrées qu’après déverrouillage dans Tandem.</string>

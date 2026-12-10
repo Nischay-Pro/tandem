@@ -79,6 +79,38 @@ class DashboardGridLayoutTest {
     }
 
     @Test
+    @Config(qualifiers = "w840dp-h1200dp")
+    fun aCardWithNoPartnerSpansTheWholeRow() {
+        render {
+            PageGrid(
+                listOf(
+                    DashboardCard(HEADER_TAG, fullWidth = true) { TestCard(HEADER_TAG, 40) },
+                    DashboardCard("card-0") { TestCard("card-0", 120) },
+                ),
+            )
+        }
+        val header = bounds(HEADER_TAG)
+        val card = bounds("card-0")
+        assertEquals(header.left, card.left)
+        assertEquals(header.right.value, card.right.value, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "w1200dp-h900dp")
+    fun twoCardsInThreeColumnsShareTheWidth() {
+        render {
+            PageGrid(
+                listOf(DashboardCard(HEADER_TAG, fullWidth = true) { TestCard(HEADER_TAG, 40) }) +
+                    (0..1).map { index -> DashboardCard("card-$index") { TestCard("card-$index", 100) } },
+            )
+        }
+        val header = bounds(HEADER_TAG)
+        assertEquals(header.left, bounds("card-0").left)
+        assertEquals(header.right.value, bounds("card-1").right.value, 1f)
+        assertEquals(bounds("card-0").top, bounds("card-1").top)
+    }
+
+    @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun phonesPutSupportingContentBelowTheMainContent() {
         renderColumns()

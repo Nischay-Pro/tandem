@@ -10,7 +10,7 @@ At the top are the category's icon, the month and a pencil to [edit the category
 - Tracking spending category: **Remaining**, with what was budgeted.
 - Income category: **Received**. A tracking budget also shows what was expected.
 
-Below it, in order: [**Insights**](#insights), [**This month**](#this-month), [**Templates**](goal-templates.md), [**Category note**](#notes), **Where is this used?** and [**Pin**](#pin-a-category).
+Below it, in order: [**Insights**](#insights), [**This month**](#this-month), [**Templates**](goal-templates.md), [**Category note**](#notes), **Where is this used?** and [**Add to Essentials**](#essentials).
 
 If the category isn't part of the selected month's budget, the page says **Not in this month's plan**.
 
@@ -38,7 +38,7 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 - **Assigned** (envelope), **Budgeted** (tracking) or **Expected** (tracking income): tap to change the amount. See [Assign money](budgeting.md#assign-money). Envelope income categories have no amount to set.
 - **Activity**: the month's net spending or income. Tap to see the transactions in Activity.
-- **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking). See [Rollover](budgeting.md#rollover).
+- **Roll overspending into next month** (envelope), **Hold for next month** (envelope income) or **Roll the balance into next month** (tracking). See [Rollover](budgeting.md#rollover).
 - **Move money**: envelope spending categories only. See [Move money](budgeting.md#move-money).
 - **Icon**: the category's icon, or **Automatic**.
 - **Available** (envelope) or **Remaining** (tracking): the category's balance, including anything rolled over.
@@ -47,11 +47,11 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 **Category note** holds what the category is for, and its `#template` lines. Tandem saves it as the category's note in Actual, so it syncs. Category groups have a **Group note**, and each month has a **Month note** on Budget.
 
-## Pin a category
+## Essentials
 
-Tap **Pin** at the bottom of a category's page. Pinned categories show in a **Pinned** section at the top of Budget. Tap **Unpin** to remove it.
+Essentials are the categories you want in view first, such as rent, groceries and bills. Tap **Add to Essentials** at the bottom of a category's page, and it shows in the **Essentials** section at the top of Budget. Tap **Remove from Essentials** to take it out.
 
-The watch shows pinned categories too, unless you pick its categories under **Settings → Watch**.
+The watch shows your Essentials too, unless you pick its categories under **Settings → Watch**. With no Essentials, it shows the categories with money budgeted this month.
 
 ## Category icons
 

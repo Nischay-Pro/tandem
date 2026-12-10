@@ -30,14 +30,10 @@
     <string name="activity_search_placeholder">Mottagare, konto, kategori eller belopp</string>
     <string name="activity_search_remove_filter">Ta bort %1$s</string>
     <string name="automation_encrypted">Krypterade budgetar</string>
-    <string name="automation_encrypted_shortcuts">Kan inte användas med Genvägar</string>
-    <string name="automation_encrypted_tasker">Fungerar bara när Schemalägg bakgrundssynkning sparar lösenordet på den här enheten</string>
     <string name="automation_exposed">Vad appar kan lägga till och se</string>
     <string name="automation_intro">Låt appar som Tasker lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
     <string name="automation_intro_assistants">Låt Tasker och assistenter lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
     <string name="automation_intro_shortcuts">Låt Genvägar och Siri lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
-    <string name="automation_needs_background_key">Krypterad budget: kräver Schemalägg bakgrundssynkning</string>
-    <string name="automation_no_encrypted">Inte tillgängligt för krypterade budgetar</string>
     <string name="automation_reads">Läs saldon</string>
     <string name="automation_reads_alerts">Efter bakgrundssynkning: när en kategori går över budget, en schemalagd betalning förfaller idag eller en synkning misslyckas</string>
     <string name="automation_reads_amounts">Kvar att spendera, budgeterat, spenderat och att fördela – för hela budgeten eller en enskild kategori</string>
@@ -363,7 +359,6 @@
     <string name="watch_per_day_first">Visa belopp per dag först</string>
     <string name="watch_per_day_first_detail">Klockan visar först vad som finns kvar fördelat på resten av månaden, till exempel 93 kr om dagen. Stäng av för att visa månadens totalsumma först.</string>
     <string name="watch_pinned">Fästa kategorier</string>
-    <string name="watch_pinned_detail">Upp till 6, i den ordning du väljer dem. Om inga väljs visar klockan de 6 första.</string>
     <string name="watch_pinned_empty">Öppna budgeten en gång så kan du välja kategorier.</string>
     <string name="watch_quick_add">Snabbtillägg från klockan</string>
     <string name="watch_quick_add_detail">Ange belopp, kategori och valfritt en nyligen använd mottagare på det konto du använde senast. Transaktionen läggs till i den öppna budgeten som vanligt, och Ändringshistorik visar att den kom från klockan. För en krypterad budget läggs den till först när du låser upp den i Tandem.</string>

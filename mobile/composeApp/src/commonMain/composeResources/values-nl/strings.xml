@@ -28,14 +28,10 @@
     <string name="activity_search_placeholder">Tegenpartij, rekening, categorie of bedrag</string>
     <string name="activity_search_remove_filter">%1$s verwijderen</string>
     <string name="automation_encrypted">Versleutelde budgetten</string>
-    <string name="automation_encrypted_shortcuts">Niet te gebruiken vanuit Opdrachten</string>
-    <string name="automation_encrypted_tasker">Werkt alleen zolang Achtergrondsynchronisatie plannen het wachtwoord op dit apparaat bewaart</string>
     <string name="automation_exposed">Wat apps kunnen toevoegen en zien</string>
     <string name="automation_intro">Laat apps zoals Tasker transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
     <string name="automation_intro_assistants">Laat Tasker en assistenten transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
     <string name="automation_intro_shortcuts">Laat Opdrachten en Siri transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
-    <string name="automation_needs_background_key">Versleuteld budget: vereist Achtergrondsynchronisatie plannen</string>
-    <string name="automation_no_encrypted">Niet beschikbaar voor versleutelde budgetten</string>
     <string name="automation_reads">Saldo’s uitlezen</string>
     <string name="automation_reads_alerts">Na achtergrondsynchronisatie: een categorie over het budget, een geplande betaling voor vandaag of een mislukte synchronisatie</string>
     <string name="automation_reads_amounts">Nog te besteden, gebudgetteerd, uitgegeven en klaar om toe te wijzen, voor het hele budget of één categorie</string>
@@ -364,7 +360,6 @@
     <string name="watch_per_day_first">Beginnen met een bedrag per dag</string>
     <string name="watch_per_day_first_detail">Je horloge toont eerst wat je per dag overhoudt voor de rest van de maand, zoals € 93 per dag. Zet dit uit om te beginnen met het maandtotaal.</string>
     <string name="watch_pinned">Vastgezette categorieën</string>
-    <string name="watch_pinned_detail">Maximaal 6, in de volgorde die jij kiest. Kies je niets, dan toont je horloge de eerste 6.</string>
     <string name="watch_pinned_empty">Open het budget een keer om categorieën te kiezen.</string>
     <string name="watch_quick_add">Snel toevoegen vanaf je horloge</string>
     <string name="watch_quick_add_detail">Een bedrag, een categorie en optioneel een recente tegenpartij, op de rekening die je het laatst gebruikte. Elke transactie gaat naar het geopende budget zoals elke andere nieuwe transactie, en in de Wijzigingsgeschiedenis staat je horloge vermeld. Een versleuteld budget verwerkt ze pas nadat je het in Tandem ontgrendelt.</string>

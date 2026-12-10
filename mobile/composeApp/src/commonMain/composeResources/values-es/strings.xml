@@ -30,14 +30,10 @@
     <string name="activity_search_placeholder">Beneficiario, cuenta, categoría o importe</string>
     <string name="activity_search_remove_filter">Quitar %1$s</string>
     <string name="automation_encrypted">Presupuestos cifrados</string>
-    <string name="automation_encrypted_shortcuts">No disponible desde Atajos</string>
-    <string name="automation_encrypted_tasker">Solo funcionan mientras Programar sincronización en segundo plano mantenga la contraseña en este dispositivo</string>
     <string name="automation_exposed">Qué pueden añadir y consultar las apps</string>
     <string name="automation_intro">Deja que apps como Tasker añadan movimientos o consulten tu presupuesto. Ambas opciones vienen desactivadas.</string>
     <string name="automation_intro_assistants">Deja que Tasker y los asistentes añadan movimientos o consulten tu presupuesto. Ambas opciones vienen desactivadas.</string>
     <string name="automation_intro_shortcuts">Deja que Atajos y Siri añadan movimientos o consulten tu presupuesto. Ambas opciones vienen desactivadas.</string>
-    <string name="automation_needs_background_key">Presupuesto cifrado: requiere Programar sincronización en segundo plano</string>
-    <string name="automation_no_encrypted">No disponible en presupuestos cifrados</string>
     <string name="automation_reads">Consultar saldos</string>
     <string name="automation_reads_alerts">Tras sincronizar en segundo plano: una categoría que se pasa del presupuesto, un pago programado que vence hoy o un fallo de sincronización</string>
     <string name="automation_reads_amounts">Disponible para gastar, presupuestado, gastado y por asignar, tanto del presupuesto completo como de una categoría</string>
@@ -370,7 +366,6 @@
     <string name="watch_per_day_first">Priorizar el importe diario</string>
     <string name="watch_per_day_first_detail">El reloj destaca primero lo que queda repartido en lo que falta de mes, por ejemplo 93 € al día. Desactívalo para ver primero el total del mes.</string>
     <string name="watch_pinned">Categorías fijadas</string>
-    <string name="watch_pinned_detail">Hasta 6, en el orden que elijas. Si no eliges ninguna, el reloj muestra las 6 primeras.</string>
     <string name="watch_pinned_empty">Abre el presupuesto una vez para elegir sus categorías.</string>
     <string name="watch_quick_add">Registro rápido desde el reloj</string>
     <string name="watch_quick_add_detail">Un importe, una categoría y, si quieres, un beneficiario reciente, en la última cuenta que has usado. Cada movimiento va al presupuesto abierto como cualquier otro y el Historial de cambios indica el reloj. Si el presupuesto está cifrado, se guardan al desbloquearlo en Tandem.</string>

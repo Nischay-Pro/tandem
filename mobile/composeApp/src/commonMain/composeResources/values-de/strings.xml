@@ -30,14 +30,10 @@
     <string name="activity_search_placeholder">Empfänger, Konto, Kategorie oder Betrag</string>
     <string name="activity_search_remove_filter">%1$s entfernen</string>
     <string name="automation_encrypted">Verschlüsselte Budgets</string>
-    <string name="automation_encrypted_shortcuts">Nicht über Kurzbefehle nutzbar</string>
-    <string name="automation_encrypted_tasker">Funktioniert nur, solange „Hintergrund-Sync planen“ das Passwort auf diesem Gerät speichert</string>
     <string name="automation_exposed">Was andere Apps hinzufügen und sehen dürfen</string>
     <string name="automation_intro">Erlaube Apps wie Tasker, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
     <string name="automation_intro_assistants">Erlaube Tasker und Assistenten, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
     <string name="automation_intro_shortcuts">Erlaube Kurzbefehlen und Siri, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
-    <string name="automation_needs_background_key">Verschlüsseltes Budget: erfordert „Hintergrund-Sync planen“</string>
-    <string name="automation_no_encrypted">Für verschlüsselte Budgets nicht verfügbar</string>
     <string name="automation_reads">Kontostände lesen</string>
     <string name="automation_reads_alerts">Nach dem Hintergrund-Sync: Kategorie über dem Budget, heute fällige Zahlung oder fehlgeschlagener Sync</string>
     <string name="automation_reads_amounts">Noch verfügbar, budgetiert, ausgegeben und zuzuteilen – für das gesamte Budget oder eine Kategorie</string>
@@ -365,7 +361,6 @@
     <string name="watch_per_day_first">Tagesbudget zuerst anzeigen</string>
     <string name="watch_per_day_first_detail">Die Watch zeigt zuerst an, wie viel dir pro Tag im restlichen Monat bleibt – z. B. 93 € pro Tag. Schalte das aus, um stattdessen mit dem Monatsrestbetrag zu starten.</string>
     <string name="watch_pinned">Angepinnte Kategorien</string>
-    <string name="watch_pinned_detail">Bis zu 6 Stück in deiner gewählten Reihenfolge. Ohne Auswahl zeigt die Watch die ersten 6 an.</string>
     <string name="watch_pinned_empty">Öffne das Budget einmal, um Kategorien auszuwählen.</string>
     <string name="watch_quick_add">Schnelleingabe über die Watch</string>
     <string name="watch_quick_add_detail">Betrag, Kategorie und optional ein kürzlicher Empfänger für das zuletzt genutzte Konto. Jede Buchung landet wie gewohnt im offenen Budget und der Änderungsverlauf nennt die Watch. Ein verschlüsseltes Budget übernimmt sie erst, wenn du es in Tandem entsperrst.</string>

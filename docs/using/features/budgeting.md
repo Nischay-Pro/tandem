@@ -15,7 +15,7 @@ From top to bottom, the screen shows:
 - **Copy last month** and **Plan templates**. See [Copy last month](#copy-last-month) and [Plan templates](#plan-templates).
 - The month summary. See [Envelope budgeting](#envelope-budgeting) and [Tracking budgeting](#tracking-budgeting).
 - **Month note**: plans or reminders for the month. Actual keeps it as the month's note, so it syncs.
-- **Pinned**: categories you pinned. See [Categories](categories.md#pin-a-category).
+- **Essentials**: the categories you added to Essentials. See [Categories](categories.md#essentials).
 - **Months side by side**, on wide windows. See [Months side by side](#months-side-by-side).
 - Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md).
 - Upcoming bills from your schedules, and **Recent activity** with your latest three transactions.
@@ -125,7 +125,7 @@ Overspending is different. By default, a category's overspending comes out of ne
 
 The switch applies from the month you change it in and every month after.
 
-On an income category, the same switch holds that category's income for next month automatically, as Actual does, unless you set a hold yourself.
+On an income category the switch is called **Hold for next month** instead. It holds that category's income for next month automatically, as Actual does, unless you set a hold yourself.
 
 ## Tracking budgeting
 
@@ -223,7 +223,7 @@ The sheet lists every cell as category, month and its current amount, with the n
 
 ## Category insights, groups, and Goal Templates
 
-Open any category to see how its spending is pacing, change its amount, roll it over, pin it and more. Open a group to add, reorder, hide and delete its categories. See [Categories](categories.md), which also covers [category insights](categories.md#insights) and [category groups](categories.md#category-groups).
+Open any category to see how its spending is pacing, change its amount, roll it over, add it to Essentials and more. Open a group to add, reorder, hide and delete its categories. See [Categories](categories.md), which also covers [category insights](categories.md#insights) and [category groups](categories.md#category-groups).
 
 Goal Templates budget categories for you from `#template` lines in their notes, the way Actual does. See [Goal templates](#goal-templates).
 

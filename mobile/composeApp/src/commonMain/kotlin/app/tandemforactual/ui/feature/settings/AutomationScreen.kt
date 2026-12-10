@@ -26,17 +26,17 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_encrypted
+import app.tandemforactual.ui.generated.resources.automation_encrypted_android
 import app.tandemforactual.ui.generated.resources.automation_encrypted_shortcuts
-import app.tandemforactual.ui.generated.resources.automation_encrypted_tasker
 import app.tandemforactual.ui.generated.resources.automation_exposed
-import app.tandemforactual.ui.generated.resources.automation_needs_background_key
-import app.tandemforactual.ui.generated.resources.automation_no_encrypted
+import app.tandemforactual.ui.generated.resources.automation_needs_read_while_locked
 import app.tandemforactual.ui.generated.resources.automation_reads
 import app.tandemforactual.ui.generated.resources.automation_reads_alerts
 import app.tandemforactual.ui.generated.resources.automation_reads_amounts
 import app.tandemforactual.ui.generated.resources.automation_reads_balance
 import app.tandemforactual.ui.generated.resources.automation_reads_hidden
 import app.tandemforactual.ui.generated.resources.automation_reads_limit
+import app.tandemforactual.ui.generated.resources.automation_reads_need_background_sync
 import app.tandemforactual.ui.generated.resources.automation_reads_short
 import app.tandemforactual.ui.generated.resources.automation_reads_subtitle
 import app.tandemforactual.ui.generated.resources.automation_review_first
@@ -124,9 +124,9 @@ internal fun AutomationScreen(
 private fun automationBlockedFor(state: AppState): StringResource? {
     if (isDemoBudgetId(state.selectedBudgetId)) return Res.string.automation_sample_unavailable
     if (!state.selectedBudgetEncrypted) return null
-    if (automationViaShortcuts) return Res.string.automation_no_encrypted
     val keyStore = LocalBackgroundBudgetKeyStore.current
-    return Res.string.automation_needs_background_key.takeIf { BackgroundBudgetKey.budgetIn(keyStore) != state.selectedBudgetId }
+    if (BackgroundBudgetKey.budgetIn(keyStore) == state.selectedBudgetId) return null
+    return if (automationViaShortcuts) Res.string.automation_needs_read_while_locked else Res.string.automation_reads_need_background_sync
 }
 
 @Composable
@@ -165,7 +165,7 @@ internal fun automationExposure(): List<InfoGroup> =
         ),
         InfoGroup(
             Res.string.automation_encrypted,
-            listOf(if (automationViaShortcuts) Res.string.automation_encrypted_shortcuts else Res.string.automation_encrypted_tasker),
+            listOf(if (automationViaShortcuts) Res.string.automation_encrypted_shortcuts else Res.string.automation_encrypted_android),
         ),
     )
 

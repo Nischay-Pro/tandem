@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.DialogProperties
 import app.tandemforactual.ui.core.platform.isScreenCaptured
+import app.tandemforactual.ui.core.platform.keyboardFloating
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -30,7 +31,11 @@ internal actual val taskSheetsDrawInWindow = false
 internal actual fun edgeToEdgeDialogProperties(
     dismissOnBackPress: Boolean,
     secure: Boolean,
-) = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = dismissOnBackPress)
+) = DialogProperties(
+    dismissOnBackPress = dismissOnBackPress,
+    usePlatformDefaultWidth = false,
+    useSoftwareKeyboardInset = !keyboardFloating(),
+)
 
 /** iOS can't keep a view out of recordings or mirroring, so a secure sheet is covered for as long as the screen is captured. */
 @Composable

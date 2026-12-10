@@ -50,4 +50,4 @@ For cryptographic details and the exact binary format, see [Sealed automation in
 Background reads cannot prompt for your budget password, so reading balances or firing budget events while an encrypted budget is locked requires storing the unlock key in protected device storage:
 
 - **Android**: Turn on **Schedule background sync** for that encrypted budget so Tandem keeps its background sync key in Android protected storage. Without it, reads fail with `BUDGET_LOCKED (4)`.
-- **iOS**: Enable allowing widgets, Siri, and Shortcuts to read the encrypted budget while locked. Without it, reads fail with `BUDGET_LOCKED (4)` and ask you to open Tandem. (Spotlight indexing is always disabled for encrypted budgets regardless of this setting.)
+- **iOS**: Turn on **Read while locked** for that encrypted budget so widgets, Siri, and Shortcuts can read it while it's locked. Without it, reads fail with `BUDGET_LOCKED (4)` and ask you to open Tandem. (Spotlight indexing is always disabled for encrypted budgets regardless of this setting.)

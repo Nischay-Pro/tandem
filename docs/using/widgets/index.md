@@ -21,10 +21,7 @@ For anyone checking budget balances from their Home Screen, Lock Screen, cover d
 
 Under **Pinned categories**, tick up to 6 categories, in the order you pick them; once 6 are ticked, the rest are unavailable until you untick one. The list shows the open budget's categories for this month, without income or hidden categories. If it says **Open the budget once to pick its categories.**, open the budget so this device has the month.
 
-With none picked:
-
-- **Wear OS** shows the categories you pinned on Budget, or else up to 6 categories with money budgeted this month.
-- **Apple Watch** shows the first 6 categories in budget order.
+With none picked, the watch shows your [Essentials](../features/categories.md#essentials), or else up to 6 categories with money budgeted this month.
 
 ## Privacy and encrypted budgets
 

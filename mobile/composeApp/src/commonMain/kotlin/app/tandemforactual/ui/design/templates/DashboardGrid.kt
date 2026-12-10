@@ -33,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -153,8 +154,9 @@ private class DashboardPlacementState {
 }
 
 /**
- * Cards in balanced columns. TalkBack reads them in list order whatever column they land in, and cards that
- * change column on a resize glide there instead of jumping.
+ * Cards in balanced columns, with cards that would sit beside empty lanes sharing the row's width. TalkBack reads
+ * them in list order whatever column they land in, and cards that change column on a resize glide there instead
+ * of jumping.
  */
 @Composable
 internal fun DashboardGrid(
@@ -181,16 +183,20 @@ internal fun DashboardGrid(
         modifier = modifier.fillMaxWidth().semantics { isTraversalGroup = true },
     ) { measurables, constraints ->
         val gapPx = gap.roundToPx()
-        val lanes = columns.coerceAtLeast(1)
         val width = constraints.maxWidth
-        val laneWidth = ((width - gapPx * (lanes - 1)) / lanes).coerceAtLeast(0)
-        val placeables =
-            measurables.mapIndexed { index, measurable ->
-                measurable.measure(Constraints.fixedWidth(if (cards[index].fullWidth) width else laneWidth))
+        val placeables = ArrayList<Placeable>(measurables.size)
+        val slots =
+            dashboardSlots(cards.map { it.fullWidth }, columns, gapPx) { index, lanes ->
+                val placeable = measurables[index].measure(Constraints.fixedWidth(dashboardLaneWidth(width, lanes, gapPx)))
+                placeables += placeable
+                placeable.height
             }
         val heights = placeables.map { it.height }
-        val slots = dashboardSlots(heights, cards.map { it.fullWidth }, lanes, gapPx)
-        val targets = List(cards.size) { index -> IntOffset(slots[index].lane * (laneWidth + gapPx), slots[index].top) }
+        val targets =
+            List(cards.size) { index ->
+                val slot = slots[index]
+                IntOffset(slot.lane * (dashboardLaneWidth(width, slot.lanes, gapPx) + gapPx), slot.top)
+            }
         val plan =
             DashboardPlacementPlan(
                 buildMap(cards.size) {

@@ -30,14 +30,10 @@
     <string name="activity_search_placeholder">Příjemce, účet, kategorie nebo částka</string>
     <string name="activity_search_remove_filter">Odebrat %1$s</string>
     <string name="automation_encrypted">Šifrované rozpočty</string>
-    <string name="automation_encrypted_shortcuts">Nelze použít ze Zkratek</string>
-    <string name="automation_encrypted_tasker">Funguje jen tehdy, když Plánovaná synchronizace na pozadí uchovává heslo v tomto zařízení</string>
     <string name="automation_exposed">Co aplikace mohou přidávat a číst</string>
     <string name="automation_intro">Umožněte aplikacím jako Tasker přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
     <string name="automation_intro_assistants">Umožněte aplikaci Tasker a asistentům přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
     <string name="automation_intro_shortcuts">Umožněte Zkratkám a Siri přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
-    <string name="automation_needs_background_key">Šifrovaný rozpočet: vyžaduje volbu Plánovaná synchronizace na pozadí</string>
-    <string name="automation_no_encrypted">Pro šifrované rozpočty není k dispozici</string>
     <string name="automation_reads">Čtení zůstatků</string>
     <string name="automation_reads_alerts">Po synchronizaci na pozadí: překročený rozpočet kategorie, dnešní splatná platba nebo chyba synchronizace</string>
     <string name="automation_reads_amounts">Zbývá k utracení, rozpočtováno, utraceno a k rozdělení — pro celý rozpočet nebo vybranou kategorii</string>
@@ -374,7 +370,6 @@
     <string name="watch_per_day_first">Nejprve částka na den</string>
     <string name="watch_per_day_first_detail">Hodinky nejdřív ukážou zbývající částku rozpočítanou do konce měsíce, například 93 Kč na den. Po vypnutí zobrazí jako první celkovou částku za měsíc.</string>
     <string name="watch_pinned">Připnuté kategorie</string>
-    <string name="watch_pinned_detail">Až 6 v pořadí, které si vyberete. Pokud žádnou nevyberete, hodinky zobrazí prvních 6.</string>
     <string name="watch_pinned_empty">Pro výběr kategorií nejprve jednou otevřete rozpočet.</string>
     <string name="watch_quick_add">Rychlé přidání z hodinek</string>
     <string name="watch_quick_add_detail">Částka, kategorie a volitelně nedávný příjemce na naposledy použitý účet. Každý záznam se uloží do otevřeného rozpočtu jako běžná transakce a v Historii změn se uvedou hodinky. Šifrovaný rozpočet je přijme až po odemčení v aplikaci Tandem.</string>

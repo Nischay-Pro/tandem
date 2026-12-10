@@ -30,14 +30,10 @@
     <string name="activity_search_placeholder">Beneficiario, conto, categoria o importo</string>
     <string name="activity_search_remove_filter">Rimuovi %1$s</string>
     <string name="automation_encrypted">Budget crittografati</string>
-    <string name="automation_encrypted_shortcuts">Non utilizzabili con Comandi Rapidi</string>
-    <string name="automation_encrypted_tasker">Funzionano solo finché Pianifica sincronizzazione in background conserva la password sul dispositivo</string>
     <string name="automation_exposed">Cosa possono aggiungere e vedere le app</string>
     <string name="automation_intro">Consenti ad app come Tasker di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
     <string name="automation_intro_assistants">Consenti a Tasker e agli assistenti di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
     <string name="automation_intro_shortcuts">Consenti a Comandi Rapidi e Siri di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
-    <string name="automation_needs_background_key">Budget crittografato: richiede Pianifica sincronizzazione in background</string>
-    <string name="automation_no_encrypted">Non disponibile per i budget crittografati</string>
     <string name="automation_reads">Leggi saldi</string>
     <string name="automation_reads_alerts">Dopo la sincronizzazione in background: una categoria fuori budget, una scadenza di oggi o una sincronizzazione non riuscita</string>
     <string name="automation_reads_amounts">Disponibile, a budget, speso e da assegnare, per l’intero budget o una singola categoria</string>
@@ -363,7 +359,6 @@
     <string name="watch_per_day_first">Importo giornaliero in evidenza</string>
     <string name="watch_per_day_first_detail">Lo smartwatch mostra per primo quanto resta diviso per i giorni rimanenti del mese, ad esempio 93 € al giorno. Disattiva per mostrare prima il totale del mese.</string>
     <string name="watch_pinned">Categorie fissate</string>
-    <string name="watch_pinned_detail">Fino a 6, nell’ordine che scegli. Se non ne selezioni nessuna, lo smartwatch mostra le prime 6.</string>
     <string name="watch_pinned_empty">Apri il budget una volta per scegliere le categorie.</string>
     <string name="watch_quick_add">Aggiunta rapida dallo smartwatch</string>
     <string name="watch_quick_add_detail">Un importo, una categoria e, se vuoi, un beneficiario recente, sull’ultimo conto usato. Ogni voce entra nel budget aperto come qualsiasi altra nuova transazione e la Cronologia modifiche indica lo smartwatch. Un budget crittografato le accetta solo dopo lo sblocco in Tandem.</string>

@@ -11,7 +11,7 @@ Open **Settings → Appearance** to change how Tandem looks and moves. Changes a
 - **More accent colors**: **Lagoon**, **Cobalt**, **Orchid**, **Saffron** or **Rose**, used with the Modern surfaces.
 - **Background and motion**: the background is **Solid surface** (the default), **Soft gradient** or **Low-motion glow**, a soft glow in your accent color. **Pure black** always uses a solid black background.
 - **Reduce motion**: follows your device's reduced motion setting until you switch it. Once you have, **Use device setting** appears and says whether reduced motion is on for your device. Tap it to follow the device again.
-- **Budget layout**: **Comfortable** (the default), **Compact** or **Essentials**. **Compact** uses tighter spacing on the Budget screen so more category rows fit. **Essentials** looks the same as Comfortable today.
+- **Budget layout**: **Comfortable** (the default) or **Compact**. **Compact** uses tighter spacing on the Budget screen so more category rows fit.
 
 The **Appearance** row in Settings shows your theme and accent, such as `System · Tandem violet`.
 

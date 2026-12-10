@@ -30,14 +30,10 @@
     <string name="activity_search_placeholder">交易对象、账户、分类或金额</string>
     <string name="activity_search_remove_filter">移除 %1$s</string>
     <string name="automation_encrypted">加密预算</string>
-    <string name="automation_encrypted_shortcuts">暂不支持在“快捷指令”中使用</string>
-    <string name="automation_encrypted_tasker">仅在开启“定时后台同步”且本地保留密码时可用</string>
     <string name="automation_exposed">其他应用可访问的权限</string>
     <string name="automation_intro">允许 Tasker 等应用添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_intro_assistants">允许 Tasker 和语音助手添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_intro_shortcuts">允许“快捷指令”和 Siri 添加交易或读取预算，两项权限默认关闭。</string>
-    <string name="automation_needs_background_key">加密预算：需开启“定时后台同步”</string>
-    <string name="automation_no_encrypted">不适用于加密预算</string>
     <string name="automation_reads">读取余额</string>
     <string name="automation_reads_alerts">后台同步后提醒：分类超支、今日到期的定期账单或同步失败</string>
     <string name="automation_reads_amounts">整体预算或单个分类的剩余可花、已预算、已支出和待分配金额</string>
@@ -371,7 +367,6 @@
     <string name="watch_per_day_first">优先显示日均可用金额</string>
     <string name="watch_per_day_first_detail">手表优先按本月剩余天数平摊显示日均可用金额（例如每日 ¥93）。关闭此项则优先显示本月剩余总额。</string>
     <string name="watch_pinned">置顶分类</string>
-    <string name="watch_pinned_detail">最多选 6 个，按选定顺序展示。未选择时，手表默认显示前 6 个分类。</string>
     <string name="watch_pinned_empty">请先打开一次预算，即可选择分类。</string>
     <string name="watch_quick_add">手表快速记账</string>
     <string name="watch_quick_add_detail">输入金额、分类及可选的近期交易对象，默认记入上次使用的账户。每笔记录都会直接写入当前预算，“变更记录”中会标明来自手表。加密预算需在 Tandem 中解锁后才会接收。</string>

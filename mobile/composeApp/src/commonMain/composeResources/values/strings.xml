@@ -536,7 +536,6 @@
     <string name="appearance_color_theme_description">%1$s color theme</string>
     <string name="appearance_layout_comfortable">Comfortable</string>
     <string name="appearance_layout_compact">Compact</string>
-    <string name="appearance_layout_essentials">Essentials</string>
     <string name="appearance_more_accents">More accent colors</string>
     <string name="appearance_more_accents_detail">Use a different accent with the Modern surfaces.</string>
     <string name="appearance_palette_clarity">Clarity</string>
@@ -641,8 +640,8 @@
     <string name="automation_date_format">Use a date written as year-month-day, such as %1$s.</string>
     <string name="automation_date_too_far">That date is too far ahead. Use a date in the next few years.</string>
     <string name="automation_encrypted">Encrypted budgets</string>
-    <string name="automation_encrypted_shortcuts">Can’t be used from Shortcuts</string>
-    <string name="automation_encrypted_tasker">Work only while Schedule background sync keeps the password on this device</string>
+    <string name="automation_encrypted_android">Saves while locked wait, sealed, until you next unlock the budget. Reads work only while Schedule background sync keeps the password on this device.</string>
+    <string name="automation_encrypted_shortcuts">Saves while locked wait, sealed, until you next unlock the budget. Reads work only with Read while locked on.</string>
     <string name="automation_error_actual_unsupported">Tandem no longer supports your Actual server’s version. Update Actual to add transactions again.</string>
     <string name="automation_error_amounts_hidden">Amounts are hidden in Tandem. Turn off Hide budget amounts to read them.</string>
     <string name="automation_error_app_locked">Tandem is locked. Turn off app lock in Tandem to read budget numbers.</string>
@@ -667,8 +666,7 @@
     <string name="automation_left_month_over">This month is %1$s over budget.</string>
     <string name="automation_month_format">Use a month written as year-month, such as %1$s.</string>
     <string name="automation_month_missing">This device has no budget for %1$s yet. Open Tandem to sync it.</string>
-    <string name="automation_needs_background_key">Encrypted budget: needs Schedule background sync</string>
-    <string name="automation_no_encrypted">Not available for encrypted budgets</string>
+    <string name="automation_needs_read_while_locked">Encrypted budget: reads need Read while locked</string>
     <plurals name="automation_period_compare_less">
         <item quantity="one">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
         <item quantity="other">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
@@ -723,6 +721,7 @@
     <string name="automation_reads_balance">Each account’s balance</string>
     <string name="automation_reads_hidden">Nothing while app lock or Hide budget amounts is on</string>
     <string name="automation_reads_limit">No transactions, payees or notes</string>
+    <string name="automation_reads_need_background_sync">Encrypted budget: reads need Schedule background sync</string>
     <string name="automation_reads_short">Reading</string>
     <string name="automation_reads_subtitle">Share left to spend and balances</string>
     <string name="automation_review_first">Review before adding</string>
@@ -1021,7 +1020,7 @@
     <string name="bank_simplefin_token_rejected">SimpleFIN didn’t accept the token. Get a new setup token and set it up again.</string>
     <string name="bank_sync_accounts">Sync accounts</string>
     <string name="bank_sync_custom">Custom interval</string>
-    <string name="bank_sync_detail">While Tandem is open, it syncs once any account hasn’t synced in this long. Shared with Actual.</string>
+    <string name="bank_sync_detail">Linked accounts sync once any hasn’t synced in this long: while Tandem is open, and in the background when Schedule background sync is on. Shared with Actual.</string>
     <string name="bank_sync_every">Every</string>
     <string name="bank_sync_every_12_hours">Every 12 hours</string>
     <string name="bank_sync_every_day">Every day</string>
@@ -1276,8 +1275,8 @@
     <string name="budget_pace_left_today">%1$s left today</string>
     <string name="budget_pace_more_than_assigned">%1$s more than assigned</string>
     <string name="budget_pace_on_track">On track</string>
-    <string name="budget_pin">Pin</string>
-    <string name="budget_pinned">Pinned</string>
+    <string name="budget_pin">Add to Essentials</string>
+    <string name="budget_pinned">Essentials</string>
     <string name="budget_plan_ahead">Plan %1$s · %2$s ahead</string>
     <string name="budget_plan_behind">Plan %1$s · %2$s behind</string>
     <string name="budget_plan_on_plan">Plan %1$s · on plan</string>
@@ -1326,6 +1325,8 @@
     <string name="budget_replace_amounts_title">Replace %1$s amounts?</string>
     <string name="budget_rollover_balance">Roll the balance into next month</string>
     <string name="budget_rollover_balance_detail">What’s left over, or overspent, carries into next month’s balance for this category</string>
+    <string name="budget_rollover_income">Hold for next month</string>
+    <string name="budget_rollover_income_detail">Income in this category is held for next month instead of adding to money to budget now</string>
     <string name="budget_rollover_overspending">Roll overspending into next month</string>
     <string name="budget_rollover_overspending_detail">When this category goes over, the shortfall carries into next month’s balance instead of coming out of money to budget</string>
     <string name="budget_row_received">Received %1$s</string>
@@ -1510,7 +1511,7 @@
     <string name="budget_undo_released">Released the money held for next month</string>
     <string name="budget_undo_set">Set %1$s to %2$s</string>
     <string name="budget_undo_set_hidden">Changed %1$s</string>
-    <string name="budget_unpin">Unpin</string>
+    <string name="budget_unpin">Remove from Essentials</string>
     <string name="budget_waiting_to_sync">Waiting to sync</string>
     <string name="budget_widget_amounts_detail">Widgets open this budget with the password kept on this device. App lock and Hide budget amounts still hide amounts.</string>
     <string name="budget_widget_amounts_title">Show amounts in widgets</string>
@@ -5666,7 +5667,7 @@
     <string name="watch_per_day_first">Lead with an amount a day</string>
     <string name="watch_per_day_first_detail">The watch shows what’s left split over the rest of the month first, such as $93 a day. Turn this off to lead with the month’s total.</string>
     <string name="watch_pinned">Pinned categories</string>
-    <string name="watch_pinned_detail">Up to 6, in the order you pick them. With none picked, the watch shows the first 6.</string>
+    <string name="watch_pinned_detail">Up to 6, in the order you pick them. With none picked, the watch shows your Essentials, or else up to 6 categories with money budgeted.</string>
     <string name="watch_pinned_empty">Open the budget once to pick its categories.</string>
     <string name="watch_quick_add">Quick add from the watch</string>
     <string name="watch_quick_add_detail">An amount, a category, and optionally a recent payee, to the account you used last. Each one goes to the open budget like any other new transaction, and Change History names the watch. An encrypted budget takes them only after you unlock it in Tandem.</string>
