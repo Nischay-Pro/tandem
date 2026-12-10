@@ -628,6 +628,7 @@ jobs:
             ARCHS=arm64
             ONLY_ACTIVE_ARCH=YES
             CODE_SIGNING_ALLOWED=NO
+            COMPILER_INDEX_STORE_ENABLE=NO
           )
           xcodebuild "${xcode[@]}" -destination "generic/platform=iOS Simulator" build-for-testing
           ./gradlew --stop
