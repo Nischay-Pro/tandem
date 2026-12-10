@@ -609,26 +609,41 @@ jobs:
           ipad="$(pick '^iPad')"
           test -n "$iphone"
           test -n "$ipad"
-          destinations=(-destination "platform=iOS Simulator,id=$iphone" -destination "platform=iOS Simulator,id=$ipad")
+          names=(iphone ipad)
+          simulators=("$iphone" "$ipad")
           if [[ "$EXTRA_DESTINATIONS" == true ]]; then
             duo="$(pick '^iPhone Duo')"
             if [[ -n "$duo" ]]; then
-              destinations+=(-destination "platform=iOS Simulator,id=$duo")
+              names+=(iphone-duo)
+              simulators+=("$duo")
             else
               echo "::notice::No iPhone Duo simulator on this runner image; testing iPhone and iPad only."
             fi
           fi
           ../scripts/version.sh xcconfig "$(../scripts/version.sh local)" "$GITHUB_RUN_NUMBER"
-          xcodebuild \
-            -project iosApp/TandemForActual.xcodeproj \
-            -scheme TandemForActual \
-            "${destinations[@]}" \
-            -resultBundlePath "$RUNNER_TEMP/TandemForActual.xcresult" \
-            -derivedDataPath "$RUNNER_TEMP/derived" \
-            ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO \
-            test
+          xcode=(
+            -project iosApp/TandemForActual.xcodeproj
+            -scheme TandemForActual
+            -derivedDataPath "$RUNNER_TEMP/derived"
+            ARCHS=arm64
+            ONLY_ACTIVE_ARCH=YES
+            CODE_SIGNING_ALLOWED=NO
+            COMPILER_INDEX_STORE_ENABLE=NO
+          )
+          xcodebuild "${xcode[@]}" -destination "generic/platform=iOS Simulator" build-for-testing
+          ./gradlew --stop
+          sudo mdutil -a -i off >/dev/null
+          failed=0
+          for i in "${!simulators[@]}"; do
+            xcrun simctl bootstatus "${simulators[$i]}" -b
+            xcodebuild "${xcode[@]}" \
+              -destination "platform=iOS Simulator,id=${simulators[$i]}" \
+              -resultBundlePath "$RUNNER_TEMP/xcresults/${names[$i]}.xcresult" \
+              -parallel-testing-enabled NO \
+              test-without-building || failed=1
+            xcrun simctl shutdown "${simulators[$i]}" || true
+          done
+          exit "$failed"
 
       - name: Check the Apple Watch app and its complications are embedded
         run: |
@@ -659,7 +674,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-host-test-results-${{ github.sha }}
-          path: ${{ runner.temp }}/TandemForActual.xcresult
+          path: ${{ runner.temp }}/xcresults
           if-no-files-found: warn
           retention-days: 7
 
