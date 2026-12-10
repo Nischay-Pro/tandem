@@ -38,6 +38,7 @@ internal class FormulaParser private constructor(
     private val text: String,
 ) {
     private var pos = 1
+    private var depth = 0
 
     private fun parseAll(): FormulaNode {
         val node = comparison()
@@ -46,13 +47,15 @@ internal class FormulaParser private constructor(
         return node
     }
 
-    private fun comparison(): FormulaNode {
-        var left = concatenation()
-        while (true) {
-            val op = PARSER_COMPARISONS.firstOrNull { consume(it) } ?: return left
-            left = FormulaNode.Binary(op, left, concatenation())
+    private fun comparison(): FormulaNode =
+        nested {
+            var left = concatenation()
+            while (true) {
+                val op = PARSER_COMPARISONS.firstOrNull { consume(it) } ?: break
+                left = FormulaNode.Binary(op, left, concatenation())
+            }
+            left
         }
-    }
 
     private fun concatenation(): FormulaNode {
         var left = addition()
@@ -83,8 +86,8 @@ internal class FormulaParser private constructor(
     }
 
     private fun unary(): FormulaNode {
-        if (consume("-")) return FormulaNode.Unary('-', unary())
-        if (consume("+")) return FormulaNode.Unary('+', unary())
+        if (consume("-")) return FormulaNode.Unary('-', nested(::unary))
+        if (consume("+")) return FormulaNode.Unary('+', nested(::unary))
         val atom = atom()
         return if (consume("%")) FormulaNode.Unary('%', atom) else atom
     }
@@ -120,6 +123,11 @@ internal class FormulaParser private constructor(
         return if (args == listOf(FormulaNode.EmptyArgument)) emptyList() else args
     }
 
+    private fun nested(parse: () -> FormulaNode): FormulaNode {
+        if (++depth > MAX_FORMULA_DEPTH) fail()
+        return parse().also { depth-- }
+    }
+
     private fun consume(token: String): Boolean {
         skipSpace()
         if (!text.startsWith(token, pos)) return false
@@ -143,9 +151,12 @@ internal class FormulaParser private constructor(
     }
 }
 
+/** How deeply a formula may nest, so a hostile synced card can't overflow the stack. */
+internal const val MAX_FORMULA_DEPTH = 64
+
 private val PARSER_COMPARISONS = listOf("<>", ">=", "<=", "=", ">", "<")
 
-private val NUMBER = Regex("""(\.\d+|\d+(\.\d*)?)(e[+-]?\d+)?""")
+private val NUMBER = Regex("""(\.\d+|\d+(\.\d*)?)([eE][+-]?\d+)?""")
 
 private val STRING = Regex(""""([^"\\]*(\\.[^"\\]*)*)"""")
 

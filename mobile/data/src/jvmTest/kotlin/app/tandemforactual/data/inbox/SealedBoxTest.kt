@@ -50,7 +50,7 @@ class SealedBoxTest {
         val other = SealedBox.newKeyPair(kem)
 
         assertFailsWith<SealedEntryException> { SealedBox.open(hybrid, "other-budget", sealed, kem) }
-        assertFailsWith<SealedEntryException> { SealedBox.open(hybrid, BUDGET, sealed, null) }
+        assertFailsWith<MlKemUnavailableException> { SealedBox.open(hybrid, BUDGET, sealed, null) }
         assertFailsWith<SealedEntryException> { SealedBox.open(other, BUDGET, sealed, kem) }
         val withoutMlKem = InboxKeyPair(hybrid.keyId, hybrid.publicKey, hybrid.privateKey, null)
         assertFailsWith<SealedEntryException> { SealedBox.open(withoutMlKem, BUDGET, sealed, kem) }

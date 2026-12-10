@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
@@ -81,8 +82,8 @@ private fun PinnedCategoryCard(
 ) {
     SurfaceCard {
         ListRow(
-            category.name,
-            group.name,
+            maskedName(category.name),
+            maskedName(group.name),
             leading = state.categoryLeading(category.id, category.name),
             trailingContent = {
                 Row(

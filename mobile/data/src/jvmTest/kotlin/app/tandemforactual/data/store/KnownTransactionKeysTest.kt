@@ -74,4 +74,28 @@ class KnownTransactionKeysTest {
                 database.close()
             }
         }
+
+    @Test
+    fun looksUpMoreKeysThanSqliteCanBindAtOnce(): Unit =
+        runBlocking {
+            val database =
+                openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val dao = database.budgetRecordDao()
+                val matched = listOf(0, 399, 400, 32_999)
+                matched.forEach { dao.put(record("t$it", remote = """{"id":"t$it","importedId":"tandem:$it"}""")) }
+                val repository = LocalBudgetRepository(database) { 1L }
+                val ids = (0 until 33_000).map { "t$it" }
+                val tandemIds = (0 until 33_000).map { "tandem:$it" }
+
+                assertEquals(matched.map { "t$it" }.toSet(), repository.knownTransactionKeys("budget", ids + ids.take(10)))
+                assertEquals(matched.map { "tandem:$it" }.toSet(), repository.knownTransactionKeys("budget", tandemIds))
+                assertEquals(
+                    matched.associate { "tandem:$it" to "t$it" },
+                    repository.actualTransactionIds("budget", tandemIds + tandemIds.take(10)),
+                )
+            } finally {
+                database.close()
+            }
+        }
 }

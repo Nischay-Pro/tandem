@@ -111,7 +111,7 @@ class PlanningSync(
         keep: (ByteArray) -> Unit,
     ): Boolean {
         writeLock.requireWritable(budgetId)
-        downloadChanges(transport.changes(0), null)
+        downloadChanges(transport.changes(0), 0, null)
         dao.requeueAll(budgetId)
         if (!transport.putKey(PlanningKeys.wrap(to, newSecret, budgetId), PlanningKeys.keyId(from))) return false
         switchKey(from, to, keep)
@@ -162,7 +162,7 @@ class PlanningSync(
         val sending = !writeLock.isLocked()
         var uploaded = if (sending) uploadPending(cipher) else 0
         val first = transport.changes(cursor, anchor)
-        if (!first.restored) return downloadChanges(first, anchor).copy(uploaded = uploaded)
+        if (!first.restored) return downloadChanges(first, cursor, anchor).copy(uploaded = uploaded)
         val result = recoverFromRestore(cipher, first.pruned)
         if (sending) uploaded += uploadPending(cipher)
         return result.copy(uploaded = uploaded)
@@ -182,8 +182,10 @@ class PlanningSync(
         var after = 0L
         var anchor: String? = null
         var downloaded = 0
+        var pages = 0
         do {
             val page = transport.changes(after)
+            checkProgress(page, after, ++pages)
             for (remote in page.records) {
                 seen += remote.recordId
                 val local = dao.find(budgetId, remote.recordId)
@@ -310,19 +312,35 @@ class PlanningSync(
 
     private suspend fun downloadChanges(
         first: RemotePlanningPage,
+        from: Long,
         anchor: String?,
     ): PlanningSyncResult {
         var page = first
+        var after = from
         var last = anchor
         var downloaded = 0
+        var pages = 1
         while (true) {
+            checkProgress(page, after, pages)
             last = page.records.lastOrNull()?.recordId ?: last
             for (remote in page.records) {
                 if (dao.storeReceived(remote.toEntity())) downloaded++
             }
             if (!page.hasMore) return PlanningSyncResult(0, downloaded, page.cursor, last)
-            page = transport.changes(page.cursor, last)
+            after = page.cursor
+            page = transport.changes(after, last)
+            pages++
         }
+    }
+
+    /** Stops a feed that keeps saying there is more without moving its cursor forward, or that never ends. */
+    private fun checkProgress(
+        page: RemotePlanningPage,
+        after: Long,
+        pages: Int,
+    ) {
+        check(!page.hasMore || page.cursor > after) { "Planning change page made no cursor progress" }
+        check(pages <= MAX_CHANGE_PAGES) { "Planning change feed has too many pages" }
     }
 
     /** Whether a local record is private; one that can't be opened counts as private so it is never dropped. */
@@ -360,3 +378,5 @@ class PlanningSync(
             syncedRevision = revision,
         )
 }
+
+private const val MAX_CHANGE_PAGES = 10_000

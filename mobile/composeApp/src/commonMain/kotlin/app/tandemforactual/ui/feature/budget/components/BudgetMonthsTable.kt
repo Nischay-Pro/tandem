@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.inputs.pointerHighlight
@@ -259,9 +260,10 @@ private fun BudgetMonthsGroupCard(
         context.navigation.open(AppRoute.CATEGORY_GROUP)
     }
     val nameMonth = state.selectedMonthId.takeIf { it in months.monthIds } ?: months.monthIds.first()
+    val groupName = maskedName(group.name)
     SurfaceCard {
-        BudgetMonthsRow(months, group.name, FontWeight.SemiBold, false, nameMonth, openGroup) { monthId ->
-            BudgetMonthsTappableCell(group.name, monthId, openGroup) {
+        BudgetMonthsRow(months, groupName, FontWeight.SemiBold, false, nameMonth, openGroup) { monthId ->
+            BudgetMonthsTappableCell(groupName, monthId, openGroup) {
                 val month = months.group(monthId, group.id)
                 BudgetMonthAmounts(
                     state,
@@ -282,9 +284,10 @@ private fun BudgetMonthsGroupCard(
             }
             DividerLine()
             val focusedRow = months.grid.focus?.categoryId == category.id
-            BudgetMonthsRow(months, category.name, FontWeight.Normal, focusedRow, nameMonth, openCategory) { monthId ->
+            val categoryName = maskedName(category.name)
+            BudgetMonthsRow(months, categoryName, FontWeight.Normal, focusedRow, nameMonth, openCategory) { monthId ->
                 if (group.isIncome) {
-                    BudgetMonthsTappableCell(category.name, monthId, openCategory) {
+                    BudgetMonthsTappableCell(categoryName, monthId, openCategory) {
                         val month = months.category(monthId, category.id)
                         BudgetMonthAmounts(
                             state,
@@ -297,7 +300,7 @@ private fun BudgetMonthsGroupCard(
                     }
                 } else {
                     val key = GridKey(category.id, monthId)
-                    BudgetGridCell(cells, key, category.name, budgetGridMenu(cells, key) { openCategory(monthId) })
+                    BudgetGridCell(cells, key, categoryName, budgetGridMenu(cells, key) { openCategory(monthId) })
                 }
             }
         }

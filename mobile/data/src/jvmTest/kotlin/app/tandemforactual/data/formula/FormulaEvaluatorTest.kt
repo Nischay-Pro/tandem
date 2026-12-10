@@ -80,6 +80,27 @@ class FormulaEvaluatorTest {
     }
 
     @Test
+    fun resultsAreNeverInfiniteOrNaN() {
+        assertEquals(1000.0, number("=1E3"))
+        assertEquals(0.02, number("=2E-2"))
+        assertEquals(1e-320, number("=1e-320"))
+        assertEquals(FormulaErrorType.NUM, error("=1e999"))
+        assertEquals(FormulaErrorType.NUM, error("=1e308+1e308"))
+        assertEquals(FormulaErrorType.NUM, error("=-1e308-1e308"))
+    }
+
+    @Test
+    fun deeplyNestedFormulasFailInsteadOfOverflowing() {
+        val depth = MAX_FORMULA_DEPTH + 1
+        assertEquals(FormulaErrorType.ERROR, error("=" + "(".repeat(depth) + "1" + ")".repeat(depth)))
+        assertEquals(FormulaErrorType.ERROR, error("=" + "-".repeat(depth) + "1"))
+        assertEquals(FormulaErrorType.ERROR, error("=" + "+".repeat(depth) + "1"))
+        assertEquals(FormulaErrorType.ERROR, error("=1" + "+1".repeat(MAX_FORMULA_DEPTH * 4)))
+        assertEquals(2.0, number("=" + "(".repeat(MAX_FORMULA_DEPTH - 1) + "2" + ")".repeat(MAX_FORMULA_DEPTH - 1)))
+        assertEquals(10.0, number("=1" + "+1".repeat(9)))
+    }
+
+    @Test
     fun textAndOtherValuesTurnIntoNumbersAsTheEngineTurnsThem() {
         assertEquals(12.0, number("=\"3\"*\"4\""))
         assertEquals(1.0, number("=\"50%\"*2"))
@@ -135,7 +156,7 @@ class FormulaEvaluatorTest {
         assertEquals(FormulaOutcome.Value(FormulaValue.Empty), evaluate("=A1"))
         assertEquals(FormulaOutcome.Value(FormulaValue.Empty), evaluate("=IF(1,,2)"))
         assertEquals("c1", text("=QUERY_EXTRACT_CATEGORIES(\"q\")"))
-        listOf("=(1", "=1+", "=1E3", "=SUM (1)", "=\"open").forEach { assertEquals(FormulaErrorType.ERROR, error(it), it) }
+        listOf("=(1", "=1+", "=SUM (1)", "=\"open").forEach { assertEquals(FormulaErrorType.ERROR, error(it), it) }
         assertEquals(FormulaErrorType.NAME, error("=FOO(1)"))
         assertEquals(FormulaErrorType.NAME, error("=missing+1"))
         assertEquals(FormulaErrorType.NA, error("=SUM()"))

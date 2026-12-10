@@ -54,7 +54,7 @@ class SealedInbox(
     /**
      * Opens every waiting entry with [keyring] and hands it to [apply], oldest first, each exactly once: an entry is
      * marked only after [apply] returns, and [apply] must be idempotent by entry id, so a crash in between can't add it
-     * twice. If [apply] throws, the inbox is left as it is for the next unlock.
+     * twice. If [apply] throws, or a hybrid entry waits for ML-KEM on this device, the inbox is kept for the next unlock.
      */
     suspend fun drain(
         keyring: InboxKeyring,
@@ -66,11 +66,18 @@ class SealedInbox(
             val keys = keyring.keys().associateBy { it.keyId }
             var applied = 0
             var unreadable = 0
+            var waiting = false
             lines.filter { it.startsWith(ENTRY) }.forEach { line ->
                 val sealed = decode(line)
                 val header = sealed?.let(SealedBox::header)
                 if (header != null && (header.entryId in withdrawn || keyring.isApplied(header.entryId))) return@forEach
-                val opened = sealed?.let { open(keys[header?.keyId], it) }
+                val opened =
+                    try {
+                        sealed?.let { open(keys[header?.keyId], it) }
+                    } catch (_: MlKemUnavailableException) {
+                        waiting = true
+                        return@forEach
+                    }
                 if (opened == null) {
                     unreadable++
                 } else {
@@ -79,14 +86,21 @@ class SealedInbox(
                     applied++
                 }
             }
-            file.clear()
+            if (!waiting) file.clear()
             InboxDrain(applied, unreadable)
         }
 
     private fun open(
         pair: InboxKeyPair?,
         sealed: ByteArray,
-    ): OpenedEntry? = pair?.let { runCatching { SealedBox.open(it, budgetId, sealed, kem) }.getOrNull() }
+    ): OpenedEntry? =
+        pair?.let {
+            try {
+                SealedBox.open(it, budgetId, sealed, kem)
+            } catch (_: SealedEntryException) {
+                null
+            }
+        }
 
     private fun headerOf(line: String): SealedHeader? = decode(line)?.let(SealedBox::header)
 

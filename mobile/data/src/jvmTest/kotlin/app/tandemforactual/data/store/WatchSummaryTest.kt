@@ -153,6 +153,21 @@ class WatchSummaryTest {
                 )
             assertEquals("locked", locked.text("s"))
             assertEquals("Home", locked.text("b"))
+            assertEquals("true", locked.text("al"))
+            val encryptedLocked =
+                decode(
+                    watchSummaryJson(
+                        repository,
+                        open + ("selectedBudgetEncrypted" to "true"),
+                        TODAY,
+                        NOW,
+                        false,
+                        summaryText,
+                        format,
+                    ),
+                )
+            assertEquals("locked", encryptedLocked.text("s"))
+            assertNull(encryptedLocked["al"])
             assertNull(locked["c"])
             assertNull(locked["l"])
 

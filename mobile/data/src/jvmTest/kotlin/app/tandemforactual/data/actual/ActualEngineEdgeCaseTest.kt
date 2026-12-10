@@ -339,8 +339,16 @@ class ActualEngineEdgeCaseTest {
         store.db.execute("INSERT INTO tandem_prefs VALUES ('keyId', 'mine')")
         val clock = store.loadClock()
         val hostile =
-            listOf("tandem_prefs", "messages_clock", "MESSAGES_CRDT", "sqlite_master", "v_transactions", "__meta__", "kvcache")
-                .mapIndexed { i, table -> msg(1000L + i, table, "value", CrdtValue.Text("theirs"), row = "keyId") }
+            listOf(
+                "tandem_prefs",
+                "messages_clock",
+                "MESSAGES_CRDT",
+                "sqlite_master",
+                "v_transactions",
+                "__meta__",
+                "kvcache",
+                "schedules_json_paths",
+            ).mapIndexed { i, table -> msg(1000L + i, table, "value", CrdtValue.Text("theirs"), row = "keyId") }
         assertTrue(store.apply(hostile + msg(2000, "payees", "name", CrdtValue.Text("Ok")), clock, deferUnknownSchema = true).size == 1)
         assertEquals("mine", store.db.first("SELECT value FROM tandem_prefs WHERE id = 'keyId'")?.get("value"))
         assertEquals(1L, store.db.first("SELECT count(*) AS n FROM messages_clock")?.get("n"))
@@ -540,6 +548,36 @@ class ActualEngineEdgeCaseTest {
         assertEquals(1, second.received.size)
         assertEquals("From A", storeB.db.first("SELECT name FROM payees WHERE id = 'p1'")?.get("name"))
         assertEquals(clockA.merkle.hash, clockB.merkle.hash)
+    }
+
+    @Test
+    fun anUnencryptedMessageOnAnEncryptedBudgetIsRejected() {
+        val now = 1_795_254_060_000L
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            val timestamp = clock.clock.timestamp
+            val injected =
+                MessageEnvelope(
+                    ActualTimestamp(now, 0, "0000000000000002").toString(),
+                    false,
+                    SyncProtocol.encode(ActualMessage("payees", "p1", "name", "S:Injected")),
+                )
+            val error =
+                assertFailsWith<ActualSyncException> {
+                    runBlocking {
+                        ActualSyncEngine(store, { _: SyncRequest -> SyncResponse(listOf(injected), "{}") }, "g", "f", XorCipher()) { now }
+                            .fullSync(clock, "x")
+                    }
+                }
+            assertEquals("decrypt-failure", error.reason)
+            assertEquals("unencrypted-message", error.message)
+            assertNull(store.db.first("SELECT id FROM payees WHERE id = 'p1'"))
+            assertTrue(store.messagesSince("1970-01-01T00:00:00.000Z-0000-0000000000000000").isEmpty())
+            assertEquals(timestamp, clock.clock.timestamp)
+        } finally {
+            store.db.close()
+        }
     }
 
     @Test

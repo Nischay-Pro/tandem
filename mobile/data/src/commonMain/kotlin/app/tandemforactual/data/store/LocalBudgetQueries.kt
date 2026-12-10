@@ -156,7 +156,8 @@ suspend fun LocalBudgetRepository.knownTransactionKeys(
 ): Set<String> {
     requireIdentifier(budgetId, "budgetId")
     if (keys.isEmpty()) return emptySet()
-    return database.budgetRecordDao().findKnownTransactionKeys(budgetId, keys.distinct()).toSet()
+    val dao = database.budgetRecordDao()
+    return keys.distinct().chunked(400).flatMapTo(mutableSetOf()) { dao.findKnownTransactionKeys(budgetId, it) }
 }
 
 /** The Actual id of each transaction Tandem added under one of [tandemIds], by that Tandem id. */
@@ -166,9 +167,11 @@ suspend fun LocalBudgetRepository.actualTransactionIds(
 ): Map<String, String> {
     requireIdentifier(budgetId, "budgetId")
     if (tandemIds.isEmpty()) return emptyMap()
-    return database
-        .budgetRecordDao()
-        .findTransactionIdsByImportedId(budgetId, tandemIds.distinct())
+    val dao = database.budgetRecordDao()
+    return tandemIds
+        .distinct()
+        .chunked(400)
+        .flatMap { dao.findTransactionIdsByImportedId(budgetId, it) }
         .associate { it.importedId to it.recordId }
 }
 

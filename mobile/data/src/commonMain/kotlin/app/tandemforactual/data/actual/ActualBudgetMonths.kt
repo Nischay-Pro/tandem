@@ -121,10 +121,10 @@ internal class ActualBudgetMonths(
     private fun load(months: List<String>) {
         val table = if (tracking) "reflect_budgets" else "zero_budgets"
         db.query("SELECT b.* FROM $table b LEFT JOIN categories c ON c.id = b.category WHERE c.tombstone = 0").forEach {
-            val month = it["month"]
+            val month = (it["month"] as? Number)?.toLong()
             val category = it["category"] as String?
-            if (truthy(month) && category != null) {
-                budgets["${(month as Number).toLong()}-$category"] = Cell(it["amount"], (it["carryover"] as Number?)?.toLong() == 1L)
+            if (month != null && month != 0L && category != null) {
+                budgets["$month-$category"] = Cell(it["amount"], number(it["carryover"]) == 1L)
             }
         }
         if (!tracking) db.query("SELECT * FROM zero_budget_months").forEach { buffered[it["id"] as String] = it["buffered"] }

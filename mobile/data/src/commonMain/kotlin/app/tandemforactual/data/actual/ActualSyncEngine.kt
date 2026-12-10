@@ -159,6 +159,7 @@ class ActualSyncEngine(
                 runCatching { active.decrypt(SyncProtocol.decodeEncryptedData(envelope.content)) }
                     .getOrElse { throw ActualSyncException("decrypt-failure", cause = it) }
             } else {
+                if (cipher != null) throw ActualSyncException("decrypt-failure", "unencrypted-message")
                 envelope.content
             }
         val message = SyncProtocol.decodeMessage(bytes)

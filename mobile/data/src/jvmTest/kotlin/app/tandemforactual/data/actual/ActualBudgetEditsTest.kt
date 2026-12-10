@@ -647,6 +647,15 @@ class ActualBudgetEditsTest {
     }
 
     @Test
+    fun aBudgetRowWithATextMonthIsSkipped() {
+        val f = fixture()
+        val groceries = f.id("categories", "Groceries")
+        val before = f.category(month, groceries)
+        f.db.execute("INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('bad', 'soon', ?, 999, 'x')", groceries)
+        assertEquals(before, f.category(month, groceries))
+    }
+
+    @Test
     fun incomeCarryoverIsAllowedAndReplacesTheManualHold() {
         val f = fixture()
         val income = f.id("categories", "Income")

@@ -103,5 +103,29 @@ class RuleTextTest {
             assertEquals("weird", ruleOperatorLabel("weird").load())
         }
 
+    @Test
+    fun privacyHidesAmountsAndNamedValues(): Unit =
+        runBlocking {
+            val text =
+                ruleText(
+                    rule(
+                        """
+                        {"conditions":[
+                          {"field":"amount","op":"isbetween","value":{"num1":1000,"num2":5000}},
+                          {"field":"imported_payee","op":"contains","value":"Cafe"},
+                          {"field":"notes","op":"contains","value":"rent"}
+                        ],
+                        "actions":[{"field":"category","op":"set","value":"c1"}]}
+                        """,
+                    ),
+                    mapOf("category" to mapOf("c1" to "Eating out")),
+                    usd,
+                    RulePrivacy(hideAmounts = true, maskNames = true),
+                )
+
+            assertEquals("Amount is between ••• and ••• · Imported payee contains ••••• · Notes contains rent", text.conditions.load())
+            assertEquals("Set category to •••••", text.actions.load())
+        }
+
     private fun rule(json: String): JsonObject = Json.parseToJsonElement(json.trimIndent()).jsonObject
 }

@@ -52,7 +52,11 @@ internal class PendingWebDavUpload(
             Upload(lines[0], lines[1], lines[2])
         }
 
-    fun content(): ByteArray = synchronized(lock) { bytes.readBytes() }
+    /** The queued upload with its bytes, read together so a backup written meanwhile cannot mix the two. */
+    fun readWithContent(): Pair<Upload, ByteArray>? =
+        synchronized(lock) {
+            read()?.let { it to bytes.readBytes() }
+        }
 
     fun clear() {
         synchronized(lock) {
@@ -80,7 +84,8 @@ class AutomaticBackupUploadWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val pending = PendingWebDavUpload(applicationContext)
-        val upload = pending.read() ?: return Result.success()
+        val (upload, content) =
+            runCatching { pending.readWithContent() }.getOrElse { return Result.retry() } ?: return Result.success()
         val database = runCatching { TandemProcess.database(applicationContext) }.getOrElse { return Result.retry() }
         val store = AppPreferencesStore(database)
         return try {
@@ -94,7 +99,7 @@ class AutomaticBackupUploadWorker(
             val last =
                 AutomaticBackupResult.decode(preferences[AutomaticBackupResult.KEY])
                     ?: AutomaticBackupResult(AutomaticBackupResult.Outcome.SAVED)
-            val problem = upload(settings, url, upload, pending.content())
+            val problem = upload(settings, url, upload, content)
             if (problem == null) {
                 pending.clearIfStill(upload)
                 last.uploaded().preferences(System.currentTimeMillis()).forEach { (name, value) -> store.putValue(name, value) }

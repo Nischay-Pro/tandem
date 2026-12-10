@@ -267,7 +267,7 @@ class ActualMessageStore(
     }
 }
 
-private val LOCAL_ONLY_TABLES = setOf("kvcache", "kvcache_key", "db_version")
+private val LOCAL_ONLY_TABLES = setOf("kvcache", "kvcache_key", "db_version", "schedules_json_paths")
 private val LOCAL_ONLY_PREFIXES = listOf("messages_", "tandem_", "sqlite_", "v_", "__")
 
 /** Tables holding this device's own sync, key and cache state, which no synced change may write. */
