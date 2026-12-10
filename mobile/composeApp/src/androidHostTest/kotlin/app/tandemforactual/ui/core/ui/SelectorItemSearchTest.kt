@@ -49,6 +49,27 @@ class SelectorItemSearchTest {
     }
 
     @Test
+    fun eachChoiceAndHeadingIsItsOwnListRowWithAUniqueKey() {
+        val recent = SelectorGroup("Recent", listOf(food), pinned = true)
+        val gym = SelectorItem("gym", "Gym")
+        val rows = selectorSections(listOf(food, gym, gym, rent), listOf(recent, bills), "").rows
+
+        assertEquals(
+            listOf("Recent", "food", "gap", "gym", "gym", "Bills", "rent"),
+            rows.map {
+                when (it) {
+                    is SelectorRow.Header -> it.title
+                    is SelectorRow.Gap -> "gap"
+                    is SelectorRow.Choice -> it.item.id
+                }
+            },
+        )
+        assertEquals(rows.size, rows.map(SelectorRow::key).toSet().size)
+        assertEquals(listOf("selector-header", "selector-choice", "selector-gap"), rows.take(3).map(SelectorRow::contentType))
+        assertTrue(selectorSections(listOf(rent), listOf(SelectorGroup("", listOf(rent))), "").rows.none { it is SelectorRow.Header })
+    }
+
+    @Test
     fun doneSelectsTheOnlyMatchOrAddsWhatWasTyped() {
         var selected: SelectorItem? = null
         var created: String? = null
