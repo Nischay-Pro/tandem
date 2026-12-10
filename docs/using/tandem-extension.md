@@ -66,7 +66,7 @@ flowchart LR
 
 ### How Encryption Keys Work
 
-Every planning record is sealed on this device with **AES-256-GCM** under a per-budget random planning key stored in Android Keystore or iOS Keychain. Each seal binds the budget ID, record ID, record type, schema version, revision, and deletion flag into its authenticated data so records cannot be replayed or moved across budgets.
+Every planning record is sealed on this device with **AES-256-GCM** under a per-budget random planning key stored in Android Keystore or iOS Keychain. Records sync as per-field changes, like Actual's own sync messages. Each change is sealed with its budget, timestamp and an opaque field identifier bound into its authenticated data, so changes cannot be replayed or moved across budgets or records.
 
 How that planning key is shared with your other devices depends on whether your Actual budget uses end-to-end encryption:
 
@@ -84,7 +84,7 @@ How that planning key is shared with your other devices depends on whether your 
 
 The Tandem Extension Sync Service has **no separate user accounts or passwords**. Every request from Tandem carries your existing Actual session token (`x-actual-token`). Before accepting a read or write, the extension service asks your Actual server whether that session is allowed to open that budget — so a budget ID alone grants nothing.
 
-Concurrent edits from two devices use optimistic concurrency (`baseRevision` / `revision`), so simultaneous changes surface cleanly instead of silently overwriting each other.
+Concurrent edits from two devices merge field by field, as in Actual: edits to different fields both survive, the newest edit of the same field wins, and a deletion wins until the record is saved again. Devices that were offline catch up whatever order the changes arrive in.
 
 For full threat-model details on what each component can see, read [Architecture and trust](../concepts/architecture-and-trust.md) and [Trust and security](../deploy/trust.md).
 
@@ -110,4 +110,4 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 - [Reverse proxy](../deploy/reverse-proxy.md) — routing `/extension/v1/` alongside Actual
 - [Back up and restore](../deploy/backup-restore.md) — PostgreSQL backup and recovery
 - [Trust and security](../deploy/trust.md) — zero-knowledge storage and session validation
-- [Extension sync API](../develop/api-reference.md) — HTTP endpoints, revision checks, and error codes
+- [Extension sync API](../develop/api-reference.md) — HTTP endpoints, message sync, and error codes

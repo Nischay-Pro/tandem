@@ -437,7 +437,7 @@ class TandemApiClient(
             extension = answer
             extensionBackoff = 0
         }
-        return if (extension?.planningRecords == true) ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token } else null
+        return if (extension?.planningMessages == true) ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token } else null
     }
 
     private fun forgetExtension() {

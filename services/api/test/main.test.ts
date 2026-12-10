@@ -25,7 +25,7 @@ describe("startup", () => {
       () => ({ query, end }) as never,
     );
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining("CREATE TABLE IF NOT EXISTS planning_records"),
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS planning_messages"),
     );
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO extension_server"),
@@ -36,7 +36,10 @@ describe("startup", () => {
       await app.inject({ url: "/extension/v1/capabilities" })
     ).json();
     expect(capabilities.version).toBe("2026.12.5-nightly.412");
-    expect(capabilities.budgetQuota).toEqual({ records: 100_000, bytes: 4096 });
+    expect(capabilities.budgetQuota).toEqual({
+      messages: 500_000,
+      bytes: 4096,
+    });
     handlers.get("SIGTERM")!();
     await vi.waitFor(() => expect(end).toHaveBeenCalled());
     await expect(run({}, () => undefined)).rejects.toThrow("DATABASE_URL");

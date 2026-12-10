@@ -61,10 +61,10 @@ export function parseConfig(environment: Environment): ExtensionConfig {
     actualServerUrl: `${origin.origin}${origin.pathname.replace(/\/+$/, "")}`,
     trustProxy: parseTrustProxy(environment.TRUST_PROXY),
     quota: {
-      records: parseLimit(
+      messages: parseLimit(
         environment,
-        "TANDEM_BUDGET_MAX_RECORDS",
-        DEFAULT_QUOTA.records,
+        "TANDEM_BUDGET_MAX_MESSAGES",
+        DEFAULT_QUOTA.messages,
       ),
       bytes: parseLimit(
         environment,
