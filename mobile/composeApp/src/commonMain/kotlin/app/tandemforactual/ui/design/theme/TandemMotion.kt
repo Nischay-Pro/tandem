@@ -27,9 +27,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 
 /** Shared timing for app transitions so navigation and state changes feel like one system. */
 internal object TandemMotion {
@@ -49,6 +55,7 @@ internal object TandemMotion {
     const val BACK_CANCEL_MILLIS = 200
     const val BREATH_MILLIS = 1_600
     const val CALM_BREATH_MILLIS = 2_000
+    const val RESTING_BREATHS = 3
     const val SKELETON_PULSE_MILLIS = 900
     const val FADE_THROUGH_MILLIS = 210
     const val FADE_THROUGH_SCALE = 0.92f
@@ -92,7 +99,28 @@ internal fun rememberBreathingEmphasis(
     ).value
 }
 
-/** Applies a gentle scale and alpha breath driven by [rememberBreathingEmphasis], resting at `1f` when inactive or reduced. */
+/** True while [active], but for only [breaths] full breaths when given, so resting UI stops redrawing. */
+@Composable
+internal fun rememberBreathingFor(
+    active: Boolean,
+    breaths: Int?,
+    durationMillis: Int,
+): Boolean {
+    var breathing by remember { mutableStateOf(active) }
+    LaunchedEffect(active, breaths, durationMillis) {
+        breathing = active
+        if (active && breaths != null) {
+            delay(2L * breaths * durationMillis)
+            breathing = false
+        }
+    }
+    return breathing
+}
+
+/**
+ * Applies a gentle scale and alpha breath driven by [rememberBreathingEmphasis], resting at `1f` when inactive or
+ * reduced, or after [breaths] breaths; null breathes for as long as [active].
+ */
 @Composable
 internal fun Modifier.tandemBreathing(
     active: Boolean = true,
@@ -100,8 +128,10 @@ internal fun Modifier.tandemBreathing(
     minAlpha: Float = 0.72f,
     durationMillis: Int = TandemMotion.BREATH_MILLIS,
     label: String = "tandem-breath",
+    breaths: Int? = TandemMotion.RESTING_BREATHS,
 ): Modifier {
-    val emphasis = rememberBreathingEmphasis(active = active, durationMillis = durationMillis, label = label)
+    val breathing = rememberBreathingFor(active, breaths, durationMillis)
+    val emphasis = rememberBreathingEmphasis(active = breathing, durationMillis = durationMillis, label = label)
     return graphicsLayer {
         val scale = minScale + (1f - minScale) * emphasis
         scaleX = scale

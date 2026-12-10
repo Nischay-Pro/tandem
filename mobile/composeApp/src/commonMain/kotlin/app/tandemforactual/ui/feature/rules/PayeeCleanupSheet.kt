@@ -250,6 +250,7 @@ internal fun PayeeCleanupStatusBadge(checking: Boolean) {
                     minAlpha = if (checking) 0.65f else 0.78f,
                     durationMillis = if (checking) 1_200 else TandemMotion.CALM_BREATH_MILLIS,
                     label = if (checking) "payee-checking-breath" else "payee-clear-breath",
+                    breaths = if (checking) null else TandemMotion.RESTING_BREATHS,
                 ).clip(CircleShape)
                 .background(tint.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
