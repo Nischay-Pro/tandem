@@ -370,7 +370,6 @@
     <string name="watch_per_day_first">Priorizar el importe diario</string>
     <string name="watch_per_day_first_detail">El reloj destaca primero lo que queda repartido en lo que falta de mes, por ejemplo 93 € al día. Desactívalo para ver primero el total del mes.</string>
     <string name="watch_pinned">Categorías fijadas</string>
-    <string name="watch_pinned_detail">Hasta 6, en el orden que elijas. Si no eliges ninguna, el reloj muestra las 6 primeras.</string>
     <string name="watch_pinned_empty">Abre el presupuesto una vez para elegir sus categorías.</string>
     <string name="watch_quick_add">Registro rápido desde el reloj</string>
     <string name="watch_quick_add_detail">Un importe, una categoría y, si quieres, un beneficiario reciente, en la última cuenta que has usado. Cada movimiento va al presupuesto abierto como cualquier otro y el Historial de cambios indica el reloj. Si el presupuesto está cifrado, se guardan al desbloquearlo en Tandem.</string>

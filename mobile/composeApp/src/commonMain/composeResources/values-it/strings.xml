@@ -363,7 +363,6 @@
     <string name="watch_per_day_first">Importo giornaliero in evidenza</string>
     <string name="watch_per_day_first_detail">Lo smartwatch mostra per primo quanto resta diviso per i giorni rimanenti del mese, ad esempio 93 € al giorno. Disattiva per mostrare prima il totale del mese.</string>
     <string name="watch_pinned">Categorie fissate</string>
-    <string name="watch_pinned_detail">Fino a 6, nell’ordine che scegli. Se non ne selezioni nessuna, lo smartwatch mostra le prime 6.</string>
     <string name="watch_pinned_empty">Apri il budget una volta per scegliere le categorie.</string>
     <string name="watch_quick_add">Aggiunta rapida dallo smartwatch</string>
     <string name="watch_quick_add_detail">Un importo, una categoria e, se vuoi, un beneficiario recente, sull’ultimo conto usato. Ogni voce entra nel budget aperto come qualsiasi altra nuova transazione e la Cronologia modifiche indica lo smartwatch. Un budget crittografato le accetta solo dopo lo sblocco in Tandem.</string>

@@ -49,6 +49,21 @@ class WatchSummaryTest {
     }
 
     @Test
+    fun shownCategoriesFallBackFromWatchPinsToBudgetPinsToBudgetedOnes() {
+        val categories =
+            listOf("food" to 100L, "rent" to 0L, "fun" to 50L).map { (id, budgeted) ->
+                WatchMonthCategory(id, id, "Living", budgeted, 0, budgeted)
+            }
+        val ids = { preferences: Map<String, String> -> watchShownCategories(categories, preferences, "budget").map { it.id } }
+
+        assertEquals(listOf("food", "fun"), ids(emptyMap()))
+        val budgetPins = mapOf("pinnedCategoryIds" to "other:food\u001fbudget:rent\u001ffun")
+        assertEquals(listOf("rent", "fun"), ids(budgetPins))
+        assertEquals(listOf("food"), ids(budgetPins + WatchSettings(pinnedCategoryIds = listOf("gone", "food")).toPreferences()))
+        assertEquals(listOf("food", "fun"), ids(mapOf("pinnedCategoryIds" to "gone")))
+    }
+
+    @Test
     fun settingsKeepAtMostSixPinsInTheOrderPicked() {
         var settings = WatchSettings()
         (1..8).forEach { settings = settings.pinning("c$it", true) }

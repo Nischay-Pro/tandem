@@ -375,7 +375,6 @@
     <string name="watch_per_day_first">Destacar o valor por dia</string>
     <string name="watch_per_day_first_detail">O relógio mostra primeiro o valor restante dividido pelos dias que faltam no mês, como R$ 93 por dia. Desative para destacar o total do mês.</string>
     <string name="watch_pinned">Categorias fixadas</string>
-    <string name="watch_pinned_detail">Até 6, na ordem que você escolher. Se não escolher nenhuma, o relógio mostra as 6 primeiras.</string>
     <string name="watch_pinned_empty">Abra o orçamento uma vez para escolher as categorias.</string>
     <string name="watch_quick_add">Adição rápida pelo relógio</string>
     <string name="watch_quick_add_detail">Informe um valor, uma categoria e, se quiser, um favorecido recente, na última conta usada. Cada lançamento vai para o orçamento aberto como qualquer outra transação, e o Histórico de alterações indica que veio do relógio. Em orçamentos criptografados, eles só entram depois que você desbloqueia no Tandem.</string>

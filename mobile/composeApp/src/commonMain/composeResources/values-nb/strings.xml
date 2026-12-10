@@ -372,7 +372,6 @@
     <string name="watch_per_day_first">Vis beløp per dag først</string>
     <string name="watch_per_day_first_detail">Klokken viser først det som er igjen fordelt på resten av måneden, for eksempel 93 kr per dag. Slå av dette for å vise månedens totalsum først.</string>
     <string name="watch_pinned">Festede kategorier</string>
-    <string name="watch_pinned_detail">Opptil 6, i den rekkefølgen du velger. Hvis ingen er valgt, viser klokken de første 6.</string>
     <string name="watch_pinned_empty">Åpne budsjettet én gang for å velge kategorier.</string>
     <string name="watch_quick_add">Hurtigregistrering fra klokken</string>
     <string name="watch_quick_add_detail">Legg inn beløp, kategori og eventuelt en nylig betalingsmottaker på kontoen du brukte sist. Transaksjonen legges til i det åpne budsjettet som vanlig, og Endringslogg viser at den kom fra klokken. Krypterte budsjetter tar dem imot først etter at du låser dem opp i Tandem.</string>

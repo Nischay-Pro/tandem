@@ -51,7 +51,7 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 Essentials are the categories you want in view first, such as rent, groceries and bills. Tap **Add to Essentials** at the bottom of a category's page, and it shows in the **Essentials** section at the top of Budget. Tap **Remove from Essentials** to take it out.
 
-A Wear OS watch shows your Essentials too, unless you pick its categories under **Settings → Watch**.
+The watch shows your Essentials too, unless you pick its categories under **Settings → Watch**. With no Essentials, it shows the categories with money budgeted this month.
 
 ## Category icons
 

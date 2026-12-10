@@ -5665,7 +5665,7 @@
     <string name="watch_per_day_first">Lead with an amount a day</string>
     <string name="watch_per_day_first_detail">The watch shows what’s left split over the rest of the month first, such as $93 a day. Turn this off to lead with the month’s total.</string>
     <string name="watch_pinned">Pinned categories</string>
-    <string name="watch_pinned_detail">Up to 6, in the order you pick them. With none picked, the watch shows the first 6.</string>
+    <string name="watch_pinned_detail">Up to 6, in the order you pick them. With none picked, the watch shows your Essentials, or else up to 6 categories with money budgeted.</string>
     <string name="watch_pinned_empty">Open the budget once to pick its categories.</string>
     <string name="watch_quick_add">Quick add from the watch</string>
     <string name="watch_quick_add_detail">An amount, a category, and optionally a recent payee, to the account you used last. Each one goes to the open budget like any other new transaction, and Change History names the watch. An encrypted budget takes them only after you unlock it in Tandem.</string>
