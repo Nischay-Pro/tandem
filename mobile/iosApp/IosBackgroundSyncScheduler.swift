@@ -76,6 +76,10 @@ final class IosBackgroundSyncScheduler {
     /// One sync soon after Shortcuts or Siri changed the budget, even with scheduled sync off.
     func requestAfterAutomation() {
         defaults.set(true, forKey: afterAutomationKey)
+        submitSoon()
+    }
+
+    private func submitSoon() {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = nil
         do {
@@ -87,7 +91,9 @@ final class IosBackgroundSyncScheduler {
 
     private func scheduleIfEnabled() {
         guard defaults.bool(forKey: enabledKey) else {
-            taskScheduler.cancel(identifier: taskIdentifier)
+            if !defaults.bool(forKey: afterAutomationKey) {
+                taskScheduler.cancel(identifier: taskIdentifier)
+            }
             return
         }
         schedule()
@@ -105,7 +111,6 @@ final class IosBackgroundSyncScheduler {
 
     private func run(_ task: BGAppRefreshTask) {
         let afterAutomation = defaults.bool(forKey: afterAutomationKey)
-        defaults.removeObject(forKey: afterAutomationKey)
         scheduleIfEnabled()
         guard defaults.bool(forKey: enabledKey) || afterAutomation else {
             task.setTaskCompleted(success: true)
@@ -113,7 +118,14 @@ final class IosBackgroundSyncScheduler {
         }
 
         let monitor = NWPathMonitor()
-        let completion = BackgroundTaskCompletion(task: task)
+        let completion = BackgroundTaskCompletion(task: task) { [weak self] success in
+            guard afterAutomation, let self else { return }
+            if success {
+                self.defaults.removeObject(forKey: self.afterAutomationKey)
+            } else {
+                self.submitSoon()
+            }
+        }
         let runGate = BackgroundSyncRunGate()
         let handleSlot = BackgroundSyncHandleSlot()
         let unmeteredOnly = defaults.bool(forKey: unmeteredOnlyKey)
@@ -196,10 +208,12 @@ private final class BackgroundSyncHandleSlot {
 private final class BackgroundTaskCompletion {
     private let lock = NSLock()
     private let task: BGTask
+    private let onFinish: (Bool) -> Void
     private var completed = false
 
-    init(task: BGTask) {
+    init(task: BGTask, onFinish: @escaping (Bool) -> Void) {
         self.task = task
+        self.onFinish = onFinish
     }
 
     var isFinished: Bool {
@@ -216,6 +230,7 @@ private final class BackgroundTaskCompletion {
         }
         completed = true
         lock.unlock()
+        onFinish(success)
         task.setTaskCompleted(success: success)
     }
 }

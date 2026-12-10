@@ -102,6 +102,18 @@ final class IosBackgroundSyncSchedulerTests: XCTestCase {
         XCTAssertFalse(defaults.bool(forKey: "tandem.backgroundSyncEnabled"))
     }
 
+    func testRegisterKeepsAPendingSyncAfterAnAutomatedEntry() {
+        scheduler.requestAfterAutomation()
+        scheduler.register()
+
+        XCTAssertTrue(taskScheduler.cancelledIdentifiers.isEmpty)
+        XCTAssertEqual(
+            taskScheduler.pendingIdentifiers,
+            ["app.tandemforactual.ios.background-sync"]
+        )
+        XCTAssertTrue(defaults.bool(forKey: "tandem.syncAfterAutomation"))
+    }
+
     func testTandemAppHostLaunchesInTheSimulator() {
         XCTAssertEqual(Bundle.main.bundleIdentifier, "app.tandemforactual.ios")
         XCTAssertNotNil(Bundle.main.executableURL)

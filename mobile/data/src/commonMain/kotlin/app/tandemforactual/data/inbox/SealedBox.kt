@@ -36,6 +36,9 @@ class OpenedEntry(
 
 class SealedEntryException : IllegalArgumentException("This entry is damaged or wasn't sealed for this budget.")
 
+/** A hybrid entry reached a device without ML-KEM yet; it isn't damaged and opens once ML-KEM is there. */
+class MlKemUnavailableException : IllegalStateException("ML-KEM isn't available yet to open this entry.")
+
 /**
  * Sealed boxes for the automation inbox. Each entry gets its own ephemeral P-384 key and, for a hybrid budget key, its
  * own ML-KEM-768 encapsulation. HKDF-SHA256 over both shared secrets, bound to the budget, key id, both ciphertexts and
@@ -124,8 +127,9 @@ object SealedBox {
         kem: MlKem?,
     ): OpenedEntry {
         val header = header(sealed)?.takeIf { it.keyId == pair.keyId } ?: throw SealedEntryException()
+        val version = sealed[0]
+        if (version == HYBRID_VERSION && kem == null) throw MlKemUnavailableException()
         return try {
-            val version = sealed[0]
             val headerBytes = checkNotNull(headerBytes(version))
             val point = sealed.copyOfRange(POINT_AT, MLKEM_AT)
             val ciphertext = sealed.copyOfRange(MLKEM_AT, headerBytes - NONCE_BYTES)

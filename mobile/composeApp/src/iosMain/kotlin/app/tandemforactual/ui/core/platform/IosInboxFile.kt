@@ -6,6 +6,8 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
@@ -28,7 +30,7 @@ internal class IosInboxFile(
     private val path: String,
 ) : InboxFile {
     override suspend fun append(line: String) {
-        withContext(Dispatchers.IO) {
+        locked {
             val existing = read()
             val torn = existing.isNotEmpty() && existing.last() != '\n'.code.toByte()
             val bytes = ((if (torn) "\n" else "") + line + "\n").encodeToByteArray()
@@ -43,12 +45,13 @@ internal class IosInboxFile(
         }
     }
 
-    override suspend fun lines(): List<String> =
-        withContext(Dispatchers.IO) { read().decodeToString().split('\n').filter(String::isNotBlank) }
+    override suspend fun lines(): List<String> = locked { read().decodeToString().split('\n').filter(String::isNotBlank) }
 
     override suspend fun clear() {
-        withContext(Dispatchers.IO) { remove(path) }
+        locked { remove(path) }
     }
+
+    private suspend fun <T> locked(block: () -> T): T = lock.withLock { withContext(Dispatchers.IO) { block() } }
 
     private fun read(): ByteArray {
         val input = fopen(path, "rb") ?: return ByteArray(0)
@@ -68,6 +71,7 @@ internal class IosInboxFile(
     }
 
     companion object {
+        private val lock = Mutex()
         private val files get() = NSFileManager.defaultManager
 
         private fun directory(): String {
