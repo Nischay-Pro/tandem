@@ -230,7 +230,7 @@ class SankeyCardsTest {
             )
 
         assertEquals(listOf("category:c_rent"), card.flow!!.column(FlowLayer.CATEGORY))
-        assertTrue(card.flow!!.column(FlowLayer.INCOME_CATEGORY).none { it == "category:c_salary" })
+        assertTrue(card.flow.column(FlowLayer.INCOME_CATEGORY).none { it == "category:c_salary" })
     }
 
     @Test
