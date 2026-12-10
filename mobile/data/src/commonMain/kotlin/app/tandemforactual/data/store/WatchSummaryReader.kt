@@ -66,8 +66,7 @@ suspend fun watchSummary(
     val money = { minor: Long -> format(minor, settings).takeIf { amounts } }
     val month = monthBody(repository, budgetId, todayIso)
     val all = month?.let(::watchMonthCategories).orEmpty()
-    val pinned = WatchSettings.from(preferences).pinnedCategoryIds.mapNotNull { id -> all.firstOrNull { it.id == id } }
-    val shown = pinned.ifEmpty { all.take(MAX_WATCH_CATEGORIES) }
+    val shown = watchShownCategories(all, preferences, budgetId)
     val payeeNames = payeeNames(repository, budgetId)
     val recent = recentTransactions(repository, budgetId, ActualDates.addDays(todayIso, -RECENT_DAYS))
     val allowance = month?.long("totalBalance")?.let { dailyAllowance(it, todayIso) }
@@ -124,6 +123,33 @@ fun watchMonthCategories(month: JsonObject): List<WatchMonthCategory> =
                 balanceMinor = category.long("balance") ?: 0,
             )
         }
+
+/** The watch's categories: its own pins, else the budget's pins, else every category with money budgeted. */
+fun watchShownCategories(
+    categories: List<WatchMonthCategory>,
+    preferences: Map<String, String>,
+    budgetId: String,
+): List<WatchMonthCategory> {
+    val byId = categories.associateBy { it.id }
+    val budgetPins =
+        preferences["pinnedCategoryIds"]
+            .orEmpty()
+            .split('\u001f')
+            .mapNotNull { pin ->
+                when {
+                    pin.startsWith("$budgetId:") -> pin.removePrefix("$budgetId:")
+                    ':' in pin -> null
+                    else -> pin
+                }
+            }
+    val chosen =
+        WatchSettings
+            .from(preferences)
+            .pinnedCategoryIds
+            .ifEmpty { budgetPins }
+            .mapNotNull(byId::get)
+    return chosen.ifEmpty { categories.filter { it.budgetedMinor != 0L } }.take(MAX_WATCH_CATEGORIES)
+}
 
 /** Categories the watch can pin, from this month of the open budget. */
 suspend fun watchCategoryChoices(
