@@ -55,23 +55,27 @@ internal fun LocalServerAddressScreen(
     val scope = rememberCoroutineScope()
     val lanAccess = LocalLanAccess.current
     var address by rememberSaveable { mutableStateOf(state.localServerUrl) }
-    var checking by remember { mutableStateOf(false) }
+    val check = remember { LocalAddressCheck() }
     var checked by remember { mutableStateOf<Boolean?>(null) }
     var confirmingHttp by remember { mutableStateOf(false) }
 
     fun save() {
-        checking = true
+        val run = check.begin() ?: return
         scope.launch {
             try {
                 val saved = address.trim()
                 lanAccess?.request(saved)
-                checked = mobileSession.configureLocalServer(saved)
-                if (mobileSession.localServerError == null) state.localServerUrl = saved
+                val reachable = mobileSession.configureLocalServer(saved)
+                if (check.isCurrent(run)) {
+                    checked = reachable
+                    if (mobileSession.localServerError == null) state.localServerUrl = saved
+                }
             } finally {
-                checking = false
+                check.finish()
             }
         }
     }
+    val checking = check.checking
     PageColumn {
         val mainAddress = state.serverUrl.ifBlank { stringResource(Res.string.server_your_server_address) }
         InfoBubble(stringResource(Res.string.server_local_address_explainer, mainAddress))
@@ -106,7 +110,8 @@ internal fun LocalServerAddressScreen(
             }
         }
         if (state.localServerUrl.isNotBlank()) {
-            SecondaryButton(stringResource(Res.string.server_remove_local_address)) {
+            SecondaryButton(stringResource(Res.string.server_remove_local_address), enabled = !checking) {
+                check.discard()
                 state.localServerUrl = ""
                 address = ""
                 checked = null
@@ -119,6 +124,29 @@ internal fun LocalServerAddressScreen(
             confirmingHttp = false
             save()
         }
+    }
+}
+
+/** One local address check at a time; a check that ends after the address was removed is ignored. */
+internal class LocalAddressCheck {
+    var checking by mutableStateOf(false)
+        private set
+    private var run = 0
+
+    fun begin(): Int? {
+        if (checking) return null
+        checking = true
+        return ++run
+    }
+
+    fun isCurrent(id: Int): Boolean = id == run
+
+    fun finish() {
+        checking = false
+    }
+
+    fun discard() {
+        run++
     }
 }
 

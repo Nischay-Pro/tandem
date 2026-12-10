@@ -70,7 +70,7 @@ internal fun FormulaCardView(
                 privacyModeEnabled = hideAmounts && outcome is FormulaOutcome.Value,
                 modifier = Modifier.fillMaxWidth(),
                 color = color,
-                fontSize = meta.staticFontSize?.sp ?: TandemTypography.amount,
+                fontSize = meta.staticFontSize?.takeIf { it.isFinite() && it > 0.0 }?.sp ?: TandemTypography.amount,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = text.lines().size,

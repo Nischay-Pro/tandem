@@ -6,6 +6,7 @@ import app.tandemforactual.data.formula.FormulaEvaluator
 import app.tandemforactual.data.formula.FormulaNumberFormat
 import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -13,6 +14,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
 internal const val FORMULA_CARD = "formula-card"
+private const val DEFAULT_FONT_SIZE = 32.0
+private const val MIN_FONT_SIZE = 8.0
+private const val MAX_FONT_SIZE = 128.0
 
 private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account", "budget-month")
 
@@ -39,9 +43,14 @@ internal fun formulaCardMeta(meta: JsonObject?): FormulaCardMeta {
         formula = text("formula") ?: "=SUM(1, 2, 3)",
         colorFormula = text("colorFormula").orEmpty(),
         showTitle = (meta?.get("showTitle") as? JsonPrimitive)?.booleanOrNull ?: true,
-        staticFontSize = if (static) (meta?.get("staticFontSize") as? JsonPrimitive)?.doubleOrNull?.takeIf { it != 0.0 } ?: 32.0 else null,
+        staticFontSize = if (static) staticFontSize(meta?.get("staticFontSize")) else null,
         queries = meta?.get("queries") as? JsonObject,
     )
+}
+
+private fun staticFontSize(saved: JsonElement?): Double {
+    val size = (saved as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 } ?: return DEFAULT_FONT_SIZE
+    return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 
 /** The budget data formula cards read, from the records on this device, for [todayIso]. */

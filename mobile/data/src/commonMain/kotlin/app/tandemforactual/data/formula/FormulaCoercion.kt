@@ -82,6 +82,7 @@ internal object FormulaCoercion {
     fun rounded(value: Double): Double {
         if (value == 0.0) return value
         val places = 10.0.pow(ROUNDING_DIGITS - floor(log10(abs(value))))
+        if (!places.isFinite()) return value
         return if (value < 0) -jsMathRound(-value * places) / places else jsMathRound(value * places) / places
     }
 

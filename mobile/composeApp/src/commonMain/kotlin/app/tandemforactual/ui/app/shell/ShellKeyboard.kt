@@ -72,10 +72,11 @@ internal fun ShellKeyboardCommands(
 ) {
     val titles = shortcuts.map { it.label.resolve() }
     val groups = ShortcutScope.entries.associateWith { stringResource(it.title) }
-    val commands = keyboardCommands(shortcuts, enabled, titles, groups::getValue, ctx::canRunShortcut)
+    val active = enabled && !ctx.transactionSheetActive
+    val commands = keyboardCommands(shortcuts, active, titles, groups::getValue, ctx::canRunShortcut)
     SideEffect { KeyboardCommands.publish(commands) }
     val currentCtx by rememberUpdatedState(ctx)
-    val currentEnabled by rememberUpdatedState(enabled && !ctx.transactionSheetActive)
+    val currentEnabled by rememberUpdatedState(active)
     val currentShortcuts by rememberUpdatedState(shortcuts)
     val currentTabs by rememberUpdatedState(tabs)
     LaunchedEffect(Unit) {
