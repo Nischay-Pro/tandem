@@ -2489,6 +2489,27 @@
     <string name="note_show_less">Show less</string>
     <string name="note_show_more">Show more</string>
     <string name="note_title">Note</string>
+    <string name="notification_capture_access_allow">Allow access</string>
+    <string name="notification_capture_access_off">Notification access is off, so Tandem can’t read payment notifications. Allow it in Android settings.</string>
+    <string name="notification_capture_agree">Agree and continue</string>
+    <string name="notification_capture_apps">Apps to read</string>
+    <plurals name="notification_capture_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="notification_capture_apps_empty">No apps match your search.</string>
+    <string name="notification_capture_apps_none">None chosen</string>
+    <string name="notification_capture_apps_search">Search apps</string>
+    <string name="notification_capture_detail">Payments from the apps you choose wait under To approve, read on this device.</string>
+    <string name="notification_capture_disclosure_access">Next, Android asks you to give Tandem notification access. You can turn this off here or in Android settings at any time.</string>
+    <string name="notification_capture_disclosure_approve">Each payment waits under To approve on its account until you approve or reject it.</string>
+    <string name="notification_capture_disclosure_device">Notifications are read on this device, without the internet. Tandem keeps only the payment it found, never the notification’s text, and ignores every app you haven’t chosen. To let you choose, Tandem lists the apps on this device.</string>
+    <string name="notification_capture_disclosure_reads">Tandem reads the notifications posted by the apps you choose, such as your bank’s app or a wallet app, to find payments: the amount, whether money went in or out, the payee, the card or account digits and the reference.</string>
+    <string name="notification_capture_disclosure_title">Read payment notifications?</string>
+    <string name="notification_capture_not_now">Not now</string>
+    <string name="notification_capture_switch">Read payment notifications</string>
+    <string name="notification_capture_switch_subtitle">Off until you turn it on. Each payment waits for your approval.</string>
+    <string name="notification_capture_title">Payment notifications</string>
     <string name="notifications_allow">Allow notifications</string>
     <string name="notifications_allowed_off">Off · Turn on in notification settings</string>
     <string name="notifications_allowed_on">On · Turn off in notification settings</string>

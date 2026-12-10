@@ -388,6 +388,8 @@ surfaces:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
   setting:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
+  setting:notification_capture_switch:
+    docs: using/automations/payment-messages.md#read-payment-notifications-android
   setting:notifications_allow:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   setting:notifications_app_icon_badge:

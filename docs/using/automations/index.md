@@ -1,6 +1,6 @@
 # Automations
 
-Tandem supports hands-free transaction logging, balance lookups and budget alerts through **Apple Shortcuts and Siri** on iOS and iPadOS, a native **Tasker plugin** on Android, **Gemini / Android 16+ AppFunctions**, **Google Assistant App Actions**, **deep links**, and **custom payment message formats** for shared bank alerts.
+Tandem supports hands-free transaction logging, balance lookups and budget alerts through **Apple Shortcuts and Siri** on iOS and iPadOS, a native **Tasker plugin** on Android, **Gemini / Android 16+ AppFunctions**, **Google Assistant App Actions**, **deep links**, **custom payment message formats** for shared bank alerts, and opt-in [payment notifications](payment-messages.md#read-payment-notifications-android) on Android.
 
 Everything runs on this device against your local copy of the open budget and syncs directly to your Actual Budget server.
 

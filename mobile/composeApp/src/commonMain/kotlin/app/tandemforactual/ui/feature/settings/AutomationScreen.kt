@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
+import app.tandemforactual.ui.core.automation.LocalNotificationAccess
 import app.tandemforactual.ui.core.automation.automationIntro
 import app.tandemforactual.ui.core.automation.automationViaAssistants
 import app.tandemforactual.ui.core.automation.automationViaShortcuts
@@ -113,6 +114,7 @@ internal fun AutomationScreen(
         }
         LocalAutomationApps.current?.let { AutomationAppsSection(it) }
         if (automationViaShortcuts) TapToPaySection(state, mobileSession)
+        LocalNotificationAccess.current?.let { NotificationCaptureSection(state, it) }
         PaymentFormatsSection(state, mobileSession)
     }
     SettingsInfoSheet(exposedOpen, stringResource(Res.string.automation_exposed), automationExposure()) { exposedOpen = false }
