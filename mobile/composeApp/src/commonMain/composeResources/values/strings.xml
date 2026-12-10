@@ -2463,6 +2463,8 @@
     <string name="menu_reimbursements">Reimbursements</string>
     <string name="menu_reimbursements_hint">%1$s owed</string>
     <string name="menu_reports">Reports</string>
+    <string name="menu_retail_orders">Match store orders</string>
+    <string name="menu_retail_orders_hint">Split purchases by the items in an order history</string>
     <string name="menu_retirement_savings">Retirement &amp; savings</string>
     <string name="menu_retirement_savings_hint">401(k), IRA, HSA and more</string>
     <string name="menu_rules">Rules</string>
@@ -3273,6 +3275,68 @@
     <string name="residence_the_move">The move</string>
     <string name="residence_through">Through</string>
     <string name="residence_year">Year</string>
+    <string name="retail_orders_all_done">Every order is matched or set aside.</string>
+    <string name="retail_orders_bring_back">Bring back %1$s</string>
+    <string name="retail_orders_candidates_title">Which transaction paid for it?</string>
+    <string name="retail_orders_choose">Choose a transaction</string>
+    <string name="retail_orders_choose_detail">More than one transaction could be these orders.</string>
+    <plurals name="retail_orders_clear_finished">
+        <item quantity="one">Remove %1$s finished order</item>
+        <item quantity="other">Remove %1$s finished orders</item>
+    </plurals>
+    <string name="retail_orders_confirm">Confirm match</string>
+    <string name="retail_orders_confirm_all">Confirm all matches</string>
+    <string name="retail_orders_empty_message">Import an order history file to match its orders to your transactions.</string>
+    <string name="retail_orders_empty_title">No orders yet</string>
+    <string name="retail_orders_field_charge_date">Charge or ship date</string>
+    <string name="retail_orders_field_date">Order date</string>
+    <string name="retail_orders_field_item">Item</string>
+    <string name="retail_orders_field_order_id">Order number</string>
+    <string name="retail_orders_field_payment">Payment method</string>
+    <string name="retail_orders_field_price">Item price</string>
+    <string name="retail_orders_field_quantity">Quantity</string>
+    <string name="retail_orders_field_total">Order total</string>
+    <string name="retail_orders_import">Import order history</string>
+    <string name="retail_orders_import_failed">Couldn’t save the orders. Try again.</string>
+    <string name="retail_orders_import_result">Imported: %1$s new, %2$s updated, %3$s already here.</string>
+    <plurals name="retail_orders_import_too_old">
+        <item quantity="one">%1$s order older than two years was left out.</item>
+        <item quantity="other">%1$s orders older than two years were left out.</item>
+    </plurals>
+    <string name="retail_orders_intro">Import the order history file a store lets you download, such as Amazon, Target or Costco. Tandem matches each order to the transaction that paid for it and splits it by item. Nothing changes until you confirm.</string>
+    <string name="retail_orders_items_hint">Each item gets its share of the transaction, so tax and shipping are spread over the items. Tap an item to change its category.</string>
+    <plurals name="retail_orders_items_more">
+        <item quantity="one">%1$s and %2$s more</item>
+        <item quantity="other">%1$s and %2$s more</item>
+    </plurals>
+    <string name="retail_orders_items_title">Order items</string>
+    <string name="retail_orders_keep_category">Keeps the transaction’s category</string>
+    <string name="retail_orders_mapping_day_first">Dates put the day first</string>
+    <plurals name="retail_orders_mapping_found">
+        <item quantity="one">Found %1$s order with these columns.</item>
+        <item quantity="other">Found %1$s orders with these columns.</item>
+    </plurals>
+    <string name="retail_orders_mapping_hint">Choose which column holds each order detail. Tandem remembers this for the store’s next file.</string>
+    <string name="retail_orders_mapping_import">Import orders</string>
+    <string name="retail_orders_mapping_store">Store</string>
+    <string name="retail_orders_mapping_store_placeholder">Costco, Target…</string>
+    <string name="retail_orders_mapping_title">Read this file</string>
+    <string name="retail_orders_matches">Matches %1$s</string>
+    <plurals name="retail_orders_order_count">
+        <item quantity="one">%1$s · %2$s order</item>
+        <item quantity="other">%1$s · %2$s orders</item>
+    </plurals>
+    <string name="retail_orders_paid_in_part">Paid in part another way</string>
+    <string name="retail_orders_ready">Ready to confirm</string>
+    <string name="retail_orders_ready_detail">Each of these matches one transaction. Tap one to check its items.</string>
+    <string name="retail_orders_refund">Refund</string>
+    <string name="retail_orders_set_aside">Set aside</string>
+    <string name="retail_orders_set_aside_detail">These don’t wait for a match. Bring one back to look for it again.</string>
+    <string name="retail_orders_set_aside_one">Set aside %1$s</string>
+    <string name="retail_orders_title">Order history</string>
+    <string name="retail_orders_unmatched">Not matched yet</string>
+    <string name="retail_orders_unmatched_detail">No transaction has this amount near the order date. Sync your bank, or set the order aside.</string>
+    <string name="retail_orders_unreadable">This file isn’t an order history Tandem can read. Choose the CSV file the store sent.</string>
     <string name="retirement_advanced">Advanced</string>
     <string name="retirement_au_bring_forward">Under 75, you may bring forward up to %1$s over three years, depending on your total super balance</string>
     <string name="retirement_au_carry_add">Add unused cap carried forward from myGov</string>
@@ -3586,6 +3650,7 @@
     <string name="route_reports">Reports</string>
     <string name="route_residence">Where you’ve lived</string>
     <string name="route_residence_period">Edit period</string>
+    <string name="route_retail_orders">Order matching</string>
     <string name="route_retirement">Retirement &amp; savings</string>
     <string name="route_retirement_limits">Plan limits</string>
     <string name="route_retirement_match">Employer match</string>
@@ -4240,6 +4305,7 @@
     <string name="session_bulk_message_unchanged">%1$s · %2$s, %3$s unchanged</string>
     <string name="session_bulk_moved">Moved</string>
     <string name="session_bulk_nothing_to_change">Nothing to change. These transactions already match, or are waiting to sync.</string>
+    <string name="session_bulk_orders_matched">Orders matched</string>
     <string name="session_bulk_payee_cleared">Payee cleared</string>
     <string name="session_bulk_payee_set">Payee set</string>
     <string name="session_bulk_schedule_linked">Linked to schedule</string>

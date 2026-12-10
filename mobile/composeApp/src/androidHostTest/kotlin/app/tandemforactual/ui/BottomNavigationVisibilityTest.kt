@@ -25,8 +25,8 @@ class BottomNavigationVisibilityTest {
     }
 
     @Test
-    fun routeCountStaysWithinNinetyOne() {
-        assertTrue(AppRoute.entries.size <= 91)
+    fun routeCountStaysWithinNinetyTwo() {
+        assertTrue(AppRoute.entries.size <= 92)
     }
 
     @Test

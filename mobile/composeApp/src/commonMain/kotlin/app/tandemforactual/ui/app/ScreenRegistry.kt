@@ -22,6 +22,7 @@ import app.tandemforactual.ui.app.routes.planningScreens
 import app.tandemforactual.ui.app.routes.reimbursementsScreens
 import app.tandemforactual.ui.app.routes.reportsScreens
 import app.tandemforactual.ui.app.routes.residenceScreens
+import app.tandemforactual.ui.app.routes.retailOrdersScreens
 import app.tandemforactual.ui.app.routes.retirementScreens
 import app.tandemforactual.ui.app.routes.reviewScreens
 import app.tandemforactual.ui.app.routes.rulesScreens
@@ -169,6 +170,7 @@ internal val screenRoutes: List<Map<AppRoute, @Composable (ScreenContext) -> Uni
         reportsScreens,
         retirementScreens,
         residenceScreens,
+        retailOrdersScreens,
         rulesScreens,
         schedulesScreens,
         selectorScreens,

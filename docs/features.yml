@@ -313,6 +313,8 @@ surfaces:
     docs: using/features/residence.md
   route:RESIDENCE_PERIOD:
     docs: using/features/residence.md#add-or-edit-a-period
+  route:RETAIL_ORDERS:
+    docs: using/bank-sync/order-matching.md#the-order-matching-screen
   route:RETIREMENT:
     docs: using/features/retirement.md
   route:RETIREMENT_LIMITS:
