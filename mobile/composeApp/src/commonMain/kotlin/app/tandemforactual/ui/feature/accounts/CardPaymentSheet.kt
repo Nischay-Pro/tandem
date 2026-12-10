@@ -235,7 +235,7 @@ private fun rememberCardDueDate(
     val today = platformTodayIsoDate()
     return remember(dated, terms, balance, today) {
         val closeDay = terms?.statementCloseDay
-        val latest = if (closeDay == null || balance == null) null else cardStatements(dated, balance, closeDay, terms?.dueDay, today, 1)
+        val latest = if (closeDay == null || balance == null) null else cardStatements(dated, balance, closeDay, terms.dueDay, today, 1)
         cardPaymentDueDate(terms, latest?.firstOrNull(), closeDay?.let { currentCycle(dated, it, today) }, today)
     }
 }
