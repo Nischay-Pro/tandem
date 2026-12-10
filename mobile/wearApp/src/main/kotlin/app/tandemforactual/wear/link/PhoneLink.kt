@@ -3,6 +3,7 @@ package app.tandemforactual.wear.link
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import app.tandemforactual.watch.WatchCodec
 import app.tandemforactual.watch.WatchPaths
@@ -32,7 +33,7 @@ internal class PhoneLink(
     /** Opens Tandem's store listing on the paired phone. */
     fun openStoreOnPhone() {
         val listing =
-            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${appContext.packageName}"))
+            Intent(Intent.ACTION_VIEW, "market://details?id=${appContext.packageName}".toUri())
                 .addCategory(Intent.CATEGORY_BROWSABLE)
         RemoteActivityHelper(appContext).startRemoteActivity(listing)
     }

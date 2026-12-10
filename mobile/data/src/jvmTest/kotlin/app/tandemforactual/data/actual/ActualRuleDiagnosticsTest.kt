@@ -284,7 +284,7 @@ class ActualRuleDiagnosticsTest {
         )
 
         val edits = ActualBudgetEdits(b.writer, { "2026-11-27" })
-        edits.updateRule(near.ruleId, near.merged!!)
+        edits.updateRule(near.ruleId, near.merged)
         near.related.forEach { assertTrue(edits.deleteRule(it)) }
         assertTrue(b.of(RuleFindingKind.NEAR_DUPLICATE).isEmpty())
         val stored = b.db.first("SELECT conditions FROM rules WHERE id = 'near-tea'")!!["conditions"] as String

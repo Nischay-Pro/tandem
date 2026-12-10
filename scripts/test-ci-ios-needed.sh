@@ -5,7 +5,7 @@ script="$(cd "$(dirname "$0")" && pwd)/ci-ios-needed.sh"
 repo="$(mktemp -d)"
 trap 'rm -rf "$repo"' EXIT
 cd "$repo"
-git init -q
+git init -q -b main
 git -c user.name=ci -c user.email=ci@example.invalid commit -q --allow-empty -m base
 base="$(git rev-parse HEAD)"
 

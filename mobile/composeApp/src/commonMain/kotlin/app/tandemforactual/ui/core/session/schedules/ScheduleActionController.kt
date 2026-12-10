@@ -205,9 +205,7 @@ internal class ScheduleActionController(
                     observedRetrySignal = awaitRetrySignal(observedRetrySignal)
                 }
 
-                Prepared.Skip -> {
-                    Unit
-                }
+                Prepared.Skip -> {}
 
                 is Prepared.Ready -> {
                     pauseUntilRetrySignal = send(request, prepared)

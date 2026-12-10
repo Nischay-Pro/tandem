@@ -74,6 +74,14 @@
   <string name="widget_net_worth_label">Net worth</string>
   <string name="widget_net_worth_title">Net worth · %1$s</string>
   <string name="widget_no_bills">Nothing due in the next two weeks.</string>
+  <string name="widget_placeholder" translatable="false">—</string>
+  <string name="widget_preview_budget_name">Household</string>
+  <string name="widget_preview_category_eating_out">Eating out</string>
+  <string name="widget_preview_category_eating_out_over">$12.50 over</string>
+  <string name="widget_preview_category_groceries">Groceries</string>
+  <string name="widget_preview_category_groceries_left" translatable="false">$182.40</string>
+  <string name="widget_preview_ready" translatable="false">$1,240.00</string>
+  <string name="widget_preview_spent" translatable="false">$862.15</string>
   <string name="widget_quick_add_description">Start a new transaction in one tap, in an account you pick.</string>
   <string name="widget_quick_add_label">Quick add</string>
   <string name="widget_quick_add_short">Add</string>

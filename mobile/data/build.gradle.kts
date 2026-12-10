@@ -66,12 +66,13 @@ kotlin {
     commonTest.dependencies {
       implementation(kotlin("test"))
     }
-    val jvmAndAndroidMain by creating {
-      dependsOn(commonMain.get())
-      dependencies {
-        implementation(libs.bouncyCastle)
+    val jvmAndAndroidMain =
+      create("jvmAndAndroidMain") {
+        dependsOn(commonMain.get())
+        dependencies {
+          implementation(libs.bouncyCastle)
+        }
       }
-    }
     jvmMain.get().dependsOn(jvmAndAndroidMain)
     getByName("androidMain").dependsOn(jvmAndAndroidMain)
     getByName("androidHostTest") {
@@ -155,16 +156,17 @@ kover {
   }
 }
 
-val robolectricSdk by configurations.creating { isTransitive = false }
+val robolectricSdk = configurations.create("robolectricSdk") { isTransitive = false }
 
 dependencies {
   robolectricSdk(libs.robolectricSdk)
 }
 
-val prepareRobolectricSdk by tasks.registering(Sync::class) {
-  from(robolectricSdk)
-  into(layout.buildDirectory.dir("robolectric-sdk"))
-}
+val prepareRobolectricSdk =
+  tasks.register<Sync>("prepareRobolectricSdk") {
+    from(robolectricSdk)
+    into(layout.buildDirectory.dir("robolectric-sdk"))
+  }
 
 tasks.withType<Test>().configureEach {
   jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")

@@ -150,9 +150,7 @@ private fun leaveStartupRoute(
             isAuthenticated = mobileSession.isAuthenticated,
         )
     when (destination) {
-        AppStartupDestination.WAIT -> {
-            Unit
-        }
+        AppStartupDestination.WAIT -> {}
 
         AppStartupDestination.CACHED_BUDGET -> {
             val localCachedBudgets = mobileSession.cachedBudgets

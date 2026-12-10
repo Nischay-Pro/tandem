@@ -230,9 +230,7 @@ private fun DecideStep(
                     onConnect()
                 }
 
-                null -> {
-                    Unit
-                }
+                null -> {}
             }
         },
         primaryEnabled = personalize != null,

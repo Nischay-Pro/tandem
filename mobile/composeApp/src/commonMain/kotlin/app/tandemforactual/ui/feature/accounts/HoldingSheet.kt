@@ -126,8 +126,8 @@ internal fun holdingFrom(
             costBasisMinor = cost,
             priceMinor = price,
             currency = priceCurrency,
-            pricedOn = if (samePrice) existing?.pricedOn else price?.let { today },
-            priceFetched = samePrice && existing?.priceFetched == true,
+            pricedOn = if (samePrice) existing.pricedOn else price?.let { today },
+            priceFetched = samePrice && existing.priceFetched,
         ),
     )
 }

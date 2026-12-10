@@ -11,6 +11,8 @@ kotlin {
     namespace = "app.tandemforactual.watch"
     compileSdk = 37
     minSdk = 26
+
+    withHostTest {}
   }
   iosArm64()
   iosSimulatorArm64()
@@ -21,6 +23,11 @@ kotlin {
     }
     commonTest.dependencies {
       implementation(kotlin("test"))
+    }
+    getByName("androidHostTest") {
+      dependencies {
+        implementation(kotlin("test"))
+      }
     }
   }
 }

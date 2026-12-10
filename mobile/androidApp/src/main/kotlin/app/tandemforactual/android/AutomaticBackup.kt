@@ -3,6 +3,7 @@ package app.tandemforactual.android
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -143,7 +144,7 @@ private class AndroidAutomaticBackupPlatform(
         password: String,
     ): TandemDatabase? = AndroidEncryptedBudgetVault(context).open(budgetId, password)
 
-    override fun folder(location: String): BackupFolderAccess = BackupFolder(context, Uri.parse(location))
+    override fun folder(location: String): BackupFolderAccess = BackupFolder(context, location.toUri())
 
     override val queueWebDav: suspend (String, String, String, ByteArray) -> Unit = { name, budgetId, budgetName, bytes ->
         pending.write(PendingWebDavUpload.Upload(name, budgetId, budgetName), bytes)

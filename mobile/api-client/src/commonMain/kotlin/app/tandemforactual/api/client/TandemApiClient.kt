@@ -325,7 +325,7 @@ class TandemApiClient(
         val existing = files.open(budgetId) ?: return null
         val info = ActualDirectBudget.storedKeyInfo(existing)
         val key = info?.let { runCatching { unlock(budgetId, it) }.onFailure { existing.close() }.getOrThrow() }
-        if (key == null || info == null || !files.canSeal) return reopen(client, files, existing, budgetId, key)
+        if (key == null || !files.canSeal) return reopen(client, files, existing, budgetId, key)
         existing.close()
         val copyKey = ActualDirectBudget.copyKey(key, budgetId)
         val sealed =

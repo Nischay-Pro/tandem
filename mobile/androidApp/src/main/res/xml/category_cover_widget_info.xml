@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
   android:configure="app.tandemforactual.android.WidgetSetupActivity"
   android:description="@string/widget_category_description"
   android:initialLayout="@layout/widget_category"
@@ -9,4 +10,5 @@
   android:resizeMode="horizontal|vertical"
   android:updatePeriodMillis="0"
   android:widgetCategory="keyguard"
-  android:widgetFeatures="reconfigurable" />
+  android:widgetFeatures="reconfigurable"
+  tools:targetApi="31" />

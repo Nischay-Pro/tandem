@@ -115,7 +115,7 @@ internal class GoalScheduleForecast(
             nextDate = nextDate,
             storedNextDate = (row["next_date"] as Number?)?.let { ActualMonths.dateString(it.toLong()) },
             interval = ((dateValue as? JsonObject)?.get("interval") as? JsonPrimitive)?.intOrNull?.takeIf { it != 0 } ?: 1,
-            frequency = config?.let { (dateValue as JsonObject).text("frequency") },
+            frequency = config?.let { dateValue.text("frequency") },
             months = months,
             completed = completed,
             config = config,

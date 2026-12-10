@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.session.MAX_CRASH_REPORTS
 import app.tandemforactual.ui.core.session.crashReportText
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.setUnhandledExceptionHook
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSDate
@@ -33,6 +34,7 @@ class IosCrashReports : CrashReports {
         setUnhandledExceptionHook { error -> runCatching { record(error) } }
     }
 
+    @OptIn(BetaInteropApi::class)
     private fun record(error: Throwable) {
         NSFileManager.defaultManager.createDirectoryAtPath(directory, true, null, null)
         val millis = (NSDate().timeIntervalSince1970 * 1000).toLong()

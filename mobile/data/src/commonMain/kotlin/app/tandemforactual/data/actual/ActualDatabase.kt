@@ -51,7 +51,7 @@ class ActualDatabase(
         sql: String,
         vararg args: Any?,
     ) {
-        withStatement(sql, args) { statement -> while (statement.step()) Unit }
+        withStatement(sql, args) { statement -> while (statement.step()) {} }
     }
 
     fun <T> transaction(block: () -> T): T {

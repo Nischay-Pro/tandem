@@ -189,14 +189,14 @@ private fun GoalTemplatesCard(
                     TandemActionButtonTone.PRIMARY,
                     modifier = Modifier.weight(1f),
                     icon = Lucide.Sparkles,
-                    enabled = ready && (preview?.fill?.applied ?: 0) > 0,
+                    enabled = ready && preview.fill.applied > 0,
                 ) { onFill() }
                 TandemActionButton(
                     stringResource(Res.string.budget_templates_overwrite),
                     TandemActionButtonTone.NEUTRAL,
                     modifier = Modifier.weight(1f),
                     icon = Lucide.RefreshCw,
-                    enabled = ready && (preview?.overwrite?.applied ?: 0) > 0,
+                    enabled = ready && preview.overwrite.applied > 0,
                 ) { onOverwrite() }
             }
         }

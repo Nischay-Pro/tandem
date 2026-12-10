@@ -79,8 +79,8 @@ runs:
         gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
         mkdir -p "$gradle_home"
         {
-          echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=45 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8"
-          echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=35 -XX:MaxMetaspaceSize=2g"
+          echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=45 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+          echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=35 -XX:MaxMetaspaceSize=2g --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
         } >> "$gradle_home/gradle.properties"
 
     - name: Resolve Maven Central through Google's mirror
@@ -115,6 +115,8 @@ runs:
     - name: Set up Android SDK
       if: ${{ inputs.setup_android == 'true' }}
       uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      env:
+        SDKMANAGER_OPTS: --sun-misc-unsafe-memory-access=allow
       with:
         cmdline-tools-version: 16111833
         packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"

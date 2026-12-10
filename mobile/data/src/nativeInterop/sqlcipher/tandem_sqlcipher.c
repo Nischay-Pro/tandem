@@ -10,6 +10,7 @@
 #define SQLITE_EXTRA_SHUTDOWN sqlcipher_extra_shutdown
 #define SQLITE_OMIT_LOAD_EXTENSION 1
 #define SQLITE_DEFAULT_FOREIGN_KEYS 0
+#define HAVE_GETHOSTUUID 0
 #include "sqlite3.c"
 #include "tandem_sqlcipher.h"
 

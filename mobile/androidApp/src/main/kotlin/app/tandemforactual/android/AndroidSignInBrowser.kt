@@ -1,10 +1,10 @@
 package app.tandemforactual.android
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.browser.auth.AuthTabIntent
 import androidx.browser.customtabs.CustomTabsClient
+import androidx.core.net.toUri
 import app.tandemforactual.ui.app.AuthReturnEvents
 
 /**
@@ -27,7 +27,7 @@ internal class AndroidSignInBrowser(
         url: String,
         onCancelled: () -> Unit,
     ) {
-        val page = Uri.parse(url)
+        val page = url.toUri()
         val browser = CustomTabsClient.getPackageName(activity, null)
         if (browser != null && CustomTabsClient.isAuthTabSupported(activity, browser)) {
             this.onCancelled = onCancelled

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
+import androidx.core.net.toUri
 import app.tandemforactual.data.store.DueSchedule
 import app.tandemforactual.data.store.UpcomingBillsWidgetSummary
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
@@ -71,7 +72,7 @@ internal fun openBill(
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-internal fun billLink(bill: DueSchedule): Uri = Uri.parse("app.tandemforactual://open/bill?id=${Uri.encode(bill.key)}")
+internal fun billLink(bill: DueSchedule): Uri = "app.tandemforactual://open/bill?id=${Uri.encode(bill.key)}".toUri()
 
 private const val BILLS_REQUEST = 8
 private const val BILL_ROW_REQUEST_BASE = 8_000

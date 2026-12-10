@@ -1,6 +1,7 @@
 package app.tandemforactual.android.tasker
 
 import android.content.Context
+import androidx.core.content.edit
 import app.tandemforactual.android.R
 import app.tandemforactual.ui.core.automation.AutomationApp
 import app.tandemforactual.ui.core.automation.AutomationApps
@@ -46,7 +47,7 @@ internal object TaskerKey {
                 ?: ByteArray(BYTES)
                     .also(SecureRandom()::nextBytes)
                     .joinToString("") { "%02x".format(it) }
-                    .also { preferences.edit().putString(PREFIX + packageName, it).apply() }
+                    .also { preferences.edit { putString(PREFIX + packageName, it) } }
         return "$packageName:$secret"
     }
 
@@ -62,7 +63,7 @@ internal object TaskerKey {
         context: Context,
         packageName: String,
     ) {
-        preferences(context).edit().remove(PREFIX + packageName).apply()
+        preferences(context).edit { remove(PREFIX + packageName) }
     }
 
     fun matches(

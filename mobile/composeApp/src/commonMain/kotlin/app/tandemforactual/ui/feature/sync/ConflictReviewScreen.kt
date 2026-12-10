@@ -103,7 +103,7 @@ private fun ConflictReviewContent(
     val reviewRevisionChanged = conflictReviewRevisionChanged(review.reviewedRevision, latestRevision)
     val canResolveReviewedVersion = canResolveReviewedConflict(review.reviewedRevision, latestRevision)
     val deviceVersion = operation.optimisticJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-    val patch = operation.patchJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    val patch = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject }.getOrNull()
     val userEditedFields = patch?.keys
     val actualDeleted = record?.remoteDeleted == true
     val actualVersion =

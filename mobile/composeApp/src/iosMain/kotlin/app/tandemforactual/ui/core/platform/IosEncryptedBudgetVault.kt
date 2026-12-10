@@ -126,7 +126,7 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
                 key.refTo(0),
                 key.size.convert(),
             )
-        check(status == kCCSuccess.toInt()) { "Couldn’t derive the budget key" }
+        check(status == kCCSuccess) { "Couldn’t derive the budget key" }
         val hex = key.joinToString("") { it.toString(16).padStart(2, '0') }
         key.fill(0u)
         return "x'$hex'"

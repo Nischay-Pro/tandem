@@ -51,7 +51,7 @@ class ReportCanvasAccessibilityTest {
 
         val chart = chart()
         chart.performSemanticsAction(SemanticsActions.SetProgress) { action ->
-            assertTrue(action?.invoke(0f) == true)
+            assertTrue(action(0f))
         }
         composeTestRule.waitForIdle()
 
@@ -72,7 +72,7 @@ class ReportCanvasAccessibilityTest {
 
         val chart = chart()
         chart.performSemanticsAction(SemanticsActions.RequestFocus) { action ->
-            assertTrue(action?.invoke() == true)
+            assertTrue(action())
         }
         chart.performKeyInput {
             keyDown(Key.DirectionLeft)

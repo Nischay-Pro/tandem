@@ -19,7 +19,7 @@ chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH" FAKE_DIR="$work" GITHUB_REPOSITORY=owner/repo
 
 cd "$work/repo"
-git init -q
+git init -q -b main
 commit() {
   git -c user.name=ci -c user.email=ci@example.invalid commit -q --allow-empty -m "$1"
   git rev-parse HEAD

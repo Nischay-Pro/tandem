@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
   android:id="@android:id/background"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
@@ -9,7 +10,8 @@
   android:paddingStart="18dp"
   android:paddingTop="14dp"
   android:paddingEnd="12dp"
-  android:paddingBottom="14dp">
+  android:paddingBottom="14dp"
+  tools:targetApi="31">
 
   <TextView
     android:id="@+id/widget_budget_name"

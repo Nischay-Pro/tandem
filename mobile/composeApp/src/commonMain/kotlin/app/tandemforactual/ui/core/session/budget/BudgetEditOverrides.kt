@@ -69,9 +69,7 @@ internal fun BudgetEditQueue.pendingCategoryBudgetOverrides(
                 payload.requiredAssignments().forEach { (categoryId, amountMinor) -> overrides[categoryId] = amountMinor }
             }
 
-            else -> {
-                Unit
-            }
+            else -> {}
         }
     }
     return overrides

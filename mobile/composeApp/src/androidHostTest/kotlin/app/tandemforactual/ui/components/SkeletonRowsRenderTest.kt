@@ -43,7 +43,7 @@ class SkeletonRowsRenderTest {
         }
         composeTestRule.onNodeWithContentDescription("Loading").assertExists()
         val output = File("build/reports/skeleton-rows-${theme.name.lowercase()}.png")
-        output.parentFile.mkdirs()
+        output.parentFile?.mkdirs()
         output.outputStream().use {
             composeTestRule
                 .onRoot()

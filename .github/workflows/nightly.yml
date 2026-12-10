@@ -465,8 +465,8 @@ jobs:
       - name: Give the Release framework link more memory
         run: |
           {
-            echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=70 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8"
-            echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=15 -XX:MaxMetaspaceSize=1g"
+            echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=70 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+            echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=15 -XX:MaxMetaspaceSize=1g --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
           } >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
 
       - name: Build the Release Kotlin framework

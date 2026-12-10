@@ -1,5 +1,6 @@
 package app.tandemforactual.android
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -56,6 +57,7 @@ internal class AndroidDeviceCredentialStore(
         }
     }
 
+    @SuppressLint("UseKtx")
     private fun encrypt(value: String) {
         if (freshKeyOnWrite) deleteKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -72,6 +74,7 @@ internal class AndroidDeviceCredentialStore(
         }
     }
 
+    @SuppressLint("UseKtx")
     override fun clear() {
         synchronized(lock) {
             decryptedCredentials.remove(credentialKey)

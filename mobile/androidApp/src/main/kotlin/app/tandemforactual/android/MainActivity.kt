@@ -80,7 +80,10 @@ class MainActivity : FragmentActivity() {
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notificationPermissionEnabled = granted && appNotificationsEnabled()
-            val blocked = !granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+            val blocked =
+                !granted &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
             if (blocked && openSettingsIfBlocked) openNotificationSettings()
             openSettingsIfBlocked = false
         }

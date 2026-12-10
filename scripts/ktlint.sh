@@ -38,4 +38,4 @@ done
 if [ "$has_files" = false ]; then
   set -- "$@" 'mobile/**/src/**/*.kt' 'mobile/**/*.kts' '!**/build/**' '!mobile/settings.gradle.kts'
 fi
-exec java -jar "$jar" --relative "$@"
+exec java --sun-misc-unsafe-memory-access=allow -jar "$jar" --relative "$@"
