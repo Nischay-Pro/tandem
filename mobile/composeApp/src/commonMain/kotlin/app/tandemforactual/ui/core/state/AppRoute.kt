@@ -63,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.route_report_detail
 import app.tandemforactual.ui.generated.resources.route_reports
 import app.tandemforactual.ui.generated.resources.route_residence
 import app.tandemforactual.ui.generated.resources.route_residence_period
+import app.tandemforactual.ui.generated.resources.route_retail_orders
 import app.tandemforactual.ui.generated.resources.route_retirement
 import app.tandemforactual.ui.generated.resources.route_retirement_limits
 import app.tandemforactual.ui.generated.resources.route_retirement_match

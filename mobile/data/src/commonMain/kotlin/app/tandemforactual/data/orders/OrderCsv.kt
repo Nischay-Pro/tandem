@@ -2,7 +2,7 @@ package app.tandemforactual.data.orders
 
 /** A CSV file read into rows of cells, with the delimiter guessed from the header: a comma, semicolon or tab. */
 fun readOrderCsv(text: String): List<List<String>> {
-    val body = text.removePrefix("")
+    val body = text.removePrefix("\uFEFF")
     val delimiter = csvDelimiter(body.substringBefore('\n'))
     val rows = mutableListOf<List<String>>()
     val row = mutableListOf<String>()
