@@ -178,6 +178,9 @@ internal class AppState :
     /** Whether holdings' prices are looked up by ticker. */
     var investmentPricesEnabled by mutableStateOf(false)
 
+    /** Whether crypto holdings' prices are looked up on CoinLore. */
+    var cryptoPricesEnabled by mutableStateOf(false)
+
     /** Whether a two-finger double tap anywhere turns Hide budget amounts on or off. */
     var hideAmountsGesture by mutableStateOf(false)
 
@@ -370,6 +373,7 @@ internal class AppState :
             "privacyModeEnabled" to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
             "investmentPricesEnabled" to investmentPricesEnabled.toString(),
+            "cryptoPricesEnabled" to cryptoPricesEnabled.toString(),
             "hideAmountsGesture" to hideAmountsGesture.toString(),
             "hideAmountsShake" to hideAmountsShake.toString(),
             TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
@@ -429,6 +433,7 @@ internal class AppState :
     private fun restoreConnections(saved: Map<String, String>) {
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
         investmentPricesEnabled = saved["investmentPricesEnabled"]?.toBooleanStrictOrNull() ?: investmentPricesEnabled
+        cryptoPricesEnabled = saved["cryptoPricesEnabled"]?.toBooleanStrictOrNull() ?: cryptoPricesEnabled
         exchangeRateFetching = ExchangeRateFetching.from(saved)
         recentTransactionCurrencies = saved["recentTransactionCurrencies"] ?: recentTransactionCurrencies
     }

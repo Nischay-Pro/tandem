@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.ui.app.routes.accountsMenu
 import app.tandemforactual.ui.app.routes.bankingMenu
 import app.tandemforactual.ui.app.routes.checkupMenu
+import app.tandemforactual.ui.app.routes.cryptoMenu
 import app.tandemforactual.ui.app.routes.currencyMenu
 import app.tandemforactual.ui.app.routes.homeMenu
 import app.tandemforactual.ui.app.routes.householdMenu
@@ -106,6 +107,7 @@ internal val menuEntries: List<MenuEntry> =
             accountsMenu +
             bankingMenu +
             checkupMenu +
+            cryptoMenu +
             currencyMenu +
             homeMenu +
             householdMenu +

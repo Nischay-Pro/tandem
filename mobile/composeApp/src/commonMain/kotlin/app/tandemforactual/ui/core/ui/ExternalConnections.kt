@@ -33,6 +33,12 @@ import app.tandemforactual.ui.generated.resources.connections_bank_logos_shared_
 import app.tandemforactual.ui.generated.resources.connections_bank_logos_shared_source
 import app.tandemforactual.ui.generated.resources.connections_bank_logos_short
 import app.tandemforactual.ui.generated.resources.connections_bank_logos_subtitle
+import app.tandemforactual.ui.generated.resources.connections_crypto_prices
+import app.tandemforactual.ui.generated.resources.connections_crypto_prices_detail
+import app.tandemforactual.ui.generated.resources.connections_crypto_prices_shared_limit
+import app.tandemforactual.ui.generated.resources.connections_crypto_prices_shared_source
+import app.tandemforactual.ui.generated.resources.connections_crypto_prices_short
+import app.tandemforactual.ui.generated.resources.connections_crypto_prices_subtitle
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_detail
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_shared_limit
@@ -94,6 +100,15 @@ internal val externalConnections =
             listOf(Res.string.connections_investment_prices_shared_source, Res.string.connections_investment_prices_shared_limit),
             isOn = { it.investmentPricesEnabled },
             turn = { state, on -> state.investmentPricesEnabled = on },
+        ),
+        ExternalConnection(
+            Res.string.connections_crypto_prices,
+            Res.string.connections_crypto_prices_detail,
+            Res.string.connections_crypto_prices_short,
+            Res.string.connections_crypto_prices_subtitle,
+            listOf(Res.string.connections_crypto_prices_shared_source, Res.string.connections_crypto_prices_shared_limit),
+            isOn = { it.cryptoPricesEnabled },
+            turn = { state, on -> state.cryptoPricesEnabled = on },
         ),
     )
 
