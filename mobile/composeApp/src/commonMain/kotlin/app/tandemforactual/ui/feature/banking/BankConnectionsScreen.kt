@@ -113,6 +113,7 @@ internal fun BankConnectionsScreen(
         }
         try {
             mobileSession.banking.loadSyncInterval(state.selectedBudgetId, password)
+            mobileSession.banking.loadReviewNewTransactions(state.selectedBudgetId, password)
             ui.syncIntervalLoadState = BankDataLoadState.LOADED
         } catch (error: CancellationException) {
             throw error
@@ -162,6 +163,12 @@ private fun BankConnectionsContent(
             onRetry = ui::reloadBankDetails,
         ) { minutes ->
             scope.launch { mobileSession.banking.setSyncInterval(state.selectedBudgetId, minutes, password) }
+        }
+        BankReviewNewCard(
+            mobileSession.banking.reviewsNewTransactionsForBudget(state.selectedBudgetId),
+            enabled = !state.readOnlyMode,
+        ) { on ->
+            scope.launch { mobileSession.banking.setReviewNewTransactions(state.selectedBudgetId, on, password) }
         }
         ui.relinkFor?.let { target ->
             InlineMessage(

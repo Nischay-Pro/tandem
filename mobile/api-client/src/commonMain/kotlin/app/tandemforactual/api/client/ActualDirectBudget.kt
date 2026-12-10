@@ -266,6 +266,8 @@ class ActualDirectBudget private constructor(
 
     suspend fun bankSyncInterval(today: String): Int = locked { ActualBankSync(writer) { today }.syncIntervalMinutes() }
 
+    suspend fun reviewsNewBankTransactions(today: String): Boolean = locked { ActualBankSync(writer) { today }.reviewsNewTransactions() }
+
     suspend fun automaticBankSyncDue(
         today: String,
         now: Long,

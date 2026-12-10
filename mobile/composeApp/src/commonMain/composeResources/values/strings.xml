@@ -307,8 +307,6 @@
     <string name="accounts_import_reject">Reject</string>
     <string name="accounts_import_repeated">You’ve imported this statement before. Rows already in Actual are skipped.</string>
     <string name="accounts_import_reverse_signs">Reverse signs</string>
-    <string name="accounts_import_review_first">Review imports first</string>
-    <string name="accounts_import_review_first_detail">New bank-synced transactions wait under To approve on the account until you approve them.</string>
     <string name="accounts_import_row">row %1$d</string>
     <string name="accounts_import_row_issue">Row %1$d: %2$s</string>
     <string name="accounts_import_row_unreadable">Couldn’t read this transaction. Check its date and amount.</string>
@@ -1001,6 +999,8 @@
     <string name="bank_relink_choose">Choose the bank account %1$s should sync from.</string>
     <string name="bank_relink_detail">Keeps this budget account and its history</string>
     <string name="bank_relink_other">Link to a different bank account</string>
+    <string name="bank_review_new">Review new bank transactions</string>
+    <string name="bank_review_new_detail">Bank sync adds #unreviewed to the notes of each new transaction, so it waits under To approve on its account until you approve it. Shared with Actual.</string>
     <string name="bank_server_unreachable">Couldn’t reach your Actual server. Check your connection and try again.</string>
     <string name="bank_server_unreachable_retry">Couldn’t reach your Actual server. Try again.</string>
     <string name="bank_set_up">Set up</string>
@@ -4087,6 +4087,7 @@
     <string name="session_backup_waiting_for_wifi">Wi-Fi</string>
     <string name="session_bank_create_link_failed">Couldn’t create and link this account. Try again.</string>
     <string name="session_bank_link_failed">Couldn’t link this account. Try again.</string>
+    <string name="session_bank_review_save_failed">Couldn’t save Review new bank transactions. Try again.</string>
     <string name="session_bank_schedule_save_failed">Couldn’t save the sync schedule. Try again.</string>
     <string name="session_bank_sync_failed">Couldn’t sync transactions from Actual. Check the bank connection and try again.</string>
     <string name="session_bank_unlink_failed">Couldn’t unlink this account. Try again.</string>
@@ -4098,6 +4099,7 @@
     <string name="session_budget_queue_restore_failed">Couldn’t load saved category changes. Try again before editing categories.</string>
     <string name="session_budgets_load_failed">Tandem couldn’t load your budgets. Check the connection.</string>
     <string name="session_budgets_load_failed_address">Tandem couldn’t load your budgets. Check the server address.</string>
+    <string name="session_bulk_approved">Approved</string>
     <string name="session_bulk_category_cleared">Category cleared</string>
     <string name="session_bulk_category_set">Category set</string>
     <string name="session_bulk_change_failed">Tandem couldn’t change these transactions. Try again.</string>

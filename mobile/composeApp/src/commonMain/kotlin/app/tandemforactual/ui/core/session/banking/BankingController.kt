@@ -12,6 +12,7 @@ import app.tandemforactual.api.client.bankLinkStatus
 import app.tandemforactual.api.client.bankProviderAccounts
 import app.tandemforactual.api.client.budgetBankSyncInterval
 import app.tandemforactual.api.client.budgetLinkedAccounts
+import app.tandemforactual.api.client.budgetReviewsNewBankTransactions
 import app.tandemforactual.api.client.canManageServerBankCredentials
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.linkBudgetBankAccount
@@ -20,6 +21,7 @@ import app.tandemforactual.api.client.removeSimpleFinBudgetToken
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.saveSimpleFinToken
 import app.tandemforactual.api.client.setBudgetBankSyncInterval
+import app.tandemforactual.api.client.setBudgetReviewsNewBankTransactions
 import app.tandemforactual.api.client.startBankLink
 import app.tandemforactual.api.client.unlinkBudgetBankAccount
 import app.tandemforactual.data.actual.LinkedAccount
@@ -37,6 +39,7 @@ import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bank_create_link_failed
 import app.tandemforactual.ui.generated.resources.session_bank_link_failed
+import app.tandemforactual.ui.generated.resources.session_bank_review_save_failed
 import app.tandemforactual.ui.generated.resources.session_bank_schedule_save_failed
 import app.tandemforactual.ui.generated.resources.session_bank_sync_failed
 import app.tandemforactual.ui.generated.resources.session_bank_unlink_failed
@@ -145,6 +148,28 @@ internal class BankingController(
         if (saved) runCatchingExceptCancellation { loadSyncInterval(budgetId, encryptionPassword) }
         return saved
     }
+
+    /** Actual's flag for tagging new bank transactions `#unreviewed`, for the open budget; null until loaded. */
+    private var reviewNewState by mutableStateOf<BudgetScopedValue<Boolean>?>(null)
+
+    fun reviewsNewTransactionsForBudget(budgetId: String): Boolean? = reviewNewState?.forBudget(budgetId)
+
+    suspend fun loadReviewNewTransactions(
+        budgetId: String,
+        encryptionPassword: String?,
+    ) {
+        reviewNewState = BudgetScopedValue(budgetId, apiClient.budgetReviewsNewBankTransactions(budgetId, encryptionPassword))
+    }
+
+    suspend fun setReviewNewTransactions(
+        budgetId: String,
+        on: Boolean,
+        encryptionPassword: String?,
+    ): Boolean =
+        performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_bank_review_save_failed)) {
+            apiClient.setBudgetReviewsNewBankTransactions(budgetId, on, encryptionPassword)
+            reviewNewState = BudgetScopedValue(budgetId, on)
+        }
 
     /** Runs bank sync when Actual's schedule says it's due, once per interval at most even when a bank keeps failing. */
     suspend fun runAutomaticBankSyncIfDue(

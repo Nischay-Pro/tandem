@@ -73,7 +73,15 @@ class ActualBankSync(
         return now - linked.minOf { it.lastSyncMillis ?: 0L } >= intervalMillis
     }
 
-    /** `link*Account` with `upgradingId`: points an existing account at a provider account, reusing its bank row. */
+    /** Actual's `reviewNewTransactions` flag: bank sync adds `#unreviewed` to the notes of each transaction it creates. */
+    fun reviewsNewTransactions(): Boolean = pref(REVIEW_NEW_PREF, false)
+
+    fun setReviewsNewTransactions(on: Boolean) = writer.update("preferences", REVIEW_NEW_PREF, mapOf("value" to on.toString()))
+
+    /**
+     * `link*Account` with `upgradingId`: points an existing account at a provider account, reusing its bank row. The
+     * history the next sync backfills isn't new to the user, so it isn't tagged for review.
+     */
     fun linkAccount(
         accountId: String,
         source: String,
@@ -85,7 +93,10 @@ class ActualBankSync(
             db.first("SELECT id FROM banks WHERE bank_id = ? AND name IS ? AND tombstone = 0", bankId, bankName)?.get("id") as String?
                 ?: writer.insert("banks", linkedMapOf("bank_id" to bankId, "name" to bankName))
         writer.update("accounts", accountId, mapOf("account_id" to providerAccountId, "bank" to bank, "account_sync_source" to source))
+        writer.update("preferences", backfillPref(accountId), mapOf("value" to "true"))
     }
+
+    private fun backfillPref(accountId: String) = "sync-history-backfill-pending-$accountId"
 
     /** `unlink-account`: drops the bank link but keeps the account and its transactions. */
     fun unlinkAccount(accountId: String) =
@@ -156,7 +167,8 @@ class ActualBankSync(
         val initial = !hasTransactions(account.id)
         val rows = normalize(account.id, transactions)
         val import = ActualImport(writer)
-        val options = { list: List<ImportRow> ->
+        val backfilling = pref(backfillPref(account.id), false)
+        val options = { list: List<ImportRow>, tag: Boolean ->
             import.reconcile(
                 account.id,
                 list,
@@ -165,6 +177,7 @@ class ActualBankSync(
                 strictIdChecking = false,
                 updateDates = pref("sync-update-dates-${account.id}", false),
                 bankSync = true,
+                tagNewForReview = tag,
             )
         }
         if (initial) {
@@ -192,13 +205,16 @@ class ActualBankSync(
                                     ),
                                 ),
                         ).first()
-                val result = options(rows)
+                val result = options(rows, false)
+                if (backfilling) writer.update("preferences", backfillPref(account.id), mapOf("value" to "false"))
                 writer.update("accounts", account.id, mapOf("last_sync" to writer.nowMillis().toString()))
                 result.copy(added = listOf(startingId) + result.added)
             }
         }
+        val importing = pref("sync-import-transactions-${account.id}", true)
         return writer.batch {
-            val result = options(if (pref("sync-import-transactions-${account.id}", true)) rows else emptyList())
+            val result = options(if (importing) rows else emptyList(), !backfilling && reviewsNewTransactions())
+            if (backfilling && importing) writer.update("preferences", backfillPref(account.id), mapOf("value" to "false"))
             writer.update(
                 "accounts",
                 account.id,
@@ -306,6 +322,7 @@ class ActualBankSync(
 
     companion object {
         const val SYNC_INTERVAL_PREF = "bank-sync-interval"
+        const val REVIEW_NEW_PREF = "flags.reviewNewTransactions"
         const val MIN_SYNC_INTERVAL_MINUTES = 15
 
         private val decimal = Regex("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?")

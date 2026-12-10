@@ -33,6 +33,8 @@ class ActualBudgetEdits(
 
     fun setBankSyncInterval(minutes: Int) = ActualBankSync(writer, today = today).setSyncIntervalMinutes(minutes)
 
+    fun setReviewNewBankTransactions(on: Boolean) = ActualBankSync(writer, today = today).setReviewsNewTransactions(on)
+
     /** `transactions-import`: reconciles statement rows into an account the way Actual does. */
     fun importTransactions(
         accountId: String,

@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.openTandemDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -35,7 +36,7 @@ class AttentionCountTest {
     }
 
     @Test
-    fun countsUncategorizedSpendingAndImportsAwaitingApprovalOnce() =
+    fun countsUncategorizedSpendingAndTransactionsToApproveOnce() =
         runBlocking {
             val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
@@ -59,27 +60,28 @@ class AttentionCountTest {
                             record(
                                 "transaction",
                                 "bank",
-                                """{"date":"2026-11-02","account":"checking","category":"food","importedId":"b-1","amount":-5}""",
+                                """{"date":"2026-11-02","account":"checking","category":"food","notes":"Rent #unreviewed","amount":-5}""",
                             ),
-                            record("transaction", "both", """{"date":"2026-11-02","account":"checking","importedId":"b-2","amount":-5}"""),
                             record(
                                 "transaction",
-                                "let-in",
-                                """{"date":"2026-11-02","account":"checking","category":"food","importedId":"b-3","amount":-5}""",
+                                "both",
+                                """{"date":"2026-11-02","account":"checking","notes":"#unreviewed","amount":-5}""",
+                            ),
+                            record(
+                                "transaction",
+                                "escaped",
+                                """{"date":"2026-11-02","account":"checking","category":"food","notes":"##unreviewed","amount":-5}""",
+                            ),
+                            record(
+                                "transaction",
+                                "held",
+                                """{"date":"2026-11-02","account":"brokerage","notes":"#Unreviewed #unreviewed","amount":-5}""",
                             ),
                         ),
                 )
-                assertEquals(2, attentionCount(repository, emptyMap(), "budget"))
-                val reviewing =
-                    mapOf(
-                        importReviewKey("budget", "checking") to "let-in",
-                        importReviewKey("budget", "brokerage") to IMPORT_REVIEW_OFF,
-                    )
-                assertEquals(3, attentionCount(repository, reviewing, "budget"))
-                val held = reviewing + (automationReviewKey("budget") to encodeHeldTransactions(setOf("sorted", "loose", "gone")))
-                assertEquals(4, attentionCount(repository, held, "budget"))
-                assertEquals(setOf("gone", "loose", "sorted"), decodeHeldTransactions("gone,loose,,sorted"))
-                assertEquals(emptySet(), decodeHeldTransactions(null))
+                assertEquals(4, attentionCount(repository, "budget"))
+                assertEquals(setOf("bank", "both"), repository.observeUnreviewedTransactionIds("budget", "checking").first())
+                assertEquals(setOf("bank", "both", "held"), repository.observeUnreviewedTransactionIds("budget", accountId = null).first())
             } finally {
                 database.close()
             }
