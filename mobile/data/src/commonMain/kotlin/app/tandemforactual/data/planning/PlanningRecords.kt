@@ -1,42 +1,71 @@
 package app.tandemforactual.data.planning
 
-import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Entity
+import androidx.room3.Index
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
+import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /**
- * A Tandem-only planning record, such as a savings goal or a debt's terms. Its contents are sealed with the budget's
- * planning key, so the table holds no readable financial details; only the type and revision stay visible for sync.
+ * A Tandem-only planning record, such as a savings goal or a debt's terms, as rebuilt from its messages. Its contents
+ * are sealed with the budget's planning key, so the table holds no readable financial details.
  */
 @Entity(tableName = "planning_records", primaryKeys = ["budgetId", "recordId"])
 data class PlanningRecordEntity(
     val budgetId: String,
     val recordId: String,
     val recordType: String,
-    val schemaVersion: Int,
-    val revision: Long,
     val updatedAtEpochMs: Long,
     val deleted: Boolean,
     val iv: ByteArray,
     val ciphertext: ByteArray,
-    val pendingUpload: Boolean,
-    @ColumnInfo(defaultValue = "0") val syncedRevision: Long = 0,
 ) {
     override fun equals(other: Any?): Boolean =
         other is PlanningRecordEntity &&
             budgetId == other.budgetId &&
             recordId == other.recordId &&
-            revision == other.revision &&
             deleted == other.deleted &&
             ciphertext.contentEquals(other.ciphertext)
 
-    override fun hashCode(): Int = (budgetId.hashCode() * 31 + recordId.hashCode()) * 31 + revision.hashCode()
+    override fun hashCode(): Int = budgetId.hashCode() * 31 + recordId.hashCode()
 }
+
+/**
+ * The newest change this device holds for one field of a planning record, sealed as it travels. A [shared] message is
+ * what extension sync holds for its cell; the other kind keeps a private record's fields on this device only. [pending]
+ * marks a shared message the service hasn't stored yet.
+ */
+@Entity(
+    tableName = "planning_messages",
+    primaryKeys = ["budgetId", "cell", "shared"],
+    indices = [Index("budgetId", "recordId")],
+)
+data class PlanningMessageEntity(
+    val budgetId: String,
+    val cell: String,
+    val shared: Boolean,
+    val timestamp: String,
+    val recordType: String,
+    val recordId: String,
+    val field: String,
+    val iv: ByteArray,
+    val ciphertext: ByteArray,
+    val pending: Boolean,
+)
+
+internal fun PlanningMessageEntity.sealed() = SealedPlanningMessage(timestamp, cell, iv, ciphertext)
+
+/** A budget's planning clock and how far this device has read the service's message feed. */
+@Entity(tableName = "planning_clocks")
+data class PlanningClockEntity(
+    @PrimaryKey val budgetId: String,
+    val timestamp: String,
+    val cursor: Long,
+)
 
 @Dao
 interface PlanningRecordDao {
@@ -52,129 +81,142 @@ interface PlanningRecordDao {
         recordId: String,
     ): PlanningRecordEntity?
 
-    @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId AND pendingUpload = 1 ORDER BY updatedAtEpochMs")
-    suspend fun pending(budgetId: String): List<PlanningRecordEntity>
-
     @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId")
     suspend fun all(budgetId: String): List<PlanningRecordEntity>
-
-    @Query("SELECT budgetId, recordType FROM planning_records WHERE deleted = 0 AND pendingUpload = 1")
-    suspend fun unsyncedRecords(): List<UnsyncedPlanningRecord>
 
     @Upsert
     suspend fun upsert(record: PlanningRecordEntity)
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertIfAbsent(record: PlanningRecordEntity): Long
-
-    @Query(
-        "UPDATE planning_records SET recordType = :recordType, schemaVersion = :schemaVersion, revision = :revision, updatedAtEpochMs = :updatedAtEpochMs, deleted = :deleted, iv = :iv, ciphertext = :ciphertext, pendingUpload = 0, syncedRevision = :revision WHERE budgetId = :budgetId AND recordId = :recordId AND pendingUpload = 0 AND syncedRevision < :revision",
-    )
-    suspend fun updateReceived(
-        budgetId: String,
-        recordId: String,
-        recordType: String,
-        schemaVersion: Int,
-        revision: Long,
-        updatedAtEpochMs: Long,
-        deleted: Boolean,
-        iv: ByteArray,
-        ciphertext: ByteArray,
-    ): Int
-
-    @Query(
-        "UPDATE planning_records SET recordType = :recordType, schemaVersion = :schemaVersion, revision = :revision, updatedAtEpochMs = :updatedAtEpochMs, deleted = :deleted, iv = :iv, ciphertext = :ciphertext, pendingUpload = :pendingUpload, syncedRevision = :syncedRevision WHERE budgetId = :budgetId AND recordId = :recordId AND ciphertext = :expectedCiphertext",
-    )
-    suspend fun updateIfUnchanged(
-        budgetId: String,
-        recordId: String,
-        recordType: String,
-        schemaVersion: Int,
-        revision: Long,
-        updatedAtEpochMs: Long,
-        deleted: Boolean,
-        iv: ByteArray,
-        ciphertext: ByteArray,
-        pendingUpload: Boolean,
-        syncedRevision: Long,
-        expectedCiphertext: ByteArray,
-    ): Int
-
-    @Query("UPDATE planning_records SET syncedRevision = :syncedRevision WHERE budgetId = :budgetId AND recordId = :recordId")
-    suspend fun setSyncedRevision(
-        budgetId: String,
-        recordId: String,
-        syncedRevision: Long,
-    )
-
-    @Query("UPDATE planning_records SET pendingUpload = 1 WHERE budgetId = :budgetId AND recordId = :recordId")
-    suspend fun requeue(
-        budgetId: String,
-        recordId: String,
-    )
-
-    @Query("UPDATE planning_records SET pendingUpload = 1, syncedRevision = 0 WHERE budgetId = :budgetId AND recordId = :recordId")
-    suspend fun requeueAsNew(
-        budgetId: String,
-        recordId: String,
-    )
-
-    @Query("UPDATE planning_records SET pendingUpload = 1 WHERE budgetId = :budgetId")
-    suspend fun requeueAll(budgetId: String)
-
     @Query("DELETE FROM planning_records WHERE budgetId = :budgetId AND recordId = :recordId")
-    suspend fun forget(
+    suspend fun forgetRecord(
         budgetId: String,
         recordId: String,
     )
+
+    @Query(
+        "SELECT r.budgetId AS budgetId, r.recordType AS recordType FROM planning_records r WHERE r.deleted = 0 AND EXISTS " +
+            "(SELECT 1 FROM planning_messages m WHERE m.budgetId = r.budgetId AND m.recordId = r.recordId AND m.shared = 1 AND m.pending = 1)",
+    )
+    suspend fun unsyncedRecords(): List<UnsyncedPlanningRecord>
+
+    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND recordId = :recordId ORDER BY timestamp")
+    suspend fun messagesFor(
+        budgetId: String,
+        recordId: String,
+    ): List<PlanningMessageEntity>
+
+    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId ORDER BY timestamp")
+    suspend fun allMessages(budgetId: String): List<PlanningMessageEntity>
+
+    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
+    suspend fun pendingMessages(budgetId: String): List<PlanningMessageEntity>
+
+    @Query("SELECT timestamp FROM planning_messages WHERE budgetId = :budgetId AND shared = 1")
+    suspend fun sharedTimestamps(budgetId: String): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMessage(message: PlanningMessageEntity): Long
+
+    @Query(
+        "UPDATE planning_messages SET timestamp = :timestamp, recordType = :recordType, recordId = :recordId, field = :field, iv = :iv, " +
+            "ciphertext = :ciphertext, pending = :pending WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared AND timestamp < :timestamp",
+    )
+    suspend fun replaceOlderMessage(
+        budgetId: String,
+        cell: String,
+        shared: Boolean,
+        timestamp: String,
+        recordType: String,
+        recordId: String,
+        field: String,
+        iv: ByteArray,
+        ciphertext: ByteArray,
+        pending: Boolean,
+    ): Int
+
+    @Query("UPDATE planning_messages SET pending = 0 WHERE budgetId = :budgetId AND cell = :cell AND shared = 1 AND timestamp = :timestamp")
+    suspend fun markSent(
+        budgetId: String,
+        cell: String,
+        timestamp: String,
+    )
+
+    @Query("UPDATE planning_messages SET pending = 1 WHERE budgetId = :budgetId AND shared = 1")
+    suspend fun requeueMessages(budgetId: String)
+
+    @Query("DELETE FROM planning_messages WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared")
+    suspend fun forgetMessage(
+        budgetId: String,
+        cell: String,
+        shared: Boolean,
+    )
+
+    @Query("DELETE FROM planning_messages WHERE budgetId = :budgetId AND recordId = :recordId AND shared = 0")
+    suspend fun forgetLocalMessages(
+        budgetId: String,
+        recordId: String,
+    )
+
+    @Query("SELECT * FROM planning_clocks WHERE budgetId = :budgetId")
+    suspend fun clock(budgetId: String): PlanningClockEntity?
+
+    @Upsert
+    suspend fun saveClock(clock: PlanningClockEntity)
 
     @Query("DELETE FROM planning_records WHERE budgetId = :budgetId")
-    suspend fun deleteBudget(budgetId: String)
+    suspend fun deleteRecords(budgetId: String)
+
+    @Query("DELETE FROM planning_messages WHERE budgetId = :budgetId")
+    suspend fun deleteMessages(budgetId: String)
+
+    @Query("DELETE FROM planning_clocks WHERE budgetId = :budgetId")
+    suspend fun deleteClock(budgetId: String)
 
     @Query("DELETE FROM planning_records")
-    suspend fun deleteAll()
+    suspend fun deleteAllRecords()
+
+    @Query("DELETE FROM planning_messages")
+    suspend fun deleteAllMessages()
+
+    @Query("DELETE FROM planning_clocks")
+    suspend fun deleteAllClocks()
 }
 
-/** Stores a copy received from sync unless this device holds an unsent edit or the same or a newer copy. */
-suspend fun PlanningRecordDao.storeReceived(record: PlanningRecordEntity): Boolean =
-    insertIfAbsent(record) != -1L ||
-        updateReceived(
-            record.budgetId,
-            record.recordId,
-            record.recordType,
-            record.schemaVersion,
-            record.revision,
-            record.updatedAtEpochMs,
-            record.deleted,
-            record.iv,
-            record.ciphertext,
+/** Keeps [message] unless this device already holds the same or a newer one for its cell; true when it was stored. */
+suspend fun PlanningRecordDao.storeIfNewer(message: PlanningMessageEntity): Boolean =
+    insertMessage(message) != -1L ||
+        replaceOlderMessage(
+            message.budgetId,
+            message.cell,
+            message.shared,
+            message.timestamp,
+            message.recordType,
+            message.recordId,
+            message.field,
+            message.iv,
+            message.ciphertext,
+            message.pending,
         ) > 0
 
-/** Writes [after] in place of [before] only if nothing changed the record since [before] was read. */
-suspend fun PlanningRecordDao.replace(
-    before: PlanningRecordEntity,
-    after: PlanningRecordEntity,
-): Boolean =
-    updateIfUnchanged(
-        after.budgetId,
-        after.recordId,
-        after.recordType,
-        after.schemaVersion,
-        after.revision,
-        after.updatedAtEpochMs,
-        after.deleted,
-        after.iv,
-        after.ciphertext,
-        after.pendingUpload,
-        after.syncedRevision,
-        before.ciphertext,
-    ) > 0
+/** Forgets one budget's planning records, messages and clock. */
+suspend fun PlanningRecordDao.deleteBudget(budgetId: String) {
+    deleteRecords(budgetId)
+    deleteMessages(budgetId)
+    deleteClock(budgetId)
+}
+
+/** Forgets every budget's planning data in this database. */
+suspend fun PlanningRecordDao.deleteAll() {
+    deleteAllRecords()
+    deleteAllMessages()
+    deleteAllClocks()
+}
 
 data class UnsyncedPlanningRecord(
     val budgetId: String,
     val recordType: String,
 )
 
-/** Live planning records that never reached extension sync, across every budget in this database. */
+/** Live planning records with edits that haven't reached extension sync, across every budget in this database. */
 suspend fun PlanningRecordDao.unsyncedPlanningRecords(): List<UnsyncedPlanningRecord> =
     unsyncedRecords().filter { PlanningStore.isBackedUp(it.recordType) }

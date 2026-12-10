@@ -94,30 +94,12 @@ internal class PlanningKeyring(
         key: ByteArray?,
     ) = set("previous-recovery:$budgetId", key?.let(Base64::encode))
 
-    fun cursor(budgetId: String): Long = value("cursor:$budgetId")?.toLongOrNull() ?: 0
-
-    /** The record last received at [cursor], so the service can tell if it was restored from an older backup. */
-    fun anchor(budgetId: String): String? = value("anchor:$budgetId")
-
-    fun setCursor(
-        budgetId: String,
-        cursor: Long,
-        anchor: String?,
-    ) {
-        set("cursor:$budgetId", cursor.toString())
-        set("anchor:$budgetId", anchor)
-    }
-
     fun forget(budgetId: String) {
         locked {
             val values = read()
             val remaining =
                 values.filterKeys {
-                    it != budgetId &&
-                        it != "recovery:$budgetId" &&
-                        it != "cursor:$budgetId" &&
-                        it != "anchor:$budgetId" &&
-                        it != "previous-recovery:$budgetId"
+                    it != budgetId && it != "recovery:$budgetId" && it != "previous-recovery:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
         }

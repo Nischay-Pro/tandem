@@ -1,41 +1,35 @@
+import { hashAll } from "./murmur.js";
 import type { Pool, PoolClient } from "pg";
 
-/** A planning record exactly as the device sealed it; the service never sees its contents. */
-export interface SealedRecord {
-  recordId: string;
-  recordType: string;
-  schemaVersion: number;
-  revision: number;
-  deleted: boolean;
+/**
+ * One planning change exactly as the device sealed it. [cell] is an opaque id the device derives with the planning key
+ * from the record and field the change is for, so the service can keep only each cell's newest change without learning
+ * what it is.
+ */
+export interface SealedMessage {
+  timestamp: string;
+  cell: string;
   iv: string;
   ciphertext: string;
+}
+
+export interface StoredMessage extends SealedMessage {
   seq: number;
 }
 
-export interface RecordWrite {
-  recordType: string;
-  schemaVersion: number;
-  revision: number;
-  baseRevision: number | null;
-  deleted: boolean;
-  iv: string;
-  ciphertext: string;
-}
-
-export type WriteResult =
-  | { status: "stored"; seq: number }
-  | { status: "conflict"; current: SealedRecord | undefined }
+export type SendResult =
+  | { status: "stored"; stored: number; hash: number }
   | { status: "quota_exceeded" };
 
 /** How much one budget may store, so one member can't fill the server's disk. */
 export interface StorageQuota {
-  records: number;
+  messages: number;
   bytes: number;
 }
 
 /** Room for 1 GiB of receipt photos, which take about 1.8 times their size once sealed and encoded, plus other planning data. */
 export const DEFAULT_QUOTA: StorageQuota = {
-  records: 100_000,
+  messages: 500_000,
   bytes: 2 * 1024 ** 3,
 };
 
@@ -47,31 +41,21 @@ export interface WrappedKey {
   keyCheck: string;
 }
 
-export interface ChangePage {
-  records: SealedRecord[];
+export interface MessagePage {
+  messages: StoredMessage[];
   cursor: number;
   hasMore: boolean;
-  /** True when this budget no longer holds the write the device's cursor points at, as after restoring a backup. */
-  restored: boolean;
-  /** True when deletions newer than the device's cursor were pruned, so records it holds but the feed lacks are deleted. */
-  pruned: boolean;
+  /** The Merkle root over every stored message's timestamp; a device holding the same messages has the same one. */
+  hash: number;
 }
 
 export interface ExtensionStore {
   readonly quota: StorageQuota;
   ping(): Promise<void>;
-  changes(
-    scope: string,
-    after: number,
-    limit: number,
-    anchor?: string,
-  ): Promise<ChangePage>;
-  write(
-    scope: string,
-    recordId: string,
-    write: RecordWrite,
-  ): Promise<WriteResult>;
+  messages(scope: string, after: number, limit: number): Promise<MessagePage>;
+  send(scope: string, messages: SealedMessage[]): Promise<SendResult>;
   key(scope: string): Promise<WrappedKey | undefined>;
+  /** A new key replacing a different one makes every stored message unreadable, so they are dropped with it. */
   putKey(
     scope: string,
     key: WrappedKey,
@@ -80,132 +64,131 @@ export interface ExtensionStore {
   close(): Promise<void>;
 }
 
-export const WRITES_KEPT_PER_RECORD = 500;
+const size = (message: { iv: string; ciphertext: string }) =>
+  message.iv.length + message.ciphertext.length;
 
-/** How long a deletion stays in the change feed before it is pruned; past the record quota the oldest go first. */
-export const TOMBSTONE_RETENTION_DAYS = 90;
-const DAY_MS = 86_400_000;
-
-/** A deletion of a record the service doesn't hold stores nothing, so no tombstone is made for it. */
-const NOTHING_TO_DELETE = { status: "stored" as const, seq: 0 };
-
-/** Accepts a write only as the next revision of what the server holds, so concurrent edits surface as conflicts. */
-function acceptable(current: SealedRecord | undefined, write: RecordWrite) {
-  const base = current?.revision ?? null;
-  return write.baseRevision === base && write.revision === (base ?? 0) + 1;
+interface Held {
+  timestamp: string;
+  size: number;
 }
 
-const size = (record: { iv: string; ciphertext: string }) =>
-  record.iv.length + record.ciphertext.length;
+/**
+ * Picks the messages that win their cell: newer than what the service holds for it and not reusing a timestamp held for
+ * another cell. Older and repeated messages are dropped, so sending the same changes twice stores nothing new.
+ */
+function winners(
+  messages: SealedMessage[],
+  held: Map<string, Held>,
+  taken: Set<string>,
+) {
+  const newest = new Map<string, SealedMessage>();
+  for (const message of messages) {
+    const other = newest.get(message.cell);
+    if (!other || other.timestamp < message.timestamp)
+      newest.set(message.cell, message);
+  }
+  const seen = new Set<string>();
+  return [...newest.values()]
+    .sort(
+      (a, b) =>
+        (a.timestamp > b.timestamp ? 1 : 0) -
+        (a.timestamp < b.timestamp ? 1 : 0),
+    )
+    .filter((message) => {
+      const current = held.get(message.cell);
+      const fresh =
+        !seen.has(message.timestamp) &&
+        !taken.has(message.timestamp) &&
+        (!current || current.timestamp < message.timestamp);
+      seen.add(message.timestamp);
+      return fresh;
+    });
+}
 
 /**
- * Refuses a write that would take the budget past its quota. Only live records count, and a deletion or a write that
- * doesn't grow a live record always passes, so a budget already over a lowered quota can still shrink.
+ * Refuses a send that grows the budget past its quota. Replacing a cell's message with a smaller one always passes, so a
+ * budget already over a lowered quota can still shrink.
  */
 function overQuota(
   quota: StorageQuota,
-  current: SealedRecord | undefined,
-  write: RecordWrite,
-  others: { records: number; bytes: number },
+  fresh: SealedMessage[],
+  held: Map<string, Held>,
+  usage: { messages: number; bytes: number },
 ) {
-  if (write.deleted) return false;
-  if (current && !current.deleted && size(write) <= size(current)) return false;
+  const added = fresh.filter((message) => !held.has(message.cell)).length;
+  const bytes = fresh.reduce(
+    (total, message) =>
+      total + size(message) - (held.get(message.cell)?.size ?? 0),
+    0,
+  );
   return (
-    others.records + 1 > quota.records ||
-    others.bytes + size(write) > quota.bytes
+    (added > 0 && usage.messages + added > quota.messages) ||
+    (bytes > 0 && usage.bytes + bytes > quota.bytes)
   );
 }
 
+/** The scope's hash once [fresh] replace what [held] holds for their cells. */
+const nextHash = (
+  hash: number,
+  fresh: SealedMessage[],
+  held: Map<string, Held>,
+) =>
+  hashAll(
+    fresh.map((message) => message.timestamp),
+    hashAll(
+      fresh.flatMap((message) => {
+        const replaced = held.get(message.cell);
+        return replaced ? [replaced.timestamp] : [];
+      }),
+      hash,
+    ),
+  );
+
 export class InMemoryExtensionStore implements ExtensionStore {
-  private readonly records = new Map<string, Map<string, SealedRecord>>();
+  private readonly cells = new Map<string, Map<string, StoredMessage>>();
+  private readonly hashes = new Map<string, number>();
   private readonly keys = new Map<string, WrappedKey>();
-  private readonly writes = new Map<string, Map<number, string>>();
-  private readonly deletedAt = new Map<string, Map<string, number>>();
-  private readonly prunedThrough = new Map<string, number>();
   private seq = 0;
 
-  constructor(
-    readonly quota: StorageQuota = DEFAULT_QUOTA,
-    private readonly now: () => number = Date.now,
-  ) {}
+  constructor(readonly quota: StorageQuota = DEFAULT_QUOTA) {}
 
   async ping() {}
 
-  async changes(scope: string, after: number, limit: number, anchor?: string) {
-    const scoped = [...(this.records.get(scope)?.values() ?? [])];
-    const all = scoped
-      .filter((record) => record.seq > after)
+  async messages(scope: string, after: number, limit: number) {
+    const all = [...(this.cells.get(scope)?.values() ?? [])]
+      .filter((message) => message.seq > after)
       .sort((a, b) => a.seq - b.seq);
-    const records = all.slice(0, limit);
-    const pruned = after > 0 && after <= (this.prunedThrough.get(scope) ?? 0);
-    const restored =
-      pruned ||
-      (after > 0 &&
-        (anchor === undefined
-          ? !scoped.some((record) => record.seq >= after)
-          : this.writes.get(scope)?.get(after) !== anchor));
+    const messages = all.slice(0, limit);
     return {
-      records,
-      cursor: records.at(-1)?.seq ?? after,
+      messages,
+      cursor: messages.at(-1)?.seq ?? after,
       hasMore: all.length > limit,
-      restored,
-      pruned,
+      hash: this.hashes.get(scope) ?? 0,
     };
   }
 
-  async write(scope: string, recordId: string, write: RecordWrite) {
-    const scoped = this.records.get(scope) ?? new Map<string, SealedRecord>();
-    this.records.set(scope, scoped);
-    const current = scoped.get(recordId);
-    if (!acceptable(current, write))
-      return { status: "conflict" as const, current };
-    if (write.deleted && !current) return NOTHING_TO_DELETE;
-    const others = [...scoped.values()].filter(
-      (r) => r.recordId !== recordId && !r.deleted,
+  async send(scope: string, messages: SealedMessage[]) {
+    const scoped = this.cells.get(scope) ?? new Map<string, StoredMessage>();
+    const held = new Map(
+      [...scoped].map(([cell, message]) => [
+        cell,
+        { timestamp: message.timestamp, size: size(message) },
+      ]),
     );
-    if (
-      overQuota(this.quota, current, write, {
-        records: others.length,
-        bytes: others.reduce((total, r) => total + size(r), 0),
-      })
-    )
+    const taken = new Set([...scoped.values()].map((it) => it.timestamp));
+    const fresh = winners(messages, held, taken);
+    const usage = {
+      messages: scoped.size,
+      bytes: [...scoped.values()].reduce((total, it) => total + size(it), 0),
+    };
+    if (overQuota(this.quota, fresh, held, usage))
       return { status: "quota_exceeded" as const };
-    const stored = { recordId, ...withoutBase(write), seq: ++this.seq };
-    scoped.set(recordId, stored);
-    const log = this.writes.get(scope) ?? new Map<number, string>();
-    this.writes.set(scope, log.set(stored.seq, recordId));
-    const history = [...log].filter(([, id]) => id === recordId);
-    for (const [seq] of history.slice(0, -WRITES_KEPT_PER_RECORD))
-      log.delete(seq);
-    const deletions = this.deletedAt.get(scope) ?? new Map<string, number>();
-    this.deletedAt.set(scope, deletions);
-    if (write.deleted) deletions.set(recordId, this.now());
-    else deletions.delete(recordId);
-    this.prune(scope, scoped, log, deletions);
-    return { status: "stored" as const, seq: stored.seq };
-  }
-
-  private prune(
-    scope: string,
-    scoped: Map<string, SealedRecord>,
-    log: Map<number, string>,
-    deletions: Map<string, number>,
-  ) {
-    const cutoff = this.now() - TOMBSTONE_RETENTION_DAYS * DAY_MS;
-    const newestFirst = [...deletions].sort(
-      ([a], [b]) => scoped.get(b)!.seq - scoped.get(a)!.seq,
-    );
-    for (const [index, [recordId, at]] of newestFirst.entries()) {
-      if (at >= cutoff && index < this.quota.records) continue;
-      const seq = scoped.get(recordId)!.seq;
-      scoped.delete(recordId);
-      deletions.delete(recordId);
-      for (const [written, id] of log) if (id === recordId) log.delete(written);
-      this.prunedThrough.set(
-        scope,
-        Math.max(this.prunedThrough.get(scope) ?? 0, seq),
-      );
-    }
+    const hash = nextHash(this.hashes.get(scope) ?? 0, fresh, held);
+    for (const message of fresh)
+      scoped.set(message.cell, { ...sealed(message), seq: ++this.seq });
+    this.cells.set(scope, scoped);
+    this.hashes.set(scope, hash);
+    return { status: "stored" as const, stored: fresh.length, hash };
   }
 
   async key(scope: string) {
@@ -213,57 +196,45 @@ export class InMemoryExtensionStore implements ExtensionStore {
   }
 
   async putKey(scope: string, key: WrappedKey, expectedKeyId: string | null) {
-    if ((this.keys.get(scope)?.keyId ?? null) !== expectedKeyId) return false;
+    const current = this.keys.get(scope)?.keyId ?? null;
+    if (current !== expectedKeyId) return false;
     this.keys.set(scope, key);
+    if (current !== null && current !== key.keyId) {
+      this.cells.delete(scope);
+      this.hashes.delete(scope);
+    }
     return true;
   }
 
   async close() {}
 }
 
-function withoutBase(write: RecordWrite) {
-  return {
-    recordType: write.recordType,
-    schemaVersion: write.schemaVersion,
-    revision: write.revision,
-    deleted: write.deleted,
-    iv: write.iv,
-    ciphertext: write.ciphertext,
-  };
-}
+const sealed = (message: SealedMessage): SealedMessage => ({
+  timestamp: message.timestamp,
+  cell: message.cell,
+  iv: message.iv,
+  ciphertext: message.ciphertext,
+});
 
 const SCHEMA = `
-CREATE SEQUENCE IF NOT EXISTS planning_record_seq;
-CREATE TABLE IF NOT EXISTS planning_records (
+DROP TABLE IF EXISTS planning_records, planning_writes, planning_prunes;
+DROP SEQUENCE IF EXISTS planning_record_seq;
+CREATE SEQUENCE IF NOT EXISTS planning_message_seq;
+CREATE TABLE IF NOT EXISTS planning_messages (
   scope TEXT NOT NULL,
-  record_id TEXT NOT NULL,
-  record_type TEXT NOT NULL,
-  schema_version INTEGER NOT NULL,
-  revision BIGINT NOT NULL,
-  deleted BOOLEAN NOT NULL,
+  cell TEXT NOT NULL,
+  timestamp TEXT NOT NULL,
   iv TEXT NOT NULL,
   ciphertext TEXT NOT NULL,
   seq BIGINT NOT NULL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (scope, record_id)
+  PRIMARY KEY (scope, cell)
 );
-CREATE INDEX IF NOT EXISTS planning_records_scope_seq ON planning_records (scope, seq);
-CREATE INDEX IF NOT EXISTS planning_records_tombstones ON planning_records (scope, updated_at) WHERE deleted;
-CREATE INDEX IF NOT EXISTS planning_records_tombstone_seq ON planning_records (scope, seq) WHERE deleted;
-CREATE INDEX IF NOT EXISTS planning_records_live ON planning_records (scope) WHERE NOT deleted;
-CREATE TABLE IF NOT EXISTS planning_prunes (
+CREATE UNIQUE INDEX IF NOT EXISTS planning_messages_timestamp ON planning_messages (scope, timestamp);
+CREATE INDEX IF NOT EXISTS planning_messages_seq ON planning_messages (scope, seq);
+CREATE TABLE IF NOT EXISTS planning_hashes (
   scope TEXT PRIMARY KEY,
-  pruned_through BIGINT NOT NULL
+  hash INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS planning_writes (
-  scope TEXT NOT NULL,
-  seq BIGINT NOT NULL,
-  record_id TEXT NOT NULL,
-  PRIMARY KEY (scope, seq)
-);
-CREATE INDEX IF NOT EXISTS planning_writes_record ON planning_writes (scope, record_id, seq);
-INSERT INTO planning_writes (scope, seq, record_id)
-  SELECT scope, seq, record_id FROM planning_records ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS planning_keys (
   scope TEXT PRIMARY KEY,
   key_id TEXT NOT NULL,
@@ -277,28 +248,28 @@ CREATE TABLE IF NOT EXISTS extension_server (
   actual_server_url TEXT NOT NULL
 );`;
 
-interface RecordRow {
-  record_id: string;
-  record_type: string;
-  schema_version: number;
-  revision: string;
-  deleted: boolean;
+interface MessageRow {
+  cell: string;
+  timestamp: string;
   iv: string;
   ciphertext: string;
   seq: string;
 }
 
-function toRecord(row: RecordRow): SealedRecord {
-  return {
-    recordId: row.record_id,
-    recordType: row.record_type,
-    schemaVersion: row.schema_version,
-    revision: Number(row.revision),
-    deleted: row.deleted,
-    iv: row.iv,
-    ciphertext: row.ciphertext,
-    seq: Number(row.seq),
-  };
+const toMessage = (row: MessageRow): StoredMessage => ({
+  timestamp: row.timestamp,
+  cell: row.cell,
+  iv: row.iv,
+  ciphertext: row.ciphertext,
+  seq: Number(row.seq),
+});
+
+async function storedHash(client: PoolClient, scope: string) {
+  const result = await client.query<{ hash: number }>(
+    "SELECT hash FROM planning_hashes WHERE scope = $1",
+    [scope],
+  );
+  return result.rows[0]?.hash ?? 0;
 }
 
 export class PostgresExtensionStore implements ExtensionStore {
@@ -326,111 +297,83 @@ export class PostgresExtensionStore implements ExtensionStore {
     return result.rows[0]!.actual_server_url;
   }
 
-  /** Reads the page and the cursor check from one snapshot, so a write landing between them can't skew either. */
-  async changes(scope: string, after: number, limit: number, anchor?: string) {
+  /** Reads the page and the hash from one snapshot, so a send landing between them can't skew either. */
+  async messages(scope: string, after: number, limit: number) {
     return this.transaction(async (client) => {
-      const result = await client.query<RecordRow>(
-        "SELECT * FROM planning_records WHERE scope = $1 AND seq > $2 ORDER BY seq LIMIT $3",
+      const result = await client.query<MessageRow>(
+        "SELECT cell, timestamp, iv, ciphertext, seq FROM planning_messages WHERE scope = $1 AND seq > $2 ORDER BY seq LIMIT $3",
         [scope, after, limit + 1],
       );
-      const records = result.rows.slice(0, limit).map(toRecord);
-      const prunes = await client.query<{ pruned_through: string }>(
-        "SELECT pruned_through FROM planning_prunes WHERE scope = $1",
-        [scope],
-      );
-      const pruned =
-        after > 0 && after <= Number(prunes.rows[0]?.pruned_through ?? 0);
-      const known =
-        after === 0 ||
-        (
-          await (anchor === undefined
-            ? client.query(
-                "SELECT 1 FROM planning_records WHERE scope = $1 AND seq >= $2 LIMIT 1",
-                [scope, after],
-              )
-            : client.query(
-                "SELECT 1 FROM planning_writes WHERE scope = $1 AND seq = $2 AND record_id = $3",
-                [scope, after, anchor],
-              ))
-        ).rows.length > 0;
+      const messages = result.rows.slice(0, limit).map(toMessage);
       return {
-        records,
-        cursor: records.at(-1)?.seq ?? after,
+        messages,
+        cursor: messages.at(-1)?.seq ?? after,
         hasMore: result.rows.length > limit,
-        restored: pruned || !known,
-        pruned,
+        hash: await storedHash(client, scope),
       };
     }, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   }
 
-  async write(scope: string, recordId: string, write: RecordWrite) {
+  async send(scope: string, messages: SealedMessage[]) {
     return this.transaction(async (client) => {
-      await lockScope(client, `records|${scope}`);
-      const existing = await client.query<RecordRow>(
-        "SELECT * FROM planning_records WHERE scope = $1 AND record_id = $2 FOR UPDATE",
-        [scope, recordId],
+      await lockScope(client, scope);
+      const cells = messages.map((message) => message.cell);
+      const timestamps = messages.map((message) => message.timestamp);
+      const existing = await client.query<{
+        cell: string;
+        timestamp: string;
+        size: number;
+      }>(
+        `SELECT cell, timestamp, length(iv) + length(ciphertext) AS size FROM planning_messages
+         WHERE scope = $1 AND (cell = ANY($2) OR timestamp = ANY($3))`,
+        [scope, cells, timestamps],
       );
-      const current = existing.rows[0] && toRecord(existing.rows[0]);
-      if (!acceptable(current, write))
-        return { status: "conflict" as const, current };
-      if (write.deleted && !current) return NOTHING_TO_DELETE;
-      const usage = await client.query<{ records: string; bytes: string }>(
-        `SELECT count(*) AS records, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
-         FROM planning_records WHERE scope = $1 AND record_id <> $2 AND NOT deleted`,
-        [scope, recordId],
+      const held = new Map(
+        existing.rows
+          .filter((row) => cells.includes(row.cell))
+          .map((row) => [
+            row.cell,
+            { timestamp: row.timestamp, size: Number(row.size) },
+          ]),
       );
-      const others = usage.rows[0]!;
+      const taken = new Set(existing.rows.map((row) => row.timestamp));
+      const fresh = winners(messages, held, taken);
+      const usage = await client.query<{ messages: string; bytes: string }>(
+        `SELECT count(*) AS messages, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
+         FROM planning_messages WHERE scope = $1`,
+        [scope],
+      );
       if (
-        overQuota(this.quota, current, write, {
-          records: Number(others.records),
-          bytes: Number(others.bytes),
+        overQuota(this.quota, fresh, held, {
+          messages: Number(usage.rows[0]!.messages),
+          bytes: Number(usage.rows[0]!.bytes),
         })
       )
         return { status: "quota_exceeded" as const };
-      const stored = await client.query<{ seq: string }>(
-        `INSERT INTO planning_records (scope, record_id, record_type, schema_version, revision, deleted, iv, ciphertext, seq)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, nextval('planning_record_seq'))
-         ON CONFLICT (scope, record_id) DO UPDATE SET
-           record_type = EXCLUDED.record_type, schema_version = EXCLUDED.schema_version, revision = EXCLUDED.revision,
-           deleted = EXCLUDED.deleted, iv = EXCLUDED.iv, ciphertext = EXCLUDED.ciphertext, seq = EXCLUDED.seq, updated_at = now()
-         RETURNING seq`,
+      const hash = nextHash(await storedHash(client, scope), fresh, held);
+      await client.query(
+        "DELETE FROM planning_messages WHERE scope = $1 AND cell = ANY($2)",
+        [scope, fresh.map((message) => message.cell)],
+      );
+      await client.query(
+        `INSERT INTO planning_messages (scope, cell, timestamp, iv, ciphertext, seq)
+         SELECT $1, m.cell, m.timestamp, m.iv, m.ciphertext, nextval('planning_message_seq')
+         FROM unnest($2::text[], $3::text[], $4::text[], $5::text[]) WITH ORDINALITY AS m(cell, timestamp, iv, ciphertext, position)
+         ORDER BY m.position`,
         [
           scope,
-          recordId,
-          write.recordType,
-          write.schemaVersion,
-          write.revision,
-          write.deleted,
-          write.iv,
-          write.ciphertext,
+          fresh.map((message) => message.cell),
+          fresh.map((message) => message.timestamp),
+          fresh.map((message) => message.iv),
+          fresh.map((message) => message.ciphertext),
         ],
       );
-      const seq = Number(stored.rows[0]!.seq);
       await client.query(
-        `INSERT INTO planning_writes (scope, seq, record_id) VALUES ($1, $2, $3)
-         ON CONFLICT (scope, seq) DO UPDATE SET record_id = EXCLUDED.record_id`,
-        [scope, seq, recordId],
+        `INSERT INTO planning_hashes (scope, hash) VALUES ($1, $2)
+         ON CONFLICT (scope) DO UPDATE SET hash = EXCLUDED.hash`,
+        [scope, hash],
       );
-      await client.query(
-        `DELETE FROM planning_writes WHERE scope = $1 AND record_id = $2 AND seq < (
-           SELECT seq FROM planning_writes WHERE scope = $1 AND record_id = $2
-           ORDER BY seq DESC OFFSET $3 LIMIT 1)`,
-        [scope, recordId, WRITES_KEPT_PER_RECORD - 1],
-      );
-      await client.query(
-        `WITH pruned AS (
-           DELETE FROM planning_records WHERE scope = $1 AND deleted AND (
-             updated_at < now() - make_interval(days => $2) OR seq <= (
-               SELECT seq FROM planning_records WHERE scope = $1 AND deleted ORDER BY seq DESC OFFSET $3 LIMIT 1))
-           RETURNING record_id, seq
-         ), anchors AS (
-           DELETE FROM planning_writes w USING pruned p WHERE w.scope = $1 AND w.record_id = p.record_id
-         )
-         INSERT INTO planning_prunes (scope, pruned_through) SELECT $1, max(seq) FROM pruned HAVING count(*) > 0
-         ON CONFLICT (scope) DO UPDATE SET pruned_through = GREATEST(planning_prunes.pruned_through, EXCLUDED.pruned_through)`,
-        [scope, TOMBSTONE_RETENTION_DAYS, this.quota.records],
-      );
-      return { status: "stored" as const, seq };
+      return { status: "stored" as const, stored: fresh.length, hash };
     });
   }
 
@@ -457,18 +400,27 @@ export class PostgresExtensionStore implements ExtensionStore {
 
   async putKey(scope: string, key: WrappedKey, expectedKeyId: string | null) {
     return this.transaction(async (client) => {
-      await lockScope(client, `keys|${scope}`);
+      await lockScope(client, scope);
       const existing = await client.query<{ key_id: string }>(
         "SELECT key_id FROM planning_keys WHERE scope = $1 FOR UPDATE",
         [scope],
       );
-      if ((existing.rows[0]?.key_id ?? null) !== expectedKeyId) return false;
+      const current = existing.rows[0]?.key_id ?? null;
+      if (current !== expectedKeyId) return false;
       await client.query(
         `INSERT INTO planning_keys (scope, key_id, wrapped_key, wrap_salt, key_check) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (scope) DO UPDATE SET key_id = EXCLUDED.key_id, wrapped_key = EXCLUDED.wrapped_key,
            wrap_salt = EXCLUDED.wrap_salt, key_check = EXCLUDED.key_check, updated_at = now()`,
         [scope, key.keyId, key.wrappedKey, key.wrapSalt, key.keyCheck],
       );
+      if (current !== null && current !== key.keyId) {
+        await client.query("DELETE FROM planning_messages WHERE scope = $1", [
+          scope,
+        ]);
+        await client.query("DELETE FROM planning_hashes WHERE scope = $1", [
+          scope,
+        ]);
+      }
       return true;
     });
   }
@@ -500,8 +452,9 @@ export class PostgresExtensionStore implements ExtensionStore {
 }
 
 /**
- * Serialises writes to one scope until the transaction ends. Row locks can't cover a record or key that doesn't
- * exist yet, and holding this while the sequence is drawn and committed keeps each scope's change feed in commit order.
+ * Serialises a scope's sends and key changes until the transaction ends. Row locks can't cover a cell that doesn't exist
+ * yet, and holding this while the sequence is drawn and committed keeps each scope's feed in commit order, so a device's
+ * cursor never skips a message that committed late.
  */
-const lockScope = (client: PoolClient, key: string) =>
-  client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [key]);
+const lockScope = (client: PoolClient, scope: string) =>
+  client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [scope]);

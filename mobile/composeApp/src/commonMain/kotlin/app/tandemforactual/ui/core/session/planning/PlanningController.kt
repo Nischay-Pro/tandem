@@ -263,12 +263,11 @@ internal class PlanningController(
                 }
                 withContext(Dispatchers.Default) {
                     val keyring = keyring
-                    val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock)
+                    val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
                     val local = keyring.key(budgetId)
                     val shared = agreeOnKey(sync, budgetId, local)
                     if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
-                    val result = sync.sync(PlanningCipher(shared), keyring.cursor(budgetId), keyring.anchor(budgetId))
-                    keyring.setCursor(budgetId, result.cursor, result.anchor)
+                    sync.sync(PlanningCipher(shared))
                 }
                 PlanningSyncStatus.SYNCED
             } catch (error: CancellationException) {
@@ -323,9 +322,8 @@ internal class PlanningController(
                     keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
                     keyring.setRecoveryKey(budgetId, newRecovery)
                     val done =
-                        PlanningSync(dao, budgetId, transport, writeLock = writeLock).rotate(keyring.key(budgetId), newKey, newRecovery) {
-                            keyring.replaceKey(budgetId, it)
-                        }
+                        PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                            .rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
                     if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
                     keyring.setPreviousRecoveryKey(budgetId, null)
                     done

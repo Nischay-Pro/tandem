@@ -45,14 +45,14 @@ savings goal. These planning records:
 
 - live on the device, each sealed with AES-256-GCM under a random key for that
   budget, kept in the Android Keystore or iOS Keychain;
-- bind the budget, record, schema version and revision into each seal, so a
-  record can't be moved or replayed under another identity;
+- sync as sealed per-field changes, each bound to its budget, field and
+  timestamp, so a change can't be moved or replayed under another identity;
 - never change Actual's ledger.
 
 ## Optional extension sync
 
 To share planning records across devices, you can run Tandem's extension sync
-service beside Actual. It only stores records the device has already sealed. It
+service beside Actual. It only stores changes the device has already sealed. It
 can't read them, and it lets a request through only after Actual confirms the
 caller's Actual session can open that budget.
 
