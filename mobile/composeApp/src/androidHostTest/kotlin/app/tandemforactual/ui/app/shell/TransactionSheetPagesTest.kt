@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -60,7 +61,11 @@ class TransactionSheetPagesTest {
 
     private fun fewFrames() = composeTestRule.mainClock.advanceTimeBy(64L)
 
-    private fun change(block: () -> Unit) = composeTestRule.runOnUiThread(block)
+    private fun change(block: () -> Unit) =
+        composeTestRule.runOnUiThread {
+            block()
+            Snapshot.sendApplyNotifications()
+        }
 
     @Test
     fun pushingAPageSlidesItOverTheEditor() {
