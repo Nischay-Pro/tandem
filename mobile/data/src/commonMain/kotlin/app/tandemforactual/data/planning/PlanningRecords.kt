@@ -115,8 +115,8 @@ interface PlanningRecordDao {
     fun observePending(budgetId: String): Flow<List<PlanningMessageEntity>>
 
     /** Emits whenever the budget's records change, so lists built from messages pick up the rebuilt record. */
-    @Query("SELECT COUNT(*) FROM planning_records WHERE budgetId = :budgetId")
-    fun observeRecordCount(budgetId: String): Flow<Int>
+    @Query("SELECT recordId FROM planning_records WHERE budgetId = :budgetId")
+    fun observeRecordIds(budgetId: String): Flow<List<String>>
 
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared")
     suspend fun message(
