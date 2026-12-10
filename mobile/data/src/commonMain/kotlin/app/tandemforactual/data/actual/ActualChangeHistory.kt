@@ -229,6 +229,7 @@ private val INSERT_COLUMNS =
         "accounts" to listOf("name", "offbudget"),
         "rules" to listOf("conditions", "actions", "tombstone"),
         "schedules" to listOf("rule"),
+        "dashboard" to listOf("type", "width", "height", "x", "y"),
     )
 
 private val INSERT_MAPPINGS = mapOf("payees" to "payee_mapping", "categories" to "category_mapping")

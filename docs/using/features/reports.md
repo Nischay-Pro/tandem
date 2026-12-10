@@ -186,7 +186,7 @@ Saved reports are kept with this budget's planning data. They show on your other
 
 ## Dashboards
 
-**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add cards in Actual. Tandem shows them but doesn't change them.
+**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards); other cards show but don't change.
 
 Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. A dashboard with no cards says **No cards on this dashboard**.
 
@@ -210,7 +210,21 @@ Tap a node or band to see its amount and share, and **View transactions** for it
 
 ## Formula cards
 
-Formula cards come from Actual's dashboards, where they need Actual's experimental formula mode. Create and edit them in Actual. Tandem works out each result on your device and updates it when your transactions change.
+Formula cards come from Actual's dashboards. Tandem works out each result on your device and updates it when your transactions change. You can create and edit them in Tandem or in Actual. Actual's web app shows formula cards only while its experimental formula mode is on; Tandem shows them either way and doesn't change that setting.
+
+### Create or edit a formula card
+
+1. Open **Dashboards** and pick the dashboard.
+2. Tap **Add formula card** at the bottom, or tap a formula card's **Edit**.
+3. Give the card a **Name**, or leave it empty for Actual's default title.
+4. Write the **Formula**. It starts with `=`, like a spreadsheet formula. Tap a function under it, such as `SUM` or `QUERY`, to add it where the cursor is.
+5. **Preview** shows the result as the card will, and updates as you type.
+6. Under **Queries**, add the named queries the formula reads. Type a name and tap **Add query**. Each query starts with no filters and a **Live range** from the first of this month to today, as in Actual. Pick its time frame: **Live range**, **Fixed dates**, **All time**, **Last month**, **Last year**, **Year to date**, **Last year to date**, **This quarter** or **Last quarter**. For a live range or fixed dates, choose the **Start** and **End**. Tap `QUERY("name")` or `QUERY_COUNT("name")` under a query to use it in the formula.
+7. Tap **Save**.
+
+Tandem saves the card in Actual's own format, so Actual shows the same card. A new card goes after the last card on the dashboard, 4 columns wide and 2 rows high, where Actual puts a card you add there. Settings Tandem doesn't edit stay as they were, such as the colour formula, text size and title setting. A query's filters are set in Actual. Tandem keeps them and shows how many there are, and you can choose whether a query with more than one filter must **Match all filters** or **Match any filter**.
+
+Tap **Delete** in the editor to remove a card. After you save or delete, **Undo** takes it back. Each change also shows in [Change history](change-history.md), where you can undo it later. While [Lock editing](../security/app-lock.md#lock-editing-read-only-mode) is on, you can't save or delete.
 
 Tandem can calculate:
 

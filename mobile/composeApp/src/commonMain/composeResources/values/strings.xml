@@ -3077,7 +3077,7 @@
         <item quantity="other">%1$d transactions across %2$d %3$s</item>
     </plurals>
     <string name="reports_dashboard_empty">No cards on this dashboard</string>
-    <string name="reports_dashboard_empty_detail">Add cards to it in Actual on the desktop and sync to see them here.</string>
+    <string name="reports_dashboard_empty_detail">Add a formula card below, or add other cards in Actual on the desktop and sync to see them here.</string>
     <string name="reports_dashboard_formula_error">Formula error: %1$s</string>
     <string name="reports_dashboard_formula_start">Formula must start with =</string>
     <string name="reports_dashboard_formula_unsupported">Uses %1$s, which Tandem can’t calculate yet; see this card in Actual</string>
@@ -3115,6 +3115,45 @@
         <item quantity="other">%1$d filters</item>
     </plurals>
     <string name="reports_flow_net">Net</string>
+    <string name="reports_formula_add">Add formula card</string>
+    <string name="reports_formula_added">Formula card added</string>
+    <string name="reports_formula_cancel">Cancel</string>
+    <string name="reports_formula_delete">Delete</string>
+    <string name="reports_formula_deleted">Formula card deleted</string>
+    <string name="reports_formula_edit">Edit</string>
+    <string name="reports_formula_edit_title">Edit formula card</string>
+    <string name="reports_formula_flag_note">Actual’s web app shows formula cards only while its experimental formula mode is on.</string>
+    <string name="reports_formula_formula">Formula</string>
+    <string name="reports_formula_functions">Tap a function to add it to the formula</string>
+    <string name="reports_formula_insert">Add %1$s to the formula</string>
+    <string name="reports_formula_name">Name</string>
+    <string name="reports_formula_name_placeholder">Formula</string>
+    <string name="reports_formula_new_title">New formula card</string>
+    <string name="reports_formula_preview">Preview</string>
+    <string name="reports_formula_queries">Queries</string>
+    <string name="reports_formula_queries_hint">A query adds up the transactions in its time frame that match its filters. Tap QUERY or QUERY_COUNT under one to use it in the formula.</string>
+    <string name="reports_formula_query_add">Add query</string>
+    <string name="reports_formula_query_choose_date">Choose a date</string>
+    <string name="reports_formula_query_end">End</string>
+    <plurals name="reports_formula_query_filters">
+        <item quantity="one">%1$d filter, set in Actual</item>
+        <item quantity="other">%1$d filters, set in Actual</item>
+    </plurals>
+    <string name="reports_formula_query_match_all">Match all filters</string>
+    <string name="reports_formula_query_match_any">Match any filter</string>
+    <string name="reports_formula_query_name">New query name</string>
+    <string name="reports_formula_query_remove">Remove query %1$s</string>
+    <string name="reports_formula_query_start">Start</string>
+    <string name="reports_formula_query_taken">A query with this name already exists</string>
+    <string name="reports_formula_range_all">All time</string>
+    <string name="reports_formula_range_fixed">Fixed dates</string>
+    <string name="reports_formula_range_last_quarter">Last quarter</string>
+    <string name="reports_formula_range_live">Live range</string>
+    <string name="reports_formula_range_prior_year">Last year to date</string>
+    <string name="reports_formula_range_this_quarter">This quarter</string>
+    <string name="reports_formula_save">Save</string>
+    <string name="reports_formula_saved">Formula card saved</string>
+    <string name="reports_formula_saving">Saving…</string>
     <string name="reports_from">From</string>
     <string name="reports_group_by">Group by</string>
     <string name="reports_grouping_account">Account</string>
@@ -4366,6 +4405,8 @@
         <item quantity="one">%1$s transaction template</item>
         <item quantity="other">%1$s transaction templates</item>
     </plurals>
+    <string name="session_formula_card_delete_failed">Couldn’t delete this formula card. Try again.</string>
+    <string name="session_formula_card_save_failed">Couldn’t save this formula card. Try again.</string>
     <string name="session_fx_bad_response">%1$s sent rates Tandem couldn’t read. Rates stay as they were.</string>
     <string name="session_fx_invalid_address">The exchange-rate server address isn’t one Tandem can use. Rates stay as they were.</string>
     <string name="session_fx_name_frankfurter">Frankfurter</string>
@@ -5273,6 +5314,10 @@
     <plurals name="sync_history_noun_category_group">
         <item quantity="one">category group</item>
         <item quantity="other">category groups</item>
+    </plurals>
+    <plurals name="sync_history_noun_dashboard_card">
+        <item quantity="one">dashboard card</item>
+        <item quantity="other">dashboard cards</item>
     </plurals>
     <plurals name="sync_history_noun_item">
         <item quantity="one">item</item>
