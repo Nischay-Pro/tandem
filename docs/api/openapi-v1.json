@@ -916,7 +916,7 @@
                   },
                   "deleted": {
                     "type": "boolean",
-                    "description": "A deletion's ciphertext may be at most 256 characters. Deletions don't count toward the budget's quota."
+                    "description": "A deletion's ciphertext may be at most 256 characters. Deletions don't count toward the budget's quota, but a budget keeps at most its record quota of them and prunes the oldest. Deleting a record the service doesn't hold stores nothing and returns seq 0."
                   },
                   "iv": {
                     "type": "string",
