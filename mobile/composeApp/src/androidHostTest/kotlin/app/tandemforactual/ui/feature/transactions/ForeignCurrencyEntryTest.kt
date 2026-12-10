@@ -208,7 +208,7 @@ class ForeignCurrencyEntryTest {
         val source = RecordingSource()
         val saves = mutableListOf<Boolean>()
         val state = newTransaction()
-        showNewTransaction(state, source) { _, addAnother -> saves += addAnother }
+        showNewTransaction(state, source, onCreateTransaction = { _, addAnother -> saves += addAnother })
 
         typeOnKeypad(listOf(Key.Four, Key.Two, Key.Period, Key.Five))
         chooseCurrency("USD", "EUR")
