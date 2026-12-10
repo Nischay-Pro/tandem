@@ -80,7 +80,19 @@ sealed interface RelocationStep {
 
 object JurisdictionTimeline {
     private val employerPlans =
-        setOf("us-401k", "us-health-fsa", "us-dependent-care-fsa", "in-epf", "in-eps", "in-vpf", "ca-group-rrsp", "ca-rpp")
+        setOf(
+            "us-401k",
+            "us-health-fsa",
+            "us-dependent-care-fsa",
+            "in-epf",
+            "in-eps",
+            "in-vpf",
+            "ca-group-rrsp",
+            "ca-rpp",
+            "uk-workplace-pension",
+            "au-super-concessional",
+            "eu-occupational-pension",
+        )
     private val currencies =
         mapOf(
             Region.US to "USD",
@@ -90,6 +102,9 @@ object JurisdictionTimeline {
             Region.BR to "BRL",
             Region.NZ to "NZD",
             Region.IN to "INR",
+            Region.AU to "AUD",
+            Region.DE to "EUR",
+            Region.NL to "EUR",
         )
 
     fun currencyOf(region: Region): String? = currencies[region]

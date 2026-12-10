@@ -12,7 +12,7 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
    - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency.
    - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada.
    - **Browse 2 more countries** shows the rest; **Hide other countries** folds them away.
-   - Tandem has plans for the United States, Canada and India.
+   - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself; Tandem never uses your location.
 2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual account it's **Tracked in Actual as**. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
    - If the plan isn't in Actual, choose **Not in Actual**. Tandem suggests **Connect it** through [bank sync](../bank-sync/bank-connections.md) so it can read your contributions.
 3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**.
@@ -50,7 +50,43 @@ Indian plans follow the April to March financial year, shown as **FY 2026–27**
 - **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share.
 - **VPF** (under **Advanced**): Voluntary Provident Fund. It shares EPF's ₹2.5 lakh limit.
 
-Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans and ₹ with lakh grouping for Indian plans.
+### United Kingdom
+
+UK plans follow the tax year from April, shown as **FY 2026–27**. Tandem starts each year on April 1, a few days before the tax year's April 6 start.
+
+- **Workplace pension**: the annual allowance, £60,000 a year from 2023–24 (£40,000 from 2016–17 to 2022–23). It counts what you and your employer pay in. See [UK annual allowance](#uk-annual-allowance).
+- **SIPP**: a self-invested personal pension. It shares the annual allowance with your workplace pension and uses relief at source.
+- **ISA**: £20,000 a tax year across all your ISAs.
+- **Lifetime ISA**: £4,000 a tax year, which counts toward your ISA allowance. You can open one from 18 to 39 and pay in until you're 50. The card shows the 25% government bonus on this year's payments (up to £1,000), and that taking money out before 60, other than for a first home, costs 25% of what you take out. Deposits whose payee or notes say "government bonus" aren't counted as your payments.
+
+Unused annual allowance from the three previous years can be carried forward. Tandem doesn't work this out; enter your higher limit under [Plan limits](#plan-limits-and-allowances).
+
+### Australia
+
+Australian plans follow the financial year from July, shown as **FY 2026–27**.
+
+- **Super (concessional)**: the concessional cap, $32,500 for 2026–27 ($30,000 for 2024–25 and 2025–26). It counts employer money: the Super Guarantee, salary sacrifice, and deposits named as employer money. Deposits whose payee or notes say "salary sacrifice" or "super guarantee" count as employer money. The card shows the Super Guarantee rate for the year (12% from 2025–26) and, with your birth year, your preservation age: 60 for anyone born from July 1964. To include unused cap carried forward, see [Unused super cap](#unused-super-cap).
+- **Super (non-concessional)** (under **Advanced**): after-tax contributions you pay in yourself, four times the concessional cap ($130,000 for 2026–27). The card says how much you may bring forward over three years if you're under 75; whether you can depends on your total super balance.
+
+Both can be linked to the same super account: your own deposits count as non-concessional and your employer's as concessional. Personal contributions you claim a deduction for are concessional, so enter a lower non-concessional limit under [Plan limits](#plan-limits-and-allowances) if you claim one.
+
+### Germany
+
+- **Riester**: up to €2,100 a year can be deducted, your own payments and the state allowances together.
+- **Rürup (Basisrente)**: the most a single person can deduct, €30,826 for 2026. If you're employed, your and your employer's statutory pension contributions use part of it; enter your own limit under [Plan limits](#plan-limits-and-allowances).
+
+### Netherlands
+
+- **Lijfrente (jaarruimte)**: the limit is the highest jaarruimte anyone can have, €35,638 for 2026. Your own jaarruimte is usually lower; work it out with the Belastingdienst's calculator and enter it under [Plan limits](#plan-limits-and-allowances), adding any reserveringsruimte you use.
+
+### Other European Union countries
+
+Rules differ from country to country, so the **European Union** preset has no published limits. Enter each year's limit under [Plan limits](#plan-limits-and-allowances); until you do, the card shows what you put in and **Enter this plan's limit for 2026 under Advanced**.
+
+- **Occupational pension**: a pension through work.
+- **Private pension**: a private pension or PEPP.
+
+Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans, £, € and A$, and ₹ with lakh grouping for Indian plans.
 
 ## Contribution room
 
@@ -148,7 +184,7 @@ Tandem works out FHSA room from the first year your linked account has deposits:
 
 Tap **Use the yearly limits instead** to clear the figures you entered and go back to the yearly limits.
 
-## Plan limits
+## Plan limits and allowances
 
 Limits come from each country's published figures, built into Tandem. If a rule changes before Tandem is updated, enter the new limit yourself:
 
@@ -158,7 +194,21 @@ Limits come from each country's published figures, built into Tandem. If a rule 
 4. Enter a whole amount, or leave it blank to use the published one.
 5. Tap **Save limits**.
 
-A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field.
+A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field, unless the plan they share with isn't set up. For plans with no published limit, the hint says **No published limit; enter yours**.
+
+### UK annual allowance
+
+With a **Workplace pension** or **SIPP**, **Plan limits** also asks about your annual allowance for the current tax year. The pension card links here with **Tapered allowance, MPAA or relief at source? Set them under Advanced**.
+
+- **Threshold income** and **Adjusted income**: when threshold income is over £200,000 and adjusted income over £260,000, the allowance drops £1 for every £2 over, down to £10,000. Both apply only to the tax year they're for.
+- **Money purchase annual allowance**: pick **Applies to me** once you've taken pension money flexibly. From that tax year on, your allowance is no more than the MPAA, £10,000.
+- **How your workplace pension gives tax relief**: **Net pay** or **Relief at source**.
+
+Tandem shows the result as **Your annual allowance for FY 2026–27**. The card then says **Your allowance, from the incomes or MPAA you entered**. With relief at source (always, for a SIPP), the card says what you'd pay to fill the rest of your allowance and how much your provider claims back as basic-rate relief. With net pay, it says contributions come from your pay before tax.
+
+### Unused super cap
+
+With **Super (concessional)**, **Plan limits** also asks for the **Unused concessional cap carried forward into FY 2026–27**. myGov shows it when your total super balance was under $500,000 on June 30 of the year before. Unused cap from 2018–19 onward can be carried forward for up to five years. Leave it blank if you can't carry any forward. The figure applies to that financial year only; the card says **Includes unused cap carried forward, from myGov**, or **Add unused cap carried forward from myGov** without it.
 
 ## Public pensions
 
@@ -171,6 +221,11 @@ On the Retirement & savings page, tap **Public pensions** (**Add your Social Sec
 - **QPP** (Canada, for work in Québec): start at 60, 65 or 72. Find it in your Statement of Participation at Retraite Québec.
 - **OAS** (Canada, based on years lived in Canada): start at 65 or 70. Find it in your OAS estimate in My Service Canada Account.
 - **EPS pension** (India, after 10 years of service): start at 50, 58 or 60. Find it in your EPFO passbook and the EPS pension formula at epfindia.gov.in.
+- **State Pension** (United Kingdom): start at 66, 67 or 68. With your birth year, Tandem starts from your State Pension age: 66 if born before 1961, 67 if born from 1961 to 1977, and 68 if born from 1978 (people born in the change-over years reach it some months after that birthday). The card shows the full new State Pension for the tax year, £241.30 a week for 2026–27. Enter your **Qualifying years on your record** to fill in a rough monthly amount: a 35th of the full rate for each year, up to 35, and nothing under 10. Your forecast at gov.uk/check-state-pension is more exact.
+- **Age Pension** (Australia): from 67. The card shows the full basic rate a fortnight, $1,135.40 single or $855.90 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
+- **Gesetzliche Rente** (Germany): start at 63 or 67. Find it in your Renteninformation from the Deutsche Rentenversicherung.
+- **AOW** (Netherlands): from 67. Find it in Mijn SVB at svb.nl.
+- **State pension** (other European Union countries): enter the age it **Starts at age**, then the monthly amount from your national pension agency's latest statement.
 
 For each one:
 
@@ -180,7 +235,7 @@ For each one:
 
 The page then lists each pension with **From age 67** and **$2,100 a month**.
 
-Tandem never estimates a pension for you. Enter the figure from your own statement.
+Apart from the UK and Australian helpers above, Tandem never estimates a pension for you. Enter the figure from your own statement.
 
 ## Will your money last?
 

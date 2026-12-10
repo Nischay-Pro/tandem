@@ -1,0 +1,38 @@
+package app.tandemforactual.data.regions.uk.retirement.lisa
+
+import app.tandemforactual.data.regions.Region
+import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+
+/**
+ * Lifetime ISA: up to £4,000 a tax year, opened from 18 to 39 and paid into until 50. The government adds a 25% bonus;
+ * taking money out before 60, other than for a first home, costs 25% of what you take out.
+ */
+object Lisa : RetirementPlan() {
+    override val id = "uk-lisa"
+    override val displayName = "Lifetime ISA"
+    override val region = Region.UK
+    override val currency = "GBP"
+    override val accountKeywords = listOf("LISA", "Lifetime ISA")
+    override val source = "HMRC Lifetime ISA (gov.uk)"
+    override val yearStartMonth = 4
+
+    override val limits = (2017..2026).map { AnnualLimit(it, 400_000) }
+
+    const val BONUS_BASIS_POINTS = 2_500
+    const val WITHDRAWAL_CHARGE_BASIS_POINTS = 2_500
+    const val FIRST_AGE = 18
+    const val LAST_PAYING_IN_AGE = 49
+
+    /** The bonus on [contributedMinor] paid in during [year], on no more than the year's limit. */
+    fun bonus(
+        year: Int,
+        contributedMinor: Long,
+    ): Long = contributedMinor.coerceIn(0, limitFor(year).limit.standardMinor) * BONUS_BASIS_POINTS / 10_000
+
+    /** What taking out [withdrawnMinor] costs before 60, other than for a first home or terminal illness. */
+    fun withdrawalCharge(withdrawnMinor: Long): Long = withdrawnMinor * WITHDRAWAL_CHARGE_BASIS_POINTS / 10_000
+
+    /** Whether you can still pay in during a year you reach [age]: from 18 until your 50th birthday. */
+    fun canPayIn(age: Int): Boolean = age in FIRST_AGE..LAST_PAYING_IN_AGE
+}

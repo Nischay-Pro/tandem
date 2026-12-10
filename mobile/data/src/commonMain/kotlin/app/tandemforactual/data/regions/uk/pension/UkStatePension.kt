@@ -1,0 +1,49 @@
+package app.tandemforactual.data.regions.uk.pension
+
+/**
+ * The new State Pension, for people reaching State Pension age from April 2016. A full record is 35 qualifying years; fewer
+ * than 10 gets nothing. Tax years are named by the calendar year they start in.
+ */
+object UkStatePension {
+    const val ID = "uk-state-pension"
+    const val FULL_YEARS = 35
+    const val MINIMUM_YEARS = 10
+
+    /** The full weekly rate by tax year, in pence. */
+    val fullWeekly: List<Pair<Int, Long>> =
+        listOf(
+            2016 to 15_565L,
+            2017 to 15_955L,
+            2018 to 16_435L,
+            2019 to 16_860L,
+            2020 to 17_520L,
+            2021 to 17_960L,
+            2022 to 18_515L,
+            2023 to 20_385L,
+            2024 to 22_120L,
+            2025 to 23_025L,
+            2026 to 24_130L,
+        )
+
+    fun fullWeeklyIn(year: Int): Long = (fullWeekly.lastOrNull { it.first <= year } ?: fullWeekly.first()).second
+
+    /** A rough weekly amount for [qualifyingYears]: a 35th of the full rate for each year up to 35, and none under 10. */
+    fun weekly(
+        year: Int,
+        qualifyingYears: Int,
+    ): Long = if (qualifyingYears < MINIMUM_YEARS) 0 else fullWeeklyIn(year) * minOf(qualifyingYears, FULL_YEARS) / FULL_YEARS
+
+    /** A weekly amount as a monthly one: 52 weeks over 12 months. */
+    fun monthly(weeklyMinor: Long): Long = weeklyMinor * 52 / 12
+
+    /**
+     * State Pension age in whole years for someone born in [birthYear] from 1954 on: 66, then 67 for most born from 1961,
+     * then 68 for most born from 1978. Those born in the change-over years reach it some months after that birthday.
+     */
+    fun age(birthYear: Int): Int =
+        when {
+            birthYear < 1961 -> 66
+            birthYear < 1978 -> 67
+            else -> 68
+        }
+}
