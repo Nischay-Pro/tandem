@@ -78,9 +78,9 @@ private var signInFailure: String? = null
 /** Fails with what the screen showed, and saves its hierarchy and a screenshot with the test output. */
 fun UiDevice.fail(message: String): Nothing {
     val name = "failure-${System.currentTimeMillis()}"
-    val media = InstrumentationRegistry.getInstrumentation().context.externalMediaDirs
+    val context = InstrumentationRegistry.getInstrumentation().context
     val given = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-    val dir = if (given != null) File(given) else File(media.first(), "additional_test_output")
+    val dir = given?.let(::File) ?: File(context.getExternalFilesDir(null) ?: context.filesDir, "additional_test_output")
     runCatching {
         dir.mkdirs()
         dumpWindowHierarchy(File(dir, "$name.xml"))
