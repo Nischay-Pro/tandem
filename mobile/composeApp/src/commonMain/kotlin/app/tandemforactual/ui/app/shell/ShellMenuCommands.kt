@@ -17,7 +17,8 @@ internal fun ShellContext.canRunShortcut(shortcut: Shortcut): Boolean {
     val editable = !state.readOnlyMode
     val envelope = editable && !state.isTrackingBudget
     return when (shortcut.action) {
-        ShortcutAction.IMPORT_STATEMENT, ShortcutAction.SCAN_RECEIPT, ShortcutAction.COPY_LAST_MONTH -> editable
+        ShortcutAction.NEW_TRANSACTION, ShortcutAction.SCAN_RECEIPT -> editable
+        ShortcutAction.IMPORT_STATEMENT, ShortcutAction.COPY_LAST_MONTH -> editable
         ShortcutAction.AUTO_ASSIGN, ShortcutAction.HOLD -> envelope
         ShortcutAction.MOVE_MONEY -> envelope && route == AppRoute.CATEGORY_DETAIL
         else -> true
