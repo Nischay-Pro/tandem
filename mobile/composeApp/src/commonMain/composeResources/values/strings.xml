@@ -2785,6 +2785,8 @@
     <string name="personalize_just_connect">Just connect to Actual</string>
     <string name="personalize_progress">Step %1$d of %2$d</string>
     <string name="personalize_title">Want Tandem tailored to you?</string>
+    <string name="planning_change_redone">Change redone</string>
+    <string name="planning_change_undone">Change undone</string>
     <string name="planning_debt_add_apr_minimum">Add the APR and minimum payment</string>
     <string name="planning_debt_add_details">Add your debt details</string>
     <string name="planning_debt_add_details_detail">Enter each debt’s APR and minimum payment to see when you’ll be debt-free.</string>
@@ -2862,6 +2864,8 @@
     <string name="planning_extra_thin_buffer">Less than a month of spending is set aside. Many people build a small cushion before paying debt early or investing.</string>
     <string name="planning_extra_where">Where it could go</string>
     <string name="planning_extra_where_detail">Side by side, not ranked. Your situation decides.</string>
+    <string name="planning_goal_deleted">Savings goal %1$s deleted</string>
+    <string name="planning_goal_saved">Savings goal %1$s saved</string>
     <string name="planning_goals_add">Add goal</string>
     <string name="planning_goals_add_monthly">Add a monthly amount</string>
     <string name="planning_goals_already_there">Already there</string>
@@ -4470,6 +4474,7 @@
     <string name="session_reconcile_saved">Reconciliation saved on this device. Sync when you’re ready.</string>
     <string name="session_reconcile_sign_in_first">Sign in and open a budget before reconciling transactions.</string>
     <string name="session_reconcile_sync_pending_first">Sync pending edits before reconciling this account.</string>
+    <string name="session_redo">Redo</string>
     <string name="session_remove_budget_blocked">Sync or resolve this budget’s changes before removing it from this device.</string>
     <string name="session_reorder_failed">Couldn’t reorder this item. The original order was restored.</string>
     <string name="session_reorder_show_controls">Show reorder controls for %1$s</string>
@@ -5213,6 +5218,8 @@
     </plurals>
     <string name="sync_edited_was">Edited on this device · was %1$s</string>
     <string name="sync_error_what_went_wrong">What went wrong</string>
+    <string name="sync_extension_label">Extension</string>
+    <string name="sync_extension_label_description">Tandem extension change</string>
     <string name="sync_eyebrow">Sync</string>
     <string name="sync_field_account">Account</string>
     <string name="sync_field_amount">Amount</string>
@@ -5238,17 +5245,25 @@
     <string name="sync_history_empty_title">No changes yet</string>
     <string name="sync_history_error_detail">Open the budget while connected to Actual, then try again.</string>
     <string name="sync_history_error_title">Couldn’t read the change history</string>
+    <string name="sync_history_extension_changed_from">%1$s ‘%2$s’ %3$s changed from %4$s to %5$s</string>
+    <string name="sync_history_extension_changed_from_a">%1$s %2$s changed from %3$s to %4$s</string>
     <string name="sync_history_field_budgeted">Budgeted</string>
     <string name="sync_history_field_carryover">Overspending rollover</string>
     <string name="sync_history_field_cat_group">Group</string>
     <string name="sync_history_field_closed">Closed</string>
+    <string name="sync_history_field_currency">Currency</string>
+    <string name="sync_history_field_due_day">Due day</string>
     <string name="sync_history_field_goal">Goal</string>
     <string name="sync_history_field_hidden">Hidden</string>
     <string name="sync_history_field_imported_description">Imported payee</string>
+    <string name="sync_history_field_interest_rate">Interest rate</string>
     <string name="sync_history_field_is_income">Income</string>
+    <string name="sync_history_field_minimum_payment">Minimum payment</string>
     <string name="sync_history_field_name">Name</string>
     <string name="sync_history_field_offbudget">Off budget</string>
     <string name="sync_history_field_reconciled">Reconciled</string>
+    <string name="sync_history_field_target">Target</string>
+    <string name="sync_history_field_target_date">Target date</string>
     <string name="sync_history_field_tombstone">Deleted</string>
     <string name="sync_history_field_transfer_acct">Transfer account</string>
     <string name="sync_history_fields_more">%1$s and more</string>
@@ -5274,6 +5289,102 @@
         <item quantity="one">category group</item>
         <item quantity="other">category groups</item>
     </plurals>
+    <plurals name="sync_history_noun_ext_account_currency">
+        <item quantity="one">account currency</item>
+        <item quantity="other">account currencies</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_account_icon">
+        <item quantity="one">account icon</item>
+        <item quantity="other">account icons</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_account_kind">
+        <item quantity="one">account type</item>
+        <item quantity="other">account types</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_bank_sync_sign">
+        <item quantity="one">bank sync sign setting</item>
+        <item quantity="other">bank sync sign settings</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_custom_report">
+        <item quantity="one">custom report</item>
+        <item quantity="other">custom reports</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_debt_details">
+        <item quantity="one">debt details</item>
+        <item quantity="other">debt details</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_deposit_details">
+        <item quantity="one">deposit details</item>
+        <item quantity="other">deposit details</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_device_name">
+        <item quantity="one">device name</item>
+        <item quantity="other">device names</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_exchange_rate">
+        <item quantity="one">exchange rate</item>
+        <item quantity="other">exchange rates</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_holding">
+        <item quantity="one">holding</item>
+        <item quantity="other">holdings</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_household">
+        <item quantity="one">household</item>
+        <item quantity="other">households</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_ignored_check">
+        <item quantity="one">checkup finding marked fine</item>
+        <item quantity="other">checkup findings marked fine</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_pay_schedule">
+        <item quantity="one">pay schedule</item>
+        <item quantity="other">pay schedules</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_payment_format">
+        <item quantity="one">payment message format</item>
+        <item quantity="other">payment message formats</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_pension_estimate">
+        <item quantity="one">pension estimate</item>
+        <item quantity="other">pension estimates</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_planning_settings">
+        <item quantity="one">planning setting</item>
+        <item quantity="other">planning settings</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_reimbursement">
+        <item quantity="one">reimbursement</item>
+        <item quantity="other">reimbursements</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_residence_period">
+        <item quantity="one">residence period</item>
+        <item quantity="other">residence periods</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_retirement_outlook">
+        <item quantity="one">retirement outlook</item>
+        <item quantity="other">retirement outlooks</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_retirement_plan">
+        <item quantity="one">retirement plan</item>
+        <item quantity="other">retirement plans</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_saved_search">
+        <item quantity="one">saved search</item>
+        <item quantity="other">saved searches</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_savings_goal">
+        <item quantity="one">savings goal</item>
+        <item quantity="other">savings goals</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_shared_bill">
+        <item quantity="one">shared bill</item>
+        <item quantity="other">shared bills</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_transaction_template">
+        <item quantity="one">transaction template</item>
+        <item quantity="other">transaction templates</item>
+    </plurals>
     <plurals name="sync_history_noun_item">
         <item quantity="one">item</item>
         <item quantity="other">items</item>
@@ -5298,6 +5409,7 @@
         <item quantity="one">transaction</item>
         <item quantity="other">transactions</item>
     </plurals>
+    <string name="sync_history_restored">Restored %1$s</string>
     <string name="sync_history_show_all">Show all %1$d</string>
     <string name="sync_history_show_details">Show details</string>
     <string name="sync_history_show_fewer">Show fewer</string>
@@ -5309,9 +5421,11 @@
     <string name="sync_history_undo_done">Change undone.</string>
     <string name="sync_history_undo_failed">Couldn’t undo this change.</string>
     <string name="sync_history_undo_message">Reverts “%1$s” in Actual for everyone on this budget. Fields changed again since stay as they are.</string>
+    <string name="sync_history_undo_message_extension">Reverts “%1$s” in Tandem’s extension data for everyone on this budget. Fields changed again since stay as they are.</string>
     <string name="sync_history_undo_nothing">Nothing to undo. These fields were changed again later.</string>
     <string name="sync_history_undo_partial">Undone, except fields that were changed again later.</string>
     <string name="sync_history_undo_title">Undo this change?</string>
+    <string name="sync_history_value_details">Several details</string>
     <string name="sync_history_verb_added">Added</string>
     <string name="sync_history_verb_changed">Changed</string>
     <string name="sync_history_verb_deleted">Deleted</string>
@@ -5552,6 +5666,7 @@
     <string name="sync_scheduled_payment">Scheduled payment</string>
     <string name="sync_section_activity">Activity</string>
     <string name="sync_section_budget">Budget</string>
+    <string name="sync_section_extension">Tandem extension</string>
     <string name="sync_section_scheduled">Scheduled</string>
     <string name="sync_status_error_nothing_waiting">Couldn’t load the latest from Actual. Your saved copy is still here.</string>
     <string name="sync_status_error_title">Couldn’t finish syncing</string>
@@ -5889,6 +6004,7 @@
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>
+    <string name="transactions_template_removed">Template for %1$s removed</string>
     <string name="transactions_type_income">Income</string>
     <string name="transactions_type_spending">Spending</string>
     <string name="transactions_type_transfer">Transfer</string>

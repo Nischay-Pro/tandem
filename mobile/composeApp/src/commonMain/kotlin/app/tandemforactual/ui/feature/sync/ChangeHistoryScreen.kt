@@ -35,7 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.actual.ChangeSet
+import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
+import app.tandemforactual.data.planning.PlanningHistory
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformFormatTimeAtEpochMilliseconds
@@ -43,6 +45,8 @@ import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.changeHistory
+import app.tandemforactual.ui.core.session.planning.undoChange
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.recordName
@@ -81,6 +85,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_dismiss
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_message
+import app.tandemforactual.ui.generated.resources.sync_history_undo_message_extension
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import app.tandemforactual.ui.generated.resources.sync_history_undo_partial
 import app.tandemforactual.ui.generated.resources.sync_history_undo_title
@@ -89,6 +94,7 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
+import com.composables.icons.lucide.Puzzle
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
@@ -107,6 +113,7 @@ internal fun ChangeHistoryScreen(
 ) {
     val scope = rememberCoroutineScope()
     var history by remember(state.selectedBudgetId) { mutableStateOf<BudgetChangeHistory?>(null) }
+    var extension by remember(state.selectedBudgetId) { mutableStateOf<PlanningHistory?>(null) }
     var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf(ChangeFilter.ALL) }
@@ -118,18 +125,14 @@ internal fun ChangeHistoryScreen(
     LaunchedEffect(state.selectedBudgetId, reload) {
         loading = true
         history = mobileSession.insights.loadChangeHistory(state.selectedBudgetId, password)
+        extension = mobileSession.planning.changeHistory(state.selectedBudgetId)
         sources = mobileSession.automationSources(state.selectedBudgetId)
         loading = false
     }
-    val names =
-        remember(mobileSession.payeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords) {
-            (mobileSession.payeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords)
-                .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
-                .toMap()
-        }
-    val describe = ChangeDescriber(names, state)
+    val names = rememberRecordNames(mobileSession)
+    val texts = ChangeTexts(ChangeDescriber(names, state), ExtensionChangeDescriber(names, state))
     val undoTexts = undoNoticeTexts()
-    val visible = visibleChangeSets(history, filter)
+    val visible = (visibleChangeSets(history, filter) + visibleExtensionSets(extension, filter)).sortedByDescending { it.millis }
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
         isRefreshing = loading && history != null,
@@ -152,11 +155,12 @@ internal fun ChangeHistoryScreen(
                 lastDay = day
                 item(key = "day-$day") { DayHeader(day) }
             }
-            item(key = set.id) {
+            item(key = if (set.extension) "extension-${set.id}" else set.id) {
+                val thisDevice = if (set.extension) extension?.node else history?.deviceNode
                 ChangeRow(
                     set = set,
-                    describe = describe,
-                    deviceLabel = changeLabel(set, history?.deviceNode, mobileSession.planning.deviceNames, sources),
+                    texts = texts,
+                    deviceLabel = changeLabel(set, thisDevice, mobileSession.planning.deviceNames, sources),
                     expanded = expanded == set.id,
                     canUndo = !state.readOnlyMode,
                     undoing = mobileSession.isPerformingBudgetAction,
@@ -167,11 +171,11 @@ internal fun ChangeHistoryScreen(
         }
     }
     confirmingUndo?.let { set ->
-        UndoChangeDialog(describe.title(set), onDismiss = { confirmingUndo = null }) {
+        UndoChangeDialog(texts.title(set), set.extension, onDismiss = { confirmingUndo = null }) {
             confirmingUndo = null
             scope.launch {
-                val result = mobileSession.insights.undoChange(state.selectedBudgetId, set.id, password)
-                notice = undoNotice(result, mobileSession.budgetActionMessage?.load(), undoTexts)
+                val result = mobileSession.undoChangeSet(state.selectedBudgetId, set, password)
+                notice = undoNotice(result, mobileSession.budgetActionMessage?.load().takeUnless { set.extension }, undoTexts)
                 expanded = null
                 reload++
             }
@@ -179,15 +183,50 @@ internal fun ChangeHistoryScreen(
     }
 }
 
+/** Payee, category and account names by id, for describing changes. */
+@Composable
+private fun rememberRecordNames(mobileSession: TandemMobileSession): Map<String, String> =
+    remember(mobileSession.payeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords) {
+        (mobileSession.payeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords)
+            .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
+            .toMap()
+    }
+
+/** Budget and extension changes, each described in its own words. */
+private class ChangeTexts(
+    private val budget: ChangeDescriber,
+    private val extension: ExtensionChangeDescriber,
+) {
+    @Composable
+    fun title(set: ChangeSet) = if (set.extension) extension.title(set) else budget.title(set)
+
+    @Composable
+    fun details(
+        set: ChangeSet,
+        row: RowChange,
+    ) = if (set.extension) extension.details(row) else budget.details(row)
+}
+
+private suspend fun TandemMobileSession.undoChangeSet(
+    budgetId: String,
+    set: ChangeSet,
+    password: String?,
+): UndoResult? = if (set.extension) planning.undoChange(budgetId, set.id) else insights.undoChange(budgetId, set.id, password)
+
 @Composable
 private fun UndoChangeDialog(
     title: String,
+    extension: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_history_undo_title),
-        message = stringResource(Res.string.sync_history_undo_message, title),
+        message =
+            stringResource(
+                if (extension) Res.string.sync_history_undo_message_extension else Res.string.sync_history_undo_message,
+                title,
+            ),
         confirmLabel = stringResource(Res.string.sync_history_undo_confirm),
         dismissLabel = stringResource(Res.string.sync_history_undo_dismiss),
         onDismissRequest = onDismiss,
@@ -243,6 +282,19 @@ private fun visibleChangeSets(
                 ChangeFilter.OTHER_DEVICES -> set.node != history?.deviceNode
             }
         }
+
+/** Extension changes belong under All and Other devices; the other filters are for budget data. */
+private fun visibleExtensionSets(
+    extension: PlanningHistory?,
+    filter: ChangeFilter,
+): List<ChangeSet> =
+    extension?.changes.orEmpty().filter { set ->
+        when (filter) {
+            ChangeFilter.ALL -> true
+            ChangeFilter.OTHER_DEVICES -> set.node != extension?.node
+            ChangeFilter.TRANSACTIONS, ChangeFilter.BUDGET, ChangeFilter.SETUP -> false
+        }
+    }
 
 private fun LazyListScope.changeHistoryStatusItems(
     history: BudgetChangeHistory?,
@@ -357,7 +409,7 @@ private fun DayHeader(isoDay: String) {
 @Composable
 private fun ChangeRow(
     set: ChangeSet,
-    describe: ChangeDescriber,
+    texts: ChangeTexts,
     deviceLabel: String,
     expanded: Boolean,
     canUndo: Boolean,
@@ -384,7 +436,7 @@ private fun ChangeRow(
             }
             Column(Modifier.weight(1f).padding(start = TandemSpacing.medium)) {
                 Text(
-                    describe.title(set),
+                    texts.title(set),
                     color = palette.text,
                     fontSize = TandemTypography.action,
                     fontWeight = FontWeight.Medium,
@@ -394,12 +446,13 @@ private fun ChangeRow(
                     color = palette.muted,
                     fontSize = TandemTypography.label,
                 )
+                if (set.extension) ExtensionChangeLabel(Modifier.padding(top = TandemSpacing.xxSmall))
             }
         }
         AnimatedReveal(visible = expanded) {
             Column(Modifier.padding(top = TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 set.rows.take(MAX_DETAIL_ROWS).forEach { row ->
-                    describe.details(row).forEach { (label, value) ->
+                    texts.details(set, row).forEach { (label, value) ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(label, Modifier.weight(0.4f), color = palette.muted, fontSize = TandemTypography.compactBody)
                             Text(
@@ -443,5 +496,5 @@ private fun datasetIcon(dataset: String): ImageVector =
         "rules" -> Lucide.Wand
         "schedules" -> Lucide.CalendarClock
         "zero_budgets", "reflect_budgets", "zero_budget_months" -> Lucide.PiggyBank
-        else -> Lucide.FileText
+        else -> if (dataset.startsWith("planning.") || dataset.startsWith("profile.")) Lucide.Puzzle else Lucide.FileText
     }

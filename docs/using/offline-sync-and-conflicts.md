@@ -33,6 +33,7 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 
 **Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity.
 
+- Planning changes waiting for [Extension Sync](tandem-extension.md) are listed under **Tandem extension**, each with an **Extension** label. Tap one to open Change history.
 - The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left, or **All caught up.** when every change is in Actual.
 - Changes are grouped under **Activity** (transactions), **Scheduled** (schedule actions such as skip or post) and **Budget** (assigned amounts, categories, accounts, payees and other budget edits). Each row shows what changed, such as the new amount, category, payee or date. Budget amount changes show the old and new amount.
 - Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules.

@@ -15,7 +15,9 @@ import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -35,6 +37,8 @@ import app.tandemforactual.ui.generated.resources.debt_overview_estimate
 import app.tandemforactual.ui.generated.resources.debt_overview_minimum_too_low
 import app.tandemforactual.ui.generated.resources.debt_terms_summary_apr
 import app.tandemforactual.ui.generated.resources.module_debt_overview
+import app.tandemforactual.ui.generated.resources.planning_goal_deleted
+import app.tandemforactual.ui.generated.resources.planning_goal_saved
 import app.tandemforactual.ui.generated.resources.planning_sync_busy_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_no_access_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
@@ -143,6 +147,19 @@ internal fun DebtOverviewCard(
     }
 }
 
+/** Saves or deletes a savings goal with the same undo notice as a budget edit. */
+private suspend fun TandemMobileSession.saveGoalWithUndo(
+    budgetId: String,
+    goal: SavingsGoal,
+    delete: Boolean,
+) {
+    val message = uiText(if (delete) Res.string.planning_goal_deleted else Res.string.planning_goal_saved, goal.name)
+    savePlanningWithUndo(budgetId, message) {
+        if (delete) planning.deleteSavingsGoal(budgetId, goal.id) else planning.saveSavingsGoal(budgetId, goal)
+        true
+    }
+}
+
 /** Opens the planning sheets from Home and saves through the session. */
 @Composable
 internal fun rememberPlanningEditors(
@@ -159,11 +176,11 @@ internal fun rememberPlanningEditors(
         month,
         settings,
         onSave = { goal ->
-            scope.launch { mobileSession.planning.saveSavingsGoal(state.selectedBudgetId, goal) }
+            scope.launch { mobileSession.saveGoalWithUndo(state.selectedBudgetId, goal, delete = false) }
             editors.goalVisible = false
         },
         onDelete = { goal ->
-            scope.launch { mobileSession.planning.deleteSavingsGoal(state.selectedBudgetId, goal.id) }
+            scope.launch { mobileSession.saveGoalWithUndo(state.selectedBudgetId, goal, delete = true) }
             editors.goalVisible = false
         },
         onDismiss = { editors.goalVisible = false },

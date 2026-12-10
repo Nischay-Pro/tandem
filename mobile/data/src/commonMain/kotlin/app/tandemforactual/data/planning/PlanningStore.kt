@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.actual.civilFromDays
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
@@ -34,7 +35,7 @@ class PlanningStore(
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
     private val cipher: PlanningCipher get() = currentCipher()
 
-    private val log = PlanningLog(dao, budgetId, now)
+    private val log = PlanningLog(dao, budgetId, now = now)
 
     private fun open(record: PlanningRecordEntity): JsonObject =
         Json
@@ -87,6 +88,32 @@ class PlanningStore(
         writeLock.requireWritable(budgetId)
         log.write(cipher, recordType, recordId, body, deleted)
     }
+
+    /** Where this device's planning changes stand now; [undoSince] takes back everything saved after it. */
+    suspend fun changeMark(): String = log.mark().toString()
+
+    /** Undoes this device's changes after [mark] by writing the earlier values as new, synced changes. */
+    suspend fun undoSince(mark: String): UndoResult {
+        writeLock.requireWritable(budgetId)
+        return log.undoSince(cipher, mark)
+    }
+
+    /** The newest planning changes from every device, as Change history shows them. */
+    suspend fun history(limit: Int): PlanningHistory = PlanningHistory(log.mark().node, log.history(cipher, limit))
+
+    /** Undoes one change set from [history], the way undoing a budget change does. */
+    suspend fun undo(changeId: String): UndoResult {
+        writeLock.requireWritable(budgetId)
+        return log.undo(cipher, changeId)
+    }
+
+    /** Records with changes extension sync hasn't stored yet. */
+    fun pendingChanges(): Flow<List<PendingPlanningChange>> =
+        combine(dao.observePending(budgetId), dao.observeRecordIds(budgetId)) { rows, _ ->
+            rows.groupBy { it.recordId }.map { (recordId, cells) ->
+                PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
+            }
+        }
 
     fun savingsGoals(): Flow<List<SavingsGoal>> =
         observe(SavingsGoal.TYPE).map { list -> list.map { (id, body) -> SavingsGoal.fromJson(id, body) } }

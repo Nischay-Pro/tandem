@@ -86,6 +86,8 @@ The Tandem Extension Sync Service has **no separate user accounts or passwords**
 
 Concurrent edits from two devices merge field by field, as in Actual: edits to different fields both survive, the newest edit of the same field wins, and a deletion wins until the record is saved again. Devices that were offline catch up whatever order the changes arrive in.
 
+Planning changes appear in [Change history](features/change-history.md) with an **Extension** label, and can be undone and redone there. An undo is a new change that syncs like any other, so a field edited again on another device since keeps that newer value. Planning changes waiting to upload are listed under **Tandem extension** in [Pending changes](offline-sync-and-conflicts.md#pending-changes).
+
 For full threat-model details on what each component can see, read [Architecture and trust](../concepts/architecture-and-trust.md) and [Trust and security](../deploy/trust.md).
 
 ---
