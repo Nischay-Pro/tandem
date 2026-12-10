@@ -46,3 +46,7 @@ restores in a single transaction and restarts the service. The safety backup
 does not count as the last successful backup for `status`. If anything fails,
 the database is left as it was and the command prints how to return to the
 safety backup.
+
+After a restore, each device notices that the service's Merkle hash no longer
+matches its own and sends its planning changes again, so edits made after the
+backup aren't lost.

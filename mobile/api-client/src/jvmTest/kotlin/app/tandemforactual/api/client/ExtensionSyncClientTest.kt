@@ -1,6 +1,6 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.planning.RemoteWrite
+import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -26,6 +26,7 @@ class ExtensionSyncClientTest {
         runBlocking {
             val seen = mutableListOf<String>()
             var keyStored = false
+            val sent = mutableListOf<String>()
             val http =
                 HttpClient(
                     MockEngine { request ->
@@ -52,39 +53,24 @@ class ExtensionSyncClientTest {
                                 }
                             }
 
-                            request.url.encodedPath.endsWith("/changes") -> {
+                            request.url.encodedPath.endsWith("/messages") && request.method == HttpMethod.Get -> {
                                 respond(
-                                    """{"records":[{"recordId":"r","recordType":"planning.savings_goal","schemaVersion":1,"revision":2,"deleted":false,"iv":"AQ==","ciphertext":"Ag==","seq":7}],"cursor":7,"hasMore":false${if ("anchor" in request.url.encodedQuery) ""","restored":true,"pruned":true""" else ""}}""",
+                                    """{"messages":[{"timestamp":"t1","cell":"c1","iv":"AQ==","ciphertext":"Ag==","seq":7}],"cursor":7,"hasMore":true,"hash":-5}""",
                                     headers = json,
                                 )
                             }
 
-                            request.url.encodedPath.endsWith("/records/fresh") -> {
-                                respond("""{"seq":8}""", headers = json)
-                            }
-
-                            request.url.encodedPath.endsWith("/records/stale") -> {
-                                respond(
-                                    """{"error":{"code":"revision_conflict","message":"x"},"current":{"recordId":"stale","recordType":"t","schemaVersion":1,"revision":4,"deleted":true,"iv":"AQ==","ciphertext":"Ag==","seq":3}}""",
-                                    HttpStatusCode.Conflict,
-                                    json,
-                                )
-                            }
-
-                            request.url.encodedPath.endsWith("/records/new") -> {
-                                respond(
-                                    """{"error":{"code":"revision_conflict","message":"x"},"current":null}""",
-                                    HttpStatusCode.Conflict,
-                                    json,
-                                )
-                            }
-
-                            request.url.encodedPath.endsWith("/records/photo") -> {
+                            request.url.encodedPath.endsWith("/messages") && "\"cell\":\"full\"" in body -> {
                                 respond(
                                     """{"error":{"code":"quota_exceeded","message":"x"}}""",
                                     HttpStatusCode.PayloadTooLarge,
                                     json,
                                 )
+                            }
+
+                            request.url.encodedPath.endsWith("/messages") -> {
+                                sent += body
+                                respond("""{"stored":1,"hash":3}""", headers = json)
                             }
 
                             else -> {
@@ -100,37 +86,27 @@ class ExtensionSyncClientTest {
             assertTrue(client.putKey(key, null))
             assertFalse(client.putKey(key, null))
             assertEquals(key, client.key())
-            val page = client.changes(3)
+            val page = client.messages(3)
             assertEquals(7, page.cursor)
-            assertFalse(page.hasMore)
-            assertContentEquals(byteArrayOf(2), page.records.single().ciphertext)
-            assertFalse(page.restored)
-            assertFalse(page.pruned)
-            val behind = client.changes(7, "r 1")
-            assertTrue(behind.restored)
-            assertTrue(behind.pruned)
-            assertTrue("GET /extension/v1/budgets/b1/changes?after=7&limit=200&anchor=r%201 session" in seen)
-            assertEquals(RemoteWrite.Stored(8), client.put("fresh", "t", 1, 1, null, false, byteArrayOf(1), byteArrayOf(2)))
-            assertEquals(
-                4L,
-                (client.put("stale", "t", 1, 2, 1, false, byteArrayOf(1), byteArrayOf(2)) as RemoteWrite.Conflict).current?.revision,
-            )
-            assertNull((client.put("new", "t", 1, 1, null, false, byteArrayOf(1), byteArrayOf(2)) as RemoteWrite.Conflict).current)
-            val forbidden =
-                assertFailsWith<ExtensionSyncException> {
-                    client.put("other", "t", 1, 1, null, false, byteArrayOf(), byteArrayOf())
-                }
-            assertEquals(403, forbidden.status)
-            assertEquals("budget_forbidden", forbidden.code)
+            assertTrue(page.hasMore)
+            assertEquals(-5, page.hash)
+            val received = page.messages.single()
+            assertEquals("t1", received.timestamp)
+            assertEquals("c1", received.cell)
+            assertContentEquals(byteArrayOf(1), received.iv)
+            assertContentEquals(byteArrayOf(2), received.ciphertext)
+            assertTrue("GET /extension/v1/budgets/b1/messages?after=3&limit=200 session" in seen)
+            client.send(listOf(SealedPlanningMessage("t2", "c2", byteArrayOf(1), byteArrayOf(2))))
+            assertEquals("""{"messages":[{"timestamp":"t2","cell":"c2","iv":"AQ==","ciphertext":"Ag=="}]}""", sent.single())
             val full =
                 assertFailsWith<ExtensionSyncException> {
-                    client.put("photo", "t", 1, 1, null, false, byteArrayOf(1), byteArrayOf(2))
+                    client.send(listOf(SealedPlanningMessage("t3", "full", byteArrayOf(1), byteArrayOf(2))))
                 }
             assertEquals(413, full.status)
             assertEquals("quota_exceeded", full.code)
-            assertEquals("GET /extension/v1/budgets/b1/changes?after=3&limit=200 session", seen.first { "changes" in it })
+            assertFalse(client.putKey(key, "other"))
             token = null
-            assertEquals("sign_in_required", assertFailsWith<TandemApiException> { client.changes(0) }.errorCode)
+            assertEquals("sign_in_required", assertFailsWith<TandemApiException> { client.messages(0) }.errorCode)
         }
 
     @Test
@@ -147,11 +123,8 @@ class ExtensionSyncClientTest {
                     },
                 )
             val client = ExtensionSyncClient({ http }, "https://a", "b/1") { "session" }
-            assertEquals(
-                409,
-                assertFailsWith<ExtensionSyncException> { client.put("r/2", "t", 1, 1, null, false, byteArrayOf(), byteArrayOf()) }.status,
-            )
-            assertEquals("/extension/v1/budgets/b%2F1/records/r%2F2", paths.single())
+            assertEquals(409, assertFailsWith<ExtensionSyncException> { client.messages(0) }.status)
+            assertEquals("/extension/v1/budgets/b%2F1/messages", paths.single())
             val garbled =
                 HttpClient(
                     MockEngine { request ->
@@ -164,7 +137,7 @@ class ExtensionSyncClientTest {
                 )
             val behindProxy = ExtensionSyncClient({ garbled }, "https://a", "b") { "session" }
             assertNull(assertFailsWith<ExtensionSyncException> { behindProxy.key() }.code)
-            assertNull(assertFailsWith<ExtensionSyncException> { behindProxy.changes(0) }.code)
+            assertNull(assertFailsWith<ExtensionSyncException> { behindProxy.messages(0) }.code)
             offline = true
             assertNull(assertFailsWith<ExtensionSyncException> { client.key() }.status)
         }
@@ -176,32 +149,36 @@ class ExtensionSyncClientTest {
                 status: HttpStatusCode,
                 body: String,
             ) = HttpClient(MockEngine { respond(body, status, headersOf("Content-Type", "application/json")) })
-            val none = ExtensionCapabilities(planningRecords = false, budgetBytes = null)
+            val none = ExtensionCapabilities(planningMessages = false, budgetBytes = null)
             assertEquals(
-                ExtensionCapabilities(planningRecords = true, budgetBytes = 2_147_483_648),
+                ExtensionCapabilities(planningMessages = true, budgetBytes = 2_147_483_648),
                 ExtensionSyncClient.capabilities(
                     server(
                         HttpStatusCode.OK,
-                        """{"apiVersion":1,"features":["planning-records"],"budgetQuota":{"records":100000,"bytes":2147483648}}""",
+                        """{"apiVersion":1,"features":["planning-messages"],"budgetQuota":{"messages":500000,"bytes":2147483648}}""",
                     ),
                     "https://a",
                 ),
             )
             assertEquals(
-                ExtensionCapabilities(planningRecords = true, budgetBytes = null),
+                ExtensionCapabilities(planningMessages = true, budgetBytes = null),
                 ExtensionSyncClient.capabilities(
-                    server(HttpStatusCode.OK, """{"apiVersion":1,"features":["planning-records"]}"""),
+                    server(HttpStatusCode.OK, """{"apiVersion":1,"features":["planning-messages"]}"""),
                     "https://a",
                 ),
             )
             assertEquals(
-                ExtensionCapabilities(planningRecords = true, budgetBytes = null),
+                ExtensionCapabilities(planningMessages = true, budgetBytes = null),
                 ExtensionSyncClient.capabilities(
-                    server(HttpStatusCode.OK, """{"features":["planning-records"],"budgetQuota":{"bytes":"lots"}}"""),
+                    server(HttpStatusCode.OK, """{"features":["planning-messages"],"budgetQuota":{"bytes":"lots"}}"""),
                     "https://a",
                 ),
             )
             assertEquals(none, ExtensionSyncClient.capabilities(server(HttpStatusCode.OK, """{"apiVersion":1}"""), "https://a"))
+            assertEquals(
+                none,
+                ExtensionSyncClient.capabilities(server(HttpStatusCode.OK, """{"features":["planning-records"]}"""), "https://a"),
+            )
             assertEquals(none, ExtensionSyncClient.capabilities(server(HttpStatusCode.NotFound, "Not found"), "https://a"))
             assertEquals(none, ExtensionSyncClient.capabilities(server(HttpStatusCode.OK, "not json"), "https://a"))
             assertNull(ExtensionSyncClient.capabilities(server(HttpStatusCode.ServiceUnavailable, ""), "https://a"))

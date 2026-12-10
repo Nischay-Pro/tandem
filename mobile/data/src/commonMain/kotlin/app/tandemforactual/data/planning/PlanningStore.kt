@@ -11,7 +11,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-/** Reads and writes one budget's planning records, sealing each with the budget's planning key; [writeLock] guards writes. */
+/**
+ * Reads and writes one budget's planning records. Writes become per-field messages sealed with the budget's planning
+ * key, which [PlanningSync] exchanges with other devices; [writeLock] guards writes.
+ */
 class PlanningStore(
     private val dao: PlanningRecordDao,
     private val budgetId: String,
@@ -31,22 +34,14 @@ class PlanningStore(
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
     private val cipher: PlanningCipher get() = currentCipher()
 
+    private val log = PlanningLog(dao, budgetId, now)
+
     private fun open(record: PlanningRecordEntity): JsonObject =
         Json
             .parseToJsonElement(
                 cipher
-                    .open(
-                        record.iv,
-                        record.ciphertext,
-                        PlanningCipher.identity(
-                            record.budgetId,
-                            record.recordId,
-                            record.recordType,
-                            record.schemaVersion,
-                            record.revision,
-                            record.deleted,
-                        ),
-                    ).decodeToString(),
+                    .open(record.iv, record.ciphertext, PlanningCipher.recordIdentity(record.budgetId, record.recordId, record.recordType))
+                    .decodeToString(),
             ).jsonObject
 
     /** Records of one type. A record this key can't open is left out rather than shown wrongly. */
@@ -82,6 +77,7 @@ class PlanningStore(
         recordType: String,
     ) = write(recordId, recordType, JsonObject(emptyMap()), deleted = true)
 
+    /** Records the fields that changed as messages stamped with this budget's clock, then rebuilds the record from them. */
     private suspend fun write(
         recordId: String,
         recordType: String,
@@ -89,30 +85,7 @@ class PlanningStore(
         deleted: Boolean,
     ) {
         writeLock.requireWritable(budgetId)
-        do {
-            val existing = dao.find(budgetId, recordId)
-            val revision = (existing?.revision ?: 0) + 1
-            val (iv, sealed) =
-                cipher.seal(
-                    body.toString().encodeToByteArray(),
-                    PlanningCipher.identity(budgetId, recordId, recordType, SCHEMA_VERSION, revision, deleted),
-                )
-            val record =
-                PlanningRecordEntity(
-                    budgetId,
-                    recordId,
-                    recordType,
-                    SCHEMA_VERSION,
-                    revision,
-                    now(),
-                    deleted,
-                    iv,
-                    sealed,
-                    pendingUpload = true,
-                    syncedRevision = existing?.syncedRevision ?: 0,
-                )
-            val stored = if (existing == null) dao.insertIfAbsent(record) != -1L else dao.replace(existing, record)
-        } while (!stored)
+        log.write(cipher, recordType, recordId, body, deleted)
     }
 
     fun savingsGoals(): Flow<List<SavingsGoal>> =
@@ -297,9 +270,7 @@ class PlanningStore(
     suspend fun deleteHousehold() = delete(Household.ID, Household.TYPE)
 
     companion object {
-        const val SCHEMA_VERSION = 1
-
-        /** The year a record was written here; records stored from sync carry a sequence number instead, so give none. */
+        /** The year a record was last changed, from its newest message; an undated one gives none. */
         internal fun savedYear(
             updatedAtEpochMs: Long,
             yearAt: (Long) -> Int,

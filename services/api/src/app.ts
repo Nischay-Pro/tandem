@@ -1,6 +1,6 @@
 import type { BudgetAccess } from "./actual-access.js";
 import { type BuildInfo, localBuild } from "./config.js";
-import type { ExtensionStore, RecordWrite, WrappedKey } from "./store.js";
+import type { ExtensionStore, SealedMessage, WrappedKey } from "./store.js";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import Fastify, {
@@ -12,13 +12,9 @@ import Fastify, {
 } from "fastify";
 import { createHash } from "node:crypto";
 
-// Planning record ids carry their kind, such as "currency:USD", "fx:USD:EUR" or "device:<id>".
-const RECORD_ID = "^[A-Za-z0-9:._-]{1,100}$";
-
 export const API_VERSION = 1;
 const MAX_CIPHERTEXT = 65_536;
-const MAX_DELETION_CIPHERTEXT = 256;
-const MAX_INT = 2_147_483_647;
+const MAX_MESSAGES = 500;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
 const error = (code: string, message: string) => ({ error: { code, message } });
@@ -43,28 +39,43 @@ const base64 = (maxLength: number) =>
   }) as const;
 const shortBase64 = { ...base64(64), minLength: 1 } as const;
 const keyId = { type: "string", pattern: "^[A-Za-z0-9:._-]{1,64}$" } as const;
-const sealedRecord = {
+const sealedMessage = {
   type: "object",
   properties: {
-    recordId: { type: "string" },
-    recordType: { type: "string" },
-    schemaVersion: { type: "integer" },
-    revision: { type: "integer" },
-    deleted: { type: "boolean" },
+    timestamp: {
+      type: "string",
+      description:
+        "The hybrid logical clock timestamp the device stamped the change with, in Actual's format.",
+      pattern:
+        "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z-[0-9A-F]{4}-[0-9a-f]{16}$",
+    },
+    cell: {
+      type: "string",
+      description:
+        "An opaque id for the record field the change is for, derived with the planning key.",
+      pattern: "^[0-9a-f]{32}$",
+    },
+    iv: shortBase64,
+    ciphertext: { ...base64(MAX_CIPHERTEXT), minLength: 1 },
+  },
+  required: ["timestamp", "cell", "iv", "ciphertext"],
+  additionalProperties: false,
+} as const;
+const storedMessage = {
+  type: "object",
+  properties: {
+    timestamp: { type: "string" },
+    cell: { type: "string" },
     iv: { type: "string" },
     ciphertext: { type: "string" },
     seq: { type: "integer" },
   },
-  required: [
-    "recordId",
-    "recordType",
-    "schemaVersion",
-    "revision",
-    "deleted",
-    "iv",
-    "ciphertext",
-    "seq",
-  ],
+  required: ["timestamp", "cell", "iv", "ciphertext", "seq"],
+} as const;
+const merkleHash = {
+  type: "integer",
+  description:
+    "The XOR of the MurmurHash3 of every stored message's timestamp, the root of Actual's Merkle trie over them. A device that holds the same messages has the same hash.",
 } as const;
 const wrappedKey = {
   type: "object",
@@ -135,7 +146,7 @@ export interface AppOptions {
 }
 
 /**
- * Tandem's optional extension sync: it stores planning records the device has already sealed, so a budget's planning
+ * Tandem's optional extension sync: it stores planning changes the device has already sealed, so a budget's planning
  * details can follow its members across devices. Budget data itself never passes through here.
  */
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
@@ -151,7 +162,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         title: "Tandem extension sync",
         version: `${API_VERSION}.0.0`,
         description:
-          "Optional encrypted sync for Tandem planning records. Budget data syncs with Actual directly.",
+          "Optional encrypted sync for Tandem planning data, as per-field messages stamped with a hybrid logical clock like Actual's own sync. Budget data syncs with Actual directly.",
       },
       components: {
         securitySchemes: {
@@ -290,16 +301,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               budgetQuota: {
                 type: "object",
                 description:
-                  "How much extension sync stores for each budget. Writes past it are refused with 413 quota_exceeded.",
+                  "How much extension sync stores for each budget. Sends past it are refused with 413 quota_exceeded.",
                 properties: {
-                  records: { type: "integer" },
+                  messages: { type: "integer" },
                   bytes: {
                     type: "integer",
                     description:
-                      "Total length of every record's iv and ciphertext, as sent in base64.",
+                      "Total length of every stored message's iv and ciphertext, as sent in base64.",
                   },
                 },
-                required: ["records", "bytes"],
+                required: ["messages", "bytes"],
               },
             },
             required: [
@@ -318,7 +329,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     async () => ({
       apiVersion: API_VERSION,
       ...(options.build ?? localBuild()),
-      features: ["planning-records", "planning-key"],
+      features: ["planning-messages", "planning-key"],
       budgetQuota: options.store.quota,
     }),
   );
@@ -373,6 +384,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     {
       schema: {
         operationId: "putPlanningKey",
+        description:
+          "Shares the budget's wrapped planning key. Replacing it with a different key drops every stored message, which the old key sealed; the device that replaced it sends them again under the new one.",
         security: [{ actualToken: [] }],
         params: budgetParams,
         body: {
@@ -423,37 +436,33 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.get<{
     Params: { budgetId: string };
-    Querystring: { after?: number; limit?: number; anchor?: string };
+    Querystring: { after?: number; limit?: number };
   }>(
-    "/extension/v1/budgets/:budgetId/changes",
+    "/extension/v1/budgets/:budgetId/messages",
     {
       schema: {
-        operationId: "getPlanningChanges",
+        operationId: "getPlanningMessages",
+        description:
+          "Pages through the budget's planning messages in the order the service stored them. Only each cell's newest message is kept, so a device that starts from 0 gets the current state without the edits it replaced.",
         security: [{ actualToken: [] }],
         params: budgetParams,
         querystring: {
           type: "object",
           properties: {
             after: { type: "integer", minimum: 0, maximum: MAX_SAFE },
-            limit: { type: "integer", minimum: 1, maximum: 500 },
-            anchor: { type: "string", pattern: RECORD_ID },
+            limit: { type: "integer", minimum: 1, maximum: MAX_MESSAGES },
           },
         },
         response: {
           200: {
             type: "object",
             properties: {
-              records: { type: "array", items: sealedRecord },
+              messages: { type: "array", items: storedMessage },
               cursor: { type: "integer" },
               hasMore: { type: "boolean" },
-              restored: { type: "boolean" },
-              pruned: {
-                type: "boolean",
-                description:
-                  "Deletions newer than `after` were pruned. `restored` is true too; records the device holds but the full feed lacks were deleted.",
-              },
+              hash: merkleHash,
             },
-            required: ["records", "cursor", "hasMore", "restored", "pruned"],
+            required: ["messages", "cursor", "hasMore", "hash"],
           },
           400: errorSchema,
           401: errorSchema,
@@ -472,77 +481,53 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         ))
       )
         return reply;
-      return options.store.changes(
+      return options.store.messages(
         scope(request.params.budgetId),
         request.query.after ?? 0,
         request.query.limit ?? 200,
-        request.query.anchor,
       );
     },
   );
 
-  app.put<{
-    Params: { budgetId: string; recordId: string };
-    Body: RecordWrite;
+  app.post<{
+    Params: { budgetId: string };
+    Body: { messages: SealedMessage[] };
   }>(
-    "/extension/v1/budgets/:budgetId/records/:recordId",
+    "/extension/v1/budgets/:budgetId/messages",
     {
       schema: {
-        operationId: "putPlanningRecord",
+        operationId: "sendPlanningMessages",
+        description:
+          "Stores sealed planning messages. A message older than the one held for its cell, or one already stored, is dropped, so sending the same messages again is safe. The whole request is refused when it would take the budget past its quota.",
         security: [{ actualToken: [] }],
-        params: {
-          type: "object",
-          properties: {
-            ...budgetParams.properties,
-            recordId: { type: "string", pattern: RECORD_ID },
-          },
-          required: ["budgetId", "recordId"],
-        },
+        params: budgetParams,
         body: {
           type: "object",
           properties: {
-            recordType: { type: "string", pattern: "^[a-z_.]{1,64}$" },
-            schemaVersion: { type: "integer", minimum: 1, maximum: MAX_INT },
-            revision: { type: "integer", minimum: 1, maximum: MAX_SAFE },
-            baseRevision: {
-              type: ["integer", "null"],
-              minimum: 1,
-              maximum: MAX_SAFE,
+            messages: {
+              type: "array",
+              minItems: 1,
+              maxItems: MAX_MESSAGES,
+              items: sealedMessage,
             },
-            deleted: {
-              type: "boolean",
-              description: `A deletion's ciphertext may be at most ${MAX_DELETION_CIPHERTEXT} characters. Deletions don't count toward the budget's quota, but a budget keeps at most its record quota of them and prunes the oldest. Deleting a record the service doesn't hold stores nothing and returns seq 0.`,
-            },
-            iv: shortBase64,
-            ciphertext: base64(MAX_CIPHERTEXT),
           },
-          required: [
-            "recordType",
-            "schemaVersion",
-            "revision",
-            "baseRevision",
-            "deleted",
-            "iv",
-            "ciphertext",
-          ],
+          required: ["messages"],
         },
         response: {
           200: {
             type: "object",
-            properties: { seq: { type: "integer" } },
-            required: ["seq"],
+            properties: {
+              stored: {
+                type: "integer",
+                description: "How many messages won their cell.",
+              },
+              hash: merkleHash,
+            },
+            required: ["stored", "hash"],
           },
           400: errorSchema,
           401: errorSchema,
           403: errorSchema,
-          409: {
-            type: "object",
-            properties: {
-              error: errorSchema.properties.error,
-              current: { anyOf: [sealedRecord, { type: "null" }] },
-            },
-            required: ["error", "current"],
-          },
           ...bodyFailures,
           503: errorSchema,
         },
@@ -557,34 +542,20 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         ))
       )
         return reply;
-      if (
-        request.body.deleted &&
-        request.body.ciphertext.length > MAX_DELETION_CIPHERTEXT
-      )
-        return reply
-          .code(400)
-          .send(
-            error("invalid_deletion", "A deletion can't carry record data."),
-          );
-      const result = await options.store.write(
+      const result = await options.store.send(
         scope(request.params.budgetId),
-        request.params.recordId,
-        request.body,
+        request.body.messages,
       );
-      if (result.status === "stored") return { seq: result.seq };
-      if (result.status === "quota_exceeded")
-        return reply
-          .code(413)
-          .send(
-            error(
-              "quota_exceeded",
-              "This budget has reached its planning storage limit.",
-            ),
-          );
-      return reply.code(409).send({
-        ...error("revision_conflict", "This record changed on another device."),
-        current: result.current ?? null,
-      });
+      if (result.status === "stored")
+        return { stored: result.stored, hash: result.hash };
+      return reply
+        .code(413)
+        .send(
+          error(
+            "quota_exceeded",
+            "This budget has reached its planning storage limit.",
+          ),
+        );
     },
   );
 

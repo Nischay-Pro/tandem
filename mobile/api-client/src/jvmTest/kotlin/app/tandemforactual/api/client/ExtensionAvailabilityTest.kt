@@ -27,7 +27,7 @@ class ExtensionAvailabilityTest {
                     MockEngine {
                         requests++
                         respond(
-                            """{"features":["planning-records"],"budgetQuota":{"records":5,"bytes":1024}}""",
+                            """{"features":["planning-messages"],"budgetQuota":{"messages":5,"bytes":1024}}""",
                             status,
                             headersOf("Content-Type", "application/json"),
                         )
