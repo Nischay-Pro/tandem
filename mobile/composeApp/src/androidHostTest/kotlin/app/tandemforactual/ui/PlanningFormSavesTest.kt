@@ -81,10 +81,10 @@ class PlanningFormSavesTest {
         state.lockEditing = true
         session.planning.retirementProfiles = listOf(RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(5_000_000)))
         show {
-            PublicPensionsScreen(state, session, navigation)
-            PlanLimitsScreen(state, session, navigation)
+            PublicPensionsScreen(state, navigation, session)
+            PlanLimitsScreen(state, navigation, session)
             MatchEditorScreen(state, navigation, session)
-            RrspRoomScreen(state, session, navigation)
+            RrspRoomScreen(state, navigation, session)
         }
 
         listOf("Save estimates", "Save limits", "Save match", "Save").forEach {
@@ -97,7 +97,7 @@ class PlanningFormSavesTest {
     fun usingTheYearlyLimitsAsksFirst() {
         val profile = RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(5_000_000))
         session.planning.retirementProfiles = listOf(profile)
-        show { RrspRoomScreen(state, session, navigation) }
+        show { RrspRoomScreen(state, navigation, session) }
 
         composeTestRule.onNodeWithText("Use the yearly limits instead").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Use the yearly limits?").assertExists()
