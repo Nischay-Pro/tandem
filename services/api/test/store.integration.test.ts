@@ -264,6 +264,44 @@ describe.skipIf(!url)("Postgres extension store", () => {
     await pool.end();
   });
 
+  it("stores nothing for a deletion of a record it doesn't hold", async () => {
+    const absentScope = `${scope}|absent`;
+    expect(
+      await store.write(absentScope, "a", { ...record, deleted: true }),
+    ).toEqual({ status: "stored", seq: 0 });
+    expect((await store.changes(absentScope, 0, 10)).records).toEqual([]);
+    expect((await store.write(absentScope, "a", record)).status).toBe("stored");
+  });
+
+  it("keeps at most the record quota of deletions and prunes the oldest", async () => {
+    const limited = new PostgresExtensionStore(
+      new pg.Pool({ connectionString: url }),
+      { records: 2, bytes: 1_000 },
+    );
+    const capScope = `${scope}|cap`;
+    const deletions: number[] = [];
+    for (const id of ["a", "b", "c"]) {
+      await limited.write(capScope, id, record);
+      const deleted = await limited.write(capScope, id, {
+        ...record,
+        revision: 2,
+        baseRevision: 1,
+        deleted: true,
+      });
+      if (deleted.status === "stored") deletions.push(deleted.seq);
+    }
+    expect(
+      (await limited.changes(capScope, 0, 10)).records.map((it) => it.recordId),
+    ).toEqual(["b", "c"]);
+    expect(
+      await limited.changes(capScope, deletions[0]!, 10, "a"),
+    ).toMatchObject({ restored: true, pruned: true });
+    expect(
+      (await limited.changes(capScope, deletions[1]!, 10, "b")).pruned,
+    ).toBe(false);
+    await limited.close();
+  });
+
   it("rolls back a failed write", async () => {
     await expect(
       store.write(scope, "r9", { ...record, schemaVersion: Number.NaN }),

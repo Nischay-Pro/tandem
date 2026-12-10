@@ -48,7 +48,12 @@ export async function run(
     build: config.build,
     logger: true,
   });
-  await app.listen({ host: config.host, port: config.port });
+  try {
+    await app.listen({ host: config.host, port: config.port });
+  } catch (error) {
+    await app.close().finally(() => store.close());
+    throw error;
+  }
   const stop = () => {
     void app
       .close()
