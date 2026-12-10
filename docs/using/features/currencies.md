@@ -50,19 +50,25 @@ When it is on, the **Exchange rates** section says "Fetched daily from Frankfurt
 When you pay in another currency, such as €42.50 on a dollar card, you can type the amount as it was on the receipt. Tandem saves the transaction in the account's currency.
 
 1. Add or edit a transaction. Next to the type, tap the currency. It starts at the account's currency.
-2. Pick a currency. The list starts with **The account’s currency**, then currencies you used before (**Recent**), then common ones.
+2. Pick a currency. The list starts with **The account’s currency**, then currencies you used before, most recent first (**Recent**), then **All currencies** by code. Each row shows the currency's symbol, code, name and the flags of the countries that use it. Search by code, name or country, such as "EUR", "yen" or "Germany". The list is built into Tandem, so searching needs no connection.
 3. Type the amount with the keypad. It uses that currency's decimals, so yen have none and Kuwaiti dinars have three. If you already typed a number, it stays and changes currency.
 
 An **Exchange rate** card shows the rate, such as **1 EUR in USD**, and the amount **Charged in USD**. You can change either one:
 
 - Type the rate your bank used, and Tandem works out the amount charged.
-- Type the amount on your statement, and Tandem works out the rate ("Rate worked out from the amount charged.").
+- Type the amount on your statement, and Tandem works out the rate.
+
+Under the rate, Tandem shows where it comes from:
+
+- **Market rate · (date)**: the rate Tandem looked up for that day. Tap it to read what it means. It's the mid-market rate, and banks usually charge a little more, so change it to match your statement.
+- **Saved rate · (date)**: a [rate you saved](#add-or-change-a-rate) in Tandem.
+- **Your rate**: a rate you typed, or one worked out from the amount charged. Tap **Use market rate** or **Use saved rate** to go back to the rate Tandem found and convert the amount with it again.
 
 Amounts are converted exactly and rounded to the account currency's smallest unit, halves away from zero. Splits and transfers use the converted amount.
 
 ### Where the rate comes from
 
-- With [Fetch exchange rates](#fetch-rates-automatically) on, Tandem looks up the rate for the transaction's date, or the latest rate for today, and says "Rate for (date) from Frankfurter." Only the two currency codes and the date are sent. Changing the date or currency looks it up again, but never replaces a rate you typed. Tap **Look up the rate** to replace it.
+- With [Fetch exchange rates](#fetch-rates-automatically) on, Tandem looks up the rate for the transaction's date, or the latest rate for today, and marks it **Market rate**. Only the two currency codes and the date are sent. Changing the date or currency looks it up again, but never replaces a rate you typed. Tap **Look up the rate** to replace it.
 - With fetching off, Tandem never looks a rate up. It says "Fetching exchange rates is off" and uses a [saved rate](#add-or-change-a-rate) for that day if you have one. Otherwise, type the rate.
 - When the device is offline or the lookup fails, Tandem says so and works the same way as with fetching off.
 

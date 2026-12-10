@@ -6,16 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.exchangeRate
-import app.tandemforactual.ui.core.format.COMMON_CURRENCIES
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -43,10 +38,6 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -58,17 +49,12 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.currency_current
 import app.tandemforactual.ui.generated.resources.exchange_rate_field
 import app.tandemforactual.ui.generated.resources.session_fx_name_frankfurter
 import app.tandemforactual.ui.generated.resources.session_fx_name_server
-import app.tandemforactual.ui.generated.resources.transactions_fx_account_currency
 import app.tandemforactual.ui.generated.resources.transactions_fx_charged
-import app.tandemforactual.ui.generated.resources.transactions_fx_choose_currency
 import app.tandemforactual.ui.generated.resources.transactions_fx_currency_description
 import app.tandemforactual.ui.generated.resources.transactions_fx_failed
-import app.tandemforactual.ui.generated.resources.transactions_fx_fetched
-import app.tandemforactual.ui.generated.resources.transactions_fx_from_charged
 import app.tandemforactual.ui.generated.resources.transactions_fx_kept
 import app.tandemforactual.ui.generated.resources.transactions_fx_look_up
 import app.tandemforactual.ui.generated.resources.transactions_fx_looking_up
@@ -77,9 +63,7 @@ import app.tandemforactual.ui.generated.resources.transactions_fx_offline
 import app.tandemforactual.ui.generated.resources.transactions_fx_prompt_later
 import app.tandemforactual.ui.generated.resources.transactions_fx_prompt_title
 import app.tandemforactual.ui.generated.resources.transactions_fx_prompt_use
-import app.tandemforactual.ui.generated.resources.transactions_fx_recent
 import app.tandemforactual.ui.generated.resources.transactions_fx_save_needs_rate
-import app.tandemforactual.ui.generated.resources.transactions_fx_saved
 import app.tandemforactual.ui.generated.resources.transactions_fx_title
 import app.tandemforactual.ui.generated.resources.transactions_fx_type_rate
 import com.composables.icons.lucide.ChevronDown
@@ -167,53 +151,6 @@ internal fun AmountCurrencyChip(
     }
 }
 
-/** The account's currency first, then recently used ones, then common currencies. */
-@Composable
-internal fun AmountCurrencyPicker(
-    state: AppState,
-    form: ForeignAmountForm,
-) {
-    val entry = form.entry
-    val account = form.account.code
-    val recent = state.recentTransactionCurrencies.split(',').filter { it.isNotBlank() && it != account }
-    val codes = (listOf(account) + recent + COMMON_CURRENCIES).distinct()
-    val current = form.foreign ?: account
-    TandemChoiceDialog(visible = entry.pickerOpen, onDismissRequest = { entry.pickerOpen = false }) {
-        SheetCard(
-            scrollBody = false,
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.transactions_fx_choose_currency),
-                    onClose = { entry.pickerOpen = false },
-                    leadingIcon = Lucide.Coins,
-                )
-            },
-        ) {
-            Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                codes.forEachIndexed { index, code ->
-                    if (index > 0) DividerLine()
-                    ListRow(
-                        code,
-                        when (code) {
-                            account -> stringResource(Res.string.transactions_fx_account_currency)
-                            in recent -> stringResource(Res.string.transactions_fx_recent)
-                            else -> null
-                        },
-                        if (code == current) stringResource(Res.string.currency_current) else null,
-                        leading = RowLeading.None,
-                        options = ListRowOptions(dense = true, showChevron = false),
-                        onClick = {
-                            entry.choose(code, state, form.account)
-                            form.amountEntry.resetCalculator()
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** The rate and the amount charged, either of which the person can type, and how the rate was found. */
 @Composable
 internal fun ForeignAmountDetails(
@@ -241,6 +178,7 @@ internal fun ForeignAmountDetails(
                     { entry.typeCharged(it, state, account) },
                     TextFieldOptions(placeholder = state.formatAmount(0), keyboardOptions = DECIMAL_KEYBOARD, onFocusedChange = focus),
                 )
+                ForeignRateSource(state, form)
                 ForeignRateStatus(state, entry)
             }
         }
@@ -306,7 +244,7 @@ internal fun ForeignRatePrompt(
 }
 
 @Composable
-private fun rateSourceName(state: AppState): String =
+internal fun rateSourceName(state: AppState): String =
     stringResource(
         if (state.exchangeRateFetching.server.isBlank()) Res.string.session_fx_name_frankfurter else Res.string.session_fx_name_server,
     )
@@ -336,7 +274,8 @@ private fun ForeignRateStatus(
     if (text.isNotEmpty()) InlineMessage(text, if (warning) InlineMessageKind.WARNING else InlineMessageKind.INFO)
     val chosen = entry.origin == RateOrigin.TYPED || entry.origin == RateOrigin.CHARGED || entry.origin == RateOrigin.KEPT
     val canLookUp = fetching.enabled && entry.lookup != RateLookup.OFFLINE && entry.lookup != RateLookup.LOADING
-    if (canLookUp && (chosen || entry.lookup == RateLookup.FAILED)) {
+    val canGoBack = entry.origin != RateOrigin.KEPT && entry.foundOrigin != RateOrigin.NONE
+    if (canLookUp && !canGoBack && (chosen || entry.lookup == RateLookup.FAILED)) {
         TandemActionButton(stringResource(Res.string.transactions_fx_look_up), TandemActionButtonTone.NEUTRAL, icon = Lucide.RefreshCw) {
             entry.lookUpAgain()
         }
@@ -357,24 +296,8 @@ private fun rateStatusText(
         }
     val rate =
         when (entry.origin) {
-            RateOrigin.FETCHED -> {
-                stringResource(Res.string.transactions_fx_fetched, displayTransactionDate(entry.rateDate), source)
-            }
-
-            RateOrigin.SAVED -> {
-                stringResource(Res.string.transactions_fx_saved, displayTransactionDate(entry.rateDate))
-            }
-
-            RateOrigin.CHARGED -> {
-                stringResource(Res.string.transactions_fx_from_charged)
-            }
-
             RateOrigin.KEPT -> {
                 stringResource(Res.string.transactions_fx_kept)
-            }
-
-            RateOrigin.TYPED -> {
-                null
             }
 
             RateOrigin.NONE -> {
@@ -384,6 +307,10 @@ private fun rateStatusText(
                             Res.string.transactions_fx_type_rate,
                         )
                     }.takeIf { entry.lookup != RateLookup.LOADING }
+            }
+
+            RateOrigin.FETCHED, RateOrigin.SAVED, RateOrigin.TYPED, RateOrigin.CHARGED -> {
+                null
             }
         }
     return listOfNotNull(why, rate).joinToString(" ")

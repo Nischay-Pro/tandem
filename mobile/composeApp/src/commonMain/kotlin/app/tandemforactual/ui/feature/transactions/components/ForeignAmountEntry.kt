@@ -59,6 +59,8 @@ internal class ForeignAmountEntry(
     origin: RateOrigin = RateOrigin.NONE,
     rateKey: String = "",
     rateDate: String = "",
+    foundRate: String = "",
+    foundOrigin: RateOrigin = RateOrigin.NONE,
 ) {
     var currency by mutableStateOf(currency)
     var amountMinor by mutableStateOf(amountMinor)
@@ -70,6 +72,10 @@ internal class ForeignAmountEntry(
 
     /** The day the fetched or saved rate is from. */
     var rateDate by mutableStateOf(rateDate)
+
+    /** The fetched or saved rate for [rateKey], kept so the person can go back to it after typing their own. */
+    var foundRate by mutableStateOf(foundRate)
+    var foundOrigin by mutableStateOf(foundOrigin)
     var lookup by mutableStateOf(RateLookup.IDLE)
     var lookupRequests by mutableStateOf(0)
     var pickerOpen by mutableStateOf(false)
@@ -85,7 +91,18 @@ internal class ForeignAmountEntry(
     companion object {
         val Saver: Saver<ForeignAmountEntry, Any> =
             listSaver(
-                save = { listOf(it.currency, it.amountMinor, it.rateText, it.origin.name, it.rateKey, it.rateDate) },
+                save = {
+                    listOf(
+                        it.currency,
+                        it.amountMinor,
+                        it.rateText,
+                        it.origin.name,
+                        it.rateKey,
+                        it.rateDate,
+                        it.foundRate,
+                        it.foundOrigin.name,
+                    )
+                },
                 restore = {
                     ForeignAmountEntry(
                         it[0] as String?,
@@ -94,6 +111,8 @@ internal class ForeignAmountEntry(
                         RateOrigin.valueOf(it[3] as String),
                         it[4] as String,
                         it[5] as String,
+                        it[6] as String,
+                        RateOrigin.valueOf(it[7] as String),
                     )
                 },
             )
@@ -168,18 +187,40 @@ internal fun ForeignAmountEntry.typeCharged(
     state.transactionNotes = notesWithForeignAmount(state.transactionNotes, note)
 }
 
-/** A rate fetched or saved for [key], unless the person typed one meanwhile. */
+/** A rate fetched or saved for [key], used unless the person typed one meanwhile. */
 internal fun ForeignAmountEntry.useRate(
     rate: String,
     found: RateOrigin,
     key: String,
     date: String,
 ) {
+    foundRate = rate
+    foundOrigin = found
+    rateKey = key
+    rateDate = date
     if (origin == RateOrigin.TYPED || origin == RateOrigin.CHARGED || origin == RateOrigin.KEPT) return
     rateText = rate
     origin = found
-    rateKey = key
-    rateDate = date
+}
+
+/** Goes back to the fetched or saved rate after the person typed their own, and converts the amount with it again. */
+internal fun ForeignAmountEntry.useFoundRate(
+    state: AppState,
+    account: TransactionCurrency,
+) {
+    if (foundOrigin == RateOrigin.NONE) return
+    rateText = foundRate
+    origin = foundOrigin
+    lookup = RateLookup.IDLE
+    applyTo(state, account)
+}
+
+/** Forgets the fetched or saved rate, which no longer fits the transaction. */
+internal fun ForeignAmountEntry.forgetFoundRate() {
+    foundRate = ""
+    foundOrigin = RateOrigin.NONE
+    rateKey = ""
+    rateDate = ""
 }
 
 /** Switches the amount to [code], keeping the number typed so far, and remembers [code] among recent currencies. */
@@ -197,8 +238,7 @@ internal fun ForeignAmountEntry.choose(
     amountMinor = rescaled(typed.first, typed.second, digits)
     rateText = ""
     origin = RateOrigin.NONE
-    rateKey = ""
-    rateDate = ""
+    forgetFoundRate()
     lookup = RateLookup.IDLE
     lookupRequests++
     if (next == null) {

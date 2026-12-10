@@ -40,9 +40,12 @@ internal suspend fun ForeignAmountEntry.findRate(
     context: RateLookupContext,
 ) {
     val foreign = foreignTo(account) ?: return
-    if (personChoseRate()) return
     val date = state.transactionDate.takeIf { parseIsoDate(it) != null } ?: context.today
     val key = rateKeyFor(foreign, account.code, date)
+    if (personChoseRate()) {
+        if (rateKey != key) forgetFoundRate()
+        return
+    }
     if (origin == RateOrigin.FETCHED && rateKey == key) return
     if (!context.fetching.enabled || context.offline) {
         lookup = if (context.fetching.enabled) RateLookup.OFFLINE else RateLookup.OFF

@@ -8,6 +8,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -41,6 +42,8 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.EditTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountEntry
+import app.tandemforactual.ui.feature.transactions.components.ForeignAmountForm
+import app.tandemforactual.ui.feature.transactions.components.ForeignRateSource
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.RateLookup
 import app.tandemforactual.ui.feature.transactions.components.RateLookupContext
@@ -54,6 +57,7 @@ import app.tandemforactual.ui.feature.transactions.components.findRate
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
 import app.tandemforactual.ui.feature.transactions.components.recentCurrencies
 import app.tandemforactual.ui.feature.transactions.components.typeRate
+import app.tandemforactual.ui.feature.transactions.components.useRate
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -83,7 +87,7 @@ class ForeignCurrencyEntryTest {
         val state = newTransaction().apply { exchangeRateFetching = ExchangeRateFetching(enabled = true) }
         showNewTransaction(state, source)
 
-        typeOnKeypad(Key.Four, Key.Two, Key.Period, Key.Five)
+        typeOnKeypad(listOf(Key.Four, Key.Two, Key.Period, Key.Five))
         chooseCurrency("USD", "EUR")
         composeTestRule.waitUntil(5_000) { state.transactionAmount == "45.90" }
 
@@ -91,15 +95,95 @@ class ForeignCurrencyEntryTest {
         assertEquals("Dinner [FX EUR 42.50 @ 1.08 USD]", state.transactionNotes)
         assertEquals("EUR", state.recentTransactionCurrencies)
         composeTestRule.onNodeWithText("42.50").assertExists()
-        composeTestRule.onNodeWithText("Rate for", substring = true).assertExists()
+        composeTestRule.onNodeWithContentDescription("1 EUR in USD").assertTextContains("1.08")
+        composeTestRule.onNodeWithText("Market rate · ", substring = true).assertExists()
+        composeTestRule.onNodeWithText("mid-market", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("About this rate").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("mid-market", substring = true).assertExists()
 
         composeTestRule.onNodeWithContentDescription("Charged in USD").performScrollTo().performTextReplacement("46.00")
         composeTestRule.waitForIdle()
 
         assertEquals("46.00", state.transactionAmount)
         assertEquals("Dinner [FX EUR 42.50 @ 1.082352941 USD]", state.transactionNotes)
-        composeTestRule.onNodeWithText("Rate worked out from the amount charged.").assertExists()
+        composeTestRule.onNodeWithText("Your rate").assertExists()
+        composeTestRule.onNodeWithText("Market rate · ", substring = true).assertDoesNotExist()
+
+        composeTestRule.onNodeWithText("Use market rate").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals("45.90", state.transactionAmount)
+        assertEquals("Dinner [FX EUR 42.50 @ 1.08 USD]", state.transactionNotes)
+        composeTestRule.onNodeWithText("Market rate · ", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Your rate").assertDoesNotExist()
         assertEquals(1, source.calls.size)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aSavedRateIsLabelledAndCanBeRestoredAfterTypingAnother() {
+        val state = newTransaction()
+        val account = TransactionCurrency("USD", 2)
+        val entry = ForeignAmountEntry(currency = "EUR", amountMinor = 1_000L)
+        entry.useRate("1.25", RateOrigin.SAVED, "EUR>USD@2026-11-02", "2026-10-31")
+        val form = ForeignAmountForm(entry, account, TransactionAmountEntryState(keypadVisible = false))
+        composeTestRule.setContent { Themed(RecordingSource()) { ForeignRateSource(state, form) } }
+
+        composeTestRule.onNodeWithText("Saved rate · ", substring = true).assertExists()
+        composeTestRule.onNodeWithContentDescription("About this rate").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("the rate you saved in Tandem", substring = true).assertExists()
+
+        composeTestRule.runOnIdle { entry.typeRate("1.3", state, account) }
+        composeTestRule.onNodeWithText("Your rate").assertExists()
+        assertEquals("13.00", state.transactionAmount)
+
+        composeTestRule.onNodeWithText("Use saved rate").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals("1.25", entry.rateText)
+        assertEquals("12.50", state.transactionAmount)
+        assertEquals("Dinner [FX EUR 10.00 @ 1.25 USD]", state.transactionNotes)
+        composeTestRule.onNodeWithText("Saved rate · ", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun thePickerSearchesByCodeNameAndCountryAndListsTheAccountCurrencyThenRecentOnes() {
+        val state = newTransaction().apply { recentTransactionCurrencies = "JPY,EUR" }
+        showNewTransaction(state, RecordingSource())
+
+        composeTestRule.onNodeWithContentDescription("Amount in USD. Change the currency").performClick()
+        composeTestRule.waitForIdle()
+        val top = { title: String ->
+            composeTestRule
+                .onNodeWithText(title)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        }
+        composeTestRule.onAllNodesWithText("The account’s currency").onFirst().assertExists()
+        composeTestRule.onAllNodesWithText("Recent").onFirst().assertExists()
+        assertTrue(top("USD · US Dollar") < top("JPY · Japanese Yen"))
+        assertTrue(top("JPY · Japanese Yen") < top("EUR · Euro"))
+        assertTrue(top("EUR · Euro") < top("All currencies"))
+
+        val search = composeTestRule.onNodeWithContentDescription("Search currencies")
+        search.performTextReplacement("Germany")
+        composeTestRule.onNodeWithText("EUR · Euro").assertExists()
+        composeTestRule.onNodeWithText("JPY · Japanese Yen").assertDoesNotExist()
+        search.performTextReplacement("yen")
+        composeTestRule.onNodeWithText("JPY · Japanese Yen").assertExists()
+        composeTestRule.onNodeWithText("EUR · Euro").assertDoesNotExist()
+        search.performTextReplacement("gbp")
+        composeTestRule.onNodeWithText("GBP · British Pound").assertExists()
+        search.performTextReplacement("Switzerland")
+        composeTestRule.onNodeWithText("CHF · Swiss Franc").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription("Amount in CHF. Change the currency").assertExists()
+        composeTestRule.onNodeWithText("Search currencies").assertDoesNotExist()
+        assertEquals("CHF,JPY,EUR", state.recentTransactionCurrencies)
     }
 
     @Test
@@ -111,7 +195,7 @@ class ForeignCurrencyEntryTest {
         val state = newTransaction()
         showNewTransaction(state, source) { _, addAnother -> saves += addAnother }
 
-        typeOnKeypad(Key.Four, Key.Two, Key.Period, Key.Five)
+        typeOnKeypad(listOf(Key.Four, Key.Two, Key.Period, Key.Five))
         chooseCurrency("USD", "EUR")
 
         composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
@@ -312,7 +396,7 @@ class ForeignCurrencyEntryTest {
         }
     }
 
-    private fun typeOnKeypad(vararg keys: Key) {
+    private fun typeOnKeypad(keys: List<Key>) {
         composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).performKeyInput { keys.forEach { pressKey(it) } }
         composeTestRule.waitForIdle()
     }
@@ -322,7 +406,8 @@ class ForeignCurrencyEntryTest {
         to: String,
     ) {
         composeTestRule.onNodeWithContentDescription("Amount in $from. Change the currency").performClick()
-        composeTestRule.onNodeWithText(to).performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Search currencies").performTextReplacement(to)
+        composeTestRule.onNodeWithText("$to · ", substring = true).performClick()
         composeTestRule.waitForIdle()
     }
 
