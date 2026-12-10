@@ -8,7 +8,8 @@ import process from "node:process";
 import { fileURLToPath, URLSearchParams } from "node:url";
 
 export const PACKAGE = "app.tandemforactual.android";
-const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}`;
+const HOST = "https://androidpublisher.googleapis.com";
+const APP = `/androidpublisher/v3/applications/${PACKAGE}`;
 const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const DEFAULT_TOKEN_URI = "https://oauth2.googleapis.com/token";
 
@@ -35,7 +36,26 @@ export function serviceAccountAssertion(account, nowSeconds) {
   return `${header}.${claims}.${base64url(signature)}`;
 }
 
-async function accessToken(fetch, account, nowSeconds) {
+function parseJson(text, what) {
+  if (!text) {
+    return null;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${what} returned a response that isn't JSON.`);
+  }
+}
+
+function errorMessage(text) {
+  try {
+    return JSON.parse(text)?.error?.message;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function accessToken(fetch, account, nowSeconds) {
   const response = await fetch(account.token_uri ?? DEFAULT_TOKEN_URI, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -49,24 +69,33 @@ async function accessToken(fetch, account, nowSeconds) {
       `Google sign-in for the service account failed with ${response.status}.`,
     );
   }
-  return JSON.parse(await response.text()).access_token;
+  return parseJson(await response.text(), "Google sign-in")?.access_token;
 }
 
-function client(fetch, token) {
+export function client(fetch, token) {
   return async (method, path, body, ok = [200]) => {
-    const response = await fetch(`${API}${path}`, {
-      method,
-      headers: {
-        authorization: `Bearer ${token}`,
-        ...(body ? { "content-type": "application/json" } : {}),
+    const upload = body instanceof Uint8Array;
+    const json = body && !upload;
+    const response = await fetch(
+      `${HOST}${upload ? "/upload" : ""}${APP}${path}`,
+      {
+        method,
+        headers: {
+          authorization: `Bearer ${token}`,
+          ...(upload ? { "content-type": "image/png" } : {}),
+          ...(json ? { "content-type": "application/json" } : {}),
+        },
+        body: json ? JSON.stringify(body) : body,
       },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    );
     const text = await response.text();
     if (!ok.includes(response.status)) {
-      throw new Error(`${method} ${path} failed with ${response.status}.`);
+      const detail = errorMessage(text);
+      throw new Error(
+        `${method} ${path} failed with ${response.status}${detail ? `: ${detail}` : "."}`,
+      );
     }
-    return text ? JSON.parse(text) : null;
+    return parseJson(text, `${method} ${path}`);
   };
 }
 

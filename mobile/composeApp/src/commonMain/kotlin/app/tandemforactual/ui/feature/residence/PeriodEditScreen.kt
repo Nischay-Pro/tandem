@@ -69,13 +69,13 @@ internal fun PeriodEditScreen(
 ) {
     val existing = mobileSession.planning.jurisdictionPeriods.firstOrNull { it.id == state.selectedJurisdictionPeriodId }
     val thisMonth = platformTodayIsoDate().take(7)
-    var kind by remember(existing) { mutableStateOf(existing?.kind ?: PeriodKind.RESIDENCE) }
-    var region by remember(existing) { mutableStateOf(existing?.region ?: Region.US) }
-    var fromYear by remember(existing) { mutableStateOf((existing?.from ?: thisMonth).take(4)) }
-    var fromMonth by remember(existing) { mutableStateOf((existing?.from ?: thisMonth).drop(5).toInt()) }
-    var ongoing by remember(existing) { mutableStateOf(existing?.through == null) }
-    var toYear by remember(existing) { mutableStateOf((existing?.through ?: thisMonth).take(4)) }
-    var toMonth by remember(existing) { mutableStateOf((existing?.through ?: thisMonth).drop(5).toInt()) }
+    var kind by remember(existing?.id) { mutableStateOf(existing?.kind ?: PeriodKind.RESIDENCE) }
+    var region by remember(existing?.id) { mutableStateOf(existing?.region ?: Region.US) }
+    var fromYear by remember(existing?.id) { mutableStateOf((existing?.from ?: thisMonth).take(4)) }
+    var fromMonth by remember(existing?.id) { mutableStateOf((existing?.from ?: thisMonth).drop(5).toInt()) }
+    var ongoing by remember(existing?.id) { mutableStateOf(existing?.through == null) }
+    var toYear by remember(existing?.id) { mutableStateOf((existing?.through ?: thisMonth).take(4)) }
+    var toMonth by remember(existing?.id) { mutableStateOf((existing?.through ?: thisMonth).drop(5).toInt()) }
     val from = monthId(fromYear, fromMonth)
     val through = if (ongoing) null else monthId(toYear, toMonth)
     val problem =
@@ -85,7 +85,7 @@ internal fun PeriodEditScreen(
             through != null && through < from -> stringResource(Res.string.residence_problem_end_before_start)
             else -> null
         }
-    val newId = remember(existing) { "period-${Random.nextLong().toULong().toString(36)}" }
+    val newId = remember(existing?.id) { "period-${Random.nextLong().toULong().toString(36)}" }
     val submit = rememberSubmitOnce()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         SectionCard(stringResource(Res.string.residence_period)) {
@@ -116,21 +116,19 @@ internal fun PeriodEditScreen(
             enabled = problem == null && from != null && !state.readOnlyMode,
             loading = submit.running,
         ) {
-            val id = existing?.id ?: newId
-            submit.launch {
-                mobileSession.planning.saveJurisdictionPeriods(
-                    state.selectedBudgetId,
-                    listOf(JurisdictionPeriod(id, kind, region, from!!, through)),
-                )
-                mobileSession.planning.addRegion(state.selectedBudgetId, region.name)
-                navigation.back()
+            val period = JurisdictionPeriod(existing?.id ?: newId, kind, region, from!!, through)
+            submit.attempt {
+                val planning = mobileSession.planning
+                if (planning.saveJurisdictionPeriods(state.selectedBudgetId, listOf(period))) {
+                    planning.addRegion(state.selectedBudgetId, region.name)
+                    navigation.back()
+                }
             }
         }
         if (existing != null) {
             PeriodDeleteButton(enabled = !state.readOnlyMode && !submit.running) {
-                submit.launch {
-                    mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)
-                    navigation.back()
+                submit.attempt {
+                    if (mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)) navigation.back()
                 }
             }
         }

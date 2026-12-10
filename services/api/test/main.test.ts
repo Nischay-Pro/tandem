@@ -81,6 +81,30 @@ describe("startup", () => {
     expect(end).toHaveBeenCalled();
   });
 
+  it("closes the database when the server can't listen", async () => {
+    const query = vi.fn((sql: string, values?: string[]) =>
+      Promise.resolve({
+        rows: sql.includes("INSERT INTO extension_server")
+          ? [{ actual_server_url: values![0] }]
+          : [],
+      }),
+    );
+    const end = vi.fn().mockResolvedValue(undefined);
+    await expect(
+      run(
+        {
+          DATABASE_URL: "postgresql://db",
+          ACTUAL_SERVER_URL: "https://actual.example",
+          HOST: "256.0.0.1",
+          PORT: "39849",
+        },
+        () => undefined,
+        () => ({ query, end }) as never,
+      ),
+    ).rejects.toThrow();
+    expect(end).toHaveBeenCalled();
+  });
+
   it("closes the database and reports a failed shutdown", async () => {
     const query = vi.fn((sql: string, values?: string[]) =>
       Promise.resolve({

@@ -58,6 +58,18 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: pip
+    directory: /.github/tools/apksigcopier
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "08:00"
+      timezone: America/Los_Angeles
+    groups:
+      apksigcopier-updates:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:
