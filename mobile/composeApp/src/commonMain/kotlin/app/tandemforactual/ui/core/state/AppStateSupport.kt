@@ -40,12 +40,9 @@ internal fun decodeLazyScrollPositions(serialized: String?): Map<String, Pair<In
 
 internal fun normalizeHomeLayoutName(layout: String): String =
     when (layout) {
-        "Essentials first", "Bills first" -> "Essentials"
+        "Essentials", "Essentials first", "Bills first" -> "Comfortable"
         else -> layout
     }
-
-internal val AppState.budgetShowsActivity: Boolean
-    get() = homeLayout != "Essentials"
 
 internal data class BudgetSelectionSnapshot(
     val budgetId: String,

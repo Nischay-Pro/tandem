@@ -23,7 +23,7 @@ Under **Pinned categories**, tick up to 6 categories, in the order you pick them
 
 With none picked:
 
-- **Wear OS** shows the categories you pinned on Budget, or else up to 6 categories with money budgeted this month.
+- **Wear OS** shows your [Essentials](../features/categories.md#essentials), or else up to 6 categories with money budgeted this month.
 - **Apple Watch** shows the first 6 categories in budget order.
 
 ## Privacy and encrypted budgets

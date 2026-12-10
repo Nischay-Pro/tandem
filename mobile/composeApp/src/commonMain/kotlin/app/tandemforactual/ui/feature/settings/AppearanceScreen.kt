@@ -62,7 +62,6 @@ import app.tandemforactual.ui.generated.resources.appearance_color_theme
 import app.tandemforactual.ui.generated.resources.appearance_color_theme_description
 import app.tandemforactual.ui.generated.resources.appearance_layout_comfortable
 import app.tandemforactual.ui.generated.resources.appearance_layout_compact
-import app.tandemforactual.ui.generated.resources.appearance_layout_essentials
 import app.tandemforactual.ui.generated.resources.appearance_more_accents
 import app.tandemforactual.ui.generated.resources.appearance_more_accents_detail
 import app.tandemforactual.ui.generated.resources.appearance_palette_clarity
@@ -225,7 +224,6 @@ private val homeLayouts =
     listOf(
         "Comfortable" to Res.string.appearance_layout_comfortable,
         "Compact" to Res.string.appearance_layout_compact,
-        "Essentials" to Res.string.appearance_layout_essentials,
     )
 
 @Composable

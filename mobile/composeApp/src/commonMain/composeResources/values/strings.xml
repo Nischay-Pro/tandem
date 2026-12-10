@@ -536,7 +536,6 @@
     <string name="appearance_color_theme_description">%1$s color theme</string>
     <string name="appearance_layout_comfortable">Comfortable</string>
     <string name="appearance_layout_compact">Compact</string>
-    <string name="appearance_layout_essentials">Essentials</string>
     <string name="appearance_more_accents">More accent colors</string>
     <string name="appearance_more_accents_detail">Use a different accent with the Modern surfaces.</string>
     <string name="appearance_palette_clarity">Clarity</string>
@@ -1276,8 +1275,8 @@
     <string name="budget_pace_left_today">%1$s left today</string>
     <string name="budget_pace_more_than_assigned">%1$s more than assigned</string>
     <string name="budget_pace_on_track">On track</string>
-    <string name="budget_pin">Pin</string>
-    <string name="budget_pinned">Pinned</string>
+    <string name="budget_pin">Add to Essentials</string>
+    <string name="budget_pinned">Essentials</string>
     <string name="budget_plan_ahead">Plan %1$s · %2$s ahead</string>
     <string name="budget_plan_behind">Plan %1$s · %2$s behind</string>
     <string name="budget_plan_on_plan">Plan %1$s · on plan</string>
@@ -1510,7 +1509,7 @@
     <string name="budget_undo_released">Released the money held for next month</string>
     <string name="budget_undo_set">Set %1$s to %2$s</string>
     <string name="budget_undo_set_hidden">Changed %1$s</string>
-    <string name="budget_unpin">Unpin</string>
+    <string name="budget_unpin">Remove from Essentials</string>
     <string name="budget_waiting_to_sync">Waiting to sync</string>
     <string name="budget_widget_amounts_detail">Widgets open this budget with the password kept on this device. App lock and Hide budget amounts still hide amounts.</string>
     <string name="budget_widget_amounts_title">Show amounts in widgets</string>

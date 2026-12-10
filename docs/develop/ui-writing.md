@@ -54,19 +54,19 @@ normal setup step. Tandem talks to Actual directly, so connection help should
 point at the Actual server address, not at any other service. Avoid terms such
 as “proxy” and “route” in setup messages.
 
-| Idea                                     | Use                                                                                      | Avoid                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------- |
-| A local copy                             | Saved on this device                                                                     | Saved on this phone                           |
-| Repeating an action                      | Try again                                                                                | Retry sync, Retry edit, Retry loading budgets |
-| Removing a pending local edit            | Remove edit                                                                              | Discard or Dismiss                            |
-| Deleting one transaction                 | Delete transaction?                                                                      | Delete this transaction?                      |
-| A conflict that needs a choice           | Needs review                                                                             | Needs your review, Review changes             |
-| Network for automatic sync               | Sync over, with Wi-Fi, Mobile, and Both as choices                                       | Use unrestricted networks                     |
-| Alerts for rejected edits                | Rejected edit alerts                                                                     | Not applied alerts                            |
-| OS notification permission control       | Allow notifications; Turn on in notification settings; Turn off in notification settings | System permissions, Enable, Disable           |
-| Budget layout that puts essentials first | Essentials                                                                               | Essentials first                              |
-| Product description                      | A local-first app for Actual Budget                                                      |                                               |
-| Pending local edit collection            | Pending Changes (screen title); pending edits in prose                                   | Pending changes in the screen title           |
+| Idea                                 | Use                                                                                      | Avoid                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------- |
+| A local copy                         | Saved on this device                                                                     | Saved on this phone                           |
+| Repeating an action                  | Try again                                                                                | Retry sync, Retry edit, Retry loading budgets |
+| Removing a pending local edit        | Remove edit                                                                              | Discard or Dismiss                            |
+| Deleting one transaction             | Delete transaction?                                                                      | Delete this transaction?                      |
+| A conflict that needs a choice       | Needs review                                                                             | Needs your review, Review changes             |
+| Network for automatic sync           | Sync over, with Wi-Fi, Mobile, and Both as choices                                       | Use unrestricted networks                     |
+| Alerts for rejected edits            | Rejected edit alerts                                                                     | Not applied alerts                            |
+| OS notification permission control   | Allow notifications; Turn on in notification settings; Turn off in notification settings | System permissions, Enable, Disable           |
+| Categories kept at the top of Budget | Essentials; Add to Essentials; Remove from Essentials                                    | Pinned, Pin, Unpin                            |
+| Product description                  | A local-first app for Actual Budget                                                      |                                               |
+| Pending local edit collection        | Pending Changes (screen title); pending edits in prose                                   | Pending changes in the screen title           |
 
 Keep action labels consistent when the surrounding screen already makes the
 object clear. Use a short next step in error messages, such as “Try again.”
