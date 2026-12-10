@@ -42,7 +42,7 @@ How it works:
 - Tandem keeps only the payment it found, never the notification's text. It posts no notification of its own, so nothing about a payment shows outside the app, even with app lock or **Hide budget amounts** on.
 - The account is the one whose name contains the card or account digits; otherwise the account new transactions start in. The bank's reference is used as the repeat check.
 - Banks and payment apps often post several notifications for one payment. Tandem adds each payment once: a repeat of the same reference within 3 days, or the same amount and direction within 15 minutes, is skipped. Two equal payments within 15 minutes without a reference are added once, so add the second yourself.
-- Each payment waits under **To approve** whatever **Review before adding** is set to. Approve it, open it to edit first, or reject it to delete it.
+- Each payment gets `#unreviewed` in its notes and waits under [To approve](../features/accounts.md#to-approve) whatever **Review before adding** is set to. Approve it, open it to edit first, or reject it to delete it.
 - Nothing is added while **Lock editing** is on or the sample budget is open.
 - For a locked [encrypted budget](encrypted-budgets.md), the payment is sealed with the built-in formats and added under **To approve** the next time you unlock it, in the account new transactions start in.
 

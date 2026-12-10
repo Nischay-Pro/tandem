@@ -39,6 +39,9 @@ sealed interface BulkTransactionEdit {
     data class LinkSchedule(
         val scheduleId: String?,
     ) : BulkTransactionEdit
+
+    /** Approves transactions waiting under To approve by taking Actual's `#unreviewed` tag out of their notes. */
+    data object MarkReviewed : BulkTransactionEdit
 }
 
 /** A selected transaction: its local record id and the body the device shows for it. */
@@ -116,6 +119,14 @@ private fun bulkFields(
 
         is BulkTransactionEdit.LinkSchedule -> {
             mapOf("schedule" to edit.scheduleId.json())
+        }
+
+        BulkTransactionEdit.MarkReviewed -> {
+            body
+                .text("notes")
+                .takeIf(::isUnreviewed)
+                ?.let { mapOf("notes" to JsonPrimitive(markReviewed(it))) }
+                .orEmpty()
         }
     }
 

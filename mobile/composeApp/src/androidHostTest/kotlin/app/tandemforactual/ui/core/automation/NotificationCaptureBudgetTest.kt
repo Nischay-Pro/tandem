@@ -8,8 +8,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
-import app.tandemforactual.data.store.automationReviewKey
-import app.tandemforactual.data.store.decodeHeldTransactions
+import app.tandemforactual.data.store.observeUnreviewedTransactionIds
 import app.tandemforactual.data.store.readPendingWrites
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -85,7 +85,7 @@ class NotificationCaptureBudgetTest {
     ) = captureNotificationPayment(budget, main, null, BUDGET, text, TODAY, now)
 
     private suspend fun held(database: TandemDatabase) =
-        decodeHeldTransactions(AppPreferencesStore(database).read()[automationReviewKey(BUDGET)])
+        LocalBudgetRepository(database) { NOW }.observeUnreviewedTransactionIds(BUDGET, accountId = null).first()
 
     private suspend fun pending(database: TandemDatabase) = LocalBudgetRepository(database) { NOW }.readPendingWrites(BUDGET)
 

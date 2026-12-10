@@ -80,6 +80,17 @@ class BulkTransactionEditsTest {
     }
 
     @Test
+    fun approvingTakesTheUnreviewedTagOutOfEachTaggedTransaction() {
+        val waiting = target("w", """"notes":"Coffee #unreviewed"""")
+        val onlyTag = target("o", """"notes":"#unreviewed"""")
+        val result = plan(BulkTransactionEdit.MarkReviewed, waiting, onlyTag, plain, transfer)
+        assertEquals(JsonPrimitive("Coffee"), result.fields().getValue("w")["notes"])
+        assertEquals(JsonPrimitive(""), result.fields().getValue("o")["notes"])
+        assertEquals(setOf("w", "o"), result.fields().keys)
+        assertEquals(2, result.skipped)
+    }
+
+    @Test
     fun tagsAreAddedOnceAndRemovedWherePresent() {
         assertEquals("#work", addNoteTag(null, "work"))
         assertEquals("#work", addNoteTag("  ", "#work"))

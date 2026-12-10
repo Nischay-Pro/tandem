@@ -1,56 +1,137 @@
 package app.tandemforactual.ui.feature.accounts
 
-import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.store.IMPORT_REVIEW_OFF
-import app.tandemforactual.data.store.importReviewKey
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.RemoteBudgetRecord
+import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+/** To approve lists the account's transactions tagged `#unreviewed`; approving takes the tag off, with one undo. */
+@RunWith(RobolectricTestRunner::class)
 class ImportApprovalTest {
-    private fun transaction(
-        id: String,
-        accountId: String,
-        json: String,
-        deleted: Boolean = false,
-    ) = BudgetRecordEntity(
-        budgetId = "budget-1",
-        recordType = "transaction",
-        recordId = id,
-        remoteJson = json,
-        remoteRevision = null,
-        localJson = null,
-        localDeleted = deleted,
-        remoteDeleted = false,
-        syncGeneration = "1",
-        recordDate = null,
-        accountId = accountId,
-        categoryId = null,
-        payeeId = null,
-        amountMinor = null,
-        budgetMonth = null,
-    )
+    @get:Rule
+    val composeTestRule = createComposeRule()
 
     @Test
-    fun onlyLiveImportedTransactionsInTheAccountCount() {
-        val records =
-            listOf(
-                transaction("t1", "checking", """{"importedId":"bank-1"}"""),
-                transaction("t2", "checking", """{"importedId":null}"""),
-                transaction("t3", "savings", """{"importedId":"bank-3"}"""),
-                transaction("t4", "checking", """{"importedId":"bank-4"}""", deleted = true),
-                transaction("t5", "checking", """{"importedId":"bank-5"}"""),
-            )
-        assertEquals(setOf("t1", "t5"), importedTransactionIds(records, "checking"))
-        assertEquals(setOf("t1", "t2", "t5"), accountTransactionIds(records, "checking"))
+    fun approvingOneOrAllTakesTheTagOutOfTheNotesAndUndoPutsItBack() {
+        val database =
+            Room
+                .inMemoryDatabaseBuilder<TandemDatabase>()
+                .setDriver(AndroidSQLiteDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+        try {
+            val repository = LocalBudgetRepository(database) { 100L }
+            runBlocking { repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records()) }
+            val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+            val state = AppState().apply { selectedBudgetId = BUDGET }
+            val items =
+                listOf(
+                    TransactionItem("Corner Café", "", "Nov 1", -450L, "C", recordId = "t1"),
+                    TransactionItem("Bakery", "", "Nov 1", -300L, "B", recordId = "t2"),
+                    TransactionItem("Rent", "", "Nov 1", -90_000L, "R", recordId = "t3"),
+                )
+            composeTestRule.setContent {
+                TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                    val review = rememberToApprove(state, session, "checking")
+                    ImportApprovalCard(review, items.filter { it.recordId in review.waiting }, state, navigation(), session)
+                }
+            }
+            waitForText("2 waiting, not in the register yet")
+            composeTestRule.onNodeWithText("Rent").assertDoesNotExist()
+
+            composeTestRule.onAllNodesWithText("Approve")[0].performClick()
+            waitForText("1 waiting, not in the register yet")
+            assertEquals(mapOf("t1" to "Coffee"), runBlocking { queuedNotes(repository) })
+
+            runBlocking { checkNotNull(session.transactions.undoNotice?.undo).invoke() }
+            waitForText("2 waiting, not in the register yet")
+            assertEquals(emptyMap(), runBlocking { queuedNotes(repository) })
+
+            composeTestRule.onNodeWithText("Approve all").performClick()
+            composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Approve all")).fetchSemanticsNodes().isEmpty() }
+            assertEquals(mapOf("t1" to "Coffee", "t2" to ""), runBlocking { queuedNotes(repository) })
+        } finally {
+            database.close()
+        }
     }
 
-    @Test
-    fun settledImportsRoundTripAndOffMeansNoReview() {
-        assertEquals(setOf("a", "b"), decodeSettledImports(encodeSettledImports(setOf("b", "a"))))
-        assertEquals(emptySet(), decodeSettledImports(encodeSettledImports(emptySet())))
-        assertNull(decodeSettledImports(null))
-        assertNull(decodeSettledImports(IMPORT_REVIEW_OFF))
-        assertEquals("internal:import-review:budget-1:checking", importReviewKey("budget-1", "checking"))
+    private fun waitForText(text: String) =
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    private suspend fun queuedNotes(repository: LocalBudgetRepository): Map<String, String> =
+        repository.readPendingWrites(BUDGET).filter { it.status == "queued" }.associate { write ->
+            write.recordId to
+                Json
+                    .parseToJsonElement(write.patchJson)
+                    .jsonObject
+                    .getValue("notes")
+                    .jsonPrimitive
+                    .content
+        }
+
+    private fun navigation() =
+        AppNavigation(
+            {},
+            reset = {},
+            replaceTop = {},
+            newTransaction = {},
+            selectTab = {},
+            back = {},
+            backToList = {},
+        )
+
+    private fun records() =
+        listOf(
+            record("t1", "checking", "Coffee #unreviewed"),
+            record("t2", "checking", "#unreviewed"),
+            record("t3", "checking", "Rent ##unreviewed"),
+            record("t4", "savings", "#unreviewed"),
+        )
+
+    private fun record(
+        id: String,
+        accountId: String,
+        notes: String,
+    ) = RemoteBudgetRecord(
+        budgetId = BUDGET,
+        recordType = "transaction",
+        recordId = id,
+        revision = "revision-$id",
+        bodyJson = """{"id":"$id","date":"2026-11-01","account":"$accountId","amount":-100,"notes":"$notes","cleared":false}""",
+        generation = "generation-1",
+        recordDate = "2026-11-01",
+        accountId = accountId,
+        amountMinor = -100L,
+        budgetMonth = "2026-11",
+    )
+
+    private companion object {
+        const val BUDGET = "budget-1"
     }
 }
