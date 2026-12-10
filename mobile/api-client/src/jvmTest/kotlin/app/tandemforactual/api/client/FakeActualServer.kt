@@ -66,6 +66,7 @@ internal class FakeActualServer {
     val otherDeviceHosts = mutableSetOf<String>()
     val otherVersionHosts = mutableSetOf<String>()
     val tokenHosts: MutableList<String> = CopyOnWriteArrayList()
+    val proxyHeaderRequests: MutableList<String> = CopyOnWriteArrayList()
     val requestedHosts: MutableList<String> = CopyOnWriteArrayList()
     val downloads = AtomicInteger()
     var extension = false
@@ -95,6 +96,7 @@ internal class FakeActualServer {
                 if (request.url.host in unreachableHosts) throw IOException("unreachable")
                 if (request.url.host in stalledHosts) awaitCancellation()
                 if (request.headers["x-actual-token"] != null) tokenHosts += request.url.host
+                if (request.headers["CF-Access-Client-Id"] != null) proxyHeaderRequests += request.url.host + request.url.encodedPath
                 if (request.url.host in otherDeviceHosts) return@MockEngine respond("<html>Router</html>")
                 if (request.url.encodedPath.startsWith("/secret")) return@MockEngine respondSecret(this, request)
                 bankRoutes[request.url.encodedPath]?.let { body ->

@@ -76,11 +76,13 @@ class TandemApiClient(
         }
     private var headerHttp: HttpClient? = null
     internal val serverHttp: HttpClient get() = headerHttp ?: http
+    internal val plainHttp: HttpClient get() = http
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
     private var localServerUrl: String? = null
     private var verifiedLocalServerUrl: String? = null
+    internal var savedServerAnswers: JsonArray? = null
     private var device: AuthenticatedDevice? = null
     private val budgetPasswords = mutableMapOf<String, String>()
     private var extension: ExtensionCapabilities? = null
@@ -135,7 +137,7 @@ class TandemApiClient(
         probe: ActualServerClient,
     ): Boolean =
         try {
-            withContext(Dispatchers.IO) { answersLikeServer(serverHttp, main, probe.base) && probe.validate() }
+            withContext(Dispatchers.IO) { answersLikeServer(main, probe.base) && probe.validate() }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -165,6 +167,7 @@ class TandemApiClient(
             put("principalId", current.principalId)
             put("budgetIds", JsonArray(current.budgetIds.map(::JsonPrimitive)))
             if (customHeaders.isNotEmpty()) put("headers", JsonObject(customHeaders.mapValues { JsonPrimitive(it.value) }))
+            savedServerAnswers?.let { put("serverAnswers", it) }
         }.toString()
     }
 
@@ -185,6 +188,7 @@ class TandemApiClient(
         return sessionMutex.withLock {
             customHeaders = (root["headers"] as? JsonObject)?.mapValues { (it.value as? JsonPrimitive)?.contentOrNull.orEmpty() }.orEmpty()
             connect(text("serverUrl")).token = text("token")
+            savedServerAnswers = root["serverAnswers"] as? JsonArray
             device = restored
             restored
         }
@@ -667,6 +671,7 @@ class TandemApiClient(
         if (url != this.serverUrl) {
             closeBudgets()
             forgetExtension()
+            savedServerAnswers = null
         }
         return ActualServerClient(serverHttp, url).also {
             server = it

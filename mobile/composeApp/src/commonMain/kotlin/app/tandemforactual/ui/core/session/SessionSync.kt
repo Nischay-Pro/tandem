@@ -355,6 +355,8 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
         isUsingLocalServer = false
         return false
     }
+    val stored = apiClient.exportStoredSession()
     isUsingLocalServer = !url.isNullOrBlank() && apiClient.refreshLocalServer()
+    if (apiClient.exportStoredSession() != stored) persistCurrentSession()
     return isUsingLocalServer
 }

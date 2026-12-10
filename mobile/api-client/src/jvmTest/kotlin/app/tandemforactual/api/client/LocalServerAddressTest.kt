@@ -95,12 +95,63 @@ class LocalServerAddressTest {
             server.otherDeviceHosts.clear()
             server.otherVersionHosts += lanHost
             assertFalse(client.refreshLocalServer())
-            server.otherVersionHosts.clear()
-            server.unreachableHosts += main
-            assertFalse(client.refreshLocalServer())
             assertTrue(lanHost in server.requestedHosts)
             assertFalse(lanHost in server.tokenHosts)
             assertEquals(url, client.activeServerUrl)
+        }
+
+    @Test
+    fun withoutAnAnswerFromTheServerAddressTheLocalAddressNeverReceivesTheToken() =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = signedIn(server, allowInsecurePrivateNetwork = true)
+            server.unreachableHosts += main
+            server.tokenHosts.clear()
+            client.setLocalServerUrl("http://$lanHost:5006")
+            assertFalse(client.refreshLocalServer())
+            assertTrue(lanHost in server.requestedHosts)
+            assertEquals(emptyList(), server.tokenHosts)
+        }
+
+    @Test
+    fun theServerAddressesSavedAnswersConfirmTheLocalAddressWhenItCantBeReached() =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = signedIn(server, allowInsecurePrivateNetwork = true)
+            client.setLocalServerUrl("http://$lanHost:5006")
+            assertTrue(client.refreshLocalServer())
+            val stored = checkNotNull(client.exportStoredSession())
+            assertTrue("serverAnswers" in stored)
+            val restored = TandemApiClient(true, server.http, TempBudgetFiles(), today = { "2026-11-21" })
+            restored.restoreStoredSession(stored)
+            restored.setLocalServerUrl("http://$lanHost:5006")
+            server.unreachableHosts += main
+            server.tokenHosts.clear()
+            assertTrue(restored.refreshLocalServer())
+            assertEquals(listOf(lanHost), server.tokenHosts)
+            server.unreachableHosts.clear()
+            server.actualVersion = "26.12.0"
+            assertTrue(restored.refreshLocalServer())
+            server.unreachableHosts += main
+            assertTrue(restored.refreshLocalServer())
+            restored.signInWithToken("https://other.example", "session")
+            assertFalse("serverAnswers" in checkNotNull(restored.exportStoredSession()))
+        }
+
+    @Test
+    fun thePreCheckSendsTheLocalAddressNoCustomHeaders() =
+        runBlocking {
+            val server = FakeActualServer().apply { otherDeviceHosts += lanHost }
+            val client = signedIn(server, allowInsecurePrivateNetwork = true)
+            client.customHeaders = mapOf("CF-Access-Client-Id" to "proxy-id")
+            client.setLocalServerUrl("http://$lanHost:5006")
+            assertFalse(client.refreshLocalServer())
+            assertTrue(server.proxyHeaderRequests.none { it.startsWith(lanHost) })
+            assertTrue("$main/account/needs-bootstrap" in server.proxyHeaderRequests)
+            server.otherDeviceHosts.clear()
+            server.proxyHeaderRequests.clear()
+            assertTrue(client.refreshLocalServer())
+            assertEquals(listOf("$lanHost/account/validate"), server.proxyHeaderRequests.filter { it.startsWith(lanHost) })
         }
 
     @Test
