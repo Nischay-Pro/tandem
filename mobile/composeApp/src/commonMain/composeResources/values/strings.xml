@@ -3050,6 +3050,14 @@
     <string name="report_range_year_to_date">Year to date</string>
     <string name="report_view_transactions">View transactions</string>
     <string name="reports_add_transaction">Add transaction</string>
+    <string name="reports_age_of_money">Age of Money</string>
+    <string name="reports_age_of_money_explain">Explain Age of Money</string>
+    <string name="reports_age_of_money_help">How long money sits before you spend it. Tandem spends your oldest income first and averages the age of the money behind your last 10 payments.</string>
+    <string name="reports_age_of_money_month_end">At the end of %1$s</string>
+    <string name="reports_age_of_money_not_enough">Not enough history yet</string>
+    <string name="reports_age_of_money_not_enough_detail">Age of Money shows once the income you’ve recorded covers your recent spending.</string>
+    <string name="reports_age_of_money_today">Today</string>
+    <string name="reports_age_of_money_trend">Age of Money at the end of each month</string>
     <string name="reports_assets_amount">Assets: %1$s</string>
     <string name="reports_average">Average %1$s</string>
     <string name="reports_budgeted_amount">Budgeted %1$s</string>

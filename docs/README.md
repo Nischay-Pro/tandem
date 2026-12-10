@@ -52,6 +52,7 @@ Choose a page by what you need to do.
 - [Rules](using/features/rules.md)
 - [Payees](using/features/payees.md)
 - [Reports & dashboards](using/features/reports.md)
+- [Age of Money](using/features/age-of-money.md)
 - [Insights](using/features/insights.md)
 - [Budget checkup](using/features/checkup.md)
 - [Planning](using/features/planning.md)
