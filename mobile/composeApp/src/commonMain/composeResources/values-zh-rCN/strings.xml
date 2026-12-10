@@ -30,12 +30,10 @@
     <string name="activity_search_placeholder">交易对象、账户、分类或金额</string>
     <string name="activity_search_remove_filter">移除 %1$s</string>
     <string name="automation_encrypted">加密预算</string>
-    <string name="automation_encrypted_tasker">仅在开启“定时后台同步”且本地保留密码时可用</string>
     <string name="automation_exposed">其他应用可访问的权限</string>
     <string name="automation_intro">允许 Tasker 等应用添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_intro_assistants">允许 Tasker 和语音助手添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_intro_shortcuts">允许“快捷指令”和 Siri 添加交易或读取预算，两项权限默认关闭。</string>
-    <string name="automation_needs_background_key">加密预算：需开启“定时后台同步”</string>
     <string name="automation_reads">读取余额</string>
     <string name="automation_reads_alerts">后台同步后提醒：分类超支、今日到期的定期账单或同步失败</string>
     <string name="automation_reads_amounts">整体预算或单个分类的剩余可花、已预算、已支出和待分配金额</string>

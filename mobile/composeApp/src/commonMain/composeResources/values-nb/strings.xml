@@ -29,12 +29,10 @@
     <string name="activity_search_placeholder">Mottaker, konto, kategori eller beløp</string>
     <string name="activity_search_remove_filter">Fjern %1$s</string>
     <string name="automation_encrypted">Krypterte budsjetter</string>
-    <string name="automation_encrypted_tasker">Fungerer bare når Planlagt bakgrunnssynkronisering lagrer passordet på denne enheten</string>
     <string name="automation_exposed">Dette kan apper legge til og se</string>
     <string name="automation_intro">La apper som Tasker legge til transaksjoner eller lese budsjettet ditt. Begge er av som standard.</string>
     <string name="automation_intro_assistants">La Tasker og assistenter legge til transaksjoner eller lese budsjettet ditt. Begge er av som standard.</string>
     <string name="automation_intro_shortcuts">La Snarveier og Siri legge til transaksjoner eller lese budsjettet ditt. Begge er av som standard.</string>
-    <string name="automation_needs_background_key">Kryptert budsjett: krever Planlagt bakgrunnssynkronisering</string>
     <string name="automation_reads">Les saldoer</string>
     <string name="automation_reads_alerts">Etter bakgrunnssynkronisering: kategori over budsjett, betaling med forfall i dag eller mislykket synkronisering</string>
     <string name="automation_reads_amounts">Igjen å bruke, budsjettert, brukt og klar til fordeling, for hele budsjettet eller én kategori</string>
