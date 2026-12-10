@@ -148,18 +148,21 @@ internal fun MatchEditorScreen(
         )
         AdvancedMatchCard(steps, JoinedDate(joined, { joined = it }, joinedMonth, { joinedMonth = it }))
         if (salaryMinor != null && match.tiers.isNotEmpty()) MatchPreviewCard(year, profile, salaryMinor, percent, match)
-        MatchSaveButton(submit.running) {
-            submit.launch {
-                mobileSession.planning.saveRetirementProfile(
-                    state.selectedBudgetId,
-                    profile.copy(
-                        match = match.takeIf { it.tiers.isNotEmpty() },
-                        salaryMinor = salaryMinor,
-                        contributionBasisPoints = percent.toIntOrNull()?.times(100),
-                    ),
-                )
-                state.unsavedChangesRoute = null
-                navigation.back()
+        MatchSaveButton(!state.readOnlyMode, submit.running) {
+            submit.attempt {
+                val saved =
+                    mobileSession.planning.saveRetirementProfile(
+                        state.selectedBudgetId,
+                        profile.copy(
+                            match = match.takeIf { it.tiers.isNotEmpty() },
+                            salaryMinor = salaryMinor,
+                            contributionBasisPoints = percent.toIntOrNull()?.times(100),
+                        ),
+                    )
+                if (saved) {
+                    state.unsavedChangesRoute = null
+                    navigation.back()
+                }
             }
         }
     }
@@ -180,6 +183,7 @@ private fun rememberTierDrafts(match: EmployerMatch?): MutableList<TierDraft> =
 
 @Composable
 private fun MatchSaveButton(
+    enabled: Boolean,
     loading: Boolean,
     onSave: () -> Unit,
 ) {
@@ -187,6 +191,7 @@ private fun MatchSaveButton(
         stringResource(Res.string.retirement_match_save),
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
+        enabled = enabled,
         loading = loading,
         onClick = onSave,
     )

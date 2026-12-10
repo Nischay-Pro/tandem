@@ -89,20 +89,16 @@ internal fun PublicPensionsScreen(
             stringResource(Res.string.retirement_pensions_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
+            enabled = !state.readOnlyMode,
             loading = submit.running,
         ) {
-            submit.launch {
-                pensions.forEach { pension ->
-                    val monthly = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
-                    val estimate = monthly?.let { PensionEstimate(pension.id, it, ages[pension.id] ?: pension.standardAge) }
-                    if (estimate !=
-                        saved[pension.id]
-                    ) {
-                        mobileSession.planning.savePensionEstimate(state.selectedBudgetId, pension.id, estimate)
-                    }
-                }
-                navigation.back()
-            }
+            val changed =
+                pensions
+                    .associate { pension ->
+                        val monthly = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
+                        pension.id to monthly?.let { PensionEstimate(pension.id, it, ages[pension.id] ?: pension.standardAge) }
+                    }.filter { (id, estimate) -> estimate != saved[id] }
+            submit.attempt { if (mobileSession.planning.savePensionEstimates(state.selectedBudgetId, changed)) navigation.back() }
         }
     }
 }

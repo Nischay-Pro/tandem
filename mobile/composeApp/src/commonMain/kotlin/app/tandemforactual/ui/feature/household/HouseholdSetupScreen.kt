@@ -75,11 +75,12 @@ internal fun HouseholdSetupScreen(
     groups: List<LiveCategoryGroupSummary>,
 ) {
     val existing = mobileSession.planning.household
-    val draft = remember(existing) { HouseholdDraft.from(existing) }
-    val baseline = remember(existing) { draft.build() }
+    val opened = remember(state.selectedBudgetId) { existing }
+    val draft = remember(state.selectedBudgetId) { HouseholdDraft.from(opened) }
+    val baseline = remember(state.selectedBudgetId) { draft.build() }
     UnsavedChangesGuard(state, AppRoute.HOUSEHOLD_SETUP, draft.build() != baseline)
-    LaunchedEffect(state.selectedBudgetId, existing) {
-        if (existing != null) return@LaunchedEffect
+    LaunchedEffect(state.selectedBudgetId) {
+        if (opened != null) return@LaunchedEffect
         val names = runCatching { mobileSession.apiClient.budgetPeople(state.selectedBudgetId) }.getOrNull().orEmpty().map { it.name }
         draft.suggestNames(names)
     }
@@ -91,9 +92,10 @@ internal fun HouseholdSetupScreen(
         saving = true
         scope.launch {
             try {
-                mobileSession.planning.saveHousehold(state.selectedBudgetId, household)
-                state.unsavedChangesRoute = null
-                navigation.back()
+                if (mobileSession.planning.saveHousehold(state.selectedBudgetId, household)) {
+                    state.unsavedChangesRoute = null
+                    navigation.back()
+                }
             } finally {
                 saving = false
             }

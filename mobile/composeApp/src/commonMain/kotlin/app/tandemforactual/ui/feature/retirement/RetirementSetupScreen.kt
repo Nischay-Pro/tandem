@@ -185,9 +185,9 @@ internal fun RetirementSetupScreen(
                 onBack = { stepIndex-- },
             ) {
                 val profiles = setupProfiles(chosen, regions, existing, birthYear.toIntOrNull()?.takeIf { it in 1900..thisYear }, family)
-                submit.launch {
-                    mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles)
-                    navigation.back()
+                submit.attempt {
+                    val saved = mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles)
+                    if (saved) navigation.back()
                 }
             }
         },
