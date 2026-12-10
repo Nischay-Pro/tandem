@@ -15,9 +15,9 @@ class ExtraMoneyGuideTest {
         val result = ExtraMoneyGuide.compare(10_000, 75_000, listOf(card), 318_475, 138_700, listOf(trip, GoalGap("g2", "Done", 0)))
         assertEquals(75_000, result.matchGainMinor)
         assertTrue(result.debt!!.interestSavedMinor!! > 0)
-        assertTrue(result.debt!!.monthsSooner!! > 0)
+        assertTrue(result.debt.monthsSooner!! > 0)
         assertEquals(22, result.buffer!!.tenthsNow)
-        assertEquals(31, result.buffer!!.tenthsAfterYear)
+        assertEquals(31, result.buffer.tenthsAfterYear)
         assertEquals(GoalEffect(trip, 12L), result.goal)
         assertFalse(result.thinBuffer)
     }
@@ -40,8 +40,8 @@ class ExtraMoneyGuideTest {
         assertTrue(result.thinBuffer)
         assertEquals(0, result.buffer!!.tenthsNow)
         assertNull(result.debt!!.interestSavedMinor)
-        assertNull(result.debt!!.monthsSooner)
-        assertTrue(result.debt!!.monthsWithExtra > 0)
+        assertNull(result.debt.monthsSooner)
+        assertTrue(result.debt.monthsWithExtra > 0)
         val hopeless = ExtraMoneyGuide.compare(100, null, listOf(DebtInput("loan", 1_000_000, 3_000, 100)), 0, 1, emptyList())
         assertNull(hopeless.debt)
     }

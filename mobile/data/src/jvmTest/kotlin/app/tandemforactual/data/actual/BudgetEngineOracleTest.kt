@@ -157,7 +157,7 @@ class BudgetEngineOracleTest {
                 t.transferTo != null -> {
                     val keeps = offBudget.getValue(t.account) != offBudget.getValue(t.transferTo)
                     row(id, t.account, t.date, t.amount, t.category.takeIf { keeps }, t.deleted, transfer = "$id/to")
-                    row("$id/to", t.transferTo!!, t.date, -t.amount, null, t.deleted, transfer = id)
+                    row("$id/to", t.transferTo, t.date, -t.amount, null, t.deleted, transfer = id)
                 }
 
                 else -> {
