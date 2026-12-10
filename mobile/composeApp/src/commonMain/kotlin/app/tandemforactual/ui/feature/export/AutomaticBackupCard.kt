@@ -10,8 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.platform.backupsMadeWhenOpen
 import app.tandemforactual.ui.core.platform.rememberBackupFolderPicker
-import app.tandemforactual.ui.core.platform.webDavBackupsSupported
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
@@ -76,7 +76,7 @@ private enum class BackupChoice { SCHEDULE, NETWORK }
 
 /**
  * How often backups run in the background, where they go, and which networks WebDAV uploads use; folder backups need
- * none. The rows after the schedule show only while it's on. Where the platform can't run them yet the section says so instead.
+ * none. The rows after the schedule show only while it's on. Where backups wait for the app to open, the section says so.
  */
 @Composable
 internal fun AutomaticBackupsSection(
@@ -110,11 +110,11 @@ internal fun AutomaticBackupsSection(
                     onClick = pickFolder,
                 )
                 DividerLine()
-                if (webDavBackupsSupported) {
-                    WebDavRows(settings, onWebDav = if (secrets != null) ({ settingWebDav = true }) else null) {
-                        choosing = BackupChoice.NETWORK
-                    }
-                } else {
+                WebDavRows(settings, onWebDav = if (secrets != null) ({ settingWebDav = true }) else null) {
+                    choosing = BackupChoice.NETWORK
+                }
+                if (backupsMadeWhenOpen) {
+                    DividerLine()
                     ListRow(
                         stringResource(Res.string.backup_made_when_open),
                         leading = RowLeading.Icon(Lucide.Info),

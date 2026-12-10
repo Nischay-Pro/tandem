@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.BackupDestination
 import app.tandemforactual.ui.core.session.BackupFolderAccess
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.QueuedWebDavBackup
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.runAutomaticBackup
 import java.time.LocalDateTime
@@ -147,7 +148,7 @@ private class AndroidAutomaticBackupPlatform(
     override fun folder(location: String): BackupFolderAccess = BackupFolder(context, location.toUri())
 
     override val queueWebDav: suspend (String, String, String, ByteArray) -> Unit = { name, budgetId, budgetName, bytes ->
-        pending.write(PendingWebDavUpload.Upload(name, budgetId, budgetName), bytes)
+        pending.write(QueuedWebDavBackup(name, budgetId, budgetName), bytes)
     }
 
     override fun clearWebDav() = pending.clear()

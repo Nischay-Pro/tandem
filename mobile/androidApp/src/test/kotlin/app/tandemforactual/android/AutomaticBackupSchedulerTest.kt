@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import androidx.work.NetworkType
+import app.tandemforactual.ui.core.session.QueuedWebDavBackup
 import app.tandemforactual.ui.core.session.SyncNetwork
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
@@ -47,10 +48,10 @@ class AutomaticBackupSchedulerTest {
         val pending = PendingWebDavUpload(createTempDirectory().toFile().resolve("upload"))
         assertNull(pending.read())
 
-        pending.write(PendingWebDavUpload.Upload("old.zip", "b1", "Home"), byteArrayOf(1))
-        pending.write(PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home\nand away"), byteArrayOf(2, 3))
+        pending.write(QueuedWebDavBackup("old.zip", "b1", "Home"), byteArrayOf(1))
+        pending.write(QueuedWebDavBackup("new.tandembackup", "b1", "Home\nand away"), byteArrayOf(2, 3))
 
-        val newest = PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home\nand away")
+        val newest = QueuedWebDavBackup("new.tandembackup", "b1", "Home\nand away")
         assertEquals(newest, pending.read())
         val (upload, content) = checkNotNull(pending.readWithContent())
         assertEquals(newest, upload)
@@ -63,8 +64,8 @@ class AutomaticBackupSchedulerTest {
     @Test
     fun finishingAnOldUploadKeepsABackupQueuedDuringIt() {
         val pending = PendingWebDavUpload(createTempDirectory().toFile().resolve("upload"))
-        val old = PendingWebDavUpload.Upload("old.tandembackup", "b1", "Home")
-        val new = PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home")
+        val old = QueuedWebDavBackup("old.tandembackup", "b1", "Home")
+        val new = QueuedWebDavBackup("new.tandembackup", "b1", "Home")
         pending.write(old, byteArrayOf(1))
         pending.write(new, byteArrayOf(2))
 
