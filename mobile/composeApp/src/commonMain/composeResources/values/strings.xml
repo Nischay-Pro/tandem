@@ -3823,6 +3823,7 @@
     <string name="security_encrypted_budget_not_used">Not used by this budget</string>
     <string name="security_encrypted_budget_unlocked">Unlocked</string>
     <string name="security_encrypted_budget_unlocked_detail">Unlocked for this session</string>
+    <string name="security_hidden_while_captured">Hidden while your screen is recorded or shared.</string>
     <string name="security_hide_amounts">Hide budget amounts</string>
     <string name="security_hide_amounts_detail">Tap an amount to show it briefly</string>
     <string name="security_hide_names">Hide names too</string>

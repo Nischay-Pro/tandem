@@ -105,6 +105,7 @@ struct WatchSummary: Codable, Equatable {
     let categories: [Category]?
     let bills: [Bill]?
     let quickAdd: QuickAdd?
+    let lockedByAppLock: Bool?
 
     enum CodingKeys: String, CodingKey {
         case version = "v"
@@ -125,6 +126,7 @@ struct WatchSummary: Codable, Equatable {
         case categories = "c"
         case bills = "u"
         case quickAdd = "q"
+        case lockedByAppLock = "al"
     }
 
     /// WatchConnectivity's application context is meant to stay small; the phone never sends more than this.
@@ -218,7 +220,8 @@ struct WatchSummary: Codable, Equatable {
 }
 
 /// The iPhone's rule for what reaches the watch. A summary made while Tandem is closed never replaces numbers the watch
-/// got after an unlock of the same budget; a new budget, sign-out, or anything else always goes through.
+/// got after an unlock of the same budget, unless app lock asks the watch to lock; a new budget, sign-out, or anything
+/// else always goes through.
 enum WatchSummaryOutbox {
     static func shouldSend(previous: Data?, next: Data) -> Bool {
         guard let upcoming = WatchSummary.decode(next) else { return false }
@@ -226,7 +229,8 @@ enum WatchSummaryOutbox {
         if upcoming.sameContent(as: earlier) { return false }
         let keepsUnlockedNumbers = upcoming.state == .locked &&
             (earlier.state == .ready || earlier.state == .hidden) &&
-            upcoming.budgetId == earlier.budgetId
+            upcoming.budgetId == earlier.budgetId &&
+            upcoming.lockedByAppLock != true
         return !keepsUnlockedNumbers
     }
 }

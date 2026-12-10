@@ -21,6 +21,9 @@ import app.tandemforactual.ui.core.platform.keyboardFloating
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.security_hidden_while_captured
+import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIScreenCapturedDidChangeNotification
@@ -62,7 +65,7 @@ internal actual fun SecureSheetContent(
         if (captured) {
             Box(Modifier.matchParentSize().background(tandemPalette.background), contentAlignment = Alignment.Center) {
                 Text(
-                    "Hidden while your screen is recorded or shared.",
+                    stringResource(Res.string.security_hidden_while_captured),
                     Modifier.padding(TandemSpacing.large),
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.compactBody,

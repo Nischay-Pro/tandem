@@ -51,6 +51,7 @@ import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.ScheduleActionsSheet
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.overdueBadge
 import app.tandemforactual.ui.core.ui.overdueSubtitle
 import app.tandemforactual.ui.core.ui.rememberScheduleActionsSheetState
@@ -417,7 +418,7 @@ private fun WhereItWentSection(
                             )
                         },
                     ) {
-                        Text(category.name, color = palette.text, fontSize = TandemTypography.body)
+                        Text(maskedName(category.name), color = palette.text, fontSize = TandemTypography.body)
                     }
                     Icon(
                         Lucide.ChevronRight,

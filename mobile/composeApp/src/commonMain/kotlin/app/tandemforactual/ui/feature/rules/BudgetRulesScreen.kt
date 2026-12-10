@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.RulePrivacy
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleNamesByField
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.matches
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -70,6 +72,7 @@ internal fun BudgetRulesScreen(
     selectedRuleId: String? = null,
     referenceFilter: RulesReferenceFilter? = null,
     onClearReferenceFilter: () -> Unit = {},
+    hideAmounts: Boolean = false,
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val namesByField =
@@ -77,9 +80,10 @@ internal fun BudgetRulesScreen(
             ruleNamesByField(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords)
         }
     val activeRules = remember(rules, referenceFilter) { activeRules(rules, referenceFilter) }
+    val privacy = RulePrivacy(hideAmounts, LocalMaskNames.current)
     val summaries =
-        remember(activeRules, namesByField, displaySettings) {
-            activeRules.map { rule -> ruleSummary(rule, namesByField, displaySettings) }
+        remember(activeRules, namesByField, displaySettings, privacy) {
+            activeRules.map { rule -> ruleSummary(rule, namesByField, displaySettings, privacy) }
         }
     val visibleRules = rememberMatchingRules(summaries, searchQuery)
     PageLazyColumn {
@@ -180,8 +184,9 @@ private fun ruleSummary(
     rule: BudgetRecordEntity,
     namesByField: Map<String, Map<String, String>>,
     displaySettings: BudgetDisplaySettings?,
+    privacy: RulePrivacy,
 ): RuleSummary {
-    val text = ruleText(rule.recordBody(), namesByField, displaySettings)
+    val text = ruleText(rule.recordBody(), namesByField, displaySettings, privacy)
     return RuleSummary(rule.recordId, text.conditions, text.actions, text.stage)
 }
 
