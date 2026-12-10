@@ -36,33 +36,72 @@ class DashboardLayoutTest {
 
     @Test
     fun cardsFillTheShortestLaneLeftToRight() {
-        val slots = dashboardSlots(listOf(300, 200, 100, 100), List(4) { false }, lanes = 2, gap = 10)
+        val heights = listOf(300, 200, 100, 120, 100)
+        val slots = slots(heights, List(5) { false }, lanes = 2)
 
-        assertEquals(listOf(DashboardSlot(0, 0), DashboardSlot(1, 0), DashboardSlot(1, 210), DashboardSlot(0, 310)), slots)
-        assertEquals(410, dashboardHeight(slots, listOf(300, 200, 100, 100)))
+        assertEquals(
+            listOf(DashboardSlot(0, 0, 2), DashboardSlot(1, 0, 2), DashboardSlot(1, 210, 2), DashboardSlot(0, 310, 2)),
+            slots.take(4),
+        )
+        assertEquals(DashboardSlot(1, 320, 2), slots[4])
+        assertEquals(430, dashboardHeight(slots, heights))
     }
 
     @Test
     fun nearlyEvenLanesKeepReadingOrderLeftToRight() {
-        val slots = dashboardSlots(listOf(100, 95, 50), List(3) { false }, lanes = 2, gap = 10)
+        val slots = slots(listOf(100, 95, 50, 50), List(4) { false }, lanes = 2)
 
-        assertEquals(DashboardSlot(0, 110), slots[2])
+        assertEquals(DashboardSlot(0, 110, 2), slots[2])
+        assertEquals(DashboardSlot(1, 105, 2), slots[3])
     }
 
     @Test
     fun fullWidthCardsStartBelowEverythingBeforeThem() {
-        val slots = dashboardSlots(listOf(40, 300, 100, 60, 80), listOf(true, false, false, true, false), lanes = 2, gap = 10)
+        val slots = slots(listOf(40, 300, 100, 60, 80, 70), listOf(true, false, false, true, false, false), lanes = 2)
 
         assertEquals(DashboardSlot(0, 0), slots[0])
-        assertEquals(DashboardSlot(0, 50), slots[1])
-        assertEquals(DashboardSlot(1, 50), slots[2])
+        assertEquals(DashboardSlot(0, 50, 2), slots[1])
+        assertEquals(DashboardSlot(1, 50, 2), slots[2])
         assertEquals(DashboardSlot(0, 360), slots[3])
-        assertEquals(DashboardSlot(0, 430), slots[4])
+        assertEquals(DashboardSlot(0, 430, 2), slots[4])
+        assertEquals(DashboardSlot(1, 430, 2), slots[5])
+    }
+
+    @Test
+    fun aCardWithNoPartnerSpansTheWholeRow() {
+        val lone = slots(listOf(40, 200, 60), listOf(true, false, true), lanes = 2)
+        assertEquals(DashboardSlot(0, 50), lone[1])
+
+        val last = slots(listOf(100, 95, 80), List(3) { false }, lanes = 2)
+        assertEquals(DashboardSlot(0, 110), last[2])
+    }
+
+    @Test
+    fun fewerCardsThanLanesShareTheWidth() {
+        val measured = mutableListOf<Int>()
+        val slots =
+            dashboardSlots(List(2) { false }, lanes = 3, gap = 10) { _, lanes ->
+                measured += lanes
+                100
+            }
+
+        assertEquals(listOf(2, 2), measured)
+        assertEquals(listOf(DashboardSlot(0, 0, 2), DashboardSlot(1, 0, 2)), slots)
+        assertEquals(295, dashboardLaneWidth(600, 2, 10))
+        assertEquals(0, dashboardLaneWidth(10, 3, 10))
+    }
+
+    @Test
+    fun aLevelRowWithTwoCardsLeftInThreeLanesSplitsInHalf() {
+        val slots = slots(listOf(100, 100, 100, 50, 50), List(5) { false }, lanes = 3)
+
+        assertEquals(DashboardSlot(0, 110, 2), slots[3])
+        assertEquals(DashboardSlot(1, 110, 2), slots[4])
     }
 
     @Test
     fun emptyCardsTakeNoSpace() {
-        val slots = dashboardSlots(listOf(0, 100), listOf(true, false), lanes = 3, gap = 10)
+        val slots = slots(listOf(0, 100), listOf(true, false), lanes = 3)
 
         assertEquals(DashboardSlot(0, 0), slots[1])
     }
@@ -74,4 +113,10 @@ class DashboardLayoutTest {
         assertEquals(12, reportVisibleMonths(800.dp))
         assertEquals(24, reportVisibleMonths(4_000.dp))
     }
+
+    private fun slots(
+        heights: List<Int>,
+        fullWidth: List<Boolean>,
+        lanes: Int,
+    ): List<DashboardSlot> = dashboardSlots(fullWidth, lanes, gap = 10) { index, _ -> heights[index] }
 }
