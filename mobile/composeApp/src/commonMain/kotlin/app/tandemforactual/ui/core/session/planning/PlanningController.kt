@@ -34,10 +34,12 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
+import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
+import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -189,6 +191,25 @@ internal class PlanningController(
     /** One-tap entries for new transactions, by payee. */
     var transactionTemplates by mutableStateOf<List<TransactionTemplate>>(emptyList())
         private set
+
+    /** Budget targets set aside for one month each; a snooze for another month has no effect. */
+    var targetSnoozes by mutableStateOf<List<TargetSnooze>>(emptyList())
+        private set
+
+    /** The categories whose target is snoozed in [month]; only the current month counts, so past snoozes have lapsed. */
+    fun snoozedTargets(month: String): Set<String> =
+        if (month == currentMonthId()) TargetSnooze.snoozedIn(targetSnoozes, month) else emptySet()
+
+    suspend fun snoozeTarget(
+        budgetId: String,
+        categoryId: String,
+        month: String,
+    ): Boolean = writableStore(budgetId)?.save(TargetSnooze(categoryId, month)) != null
+
+    suspend fun unsnoozeTarget(
+        budgetId: String,
+        categoryId: String,
+    ): Boolean = writableStore(budgetId)?.deleteTargetSnooze(categoryId) != null
 
     /** When pay arrives, for the paycheck planner. */
     var paySchedule by mutableStateOf<PaySchedule?>(null)
@@ -591,6 +612,7 @@ internal class PlanningController(
         launch { store.customReports().collect { customReports = it } }
         launch { store.savedSearches().collect { savedSearches = it } }
         launch { store.transactionTemplates().collect { transactionTemplates = it } }
+        launch { store.targetSnoozes().collect { targetSnoozes = it } }
         launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
         launch { store.paymentFormats().collect { paymentFormats = it } }
         launch { store.paySchedule().collect { paySchedule = it } }

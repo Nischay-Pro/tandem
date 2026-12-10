@@ -113,12 +113,13 @@ class GoalTemplateEngine(
             .filter { (it["id"] as String) in ids && (legacy?.chosenIncomeCategories == true || tracking || !truthy(it["is_income"])) }
             .map(::category)
 
-    /** What applying templates to [month] would budget, without changing anything. */
+    /** What applying templates to [month] would budget, without changing anything; [skipped] categories are left alone. */
     fun preview(
         month: String,
         force: Boolean,
         categoryIds: Collection<String>? = null,
-    ): GoalTemplateOutcome = compute(month, force, categoryIds).outcome()
+        skipped: Set<String> = emptySet(),
+    ): GoalTemplateOutcome = compute(month, force, categoryIds, skipped).outcome()
 
     internal fun Computed.outcome(): GoalTemplateOutcome =
         if (errors.isNotEmpty()) {
@@ -147,11 +148,15 @@ class GoalTemplateEngine(
         )
     }
 
-    /** `computeTemplates`: every category's amount for [month]; [force] also refills categories that already have one. */
+    /**
+     * `computeTemplates`: every category's amount for [month]; [force] also refills categories that already have one.
+     * [skipped] categories, such as targets snoozed for the month, keep their amount and goal.
+     */
     internal fun compute(
         month: String,
         force: Boolean,
         categoryIds: Collection<String>?,
+        skipped: Set<String>,
     ): Computed {
         val budget =
             GoalTemplateBudget(db, month, today, release, tracking, ActualBudgetReader(db) { release }.budgetCells(today, tracking))
@@ -161,7 +166,7 @@ class GoalTemplateEngine(
         val errors = mutableListOf<String>()
         val orphans = mutableListOf<String>()
         val warnings = mutableListOf<String>()
-        for (category in categoryIds?.let(::chosenCategories) ?: visibleCategories()) {
+        for (category in (categoryIds?.let(::chosenCategories) ?: visibleCategories()).filterNot { it.id in skipped }) {
             val list = templates[category.id]
             val budgeted = budget.value(month, "budget-${category.id}")
             if (list == null) {

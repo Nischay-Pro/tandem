@@ -232,6 +232,13 @@ class PlanningStore(
 
     suspend fun deleteTransactionTemplate(id: String) = delete(id, TransactionTemplate.TYPE)
 
+    fun targetSnoozes(): Flow<List<TargetSnooze>> =
+        observe(TargetSnooze.TYPE).map { list -> list.mapNotNull { (_, body) -> TargetSnooze.fromJson(body) } }
+
+    suspend fun save(snooze: TargetSnooze) = put(snooze.id, TargetSnooze.TYPE, snooze.toJson())
+
+    suspend fun deleteTargetSnooze(categoryId: String) = delete(TargetSnooze.id(categoryId), TargetSnooze.TYPE)
+
     fun accountIcons(): Flow<List<AccountIconChoice>> =
         observe(AccountIconChoice.TYPE).map { list -> list.mapNotNull { (_, body) -> AccountIconChoice.fromJson(body) } }
 

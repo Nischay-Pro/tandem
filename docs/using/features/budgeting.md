@@ -240,6 +240,8 @@ Add a template from a category's page under **Templates**, then apply it to that
 - [**Remainder**](goal-templates.md#remainder)
 - [**Balance goal**](goal-templates.md#balance-goal)
 
+To set a category's target aside for the current month, [snooze it](goal-templates.md#snooze-a-target-for-this-month). A snoozed target asks for nothing that month and templates skip it.
+
 ## Budget view options
 
 Tap the menu button in the Budget header to change how the budget looks. Your choices are saved on this device.

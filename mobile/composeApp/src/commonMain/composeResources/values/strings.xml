@@ -1366,6 +1366,13 @@
     <string name="budget_sync_locked_title">Schedule background sync</string>
     <string name="budget_sync_stopped">Background sync stopped because this device no longer had this budget’s password, for example after it changed in Actual. Turn on Schedule background sync to start it again.</string>
     <string name="budget_synced_transactions">%1$s synced transactions</string>
+    <string name="budget_target_snooze">Snooze target this month</string>
+    <string name="budget_target_snoozed">Snoozed this month</string>
+    <string name="budget_target_snoozed_detail">This target asks for nothing this month, and templates skip it. It counts again next month.</string>
+    <string name="budget_target_snoozed_notice">Target for %1$s snoozed this month</string>
+    <string name="budget_target_snoozed_row">Target snoozed this month</string>
+    <string name="budget_target_unsnooze">Unsnooze target</string>
+    <string name="budget_target_unsnoozed_notice">Target for %1$s counts again this month</string>
     <string name="budget_template_adjust_optional">Adjust by % (optional)</string>
     <string name="budget_template_adjust_placeholder">10 or -5</string>
     <string name="budget_template_all_income">All income</string>
@@ -5267,6 +5274,7 @@
     <string name="sync_history_field_interest_rate">Interest rate</string>
     <string name="sync_history_field_is_income">Income</string>
     <string name="sync_history_field_minimum_payment">Minimum payment</string>
+    <string name="sync_history_field_month">Month</string>
     <string name="sync_history_field_name">Name</string>
     <string name="sync_history_field_offbudget">Off budget</string>
     <string name="sync_history_field_reconciled">Reconciled</string>
@@ -5389,6 +5397,10 @@
         <item quantity="one">shared bill</item>
         <item quantity="other">shared bills</item>
     </plurals>
+    <plurals name="sync_history_noun_ext_target_snooze">
+        <item quantity="one">target snooze</item>
+        <item quantity="other">target snoozes</item>
+    </plurals>
     <plurals name="sync_history_noun_ext_transaction_template">
         <item quantity="one">transaction template</item>
         <item quantity="other">transaction templates</item>
@@ -5421,6 +5433,8 @@
     <string name="sync_history_show_all">Show all %1$d</string>
     <string name="sync_history_show_details">Show details</string>
     <string name="sync_history_show_fewer">Show fewer</string>
+    <string name="sync_history_target_snoozed">Snoozed target for %1$s in %2$s</string>
+    <string name="sync_history_target_unsnoozed">Unsnoozed target for %1$s</string>
     <string name="sync_history_title">Sent from this device</string>
     <string name="sync_history_title_many">%1$s %2$d %3$s</string>
     <string name="sync_history_undo_action">Undo this change</string>
