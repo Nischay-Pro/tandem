@@ -3,7 +3,7 @@
   "info": {
     "title": "Tandem extension sync",
     "version": "1.0.0",
-    "description": "Optional encrypted sync for Tandem planning records. Budget data syncs with Actual directly."
+    "description": "Optional encrypted sync for Tandem planning data, as per-field messages stamped with a hybrid logical clock like Actual's own sync. Budget data syncs with Actual directly."
   },
   "components": {
     "securitySchemes": {
@@ -138,15 +138,15 @@
                     },
                     "budgetQuota": {
                       "type": "object",
-                      "description": "How much extension sync stores for each budget. Writes past it are refused with 413 quota_exceeded.",
+                      "description": "How much extension sync stores for each budget. Sends past it are refused with 413 quota_exceeded.",
                       "properties": {
-                        "records": { "type": "integer" },
+                        "messages": { "type": "integer" },
                         "bytes": {
                           "type": "integer",
-                          "description": "Total length of every record's iv and ciphertext, as sent in base64."
+                          "description": "Total length of every stored message's iv and ciphertext, as sent in base64."
                         }
                       },
-                      "required": ["records", "bytes"]
+                      "required": ["messages", "bytes"]
                     }
                   },
                   "required": [
@@ -405,6 +405,7 @@
       },
       "put": {
         "operationId": "putPlanningKey",
+        "description": "Shares the budget's wrapped planning key. Replacing it with a different key drops every stored message, which the old key sealed; the device that replaced it sends them again under the new one.",
         "requestBody": {
           "required": true,
           "content": {
@@ -665,9 +666,10 @@
         }
       }
     },
-    "/extension/v1/budgets/{budgetId}/changes": {
+    "/extension/v1/budgets/{budgetId}/messages": {
       "get": {
-        "operationId": "getPlanningChanges",
+        "operationId": "getPlanningMessages",
+        "description": "Pages through the budget's planning messages in the order the service stored them. Only each cell's newest message is kept, so a device that starts from 0 gets the current state without the edits it replaced.",
         "parameters": [
           {
             "schema": {
@@ -686,15 +688,6 @@
             "required": false
           },
           {
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9:._-]{1,100}$"
-            },
-            "in": "query",
-            "name": "anchor",
-            "required": false
-          },
-          {
             "schema": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,100}$" },
             "in": "path",
             "name": "budgetId",
@@ -710,26 +703,20 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "records": {
+                    "messages": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "recordId": { "type": "string" },
-                          "recordType": { "type": "string" },
-                          "schemaVersion": { "type": "integer" },
-                          "revision": { "type": "integer" },
-                          "deleted": { "type": "boolean" },
+                          "timestamp": { "type": "string" },
+                          "cell": { "type": "string" },
                           "iv": { "type": "string" },
                           "ciphertext": { "type": "string" },
                           "seq": { "type": "integer" }
                         },
                         "required": [
-                          "recordId",
-                          "recordType",
-                          "schemaVersion",
-                          "revision",
-                          "deleted",
+                          "timestamp",
+                          "cell",
                           "iv",
                           "ciphertext",
                           "seq"
@@ -738,19 +725,12 @@
                     },
                     "cursor": { "type": "integer" },
                     "hasMore": { "type": "boolean" },
-                    "restored": { "type": "boolean" },
-                    "pruned": {
-                      "type": "boolean",
-                      "description": "Deletions newer than `after` were pruned. `restored` is true too; records the device holds but the full feed lacks were deleted."
+                    "hash": {
+                      "type": "integer",
+                      "description": "The XOR of the MurmurHash3 of every stored message's timestamp, the root of Actual's Merkle trie over them. A device that holds the same messages has the same hash."
                     }
                   },
-                  "required": [
-                    "records",
-                    "cursor",
-                    "hasMore",
-                    "restored",
-                    "pruned"
-                  ]
+                  "required": ["messages", "cursor", "hasMore", "hash"]
                 }
               }
             }
@@ -882,11 +862,10 @@
             }
           }
         }
-      }
-    },
-    "/extension/v1/budgets/{budgetId}/records/{recordId}": {
-      "put": {
-        "operationId": "putPlanningRecord",
+      },
+      "post": {
+        "operationId": "sendPlanningMessages",
+        "description": "Stores sealed planning messages. A message older than the one held for its cell, or one already stored, is dropped, so sending the same messages again is safe. The whole request is refused when it would take the budget past its quota.",
         "requestBody": {
           "required": true,
           "content": {
@@ -894,51 +873,42 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "recordType": {
-                    "type": "string",
-                    "pattern": "^[a-z_.]{1,64}$"
-                  },
-                  "schemaVersion": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 2147483647
-                  },
-                  "revision": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991
-                  },
-                  "baseRevision": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991,
-                    "nullable": true
-                  },
-                  "deleted": {
-                    "type": "boolean",
-                    "description": "A deletion's ciphertext may be at most 256 characters. Deletions don't count toward the budget's quota, but a budget keeps at most its record quota of them and prunes the oldest. Deleting a record the service doesn't hold stores nothing and returns seq 0."
-                  },
-                  "iv": {
-                    "type": "string",
-                    "maxLength": 64,
-                    "pattern": "^[A-Za-z0-9+/]*={0,2}$",
-                    "minLength": 1
-                  },
-                  "ciphertext": {
-                    "type": "string",
-                    "maxLength": 65536,
-                    "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                  "messages": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "timestamp": {
+                          "type": "string",
+                          "description": "The hybrid logical clock timestamp the device stamped the change with, in Actual's format.",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z-[0-9A-F]{4}-[0-9a-f]{16}$"
+                        },
+                        "cell": {
+                          "type": "string",
+                          "description": "An opaque id for the record field the change is for, derived with the planning key.",
+                          "pattern": "^[0-9a-f]{32}$"
+                        },
+                        "iv": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                          "minLength": 1
+                        },
+                        "ciphertext": {
+                          "type": "string",
+                          "maxLength": 65536,
+                          "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["timestamp", "cell", "iv", "ciphertext"],
+                      "additionalProperties": false
+                    }
                   }
                 },
-                "required": [
-                  "recordType",
-                  "schemaVersion",
-                  "revision",
-                  "baseRevision",
-                  "deleted",
-                  "iv",
-                  "ciphertext"
-                ]
+                "required": ["messages"]
               }
             }
           }
@@ -948,15 +918,6 @@
             "schema": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,100}$" },
             "in": "path",
             "name": "budgetId",
-            "required": true
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9:._-]{1,100}$"
-            },
-            "in": "path",
-            "name": "recordId",
             "required": true
           }
         ],
@@ -968,8 +929,17 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "seq": { "type": "integer" } },
-                  "required": ["seq"]
+                  "properties": {
+                    "stored": {
+                      "type": "integer",
+                      "description": "How many messages won their cell."
+                    },
+                    "hash": {
+                      "type": "integer",
+                      "description": "The XOR of the MurmurHash3 of every stored message's timestamp, the root of Actual's Merkle trie over them. A device that holds the same messages has the same hash."
+                    }
+                  },
+                  "required": ["stored", "hash"]
                 }
               }
             }
@@ -1033,51 +1003,6 @@
                     }
                   },
                   "required": ["error"]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": { "type": "string" },
-                        "message": { "type": "string" }
-                      },
-                      "required": ["code", "message"]
-                    },
-                    "current": {
-                      "type": "object",
-                      "properties": {
-                        "recordId": { "type": "string" },
-                        "recordType": { "type": "string" },
-                        "schemaVersion": { "type": "integer" },
-                        "revision": { "type": "integer" },
-                        "deleted": { "type": "boolean" },
-                        "iv": { "type": "string" },
-                        "ciphertext": { "type": "string" },
-                        "seq": { "type": "integer" }
-                      },
-                      "required": [
-                        "recordId",
-                        "recordType",
-                        "schemaVersion",
-                        "revision",
-                        "deleted",
-                        "iv",
-                        "ciphertext",
-                        "seq"
-                      ],
-                      "nullable": true
-                    }
-                  },
-                  "required": ["error", "current"]
                 }
               }
             }

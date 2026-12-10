@@ -1,46 +1,11 @@
 package app.tandemforactual.data.planning
 
-import androidx.room3.Room
-import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.database.openTandemDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-
-private class RecordingTransport : PlanningTransport {
-    val records = linkedMapOf<String, RemotePlanningRecord>()
-    private var seq = 0L
-
-    override suspend fun key(): WrappedPlanningKey? = null
-
-    override suspend fun putKey(
-        key: WrappedPlanningKey,
-        expectedKeyId: String?,
-    ) = true
-
-    override suspend fun changes(
-        after: Long,
-        anchor: String?,
-    ) = RemotePlanningPage(records.values.filter { it.seq > after }, seq, false)
-
-    override suspend fun put(
-        recordId: String,
-        recordType: String,
-        schemaVersion: Int,
-        revision: Long,
-        baseRevision: Long?,
-        deleted: Boolean,
-        iv: ByteArray,
-        ciphertext: ByteArray,
-    ): RemoteWrite {
-        records[recordId] = RemotePlanningRecord(recordId, recordType, schemaVersion, revision, deleted, iv, ciphertext, ++seq)
-        return RemoteWrite.Stored(seq)
-    }
-}
 
 class HouseholdPlanningTest {
     @Test
@@ -58,48 +23,41 @@ class HouseholdPlanningTest {
     }
 
     @Test
-    fun privateRecordsStayOnThisDevice(): Unit =
-        runBlocking {
-            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
-            try {
-                val dao = database.planningRecordDao()
-                val cipher = PlanningCipher(PlanningCipher.newKey())
-                val store = PlanningStore(dao, "b", cipher) { 1L }
-                val transport = RecordingTransport()
-                val sync = PlanningSync(dao, "b", transport)
+    fun privateRecordsStayOnThisDevice() =
+        devices(2) { server, (phone, tablet) ->
+            phone.store.save(SavingsGoal("secret", "Gift", 100, "USD", shared = false))
+            phone.store.save(SavingsGoal("open", "Holiday", 100, "USD"))
+            assertEquals(4, phone.sync().uploaded)
+            assertEquals(4, server.cells.size)
+            assertTrue(phone.dao.pendingMessages("b").isEmpty())
+            assertEquals(2, phone.goals().size)
+            tablet.sync()
+            assertEquals(listOf("open"), tablet.goals().map { it.id })
 
-                store.save(SavingsGoal("secret", "Gift", 100, "USD", shared = false))
-                store.save(SavingsGoal("open", "Holiday", 100, "USD"))
-                assertEquals(1, sync.sync(cipher, 0).uploaded)
-                assertEquals(setOf("open"), transport.records.keys)
-                assertTrue(dao.pending("b").isEmpty())
-                assertEquals(2, store.savingsGoals().first().size)
+            phone.store.save(SavingsGoal("open", "Holiday", 100, "USD", shared = false))
+            phone.store.save(SavingsGoal("open", "Holiday trip", 100, "USD", shared = false))
+            phone.sync()
+            tablet.sync()
+            assertEquals(emptyList(), tablet.goals())
+            assertEquals(listOf("Holiday trip", "Gift"), phone.goals().map { it.name })
+            assertEquals(listOf(false, false), phone.goals().map { it.shared })
+            assertTrue(phone.dao.pendingMessages("b").isEmpty())
+            assertEquals(4, server.cells.size)
 
-                store.save(SavingsGoal("open", "Holiday", 100, "USD", shared = false))
-                sync.sync(cipher, 0)
-                assertTrue(transport.records.getValue("open").deleted)
-                val hidden = transport.records.getValue("open")
-                assertEquals(
-                    0,
-                    cipher
-                        .open(
-                            hidden.iv,
-                            hidden.ciphertext,
-                            PlanningCipher.identity("b", "open", hidden.recordType, hidden.schemaVersion, hidden.revision, deleted = true),
-                        ).size,
-                )
-                assertEquals(listOf(false, false), store.savingsGoals().first().map { it.shared })
-                assertTrue(dao.pending("b").isEmpty())
+            phone.store.save(SavingsGoal("open", "Holiday", 100, "USD"))
+            phone.sync()
+            tablet.sync()
+            assertEquals(listOf(SavingsGoal("open", "Holiday", 100, "USD")), tablet.goals())
+            assertTrue(phone.dao.messagesFor("b", "open").all { it.shared })
 
-                store.save(SavingsGoal("open", "Holiday", 100, "USD"))
-                sync.sync(cipher, 0)
-                assertFalse(transport.records.getValue("open").deleted)
-                assertEquals(3L, transport.records.getValue("open").revision)
+            phone.store.delete("secret", SavingsGoal.TYPE)
+            assertNull(phone.dao.find("b", "secret"))
+            phone.store.save(SavingsGoal("open", "Holiday", 100, "USD", shared = false))
+            phone.store.delete("open", SavingsGoal.TYPE)
+            assertTrue(checkNotNull(phone.dao.find("b", "open")).deleted)
+            assertTrue(phone.dao.messagesFor("b", "open").all { it.shared })
 
-                store.save(DeviceName("node", "Phone"))
-                assertEquals(listOf(DeviceName("node", "Phone")), store.deviceNames().first())
-            } finally {
-                database.close()
-            }
+            phone.store.save(DeviceName("node", "Phone"))
+            assertEquals(listOf(DeviceName("node", "Phone")), phone.store.deviceNames().first())
         }
 }

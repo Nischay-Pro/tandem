@@ -53,7 +53,7 @@ object PlanningKeys {
         return out.take(length).toByteArray()
     }
 
-    private fun hmac(
+    internal fun hmac(
         key: ByteArray,
         data: ByteArray,
     ): ByteArray =

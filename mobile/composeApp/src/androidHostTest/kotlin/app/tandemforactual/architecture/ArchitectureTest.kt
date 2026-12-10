@@ -209,7 +209,10 @@ class ArchitectureTest {
     fun rawBudgetWritesStayBehindTheGuard() {
         val outbox = Regex("""\boutboxDao\(\)""")
         val writer = Regex("""(?<![\w.])(ActualWriter|ActualBudgetEdits)\(""")
-        val planning = Regex("""planningRecordDao\(\)\s*\??\.\s*(put|replace|insertIfAbsent|storeReceived|requeue\w*)\(""")
+        val planning =
+            Regex(
+                """planningRecordDao\(\)\s*\??\.\s*(upsert|insertMessage|replaceOlderMessage|storeIfNewer|markSent|saveClock|requeue\w*)\(""",
+            )
         val writerFiles = setOf("api-client:ActualDirectBudget", "api-client:DemoBudgetBuilder")
         check(
             "raw-write",
