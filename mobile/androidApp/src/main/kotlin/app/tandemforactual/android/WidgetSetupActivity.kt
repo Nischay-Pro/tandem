@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WidgetAccount
 import app.tandemforactual.data.store.WidgetCategory
 import app.tandemforactual.data.store.widgetAccountChoices
@@ -61,18 +60,29 @@ class WidgetSetupActivity : ComponentActivity() {
 
     private suspend fun load(kind: SetupKind): Pair<Map<String, String>, WidgetSetupContent> {
         val database = TandemProcess.database(applicationContext)
-        val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { System.currentTimeMillis() }
         val saved = runCatching { AppPreferencesStore(database).read() }.getOrDefault(emptyMap())
+        val setup =
+            TandemWidgets.withWidgetBudget(applicationContext, database, saved) { repository, preferences ->
+                content(kind, repository, preferences)
+            }
+        return saved to setup
+    }
+
+    private suspend fun content(
+        kind: SetupKind,
+        repository: LocalBudgetRepository,
+        preferences: Map<String, String>,
+    ): WidgetSetupContent {
         if (kind == SetupKind.QUICK_ADD) {
-            accounts = runCatching { widgetAccountChoices(repository, saved) }.getOrNull().orEmpty()
-            return saved to quickAddContent(this, accounts, WidgetSettings.account(this, widgetId))
+            accounts = runCatching { widgetAccountChoices(repository, preferences) }.getOrNull().orEmpty()
+            return quickAddContent(this, accounts, WidgetSettings.account(this, widgetId))
         }
         if (kind == SetupKind.ACCOUNTS) {
-            val choices = runCatching { widgetAccountChoices(repository, saved) }.getOrNull()
-            return saved to accountsContent(this, choices, WidgetSettings.accounts(this, widgetId))
+            val choices = runCatching { widgetAccountChoices(repository, preferences) }.getOrNull()
+            return accountsContent(this, choices, WidgetSettings.accounts(this, widgetId))
         }
-        val categories = runCatching { widgetCategoryChoices(repository, saved, LocalDate.now().toString()) }.getOrNull()
-        return saved to categoryContent(this, categories, WidgetSettings.categories(this, widgetId))
+        val categories = runCatching { widgetCategoryChoices(repository, preferences, LocalDate.now().toString()) }.getOrNull()
+        return categoryContent(this, categories, WidgetSettings.categories(this, widgetId))
     }
 
     private fun save(

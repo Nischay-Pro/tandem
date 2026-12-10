@@ -50,10 +50,14 @@ class AutomaticBackupSchedulerTest {
         pending.write(PendingWebDavUpload.Upload("old.zip", "b1", "Home"), byteArrayOf(1))
         pending.write(PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home\nand away"), byteArrayOf(2, 3))
 
-        assertEquals(PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home\nand away"), pending.read())
-        assertArrayEquals(byteArrayOf(2, 3), pending.content())
+        val newest = PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home\nand away")
+        assertEquals(newest, pending.read())
+        val (upload, content) = checkNotNull(pending.readWithContent())
+        assertEquals(newest, upload)
+        assertArrayEquals(byteArrayOf(2, 3), content)
         pending.clear()
         assertNull(pending.read())
+        assertNull(pending.readWithContent())
     }
 
     @Test

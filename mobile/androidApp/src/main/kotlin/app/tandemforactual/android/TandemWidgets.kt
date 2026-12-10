@@ -139,11 +139,7 @@ internal object TandemWidgets {
         accountChoices: Map<Int, List<String>>,
     ): WidgetData {
         val database = TandemProcess.database(context)
-        val stored = AppPreferencesStore(database).read()
-        val vault = readableVault(context, stored)
-        try {
-            val repository = LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { System.currentTimeMillis() }
-            val preferences = if (vault == null) stored else stored - "selectedBudgetEncrypted"
+        return withWidgetBudget(context, database, AppPreferencesStore(database).read()) { repository, preferences ->
             val today = LocalDate.now().toString()
             val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null
             val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
@@ -151,11 +147,30 @@ internal object TandemWidgets {
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
             val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
-            return WidgetData(budget, categories, netWorth, bills, spending, accounts)
+            WidgetData(budget, categories, netWorth, bills, spending, accounts)
+        }
+    }
+
+    /** Reads the budget widgets show, opening an opted-in encrypted budget and closing it again afterwards. */
+    suspend fun <T> withWidgetBudget(
+        context: Context,
+        database: TandemDatabase,
+        stored: Map<String, String>,
+        read: suspend (LocalBudgetRepository, Map<String, String>) -> T,
+    ): T {
+        val vault = readableVault(context, stored)
+        try {
+            val repository = LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { System.currentTimeMillis() }
+            return read(repository, widgetPreferences(stored, vaultOpen = vault != null))
         } finally {
             vault?.close()
         }
     }
+
+    internal fun widgetPreferences(
+        stored: Map<String, String>,
+        vaultOpen: Boolean,
+    ): Map<String, String> = if (vaultOpen) stored - "selectedBudgetEncrypted" else stored
 
     private suspend fun readableVault(
         context: Context,
