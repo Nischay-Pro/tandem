@@ -305,7 +305,12 @@ object IosAutomation {
         completion: (String) -> Unit,
     ) {
         scope.launch {
-            val approved = runCatching { approveHeldTransaction(iosTandemDatabase, budgetId, transactionId) }.getOrDefault(false)
+            val approved =
+                runCatching {
+                    withReadableBudget(budgetTarget(budgetId)) { database ->
+                        approveHeldTransaction(database, budgetId, transactionId)
+                    }
+                }.getOrDefault(false)
             completion(getString(if (approved) Res.string.automation_approved else Res.string.automation_approve_open))
         }
     }
@@ -323,7 +328,7 @@ object IosAutomation {
                         AutomationUndo.REMOVED
                     } else {
                         val writeLock = PreferenceWriteLock(iosTandemDatabase)
-                        withReadableBudget(undoTarget(budgetId)) { database ->
+                        withReadableBudget(budgetTarget(budgetId)) { database ->
                             undoAutomatedTransaction(database, budgetId, transactionId, now, writeLock)
                         }
                     }
@@ -348,7 +353,7 @@ object IosAutomation {
     }
 
     /** Background sync may have moved a sealed entry into the encrypted budget's own database, so undo looks there. */
-    private suspend fun undoTarget(budgetId: String): AutomationTarget {
+    private suspend fun budgetTarget(budgetId: String): AutomationTarget {
         val preferences = AppPreferencesStore(iosTandemDatabase).read()
         val encrypted =
             if (budgetId == preferences["selectedBudgetId"]) {

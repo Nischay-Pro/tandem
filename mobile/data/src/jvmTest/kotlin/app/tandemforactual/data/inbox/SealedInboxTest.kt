@@ -125,6 +125,24 @@ class SealedInboxTest {
         }
 
     @Test
+    fun hybridEntriesWaitUntilMlKemIsInstalled() =
+        runBlocking {
+            val publicKey = keyring.ensure(PASSWORD).publicKey
+            val p384 = SealedInbox(file, BUDGET, null).seal(publicKey, "p384".encodeToByteArray())
+            inbox.seal(publicKey, "hybrid".encodeToByteArray())
+
+            val seen = mutableListOf<String>()
+            val early = SealedInbox(file, BUDGET, null)
+            assertEquals(InboxDrain(1, 0), early.drain(InboxKeyring(vault, BUDGET, null)) { seen += it.payload.decodeToString() })
+            assertEquals(2, file.lines.size)
+            assertTrue(keyring.isApplied(p384))
+
+            assertEquals(InboxDrain(1, 0), inbox.drain(keyring) { seen += it.payload.decodeToString() })
+            assertEquals(listOf("p384", "hybrid"), seen)
+            assertTrue(file.lines.isEmpty())
+        }
+
+    @Test
     fun tamperedAndForeignEntriesAreDroppedUnread() =
         runBlocking {
             val publicKey = keyring.ensure(PASSWORD).publicKey

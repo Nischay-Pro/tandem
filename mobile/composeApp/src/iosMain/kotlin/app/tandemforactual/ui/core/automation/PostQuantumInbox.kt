@@ -56,7 +56,8 @@ private class BridgedMlKem(
 
 private const val CIPHERTEXT_BYTES = 1088
 
-private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
+private fun ByteArray.toNSData(): NSData =
+    if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
 private fun NSData.toByteArray(): ByteArray {
     val size = length.toInt()
