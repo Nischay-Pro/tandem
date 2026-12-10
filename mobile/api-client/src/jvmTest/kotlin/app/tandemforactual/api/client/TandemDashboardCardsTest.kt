@@ -25,7 +25,7 @@ class TandemDashboardCardsTest {
                     .id
             val id = client.addBudgetFormulaCard("group", page, FormulaCardDraft("Spent", "=1", emptyList()), null)
 
-            fun meta() =
+            suspend fun meta() =
                 budget
                     .snapshot("2026-11-21")
                     .records
