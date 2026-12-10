@@ -89,8 +89,6 @@ android {
 
   lint {
     warningsAsErrors = true
-    textReport = true
-    textOutput = file("stdout")
   }
 }
 
