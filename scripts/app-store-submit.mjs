@@ -36,6 +36,20 @@ async function reviewSubmission(call, appId) {
   return expect(created, [201], "Creating the review submission").data;
 }
 
+async function hasItem(call, submissionId, versionId) {
+  const items = expect(
+    await call(
+      "GET",
+      `/reviewSubmissions/${submissionId}/items?include=appStoreVersion&limit=50`,
+    ),
+    [200],
+    "Reading the review submission items",
+  ).data;
+  return items.some(
+    (item) => item.relationships?.appStoreVersion?.data?.id === versionId,
+  );
+}
+
 export async function submitForReview({
   version,
   whatsNew = "",
@@ -76,23 +90,25 @@ export async function submitForReview({
   );
   await fillWhatsNew(call, storeVersion.id, whatsNew, log);
   const submission = await reviewSubmission(call, app.id);
-  expect(
-    await call("POST", "/reviewSubmissionItems", {
-      data: {
-        type: "reviewSubmissionItems",
-        relationships: {
-          reviewSubmission: {
-            data: { type: "reviewSubmissions", id: submission.id },
-          },
-          appStoreVersion: {
-            data: { type: "appStoreVersions", id: storeVersion.id },
-          },
+  const added = await call("POST", "/reviewSubmissionItems", {
+    data: {
+      type: "reviewSubmissionItems",
+      relationships: {
+        reviewSubmission: {
+          data: { type: "reviewSubmissions", id: submission.id },
+        },
+        appStoreVersion: {
+          data: { type: "appStoreVersions", id: storeVersion.id },
         },
       },
-    }),
-    [201, 409],
-    `Adding iOS ${version} to the review submission`,
-  );
+    },
+  });
+  if (
+    added.status !== 409 ||
+    !(await hasItem(call, submission.id, storeVersion.id))
+  ) {
+    expect(added, [201], `Adding iOS ${version} to the review submission`);
+  }
   expect(
     await call("PATCH", `/reviewSubmissions/${submission.id}`, {
       data: {
@@ -101,7 +117,7 @@ export async function submitForReview({
         attributes: { submitted: true },
       },
     }),
-    [200, 409],
+    [200],
     "Submitting for App Store review",
   );
   log(`Submitted iOS ${version} for App Store review.`);

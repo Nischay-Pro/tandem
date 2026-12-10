@@ -3281,6 +3281,10 @@
     <string name="retirement_rrsp_tfsa_room">TFSA room on January 1, %1$s</string>
     <string name="retirement_rrsp_unused_room">Unused room carried forward</string>
     <string name="retirement_rrsp_use_limits">Use the yearly limits instead</string>
+    <string name="retirement_rrsp_use_limits_confirm">Use yearly limits</string>
+    <string name="retirement_rrsp_use_limits_dismiss">Keep my figures</string>
+    <string name="retirement_rrsp_use_limits_message">This clears the figures you entered for RRSP, TFSA and FHSA room. Tandem works out your room from the yearly limits again.</string>
+    <string name="retirement_rrsp_use_limits_title">Use the yearly limits?</string>
     <string name="retirement_setup_about_you">A little about you</string>
     <string name="retirement_setup_about_you_detail">The year you were born sets catch-up limits as you get older. It stays in this budget’s encrypted planning data.</string>
     <string name="retirement_setup_birth_year">Year you were born</string>

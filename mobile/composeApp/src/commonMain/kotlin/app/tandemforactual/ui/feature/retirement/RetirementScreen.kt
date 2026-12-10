@@ -146,7 +146,7 @@ internal fun RetirementScreen(
             )
     }
     val years =
-        (movements.values.flatMap { list -> list.map { it.date.take(4).toInt() } } + currentYear)
+        (movements.values.flatMap { list -> list.mapNotNull { it.date.take(4).toIntOrNull() } } + currentYear)
             .filter { it <= currentYear }
             .distinct()
             .sortedDescending()

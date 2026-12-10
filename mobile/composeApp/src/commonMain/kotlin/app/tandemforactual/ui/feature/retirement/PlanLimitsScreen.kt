@@ -83,16 +83,16 @@ internal fun PlanLimitsScreen(
             stringResource(Res.string.retirement_limits_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
+            enabled = !state.readOnlyMode,
             loading = submit.running,
         ) {
-            submit.launch {
-                profiles.filter { it.planId in drafts }.forEach { profile ->
+            val changed =
+                profiles.filter { it.planId in drafts }.map { profile ->
                     val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)
                     val overrides = if (entered == null) profile.limitOverrides - year else profile.limitOverrides + (year to entered)
-                    mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, profile.copy(limitOverrides = overrides))
+                    profile.copy(limitOverrides = overrides)
                 }
-                navigation.back()
-            }
+            submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
     }
 }

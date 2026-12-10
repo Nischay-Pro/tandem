@@ -133,9 +133,10 @@ internal fun RelocationScreen(
                         JurisdictionTimeline.move(planning.jurisdictionPeriods, destination, moveMonth!!, newJob) {
                             "period-${Random.nextLong().toULong().toString(36)}"
                         }
-                    planning.saveJurisdictionPeriods(state.selectedBudgetId, changes)
-                    planning.addRegion(state.selectedBudgetId, destination.name)
-                    saved = true
+                    if (planning.saveJurisdictionPeriods(state.selectedBudgetId, changes)) {
+                        planning.addRegion(state.selectedBudgetId, destination.name)
+                        saved = true
+                    }
                 } finally {
                     saving = false
                 }

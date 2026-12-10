@@ -511,7 +511,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             },
             deleted: {
               type: "boolean",
-              description: `A deletion's ciphertext may be at most ${MAX_DELETION_CIPHERTEXT} characters. Deletions don't count toward the budget's quota.`,
+              description: `A deletion's ciphertext may be at most ${MAX_DELETION_CIPHERTEXT} characters. Deletions don't count toward the budget's quota, but a budget keeps at most its record quota of them and prunes the oldest. Deleting a record the service doesn't hold stores nothing and returns seq 0.`,
             },
             iv: shortBase64,
             ciphertext: base64(MAX_CIPHERTEXT),

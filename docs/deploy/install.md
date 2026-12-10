@@ -36,8 +36,8 @@ flowchart LR
 
    Verification applies from the first release that ships the
    `Tandem-<version>-deploy.sha256` file. For an older release without it, the
-   script warns and installs without verification. Set
-   `TANDEM_REQUIRE_CHECKSUMS=1` to stop instead.
+   script stops. Set `TANDEM_ALLOW_UNVERIFIED=1` to install that release
+   without verification.
 
 2. When asked, enter the Actual address reachable from the container, for
    example `http://actual:5006`. The script saves it as `ACTUAL_SERVER_URL` in

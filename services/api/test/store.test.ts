@@ -121,6 +121,43 @@ describe("extension store", () => {
     ).toBe("stored");
   });
 
+  it("stores nothing for a deletion of a record it doesn't hold", async () => {
+    const store = new InMemoryExtensionStore({ records: 1, bytes: 100 });
+    const first = { ...record, revision: 1, baseRevision: null };
+    expect(await store.write("s", "a", { ...first, deleted: true })).toEqual({
+      status: "stored",
+      seq: 0,
+    });
+    expect((await store.changes("s", 0, 10)).records).toEqual([]);
+    expect((await store.write("s", "a", first)).status).toBe("stored");
+  });
+
+  it("keeps at most the record quota of deletions and prunes the oldest", async () => {
+    const store = new InMemoryExtensionStore({ records: 2, bytes: 100 });
+    const first = { ...record, revision: 1, baseRevision: null };
+    const deletions: number[] = [];
+    for (const id of ["a", "b", "c"]) {
+      await store.write("s", id, first);
+      const deleted = await store.write("s", id, {
+        ...first,
+        revision: 2,
+        baseRevision: 1,
+        deleted: true,
+      });
+      if (deleted.status === "stored") deletions.push(deleted.seq);
+    }
+    expect(
+      (await store.changes("s", 0, 10)).records.map((it) => it.recordId),
+    ).toEqual(["b", "c"]);
+    expect(await store.changes("s", deletions[0]!, 10, "a")).toMatchObject({
+      restored: true,
+      pruned: true,
+    });
+    expect((await store.changes("s", deletions[1]!, 10, "b")).pruned).toBe(
+      false,
+    );
+  });
+
   it("prunes old deletions and sends devices behind them back to a full download", async () => {
     let now = 0;
     const store = new InMemoryExtensionStore(undefined, () => now);
