@@ -1,6 +1,8 @@
 package app.tandemforactual.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PlanningSettings
@@ -87,18 +90,25 @@ class RetirementPresetsScreenTest {
         val fields = composeTestRule.onAllNodes(hasSetTextAction())
         fields[1].performTextReplacement("300000")
         fields[2].performTextReplacement("300000")
-        composeTestRule.onNodeWithText("Relief at source").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Relief at source").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("Relief at source").assertIsSelected()
         composeTestRule.onNodeWithText("£40,000", substring = true).assertExists()
         composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
-        val year = UkPension.planYear(platformTodayIsoDate())
-        val expected = UkAllowanceInputs(year, 30_000_000, 30_000_000, reliefAtSource = true)
         composeTestRule.waitUntil(5_000) {
             session.planning.retirementProfiles
                 .firstOrNull()
-                ?.ukAllowance == expected
+                ?.ukAllowance != null
         }
+        val year = UkPension.planYear(platformTodayIsoDate())
+        val expected = UkAllowanceInputs(year, 30_000_000, 30_000_000, reliefAtSource = true)
+        assertEquals(
+            expected,
+            session.planning.retirementProfiles
+                .first()
+                .ukAllowance,
+        )
     }
 
     @Test
