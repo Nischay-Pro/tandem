@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -47,6 +48,7 @@ internal fun DashboardsScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     onOpenReport: (ReportKind) -> Unit,
+    onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
 ) {
     val budgetId = state.selectedBudgetId
     val pages by produceState<List<BudgetDashboardPage>?>(null, budgetId, mobileSession.repository) {
@@ -54,6 +56,7 @@ internal fun DashboardsScreen(
         repository.observeRecords(budgetId, "dashboard-card").collect { value = repository.readDashboards(budgetId) }
     }
     val formulaResults by rememberFormulaResults(budgetId, mobileSession, pages, state.budgetDisplaySettings)
+    val sankeyCards by rememberSankeyCards(budgetId, mobileSession, pages)
     var selected by remember(budgetId) { mutableStateOf("") }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val loaded = pages ?: return@PageColumn
@@ -63,10 +66,18 @@ internal fun DashboardsScreen(
             EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(Res.string.reports_dashboard_empty_detail))
         }
         page.cards.forEach { card ->
-            if (card.formula != null) {
-                FormulaCardView(card, formulaResults[card.id], state.budgetDisplaySettings, state.privacyModeEnabled)
-            } else {
-                DashboardCardView(card, onOpenReport)
+            when {
+                card.formula != null -> {
+                    FormulaCardView(card, formulaResults[card.id], state.budgetDisplaySettings, state.privacyModeEnabled)
+                }
+
+                card.sankey != null -> {
+                    SankeyCardView(card, sankeyCards[card.id], state.budgetDisplaySettings, state.privacyModeEnabled, onOpenActivity)
+                }
+
+                else -> {
+                    DashboardCardView(card, onOpenReport)
+                }
             }
         }
     }

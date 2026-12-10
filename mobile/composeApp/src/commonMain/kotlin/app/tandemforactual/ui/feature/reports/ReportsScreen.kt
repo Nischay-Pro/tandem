@@ -63,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.reports_choose_period
 import app.tandemforactual.ui.generated.resources.reports_choose_period_reports_detail
 import app.tandemforactual.ui.generated.resources.reports_custom_detail
 import app.tandemforactual.ui.generated.resources.reports_dashboards_detail
+import app.tandemforactual.ui.generated.resources.reports_money_flow_detail
 import app.tandemforactual.ui.generated.resources.reports_no_period_data
 import app.tandemforactual.ui.generated.resources.reports_no_period_data_detail
 import app.tandemforactual.ui.generated.resources.reports_open_report
@@ -71,6 +72,7 @@ import app.tandemforactual.ui.generated.resources.reports_spending_forecast_deta
 import app.tandemforactual.ui.generated.resources.reports_spending_trends_detail
 import app.tandemforactual.ui.generated.resources.route_custom_reports
 import app.tandemforactual.ui.generated.resources.route_dashboards
+import app.tandemforactual.ui.generated.resources.route_money_flow
 import app.tandemforactual.ui.generated.resources.route_spending_forecast
 import app.tandemforactual.ui.generated.resources.route_spending_trends
 import com.composables.icons.lucide.ChartBar
@@ -84,6 +86,7 @@ import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingUp
+import com.composables.icons.lucide.Waypoints
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -256,6 +259,13 @@ private fun ReportsMoreCard(
             stringResource(Res.string.reports_dashboards_detail),
             leading = RowLeading.Icon(Lucide.LayoutDashboard),
             onClick = { onOpenInsight(AppRoute.DASHBOARDS) },
+        )
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.route_money_flow),
+            stringResource(Res.string.reports_money_flow_detail),
+            leading = RowLeading.Icon(Lucide.Waypoints),
+            onClick = { onOpenInsight(AppRoute.MONEY_FLOW) },
         )
         DividerLine()
         ListRow(
