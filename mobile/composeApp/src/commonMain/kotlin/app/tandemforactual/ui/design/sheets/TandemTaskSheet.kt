@@ -188,12 +188,10 @@ private fun TaskSheetFrame(
                     SecureSheetContent(secure, content)
                 }
             } else {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (dismissOnBackdropTap) Modifier.pointerInput(Unit) { detectTapGestures {} } else Modifier),
-                ) {
-                    SecureSheetContent(secure, content)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    Box(if (dismissOnBackdropTap) Modifier.pointerInput(Unit) { detectTapGestures {} } else Modifier) {
+                        SecureSheetContent(secure, content)
+                    }
                 }
             }
         }
