@@ -71,6 +71,7 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      //noinspection ChromeOsAbiSupport
       ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
       if (signingChannel != null) {
         signingConfig = signingConfigs.getByName(signingChannel)

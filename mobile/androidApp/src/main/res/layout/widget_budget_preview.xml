@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
   android:id="@android:id/background"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
@@ -9,13 +10,15 @@
   android:paddingStart="18dp"
   android:paddingTop="14dp"
   android:paddingEnd="12dp"
-  android:paddingBottom="16dp">
+  android:paddingBottom="16dp"
+  tools:targetApi="31">
 
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    tools:ignore="UseCompoundDrawables">
 
     <TextView
       android:id="@+id/widget_budget_name"
@@ -24,7 +27,7 @@
       android:layout_weight="1"
       android:ellipsize="end"
       android:maxLines="1"
-      android:text="Household"
+      android:text="@string/widget_preview_budget_name"
       android:textColor="@color/widget_muted"
       android:textSize="13sp"
       android:textStyle="bold" />
@@ -55,6 +58,7 @@
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1"
+    android:baselineAligned="false"
     android:gravity="bottom"
     android:orientation="horizontal">
 
@@ -62,14 +66,15 @@
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:orientation="vertical">
+      android:orientation="vertical"
+      tools:ignore="NestedWeights">
 
       <TextView
         android:id="@+id/widget_ready"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:text="$1,240.00"
+        android:text="@string/widget_preview_ready"
         android:textColor="@color/widget_text"
         android:textSize="24sp"
         android:textStyle="bold" />
@@ -79,7 +84,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:text="$1,240.00"
+        android:text="@string/widget_preview_ready"
         android:textColor="@color/widget_negative"
         android:textSize="24sp"
         android:textStyle="bold"
@@ -105,7 +110,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:text="$862.15"
+        android:text="@string/widget_preview_spent"
         android:textColor="@color/widget_text"
         android:textSize="18sp"
         android:textStyle="bold" />
