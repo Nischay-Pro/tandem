@@ -52,6 +52,7 @@ Choose a page by what you need to do.
 - [Rules](using/features/rules.md)
 - [Payees](using/features/payees.md)
 - [Reports & dashboards](using/features/reports.md)
+- [Age of Money](using/features/age-of-money.md)
 - [Insights](using/features/insights.md)
 - [Budget checkup](using/features/checkup.md)
 - [Planning](using/features/planning.md)
@@ -83,6 +84,7 @@ Choose a page by what you need to do.
 - [Bank sync](using/bank-sync/bank-connections.md)
 - [Statement imports](using/bank-sync/statement-imports.md)
 - [Receipt scanning](using/bank-sync/receipt-scanning.md)
+- [Order matching](using/bank-sync/order-matching.md)
 - [Backups & export](using/bank-sync/backups.md)
 
 ### Widgets & watches

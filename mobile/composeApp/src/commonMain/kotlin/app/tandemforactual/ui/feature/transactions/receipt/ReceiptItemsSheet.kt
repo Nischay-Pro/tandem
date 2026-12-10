@@ -237,7 +237,7 @@ private fun ReceiptItemsTotals(
 }
 
 @Composable
-private fun ReceiptItemCategoryPicker(
+internal fun ReceiptItemCategoryPicker(
     selectedId: String?,
     categories: () -> CategoryPickerModel,
     onDismiss: () -> Unit,

@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.ReportInsight
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
@@ -153,6 +154,9 @@ internal fun ReportsScreen(
                         onEmptyAction = onAddTransaction,
                     )
                 }
+            } +
+            DashboardCard("report-insight-${ReportInsight.AGE_OF_MONEY.name}") {
+                AgeOfMoneyCard(state.selectedBudgetId, mobileSession)
             }
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) { columns ->
         dashboardItems("reports-dashboard", columns, TandemSpacing.medium, cards)

@@ -123,7 +123,10 @@ internal fun HeaderMenuAction(icon: ImageVector, label: String) {}
 global("sync", ShortcutAction.SYNC, Res.string.shortcut_sync, command(Key.R, "r"), ShortcutMenu.GO),
 """,
     f"{UI}/core/state/Experience.kt": "enum class HomeModule(val title: StringResource) { UPCOMING_BILLS(Res.string.home_bills) }",
-    f"{UI}/core/state/ReportSelection.kt": "enum class ReportKind(val title: StringResource) { NET(Res.string.home_bills) }",
+    f"{UI}/core/state/ReportSelection.kt": """
+        enum class ReportKind(val title: StringResource) { NET(Res.string.home_bills) }
+        enum class ReportInsight(val title: StringResource) { AGE(Res.string.home_bills) }
+    """,
     f"{SURFACES.DATA}/actual/ActualDataHealth.kt": "enum class HealthIssueKind {\n    POSSIBLE_DUPLICATES,\n}",
     f"{UI}/feature/checkup/DataHealthScreen.kt": """
 fun title(kind: HealthIssueKind) = when (kind) {
@@ -239,6 +242,7 @@ class ExtractorTests(unittest.TestCase):
                 "menu-action:menu_switch": "Switch budget",
                 "notification-channel:budget": None,
                 "notification:SYNC_FAILURE": None,
+                "report-insight:AGE": "Upcoming bills",
                 "report-kind:NET": "Upcoming bills",
                 "route:HOME": "Home",
                 "route:TAGS": "Tags",

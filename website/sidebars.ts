@@ -141,6 +141,11 @@ const sidebars: SidebarsConfig = {
               items: [
                 {
                   type: "doc",
+                  id: "using/features/age-of-money",
+                  label: "Age of Money",
+                },
+                {
+                  type: "doc",
                   id: "using/features/insights",
                   label: "Insights",
                 },
@@ -274,6 +279,11 @@ const sidebars: SidebarsConfig = {
               type: "doc",
               id: "using/bank-sync/receipt-scanning",
               label: "Receipt scanning",
+            },
+            {
+              type: "doc",
+              id: "using/bank-sync/order-matching",
+              label: "Order matching",
             },
             {
               type: "doc",
