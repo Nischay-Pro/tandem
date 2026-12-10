@@ -39,11 +39,13 @@ import app.tandemforactual.data.store.WriteLock
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -86,6 +88,8 @@ class TandemApiClient(
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
+    private var localServerUrl: String? = null
+    private var verifiedLocalServerUrl: String? = null
     private var device: AuthenticatedDevice? = null
     private val budgetPasswords = mutableMapOf<String, String>()
     private var extension: ExtensionCapabilities? = null
@@ -100,17 +104,56 @@ class TandemApiClient(
 
     val currentServerUrl: String? get() = serverUrl
 
-    val activeServerUrl: String? get() = serverUrl
+    val activeServerUrl: String? get() = verifiedLocalServerUrl ?: serverUrl
 
-    val isUsingLocalServer: Boolean get() = false
+    val isUsingLocalServer: Boolean get() = verifiedLocalServerUrl != null
 
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun setLocalServerUrl(value: String?) = Unit
+    /** Sets the server's address on the home network or VPN, held to the same rules as the server address; blank removes it. */
+    fun setLocalServerUrl(value: String?) {
+        localServerUrl = value?.takeIf { it.isNotBlank() }?.let { parse(it).toString().trimEnd('/') }
+        if (verifiedLocalServerUrl != localServerUrl) useServerUrl()
+    }
 
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun refreshLocalServer(timeoutMillis: Long = 0): Boolean = false
+    /**
+     * Sends requests to the local address while it accepts this session's token within [timeoutMillis], and to the
+     * server address otherwise. Returns whether the local address is in use.
+     */
+    suspend fun refreshLocalServer(timeoutMillis: Long = LOCAL_SERVER_CHECK_MILLIS): Boolean {
+        val candidate = localServerUrl
+        val client = server
+        val token = client?.token
+        if (candidate == null || client == null || token == null || candidate == serverUrl) {
+            useServerUrl()
+            return false
+        }
+        val probe = ActualServerClient(serverHttp, candidate).also { it.token = token }
+        val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(probe) } == true
+        if (localServerUrl != candidate || server !== client) return isUsingLocalServer
+        if (confirmed) {
+            verifiedLocalServerUrl = candidate
+            client.base = candidate
+        } else {
+            useServerUrl()
+        }
+        return confirmed
+    }
 
-    fun useExternalServerAfterLocalFailure() = Unit
+    private suspend fun acceptsSession(probe: ActualServerClient): Boolean =
+        try {
+            withContext(Dispatchers.IO) { probe.validate() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            false
+        }
+
+    fun useExternalServerAfterLocalFailure() = useServerUrl()
+
+    private fun useServerUrl() {
+        verifiedLocalServerUrl = null
+        val url = serverUrl ?: return
+        server?.base = url
+    }
 
     fun readServerCapabilities(): ServerCapabilities? = if (isAuthenticated) ServerCapabilities(DIRECT_FEATURES) else null
 
@@ -232,6 +275,7 @@ class TandemApiClient(
             closeBudgets()
             server = null
             serverUrl = null
+            verifiedLocalServerUrl = null
             device = null
             budgetPasswords.clear()
             forgetExtension()
@@ -729,6 +773,7 @@ class TandemApiClient(
         return ActualServerClient(serverHttp, url).also {
             server = it
             this.serverUrl = url
+            verifiedLocalServerUrl = null
         }
     }
 
@@ -755,3 +800,4 @@ private val DIRECT_FEATURES = setOf("hold-total", "budget-order-merge", "rule-ed
 
 private const val EXTENSION_RETRY_MIN_MILLIS = 30_000L
 private const val EXTENSION_RETRY_MAX_MILLIS = 15 * 60_000L
+private const val LOCAL_SERVER_CHECK_MILLIS = 3_000L

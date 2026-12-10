@@ -174,6 +174,7 @@ private fun TandemMobileSession.reportRemoteSyncFailure(
     error: BudgetSyncRemoteException,
 ) {
     isServerReachable = error.indicatesTandemReachable()
+    isUsingLocalServer = apiClient.isUsingLocalServer
     budgetPasswordRejection = error.errorCode.takeIf { it in BUDGET_PASSWORD_ERROR_CODES }
     presentSync(
         background,
@@ -196,6 +197,7 @@ private fun TandemMobileSession.reportApiSyncFailure(
     error: TandemApiException,
 ) {
     isServerReachable = error.errorCode != "address_unreachable"
+    isUsingLocalServer = apiClient.isUsingLocalServer
     budgetPasswordRejection = error.errorCode.takeIf { it in BUDGET_PASSWORD_ERROR_CODES }
     presentSync(
         background,
@@ -283,6 +285,7 @@ internal suspend fun TandemMobileSession.loadBudgets() {
         throw error
     } catch (error: TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
+        isUsingLocalServer = apiClient.isUsingLocalServer
         budgetError = error.userFacingMessage(uiText(Res.string.session_budgets_load_failed))
         if (error.errorCode == "invalid_device_credential") {
             apiClient.forgetSession()

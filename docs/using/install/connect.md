@@ -169,4 +169,4 @@ Tandem creates an empty budget on your Actual server with Actual's usual starter
 You can save a second address for your home network or VPN under
 **Settings → Server and device → Local address**. See
 [Local / LAN server address fallback](../security/server-connections.md#local--lan-server-address-fallback)
-for what Tandem does with it today.
+for how Tandem checks and uses it.
