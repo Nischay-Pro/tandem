@@ -1,3 +1,4 @@
+import "./play-listing.test.mjs";
 import { PACKAGE, parseMoves, promote } from "./play-promote.mjs";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
@@ -42,7 +43,8 @@ function play(routes) {
     const reply = routes[key] ?? { status: 200, json: {} };
     return {
       status: reply.status,
-      text: async () => (reply.json ? JSON.stringify(reply.json) : ""),
+      text: async () =>
+        reply.text ?? (reply.json ? JSON.stringify(reply.json) : ""),
     };
   };
   return { calls, fetch };
@@ -196,6 +198,38 @@ test("fails on an API error", async () => {
     happyRoutes({ "POST /edits/edit-1:commit": { status: 403 } }),
   );
   await assert.rejects(run(fetch), /commit failed with 403/);
+});
+
+test("reports Google's error message", async () => {
+  const { fetch } = play(
+    happyRoutes({
+      "POST /edits/edit-1:commit": {
+        status: 400,
+        json: { error: { message: "Release notes are too long." } },
+      },
+    }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /commit failed with 400: Release notes are too long\./,
+  );
+});
+
+test("fails clearly on a response that isn't JSON", async () => {
+  const { fetch } = play(
+    happyRoutes({ "POST /edits": { status: 200, text: "<html>" } }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /POST \/edits returned a response that isn't JSON/,
+  );
+});
+
+test("fails clearly on a 5xx page with HTML", async () => {
+  const { fetch } = play(
+    happyRoutes({ "POST /edits": { status: 502, text: "<html>" } }),
+  );
+  await assert.rejects(run(fetch), /POST \/edits failed with 502\./);
 });
 
 test("parses track moves", () => {

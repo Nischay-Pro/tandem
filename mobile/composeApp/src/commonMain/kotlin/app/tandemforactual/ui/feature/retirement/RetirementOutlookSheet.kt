@@ -73,6 +73,12 @@ internal class OutlookFields(
     var inflation by mutableStateOf(rateText(outlook?.inflationBasisPoints ?: RetirementOutlook.DEFAULT_INFLATION_BASIS_POINTS))
 }
 
+/** Whether the sheet's save can run now, and whether one is running. */
+internal class SaveState(
+    val enabled: Boolean,
+    val running: Boolean,
+)
+
 private fun rateText(basisPoints: Int) = formatRateBasisPoints(basisPoints).removeSuffix("%")
 
 /** The assumptions [fields] describe, or the first thing to fix. */
@@ -111,10 +117,11 @@ internal fun RetirementOutlookSheet(
     outlook: RetirementOutlook?,
     currentAge: Int,
     settings: BudgetDisplaySettings?,
+    saving: SaveState,
     onDismiss: () -> Unit,
     onSave: (RetirementOutlook) -> Unit,
 ) {
-    val fields = remember(outlook, visible, currentAge) { OutlookFields(outlook, currentAge, settings) }
+    val fields = remember(visible) { OutlookFields(outlook, currentAge, settings) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
     val number = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
     val decimal = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -126,6 +133,8 @@ internal fun RetirementOutlookSheet(
                     stringResource(Res.string.retirement_outlook_save),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
+                    enabled = saving.enabled,
+                    loading = saving.running,
                 ) {
                     val (saved, problem) = outlookOrProblem(fields, settings)
                     error = problem
