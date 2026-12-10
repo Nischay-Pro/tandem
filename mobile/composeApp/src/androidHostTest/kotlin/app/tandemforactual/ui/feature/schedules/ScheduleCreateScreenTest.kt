@@ -54,7 +54,7 @@ class ScheduleCreateScreenTest {
 
     private fun capture(name: String) {
         val image = composeTestRule.onRoot().captureToImage()
-        File("build/reports/schedule-$name.png").also { it.parentFile.mkdirs() }.outputStream().use {
+        File("build/reports/schedule-$name.png").also { it.parentFile?.mkdirs() }.outputStream().use {
             image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }

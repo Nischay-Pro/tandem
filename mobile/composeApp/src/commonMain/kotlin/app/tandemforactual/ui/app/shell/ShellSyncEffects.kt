@@ -65,9 +65,8 @@ private fun requestAutomaticSync(
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
     val now = ctx.env.nowEpochMillis()
-    if (!state.syncNetwork.allows(currentNetworkKind)) {
-        Unit
-    } else if (mobileSession.isSyncing || shell.automaticSyncInFlight) {
+    if (!state.syncNetwork.allows(currentNetworkKind)) return
+    if (mobileSession.isSyncing || shell.automaticSyncInFlight) {
         shell.pendingAutomaticSync = true
     } else if (
         shouldTriggerAutomaticSync(

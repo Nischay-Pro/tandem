@@ -10,7 +10,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.readByteArray
 
@@ -100,7 +100,7 @@ class BankIconFetcher private constructor(
                 else -> {
                     response
                         .bodyAsChannel()
-                        .readRemaining(limit + 1L)
+                        .readBuffer(limit + 1L)
                         .readByteArray()
                         .takeIf { it.isNotEmpty() && it.size <= limit }
                         ?.let { Fetched.Body(it) }

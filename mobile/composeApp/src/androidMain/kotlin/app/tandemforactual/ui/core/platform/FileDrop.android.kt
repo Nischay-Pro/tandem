@@ -82,9 +82,7 @@ internal actual fun rememberFileDropTarget(
                                 statement?.let { onDropped -> onDropped(withContext(Dispatchers.IO) { readStatementFile(resolver, uri) }) }
                             }
 
-                            null -> {
-                                Unit
-                            }
+                            null -> {}
                         }
                     }
                     return true

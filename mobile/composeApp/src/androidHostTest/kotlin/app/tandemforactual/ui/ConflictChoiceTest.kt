@@ -80,7 +80,7 @@ class ConflictChoiceTest {
         composeTestRule.onNodeWithText("Category · Groceries", useUnmergedTree = true).assertExists()
 
         val output = File("build/reports/conflict-choice.png")
-        output.parentFile.mkdirs()
+        output.parentFile?.mkdirs()
         output.outputStream().use {
             composeTestRule
                 .onRoot()

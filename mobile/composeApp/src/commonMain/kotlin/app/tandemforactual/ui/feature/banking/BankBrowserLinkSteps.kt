@@ -258,9 +258,7 @@ internal fun WaitingStep(
                 )
             }
 
-            BrowserLinkStatus.Pending -> {
-                Unit
-            }
+            BrowserLinkStatus.Pending -> {}
         }
     }
     Column(

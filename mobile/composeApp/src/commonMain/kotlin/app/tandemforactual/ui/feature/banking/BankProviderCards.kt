@@ -146,7 +146,7 @@ private fun ProviderCard(
     val onCardClick: (() -> Unit)? =
         when {
             settingUp -> {
-                { onSetUp?.invoke((providerState as? BankProviderState.NotSetUp)?.source) }
+                { onSetUp(providerState.source) }
             }
 
             !browser && (providerState is BankProviderState.Ready || providerState is BankProviderState.Loading) -> {

@@ -69,7 +69,7 @@ fun nextBillLayout(
             titleSlot = { text(context.getString(R.string.tile_next_bill).layoutString) },
             mainSlot = {
                 val message = message(context, summary) ?: if (bill == null) context.getString(R.string.watch_no_bills) else null
-                if (message != null || bill == null || summary == null) {
+                if (message != null || bill == null) {
                     text(message.orEmpty().layoutString, maxLines = 3, typography = Typography.BODY_MEDIUM)
                 } else {
                     column(

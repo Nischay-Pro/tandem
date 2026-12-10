@@ -63,6 +63,8 @@ This verifies Android, JVM behavior, coverage, and lint across `:data` and
 ./gradlew :composeApp:compileAndroidMain :composeApp:ktlintCheck :androidApp:assembleDebug
 ```
 
+Warnings fail the build: Kotlin, Gradle build scripts, Swift, Android lint, and ESLint treat them as errors.
+
 CI also compiles both iOS ARM64 targets on macOS with Xcode installed. To run
 those tasks locally, use:
 

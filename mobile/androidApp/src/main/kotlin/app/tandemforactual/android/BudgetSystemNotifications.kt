@@ -8,8 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.QuickAction
@@ -36,12 +36,7 @@ internal object BudgetSystemNotifications {
     }
 
     private fun notificationsEnabled(manager: NotificationManager): Boolean {
-        val channelImportance =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manager.getNotificationChannel(CHANNEL_ID)?.importance
-            } else {
-                null
-            }
+        val channelImportance = manager.getNotificationChannel(CHANNEL_ID)?.importance
         return deliveryAllowedBySystem(manager.areNotificationsEnabled(), channelImportance)
     }
 
@@ -153,7 +148,7 @@ internal object BudgetSystemNotifications {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     if (link != null) {
                         action = Intent.ACTION_VIEW
-                        data = Uri.parse(link)
+                        data = link.toUri()
                     }
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

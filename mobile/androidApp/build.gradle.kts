@@ -71,6 +71,7 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      //noinspection ChromeOsAbiSupport
       ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
       if (signingChannel != null) {
         signingConfig = signingConfigs.getByName(signingChannel)
@@ -109,6 +110,10 @@ android {
   packaging {
     jniLibs.keepDebugSymbols += "**/*.so"
     resources.excludes += listOf("DebugProbesKt.bin", "META-INF/versions/*/OSGI-INF/MANIFEST.MF")
+  }
+
+  lint {
+    warningsAsErrors = true
   }
 }
 
@@ -162,18 +167,19 @@ configurations.configureEach {
   }
 }
 
-val robolectricSdk by configurations.creating { isTransitive = false }
-val robolectricSdk35 by configurations.creating { isTransitive = false }
+val robolectricSdk = configurations.create("robolectricSdk") { isTransitive = false }
+val robolectricSdk35 = configurations.create("robolectricSdk35") { isTransitive = false }
 
 dependencies {
   robolectricSdk(libs.robolectricSdk)
   robolectricSdk35(libs.robolectricSdk35)
 }
 
-val prepareRobolectricSdk by tasks.registering(Sync::class) {
-  from(robolectricSdk, robolectricSdk35)
-  into(layout.buildDirectory.dir("robolectric-sdk"))
-}
+val prepareRobolectricSdk =
+  tasks.register<Sync>("prepareRobolectricSdk") {
+    from(robolectricSdk, robolectricSdk35)
+    into(layout.buildDirectory.dir("robolectric-sdk"))
+  }
 
 tasks.withType<Test>().configureEach {
   jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")

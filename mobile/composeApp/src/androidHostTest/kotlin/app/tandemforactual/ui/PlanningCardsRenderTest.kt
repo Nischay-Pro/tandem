@@ -91,7 +91,7 @@ class PlanningCardsRenderTest {
         assertEquals("loan", edited?.id)
         composeTestRule.onNodeWithText("Link a category or account to track progress").assertExists()
         composeTestRule.onNodeWithText("about", substring = true).assertExists()
-        File("build/reports/planning-cards.png").also { it.parentFile.mkdirs() }.outputStream().use {
+        File("build/reports/planning-cards.png").also { it.parentFile?.mkdirs() }.outputStream().use {
             composeTestRule
                 .onRoot()
                 .captureToImage()

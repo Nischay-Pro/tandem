@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.security.BiometricKind
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.localAuthenticationResult
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValuesRef
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -95,6 +96,7 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
         return status == errSecSuccess || status == errSecInteractionNotAllowed
     }
 
+    @OptIn(BetaInteropApi::class)
     override fun storeSecret(
         id: String,
         secret: String,
@@ -136,6 +138,7 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
         }
     }
 
+    @OptIn(BetaInteropApi::class)
     override fun readSecret(
         id: String,
         title: String,

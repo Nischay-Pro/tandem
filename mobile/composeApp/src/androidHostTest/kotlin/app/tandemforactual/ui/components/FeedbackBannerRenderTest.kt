@@ -60,7 +60,7 @@ class FeedbackBannerRenderTest {
         composeTestRule.onNodeWithText("Try again").assertExists()
 
         val output = File("build/reports/feedback-banners.png")
-        output.parentFile.mkdirs()
+        output.parentFile?.mkdirs()
         output.outputStream().use {
             composeTestRule
                 .onRoot()

@@ -188,9 +188,7 @@ class PlanningSync(
                 seen += remote.recordId
                 val local = dao.find(budgetId, remote.recordId)
                 when {
-                    local?.pendingUpload == true || local?.syncedRevision == remote.revision -> {
-                        Unit
-                    }
+                    local?.pendingUpload == true || local?.syncedRevision == remote.revision -> {}
 
                     local != null && local.syncedRevision > remote.revision -> {
                         dao.requeue(budgetId, remote.recordId)

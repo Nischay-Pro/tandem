@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <string name="tasker_add_transaction">Add transaction</string>
   <string name="tasker_read_budget">Read budget</string>
   <string name="tasker_amount">Amount</string>
@@ -39,7 +39,7 @@
   <string name="tasker_output_error">Error</string>
   <string name="tasker_output_error_detail">What went wrong and what to do next.</string>
   <string name="tasker_special_use_condition">Answers Tasker when it checks a Tandem event or state, such as a category going over budget, from this device’s copy of the budget.</string>
-  <string name="running_tasker_plugin">Running a Tasker action</string>
+  <string name="running_tasker_plugin" tools:ignore="UnusedResources">Running a Tasker action</string>
   <string name="tasker_failed">Tandem couldn’t finish this action. Open Tandem and try again.</string>
   <string name="tasker_key_refused">Open this action in Tasker and save it again so Tandem knows it’s yours.</string>
   <string name="tasker_setup_add_intro" formatted="false">Adds a transaction to the budget open in Tandem. Type a value or a Tasker variable, such as %amount.</string>
@@ -62,14 +62,14 @@
   <string name="tasker_field_account">Account (optional)</string>
   <string name="tasker_field_account_read_hint" formatted="false">For %tandem_account_balance</string>
   <string name="tasker_field_date">Date (optional)</string>
-  <string name="tasker_field_date_hint">Today, or year-month-day such as 2026-11-26</string>
+  <string name="tasker_field_date_hint" tools:ignore="TypographyDashes">Today, or year-month-day such as 2026-11-26</string>
   <string name="tasker_field_notes">Notes (optional)</string>
   <string name="tasker_field_cleared">Cleared (optional)</string>
   <string name="tasker_field_cleared_hint">true or false</string>
   <string name="tasker_field_external_id">Repeat check ID (optional)</string>
   <string name="tasker_field_external_id_hint">The same ID within 30 days adds nothing</string>
   <string name="tasker_field_month">Month (optional)</string>
-  <string name="tasker_field_month_hint">This month, or year-month such as 2026-11</string>
+  <string name="tasker_field_month_hint" tools:ignore="TypographyDashes">This month, or year-month such as 2026-11</string>
   <string name="tasker_notice_sample">Automation works with your own budgets, not the sample. Connect to Actual in Tandem to use it.</string>
   <string name="tasker_notice_no_choices">Open a budget in Tandem to pick from its names. You can still type names or Tasker variables.</string>
   <string name="tasker_notice_names_hidden">App lock or Hide budget amounts is on in Tandem, so its names aren’t listed here. You can still type names or Tasker variables.</string>

@@ -175,7 +175,7 @@ private fun TransactionRowContent(
     ) {
         ListRow(
             maskedName(transaction.payee),
-            secondaryLabel?.let { maskedName(it) },
+            maskedName(secondaryLabel),
             amountText.takeUnless { customTrailing },
             leading =
                 when {

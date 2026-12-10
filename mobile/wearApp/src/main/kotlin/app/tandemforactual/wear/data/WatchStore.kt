@@ -2,6 +2,7 @@ package app.tandemforactual.wear.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import app.tandemforactual.watch.QuickAddQueue
 import app.tandemforactual.watch.WatchCodec
 import app.tandemforactual.watch.WatchSummary
@@ -47,11 +48,9 @@ object WatchStore {
     fun saveSummary(bytes: ByteArray?): Boolean {
         val summary = bytes?.let(WatchCodec::decodeSummary)
         if (bytes != null && summary == null) return false
-        preferences
-            ?.edit()
-            ?.apply {
-                if (bytes == null) remove(SUMMARY) else putString(SUMMARY, bytes.decodeToString())
-            }?.apply()
+        preferences?.edit {
+            if (bytes == null) remove(SUMMARY) else putString(SUMMARY, bytes.decodeToString())
+        }
         val changed = summaryState.value != summary
         summaryState.value = summary
         return changed
@@ -61,7 +60,7 @@ object WatchStore {
     fun updateQueue(change: (QuickAddQueue) -> QuickAddQueue): QuickAddQueue {
         val updated = change(queueState.value)
         queueState.value = updated
-        preferences?.edit()?.putString(QUEUE, WatchCodec.encodeQueue(updated.items))?.apply()
+        preferences?.edit { putString(QUEUE, WatchCodec.encodeQueue(updated.items)) }
         return updated
     }
 
@@ -71,10 +70,8 @@ object WatchStore {
         complicationId: Int,
         categoryId: String?,
     ) {
-        preferences
-            ?.edit()
-            ?.apply {
-                if (categoryId == null) remove(COMPLICATION + complicationId) else putString(COMPLICATION + complicationId, categoryId)
-            }?.apply()
+        preferences?.edit {
+            if (categoryId == null) remove(COMPLICATION + complicationId) else putString(COMPLICATION + complicationId, categoryId)
+        }
     }
 }

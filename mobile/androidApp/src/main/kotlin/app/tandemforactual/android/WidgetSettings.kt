@@ -2,6 +2,7 @@ package app.tandemforactual.android
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /** What each placed widget was set to show, kept on this device only and forgotten when the widget is removed. */
 internal object WidgetSettings {
@@ -22,7 +23,7 @@ internal object WidgetSettings {
         widgetId: Int,
         categoryIds: List<String>,
     ) {
-        preferences(context).edit().putString("categories-$widgetId", categoryIds.joinToString(",")).apply()
+        preferences(context).edit { putString("categories-$widgetId", categoryIds.joinToString(",")) }
     }
 
     fun accounts(
@@ -40,7 +41,7 @@ internal object WidgetSettings {
         widgetId: Int,
         accountIds: List<String>,
     ) {
-        preferences(context).edit().putString("accounts-$widgetId", accountIds.joinToString(",")).apply()
+        preferences(context).edit { putString("accounts-$widgetId", accountIds.joinToString(",")) }
     }
 
     fun account(
@@ -59,26 +60,24 @@ internal object WidgetSettings {
         accountId: String?,
         accountName: String?,
     ) {
-        preferences(context)
-            .edit()
-            .putString("account-$widgetId", accountId.orEmpty())
-            .putString("account-name-$widgetId", accountName.orEmpty())
-            .apply()
+        preferences(context).edit {
+            putString("account-$widgetId", accountId.orEmpty())
+            putString("account-name-$widgetId", accountName.orEmpty())
+        }
     }
 
     fun forget(
         context: Context,
         widgetIds: IntArray,
     ) {
-        val editor = preferences(context).edit()
-        widgetIds.forEach {
-            editor
-                .remove("categories-$it")
-                .remove("accounts-$it")
-                .remove("account-$it")
-                .remove("account-name-$it")
+        preferences(context).edit {
+            widgetIds.forEach {
+                remove("categories-$it")
+                remove("accounts-$it")
+                remove("account-$it")
+                remove("account-name-$it")
+            }
         }
-        editor.apply()
     }
 
     private fun preferences(context: Context): SharedPreferences =
