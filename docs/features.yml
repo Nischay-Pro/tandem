@@ -314,7 +314,7 @@ surfaces:
   route:RETIREMENT:
     docs: using/features/retirement.md
   route:RETIREMENT_LIMITS:
-    docs: using/features/retirement.md#plan-limits
+    docs: using/features/retirement.md#plan-limits-and-allowances
   route:RETIREMENT_MATCH:
     docs: using/features/retirement.md#employer-match-and-vesting
   route:RETIREMENT_SETUP:

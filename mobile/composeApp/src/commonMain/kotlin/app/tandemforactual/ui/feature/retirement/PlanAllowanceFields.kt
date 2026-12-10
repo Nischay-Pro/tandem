@@ -1,0 +1,166 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.retirement
+
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.RoomStart
+import app.tandemforactual.data.planning.UkAllowanceInputs
+import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_limits_au_carried
+import app.tandemforactual.ui.generated.resources.retirement_limits_au_note
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_adjusted
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_mpaa
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_mpaa_applies
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_mpaa_none
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_net_pay
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_note
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_at_source
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_result
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_threshold
+import app.tandemforactual.ui.generated.resources.retirement_optional
+import org.jetbrains.compose.resources.stringResource
+
+private fun Long?.wholeUnits(): String = this?.let { (it / 100).toString() }.orEmpty()
+
+private fun String.minorUnits(): Long? = toLongOrNull()?.times(100)
+
+/**
+ * What's typed for a UK annual allowance and an Australian carried-forward concessional cap. [today] sets the tax and
+ * financial years they're for.
+ */
+internal class AllowanceDrafts(
+    profiles: List<RetirementProfile>,
+    today: String,
+) {
+    val uk = profiles.firstOrNull { it.planId == UkPension.id } ?: profiles.firstOrNull { it.planId == Sipp.id }
+    val ukYear = UkPension.planYear(today)
+    val superProfile = profiles.firstOrNull { it.planId == AuSuper.id }
+    val superYear = AuSuper.planYear(today)
+    private val ukSaved = uk?.ukAllowance
+    private val ukThisYear = ukSaved?.takeIf { it.year == ukYear }
+
+    var threshold by mutableStateOf(ukThisYear?.thresholdIncomeMinor.wholeUnits())
+    var adjusted by mutableStateOf(ukThisYear?.adjustedIncomeMinor.wholeUnits())
+    var mpaa by mutableStateOf(ukSaved?.mpaaFrom != null)
+    var reliefAtSource by mutableStateOf(ukSaved?.reliefAtSource == true)
+    var carried by mutableStateOf(
+        superProfile
+            ?.roomStart
+            ?.takeIf { it.year == superYear }
+            ?.amountMinor
+            .wholeUnits(),
+    )
+
+    fun ukInputs(): UkAllowanceInputs =
+        UkAllowanceInputs(
+            ukYear,
+            threshold.minorUnits(),
+            adjusted.minorUnits(),
+            if (mpaa) ukSaved?.mpaaFrom ?: ukYear else null,
+            reliefAtSource,
+        )
+
+    /** [profile] with what's typed here, when it's the profile the figures belong to. */
+    fun applyTo(profile: RetirementProfile): RetirementProfile =
+        when (profile.planId) {
+            uk?.planId -> {
+                profile.copy(ukAllowance = ukInputs().takeIf { ukSaved != null || it != UkAllowanceInputs(ukYear) })
+            }
+
+            superProfile?.planId -> {
+                val start = carried.minorUnits()?.let { RoomStart(superYear, it) }
+                profile.copy(roomStart = start ?: profile.roomStart?.takeIf { it.year != superYear })
+            }
+
+            else -> {
+                profile
+            }
+        }
+}
+
+private val pounds = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+
+/** Threshold and adjusted income for the taper, whether the MPAA applies, and how the workplace pension gives relief. */
+@Composable
+internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
+    val palette = tandemPalette
+    val label = planYearLabel(UkPension, drafts.ukYear).resolve()
+    TextFieldCard(
+        stringResource(Res.string.retirement_limits_uk_threshold, label),
+        drafts.threshold,
+        { drafts.threshold = it.filter(Char::isDigit).take(9) },
+        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+    )
+    TextFieldCard(
+        stringResource(Res.string.retirement_limits_uk_adjusted, label),
+        drafts.adjusted,
+        { drafts.adjusted = it.filter(Char::isDigit).take(9) },
+        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+    )
+    Text(stringResource(Res.string.retirement_limits_uk_mpaa), color = palette.muted, fontSize = TandemTypography.label)
+    FilterPills(
+        listOf(
+            false to stringResource(Res.string.retirement_limits_uk_mpaa_none),
+            true to stringResource(Res.string.retirement_limits_uk_mpaa_applies),
+        ),
+        drafts.mpaa,
+        { drafts.mpaa = it },
+    )
+    Text(stringResource(Res.string.retirement_limits_uk_relief), color = palette.muted, fontSize = TandemTypography.label)
+    FilterPills(
+        listOf(
+            false to stringResource(Res.string.retirement_limits_uk_net_pay),
+            true to stringResource(Res.string.retirement_limits_uk_relief_at_source),
+        ),
+        drafts.reliefAtSource,
+        { drafts.reliefAtSource = it },
+    )
+    val allowance = planMoney(drafts.ukInputs().allowance(drafts.ukYear), UkPension.currency)
+    Text(
+        stringResource(Res.string.retirement_limits_uk_result, label, allowance),
+        color = palette.text,
+        fontSize = TandemTypography.cardTitle,
+        fontWeight = FontWeight.SemiBold,
+    )
+    val taper = UkPension.tapers.last()
+    Text(
+        stringResource(
+            Res.string.retirement_limits_uk_note,
+            planMoney(taper.thresholdIncomeMinor, UkPension.currency),
+            planMoney(taper.adjustedIncomeMinor, UkPension.currency),
+            planMoney(UkPension.moneyPurchaseAllowance(drafts.ukYear), UkPension.currency),
+        ),
+        color = palette.muted,
+        fontSize = TandemTypography.label,
+    )
+}
+
+/** Unused concessional cap carried forward into this financial year, as myGov shows it. */
+@Composable
+internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
+    TextFieldCard(
+        stringResource(Res.string.retirement_limits_au_carried, planYearLabel(AuSuper, drafts.superYear).resolve()),
+        drafts.carried,
+        { drafts.carried = it.filter(Char::isDigit).take(9) },
+        pounds,
+    )
+    Text(stringResource(Res.string.retirement_limits_au_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+}

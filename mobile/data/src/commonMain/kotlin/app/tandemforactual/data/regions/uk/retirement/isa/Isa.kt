@@ -1,0 +1,18 @@
+package app.tandemforactual.data.regions.uk.retirement.isa
+
+import app.tandemforactual.data.regions.Region
+import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+
+/** The ISA allowance across all your ISAs in a tax year from April; Lifetime ISA payments count toward it too. */
+object Isa : RetirementPlan() {
+    override val id = "uk-isa"
+    override val displayName = "ISA"
+    override val region = Region.UK
+    override val currency = "GBP"
+    override val accountKeywords = listOf("ISA", "Stocks and shares")
+    override val source = "HMRC Individual Savings Accounts (gov.uk)"
+    override val yearStartMonth = 4
+
+    override val limits = (2017..2026).map { AnnualLimit(it, 2_000_000) }
+}

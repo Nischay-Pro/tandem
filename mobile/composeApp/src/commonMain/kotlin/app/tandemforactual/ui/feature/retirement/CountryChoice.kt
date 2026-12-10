@@ -12,6 +12,7 @@ private val currencyRegions =
         "BRL" to Region.BR,
         "NZD" to Region.NZ,
         "INR" to Region.IN,
+        "AUD" to Region.AU,
     )
 
 /** Where you've lived first, then the budget's currency, leaving out countries already picked. */

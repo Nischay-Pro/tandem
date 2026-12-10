@@ -71,4 +71,4 @@ The checklist says **Nothing here closes or changes an account**. It lists:
 - **The tax year you move**: it usually counts in both countries, whose tax years may start on different dates. Shown when Tandem knows where you're moving from.
 - **Accounts in CAD** (the new country's currency), when it differs from the old one: set the currency of accounts you open there, so net worth converts them with dated rates. Tap it to open **Currencies** (see [exchange rates](accounts.md#multi-currency-accounts-and-exchange-rates)).
 
-Plans are listed for the United States, Canada and India, the countries Tandem has retirement plans for. Your old plans and their history stay as they are; on [Retirement & savings](retirement.md#contribution-room), a country you no longer live in says so.
+Plans are listed for the countries Tandem has retirement plans for: the United States, Canada, India, the United Kingdom, Australia, Germany, the Netherlands, and a general preset for other European Union countries. Your old plans and their history stay as they are; on [Retirement & savings](retirement.md#contribution-room), a country you no longer live in says so.

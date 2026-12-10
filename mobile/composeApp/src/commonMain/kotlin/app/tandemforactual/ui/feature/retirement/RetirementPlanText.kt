@@ -9,26 +9,47 @@ import app.tandemforactual.ui.generated.resources.retirement_match_preset_full_f
 import app.tandemforactual.ui.generated.resources.retirement_match_preset_full_three_half_two
 import app.tandemforactual.ui.generated.resources.retirement_match_preset_half_six
 import app.tandemforactual.ui.generated.resources.retirement_match_preset_thousand_tiers
+import app.tandemforactual.ui.generated.resources.retirement_pension_au_age_description
+import app.tandemforactual.ui.generated.resources.retirement_pension_au_age_source
 import app.tandemforactual.ui.generated.resources.retirement_pension_ca_cpp_description
 import app.tandemforactual.ui.generated.resources.retirement_pension_ca_cpp_source
 import app.tandemforactual.ui.generated.resources.retirement_pension_ca_oas_description
 import app.tandemforactual.ui.generated.resources.retirement_pension_ca_oas_source
 import app.tandemforactual.ui.generated.resources.retirement_pension_ca_qpp_description
 import app.tandemforactual.ui.generated.resources.retirement_pension_ca_qpp_source
+import app.tandemforactual.ui.generated.resources.retirement_pension_de_statutory_description
+import app.tandemforactual.ui.generated.resources.retirement_pension_de_statutory_source
+import app.tandemforactual.ui.generated.resources.retirement_pension_eu_state_description
+import app.tandemforactual.ui.generated.resources.retirement_pension_eu_state_source
 import app.tandemforactual.ui.generated.resources.retirement_pension_in_eps_description
 import app.tandemforactual.ui.generated.resources.retirement_pension_in_eps_source
+import app.tandemforactual.ui.generated.resources.retirement_pension_nl_aow_description
+import app.tandemforactual.ui.generated.resources.retirement_pension_nl_aow_source
+import app.tandemforactual.ui.generated.resources.retirement_pension_uk_state_description
+import app.tandemforactual.ui.generated.resources.retirement_pension_uk_state_source
 import app.tandemforactual.ui.generated.resources.retirement_pension_us_social_security_description
 import app.tandemforactual.ui.generated.resources.retirement_pension_us_social_security_source
+import app.tandemforactual.ui.generated.resources.retirement_plan_au_super_concessional_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_au_super_non_concessional_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_fhsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_group_rrsp_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_rpp_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_rrsp_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_tfsa_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_de_riester_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_de_ruerup_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_eu_occupational_pension_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_eu_private_pension_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_in_epf_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_in_eps_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_in_nps_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_in_ppf_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_in_vpf_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_nl_lijfrente_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_uk_isa_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_uk_lisa_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_uk_sipp_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_uk_workplace_pension_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_401k_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_dependent_care_fsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_health_fsa_description
@@ -56,6 +77,17 @@ private val planDescriptions =
         "in-vpf" to Res.string.retirement_plan_in_vpf_description,
         "in-ppf" to Res.string.retirement_plan_in_ppf_description,
         "in-nps" to Res.string.retirement_plan_in_nps_description,
+        "uk-workplace-pension" to Res.string.retirement_plan_uk_workplace_pension_description,
+        "uk-sipp" to Res.string.retirement_plan_uk_sipp_description,
+        "uk-isa" to Res.string.retirement_plan_uk_isa_description,
+        "uk-lisa" to Res.string.retirement_plan_uk_lisa_description,
+        "au-super-concessional" to Res.string.retirement_plan_au_super_concessional_description,
+        "au-super-non-concessional" to Res.string.retirement_plan_au_super_non_concessional_description,
+        "de-riester" to Res.string.retirement_plan_de_riester_description,
+        "de-ruerup" to Res.string.retirement_plan_de_ruerup_description,
+        "nl-lijfrente" to Res.string.retirement_plan_nl_lijfrente_description,
+        "eu-occupational-pension" to Res.string.retirement_plan_eu_occupational_pension_description,
+        "eu-private-pension" to Res.string.retirement_plan_eu_private_pension_description,
     )
 
 private val pensionText =
@@ -66,6 +98,12 @@ private val pensionText =
         "ca-qpp" to (Res.string.retirement_pension_ca_qpp_description to Res.string.retirement_pension_ca_qpp_source),
         "ca-oas" to (Res.string.retirement_pension_ca_oas_description to Res.string.retirement_pension_ca_oas_source),
         "in-eps-pension" to (Res.string.retirement_pension_in_eps_description to Res.string.retirement_pension_in_eps_source),
+        "uk-state-pension" to (Res.string.retirement_pension_uk_state_description to Res.string.retirement_pension_uk_state_source),
+        "au-age-pension" to (Res.string.retirement_pension_au_age_description to Res.string.retirement_pension_au_age_source),
+        "de-statutory-pension" to
+            (Res.string.retirement_pension_de_statutory_description to Res.string.retirement_pension_de_statutory_source),
+        "nl-aow" to (Res.string.retirement_pension_nl_aow_description to Res.string.retirement_pension_nl_aow_source),
+        "eu-state-pension" to (Res.string.retirement_pension_eu_state_description to Res.string.retirement_pension_eu_state_source),
     )
 
 internal val RetirementPlan.descriptionResource: StringResource get() = planDescriptions.getValue(id)
