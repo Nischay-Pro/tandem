@@ -156,12 +156,10 @@ class BudgetRecordParentMetadataMigration : AutoMigrationSpec {
 }
 
 /** Planning records are rebuilt from per-field messages now; records in the old whole-record format are dropped. */
-@DeleteColumn.Entries(
-    DeleteColumn(tableName = "planning_records", columnName = "schemaVersion"),
-    DeleteColumn(tableName = "planning_records", columnName = "revision"),
-    DeleteColumn(tableName = "planning_records", columnName = "pendingUpload"),
-    DeleteColumn(tableName = "planning_records", columnName = "syncedRevision"),
-)
+@DeleteColumn(tableName = "planning_records", columnName = "schemaVersion")
+@DeleteColumn(tableName = "planning_records", columnName = "revision")
+@DeleteColumn(tableName = "planning_records", columnName = "pendingUpload")
+@DeleteColumn(tableName = "planning_records", columnName = "syncedRevision")
 class PlanningMessagesMigration : AutoMigrationSpec {
     override suspend fun onPostMigrate(connection: SQLiteConnection) {
         connection.prepare("DELETE FROM planning_records").use { statement -> statement.step() }
