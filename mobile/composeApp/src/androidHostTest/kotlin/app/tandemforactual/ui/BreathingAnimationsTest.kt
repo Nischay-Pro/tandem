@@ -128,7 +128,8 @@ class BreathingAnimationsTest {
         composeTestRule.mainClock.advanceTimeBy(30_000L)
         assertTrue(breathing)
         active = false
-        composeTestRule.mainClock.advanceTimeBy(100L)
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
         assertFalse(breathing)
     }
 
