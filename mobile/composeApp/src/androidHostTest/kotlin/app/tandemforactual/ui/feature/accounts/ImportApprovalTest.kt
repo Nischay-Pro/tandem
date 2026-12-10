@@ -67,6 +67,7 @@ class ImportApprovalTest {
 
             composeTestRule.onAllNodesWithText("Approve")[0].performClick()
             waitForText("1 waiting, not in the register yet")
+            composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
             assertEquals(mapOf("t1" to "Coffee"), runBlocking { queuedNotes(repository) })
 
             runBlocking { checkNotNull(session.transactions.undoNotice?.undo).invoke() }
