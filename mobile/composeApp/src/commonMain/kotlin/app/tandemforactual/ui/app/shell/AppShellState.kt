@@ -42,6 +42,7 @@ internal class AppShellState(
     var showDiscardTransactionDialog by showDiscardTransactionDialogState
     var showDiscardChangesDialog by mutableStateOf(false)
     var showShortcuts by mutableStateOf(false)
+    var statementPickRequested by mutableStateOf(false)
 
     var merchantIconMatcher by mutableStateOf<MerchantIconMatcherPack?>(null)
     var merchantIconMatcherLoadError by mutableStateOf<String?>(null)

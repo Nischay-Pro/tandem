@@ -10,7 +10,7 @@ import app.tandemforactual.ui.app.KeyboardCommand
 /** The shortcut table as Android's keyboard shortcuts helper (Meta+/) lists it, one group per scope; Compose handles the keys. */
 internal fun keyboardShortcutGroups(commands: List<KeyboardCommand>): List<KeyboardShortcutGroup> =
     commands
-        .filter { it.enabled }
+        .filter { it.enabled && it.key.isNotEmpty() }
         .groupBy { it.group }
         .map { (group, rows) ->
             KeyboardShortcutGroup(

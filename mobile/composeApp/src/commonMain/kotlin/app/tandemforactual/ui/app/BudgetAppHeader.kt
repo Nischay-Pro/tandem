@@ -229,8 +229,11 @@ private fun BudgetMonthSwitcher(state: AppState) {
     }
 }
 
-private fun AppState.shiftBudgetMonth(offset: Int) {
-    val monthId = shiftReportMonthId(selectedMonthId, offset) ?: return
+internal fun AppState.shiftBudgetMonth(offset: Int) {
+    showBudgetMonth(shiftReportMonthId(selectedMonthId, offset) ?: return)
+}
+
+internal fun AppState.showBudgetMonth(monthId: String) {
     selectedMonthId = monthId
     selectedMonth = reportMonthLabel(monthId)
 }

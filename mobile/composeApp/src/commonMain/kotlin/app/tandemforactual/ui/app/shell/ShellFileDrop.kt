@@ -1,10 +1,17 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.navigationRoutes
+import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.platform.rememberFileDropTarget
+import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
 
@@ -22,20 +29,7 @@ internal fun rememberShellFileDrop(ctx: ShellContext): Modifier {
             !needsEncryptedBudgetUnlock(state, ctx.route)
     val canAddTransactions = ready && ctx.shell.liveAccounts.any { !it.offBudget }
     return rememberFileDropTarget(
-        onStatement =
-            if (ready) {
-                { file ->
-                    state.pendingStatementFile = file
-                    val route = ctx.route
-                    if (route != AppRoute.ACCOUNT_DETAIL && route != AppRoute.ACCOUNTS) {
-                        state.menuOpen = false
-                        val isTab = AppRoute.ACCOUNTS in navigationRoutes(state.interfaceMode)
-                        if (isTab) ctx.navigation.selectTab(AppRoute.ACCOUNTS) else ctx.navigation.open(AppRoute.ACCOUNTS)
-                    }
-                }
-            } else {
-                null
-            },
+        onStatement = if (ready) ctx::openStatement else null,
         onImage =
             if (canAddTransactions) {
                 { photo ->
@@ -47,6 +41,28 @@ internal fun rememberShellFileDrop(ctx: ShellContext): Modifier {
                 null
             },
     )
+}
+
+/** Starts the import for the account on screen, or opens Accounts to choose one. */
+private fun ShellContext.openStatement(file: PickedStatementFile) {
+    state.pendingStatementFile = file
+    if (route != AppRoute.ACCOUNT_DETAIL && route != AppRoute.ACCOUNTS) {
+        state.menuOpen = false
+        val isTab = AppRoute.ACCOUNTS in navigationRoutes(state.interfaceMode)
+        if (isTab) navigation.selectTab(AppRoute.ACCOUNTS) else navigation.open(AppRoute.ACCOUNTS)
+    }
+}
+
+/** Opens the file picker when the menu bar asks for a statement, then imports the picked file like a dropped one. */
+@Composable
+internal fun ShellStatementPicker(ctx: ShellContext) {
+    val currentCtx by rememberUpdatedState(ctx)
+    val pick = rememberStatementFilePicker { file -> currentCtx.openStatement(file) }
+    LaunchedEffect(ctx.shell.statementPickRequested) {
+        if (!currentCtx.shell.statementPickRequested) return@LaunchedEffect
+        currentCtx.shell.statementPickRequested = false
+        pick()
+    }
 }
 
 /** Receipt photos dropped on the new transaction sheet, which covers the app's own drop target while it's open. */

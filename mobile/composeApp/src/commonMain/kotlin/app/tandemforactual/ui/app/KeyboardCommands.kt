@@ -4,8 +4,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
 /**
- * One row of the shortcut table as the platform lists see it: [key] is a single character or a key name such as
- * "Enter", [keyCode] the Compose key code, and [menu] the iPad menu bar menu it belongs in, or empty for none.
+ * One row of the shortcut table as the platform lists see it: [key] is a single character, a key name such as "Enter", or
+ * empty for a menu item without a key, [keyCode] the Compose key code, and [menu] the iPad menu bar menu it belongs in,
+ * or empty for none.
  */
 data class KeyboardCommand(
     val commandId: String,
@@ -26,6 +27,7 @@ data class KeyboardCommand(
 object KeyboardCommands {
     const val MENU_FILE = "file"
     const val MENU_GO = "go"
+    const val MENU_BUDGET = "budget"
     const val MENU_HELP = "help"
 
     var current: List<KeyboardCommand> = emptyList()
