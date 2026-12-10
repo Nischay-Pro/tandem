@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_limits_field
 import app.tandemforactual.ui.generated.resources.retirement_limits_intro
 import app.tandemforactual.ui.generated.resources.retirement_limits_last_known
+import app.tandemforactual.ui.generated.resources.retirement_limits_none
 import app.tandemforactual.ui.generated.resources.retirement_limits_published
 import app.tandemforactual.ui.generated.resources.retirement_limits_save
 import org.jetbrains.compose.resources.stringResource
@@ -45,14 +47,14 @@ internal fun PlanLimitsScreen(
 ) {
     val submit = rememberSubmitOnce()
     val palette = tandemPalette
-    val profiles =
-        mobileSession.planning.retirementProfiles.filter {
-            RetirementPlans.byId(it.planId)?.let { plan -> plan.sharesRoomWith == null } ==
-                true
-        }
-    val thisYear = platformTodayIsoDate().take(4).toInt()
+    val all = mobileSession.planning.retirementProfiles
+    val setUp = all.map { it.planId }.toSet()
+    val profiles = all.filter { RetirementPlans.byId(it.planId)?.let { plan -> plan.sharesRoomWith !in setUp } == true }
+    val today = platformTodayIsoDate()
+    val thisYear = today.take(4).toInt()
     var year by remember { mutableStateOf(thisYear) }
     val drafts = remember(year) { mutableStateMapOf<String, String>() }
+    val allowances = remember { AllowanceDrafts(profiles, today) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             stringResource(Res.string.retirement_limits_intro),
@@ -70,15 +72,17 @@ internal fun PlanLimitsScreen(
                 { drafts[plan.id] = it.filter(Char::isDigit).take(9) },
                 TextFieldOptions(
                     placeholder =
-                        if (lookup.published) {
-                            stringResource(Res.string.retirement_limits_published, published)
-                        } else {
-                            stringResource(Res.string.retirement_limits_last_known, published)
+                        when {
+                            plan.entersOwnLimits -> stringResource(Res.string.retirement_limits_none)
+                            lookup.published -> stringResource(Res.string.retirement_limits_published, published)
+                            else -> stringResource(Res.string.retirement_limits_last_known, published)
                         },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 ),
             )
         }
+        if (allowances.uk != null) UkAllowanceFields(allowances)
+        if (allowances.superProfile != null) SuperCarryForwardField(allowances)
         TandemActionButton(
             stringResource(Res.string.retirement_limits_save),
             TandemActionButtonTone.PRIMARY,
@@ -86,13 +90,20 @@ internal fun PlanLimitsScreen(
             enabled = !state.readOnlyMode,
             loading = submit.running,
         ) {
-            val changed =
-                profiles.filter { it.planId in drafts }.map { profile ->
-                    val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)
-                    val overrides = if (entered == null) profile.limitOverrides - year else profile.limitOverrides + (year to entered)
-                    profile.copy(limitOverrides = overrides)
-                }
+            val changed = profiles.map { allowances.applyTo(withLimitDraft(it, drafts, year)) }.filter { it !in profiles }
             submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
     }
+}
+
+/** [profile] with the limit typed for [year], or without one when the field was cleared. */
+private fun withLimitDraft(
+    profile: RetirementProfile,
+    drafts: Map<String, String>,
+    year: Int,
+): RetirementProfile {
+    if (profile.planId !in drafts) return profile
+    val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)
+    val overrides = if (entered == null) profile.limitOverrides - year else profile.limitOverrides + (year to entered)
+    return profile.copy(limitOverrides = overrides)
 }

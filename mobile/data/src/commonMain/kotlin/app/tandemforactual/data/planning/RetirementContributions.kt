@@ -44,8 +44,20 @@ object RetirementContributions {
             "revaluation",
             "fee",
             "reconciliation",
+            "government bonus",
         )
-    private val employerWords = words("employer", "match", "company contribution", "profit sharing", "safe harbor", "nonelective")
+    private val employerWords =
+        words(
+            "employer",
+            "match",
+            "company contribution",
+            "profit sharing",
+            "safe harbor",
+            "nonelective",
+            "salary sacrifice",
+            "super guarantee",
+            "superannuation guarantee",
+        )
 
     private fun words(vararg starts: String) = Regex("\\b(" + starts.joinToString("|") + ")")
 

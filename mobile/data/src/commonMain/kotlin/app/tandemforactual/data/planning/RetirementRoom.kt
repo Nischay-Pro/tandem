@@ -1,9 +1,12 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 
 /** Where a plan stands in one of its years. */
@@ -12,7 +15,7 @@ data class PlanYearRoom(
     val yoursMinor: Long,
     val employerMinor: Long,
     val roomMinor: Long,
-    /** The room includes unused room carried in from earlier years. */
+    /** The allowance comes from the person's own figures, such as unused room carried in from earlier years. */
     val carriesForward: Boolean = false,
 )
 
@@ -85,10 +88,30 @@ object RetirementRoom {
                 }
             }
         if (carried != null) return PlanYearRoom(carried + yours, yours, employer, carried.coerceAtLeast(0), carriesForward = true)
-        val ownRrspRoom = profile.rrspRoom(year).takeIf { plan == Rrsp && year == currentYear && year !in profile.limitOverrides }
-        val allowance = ownRrspRoom ?: profile.allowance(plan, year)
-        val room = if (plan == K401) K401.roomLeft(year, allowance, yours, employer) else allowance - yours
-        return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownRrspRoom != null)
+        val ownAllowance = ownAllowance(plan, profile, year, currentYear)
+        val allowance = ownAllowance ?: profile.allowance(plan, year)
+        val room = if (plan == K401) K401.roomLeft(year, allowance, yours, employer) else allowance - plan.used(yours, employer)
+        return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
+    }
+
+    /**
+     * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], a
+     * UK taper or MPAA, or a super cap with unused cap carried forward. Null to use the published limit.
+     */
+    private fun ownAllowance(
+        plan: RetirementPlan,
+        profile: RetirementProfile,
+        year: Int,
+        currentYear: Int,
+    ): Long? {
+        if (year in profile.limitOverrides) return null
+        val start = profile.roomStart?.takeIf { it.year == year }
+        return when (plan) {
+            Rrsp -> profile.rrspRoom(year)?.takeIf { year == currentYear }
+            UkPension, Sipp -> profile.ukAllowance?.takeIf { it.appliesTo(year) }?.allowance(year)
+            AuSuper -> start?.let { AuSuper.capWithCarryForward(year, it.amountMinor) }
+            else -> null
+        }
     }
 
     /** All employer money put in up to the end of [throughYear], which vesting applies to as a whole. */

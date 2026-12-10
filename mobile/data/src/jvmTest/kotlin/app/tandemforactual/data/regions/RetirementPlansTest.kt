@@ -113,7 +113,10 @@ class RetirementPlansTest {
 
     @Test
     fun everyPlanIsRegisteredWithSourcesAndHistory() {
-        assertEquals(listOf(Region.US, Region.CA, Region.IN), RetirementPlans.regions)
+        assertEquals(
+            listOf(Region.US, Region.CA, Region.IN, Region.UK, Region.AU, Region.DE, Region.NL, Region.EU),
+            RetirementPlans.regions,
+        )
         assertEquals(5, RetirementPlans.forRegion(Region.US).size)
         assertEquals(K401, RetirementPlans.byId("us-401k"))
         assertFalse(K401.matchesAccount("Checking"))
@@ -121,11 +124,12 @@ class RetirementPlansTest {
             assertTrue(
                 plan.source.isNotBlank() && plan.displayName.isNotBlank() && plan.currency.length == 3,
             )
+            assertTrue(plan.matchesAccount("My ${plan.accountKeywords.first()} account"))
+            if (plan.entersOwnLimits) return@forEach
             val years = plan.limits.map { it.year }
             assertEquals((years.first()..years.last()).toList(), years)
             assertTrue(years.last() >= 2026)
             assertTrue(plan.limitFor(2026).published)
-            assertTrue(plan.matchesAccount("My ${plan.accountKeywords.first()} account"))
             assertTrue(plan.allowance(2026, 70) >= plan.allowance(2026, 30))
         }
     }
@@ -203,7 +207,7 @@ class RetirementPlansTest {
         assertEquals(25_000_000, Vpf.allowance(2026, 30))
         assertEquals(listOf("in-epf", "in-eps", "in-vpf"), RetirementPlans.all.filter { it.matchesAccount("EPF EPS VPF") }.map { it.id })
         assertEquals(
-            setOf("ca-fhsa", "ca-group-rrsp", "ca-rpp", "in-eps", "in-vpf", "us-dependent-care-fsa"),
+            setOf("ca-fhsa", "ca-group-rrsp", "ca-rpp", "in-eps", "in-vpf", "us-dependent-care-fsa", "au-super-non-concessional"),
             RetirementPlans.all
                 .filter {
                     it.advanced
