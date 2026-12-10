@@ -24,15 +24,24 @@ actual object LocalAppLocale {
     actual val current: String
         @Composable get() = localLanguage.current
 
+    private var applied: Applied? = null
+
+    private class Applied(
+        val languageTag: String?,
+    )
+
     @Composable
     actual infix fun provides(value: String?): ProvidedValue<*> {
-        val defaults = NSUserDefaults.standardUserDefaults
-        if (value == null) {
-            defaults.removeObjectForKey(LANGUAGES_KEY)
-        } else {
-            defaults.setObject(listOf(value), LANGUAGES_KEY)
+        if (applied?.languageTag != value || applied == null) {
+            val defaults = NSUserDefaults.standardUserDefaults
+            if (value == null) {
+                defaults.removeObjectForKey(LANGUAGES_KEY)
+            } else {
+                defaults.setObject(listOf(value), LANGUAGES_KEY)
+            }
+            setAppFormattingLanguage(value)
+            applied = Applied(value)
         }
-        setAppFormattingLanguage(value)
         return localLanguage.provides(value ?: deviceLanguage)
     }
 }
