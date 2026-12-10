@@ -57,6 +57,8 @@ import app.tandemforactual.ui.generated.resources.budget_move_money
 import app.tandemforactual.ui.generated.resources.budget_remaining_detail
 import app.tandemforactual.ui.generated.resources.budget_rollover_balance
 import app.tandemforactual.ui.generated.resources.budget_rollover_balance_detail
+import app.tandemforactual.ui.generated.resources.budget_rollover_income
+import app.tandemforactual.ui.generated.resources.budget_rollover_income_detail
 import app.tandemforactual.ui.generated.resources.budget_rollover_overspending
 import app.tandemforactual.ui.generated.resources.budget_rollover_overspending_detail
 import app.tandemforactual.ui.generated.resources.budget_this_month
@@ -105,7 +107,7 @@ internal fun CategoryThisMonthSection(
         )
         if (isLiveBudget) {
             DividerLine()
-            RolloverRow(state, mobileSession, category, scope, isTrackingBudget)
+            RolloverRow(state, mobileSession, category, scope, isTrackingBudget, isIncome)
         }
         if (isLiveBudget && !isTrackingBudget && !isIncome) {
             DividerLine()
@@ -166,16 +168,17 @@ internal fun RolloverRow(
     category: LiveCategorySummary,
     scope: CoroutineScope,
     isTrackingBudget: Boolean = false,
+    isIncome: Boolean = false,
 ) {
+    val (title, detail) =
+        when {
+            isTrackingBudget -> Res.string.budget_rollover_balance to Res.string.budget_rollover_balance_detail
+            isIncome -> Res.string.budget_rollover_income to Res.string.budget_rollover_income_detail
+            else -> Res.string.budget_rollover_overspending to Res.string.budget_rollover_overspending_detail
+        }
     ToggleRow(
-        stringResource(
-            if (isTrackingBudget) Res.string.budget_rollover_balance else Res.string.budget_rollover_overspending,
-        ),
-        if (isTrackingBudget) {
-            stringResource(Res.string.budget_rollover_balance_detail)
-        } else {
-            stringResource(Res.string.budget_rollover_overspending_detail)
-        },
+        stringResource(title),
+        stringResource(detail),
         checked = category.carryover,
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
         leadingIcon = Lucide.RefreshCw,

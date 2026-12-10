@@ -30,14 +30,12 @@
     <string name="activity_search_placeholder">Favorecido, conta, categoria ou valor</string>
     <string name="activity_search_remove_filter">Remover %1$s</string>
     <string name="automation_encrypted">Orçamentos criptografados</string>
-    <string name="automation_encrypted_shortcuts">Não podem ser usados no app Atalhos</string>
     <string name="automation_encrypted_tasker">Funcionam só enquanto Agendar sincronização em segundo plano mantiver a senha neste aparelho</string>
     <string name="automation_exposed">O que os apps podem adicionar e ver</string>
     <string name="automation_intro">Permita que apps como o Tasker adicionem transações ou consultem seu orçamento. As duas opções começam desativadas.</string>
     <string name="automation_intro_assistants">Permita que o Tasker e assistentes adicionem transações ou consultem seu orçamento. As duas opções começam desativadas.</string>
     <string name="automation_intro_shortcuts">Permita que o app Atalhos e a Siri adicionem transações ou consultem seu orçamento. As duas opções começam desativadas.</string>
     <string name="automation_needs_background_key">Orçamento criptografado: precisa de Agendar sincronização em segundo plano</string>
-    <string name="automation_no_encrypted">Indisponível para orçamentos criptografados</string>
     <string name="automation_reads">Consultar saldos</string>
     <string name="automation_reads_alerts">Após a sincronização em segundo plano: categoria acima do orçamento, pagamento agendado para hoje ou falha na sincronização</string>
     <string name="automation_reads_amounts">Disponível para gastar, orçado, gasto e pronto para alocar, no orçamento geral ou por categoria</string>

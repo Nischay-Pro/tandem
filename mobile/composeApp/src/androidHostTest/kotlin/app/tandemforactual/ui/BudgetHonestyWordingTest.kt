@@ -49,6 +49,27 @@ class BudgetHonestyWordingTest {
     }
 
     @Test
+    fun envelopeIncomeRolloverToggleSaysItHoldsIncome() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                RolloverRow(
+                    AppState(),
+                    session(),
+                    LiveCategorySummary("salary", "Salary", 0L, 0L, 0L),
+                    rememberCoroutineScope(),
+                    isIncome = true,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Hold for next month").assertExists()
+        composeTestRule
+            .onNodeWithText("Income in this category is held for next month instead of adding to money to budget now")
+            .assertExists()
+        composeTestRule.onAllNodesWithText("Roll overspending into next month").assertCountEquals(0)
+    }
+
+    @Test
     fun envelopePreferencesPointToThePerCategoryToggleInsteadOfReadOnly() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {

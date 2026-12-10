@@ -28,14 +28,12 @@
     <string name="activity_search_placeholder">Tegenpartij, rekening, categorie of bedrag</string>
     <string name="activity_search_remove_filter">%1$s verwijderen</string>
     <string name="automation_encrypted">Versleutelde budgetten</string>
-    <string name="automation_encrypted_shortcuts">Niet te gebruiken vanuit Opdrachten</string>
     <string name="automation_encrypted_tasker">Werkt alleen zolang Achtergrondsynchronisatie plannen het wachtwoord op dit apparaat bewaart</string>
     <string name="automation_exposed">Wat apps kunnen toevoegen en zien</string>
     <string name="automation_intro">Laat apps zoals Tasker transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
     <string name="automation_intro_assistants">Laat Tasker en assistenten transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
     <string name="automation_intro_shortcuts">Laat Opdrachten en Siri transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
     <string name="automation_needs_background_key">Versleuteld budget: vereist Achtergrondsynchronisatie plannen</string>
-    <string name="automation_no_encrypted">Niet beschikbaar voor versleutelde budgetten</string>
     <string name="automation_reads">Saldo’s uitlezen</string>
     <string name="automation_reads_alerts">Na achtergrondsynchronisatie: een categorie over het budget, een geplande betaling voor vandaag of een mislukte synchronisatie</string>
     <string name="automation_reads_amounts">Nog te besteden, gebudgetteerd, uitgegeven en klaar om toe te wijzen, voor het hele budget of één categorie</string>
