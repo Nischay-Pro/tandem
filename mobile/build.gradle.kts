@@ -17,6 +17,15 @@ plugins {
 }
 
 subprojects {
+  tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+    compilerOptions {
+      allWarningsAsErrors.set(true)
+      freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+  }
+  tasks.withType<Test>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+  }
   plugins.withId("org.jlleitschuh.gradle.ktlint") {
     extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
       version.set(libs.versions.ktlint.get())

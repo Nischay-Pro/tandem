@@ -74,7 +74,7 @@ class DarkThemeRenderTest {
         }
         composeTestRule.waitForIdle()
         val image = composeTestRule.onRoot().captureToImage()
-        File("build/reports/dark-theme-$name.png").also { it.parentFile.mkdirs() }.outputStream().use {
+        File("build/reports/dark-theme-$name.png").also { it.parentFile?.mkdirs() }.outputStream().use {
             image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         return image

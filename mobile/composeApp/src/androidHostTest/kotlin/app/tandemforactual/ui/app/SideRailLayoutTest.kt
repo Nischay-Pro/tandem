@@ -236,7 +236,7 @@ class SideRailLayoutTest {
     ) {
         renderRail(theme, InterfaceMode.MINIMAL)
         val output = File("build/reports/side-rail/$name")
-        output.parentFile.mkdirs()
+        output.parentFile?.mkdirs()
         output.outputStream().use {
             composeTestRule
                 .onRoot()

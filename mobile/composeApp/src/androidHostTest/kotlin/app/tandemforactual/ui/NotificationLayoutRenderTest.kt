@@ -45,7 +45,7 @@ class NotificationLayoutRenderTest {
                 Box(Modifier.fillMaxSize().background(tandemPalette.background)) { content() }
             }
         }
-        File("build/reports/setup-$name.png").also { it.parentFile.mkdirs() }.outputStream().use {
+        File("build/reports/setup-$name.png").also { it.parentFile?.mkdirs() }.outputStream().use {
             composeTestRule
                 .onRoot()
                 .captureToImage()

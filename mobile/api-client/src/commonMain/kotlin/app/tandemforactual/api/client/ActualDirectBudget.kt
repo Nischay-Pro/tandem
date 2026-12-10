@@ -445,7 +445,7 @@ class ActualDirectBudget private constructor(
             val key = keyInfo?.let { unlock(it) }
             val archive = server.download(fileId).let { bytes -> if (key != null) key.decrypt(bytes, info.encryptMeta) else bytes }
             val data = ZipArchive.read(archive)["db.sqlite"] ?: throw ActualServerException("invalid-budget-archive")
-            val db = if (key != null && keyInfo != null && installSealed != null) installSealed(data, key, keyInfo) else install(data)
+            val db = if (key != null && installSealed != null) installSealed(data, key, keyInfo) else install(data)
             if (keyInfo != null) saveKeyInfo(db, keyInfo)
             return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
         }

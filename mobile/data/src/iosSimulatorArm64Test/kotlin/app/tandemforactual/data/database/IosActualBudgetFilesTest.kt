@@ -8,6 +8,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -37,6 +38,7 @@ class IosActualBudgetFilesTest {
     }
 
     @Test
+    @OptIn(BetaInteropApi::class)
     fun startupRemovesAbandonedPlaintextStagingFilesAndSidecars() {
         val fileManager = NSFileManager.defaultManager
         val root = encryptedTandemDatabasePath("actual")

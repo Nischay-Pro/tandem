@@ -157,7 +157,7 @@ class CashFlowScreenTest {
         composeTestRule.onNodeWithText("90 days").performClick()
         val chart = composeTestRule.onNodeWithContentDescription("Projected balance for the next 90 days")
         chart.performSemanticsAction(SemanticsActions.SetProgress) { action ->
-            assertTrue(action?.invoke(80f) == true)
+            assertTrue(action(80f))
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("30 days").performClick()

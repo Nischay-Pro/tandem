@@ -92,7 +92,7 @@ internal fun AssignedAmountSheet(
                     parsedAmount >= 0 &&
                     parsedAmount != category.assignedMinor
             val save = {
-                if (canSave && parsedAmount != null) {
+                if (canSave) {
                     saveAssignedAmount(state, mobileSession, category, parsedAmount, sheets, scope, haptics)
                 }
             }

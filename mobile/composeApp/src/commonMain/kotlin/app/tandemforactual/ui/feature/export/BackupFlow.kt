@@ -176,9 +176,7 @@ internal class BackupFlow(
         if (opening) return
         open(bytes, passphrase) { opened ->
             when {
-                !askingPassphrase -> {
-                    Unit
-                }
+                !askingPassphrase -> {}
 
                 opened == OpenedBackup.WrongPassphrase -> {
                     error = uiText(Res.string.backup_wrong_passphrase)

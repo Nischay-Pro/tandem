@@ -15,7 +15,7 @@
     "demo:export": "node scripts/demo-budget/export.mjs",
     "api:openapi:generate": "pnpm --filter @tandem-for-actual/api openapi:generate",
     "api:openapi:check": "pnpm --filter @tandem-for-actual/api openapi:check",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "format:check": "node scripts/check-prettier-files.mjs node_modules/.bin/prettier --all",
     "docs:check": "node scripts/check-docs.mjs",
     "typecheck": "pnpm --recursive --if-present typecheck",

@@ -84,9 +84,7 @@ internal fun LocalServerAddressScreen(
                 }
             }
 
-            null -> {
-                Unit
-            }
+            null -> {}
         }
         PrimaryButton(
             stringResource(if (checking) Res.string.server_checking else Res.string.server_save_and_check),

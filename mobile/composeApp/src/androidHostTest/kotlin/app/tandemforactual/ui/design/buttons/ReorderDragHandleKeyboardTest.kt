@@ -44,7 +44,7 @@ class ReorderDragHandleKeyboardTest {
 
         val handle = composeTestRule.onNodeWithContentDescription("Reorder Rent. Use the up or down arrow key, or drag to move it.")
         handle.performSemanticsAction(SemanticsActions.RequestFocus) { action ->
-            assertTrue(action?.invoke() == true)
+            assertTrue(action())
         }
         handle.performKeyInput {
             keyDown(Key.DirectionUp)
@@ -76,7 +76,7 @@ class ReorderDragHandleKeyboardTest {
 
         val handle = composeTestRule.onNodeWithContentDescription("Reorder Rent. Use the up or down arrow key, or drag to move it.")
         handle.performSemanticsAction(SemanticsActions.RequestFocus) { action ->
-            assertTrue(action?.invoke() == true)
+            assertTrue(action())
         }
         handle.performKeyInput {
             keyDown(Key.DirectionUp)

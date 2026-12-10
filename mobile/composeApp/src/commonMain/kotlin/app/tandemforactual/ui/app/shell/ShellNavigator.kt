@@ -170,9 +170,7 @@ internal class ShellNavigator(
                 state.accountsSearchExpanded = true
             }
 
-            TabReselectAction.NONE -> {
-                Unit
-            }
+            TabReselectAction.NONE -> {}
         }
     }
 

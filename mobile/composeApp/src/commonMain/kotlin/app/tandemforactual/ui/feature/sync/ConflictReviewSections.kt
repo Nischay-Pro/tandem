@@ -221,9 +221,7 @@ internal fun ConflictReviewStatus(
             BodyText(stringResource(Res.string.sync_conflict_checking_latest))
         }
 
-        serverConfirmed -> {
-            Unit
-        }
+        serverConfirmed -> {}
 
         hasActualVersion -> {
             BodyText(stringResource(Res.string.sync_conflict_showing_cached))

@@ -287,9 +287,7 @@ private class LiveBudgetMonthBuilder(
                     heldForNextMonthPending = true
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
         heldForNextMonthOverride = replayedHold

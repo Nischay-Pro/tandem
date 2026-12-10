@@ -114,8 +114,8 @@ internal actual fun platformParseDecimalMinorUnits(
             numberStyle = NSNumberFormatterDecimalStyle
             usesGroupingSeparator = true
         }
-    val decimalSeparator = symbols.decimalSeparator?.firstOrNull() ?: return null
-    val groupingSeparator = symbols.groupingSeparator?.firstOrNull() ?: return null
+    val decimalSeparator = symbols.decimalSeparator.firstOrNull() ?: return null
+    val groupingSeparator = symbols.groupingSeparator.firstOrNull() ?: return null
     val secondaryGroupingSize = if (displaySettings?.numberFormat == "comma-dot-in") 2 else 3
     return parseStrictMinorUnits(
         value = value,

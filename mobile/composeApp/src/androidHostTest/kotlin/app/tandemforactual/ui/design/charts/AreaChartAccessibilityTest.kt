@@ -53,7 +53,7 @@ class AreaChartAccessibilityTest {
 
         val chart = composeTestRule.onNodeWithContentDescription("Projected balance")
         chart.performSemanticsAction(SemanticsActions.SetProgress) { action ->
-            assertTrue(action?.invoke(1f) == true)
+            assertTrue(action(1f))
         }
         composeTestRule.waitForIdle()
 
@@ -83,7 +83,7 @@ class AreaChartAccessibilityTest {
 
         val chart = composeTestRule.onNodeWithContentDescription("Projected balance")
         chart.performSemanticsAction(SemanticsActions.RequestFocus) { action ->
-            assertTrue(action?.invoke() == true)
+            assertTrue(action())
         }
         chart.performKeyInput {
             keyDown(Key.DirectionLeft)

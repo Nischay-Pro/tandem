@@ -147,9 +147,7 @@ internal fun restoreTransactionFormBaseline(
             state.transactionSplit = state.selectedTransactionSplit
         }
 
-        else -> {
-            Unit
-        }
+        else -> {}
     }
 }
 

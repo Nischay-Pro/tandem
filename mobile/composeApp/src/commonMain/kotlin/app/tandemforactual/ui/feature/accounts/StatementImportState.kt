@@ -109,7 +109,7 @@ internal class StatementImportState(
             file.errorMessage ?: if (file.contents == null) uiText(Res.string.accounts_import_file_unreadable) else null
         val format = file.contents?.let { runCatching { detectStatementFormat(it) }.getOrNull() }
         isQif = format == StatementFormat.QIF
-        if (format == StatementFormat.DELIMITED && file.contents != null) {
+        if (format == StatementFormat.DELIMITED) {
             runCatching { inspectStatementCsv(file.contents) }
                 .onSuccess { layout -> applyCsvLayout(layout, state, liveAccount) }
                 .onFailure { error ->

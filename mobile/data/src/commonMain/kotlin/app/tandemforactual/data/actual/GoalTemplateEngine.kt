@@ -142,7 +142,7 @@ class GoalTemplateEngine(
             templates,
             values?.budgeted,
             stored ?: values?.goal,
-            if (stored != null) truthy(row?.get("long_goal")) else values?.longGoal == true,
+            if (stored != null) truthy(row["long_goal"]) else values?.longGoal == true,
             preview?.errors.orEmpty(),
         )
     }

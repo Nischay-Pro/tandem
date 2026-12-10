@@ -99,7 +99,7 @@ class TransactionSyncStatusTest {
         composeTestRule.onNodeWithText("Rejected", useUnmergedTree = true).assertExists()
 
         val output = File("build/reports/transaction-sync-status.png")
-        output.parentFile.mkdirs()
+        output.parentFile?.mkdirs()
         output.outputStream().use {
             composeTestRule
                 .onRoot()

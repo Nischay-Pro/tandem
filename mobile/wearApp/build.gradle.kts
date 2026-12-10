@@ -86,6 +86,12 @@ android {
   packaging {
     jniLibs.keepDebugSymbols += "**/*.so"
   }
+
+  lint {
+    warningsAsErrors = true
+    textReport = true
+    textOutput = file("stdout")
+  }
 }
 
 dependencies {
@@ -116,16 +122,17 @@ dependencies {
   testImplementation(libs.espressoCore)
 }
 
-val robolectricSdk by configurations.creating { isTransitive = false }
+val robolectricSdk = configurations.create("robolectricSdk") { isTransitive = false }
 
 dependencies {
   robolectricSdk(libs.robolectricSdk)
 }
 
-val prepareRobolectricSdk by tasks.registering(Sync::class) {
-  from(robolectricSdk)
-  into(layout.buildDirectory.dir("robolectric-sdk"))
-}
+val prepareRobolectricSdk =
+  tasks.register<Sync>("prepareRobolectricSdk") {
+    from(robolectricSdk)
+    into(layout.buildDirectory.dir("robolectric-sdk"))
+  }
 
 tasks.withType<Test>().configureEach {
   dependsOn(prepareRobolectricSdk)
