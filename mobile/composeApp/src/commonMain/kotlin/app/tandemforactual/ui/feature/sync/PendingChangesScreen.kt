@@ -147,6 +147,8 @@ internal fun PendingChangesScreen(
         pendingScheduleItems(schedules, liveSchedules, state, navigation)
 
         pendingBudgetItems(budgetMutations, liveBudgetMonth, state, mobileSession, navigation)
+
+        pendingExtensionItems(work.extensionWaiting, navigation)
         if (pendingCount > 0) {
             item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession.isSyncing, onSyncNow) }
         }
@@ -292,12 +294,13 @@ private fun PendingChangesFooter(
 }
 
 @Composable
-private fun PendingChangeRow(
+internal fun PendingChangeRow(
     title: String,
     summary: String,
     icon: ImageVector,
     amountChanges: List<BudgetAmountChange> = emptyList(),
     showDivider: Boolean,
+    extension: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -342,6 +345,7 @@ private fun PendingChangeRow(
                             fontSize = TandemTypography.caption,
                         )
                     }
+                    if (extension) ExtensionChangeLabel()
                 }
             }
             Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)

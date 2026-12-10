@@ -20,6 +20,7 @@ import androidx.sqlite.SQLiteConnection
         app.tandemforactual.data.planning.PlanningRecordEntity::class,
         app.tandemforactual.data.planning.PlanningMessageEntity::class,
         app.tandemforactual.data.planning.PlanningClockEntity::class,
+        app.tandemforactual.data.planning.PlanningHistoryEntity::class,
     ],
     version = 12,
     autoMigrations = [

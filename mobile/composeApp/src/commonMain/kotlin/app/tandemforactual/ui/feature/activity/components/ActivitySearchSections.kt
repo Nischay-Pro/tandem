@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -106,11 +107,7 @@ internal suspend fun TandemMobileSession.deleteSavedSearchWithUndo(
     budgetId: String,
     search: SavedSearch,
     message: String,
-): Boolean {
-    if (!planning.deleteSavedSearch(budgetId, search.id)) return false
-    transactions.showUndoNotice(message.asUiText(), budgetId) { planning.saveSearch(budgetId, search) }
-    return true
-}
+): Boolean = savePlanningWithUndo(budgetId, message.asUiText()) { planning.deleteSavedSearch(budgetId, search.id) }
 
 /** Saved searches as a scrolling row of cards; tapping one applies it. */
 @Composable

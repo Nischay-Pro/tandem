@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 12,
-    "identityHash": "182ed33a7ed8ed715b1f2fddde58500f",
+    "identityHash": "97a2048b84f6934f3e9ecb8201562af9",
     "entities": [
       {
         "tableName": "budget_records",
@@ -741,11 +741,78 @@
           "autoGenerate": false,
           "columnNames": ["budgetId"]
         }
+      },
+      {
+        "tableName": "planning_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `timestamp` TEXT NOT NULL, `shared` INTEGER NOT NULL, `recordType` TEXT NOT NULL, `recordId` TEXT NOT NULL, `field` TEXT NOT NULL, `iv` BLOB NOT NULL, `ciphertext` BLOB NOT NULL, PRIMARY KEY(`budgetId`, `timestamp`))",
+        "fields": [
+          {
+            "fieldPath": "budgetId",
+            "columnName": "budgetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shared",
+            "columnName": "shared",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordType",
+            "columnName": "recordType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "field",
+            "columnName": "field",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iv",
+            "columnName": "iv",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ciphertext",
+            "columnName": "ciphertext",
+            "affinity": "BLOB",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": ["budgetId", "timestamp"]
+        },
+        "indices": [
+          {
+            "name": "index_planning_history_budgetId_recordId",
+            "unique": false,
+            "columnNames": ["budgetId", "recordId"],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_planning_history_budgetId_recordId` ON `${TABLE_NAME}` (`budgetId`, `recordId`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '182ed33a7ed8ed715b1f2fddde58500f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '97a2048b84f6934f3e9ecb8201562af9')"
     ]
   }
 }

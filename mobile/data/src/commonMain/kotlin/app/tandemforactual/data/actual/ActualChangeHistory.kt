@@ -35,6 +35,8 @@ data class ChangeSet(
     val millis: Long,
     val node: String,
     val rows: List<RowChange>,
+    /** Tandem extension data, such as a savings goal, rather than budget data in Actual. */
+    val extension: Boolean = false,
 )
 
 data class UndoResult(
