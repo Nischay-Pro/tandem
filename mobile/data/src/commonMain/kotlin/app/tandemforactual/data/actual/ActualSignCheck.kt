@@ -63,10 +63,16 @@ data class SignCheckFinding(
     val newestDate: String,
 )
 
+/** How many amounts were reversed, and whether any came from bank sync, whose setting Tandem keeps in planning records. */
+data class SignFlipResult(
+    val reversed: Int,
+    val fromBankSync: Boolean,
+)
+
 /**
- * Checks an account's recent imports for reversed signs, flips them when asked, and keeps the per-account setting that
- * flips future imports: Actual's own `flip-amount-<account>-<csv|qif>` for files, and `sync-flip-amount-<account>` for bank
- * sync, which Actual has no setting for.
+ * Checks an account's recent imports for reversed signs, flips them when asked, and keeps Actual's own per-account
+ * `flip-amount-<account>-<csv|qif>` setting that flips future file imports. Actual has no such setting for bank sync, so
+ * the result says when the caller should save Tandem's own.
  */
 class ActualSignCheck(
     private val writer: ActualWriter,
@@ -86,6 +92,9 @@ class ActualSignCheck(
         val moving = imported.filter { it.sample.amount != 0L }
         return SignCheckFinding(accountId, verdict, moving.map { it.id }, moving.last().date)
     }
+
+    /** The findings for each of [accounts], keyed by id with whether it's a card, in the order given. */
+    fun checkAll(accounts: Map<String, Boolean>): List<SignCheckFinding> = accounts.mapNotNull { (id, isCard) -> check(id, isCard) }
 
     /** Stops asking about imports up to [through]; newer imports are checked again. */
     fun dismiss(
@@ -131,7 +140,7 @@ class ActualSignCheck(
         accountId: String,
         ids: List<String>,
         autoFlip: Boolean?,
-    ): Int =
+    ): SignFlipResult =
         writer.batch {
             val rows =
                 ids.chunked(CHUNK).flatMap { chunk ->
@@ -144,15 +153,12 @@ class ActualSignCheck(
                 }
             val transactions = ActualTransactions(writer)
             rows.forEach { transactions.update(it["id"] as String, mapOf("amount" to -(it["amount"] as Number).toLong())) }
-            if (autoFlip != null) {
-                val linked = linked(accountId)
-                val files = rows.map { (it["imported_id"] as String?).orEmpty().startsWith(FILE_PREFIX) }
-                val fromFiles = !linked || true in files
-                val fromBank = linked && false in files
-                if (fromFiles) listOf("csv", "qif").forEach { setPref("flip-amount-$accountId-$it", autoFlip) }
-                if (fromBank) setPref("$SYNC_FLIP$accountId", autoFlip)
+            val linked = linked(accountId)
+            val files = rows.map { (it["imported_id"] as String?).orEmpty().startsWith(FILE_PREFIX) }
+            if (autoFlip != null && (!linked || true in files)) {
+                listOf("csv", "qif").forEach { setPref("flip-amount-$accountId-$it", autoFlip) }
             }
-            rows.size
+            SignFlipResult(rows.size, linked && false in files)
         }
 
     /** Whether Actual's import for this file type reverses the account's amounts. */
@@ -188,7 +194,6 @@ class ActualSignCheck(
         const val HISTORY_DAYS = 365
         const val CHUNK = 500
         const val DISMISSED = "signCheckDismissed:"
-        const val SYNC_FLIP = "sync-flip-amount-"
         const val FILE_PREFIX = "tandem-import-"
         const val PLAIN = "is_parent = 0 AND is_child = 0 AND transfer_id IS NULL AND starting_balance_flag = 0"
         const val IMPORTED = "imported_id IS NOT NULL AND imported_id NOT LIKE 'tandem:%'"
@@ -200,7 +205,7 @@ fun ActualBudgetEdits.flipImportedSigns(
     accountId: String,
     ids: List<String>,
     autoFlip: Boolean?,
-): Int = ActualSignCheck(writer, today).flip(accountId, ids, autoFlip)
+): SignFlipResult = ActualSignCheck(writer, today).flip(accountId, ids, autoFlip)
 
 fun ActualBudgetEdits.setFileImportFlip(
     accountId: String,

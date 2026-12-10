@@ -114,6 +114,8 @@ The match compares the bank account's name and institution with each budget acco
 - **Bank sync is behind** (amber): hasn't synced in more than three days, or never.
 - **Bank sync failed** (red): the last sync failed.
 
+On the Accounts list, an amber mark with up and down arrows takes the place of the green or amber one while the account's imports look reversed. See [Amounts with the wrong sign](#amounts-with-the-wrong-sign).
+
 Tap **Sync linked accounts** to download new transactions for all of them now.
 
 ### Relink or unlink an account
@@ -155,10 +157,19 @@ Tandem then says how many amounts it reversed, with **Undo**. Undo reverses them
 
 Close the notice to stop asking about these imports. Tandem remembers this on this device, and warns again only when newer imports look reversed. In read-only mode the notice shows without **Review**.
 
+So the warning isn't missed, it also shows outside the account screen:
+
+- On the **Accounts** list, the account's icon gets an amber mark with up and down arrows, read out as "Amounts may be reversed". A red mark for a failed bank sync takes its place.
+- When a sync or import brings in amounts that look reversed, the **Accounts** list and **Bank connections** show a line such as "1 account may have reversed amounts." **Review** opens the account. With more than one account, it opens the first, and the count goes down as you fix each. Close the line to hide it.
+
+Both go away once the account's notice is resolved or closed.
+
 ### Where the setting is saved
 
 - **Statement imports**: Actual's own per-account **Flip amount** setting for CSV and QIF files, shared with Actual's web app. See [Statement imports](statement-imports.md#spending-shown-as-positive).
-- **Bank sync**: Actual has no setting for this, so Tandem saves `sync-flip-amount-` and the account's id among the budget's synced preferences, next to Actual's other bank sync settings. Tandem's bank sync on every device reverses each amount as it arrives, including the account's first sync. Actual's web app doesn't read this setting, so a sync run from it brings amounts in unchanged.
+- **Bank sync**: Actual has no setting for this, so Tandem keeps it with its own encrypted planning details for the account. With the [extension service](../sync-center.md#extension-sync) running, it syncs to your other Tandem devices; without it, it stays on this device. Tandem's bank sync, in the app and in background sync, reverses each amount as it arrives, including the account's first sync.
+
+> **Note:** Only Tandem reads the bank sync setting. A bank sync started in Actual's web app, by hand or on its own schedule, does **not** reverse amounts: they arrive with the bank's signs, wrong again. Sync that account from Tandem, or reverse those imports when Tandem warns about them.
 
 ## Other ways to sync
 

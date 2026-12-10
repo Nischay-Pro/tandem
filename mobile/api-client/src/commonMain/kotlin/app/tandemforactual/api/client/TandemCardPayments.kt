@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.CardPayment
 import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.data.actual.CardPaymentResult
 import app.tandemforactual.data.actual.SignCheckFinding
+import app.tandemforactual.data.actual.SignFlipResult
 import app.tandemforactual.data.actual.flipImportedSigns
 import app.tandemforactual.data.actual.payCard
 import app.tandemforactual.data.actual.setFileImportFlip
@@ -32,6 +33,13 @@ suspend fun TandemApiClient.budgetSignCheck(
     encryptionPassword: String?,
 ): SignCheckFinding? = call { budget(budgetId, encryptionPassword).signCheck(accountId, isCard, today()) }
 
+/** The accounts whose recent imports look reversed, from [accounts] keyed by id with whether each is a card. */
+suspend fun TandemApiClient.budgetSignChecks(
+    budgetId: String,
+    accounts: Map<String, Boolean>,
+    encryptionPassword: String?,
+): List<SignCheckFinding> = call { budget(budgetId, encryptionPassword).signChecks(accounts, today()) }
+
 /** Stops flagging the account's imports up to [through]; this stays on the device. */
 suspend fun TandemApiClient.dismissBudgetSignCheck(
     budgetId: String,
@@ -47,7 +55,7 @@ suspend fun TandemApiClient.flipBudgetImportedSigns(
     transactionIds: List<String>,
     autoFlip: Boolean?,
     encryptionPassword: String?,
-): Int = edit(budgetId, encryptionPassword) { it.flipImportedSigns(accountId, transactionIds, autoFlip) }
+): SignFlipResult = edit(budgetId, encryptionPassword) { it.flipImportedSigns(accountId, transactionIds, autoFlip) }
 
 /** Actual's `flip-amount` setting for the account's [fileType] (`csv` or `qif`) imports. */
 suspend fun TandemApiClient.budgetFileImportFlip(

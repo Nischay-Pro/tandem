@@ -9,4 +9,6 @@ import app.tandemforactual.ui.core.session.budget.BudgetEdits
 internal class BudgetEdits(
     internal val host: SessionHost,
     internal val queue: BudgetEditQueue,
-)
+) {
+    internal val signFlags = SignCheckFlags()
+}

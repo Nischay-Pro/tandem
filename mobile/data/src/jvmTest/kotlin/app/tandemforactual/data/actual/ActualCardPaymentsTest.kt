@@ -77,7 +77,7 @@ class ActualCardPaymentsTest {
     @Test
     fun aNewPaymentIsATransferPairWithNoCategory() {
         val f = fixture()
-        val card = f.account("Card")
+        val card = f.account("Credit card")
         val checking = f.account("Checking")
         val result = f.edits.payCard(CardPayment(card, checking, 12_345, today))
         val out = f.row(result.fundingTransactionId)
@@ -97,9 +97,29 @@ class ActualCardPaymentsTest {
     }
 
     @Test
+    fun aPaymentOnTheDueDateMatchesAroundThatDateAndIsDatedThen() {
+        val f = fixture()
+        val card = f.account("Credit card")
+        val checking = f.account("Checking")
+        val due = "2026-12-05"
+        val scheduled = f.add(checking, -15_000, "2026-12-03", "bank-due")
+        assertNull(f.payments.matches(card, checking, 15_000, today).funding)
+        assertEquals(
+            scheduled,
+            f.payments
+                .matches(card, checking, 15_000, due)
+                .funding
+                ?.id,
+        )
+        val result = f.edits.payCard(CardPayment(card, checking, 9_000, due))
+        assertEquals(ActualDates.toInt(due), f.row(result.cardTransactionId)["date"])
+        assertEquals(ActualDates.toInt(due), f.row(result.fundingTransactionId)["date"])
+    }
+
+    @Test
     fun matchesPreferAnImportedPaymentThenTheClosestDate() {
         val f = fixture()
-        val card = f.account("Card")
+        val card = f.account("Credit card")
         val checking = f.account("Checking")
         f.add(card, 23_456, "2026-11-20", null)
         f.add(card, 23_456, "2026-11-19", "tandem:00000000-0000-4000-8000-000000000001")
@@ -125,7 +145,7 @@ class ActualCardPaymentsTest {
     @Test
     fun anImportedCardPaymentBecomesTheTransferInsteadOfADuplicate() {
         val f = fixture()
-        val card = f.account("Card")
+        val card = f.account("Credit card")
         val checking = f.account("Checking")
         val imported = f.add(card, 34_567, "2026-11-20", "bank-1")
         val result = f.edits.payCard(CardPayment(card, checking, 34_567, today, cardMatchId = imported))
@@ -142,7 +162,7 @@ class ActualCardPaymentsTest {
     @Test
     fun anImportedWithdrawalBecomesTheTransferInsteadOfADuplicate() {
         val f = fixture()
-        val card = f.account("Card")
+        val card = f.account("Credit card")
         val checking = f.account("Checking")
         val imported = f.add(checking, -45_678, "2026-11-20", "bank-2")
         val result = f.edits.payCard(CardPayment(card, checking, 45_678, today, fundingMatchId = imported))
@@ -155,7 +175,7 @@ class ActualCardPaymentsTest {
     @Test
     fun twoImportedHalvesAreLinkedToEachOther() {
         val f = fixture()
-        val card = f.account("Card")
+        val card = f.account("Credit card")
         val checking = f.account("Checking")
         val into = f.add(card, 56_789, "2026-11-20", "bank-in")
         val out = f.add(checking, -56_789, "2026-11-19", "bank-out")
@@ -173,7 +193,7 @@ class ActualCardPaymentsTest {
     @Test
     fun refusesPaymentsActualWouldNotRecordAsATransfer() {
         val f = fixture()
-        val card = f.account("Card")
+        val card = f.account("Credit card")
         val checking = f.account("Checking")
 
         fun rejects(

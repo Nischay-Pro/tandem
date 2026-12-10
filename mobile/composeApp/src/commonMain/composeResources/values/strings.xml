@@ -1526,6 +1526,10 @@
     <string name="card_pay_card">Card</string>
     <string name="card_pay_choose_account">Choose an account</string>
     <string name="card_pay_confirm">Pay %1$s</string>
+    <string name="card_pay_date_choose">Choose a date</string>
+    <string name="card_pay_date_due">On the due date</string>
+    <string name="card_pay_date_other">Another date</string>
+    <string name="card_pay_date_today">Today</string>
     <string name="card_pay_explainer">A card payment is a transfer between your own accounts, so spending already budgeted on the card isn’t budgeted twice.</string>
     <string name="card_pay_from">Pay from</string>
     <string name="card_pay_home_row">Pay a card</string>
@@ -4839,6 +4843,7 @@
     <string name="shortcuts_sync">Sync now</string>
     <string name="shortcuts_tab">Tab %1$d</string>
     <string name="shortcuts_title">Keyboard shortcuts</string>
+    <string name="sign_check_badge">Amounts may be reversed</string>
     <string name="sign_check_card">Most recent imports into %1$s are money coming in, so your bank may be sending purchases with the wrong sign.</string>
     <string name="sign_check_confirm">Reverse signs</string>
     <plurals name="sign_check_confirm_message">
@@ -4853,6 +4858,10 @@
     <string name="sign_check_future">Reverse future imports too</string>
     <string name="sign_check_future_detail">Saved for this account</string>
     <string name="sign_check_history">Most recent imports into %1$s have the opposite sign to the same payees entered by hand.</string>
+    <plurals name="sign_check_result">
+        <item quantity="one">%1$d account may have reversed amounts.</item>
+        <item quantity="other">%1$d accounts may have reversed amounts.</item>
+    </plurals>
     <string name="sign_check_review">Review</string>
     <string name="skeleton_loading">Loading</string>
     <string name="splash_opening_budget">Opening budget</string>

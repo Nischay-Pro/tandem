@@ -27,10 +27,12 @@ data class LinkedAccount(
 
 /**
  * Actual's bank sync after the download: `normalizeBankSyncTransactions` and `processBankSyncDownload`. Providers are
- * reached through the Actual server, which holds their secrets; this turns what they return into transactions.
+ * reached through the Actual server, which holds their secrets; this turns what they return into transactions. Amounts
+ * for the [flipped] accounts, set in Tandem's planning records, are reversed as they arrive.
  */
 class ActualBankSync(
     private val writer: ActualWriter,
+    private val flipped: Set<String> = emptySet(),
     private val today: () -> String,
 ) {
     private val db get() = writer.db
@@ -166,20 +168,7 @@ class ActualBankSync(
             )
         }
         if (initial) {
-            val provider = BankProviders.forSource(account.source)
-            val counted =
-                if (provider.startingBalanceSkipsUnimportedPending && !pref("sync-import-pending-${account.id}", true)) {
-                    transactions.filter { (it["booked"] as? JsonPrimitive)?.booleanOrNull == true }
-                } else {
-                    transactions
-                }
-            val balance =
-                if (provider.startsFromCurrentBalance) {
-                    current ?: 0
-                } else {
-                    val sign = if (flips(account.id)) -1 else 1
-                    counted.fold(current ?: 0) { total, t -> total - sign * amountOf(t) }
-                }
+            val balance = startingBalance(account, transactions, current)
             val date = transactions.lastOrNull()?.let { (it["date"] as? JsonPrimitive)?.contentOrNull } ?: today()
             val payee = startingBalancePayee()
             val offBudget =
@@ -222,6 +211,24 @@ class ActualBankSync(
         }
     }
 
+    /** The balance before the first download: the provider's current balance, less what the download brings in. */
+    private fun startingBalance(
+        account: LinkedAccount,
+        transactions: List<JsonObject>,
+        current: Long?,
+    ): Long {
+        val provider = BankProviders.forSource(account.source)
+        if (provider.startsFromCurrentBalance) return current ?: 0
+        val counted =
+            if (provider.startingBalanceSkipsUnimportedPending && !pref("sync-import-pending-${account.id}", true)) {
+                transactions.filter { (it["booked"] as? JsonPrimitive)?.booleanOrNull == true }
+            } else {
+                transactions
+            }
+        val sign = if (flips(account.id)) -1 else 1
+        return counted.fold(current ?: 0) { total, t -> total - sign * amountOf(t) }
+    }
+
     private fun amountOf(transaction: JsonObject): Long =
         amountToInteger(
             (transaction["amount"] as? JsonPrimitive)?.contentOrNull?.takeUnless { it.isEmpty() }
@@ -233,7 +240,7 @@ class ActualBankSync(
         )
 
     /** Whether the account's bank sends amounts the other way round, so each is reversed as it arrives. */
-    private fun flips(accountId: String) = pref("sync-flip-amount-$accountId", false)
+    private fun flips(accountId: String) = accountId in flipped
 
     /** `normalizeBankSyncTransactions`: booked rows are cleared, pending rows follow the account's setting. */
     fun normalize(

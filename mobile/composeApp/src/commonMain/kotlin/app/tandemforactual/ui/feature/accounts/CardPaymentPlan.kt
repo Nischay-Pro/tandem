@@ -3,6 +3,8 @@ package app.tandemforactual.ui.feature.accounts
 import app.tandemforactual.data.actual.CardPayment
 import app.tandemforactual.data.actual.CardPaymentCandidate
 import app.tandemforactual.data.actual.CardPaymentMatches
+import app.tandemforactual.data.planning.DebtTerms
+import app.tandemforactual.ui.core.session.nextDueDate
 
 /** Where a suggested card payment amount comes from. */
 internal enum class CardPaymentChoice { STATEMENT, BALANCE, SET_ASIDE }
@@ -42,7 +44,9 @@ internal fun cardPayment(
     matches: CardPaymentMatches?,
     useMatches: Boolean,
 ): CardPayment? {
-    if (amountMinor == null || amountMinor <= 0 || fundingId.isBlank() || cardId.isBlank() || cardId == fundingId) return null
+    if (amountMinor == null || amountMinor <= 0 || date.isBlank() || fundingId.isBlank() || cardId.isBlank() || cardId == fundingId) {
+        return null
+    }
     val kept = matches?.takeIf { useMatches }
     return CardPayment(
         cardId,
@@ -53,3 +57,27 @@ internal fun cardPayment(
         kept?.funding?.takeIf { it.accountId == fundingId && it.amount == -amountMinor }?.id,
     )
 }
+
+/** Where a quick date to pay on comes from. */
+internal enum class CardPaymentDateChoice { TODAY, DUE }
+
+/** When the card's next payment is due: from its statements when it has a closing day, else from its due day alone. */
+internal fun cardPaymentDueDate(
+    terms: DebtTerms?,
+    latest: CardStatement?,
+    cycle: CardCycle?,
+    today: String,
+): String? {
+    val dueDay = terms?.dueDay ?: return null
+    return if (terms.statementCloseDay != null) nextCardDue(latest, cycle, dueDay, today) else nextDueDate(dueDay, today)
+}
+
+/** Today, then the card's due date when it's known and still ahead, as the quick dates to pay on. */
+internal fun cardPaymentDates(
+    today: String,
+    due: String?,
+): List<Pair<CardPaymentDateChoice, String>> =
+    listOfNotNull(
+        CardPaymentDateChoice.TODAY to today,
+        due?.takeIf { it > today }?.let { CardPaymentDateChoice.DUE to it },
+    )

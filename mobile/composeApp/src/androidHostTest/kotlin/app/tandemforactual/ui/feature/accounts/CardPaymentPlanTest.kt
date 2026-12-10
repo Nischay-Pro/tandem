@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.CardPayment
 import app.tandemforactual.data.actual.CardPaymentCandidate
 import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.payableCards
@@ -41,6 +42,7 @@ class CardPaymentPlanTest {
         assertNull(cardPayment("card", "", 5_000, "2026-11-21", null, true))
         assertNull(cardPayment("", "checking", 5_000, "2026-11-21", null, true))
         assertNull(cardPayment("card", "card", 5_000, "2026-11-21", null, true))
+        assertNull(cardPayment("card", "checking", 5_000, "", null, true))
         assertEquals(CardPayment("card", "checking", 5_000, "2026-11-21"), cardPayment("card", "checking", 5_000, "2026-11-21", null, true))
     }
 
@@ -74,5 +76,29 @@ class CardPaymentPlanTest {
         ) = CardReadinessRow(LiveAccountSummary(id, id, balance, AccountKind.CREDIT_CARD, offBudget), null, null)
         val rows = listOf(row("owes", -100), row("clear", 0), row("credit", 50), row("unknown", null), row("off", -100, offBudget = true))
         assertEquals(listOf("owes"), payableCards(rows).map { it.account.id })
+    }
+
+    @Test
+    fun theDueDateComesFromTheStatementOrTheDueDay() {
+        val today = "2026-11-21"
+        val dueDayOnly = DebtTerms("t", "card", dueDay = 5)
+        val withClose = dueDayOnly.copy(statementCloseDay = 10)
+        val unpaid = CardStatement("2026-10-11", "2026-11-10", "2026-12-05", 10_000, 0, 10_000, 0)
+        val cycle = CardCycle("2026-11-11", "2026-12-10", 2_000)
+        assertEquals("2026-12-05", cardPaymentDueDate(dueDayOnly, null, null, today))
+        assertEquals("2026-12-05", cardPaymentDueDate(withClose, unpaid, cycle, today))
+        assertEquals("2027-01-05", cardPaymentDueDate(withClose, unpaid.copy(paidSinceMinor = 10_000), cycle, today))
+        assertNull(cardPaymentDueDate(DebtTerms("t", "card"), null, null, today))
+        assertNull(cardPaymentDueDate(null, null, null, today))
+    }
+
+    @Test
+    fun todayAndAFutureDueDateAreTheQuickDates() {
+        assertEquals(
+            listOf(CardPaymentDateChoice.TODAY to "2026-11-21", CardPaymentDateChoice.DUE to "2026-12-05"),
+            cardPaymentDates("2026-11-21", "2026-12-05"),
+        )
+        assertEquals(listOf(CardPaymentDateChoice.TODAY to "2026-11-21"), cardPaymentDates("2026-11-21", "2026-11-21"))
+        assertEquals(listOf(CardPaymentDateChoice.TODAY to "2026-11-21"), cardPaymentDates("2026-11-21", null))
     }
 }

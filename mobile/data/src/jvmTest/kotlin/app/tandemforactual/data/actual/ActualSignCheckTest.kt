@@ -146,7 +146,7 @@ class ActualSignCheckTest {
         assertEquals(SignCheckFinding(card, SignVerdict(SignFlipReason.CARD_SPENDING_POSITIVE, 5, 5), ids, "2026-11-15"), finding)
         assertFalse(f.check.fileFlip(card, "csv"))
 
-        assertEquals(5, f.edits.flipImportedSigns(card, finding.transactionIds, autoFlip = true))
+        assertEquals(SignFlipResult(5, false), f.edits.flipImportedSigns(card, finding.transactionIds, autoFlip = true))
         assertEquals(-1_000L, f.amount(ids.first()))
         assertEquals("true", f.pref("flip-amount-$card-csv"))
         assertEquals("true", f.pref("flip-amount-$card-qif"))
@@ -154,12 +154,12 @@ class ActualSignCheckTest {
         assertTrue(f.check.fileFlip(card, "qif"))
         assertNull(f.check.check(card, isCard = true))
 
-        assertEquals(5, f.edits.flipImportedSigns(card, finding.transactionIds, autoFlip = false))
+        assertEquals(5, f.edits.flipImportedSigns(card, finding.transactionIds, autoFlip = false).reversed)
         assertEquals(1_000L, f.amount(ids.first()))
         assertEquals("false", f.pref("flip-amount-$card-csv"))
         f.edits.setFileImportFlip(card, "csv", true)
         assertTrue(f.check.fileFlip(card, "csv"))
-        assertEquals(0, f.edits.flipImportedSigns(f.account("Checking"), finding.transactionIds, autoFlip = null))
+        assertEquals(0, f.edits.flipImportedSigns(f.account("Checking"), finding.transactionIds, autoFlip = null).reversed)
     }
 
     @Test
@@ -178,12 +178,22 @@ class ActualSignCheckTest {
     }
 
     @Test
+    fun checkingEveryAccountReturnsOnlyTheFlaggedOnes() {
+        val f = fixture()
+        val card = f.edits.createAccount("Rewards", false, null)
+        (1..5).forEach { f.add(card, it * 1_000L, "2026-11-1$it", "bank-$it") }
+        val checking = f.account("Checking")
+        assertEquals(listOf(card), f.check.checkAll(mapOf(checking to false, card to true)).map { it.accountId })
+        assertEquals(emptyList(), f.check.checkAll(mapOf(card to false)))
+    }
+
+    @Test
     fun reconciledTransfersAndSplitsAreLeftAlone() {
         val f = fixture()
         val card = f.edits.createAccount("Store card", false, null)
         val ids = (1..5).map { f.add(card, it * 1_000L, "2026-11-1$it", "bank-$it") }
         val reconciled = f.add(card, 6_000, "2026-11-16", "bank-6", reconciled = true)
-        assertEquals(5, f.edits.flipImportedSigns(card, ids + reconciled, autoFlip = null))
+        assertEquals(5, f.edits.flipImportedSigns(card, ids + reconciled, autoFlip = null).reversed)
         assertEquals(6_000L, f.amount(reconciled))
     }
 
@@ -193,7 +203,7 @@ class ActualSignCheckTest {
         val checking = f.account("Checking")
         f.edits.linkBankAccount(checking, "simpleFin", "ACT-1", "sfin-bank", "Credit Union")
         val market = f.payee("Market")
-        val bistro = f.payee("Bistro")
+        val bistro = f.payee("Bistro & Bar")
         f.add(checking, -2_500, "2026-10-01", null, market)
         f.add(checking, -3_500, "2026-10-02", null, bistro)
         val imported =
@@ -207,8 +217,8 @@ class ActualSignCheckTest {
         val finding = f.check.check(checking, isCard = false)!!
         assertEquals(SignFlipReason.OPPOSITE_TO_HISTORY, finding.verdict.reason)
         assertTrue(finding.transactionIds.containsAll(imported))
-        f.edits.flipImportedSigns(checking, imported, autoFlip = true)
-        assertEquals("true", f.pref("sync-flip-amount-$checking"))
+        assertEquals(SignFlipResult(5, true), f.edits.flipImportedSigns(checking, imported, autoFlip = true))
+        assertNull(f.pref("sync-flip-amount-$checking"))
         assertNull(f.pref("flip-amount-$checking-csv"))
     }
 }

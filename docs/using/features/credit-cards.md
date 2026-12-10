@@ -61,13 +61,14 @@ Tap **Pay this card** on the card's **Payment readiness** card, or **Pay a card*
    - **Current balance**: everything the card owes now.
    - **Set aside in your budget**: what your budget already covers, the **Set aside to pay** line above. It isn't offered for a card in another currency.
 3. Choose where the money comes from under **Pay from**. Only open on-budget accounts are listed.
-4. Tap **Pay** with the amount.
+4. Pick the date. It starts on **Today**. When the card's terms have a **Due day of the month**, **On the due date** picks its next due date: with a statement closing day, the latest statement's while it's unpaid, otherwise the open cycle's. **Another date** opens a calendar for any other day.
+5. Tap **Pay** with the amount.
 
 "A card payment is a transfer between your own accounts, so spending already budgeted on the card isn't budgeted twice." Tandem records it the way Actual records any transfer: one transaction leaves the paying account and one arrives in the card, each with the other account as its payee, linked to each other and without a category.
 
 ### A payment that's already there
 
-Bank sync or a statement import may already have added the payment. Before you pay, Tandem looks for a transaction with exactly the same amount within 7 days of today that isn't a transfer, a split or reconciled: money arriving in the card, or money leaving the paying account. Imported transactions come first, then the closest date.
+Bank sync or a statement import may already have added the payment. Before you pay, Tandem looks for a transaction with exactly the same amount within 7 days of the chosen date that isn't a transfer, a split or reconciled: money arriving in the card, or money leaving the paying account. Imported transactions come first, then the closest date.
 
 When it finds one, it says "Uses the payment already in Card on Nov 20 instead of adding another." Paying then turns that transaction into its half of the transfer and adds only the missing half. When both halves are already there, Tandem links the two, like Actual's **Make transfer**, and adds nothing. Tap **Add a new one** to record a separate transfer instead, and **Use the existing one** to go back.
 

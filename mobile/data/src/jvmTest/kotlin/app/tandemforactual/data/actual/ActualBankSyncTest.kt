@@ -362,9 +362,8 @@ class ActualBankSyncTest {
     @Test
     fun anAccountSetToFlipReversesEveryBankAmountIncludingItsOpeningBalance() {
         val (db, writer) = fixture()
-        val sync = ActualBankSync(writer) { "2026-11-21" }
         val fresh = ActualBudgetEdits(writer, { "2026-11-21" }).createLinkedAccount("Flipped", false, "simpleFin", "SF-F", "sf", "SF")
-        writer.insert("preferences", linkedMapOf("id" to "sync-flip-amount-$fresh", "value" to "true"))
+        val sync = ActualBankSync(writer, setOf(fresh)) { "2026-11-21" }
         sync.apply(
             sync.linkedAccounts().first { it.id == fresh },
             json(

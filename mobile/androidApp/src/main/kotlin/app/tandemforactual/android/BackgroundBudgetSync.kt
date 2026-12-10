@@ -50,6 +50,7 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.SyncNetwork
+import app.tandemforactual.ui.core.session.planning.BankSyncSignFlips
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -204,6 +205,9 @@ class BackgroundBudgetSyncWorker(
                 budgetId,
                 password,
                 AppPreferencesStore(database),
+                flippedAccounts = {
+                    BankSyncSignFlips.read(database, AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE), budgetId)
+                },
                 onFailure = {
                     if (syncFailureAlertAllowed(preferences)) BudgetSystemNotifications.bankSyncFailed(applicationContext)
                 },
@@ -432,13 +436,14 @@ internal suspend fun syncBanksIfDue(
     budgetId: String,
     password: String?,
     preferences: AppPreferencesStore,
+    flippedAccounts: suspend () -> Set<String>,
     onFailure: (TandemApiException) -> Unit,
     onStart: () -> Unit,
 ): Boolean {
     if (!client.claimDueBankSync(budgetId, password, preferences, System.currentTimeMillis())) return false
     onStart()
     try {
-        client.runBudgetBankSync(budgetId, password)
+        client.runBudgetBankSync(budgetId, password, flippedAccounts())
     } catch (error: TandemApiException) {
         onFailure(error)
     }

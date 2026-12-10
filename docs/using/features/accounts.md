@@ -14,9 +14,9 @@ More on specific tasks and account kinds:
 
 The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, when the budget last synced (or **Not synced yet**), **Off budget** when it is excluded from the budget, and its balance.
 
-A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md).
+A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md). When the account's recent imports look like they have the wrong sign, the badge shows **Amounts may be reversed** instead, unless bank sync failed.
 
-Pull down on the list to run bank sync for linked accounts.
+Pull down on the list to run bank sync for linked accounts. When a sync or import brings in amounts that look reversed, a line at the top says how many accounts may have reversed amounts, and **Review** opens one. See [Amounts with the wrong sign](../bank-sync/bank-connections.md#amounts-with-the-wrong-sign).
 
 ### Find an account
 

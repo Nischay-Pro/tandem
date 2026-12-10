@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.CardPayment
+import app.tandemforactual.data.actual.SignFlipResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,13 +31,14 @@ class TandemCardPaymentsTest {
 
             val finding = client.budgetSignCheck("group", card, isCard = true, encryptionPassword = null)!!
             assertEquals(5, finding.transactionIds.size)
+            assertEquals(listOf(finding), client.budgetSignChecks("group", mapOf(checking to false, card to true), null))
             assertFalse(client.budgetFileImportFlip("group", card, "csv", null))
-            assertEquals(5, client.flipBudgetImportedSigns("group", card, finding.transactionIds, true, null))
+            assertEquals(SignFlipResult(5, false), client.flipBudgetImportedSigns("group", card, finding.transactionIds, true, null))
             assertTrue(client.budgetFileImportFlip("group", card, "qif", null))
             client.setBudgetFileImportFlip("group", card, "qif", false, null)
             assertFalse(client.budgetFileImportFlip("group", card, "qif", null))
             assertNull(client.budgetSignCheck("group", card, isCard = true, encryptionPassword = null))
-            assertEquals(5, client.flipBudgetImportedSigns("group", card, finding.transactionIds, null, null))
+            assertEquals(5, client.flipBudgetImportedSigns("group", card, finding.transactionIds, null, null).reversed)
             client.dismissBudgetSignCheck("group", card, finding.newestDate, null)
             assertNull(client.budgetSignCheck("group", card, isCard = true, encryptionPassword = null))
 

@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.CardReadinessRow
+import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -47,6 +48,10 @@ import app.tandemforactual.ui.generated.resources.card_pay_balance
 import app.tandemforactual.ui.generated.resources.card_pay_card
 import app.tandemforactual.ui.generated.resources.card_pay_choose_account
 import app.tandemforactual.ui.generated.resources.card_pay_confirm
+import app.tandemforactual.ui.generated.resources.card_pay_date_choose
+import app.tandemforactual.ui.generated.resources.card_pay_date_due
+import app.tandemforactual.ui.generated.resources.card_pay_date_other
+import app.tandemforactual.ui.generated.resources.card_pay_date_today
 import app.tandemforactual.ui.generated.resources.card_pay_explainer
 import app.tandemforactual.ui.generated.resources.card_pay_from
 import app.tandemforactual.ui.generated.resources.card_pay_match
@@ -66,16 +71,19 @@ private class CardPaymentDraft {
     var cardId by mutableStateOf("")
     var fundingId by mutableStateOf("")
     var amountText by mutableStateOf("")
+    var date by mutableStateOf("")
     var matches by mutableStateOf<CardPaymentMatches?>(null)
     var useMatches by mutableStateOf(true)
 
     fun start(
         cardId: String,
         sources: List<Pair<String, String>>,
+        today: String,
     ) {
         this.cardId = cardId
         fundingId = sources.firstOrNull()?.first.orEmpty()
         amountText = ""
+        date = today
         matches = null
         useMatches = true
     }
@@ -95,25 +103,32 @@ internal fun CardPaymentSheet(
     onDismiss: () -> Unit,
 ) {
     val draft = remember { CardPaymentDraft() }
+    val today = platformTodayIsoDate()
     LaunchedEffect(visible, initialCardId) {
         if (visible) {
             mobileSession.feedback.clearBudgetActionMessage()
-            draft.start(initialCardId, paymentSources(mobileSession.accountRecords, initialCardId))
+            draft.start(initialCardId, paymentSources(mobileSession.accountRecords, initialCardId), today)
         }
     }
     val card = cards.firstOrNull { it.account.id == draft.cardId } ?: return
     val sources = remember(mobileSession.accountRecords, draft.cardId) { paymentSources(mobileSession.accountRecords, draft.cardId) }
     val amount = state.parseAmountMinorUnits(draft.amountText)
-    val today = platformTodayIsoDate()
     val password = state.encryptedPassword.takeIf(String::isNotBlank)
-    LaunchedEffect(visible, draft.cardId, draft.fundingId, amount) {
+    LaunchedEffect(visible, draft.cardId, draft.fundingId, amount, draft.date) {
         draft.matches = null
-        if (!visible || amount == null || amount <= 0 || draft.fundingId.isBlank()) return@LaunchedEffect
+        if (!visible || amount == null || amount <= 0 || draft.fundingId.isBlank() || draft.date.isBlank()) return@LaunchedEffect
         delay(MATCH_DELAY_MILLIS)
         draft.matches =
-            mobileSession.budgetEdits.cardPaymentMatches(state.selectedBudgetId, draft.cardId, draft.fundingId, amount, today, password)
+            mobileSession.budgetEdits.cardPaymentMatches(
+                state.selectedBudgetId,
+                draft.cardId,
+                draft.fundingId,
+                amount,
+                draft.date,
+                password,
+            )
     }
-    val payment = cardPayment(draft.cardId, draft.fundingId, amount, today, draft.matches, draft.useMatches)
+    val payment = cardPayment(draft.cardId, draft.fundingId, amount, draft.date, draft.matches, draft.useMatches)
     val busy = mobileSession.isPerformingBudgetAction
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
@@ -134,7 +149,7 @@ internal fun CardPaymentSheet(
             },
         ) {
             AccountPicker(stringResource(Res.string.card_pay_card), cards.map { it.account.id to it.account.name }, draft.cardId) {
-                draft.start(it, paymentSources(mobileSession.accountRecords, it))
+                draft.start(it, paymentSources(mobileSession.accountRecords, it), today)
             }
             CardPaymentAmounts(state, mobileSession, card, draft)
             if (sources.isEmpty()) {
@@ -142,6 +157,7 @@ internal fun CardPaymentSheet(
             } else {
                 AccountPicker(stringResource(Res.string.card_pay_from), sources, draft.fundingId) { draft.fundingId = it }
             }
+            CardPaymentDate(draft, cardPaymentDates(today, rememberCardDueDate(mobileSession, card)))
             CardPaymentMatchNotice(draft, cards.map { it.account.id to it.account.name } + sources, payment != null)
             BodyText(stringResource(Res.string.card_pay_explainer))
             mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
@@ -205,6 +221,55 @@ private fun rememberStatementOwed(
             cardStatements(dated, balance, closeDay, dueDay, today, 1).firstOrNull()?.takeIf { !it.paid }?.stillOwedMinor
         }
     }
+}
+
+/** When the card's next payment is due, from its terms and statements, or null when it has no due day. */
+@Composable
+private fun rememberCardDueDate(
+    mobileSession: TandemMobileSession,
+    card: CardReadinessRow,
+): String? {
+    val dated = rememberCardAmounts(mobileSession, card.account.id)
+    val terms = card.terms
+    val balance = card.account.balanceMinor
+    val today = platformTodayIsoDate()
+    return remember(dated, terms, balance, today) {
+        val closeDay = terms?.statementCloseDay
+        val latest = if (closeDay == null || balance == null) null else cardStatements(dated, balance, closeDay, terms?.dueDay, today, 1)
+        cardPaymentDueDate(terms, latest?.firstOrNull(), closeDay?.let { currentCycle(dated, it, today) }, today)
+    }
+}
+
+/** Today or the due date at a tap, or any other day from the calendar; matching looks around the chosen day. */
+@Composable
+private fun CardPaymentDate(
+    draft: CardPaymentDraft,
+    dates: List<Pair<CardPaymentDateChoice, String>>,
+) {
+    var picking by remember { mutableStateOf(false) }
+    dates.forEach { (choice, date) ->
+        val title =
+            when (choice) {
+                CardPaymentDateChoice.TODAY -> stringResource(Res.string.card_pay_date_today)
+                CardPaymentDateChoice.DUE -> stringResource(Res.string.card_pay_date_due)
+            }
+        ChoiceRow(title, displayTransactionDate(date), selected = draft.date == date) { draft.date = date }
+    }
+    val other = draft.date.takeIf { chosen -> dates.none { it.second == chosen } }
+    ChoiceRow(
+        stringResource(Res.string.card_pay_date_other),
+        other?.let(::displayTransactionDate) ?: stringResource(Res.string.card_pay_date_choose),
+        selected = other != null,
+    ) { picking = true }
+    DatePickerDialog(
+        visible = picking,
+        initialDate = draft.date,
+        onDismiss = { picking = false },
+        onSelect = {
+            picking = false
+            draft.date = it
+        },
+    )
 }
 
 @Composable
