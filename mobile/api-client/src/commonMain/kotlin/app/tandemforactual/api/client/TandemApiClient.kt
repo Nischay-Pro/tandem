@@ -3,7 +3,6 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
-import app.tandemforactual.data.actual.ActualEditException
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.closeAccount
 import app.tandemforactual.data.actual.copyBudgetMonth
@@ -664,103 +663,6 @@ class TandemApiClient(
         encryptionPassword: String?,
         idempotencyKey: String? = null,
     ) = edit(budgetId, encryptionPassword) { it.deleteCategory(categoryId, transferCategoryId) }
-
-    /** [action] is rename, edit, create, skip, post or delete; [fields] carries an edit's changes or a new schedule. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun manageBudgetSchedule(
-        budgetId: String,
-        scheduleId: String,
-        action: String,
-        name: String?,
-        encryptionPassword: String?,
-        fields: JsonObject? = null,
-        expectedNextDate: String? = null,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        require(action !in setOf("post", "skip") || !expectedNextDate.isNullOrBlank()) {
-            "Posting or skipping a schedule requires its displayed next date"
-        }
-        edit(budgetId, encryptionPassword) { edits ->
-            when (action) {
-                "rename" -> edits.schedules.rename(scheduleId, name.orEmpty())
-                "edit" -> edits.schedules.edit(scheduleId, withName(fields, name))
-                "create" -> edits.schedules.create(scheduleId, withName(fields, name))
-                "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
-                "post" -> edits.schedules.post(scheduleId, expectedNextDate!!)
-                "delete" -> edits.schedules.delete(scheduleId)
-                else -> throw ActualEditException("Choose a schedule action")
-            }
-        }
-    }
-
-    private fun withName(
-        fields: JsonObject?,
-        name: String?,
-    ) = JsonObject(fields.orEmpty() + (name?.let { mapOf("name" to JsonPrimitive(it)) } ?: emptyMap()))
-
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun createBudgetRule(
-        budgetId: String,
-        rule: JsonObject,
-        encryptionPassword: String?,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        edit(budgetId, encryptionPassword) { it.createRule(rule) }
-    }
-
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun manageBudgetRule(
-        budgetId: String,
-        ruleId: String,
-        action: String,
-        rule: JsonObject?,
-        encryptionPassword: String?,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        edit(budgetId, encryptionPassword) { edits ->
-            when (action) {
-                "edit" -> {
-                    edits.updateRule(ruleId, rule ?: throw ActualEditException("A rule needs conditions"))
-                }
-
-                "delete" -> {
-                    if (!edits.deleteRule(
-                            ruleId,
-                        )
-                    ) {
-                        throw ActualEditException("This rule belongs to a schedule. Delete the schedule instead.")
-                    }
-                }
-
-                else -> {
-                    throw ActualEditException("Choose a rule action")
-                }
-            }
-        }
-    }
-
-    /** [action] is rename, merge, delete or default-category, as the gateway accepted. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun manageBudgetPayee(
-        budgetId: String,
-        payeeId: String,
-        action: String,
-        name: String?,
-        targetPayeeId: String?,
-        encryptionPassword: String?,
-        categoryId: String? = null,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        edit(budgetId, encryptionPassword) { edits ->
-            when (action) {
-                "rename" -> edits.renamePayee(payeeId, name.orEmpty())
-                "merge" -> edits.mergePayee(payeeId, targetPayeeId ?: throw ActualEditException("Choose a payee to merge into"))
-                "delete" -> edits.deletePayee(payeeId)
-                "default-category" -> edits.setPayeeDefaultCategory(payeeId, categoryId)
-                else -> throw ActualEditException("Choose a payee action")
-            }
-        }
-    }
 
     private fun parse(serverUrl: String) = parseServerUrl(serverUrl, allowInsecurePrivateNetwork)
 
