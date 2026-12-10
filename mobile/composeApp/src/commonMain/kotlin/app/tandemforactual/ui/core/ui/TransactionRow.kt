@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,7 +29,9 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowDivider
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.ListSectionHeader
 import app.tandemforactual.ui.design.rows.RowContextMenu
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.RowMenuAction
@@ -81,18 +81,10 @@ internal fun TransactionRow(
     runningBalance: String? = null,
     onClick: () -> Unit,
 ) {
-    val palette = tandemPalette
     val amountText = formatSignedCurrency(transaction.amountMinorUnits, transaction.displaySettings)
     val hasReceipt = transaction.recordId?.let { it in LocalReceiptPhotoKeys.current } == true
     Column(modifier) {
-        if (showDateHeader) {
-            Text(
-                transaction.dateLabel,
-                modifier = Modifier.padding(start = TandemSpacing.large, top = TandemSpacing.medium),
-                color = palette.muted,
-                fontSize = TandemTypography.micro,
-            )
-        }
+        if (showDateHeader) ListSectionHeader(transaction.dateLabel)
         val row: @Composable () -> Unit = {
             TransactionRowContent(
                 transaction,
@@ -111,15 +103,7 @@ internal fun TransactionRow(
         RowContextMenu(transactionRowMenuActions(selectionMode, onClick, onLongClick, onSwipeDelete, selectionMenuActions)) {
             if (onSwipeDelete != null) SwipeToDeleteBox(onSwipeDelete, held = swipeDeleteHeld) { row() } else row()
         }
-        if (showDivider) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = TandemSpacing.large)
-                    .height(1.dp)
-                    .background(palette.border.copy(alpha = 0.35f)),
-            )
-        }
+        if (showDivider) ListRowDivider()
     }
 }
 

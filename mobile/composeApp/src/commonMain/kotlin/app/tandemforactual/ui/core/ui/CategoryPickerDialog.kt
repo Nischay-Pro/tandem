@@ -63,7 +63,7 @@ internal fun CategoryPickerDialog(
             if (sections.matches.isEmpty()) {
                 EmptyState(content.noMatches, modifier = Modifier.padding(TandemSpacing.large))
             } else {
-                LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                     selectorChoices(sections, { it.id == selectedId }, content.balances, choose)
                 }
             }

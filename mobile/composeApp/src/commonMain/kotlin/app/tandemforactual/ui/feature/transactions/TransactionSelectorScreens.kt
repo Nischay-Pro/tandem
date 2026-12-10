@@ -76,17 +76,19 @@ internal fun SelectorScreen(
 ) {
     var query by remember { mutableStateOf("") }
     val sections = remember(values, groups, query) { selectorSections(values, groups, query) }
-    PageLazyColumn {
+    PageLazyColumn(verticalSpacing = TandemSpacing.xxSmall) {
         if (values.size > 8) {
-            item {
-                SelectorSearchField(searchLabel, searchPlaceholder, query, { query = it }) {
-                    selectorSearchDone(sections.matches, query, onSelect, onCreate)
+            item(key = "selector-search") {
+                Box(Modifier.padding(bottom = TandemSpacing.medium)) {
+                    SelectorSearchField(searchLabel, searchPlaceholder, query, { query = it }) {
+                        selectorSearchDone(sections.matches, query, onSelect, onCreate)
+                    }
                 }
             }
         }
-        topContent?.let { content -> item { content() } }
+        topContent?.let { content -> item(key = "selector-top") { Box(Modifier.padding(bottom = TandemSpacing.medium)) { content() } } }
         if (sections.matches.isEmpty()) {
-            item {
+            item(key = "selector-empty") {
                 if (noMatches != null) {
                     noMatches(query)
                 } else {

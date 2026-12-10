@@ -2,24 +2,31 @@
 
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.AvailableAmountPill
-import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.ListRowDivider
+import app.tandemforactual.ui.design.rows.ListSectionHeader
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.tandemListItemModifier
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.amount_pill_available
 import app.tandemforactual.ui.generated.resources.amount_pill_overspent
@@ -31,7 +38,53 @@ internal data class SelectorSections(
     val pinned: List<Pair<SelectorGroup, List<SelectorItem>>>,
     val loose: List<SelectorItem>,
     val grouped: List<Pair<SelectorGroup, List<SelectorItem>>>,
-)
+) {
+    val rows: List<SelectorRow> = selectorRows(pinned, loose, grouped)
+}
+
+/** One lazy list item of a picker: a group's heading, the gap before ungrouped choices, or a choice. */
+internal sealed class SelectorRow(
+    val key: String,
+    val contentType: String,
+) {
+    class Header(
+        key: String,
+        val title: String,
+    ) : SelectorRow(key, "selector-header")
+
+    class Gap(
+        key: String,
+    ) : SelectorRow(key, "selector-gap")
+
+    class Choice(
+        key: String,
+        val item: SelectorItem,
+    ) : SelectorRow(key, "selector-choice")
+}
+
+private fun selectorRows(
+    pinned: List<Pair<SelectorGroup, List<SelectorItem>>>,
+    loose: List<SelectorItem>,
+    grouped: List<Pair<SelectorGroup, List<SelectorItem>>>,
+): List<SelectorRow> {
+    val keys = mutableSetOf<String>()
+    val rows = mutableListOf<SelectorRow>()
+    val addGroup = { group: SelectorGroup, items: List<SelectorItem> ->
+        val prefix = "selector-group-${group.key}"
+        if (group.title.isNotEmpty()) rows += SelectorRow.Header(uniqueKey(keys, prefix), group.title)
+        items.mapTo(rows) { SelectorRow.Choice(uniqueKey(keys, "$prefix:${it.id}"), it) }
+    }
+    pinned.forEach { (group, items) -> addGroup(group, items) }
+    if (pinned.isNotEmpty() && loose.isNotEmpty()) rows += SelectorRow.Gap("selector-loose-gap")
+    loose.mapTo(rows) { SelectorRow.Choice(uniqueKey(keys, "selector-loose:${it.id}"), it) }
+    grouped.forEach { (group, items) -> addGroup(group, items) }
+    return rows
+}
+
+private fun uniqueKey(
+    keys: MutableSet<String>,
+    base: String,
+): String = generateSequence(0) { it + 1 }.map { if (it == 0) base else "$base#$it" }.first(keys::add)
 
 /** How a picker shows each choice's available amount. */
 internal class SelectorBalances(
@@ -133,32 +186,21 @@ internal fun LazyListScope.selectorChoices(
     balances: SelectorBalances?,
     onSelect: (SelectorItem) -> Unit,
 ) {
-    sections.pinned.forEach { (group, items) -> selectorGroup(group, items, isSelected, balances, onSelect) }
-    if (sections.loose.isNotEmpty()) {
-        item(key = "selector-loose") {
-            SurfaceCard {
-                sections.loose.forEachIndexed { index, item ->
-                    if (index > 0) DividerLine()
-                    SelectorChoice(item, isSelected(item), balances, onSelect)
+    items(sections.rows, key = SelectorRow::key, contentType = SelectorRow::contentType) { row ->
+        Column(tandemListItemModifier(tandemReduceMotion)) {
+            when (row) {
+                is SelectorRow.Header -> {
+                    ListSectionHeader(row.title)
                 }
-            }
-        }
-    }
-    sections.grouped.forEach { (group, items) -> selectorGroup(group, items, isSelected, balances, onSelect) }
-}
 
-private fun LazyListScope.selectorGroup(
-    group: SelectorGroup,
-    groupItems: List<SelectorItem>,
-    isSelected: (SelectorItem) -> Boolean,
-    balances: SelectorBalances?,
-    onSelect: (SelectorItem) -> Unit,
-) {
-    item(key = "selector-group-${group.key}") {
-        SectionCard(group.title) {
-            groupItems.forEachIndexed { index, item ->
-                if (index > 0) DividerLine()
-                SelectorChoice(item, isSelected(item), balances, onSelect)
+                is SelectorRow.Gap -> {
+                    Spacer(Modifier.height(TandemSpacing.medium))
+                }
+
+                is SelectorRow.Choice -> {
+                    SelectorChoice(row.item, isSelected(row.item), balances, onSelect)
+                    ListRowDivider()
+                }
             }
         }
     }

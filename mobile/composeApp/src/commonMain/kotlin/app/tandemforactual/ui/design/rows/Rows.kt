@@ -128,6 +128,29 @@ internal fun DividerLine() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(tandemPalette.border.copy(alpha = 0.8f)))
 }
 
+/** The inset hairline under each row of a flat lazy list, such as Activity. */
+@Composable
+internal fun ListRowDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TandemSpacing.large)
+            .height(1.dp)
+            .background(tandemPalette.border.copy(alpha = 0.35f)),
+    )
+}
+
+/** A heading above a run of rows in a flat lazy list, such as a date in Activity. */
+@Composable
+internal fun ListSectionHeader(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(start = TandemSpacing.large, top = TandemSpacing.medium).semantics { heading() },
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.micro,
+    )
+}
+
 internal sealed interface RowLeading {
     data object Automatic : RowLeading
 
