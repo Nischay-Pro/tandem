@@ -141,6 +141,11 @@ const sidebars: SidebarsConfig = {
               items: [
                 {
                   type: "doc",
+                  id: "using/features/age-of-money",
+                  label: "Age of Money",
+                },
+                {
+                  type: "doc",
                   id: "using/features/insights",
                   label: "Insights",
                 },

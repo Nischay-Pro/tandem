@@ -36,6 +36,7 @@ MENU_CONTROLS = ("HeaderMenuAction", "HeaderMenuChoice")
 LABELLED_ENUMS = (
     ("home-section", f"{UI}/core/state/Experience.kt", "HomeModule", "args"),
     ("report-kind", f"{UI}/core/state/ReportSelection.kt", "ReportKind", "args"),
+    ("report-insight", f"{UI}/core/state/ReportSelection.kt", "ReportInsight", "args"),
     ("checkup-check", f"{DATA}/actual/ActualDataHealth.kt", "HealthIssueKind", "mapping"),
     ("goal-template", f"{UI}/feature/budget/GoalTemplateDraft.kt", "GoalTemplateKind", "args"),
     ("rule-action", f"{UI}/feature/rules/RuleDrafts.kt", "RuleActionKind", "args"),

@@ -172,6 +172,8 @@ surfaces:
     label: Upcoming bills
   qs-tile:QuickAddTileService:
     docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
+  report-insight:AGE_OF_MONEY:
+    docs: using/features/age-of-money.md
   report-kind:BUDGETED_AND_SPENT:
     docs: using/features/reports.md#budgeted-and-spent
   report-kind:INCOME_AND_SPENDING:

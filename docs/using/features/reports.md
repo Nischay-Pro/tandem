@@ -6,7 +6,7 @@
 
 Tandem works out every report on this device from your synced budget, so reports also work offline.
 
-This page covers the built-in reports, Money flow, custom reports and the dashboards from Actual. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
+This page covers the built-in reports, Money flow, custom reports and the dashboards from Actual. [Age of Money](age-of-money.md) has its own page. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
 
 ## Open Reports
 
@@ -20,6 +20,7 @@ The Reports screen shows, from the top:
 1. The period picker.
 2. A card with links to **Custom reports**, **Dashboards**, **Money flow**, **Spending trends** and **Spending forecast**. Under **Custom reports** it shows how many you have saved.
 3. One card for each of the five built-in reports. Tap a card's title to open the full report.
+4. The [Age of Money](age-of-money.md) card: how long your money sits before you spend it.
 
 On a wide screen the cards sit in columns.
 
