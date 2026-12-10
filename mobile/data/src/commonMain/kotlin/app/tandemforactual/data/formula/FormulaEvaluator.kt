@@ -58,8 +58,11 @@ class FormulaEvaluator(
     internal val format: FormulaNumberFormat,
     private val names: (String) -> FormulaValue?,
 ) {
+    private var depth = 0
+
     fun evaluate(formula: String): FormulaOutcome {
         if (!formula.startsWith("=")) return FormulaOutcome.Failed(null)
+        depth = 0
         val node =
             try {
                 FormulaParser.parse(formula)
@@ -71,15 +74,20 @@ class FormulaEvaluator(
                 eval(node)
             } catch (unsupported: UnsupportedFormulaException) {
                 return FormulaOutcome.Unsupported(unsupported.function)
+            } catch (_: FormulaSyntaxException) {
+                return FormulaOutcome.Failed(FormulaErrorType.ERROR)
             }
-        return when (val single = (value as? FormulaValue.Range)?.values?.firstOrNull() ?: value) {
-            is FormulaValue.Error -> FormulaOutcome.Failed(single.type)
-            is FormulaValue.Number -> FormulaOutcome.Value(FormulaValue.Number(FormulaCoercion.rounded(single.value)))
-            else -> FormulaOutcome.Value(single)
-        }
+        val single = (value as? FormulaValue.Range)?.values?.firstOrNull() ?: value
+        val result = if (single is FormulaValue.Number) FormulaCoercion.finite(FormulaCoercion.rounded(single.value)) else single
+        return if (result is FormulaValue.Error) FormulaOutcome.Failed(result.type) else FormulaOutcome.Value(result)
     }
 
-    internal fun eval(node: FormulaNode): FormulaValue =
+    internal fun eval(node: FormulaNode): FormulaValue {
+        if (++depth > MAX_FORMULA_DEPTH * 4) throw FormulaSyntaxException()
+        return evalNode(node).also { depth-- }
+    }
+
+    private fun evalNode(node: FormulaNode): FormulaValue =
         when (node) {
             is FormulaNode.Literal -> node.value
             is FormulaNode.Name -> names(node.name) ?: FormulaValue.Error(FormulaErrorType.NAME)
@@ -118,8 +126,8 @@ class FormulaEvaluator(
         if (l !is FormulaValue.Number) return l
         if (r !is FormulaValue.Number) return r
         return when (op) {
-            "+" -> FormulaValue.Number(FormulaCoercion.add(l.value, r.value))
-            "-" -> FormulaValue.Number(FormulaCoercion.add(l.value, -r.value))
+            "+" -> FormulaCoercion.finite(FormulaCoercion.add(l.value, r.value))
+            "-" -> FormulaCoercion.finite(FormulaCoercion.add(l.value, -r.value))
             "*" -> FormulaCoercion.finite(l.value * r.value)
             "/" -> if (r.value == 0.0) FormulaValue.Error(FormulaErrorType.DIV_BY_ZERO) else FormulaCoercion.finite(l.value / r.value)
             else -> FormulaCoercion.finite(l.value.pow(r.value))
