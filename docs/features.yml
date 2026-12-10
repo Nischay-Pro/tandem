@@ -276,6 +276,8 @@ surfaces:
     docs: using/features/payees.md#open-your-payees
   route:MERCHANT_ICON_LICENSES:
     internal: Licences of the bundled merchant icons, opened from About.
+  route:MONEY_FLOW:
+    docs: using/features/reports.md#money-flow
   route:MONTHLY_REVIEW:
     docs: using/features/insights.md#monthly-review
   route:NEW_TRANSACTION:

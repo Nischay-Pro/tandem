@@ -6,7 +6,7 @@
 
 Tandem works out every report on this device from your synced budget, so reports also work offline.
 
-This page covers the built-in reports, custom reports and the dashboards from Actual. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
+This page covers the built-in reports, Money flow, custom reports and the dashboards from Actual. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
 
 ## Open Reports
 
@@ -18,7 +18,7 @@ If no budget is open, Reports asks you to **Choose budget** first. See [Navigati
 The Reports screen shows, from the top:
 
 1. The period picker.
-2. A card with links to **Custom reports**, **Dashboards**, **Spending trends** and **Spending forecast**. Under **Custom reports** it shows how many you have saved.
+2. A card with links to **Custom reports**, **Dashboards**, **Money flow**, **Spending trends** and **Spending forecast**. Under **Custom reports** it shows how many you have saved.
 3. One card for each of the five built-in reports. Tap a card's title to open the full report.
 
 On a wide screen the cards sit in columns.
@@ -106,6 +106,21 @@ On a wide screen, a full report shows the chart and its list side by side.
 
 When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report**; tap **Try again**.
 
+## Money flow
+
+**Money flow** shows where your income went over the period, as a flow chart. Open it from the **Money flow** link on the Reports screen. It uses the same period as the other reports.
+
+- On the left, each payee your income came from flows into one **Income** node. Pick **Income categories** at the top to start from your income categories instead.
+- **Income** splits into your category groups, and each group splits into its categories.
+- When you spent less than you earned, the rest flows to **Saved**. When you spent more, an **Overspent** node adds the difference on the income side.
+- Above the chart, the totals show your income, your spending, and what you saved or overspent.
+
+It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**. A wide screen shows more of them before grouping.
+
+Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. For one payee, one category or a band between them, tap **View transactions** to open the matching transactions for the period in Activity. **Other** lists what it includes.
+
+When the chart is wider than the screen, swipe sideways to see all of it. Every node and band can also be read and picked with a screen reader. With [Privacy Mode](../security/privacy-mode.md) on, amounts are hidden, and **Hide names too** hides payee and category names.
+
 ## Custom reports
 
 Build your own report when the built-in ones don't answer your question, then save it to come back to.
@@ -173,7 +188,18 @@ How each kind of card shows:
 - Net worth, cash flow and spending cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending) or [Spending by category](#spending-by-category) report.
 - Text cards show their text, or **No text yet** when they're empty.
 - Formula cards show their result. See [Formula cards](#formula-cards).
+- Sankey cards show their flow chart, drawn the same way as [Money flow](#money-flow). See [Sankey cards](#sankey-cards).
 - Other cards say "Shown in Actual on the desktop; Tandem doesn’t draw this card yet".
+
+## Sankey cards
+
+Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tandem draws each one on your device with the card's own settings and updates it when your transactions change:
+
+- **Spent** cards follow the transactions from payees through income categories and accounts to category groups and categories. **Budgeted** cards follow a month's budget from income to **Available funds**, **Budgeted**, and on to groups and categories, with **To budget**, **Overbudgeted** and money carried between months.
+- The card's period, filters, first and last columns, sort order, number of items before **Other**, percentages and grouped accounts all carry over.
+- Under the title, the card shows its months and whether it shows spending or budgeting.
+
+Tap a node or band to see its amount and share, and **View transactions** where there is one payee, category or account to open. A card with a filter Tandem can't apply yet says "Uses a filter Tandem can’t apply yet; see this card in Actual".
 
 ## Formula cards
 

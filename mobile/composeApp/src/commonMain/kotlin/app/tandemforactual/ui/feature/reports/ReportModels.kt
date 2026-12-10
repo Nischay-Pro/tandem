@@ -184,7 +184,7 @@ internal fun createReportHistoryWindow(
 
 private const val ALL_DATES_START = "0000-01-01"
 
-private fun reportMonthsBetween(
+internal fun reportMonthsBetween(
     startMonthId: String,
     endMonthId: String,
 ): List<String> {

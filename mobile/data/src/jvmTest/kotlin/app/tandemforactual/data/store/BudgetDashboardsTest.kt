@@ -28,7 +28,9 @@ class BudgetDashboardsTest {
             assertEquals(listOf("Main", "Trips"), pages.map { it.name })
             val main = pages.first().cards
             assertEquals(listOf("flow", "note", "worth", "lost"), main.map { it.id })
-            assertEquals(listOf("Cash flow", "Text", "Everything", "Card"), main.map { it.title })
+            assertEquals(listOf("Cash flow", "Text", "Everything", "Sankey"), main.map { it.title })
+            assertEquals(15, main.last().sankey?.topN)
+            assertNull(main.first().sankey)
             assertEquals("# Hello", main[1].text)
             assertNull(main[0].text)
             assertEquals(6L, main[0].width)

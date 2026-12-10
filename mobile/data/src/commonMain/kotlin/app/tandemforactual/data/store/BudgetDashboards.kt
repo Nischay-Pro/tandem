@@ -1,12 +1,14 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.flow.SankeyCardMeta
+import app.tandemforactual.data.flow.sankeyCardMeta
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** A card on a dashboard set up in Actual, with its name and, for text and formula cards, what it holds. */
+/** A card on a dashboard set up in Actual, with its name and, for text, formula and Sankey cards, what it holds. */
 data class BudgetDashboardCard(
     val id: String,
     val type: String,
@@ -14,6 +16,7 @@ data class BudgetDashboardCard(
     val text: String?,
     val width: Long,
     val formula: FormulaCardMeta?,
+    val sankey: SankeyCardMeta?,
 )
 
 /** One dashboard page and its cards, top to bottom and left to right as the desktop lays them out. */
@@ -49,6 +52,7 @@ private fun dashboardCard(body: JsonObject): BudgetDashboardCard {
         text = meta?.string("content"),
         width = body.number("width"),
         formula = if (type == FORMULA_CARD) formulaCardMeta(meta) else null,
+        sankey = if (type == SANKEY_CARD) sankeyCardMeta(meta) else null,
     )
 }
 
@@ -66,4 +70,7 @@ private val DEFAULT_TITLES =
         "calendar-card" to "Calendar",
         "custom-report" to "Custom report",
         FORMULA_CARD to "Formula",
+        SANKEY_CARD to "Sankey",
     )
+
+private const val SANKEY_CARD = "sankey-card"

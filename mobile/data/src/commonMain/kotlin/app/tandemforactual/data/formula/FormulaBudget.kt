@@ -20,6 +20,7 @@ class FormulaBudget(
 ) {
     internal val categories = categories
     internal val accounts = accounts
+    internal val monthRecords = budgetMonths
     internal val groupNames = categoryGroups.associate { it.field("id") to it.field("name") }
     private val groupOf = categories.associate { it.field("id") to it.field("group_id") }
     private val payeeNames = payees.associate { it.field("id") to it.field("name") }

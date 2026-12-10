@@ -1,0 +1,198 @@
+package app.tandemforactual.ui.feature.reports
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.flow.FlowFilter
+import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.flow.FlowHit
+import app.tandemforactual.data.flow.FlowLayer
+import app.tandemforactual.data.flow.FlowLink
+import app.tandemforactual.data.flow.FlowNode
+import app.tandemforactual.data.flow.FlowNodeKind
+import app.tandemforactual.data.flow.FlowSort
+import app.tandemforactual.data.flow.MoneyFlow
+import app.tandemforactual.data.flow.SankeyCard
+import app.tandemforactual.data.flow.SankeyCardMeta
+import app.tandemforactual.data.flow.SankeyMode
+import app.tandemforactual.data.store.BudgetDashboardCard
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en-rUS-w800dp-h1200dp")
+class MoneyFlowChartTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val usd = BudgetDisplaySettings("USD", "$", 2, "comma-dot", false, "before", false)
+
+    private fun node(
+        id: String,
+        kind: FlowNodeKind,
+        layer: FlowLayer,
+        name: String = "",
+        recordId: String? = null,
+    ) = FlowNode(id, kind, layer, name, recordId, negative = false, colorKey = recordId, parts = emptyList())
+
+    private val flow =
+        MoneyFlow(
+            listOf(
+                node("payee:salary", FlowNodeKind.PAYEE, FlowLayer.PAYEE, "Salary Co", "salary"),
+                node("income", FlowNodeKind.INCOME, FlowLayer.BUDGET),
+                node("group:bills", FlowNodeKind.CATEGORY_GROUP, FlowLayer.CATEGORY_GROUP, "Bills", "bills"),
+                node("saved", FlowNodeKind.SAVED, FlowLayer.CATEGORY_GROUP),
+                node("category:rent", FlowNodeKind.CATEGORY, FlowLayer.CATEGORY, "Rent", "rent"),
+            ),
+            listOf(
+                FlowLink("payee:salary", "income", 300_000L),
+                FlowLink("income", "group:bills", 100_000L),
+                FlowLink("income", "saved", 200_000L),
+                FlowLink("group:bills", "category:rent", 100_000L),
+            ),
+        )
+
+    private fun show(
+        hideAmounts: Boolean = false,
+        maskNames: Boolean = false,
+        onOpen: (List<FlowFilter>) -> Unit = {},
+    ) {
+        val format = MoneyFlowFormat(usd, hideAmounts, showPercentages = false)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                CompositionLocalProvider(LocalMaskNames provides maskNames) {
+                    var selection by remember { mutableStateOf<FlowHit?>(null) }
+                    val words = moneyFlowWords(flow, format)
+                    Column {
+                        MoneyFlowChart(flow, words, selection, { selection = it }, 320.dp)
+                        MoneyFlowSelection(flow, words, selection, format, onOpen)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun describedAs(prefix: String) =
+        SemanticsMatcher("described as $prefix…") { node ->
+            node.config
+                .getOrNull(SemanticsProperties.ContentDescription)
+                .orEmpty()
+                .any { it.startsWith(prefix) }
+        }
+
+    private fun spokenText(): List<String> =
+        composeTestRule
+            .onAllNodes(SemanticsMatcher("any node") { true })
+            .fetchSemanticsNodes()
+            .flatMap { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .map { it.text } +
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            }
+
+    @Test
+    fun everyNodeAndBandIsDescribed() {
+        show()
+
+        composeTestRule.onNode(describedAs("Salary Co: $3,000.00")).assertExists()
+        composeTestRule.onNode(describedAs("Saved: $2,000.00")).assertExists()
+        composeTestRule.onNode(describedAs("Bills to Rent: $1,000.00")).assertExists()
+        composeTestRule.onNodeWithText("Tap a node or a band to see its amount and share").assertExists()
+    }
+
+    @Test
+    fun hiddenAmountsNeverReachTheScreenOrTalkBack() {
+        show(hideAmounts = true)
+        composeTestRule.onNode(describedAs("Rent: Amount hidden")).performSemanticsAction(SemanticsActions.OnClick)
+
+        val leaks = spokenText().filter { it.contains("$") }
+        assertTrue(leaks.isEmpty(), "amounts shown: $leaks")
+    }
+
+    @Test
+    fun hiddenNamesAreMasked() {
+        show(maskNames = true)
+
+        assertTrue(spokenText().none { it.contains("Salary Co") || it.contains("Rent") })
+        composeTestRule.onNode(describedAs("Income: $3,000.00")).assertExists()
+    }
+
+    @Test
+    fun selectingANodeShowsItsShareAndOpensItsTransactions() {
+        val opened = mutableListOf<List<FlowFilter>>()
+        show(onOpen = { opened += it })
+
+        composeTestRule.onNode(describedAs("Rent:")).performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("$1,000.00").assertExists()
+        composeTestRule.onNodeWithText("View transactions").performClick()
+
+        assertEquals(listOf(listOf(FlowFilter(FlowFilterField.CATEGORY, "rent", "Rent"))), opened)
+    }
+
+    @Test
+    fun totalsHaveNoTransactionsToOpen() {
+        show()
+
+        composeTestRule.onNode(describedAs("Saved:")).performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("View transactions").assertDoesNotExist()
+        composeTestRule.onNode(describedAs("Saved:")).performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("Tap a node or a band to see its amount and share").assertExists()
+    }
+
+    @Test
+    fun sankeyCardsDrawTheirFlowOrSayWhyNot() {
+        val meta =
+            SankeyCardMeta(
+                SankeyMode.SPENT,
+                15,
+                FlowSort.PER_GROUP,
+                showPercentages = true,
+                groupAccounts = true,
+                layerFrom = FlowLayer.PAYEE,
+                layerTo = FlowLayer.CATEGORY,
+                timeFrame = JsonObject(emptyMap()),
+                conditions = JsonArray(emptyList()),
+                conditionsOp = null,
+            )
+        val card = BudgetDashboardCard("card", "sankey-card", "Where it went", null, 4, null, meta)
+        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31")
+        val shown = mutableStateOf(drawn)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SankeyCardView(card, shown.value, usd, hideAmounts = false) { _, _ -> }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Where it went").assertExists()
+        composeTestRule.onNode(describedAs("Rent:")).assertExists()
+        assertEquals(listOf("2026-01", "2026-02", "2026-03"), sankeyCardWindow(drawn).monthIds)
+
+        composeTestRule.runOnIdle { shown.value = drawn.copy(flow = null) }
+        composeTestRule.onNodeWithText("Uses a filter Tandem can’t apply yet; see this card in Actual").assertExists()
+    }
+}

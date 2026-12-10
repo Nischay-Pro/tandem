@@ -48,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.route_local_data
 import app.tandemforactual.ui.generated.resources.route_local_server_address
 import app.tandemforactual.ui.generated.resources.route_manage_payees
 import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
+import app.tandemforactual.ui.generated.resources.route_money_flow
 import app.tandemforactual.ui.generated.resources.route_monthly_review
 import app.tandemforactual.ui.generated.resources.route_new_transaction
 import app.tandemforactual.ui.generated.resources.route_notifications
@@ -175,6 +176,7 @@ internal enum class AppRoute(
     GOAL_TIMELINE(Res.string.route_goal_timeline),
     CUSTOM_REPORTS(Res.string.route_custom_reports),
     DASHBOARDS(Res.string.route_dashboards),
+    MONEY_FLOW(Res.string.route_money_flow),
     SHARED_BILLS(Res.string.route_shared_bills),
     SHARED_BILL(Res.string.route_shared_bill),
     SHARED_BILL_EDIT(Res.string.route_shared_bill_edit),
