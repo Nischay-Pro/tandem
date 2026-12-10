@@ -641,7 +641,7 @@
     <string name="automation_date_format">Use a date written as year-month-day, such as %1$s.</string>
     <string name="automation_date_too_far">That date is too far ahead. Use a date in the next few years.</string>
     <string name="automation_encrypted">Encrypted budgets</string>
-    <string name="automation_encrypted_shortcuts">Can’t be used from Shortcuts</string>
+    <string name="automation_encrypted_shortcuts">Saves while locked wait, sealed, until you next unlock the budget. Reads work only with Read while locked on.</string>
     <string name="automation_encrypted_tasker">Work only while Schedule background sync keeps the password on this device</string>
     <string name="automation_error_actual_unsupported">Tandem no longer supports your Actual server’s version. Update Actual to add transactions again.</string>
     <string name="automation_error_amounts_hidden">Amounts are hidden in Tandem. Turn off Hide budget amounts to read them.</string>
@@ -668,7 +668,7 @@
     <string name="automation_month_format">Use a month written as year-month, such as %1$s.</string>
     <string name="automation_month_missing">This device has no budget for %1$s yet. Open Tandem to sync it.</string>
     <string name="automation_needs_background_key">Encrypted budget: needs Schedule background sync</string>
-    <string name="automation_no_encrypted">Not available for encrypted budgets</string>
+    <string name="automation_needs_read_while_locked">Encrypted budget: reads need Read while locked</string>
     <plurals name="automation_period_compare_less">
         <item quantity="one">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
         <item quantity="other">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
@@ -1021,7 +1021,7 @@
     <string name="bank_simplefin_token_rejected">SimpleFIN didn’t accept the token. Get a new setup token and set it up again.</string>
     <string name="bank_sync_accounts">Sync accounts</string>
     <string name="bank_sync_custom">Custom interval</string>
-    <string name="bank_sync_detail">While Tandem is open, it syncs once any account hasn’t synced in this long. Shared with Actual.</string>
+    <string name="bank_sync_detail">Linked accounts sync once any hasn’t synced in this long: while Tandem is open, and in the background when Schedule background sync is on. Shared with Actual.</string>
     <string name="bank_sync_every">Every</string>
     <string name="bank_sync_every_12_hours">Every 12 hours</string>
     <string name="bank_sync_every_day">Every day</string>
@@ -1326,6 +1326,8 @@
     <string name="budget_replace_amounts_title">Replace %1$s amounts?</string>
     <string name="budget_rollover_balance">Roll the balance into next month</string>
     <string name="budget_rollover_balance_detail">What’s left over, or overspent, carries into next month’s balance for this category</string>
+    <string name="budget_rollover_income">Hold for next month</string>
+    <string name="budget_rollover_income_detail">Income in this category is held for next month instead of adding to money to budget now</string>
     <string name="budget_rollover_overspending">Roll overspending into next month</string>
     <string name="budget_rollover_overspending_detail">When this category goes over, the shortfall carries into next month’s balance instead of coming out of money to budget</string>
     <string name="budget_row_received">Received %1$s</string>

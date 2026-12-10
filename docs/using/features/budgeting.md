@@ -125,7 +125,7 @@ Overspending is different. By default, a category's overspending comes out of ne
 
 The switch applies from the month you change it in and every month after.
 
-On an income category, the same switch holds that category's income for next month automatically, as Actual does, unless you set a hold yourself.
+On an income category the switch is called **Hold for next month** instead. It holds that category's income for next month automatically, as Actual does, unless you set a hold yourself.
 
 ## Tracking budgeting
 

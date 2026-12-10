@@ -30,7 +30,7 @@ import app.tandemforactual.ui.generated.resources.automation_encrypted_shortcuts
 import app.tandemforactual.ui.generated.resources.automation_encrypted_tasker
 import app.tandemforactual.ui.generated.resources.automation_exposed
 import app.tandemforactual.ui.generated.resources.automation_needs_background_key
-import app.tandemforactual.ui.generated.resources.automation_no_encrypted
+import app.tandemforactual.ui.generated.resources.automation_needs_read_while_locked
 import app.tandemforactual.ui.generated.resources.automation_reads
 import app.tandemforactual.ui.generated.resources.automation_reads_alerts
 import app.tandemforactual.ui.generated.resources.automation_reads_amounts
@@ -124,9 +124,9 @@ internal fun AutomationScreen(
 private fun automationBlockedFor(state: AppState): StringResource? {
     if (isDemoBudgetId(state.selectedBudgetId)) return Res.string.automation_sample_unavailable
     if (!state.selectedBudgetEncrypted) return null
-    if (automationViaShortcuts) return Res.string.automation_no_encrypted
     val keyStore = LocalBackgroundBudgetKeyStore.current
-    return Res.string.automation_needs_background_key.takeIf { BackgroundBudgetKey.budgetIn(keyStore) != state.selectedBudgetId }
+    if (BackgroundBudgetKey.budgetIn(keyStore) == state.selectedBudgetId) return null
+    return if (automationViaShortcuts) Res.string.automation_needs_read_while_locked else Res.string.automation_needs_background_key
 }
 
 @Composable

@@ -26,7 +26,7 @@ The switch descriptions change to say why the open budget can't be reached:
 
 - **Not available with sample data**: both switches are greyed out for the sample budget. Automation works with your own budgets only.
 - **Encrypted budget: needs Schedule background sync** (Android): turn on **Schedule background sync** for the encrypted budget so automation apps can use it while it's locked. See [Encrypted budgets](encrypted-budgets.md).
-- **Not available for encrypted budgets** (iOS).
+- **Encrypted budget: reads need Read while locked** (iOS): turn on **Read while locked** for the encrypted budget so Shortcuts and Siri can read it while it's locked. Transactions added while it's locked are sealed and wait until you next unlock it. See [Encrypted budgets](encrypted-budgets.md).
 
 ### What apps can add and see
 
@@ -34,7 +34,7 @@ Tap **What apps can add and see** for a summary:
 
 - **Add transactions**: amount, payee, category, account, date, notes and cleared state. Actual's rules run on each one, a notification offers **Undo**, Change History names the app, and nothing can be changed or deleted.
 - **Read balances**: left to spend, budgeted, spent and ready to assign, for the budget or one category; each account's balance; and, after background sync, a category over budget, a schedule due today or a failed sync. No transactions, payees or notes, and nothing while app lock or **Hide budget amounts** is on.
-- **Encrypted budgets**: on Android, automations work only while **Schedule background sync** keeps the password on this device. On iOS the sheet says they can't be used from Shortcuts.
+- **Encrypted budgets**: on Android, automations work only while **Schedule background sync** keeps the password on this device. On iOS, transactions added while the budget is locked wait, sealed, until you next unlock it, and reads work only with **Read while locked** on.
 
 ### Set up in Tasker or Shortcuts
 

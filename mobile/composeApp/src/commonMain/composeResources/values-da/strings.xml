@@ -29,14 +29,12 @@
     <string name="activity_search_placeholder">Modtager, konto, kategori eller beløb</string>
     <string name="activity_search_remove_filter">Fjern %1$s</string>
     <string name="automation_encrypted">Krypterede budgetter</string>
-    <string name="automation_encrypted_shortcuts">Kan ikke bruges fra Genveje</string>
     <string name="automation_encrypted_tasker">Virker kun, så længe Planlæg baggrundssynkronisering gemmer adgangskoden på denne enhed</string>
     <string name="automation_exposed">Hvad apps kan tilføje og se</string>
     <string name="automation_intro">Lad apps som Tasker tilføje transaktioner eller læse dit budget. Begge er slået fra som standard.</string>
     <string name="automation_intro_assistants">Lad Tasker og assistenter tilføje transaktioner eller læse dit budget. Begge er slået fra som standard.</string>
     <string name="automation_intro_shortcuts">Lad Genveje og Siri tilføje transaktioner eller læse dit budget. Begge er slået fra som standard.</string>
     <string name="automation_needs_background_key">Krypteret budget: kræver Planlæg baggrundssynkronisering</string>
-    <string name="automation_no_encrypted">Ikke tilgængelig for krypterede budgetter</string>
     <string name="automation_reads">Læs saldi</string>
     <string name="automation_reads_alerts">Efter baggrundssynkronisering: en kategori over budget, en planlagt betaling med forfald i dag eller en mislykket synkronisering</string>
     <string name="automation_reads_amounts">Tilbage at bruge, budgetteret, brugt og klar til fordeling – for hele budgettet eller én kategori</string>

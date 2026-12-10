@@ -119,7 +119,7 @@ internal fun customSyncInterval(
         ?.takeIf { it >= 1 }
         ?.let { maxOf(it * unitMinutes, ActualBankSync.MIN_SYNC_INTERVAL_MINUTES) }
 
-/** Actual's Automatic syncing: how often linked accounts download new transactions while Tandem is open. */
+/** Actual's Automatic syncing: how often linked accounts download new transactions, in the foreground and in background sync. */
 @Composable
 internal fun BankSyncScheduleCard(
     minutes: Int?,
