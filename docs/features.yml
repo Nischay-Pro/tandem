@@ -25,6 +25,8 @@ surfaces:
     docs: using/features/checkup.md#unused-payees
   connection:*:
     docs: using/features/settings.md#connected-services
+  connection:connections_crypto_prices:
+    docs: using/features/crypto.md#prices
   connection:connections_exchange_rates:
     docs: using/features/currencies.md#fetch-rates-automatically
   deep-link:*:
@@ -236,6 +238,8 @@ surfaces:
     label: compare the versions
   route:CONNECTED_SERVICES:
     docs: using/features/settings.md#connected-services
+  route:CRYPTO_HOLDINGS:
+    docs: using/features/crypto.md
   route:CUSTOM_REPORT:
     docs: using/features/reports.md#build-a-report
     label: Custom Reports builder

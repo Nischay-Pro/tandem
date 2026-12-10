@@ -5,7 +5,9 @@ import app.tandemforactual.api.client.ExchangeRateDay
 import app.tandemforactual.api.client.ExchangeRateException
 import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.FrankfurterRateSource
+import app.tandemforactual.data.planning.CryptoMath
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.cryptoHoldings
 import app.tandemforactual.data.planning.fetchedRateChanges
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.ui.core.format.UiText
@@ -120,9 +122,9 @@ data class ExchangeRateFetching(
 }
 
 /**
- * Fetches today's rates from the budget's currency to each account currency, and the budget's history for a currency
- * with no fetched rates yet. Only month-ends and the newest rate are kept, and a rate entered by hand is never replaced.
- * Nothing is fetched while the budget is read-only.
+ * Fetches today's rates from the budget's currency to each account currency and, for crypto holdings, to US dollars,
+ * and the budget's history for a currency with no fetched rates yet. Only month-ends and the newest rate are kept, and
+ * a rate entered by hand is never replaced. Nothing is fetched while the budget is read-only.
  */
 internal suspend fun PlanningController.fetchExchangeRates(
     budgetId: String,
@@ -133,11 +135,9 @@ internal suspend fun PlanningController.fetchExchangeRates(
 ) {
     if (writeLock.isLocked()) return
     val store = planningStore(budgetId) ?: return
+    val crypto = if (store.cryptoHoldings().first().isEmpty()) emptyList() else listOf(CryptoMath.USD)
     val foreign =
-        store
-            .accountCurrencies()
-            .first()
-            .map { it.currency }
+        (store.accountCurrencies().first().map { it.currency } + crypto)
             .filter { it.isNotBlank() && it != budgetCurrency }
             .toSet()
     if (foreign.isEmpty()) return

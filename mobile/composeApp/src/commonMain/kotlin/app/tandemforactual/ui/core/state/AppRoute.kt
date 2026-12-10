@@ -29,6 +29,7 @@ import app.tandemforactual.ui.generated.resources.route_closed_accounts
 import app.tandemforactual.ui.generated.resources.route_conflict_inbox
 import app.tandemforactual.ui.generated.resources.route_conflict_review
 import app.tandemforactual.ui.generated.resources.route_connected_services
+import app.tandemforactual.ui.generated.resources.route_crypto_holdings
 import app.tandemforactual.ui.generated.resources.route_custom_report
 import app.tandemforactual.ui.generated.resources.route_custom_reports
 import app.tandemforactual.ui.generated.resources.route_dashboards
@@ -185,6 +186,7 @@ internal enum class AppRoute(
     CUSTOM_REPORT(Res.string.route_custom_report),
     EXPORT(Res.string.route_export),
     EXCHANGE_RATES(Res.string.route_exchange_rates),
+    CRYPTO_HOLDINGS(Res.string.route_crypto_holdings),
     HOUSEHOLD(Res.string.route_household),
     HOUSEHOLD_SETUP(Res.string.route_household_setup),
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),

@@ -38,6 +38,8 @@ import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.LocalBankIcons
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
+import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
+import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import kotlin.native.Platform
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.collect
@@ -86,12 +88,8 @@ private fun createTandemViewController(
                 }
             }
             val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
-            val bankIcons =
-                remember {
-                    NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-                        .firstOrNull()
-                        ?.let { bankIcons("$it/bank-icons") { Clock.System.now().toEpochMilliseconds() } }
-                }
+            val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
+            val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
             val backupSecrets =
                 remember {
                     BackupSecrets(
@@ -102,6 +100,7 @@ private fun createTandemViewController(
             CompositionLocalProvider(
                 LocalBackupSecrets provides backupSecrets,
                 LocalBankIcons provides bankIcons,
+                LocalCryptoMarket provides coinMarket,
                 LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
                 LocalWatchLink provides IosWatch,
             ) {
@@ -145,6 +144,12 @@ private fun createTandemViewController(
     privacyCover = IosPrivacyCover(controller)
     return controller
 }
+
+/** [name] inside the app's Application Support folder, or null when iOS doesn't give one. */
+private fun supportFile(name: String): String? =
+    NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
+        .firstOrNull()
+        ?.let { "$it/$name" }
 
 private data class NotificationPermissionSettings(
     val enabled: Boolean?,

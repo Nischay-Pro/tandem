@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.orders.RetailCharge
 import app.tandemforactual.data.orders.RetailItem
@@ -66,7 +67,7 @@ class RetailOrdersScreenTest {
             waitForText("Choose a transaction")
             waitForText("Not matched yet")
 
-            composeTestRule.onNodeWithText("Confirm all matches").performClick()
+            composeTestRule.onNodeWithText("Confirm all matches").performScrollTo().performClick()
             composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
             val split = runBlocking { queuedPatches(repository) }.getValue("t1")
             assertEquals("order:A", split.getValue("notes").jsonPrimitive.content)
@@ -78,7 +79,7 @@ class RetailOrdersScreenTest {
             composeTestRule.waitUntil(5_000) { runBlocking { queuedPatches(repository) }.isEmpty() }
             waitForText("Ready to confirm")
 
-            composeTestRule.onNodeWithText("Cable", substring = true).performClick()
+            composeTestRule.onNodeWithText("Cable", substring = true).performScrollTo().performClick()
             composeTestRule.waitUntil(
                 5_000,
             ) { composeTestRule.onAllNodes(hasText("Visa", substring = true)).fetchSemanticsNodes().size == 2 }
@@ -91,10 +92,10 @@ class RetailOrdersScreenTest {
             assertEquals(null, single["subtransactions"])
             waitForGone("Choose a transaction")
 
-            composeTestRule.onNodeWithContentDescription("Set aside Gift").performClick()
+            composeTestRule.onNodeWithContentDescription("Set aside Gift").performScrollTo().performClick()
             composeTestRule.waitUntil(5_000) { runBlocking { session.retailOrderList(BUDGET).first() }.any { it.dismissed == setOf("C") } }
             waitForGone("Not matched yet")
-            composeTestRule.onNodeWithContentDescription("Bring back Gift").performClick()
+            composeTestRule.onNodeWithContentDescription("Bring back Gift").performScrollTo().performClick()
             waitForText("Not matched yet")
         } finally {
             database.close()

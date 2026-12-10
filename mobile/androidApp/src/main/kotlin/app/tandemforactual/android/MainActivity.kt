@@ -59,6 +59,8 @@ import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
+import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
+import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.design.theme.TabletopFold
 import kotlinx.coroutines.CoroutineScope
@@ -195,6 +197,7 @@ class MainActivity : FragmentActivity() {
                 stringTablesProvided(),
                 LocalBackupSecrets provides backupSecrets,
                 LocalBankIcons provides bankIcons,
+                LocalCryptoMarket provides remember { cryptoMarket(applicationContext.cacheDir.resolve("coinlore-coins.json").path) },
                 LocalLanAccess provides lanAccess,
                 LocalWatchLink provides WatchPairing,
                 LocalAutomationApps provides remember { TaskerApps(applicationContext) },
