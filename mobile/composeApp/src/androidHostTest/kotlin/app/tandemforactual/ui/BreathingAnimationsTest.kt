@@ -22,6 +22,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.rememberBreathingEmphasis
+import app.tandemforactual.ui.design.theme.rememberBreathingFor
 import app.tandemforactual.ui.feature.checkup.DataHealthAllClearCard
 import app.tandemforactual.ui.feature.checkup.DataHealthCheckingState
 import app.tandemforactual.ui.feature.checkup.HealthIssueCard
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.feature.rules.PayeeCleanupStatusBadge
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.Lucide
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +102,34 @@ class BreathingAnimationsTest {
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         assertEquals(1f, emphasis)
+    }
+
+    @Test
+    fun restingBreathingStopsAfterItsBreaths() {
+        var breathing = false
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            breathing = rememberBreathingFor(active = true, breaths = 2, durationMillis = 1_000)
+        }
+        composeTestRule.mainClock.advanceTimeBy(3_500L)
+        assertTrue(breathing)
+        composeTestRule.mainClock.advanceTimeBy(1_000L)
+        assertFalse(breathing)
+    }
+
+    @Test
+    fun unboundedBreathingLastsWhileActive() {
+        var active by mutableStateOf(true)
+        var breathing = false
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            breathing = rememberBreathingFor(active = active, breaths = null, durationMillis = 1_000)
+        }
+        composeTestRule.mainClock.advanceTimeBy(30_000L)
+        assertTrue(breathing)
+        active = false
+        composeTestRule.mainClock.advanceTimeBy(100L)
+        assertFalse(breathing)
     }
 
     @Test
