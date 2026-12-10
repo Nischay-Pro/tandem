@@ -9,7 +9,7 @@ class MoneyFlowTest {
     private val salary = testNode("salary", FlowNodeKind.INCOME_CATEGORY, FlowLayer.INCOME_CATEGORY, recordId = "c1")
     private val bank = testNode("bank", FlowNodeKind.ACCOUNT, FlowLayer.ACCOUNT, recordId = "a1", colorKey = "account:a1")
     private val hub = testNode("hub", FlowNodeKind.INCOME, FlowLayer.BUDGET)
-    private val home = testNode("home", FlowNodeKind.CATEGORY_GROUP, FlowLayer.CATEGORY_GROUP, colorKey = "group:g1")
+    private val home = testNode("home", FlowNodeKind.CATEGORY_GROUP, FlowLayer.CATEGORY_GROUP, recordId = "g1", colorKey = "group:g1")
     private val rent = testNode("rent", FlowNodeKind.CATEGORY, FlowLayer.CATEGORY, recordId = "c2", colorKey = "group:g1")
     private val saved = testNode("saved", FlowNodeKind.SAVED, FlowLayer.CATEGORY_GROUP)
     private val back = testNode("back", FlowNodeKind.CATEGORY, FlowLayer.CATEGORY_GROUP, recordId = "c1", negative = true)
@@ -64,19 +64,38 @@ class MoneyFlowTest {
 
     @Test
     fun nodesAndBandsOpenTheTransactionsBehindThem() {
-        assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, "p1", "pay")), flow.filters(pay))
-        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, "c1", "salary")), flow.filters(salary))
-        assertEquals(listOf(FlowFilter(FlowFilterField.ACCOUNT, "a1", "bank")), flow.filters(bank))
-        assertNull(flow.filters(home))
+        assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p1"), "pay")), flow.filters(pay))
+        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c1"), "salary")), flow.filters(salary))
+        assertEquals(listOf(FlowFilter(FlowFilterField.ACCOUNT, listOf("a1"), "bank")), flow.filters(bank))
+        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("g1"), "home")), flow.filters(home))
+        assertEquals(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")), flow.filters(hub))
         assertNull(flow.filters(noRecord))
+        assertNull(flow.filters(saved))
+        assertNull(flow.filters(testNode("s", FlowNodeKind.SAVED, FlowLayer.CATEGORY_GROUP, recordId = "x")))
         assertNull(flow.filters(testNode("x", FlowNodeKind.OTHER, FlowLayer.CATEGORY, recordId = "c9")))
         assertEquals(
-            listOf(FlowFilter(FlowFilterField.PAYEE, "p1", "pay"), FlowFilter(FlowFilterField.CATEGORY, "c1", "salary")),
+            listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p1"), "pay"), FlowFilter(FlowFilterField.CATEGORY, listOf("c1"), "salary")),
             flow.filters(FlowLink("pay", "salary", 1)),
         )
-        assertEquals(listOf(FlowFilter(FlowFilterField.ACCOUNT, "a1", "bank")), flow.filters(FlowLink("bank", "hub", 1)))
-        assertNull(flow.filters(FlowLink("hub", "home", 1)))
+        assertEquals(listOf(FlowFilter(FlowFilterField.ACCOUNT, listOf("a1"), "bank")), flow.filters(FlowLink("bank", "hub", 1)))
+        assertEquals(
+            listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("g1"), "home")),
+            flow.filters(FlowLink("hub", "home", 1)),
+        )
+        assertNull(flow.filters(FlowLink("hub", "saved", 1)))
         assertNull(flow.filters(FlowLink("hub", "hub", 1)))
+    }
+
+    @Test
+    fun anOtherNodeOpensEveryRecordFoldedIntoIt() {
+        fun other(vararg parts: FlowPart) = testNode("o", FlowNodeKind.OTHER, FlowLayer.CATEGORY).copy(parts = parts.toList())
+
+        val folded = other(FlowPart(FlowNodeKind.CATEGORY, "Gas", 5, "c3"), FlowPart(FlowNodeKind.CATEGORY, "Water", 4, "c4"))
+        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c3", "c4"), "Gas, Water")), flow.filters(folded))
+        val payees = other(FlowPart(FlowNodeKind.PAYEE, "Shop", 5, "p3"))
+        assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p3"), "Shop")), flow.filters(payees))
+        assertNull(flow.filters(other(FlowPart(FlowNodeKind.PAYEE, "Shop", 5, "p3"), FlowPart(FlowNodeKind.NO_PAYEE, "", 2, null))))
+        assertNull(flow.filters(other(FlowPart(FlowNodeKind.PAYEE, "Shop", 5, null))))
     }
 
     @Test

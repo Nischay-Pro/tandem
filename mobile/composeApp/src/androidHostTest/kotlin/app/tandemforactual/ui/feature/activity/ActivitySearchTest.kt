@@ -244,6 +244,7 @@ class ActivitySearchTest {
                 accounts = mapOf("account-1" to "Checking"),
                 payees = mapOf("payee-1" to "Home Store"),
                 categories = mapOf("category-1" to "Home Maintenance"),
+                categoryGroups = emptyMap(),
                 missing = MissingNames("No payee", "No account"),
             )
 
@@ -284,6 +285,7 @@ class ActivitySearchTest {
                 accounts = emptyMap(),
                 payees = emptyMap(),
                 categories = emptyMap(),
+                categoryGroups = emptyMap(),
                 missing = MissingNames("Sans bénéficiaire", "Sans compte"),
             )
 

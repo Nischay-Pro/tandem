@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -152,7 +154,48 @@ class MoneyFlowChartTest {
         composeTestRule.onNodeWithText("$1,000.00").assertExists()
         composeTestRule.onNodeWithText("View transactions").performClick()
 
-        assertEquals(listOf(listOf(FlowFilter(FlowFilterField.CATEGORY, "rent", "Rent"))), opened)
+        assertEquals(listOf(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("rent"), "Rent"))), opened)
+    }
+
+    @Test
+    fun groupsAndTheIncomeHubOpenTheirTransactions() {
+        val opened = mutableListOf<List<FlowFilter>>()
+        show(onOpen = { opened += it })
+
+        composeTestRule.onNode(describedAs("Bills:")).performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("View transactions").performClick()
+        composeTestRule.onNode(describedAs("Income:")).performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("View transactions").performClick()
+
+        assertEquals(
+            listOf(
+                listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("bills"), "Bills")),
+                listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")),
+            ),
+            opened,
+        )
+    }
+
+    @Test
+    fun incomeAndSpendingTotalsOpenTheirTransactions() {
+        val opened = mutableListOf<List<FlowFilter>>()
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                MoneyFlowTotals(flow, MoneyFlowFormat(usd, false, showPercentages = false)) { opened += it }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Income").assertHasClickAction().performClick()
+        composeTestRule.onNodeWithText("Spent").assertHasClickAction().performClick()
+        composeTestRule.onNodeWithText("Saved").assertHasNoClickAction()
+
+        assertEquals(
+            listOf(
+                listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")),
+                listOf(FlowFilter(FlowFilterField.SPENDING, emptyList(), "")),
+            ),
+            opened,
+        )
     }
 
     @Test

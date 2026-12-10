@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
+import app.tandemforactual.ui.feature.activity.activityCategoryGroups
 import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.buildSearchActivityRecords
 import app.tandemforactual.ui.feature.activity.recentActivitySearchMonthFilters
@@ -71,6 +72,7 @@ internal class ActivitySearchIndexState(
         val accountRecords = mobileSession.accountRecords
         val payeeRecords = mobileSession.payeeRecords
         val categoryRecords = mobileSession.categoryRecords
+        val groupRecords = mobileSession.categoryGroupRecords
         val displaySettings = mobileSession.budgetDisplaySettings
         val currentCache = state.activitySearchCache
         if (
@@ -80,6 +82,7 @@ internal class ActivitySearchIndexState(
                 accountRecords,
                 payeeRecords,
                 categoryRecords,
+                groupRecords,
                 displaySettings,
             ) == true
         ) {
@@ -108,6 +111,7 @@ internal class ActivitySearchIndexState(
                                 .mapNotNull { record ->
                                     record.recordName()?.let { record.recordId to it }
                                 }.toMap(),
+                        categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
                         missing = missing,
                     )
                 }
@@ -118,6 +122,7 @@ internal class ActivitySearchIndexState(
                     accountRecords,
                     payeeRecords,
                     categoryRecords,
+                    groupRecords,
                     displaySettings,
                     indexed,
                 )
@@ -147,6 +152,7 @@ internal fun rememberActivitySearchIndex(
         mobileSession.accountRecords,
         mobileSession.payeeRecords,
         mobileSession.categoryRecords,
+        mobileSession.categoryGroupRecords,
         mobileSession.budgetDisplaySettings,
     ) {
         if (!isLiveBudget) {

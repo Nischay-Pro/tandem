@@ -16,6 +16,13 @@ internal enum class ActivitySearchField {
     TAG,
     ACCOUNT,
     CATEGORY,
+    CATEGORY_GROUP,
+    CATEGORY_IN,
+    CATEGORY_GROUP_IN,
+    PAYEE_IN,
+    ACCOUNT_IN,
+    INCOME,
+    SPENDING,
     DATE_MONTH,
     DATE_ON,
     DATE_RANGE,
@@ -58,6 +65,17 @@ internal fun isActivitySearchMonthId(value: String): Boolean {
     return month in 1..12
 }
 
+/** Joins the ids of a filter that matches any of several records. */
+internal const val ACTIVITY_SEARCH_VALUE_SEPARATOR = ","
+
+private val SET_FIELDS =
+    setOf(
+        ActivitySearchField.CATEGORY_IN,
+        ActivitySearchField.CATEGORY_GROUP_IN,
+        ActivitySearchField.PAYEE_IN,
+        ActivitySearchField.ACCOUNT_IN,
+    )
+
 internal data class ActivitySearchFilter(
     val field: ActivitySearchField,
     val value: String,
@@ -81,6 +99,9 @@ internal data class ActivitySearchRecord(
     val transfer: Boolean = false,
     val recordId: String? = null,
     val hasReceipt: Boolean = false,
+    val categoryGroupId: String? = null,
+    val categoryGroup: String = "",
+    val incomeCategory: Boolean = false,
 ) {
     val tagNames: List<String> = parseActivitySearchTags(notes)
 
@@ -110,6 +131,7 @@ internal data class PreparedActivitySearchFilter(
     val expectedAmount: Long?,
     val textAmount: Long?,
     val textDatePrefixes: List<String>,
+    val values: Set<String>,
 )
 
 internal data class PreparedActivitySearch(
@@ -171,6 +193,7 @@ internal fun prepareActivitySearch(
                         } else {
                             emptyList()
                         },
+                    values = if (filter.field in SET_FIELDS) filter.value.split(ACTIVITY_SEARCH_VALUE_SEPARATOR).toSet() else emptySet(),
                 )
             },
     )
@@ -278,6 +301,13 @@ private fun matchesFilter(
         ActivitySearchField.TAG -> record.tagNames.any { it.equals(filter.value, ignoreCase = true) }
         ActivitySearchField.ACCOUNT -> record.accountId == filter.value || record.account.equals(filter.value, ignoreCase = true)
         ActivitySearchField.CATEGORY -> record.categoryId == filter.value || record.category.equals(filter.value, ignoreCase = true)
+        ActivitySearchField.CATEGORY_GROUP -> record.inCategoryGroup(filter.value)
+        ActivitySearchField.CATEGORY_IN -> record.categoryId in prepared.values
+        ActivitySearchField.CATEGORY_GROUP_IN -> record.categoryGroupId in prepared.values
+        ActivitySearchField.PAYEE_IN -> record.payeeId in prepared.values
+        ActivitySearchField.ACCOUNT_IN -> record.accountId in prepared.values
+        ActivitySearchField.INCOME -> record.isIncome()
+        ActivitySearchField.SPENDING -> record.categoryId != null && !record.incomeCategory
         ActivitySearchField.DATE_MONTH -> record.dateIso.startsWith(filter.value)
         ActivitySearchField.DATE_ON -> record.dateIso.startsWith(filter.value)
         ActivitySearchField.DATE_RANGE -> inDateRange(record.dateIso, filter.value)
@@ -302,6 +332,12 @@ private fun matchesFilter(
         ActivitySearchField.INFLOW_AT_MOST -> record.amountMinorUnits > 0 && expectedAmount != null && absoluteAmount <= expectedAmount
     }
 }
+
+private fun ActivitySearchRecord.inCategoryGroup(value: String): Boolean =
+    categoryGroupId == value || categoryGroup.equals(value, ignoreCase = true)
+
+/** Income as the money flow report counts it: in an income category, or an uncategorized deposit that isn't a transfer. */
+private fun ActivitySearchRecord.isIncome(): Boolean = incomeCategory || (categoryId == null && !transfer && amountMinorUnits > 0)
 
 private fun matchesAnyText(
     record: ActivitySearchRecord,

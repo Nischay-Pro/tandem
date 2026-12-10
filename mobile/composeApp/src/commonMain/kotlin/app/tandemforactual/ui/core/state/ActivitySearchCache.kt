@@ -12,6 +12,7 @@ internal data class ActivitySearchCache(
     val sourceAccounts: List<BudgetRecordEntity>,
     val sourcePayees: List<BudgetRecordEntity>,
     val sourceCategories: List<BudgetRecordEntity>,
+    val sourceCategoryGroups: List<BudgetRecordEntity>,
     val displaySettings: BudgetDisplaySettings?,
     val searchableRecords: List<ActivitySearchRecord>,
 ) {
@@ -21,6 +22,7 @@ internal data class ActivitySearchCache(
         accounts: List<BudgetRecordEntity>,
         payees: List<BudgetRecordEntity>,
         categories: List<BudgetRecordEntity>,
+        categoryGroups: List<BudgetRecordEntity>,
         displaySettings: BudgetDisplaySettings?,
     ): Boolean =
         this.budgetId == budgetId &&
@@ -28,5 +30,6 @@ internal data class ActivitySearchCache(
             sourceAccounts === accounts &&
             sourcePayees === payees &&
             sourceCategories === categories &&
+            sourceCategoryGroups === categoryGroups &&
             this.displaySettings == displaySettings
 }

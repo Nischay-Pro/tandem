@@ -61,10 +61,23 @@ class CashFlowSankeyTest {
 
         assertEquals(listOf("payee:p_work", "payee__other"), flow.column(FlowLayer.PAYEE))
         val payees = flow.node("payee__other")!!
-        assertEquals(listOf(FlowPart(FlowNodeKind.NO_PAYEE, "", 7000), FlowPart(FlowNodeKind.PAYEE, "Side gig", 50000)), payees.parts)
+        assertEquals(
+            listOf(FlowPart(FlowNodeKind.NO_PAYEE, "", 7000, null), FlowPart(FlowNodeKind.PAYEE, "Side gig", 50000, "p_side")),
+            payees.parts,
+        )
+        assertNull(flow.filters(payees))
         assertEquals(57000L, flow.value("payee__other"))
         assertEquals(listOf("category:c_rent", "group:g_every__other"), flow.column(FlowLayer.CATEGORY))
         assertEquals(listOf("Fun", "Food"), flow.node("group:g_every__other")!!.parts.map { it.name })
+        assertEquals(
+            listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c_fun", "c_food"), "Fun, Food")),
+            flow.filters(flow.node("group:g_every__other")!!),
+        )
+        assertEquals(
+            listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("g_every"), "Everyday")),
+            flow.filters(flow.node("group:g_every")!!),
+        )
+        assertEquals(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")), flow.filters(flow.node("income")!!))
         assertTrue("group:g_every>group:g_every__other=18000" in flow.linkText())
         assertEquals(FlowTone.OTHER, flow.tone(payees))
     }
