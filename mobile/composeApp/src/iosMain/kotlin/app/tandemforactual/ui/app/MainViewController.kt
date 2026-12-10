@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -9,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.Dp
@@ -24,6 +27,7 @@ import app.tandemforactual.ui.core.platform.IosSyncEventSource
 import app.tandemforactual.ui.core.platform.IosWatch
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.platform.SecurityIosKeychainClient
+import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
 import app.tandemforactual.ui.core.platform.iosBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.platform.iosNotificationPermissionState
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
@@ -101,39 +105,41 @@ private fun createTandemViewController(
                 LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
                 LocalWatchLink provides IosWatch,
             ) {
-                TandemApp(
-                    actualBudgetFiles =
-                        remember {
-                            app.tandemforactual.data.database
-                                .IosActualBudgetFiles()
-                        },
-                    planningKeyStore = remember { IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")) },
-                    backgroundBudgetKeyStore = remember { iosBackgroundBudgetKeyStore() },
-                    deviceName = UIDevice.currentDevice.name.ifBlank { UIDevice.currentDevice.model },
-                    database = database,
-                    deviceCredentialStore = remember { IosDeviceCredentialStore() },
-                    deviceAuthenticator = remember { IosDeviceAuthenticator() },
-                    encryptedBudgetVault = remember { IosEncryptedBudgetVault() },
-                    crashReports = remember { IosCrashReports().also(IosCrashReports::install) },
-                    onShareText = ::shareTextOnIos,
-                    nowEpochMillis = { Clock.System.now().toEpochMilliseconds() },
-                    allowInsecurePrivateNetwork = true,
-                    onBackgroundSyncSettingsChanged =
-                        onBackgroundSyncSettingsChanged?.let { changed ->
-                            { enabled, network, budgetId -> changed(enabled, network == SyncNetwork.WIFI, budgetId) }
-                        },
-                    onSystemAppearanceChanged = onSystemAppearanceChanged,
-                    onRequestNotificationPermission = onRequestNotificationPermission,
-                    onOpenNotificationSettings = onOpenNotificationSettings,
-                    notificationPermissionEnabled = notificationSettings.enabled,
-                    onToggleNotificationPermission = notificationSettings.onToggle,
-                    appInForeground = syncEvents.appInForeground,
-                    appResumeEvents = syncEvents.appResumeEvents,
-                    networkRestoredEvents = syncEvents.networkRestoredEvents,
-                    screenshotScript = remember { iosScreenshotScript() },
-                    postLocalAlert = ::postIosLocalAlert,
-                    openSignInPage = ::openSignInPageOnIos,
-                )
+                Box(Modifier.fillMaxSize().ignoringFloatingKeyboard(), propagateMinConstraints = true) {
+                    TandemApp(
+                        actualBudgetFiles =
+                            remember {
+                                app.tandemforactual.data.database
+                                    .IosActualBudgetFiles()
+                            },
+                        planningKeyStore = remember { IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")) },
+                        backgroundBudgetKeyStore = remember { iosBackgroundBudgetKeyStore() },
+                        deviceName = UIDevice.currentDevice.name.ifBlank { UIDevice.currentDevice.model },
+                        database = database,
+                        deviceCredentialStore = remember { IosDeviceCredentialStore() },
+                        deviceAuthenticator = remember { IosDeviceAuthenticator() },
+                        encryptedBudgetVault = remember { IosEncryptedBudgetVault() },
+                        crashReports = remember { IosCrashReports().also(IosCrashReports::install) },
+                        onShareText = ::shareTextOnIos,
+                        nowEpochMillis = { Clock.System.now().toEpochMilliseconds() },
+                        allowInsecurePrivateNetwork = true,
+                        onBackgroundSyncSettingsChanged =
+                            onBackgroundSyncSettingsChanged?.let { changed ->
+                                { enabled, network, budgetId -> changed(enabled, network == SyncNetwork.WIFI, budgetId) }
+                            },
+                        onSystemAppearanceChanged = onSystemAppearanceChanged,
+                        onRequestNotificationPermission = onRequestNotificationPermission,
+                        onOpenNotificationSettings = onOpenNotificationSettings,
+                        notificationPermissionEnabled = notificationSettings.enabled,
+                        onToggleNotificationPermission = notificationSettings.onToggle,
+                        appInForeground = syncEvents.appInForeground,
+                        appResumeEvents = syncEvents.appResumeEvents,
+                        networkRestoredEvents = syncEvents.networkRestoredEvents,
+                        screenshotScript = remember { iosScreenshotScript() },
+                        postLocalAlert = ::postIosLocalAlert,
+                        openSignInPage = ::openSignInPageOnIos,
+                    )
+                }
             }
         }
     privacyCover = IosPrivacyCover(controller)

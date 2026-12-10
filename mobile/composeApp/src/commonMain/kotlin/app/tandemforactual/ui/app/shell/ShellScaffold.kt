@@ -41,6 +41,7 @@ import app.tandemforactual.ui.app.showsBottomNavigation
 import app.tandemforactual.ui.app.sideRailWidth
 import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.keyboard.shortcutTable
+import app.tandemforactual.ui.core.platform.keyboardFloating
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.Workspace
 import app.tandemforactual.ui.core.state.WorkspaceLayout
@@ -126,7 +127,7 @@ private fun shellLayout(chrome: ShellChromeState): ShellLayout {
     val ctx = chrome.ctx
     val state = ctx.state
     val route = ctx.route
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0 && !keyboardFloating()
     val backTargetTab =
         ctx.shell.backPreviewRoute
             ?.route
