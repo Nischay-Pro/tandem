@@ -1,6 +1,14 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualEditException
+import app.tandemforactual.data.actual.create
+import app.tandemforactual.data.actual.createRule
+import app.tandemforactual.data.actual.deletePayee
+import app.tandemforactual.data.actual.deleteRule
+import app.tandemforactual.data.actual.mergePayee
+import app.tandemforactual.data.actual.renamePayee
+import app.tandemforactual.data.actual.setPayeeDefaultCategory
+import app.tandemforactual.data.actual.updateRule
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
