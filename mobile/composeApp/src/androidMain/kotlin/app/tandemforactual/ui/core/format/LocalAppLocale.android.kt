@@ -18,10 +18,12 @@ actual object LocalAppLocale {
         val device = deviceLocale ?: Locale.getDefault().also { deviceLocale = it }
         val locale = value?.let { appLocale(it, device) } ?: device
         Locale.setDefault(locale)
-        configuration.setLocale(locale)
         val resources = LocalContext.current.resources
-        @Suppress("DEPRECATION")
-        resources.updateConfiguration(configuration, resources.displayMetrics)
+        if (configuration.locales[0] != locale) {
+            configuration.setLocale(locale)
+            @Suppress("DEPRECATION")
+            resources.updateConfiguration(configuration, resources.displayMetrics)
+        }
         return LocalConfiguration.provides(configuration)
     }
 }
