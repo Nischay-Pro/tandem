@@ -237,8 +237,7 @@ internal class ShellNavigator(
         } else if (backStack.any { it.route.isTransactionForm() }) {
             val formIndex = backStack.indexOfLast { it.route.isTransactionForm() }
             if (backStack.lastIndex > formIndex) {
-                shell.routeTransitionDirection = -1f
-                backStack.removeAt(backStack.lastIndex)
+                popPage()
             } else {
                 shell.transactionSheetClosing = true
             }
@@ -263,14 +262,25 @@ internal class ShellNavigator(
             shell.routeTransitionInputJob = null
             shell.routeTransitionInputBlocked = false
             shell.pendingBackAfterRouteTransition = false
-            shell.routeTransitionDirection = -1f
             if (backStack.size > 1) {
-                backStack.removeAt(backStack.lastIndex)
+                popPage()
             } else {
+                shell.routeTransitionDirection = -1f
                 backStack[backStack.lastIndex] = newRouteEntry(AppRoute.CHOOSE_PAYEE)
             }
         } else {
             handleBack()
+        }
+    }
+
+    /** Pops the top page with the route motion, or lands at once where a back gesture already dragged it away. */
+    private fun popPage() {
+        if (beginRouteTransition()) {
+            if (shell.backGestureCommitPending) shell.skipNextRouteTransition = true
+            shell.routeTransitionDirection = -1f
+            backStack.removeAt(backStack.lastIndex)
+        } else {
+            shell.pendingBackAfterRouteTransition = true
         }
     }
 }

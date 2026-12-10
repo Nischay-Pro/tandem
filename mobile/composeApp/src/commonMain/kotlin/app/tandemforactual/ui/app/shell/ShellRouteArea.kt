@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import app.tandemforactual.ui.app.ListDetailContinuityEffect
 import app.tandemforactual.ui.app.WorkspacePanes
+import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
@@ -198,18 +199,10 @@ private fun ShellRouteTransitions(
         shell.backPreviewRoute != null &&
         shell.backPreviewRoute != ctx.routeEntry
     ) {
-        val direction = shell.backGestureDirection
         ShellRoute(
             chrome,
             shell.backPreviewRoute!!,
-            Modifier
-                .fillMaxSize()
-                .clearAndSetSemantics {}
-                .graphicsLayer {
-                    val progress = shell.backGestureProgress
-                    translationX = -direction * size.width * TandemMotion.ROUTE_PARALLAX * (1f - progress)
-                    alpha = TandemMotion.ROUTE_COVERED_ALPHA + (1f - TandemMotion.ROUTE_COVERED_ALPHA) * progress
-                }.background(routeBackground),
+            Modifier.fillMaxSize().backGesturePreview(shell).background(routeBackground),
             false,
             !layout.stationaryTabShell,
         )
@@ -223,18 +216,31 @@ private fun ShellRouteTransitions(
         ShellRoute(
             chrome,
             if (ctx.transactionSheetActive) ctx.backgroundRouteEntry else visibleEntry,
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    if (visibleEntry == shell.backGestureOutgoingEntry && shell.backGestureProgress > 0f) {
-                        translationX = shell.backGestureProgress * size.width * shell.backGestureDirection
-                    }
-                }.background(routeBackground),
+            Modifier.fillMaxSize().backGestureOutgoing(shell, visibleEntry).background(routeBackground),
             true,
             !layout.stationaryTabShell,
         )
     }
 }
+
+/** The page a back gesture reveals, easing in from its covered parallax position as the gesture runs. */
+private fun Modifier.backGesturePreview(shell: AppShellState): Modifier =
+    clearAndSetSemantics {}.graphicsLayer {
+        val progress = shell.backGestureProgress
+        translationX = -shell.backGestureDirection * size.width * TandemMotion.ROUTE_PARALLAX * (1f - progress)
+        alpha = TandemMotion.ROUTE_COVERED_ALPHA + (1f - TandemMotion.ROUTE_COVERED_ALPHA) * progress
+    }
+
+/** Moves [entry] with the back gesture while it is the page being swiped away. */
+private fun Modifier.backGestureOutgoing(
+    shell: AppShellState,
+    entry: AppRouteEntry,
+): Modifier =
+    graphicsLayer {
+        if (entry == shell.backGestureOutgoingEntry && shell.backGestureProgress > 0f) {
+            translationX = shell.backGestureProgress * size.width * shell.backGestureDirection
+        }
+    }
 
 private fun AnimatedContentTransitionScope<AppRouteEntry>.routeTransform(
     reduceMotion: Boolean,
@@ -325,15 +331,46 @@ internal fun TransactionTaskSheet(chrome: ShellChromeState) {
                     onBackProgress = ctx.navigator::updateBackGesture,
                 ),
         ) {
-            AnimatedContent(
-                targetState = ctx.routeEntry,
-                modifier = Modifier.fillMaxSize(),
-                transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                label = "tandem-task-sheet-content",
-            ) { sheetEntry ->
-                ShellRoute(chrome, sheetEntry, Modifier.fillMaxSize(), true, true, inSheet = true)
+            TransactionSheetPages(shell, ctx.routeEntry, ctx.reduceMotion, ctx.state.interfaceMode) { entry, modifier, current ->
+                ShellRoute(chrome, entry, modifier, current, true, inSheet = true)
             }
         }
+    }
+}
+
+/**
+ * The transaction sheet's pages, pushed and popped with the same motion as the app's routes. The sheet's own entry
+ * and exit carry the first page and the close, so neither slides; a back gesture from a page above the editor drags
+ * that page off and reveals the one under it.
+ */
+@Composable
+internal fun TransactionSheetPages(
+    shell: AppShellState,
+    entry: AppRouteEntry,
+    reduceMotion: Boolean,
+    mode: InterfaceMode,
+    page: @Composable (entry: AppRouteEntry, modifier: Modifier, current: Boolean) -> Unit,
+) {
+    val sheetBackground = tandemPalette.background
+    val preview = shell.backPreviewRoute
+    val gestureInSheet = shell.backGestureOutgoingEntry?.route?.isTransactionForm() == false && shell.backGestureProgress > 0f
+    if (gestureInSheet && preview != null && preview != entry) {
+        page(preview, Modifier.fillMaxSize().backGesturePreview(shell).background(sheetBackground), false)
+    }
+    AnimatedContent(
+        targetState = entry,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = {
+            if (shell.transactionSheetClosing) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                routeTransform(reduceMotion, shell, mode)
+            }
+        },
+        label = "tandem-task-sheet-content",
+    ) { sheetEntry ->
+        val gesture = if (sheetEntry.route.isTransactionForm()) Modifier else Modifier.backGestureOutgoing(shell, sheetEntry)
+        page(sheetEntry, Modifier.fillMaxSize().then(gesture).background(sheetBackground), true)
     }
 }
 
