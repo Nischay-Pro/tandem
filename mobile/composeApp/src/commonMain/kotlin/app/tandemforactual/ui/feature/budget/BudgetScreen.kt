@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.budgetShowsActivity
 import app.tandemforactual.ui.core.state.homeLayout
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.core.state.isCategoryPinned
@@ -337,7 +338,7 @@ private fun BudgetList(
         } else {
             budgetMonthItems(context, month, months, pinnedCategories, sections, sectionSpacing, onOpenHold, onAutoAssign)
         }
-        budgetActivityItems(context, liveSchedules, recentTransactions)
+        if (state.budgetShowsActivity) budgetActivityItems(context, liveSchedules, recentTransactions)
     }
 }
 

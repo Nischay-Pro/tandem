@@ -85,6 +85,13 @@ class AppStateTest {
     }
 
     @Test
+    fun onlyEssentialsHidesUpcomingBillsAndRecentActivityOnBudget() {
+        assertTrue(AppState().budgetShowsActivity)
+        assertTrue(AppState().apply { homeLayout = "Compact" }.budgetShowsActivity)
+        assertFalse(AppState().apply { homeLayout = "Essentials" }.budgetShowsActivity)
+    }
+
+    @Test
     fun mainCloudIndicatorDistinguishesOffSyncedSyncingAndAttentionStates() {
         fun status(
             syncEnabled: Boolean = true,
