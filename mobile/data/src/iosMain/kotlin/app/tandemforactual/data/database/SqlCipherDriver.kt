@@ -187,9 +187,8 @@ private class SqlCipherStatement(
 
     override fun getBlob(index: Int): ByteArray {
         checkColumn(index)
-        val size = tandem_column_bytes(stmt, index)
         val bytes = tandem_column_blob(stmt, index) ?: return ByteArray(0)
-        return bytes.reinterpret<ByteVar>().readBytes(size)
+        return bytes.reinterpret<ByteVar>().readBytes(tandem_column_bytes(stmt, index))
     }
 
     override fun getDouble(index: Int): Double {
@@ -204,9 +203,8 @@ private class SqlCipherStatement(
 
     override fun getText(index: Int): String {
         checkColumn(index)
-        val size = tandem_column_bytes(stmt, index)
         val text = tandem_column_text(stmt, index) ?: return ""
-        return text.reinterpret<ByteVar>().readBytes(size).decodeToString()
+        return text.reinterpret<ByteVar>().readBytes(tandem_column_bytes(stmt, index)).decodeToString()
     }
 
     override fun isNull(index: Int): Boolean = getColumnType(index) == androidx.sqlite.SQLITE_DATA_NULL

@@ -446,6 +446,44 @@ class PlanningSyncTest {
         }
 
     @Test
+    fun aChangeFeedThatStallsOrNeverEndsIsRejected(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+
+                suspend fun failure(
+                    restoredFirst: Boolean,
+                    next: (Long) -> Long,
+                ): Pair<String?, Int> {
+                    var calls = 0
+                    val transport =
+                        object : PlanningTransport by FakeServer().transport() {
+                            override suspend fun changes(
+                                after: Long,
+                                anchor: String?,
+                            ): RemotePlanningPage {
+                                check(++calls <= 20_002) { "feed never stopped" }
+                                if (restoredFirst && calls == 1) return RemotePlanningPage(emptyList(), after, false, restored = true)
+                                return RemotePlanningPage(emptyList(), next(after), true)
+                            }
+                        }
+                    val sync = PlanningSync(db.planningRecordDao(), "b", transport)
+                    val error = assertFailsWith<IllegalStateException> { sync.sync(cipher, 5) }
+                    return error.message to calls
+                }
+
+                assertEquals("Planning change page made no cursor progress" to 1, failure(false) { it })
+                assertEquals("Planning change page made no cursor progress" to 2, failure(true) { it })
+                assertEquals("Planning change page made no cursor progress" to 1, failure(false) { it - 1 })
+                assertEquals("Planning change feed has too many pages" to 10_001, failure(false) { it + 1 })
+                assertEquals("Planning change feed has too many pages" to 10_002, failure(true) { it + 1 })
+            } finally {
+                db.closeDatabase()
+            }
+        }
+
+    @Test
     fun cancellingASyncStopsTheUpload(): Unit =
         runBlocking {
             val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
