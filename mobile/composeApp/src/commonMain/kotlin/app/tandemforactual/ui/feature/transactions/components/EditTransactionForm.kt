@@ -108,15 +108,18 @@ private fun EditTransactionDetails(
     if (splittable) TransactionSplitCard(state, navigation, amountMinorUnits, onDismissKeypad)
 }
 
-/** A positive amount, and a split, if there is one, that adds up to it. */
+/** A positive amount, and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. */
 private fun editAmountIsValid(
     state: AppState,
     parsedAmount: Long?,
     amountMinorUnits: Long,
-): Boolean =
-    parsedAmount != null &&
+    foreign: ForeignAmountForm,
+): Boolean {
+    if (foreign.needsRate) return true
+    return parsedAmount != null &&
         parsedAmount in 1..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
+}
 
 /** The form for editing the selected transaction, with the amount keypad, delete and save. */
 @Composable
@@ -148,6 +151,7 @@ private fun EditTransactionFormContent(
     val baseline = remember(state.selectedTransactionRecordId) { EditTransactionBaseline(state) }
     val confirmations = rememberTransactionSaveConfirmationState(state.selectedTransactionRecordId)
     val amountEntry = rememberTransactionAmountEntryState(state.selectedTransactionRecordId, keypadVisible = false)
+    val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.selectedTransactionRecordId)
     CollapseKeypadWhenShort(layout, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }
     val parsedAmount = state.parseAmountMinorUnits(state.transactionAmount)
@@ -163,7 +167,7 @@ private fun EditTransactionFormContent(
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
-        keypad = { TransactionFormKeypad(state, layout, amountEntry.keypadActions(state, editing = true, dismissKeypad), it) },
+        keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(
@@ -173,6 +177,7 @@ private fun EditTransactionFormContent(
                 amountEntry.keypadVisible,
                 budgetAmountPreview,
                 (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve(),
+                foreign,
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )
@@ -194,7 +199,8 @@ private fun EditTransactionFormContent(
             deleteEnabled = !mobileSession.isSavingTransaction,
             saveVisible = hasChanges || baseline.savedFeedback,
             compactSave = compactSave || baseline.savedFeedback,
-            saveEnabled = hasChanges && !mobileSession.isSavingTransaction && editAmountIsValid(state, parsedAmount, amountMinorUnits),
+            saveEnabled =
+                hasChanges && !mobileSession.isSavingTransaction && editAmountIsValid(state, parsedAmount, amountMinorUnits, foreign),
             saved = baseline.savedFeedback,
             onDelete = {
                 dismissKeypad()
@@ -202,7 +208,7 @@ private fun EditTransactionFormContent(
             },
             onSave = {
                 dismissKeypad()
-                confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
+                foreign.unlessRateMissing { confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction) }
             },
         )
     }

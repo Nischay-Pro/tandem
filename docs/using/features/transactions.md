@@ -63,6 +63,8 @@ The amount keypad opens when you add a transaction. Tap the amount to open it ag
 
 Amounts are always positive; the type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
 
+To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
+
 ### Budget number format
 
 Tandem reads amounts in your budget's number format. If what you typed doesn't fit that format, it tells you how to write it, for example "Use a comma for decimals in this budget, such as 12,00." If it can read the amount but your budget writes it differently, the form shows **Budget format** with the amount as it will be saved, and **Confirm amount** asks before saving. Tap **Save** to keep it or **Edit** to change it.
