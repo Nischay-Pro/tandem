@@ -74,7 +74,8 @@ internal class ExtensionChangeDescriber(
     fun details(row: RowChange): List<Pair<String, String>> =
         visible(row).map { field ->
             val after = format(field.column, field.after)
-            label(field.column) to if (field.before == CrdtValue.Null) after else "${format(field.column, field.before)} → $after"
+            val before = field.before?.takeUnless { it == CrdtValue.Null }
+            label(field.column) to (before?.let { "${format(field.column, it)} → $after" } ?: after)
         }
 
     @Composable
@@ -141,14 +142,14 @@ internal class ExtensionChangeDescriber(
     @Composable
     private fun format(
         field: String,
-        value: CrdtValue,
+        value: CrdtValue?,
     ): String {
         val json = (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) }.getOrNull() }
         val primitive = json as? JsonPrimitive
         val number = primitive?.longOrNull
         val flag = primitive?.booleanOrNull
         return when {
-            value == CrdtValue.Null -> stringResource(Res.string.sync_value_none)
+            value == null || value == CrdtValue.Null -> stringResource(Res.string.sync_value_none)
             value is CrdtValue.Number -> yesNo(value.value == 1.0)
             flag != null -> yesNo(flag)
             number != null && field.endsWith("Minor") -> state.maskedCurrency(number)
@@ -166,10 +167,10 @@ internal class ExtensionChangeDescriber(
     @Composable
     private fun yesNo(value: Boolean) = stringResource(if (value) Res.string.sync_history_yes else Res.string.sync_history_no)
 
-    private fun simple(value: CrdtValue) =
+    private fun simple(value: CrdtValue?) =
         (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) is JsonPrimitive }.getOrNull() } == true
 
-    private fun text(value: CrdtValue): String? =
+    private fun text(value: CrdtValue?): String? =
         (value as? CrdtValue.Text)?.let { runCatching { (Json.parseToJsonElement(it.value) as? JsonPrimitive)?.contentOrNull }.getOrNull() }
 
     private fun visible(row: RowChange) = row.fields.filter { it.column !in HIDDEN_FIELDS }
