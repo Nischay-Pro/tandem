@@ -57,6 +57,7 @@ data class FlowPart(
     val kind: FlowNodeKind,
     val name: String,
     val amount: Long,
+    val recordId: String?,
 )
 
 /** A node: a payee, category, account or one of the totals money passes through. [name] is empty for totals. */
@@ -82,12 +83,15 @@ enum class FlowFilterField {
     PAYEE,
     CATEGORY,
     ACCOUNT,
+    CATEGORY_GROUP,
+    INCOME,
+    SPENDING,
 }
 
-/** One filter that finds the transactions behind a node or band. */
+/** One filter that finds the transactions behind a node or band: any of [ids], or none for the income and spending totals. */
 data class FlowFilter(
     val field: FlowFilterField,
-    val id: String,
+    val ids: List<String>,
     val name: String,
 )
 
@@ -139,26 +143,38 @@ class MoneyFlow(
     /** Which of the chart's series colours a node uses, by the order its group or account first appears. */
     fun colorIndex(node: FlowNode): Int = node.colorKey?.let(colorKeys::get) ?: 0
 
-    /** The filters that find a node's transactions, or null when it isn't one payee, category or account. */
+    /** The filters that find a node's transactions, or null when it isn't a record, an Other of records or the income total. */
     fun filters(node: FlowNode): List<FlowFilter>? {
+        if (node.kind == FlowNodeKind.INCOME) return listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), ""))
+        if (node.kind == FlowNodeKind.OTHER) {
+            val field =
+                node.parts
+                    .map { recordField(it.kind) }
+                    .distinct()
+                    .singleOrNull() ?: return null
+            val ids = node.parts.map { it.recordId ?: return null }
+            return listOf(FlowFilter(field, ids, node.parts.joinToString { it.name }))
+        }
         val id = node.recordId ?: return null
-        val field =
-            when (node.kind) {
-                FlowNodeKind.PAYEE -> FlowFilterField.PAYEE
-                FlowNodeKind.INCOME_CATEGORY, FlowNodeKind.CATEGORY, FlowNodeKind.FROM_CATEGORY -> FlowFilterField.CATEGORY
-                FlowNodeKind.ACCOUNT -> FlowFilterField.ACCOUNT
-                else -> return null
-            }
-        return listOf(FlowFilter(field, id, node.name))
+        val field = recordField(node.kind) ?: return null
+        return listOf(FlowFilter(field, listOf(id), node.name))
     }
 
-    /** A band's transactions: both ends' filters, when each end is either one record or a total every transaction passes. */
+    /** A band's transactions: both ends' filters, when each end is either a record or a total every transaction passes. */
     fun filters(link: FlowLink): List<FlowFilter>? {
-        val ends = listOf(byId.getValue(link.from), byId.getValue(link.to))
-        if (ends.any { filters(it) == null && it.kind !in HUB_KINDS }) return null
-        return ends.flatMap { filters(it).orEmpty() }.ifEmpty { null }
+        val ends = listOf(byId.getValue(link.from), byId.getValue(link.to)).filter { it.kind !in HUB_KINDS }
+        return ends.map { filters(it) ?: return null }.flatten().ifEmpty { null }
     }
 }
+
+private fun recordField(kind: FlowNodeKind): FlowFilterField? =
+    when (kind) {
+        FlowNodeKind.PAYEE -> FlowFilterField.PAYEE
+        FlowNodeKind.INCOME_CATEGORY, FlowNodeKind.CATEGORY, FlowNodeKind.FROM_CATEGORY -> FlowFilterField.CATEGORY
+        FlowNodeKind.ACCOUNT -> FlowFilterField.ACCOUNT
+        FlowNodeKind.CATEGORY_GROUP -> FlowFilterField.CATEGORY_GROUP
+        else -> null
+    }
 
 private val HUB_KINDS = setOf(FlowNodeKind.INCOME, FlowNodeKind.ALL_ACCOUNTS, FlowNodeKind.AVAILABLE_FUNDS, FlowNodeKind.BUDGETED)
 private val SAVED_KINDS = setOf(FlowNodeKind.SAVED, FlowNodeKind.TO_BUDGET, FlowNodeKind.FOR_MONTH)
@@ -241,7 +257,7 @@ internal class FlowGraph {
         val touching = links.entries.filter { it.key.first == node.id || it.key.second == node.id }.map { it.key to it.value }
         touching.forEach { links.remove(it.first) }
         nodes.remove(node.id)
-        nodes[otherId] = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount))
+        nodes[otherId] = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount, node.recordId))
         touching.forEach { (key, value) ->
             when {
                 key.second == node.id -> if (key.first != otherId) link(key.first, otherId, value)

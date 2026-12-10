@@ -33,7 +33,7 @@ internal fun groupNode(category: FlowCategory): FlowNode =
         FlowNodeKind.CATEGORY_GROUP,
         FlowLayer.CATEGORY_GROUP,
         category.groupName,
-        null,
+        category.groupId,
         negative = false,
         colorKey = "group:${category.groupId}",
         parts = emptyList(),

@@ -117,7 +117,14 @@ When a period has nothing to show, the report says **No data for this period**. 
 
 It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**. A wide screen shows more of them before grouping.
 
-Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. For one payee, one category or a band between them, tap **View transactions** to open the matching transactions for the period in Activity. **Other** lists what it includes.
+Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. **Other** lists what it includes. Tap **View transactions** to open the matching transactions for the same period in Activity:
+
+- A payee, category, category group or account opens its transactions. A category group includes every category in it, and the parts of split transactions.
+- **Other** opens the transactions of everything it includes, when they are all payees, categories, groups or accounts. An **Other** that holds **No payee** or **Uncategorized** has no list to open.
+- **Income** opens your income for the period: money in income categories plus uncategorized deposits that aren't transfers.
+- A band opens the transactions that match both of its ends.
+
+Tap **Income** or **Spent** in the totals above the chart to open those transactions too. **Spent** opens every transaction in your spending categories, refunds included. **Saved** and **Overspent** aren't transactions, so they have nothing to open.
 
 When the chart is wider than the screen, swipe sideways to see all of it. Every node and band can also be read and picked with a screen reader. With [Privacy Mode](../security/privacy-mode.md) on, amounts are hidden, and **Hide names too** hides payee and category names.
 
@@ -199,7 +206,7 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 - The card's period, filters, first and last columns, sort order, number of items before **Other**, percentages and grouped accounts all carry over.
 - Under the title, the card shows its months and whether it shows spending or budgeting.
 
-Tap a node or band to see its amount and share, and **View transactions** where there is one payee, category or account to open. A card with a filter Tandem can't apply yet says "Uses a filter Tandem can’t apply yet; see this card in Actual".
+Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "Uses a filter Tandem can’t apply yet; see this card in Actual".
 
 ## Formula cards
 

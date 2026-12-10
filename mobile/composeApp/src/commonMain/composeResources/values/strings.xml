@@ -476,9 +476,12 @@
     <string name="activity_search_account_is">Account is: %1$s</string>
     <string name="activity_search_all_dates">All dates</string>
     <string name="activity_search_all_transactions">All transactions</string>
+    <string name="activity_search_any_of">Any of: %1$s</string>
     <string name="activity_search_anything_contains">Anything contains: %1$s</string>
     <string name="activity_search_approved">Approved</string>
     <string name="activity_search_category">Category: %1$s</string>
+    <string name="activity_search_category_group">Category group: %1$s</string>
+    <string name="activity_search_category_group_is">Category group is: %1$s</string>
     <string name="activity_search_category_is">Category is: %1$s</string>
     <string name="activity_search_clear">Clear search</string>
     <string name="activity_search_date">Date: %1$s</string>
@@ -488,6 +491,7 @@
     <string name="activity_search_date_is">Date is: %1$s</string>
     <string name="activity_search_delete_saved">Delete saved search %1$s</string>
     <string name="activity_search_has_receipt">Has receipt</string>
+    <string name="activity_search_income">Income</string>
     <string name="activity_search_income_at_least">Income at least: %1$s</string>
     <string name="activity_search_income_at_most">Income at most: %1$s</string>
     <string name="activity_search_income_is">Income is: %1$s</string>
@@ -501,6 +505,7 @@
     <string name="activity_search_remove_filter">Remove %1$s</string>
     <string name="activity_search_results">Results</string>
     <string name="activity_search_saved_deleted">Saved search %1$s deleted</string>
+    <string name="activity_search_spending">Spending</string>
     <string name="activity_search_spending_at_least">Spending at least: %1$s</string>
     <string name="activity_search_spending_at_most">Spending at most: %1$s</string>
     <string name="activity_search_spending_is">Spending is: %1$s</string>
