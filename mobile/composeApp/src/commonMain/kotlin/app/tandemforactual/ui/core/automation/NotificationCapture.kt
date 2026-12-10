@@ -127,7 +127,7 @@ internal fun notificationPaymentInput(
     val amount = payment.amountMinor ?: 0L
     val plain = "${amount / 100}.${(amount % 100).toString().padStart(2, '0')}"
     return AutomationTransactionInput(
-        amount = if (payment.isIncome) plain else "-$plain",
+        amount = if (payment.isIncome) "+$plain" else "-$plain",
         payee = payment.payeeHint,
         account = matchAccountByDigits(payment.accountDigits, accounts)?.first,
         externalId = payment.reference?.let { "notification:$it" },
