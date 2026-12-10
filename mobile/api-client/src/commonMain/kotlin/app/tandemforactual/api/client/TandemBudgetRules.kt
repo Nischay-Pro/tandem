@@ -1,0 +1,107 @@
+package app.tandemforactual.api.client
+
+import app.tandemforactual.data.actual.ActualEditException
+import app.tandemforactual.data.actual.create
+import app.tandemforactual.data.actual.createRule
+import app.tandemforactual.data.actual.deletePayee
+import app.tandemforactual.data.actual.deleteRule
+import app.tandemforactual.data.actual.mergePayee
+import app.tandemforactual.data.actual.renamePayee
+import app.tandemforactual.data.actual.setPayeeDefaultCategory
+import app.tandemforactual.data.actual.updateRule
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** [action] is rename, edit, create, skip, post or delete; [fields] carries an edit's changes or a new schedule. */
+@Suppress("UNUSED_PARAMETER")
+suspend fun TandemApiClient.manageBudgetSchedule(
+    budgetId: String,
+    scheduleId: String,
+    action: String,
+    name: String?,
+    encryptionPassword: String?,
+    fields: JsonObject? = null,
+    expectedNextDate: String? = null,
+    idempotencyKeyOverride: String? = null,
+) {
+    require(action !in setOf("post", "skip") || !expectedNextDate.isNullOrBlank()) {
+        "Posting or skipping a schedule requires its displayed next date"
+    }
+    edit(budgetId, encryptionPassword) { edits ->
+        when (action) {
+            "rename" -> edits.schedules.rename(scheduleId, name.orEmpty())
+            "edit" -> edits.schedules.edit(scheduleId, withName(fields, name))
+            "create" -> edits.schedules.create(scheduleId, withName(fields, name))
+            "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
+            "post" -> edits.schedules.post(scheduleId, expectedNextDate!!)
+            "delete" -> edits.schedules.delete(scheduleId)
+            else -> throw ActualEditException("Choose a schedule action")
+        }
+    }
+}
+
+private fun withName(
+    fields: JsonObject?,
+    name: String?,
+) = JsonObject(fields.orEmpty() + (name?.let { mapOf("name" to JsonPrimitive(it)) } ?: emptyMap()))
+
+@Suppress("UNUSED_PARAMETER")
+suspend fun TandemApiClient.createBudgetRule(
+    budgetId: String,
+    rule: JsonObject,
+    encryptionPassword: String?,
+    idempotencyKeyOverride: String? = null,
+) {
+    edit(budgetId, encryptionPassword) { it.createRule(rule) }
+}
+
+@Suppress("UNUSED_PARAMETER")
+suspend fun TandemApiClient.manageBudgetRule(
+    budgetId: String,
+    ruleId: String,
+    action: String,
+    rule: JsonObject?,
+    encryptionPassword: String?,
+    idempotencyKeyOverride: String? = null,
+) {
+    edit(budgetId, encryptionPassword) { edits ->
+        when (action) {
+            "edit" -> {
+                edits.updateRule(ruleId, rule ?: throw ActualEditException("A rule needs conditions"))
+            }
+
+            "delete" -> {
+                if (!edits.deleteRule(ruleId)) {
+                    throw ActualEditException("This rule belongs to a schedule. Delete the schedule instead.")
+                }
+            }
+
+            else -> {
+                throw ActualEditException("Choose a rule action")
+            }
+        }
+    }
+}
+
+/** [action] is rename, merge, delete or default-category, as the gateway accepted. */
+@Suppress("UNUSED_PARAMETER")
+suspend fun TandemApiClient.manageBudgetPayee(
+    budgetId: String,
+    payeeId: String,
+    action: String,
+    name: String?,
+    targetPayeeId: String?,
+    encryptionPassword: String?,
+    categoryId: String? = null,
+    idempotencyKeyOverride: String? = null,
+) {
+    edit(budgetId, encryptionPassword) { edits ->
+        when (action) {
+            "rename" -> edits.renamePayee(payeeId, name.orEmpty())
+            "merge" -> edits.mergePayee(payeeId, targetPayeeId ?: throw ActualEditException("Choose a payee to merge into"))
+            "delete" -> edits.deletePayee(payeeId)
+            "default-category" -> edits.setPayeeDefaultCategory(payeeId, categoryId)
+            else -> throw ActualEditException("Choose a payee action")
+        }
+    }
+}

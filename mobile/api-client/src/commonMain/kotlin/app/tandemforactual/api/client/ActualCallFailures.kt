@@ -40,14 +40,24 @@ internal fun HttpClient.withHeaders(headers: Map<String, String>): HttpClient =
         config { defaultRequest { headers.forEach { (name, value) -> header(name, value) } } }
     }
 
+/** Runs a call to Actual; when the local address in use stops answering, later calls go to the server address. */
 internal suspend fun <T> TandemApiClient.call(
-    requestServerUrl: String? = currentServerUrl,
+    requestServerUrl: String? = activeServerUrl,
     block: suspend () -> T,
-): T =
-    callActual(
-        requestServerUrl?.let { runCatching { parseServerUrl(it, allowInsecurePrivateNetwork).host }.getOrNull() },
-        block,
-    )
+): T {
+    val local = requestServerUrl.takeIf { isUsingLocalServer && it == activeServerUrl }
+    return try {
+        callActual(
+            requestServerUrl?.let { runCatching { parseServerUrl(it, allowInsecurePrivateNetwork).host }.getOrNull() },
+            block,
+        )
+    } catch (error: TandemApiException) {
+        if (local != null && local == activeServerUrl && error.errorCode in LOCAL_SERVER_LOST) useExternalServerAfterLocalFailure()
+        throw error
+    }
+}
+
+private val LOCAL_SERVER_LOST = setOf("address_unreachable", "server_timeout", "certificate_untrusted")
 
 /** Runs a call to Actual and reports its failures with Tandem's error codes. */
 internal suspend fun <T> callActual(

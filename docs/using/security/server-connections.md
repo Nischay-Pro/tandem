@@ -42,9 +42,18 @@ Tandem sends these headers with every request to your Actual server, background 
 2. Enter the full address, including `http://` or `https://` and the port.
 3. Tap **Save and check**.
 
-Tandem saves the address and asks your server to confirm it. **Your server confirmed this address. Tandem uses it on this network.** means it's in use. Otherwise Tandem says it couldn't confirm your server at this address, keeps using your main **Server URL**, and tries again when the network changes. The **Local address** row on **Server and device** shows **In use** or **Not in use**. To stop using it, tap **Remove local address**.
+The address follows the same rules as your **Server URL**: `http://` only works for home network addresses, such as a private IP address, and a self-signed certificate needs to be trusted for that host.
 
-> **Note:** In this version Tandem connects to Actual directly and can't yet confirm a local address, so the check always reports that it couldn't confirm your server and every request goes to your main **Server URL**. Saving a local address does no harm.
+For an `http://` address, Tandem first asks **Use an unencrypted address?** The connection to that address isn't encrypted, so on networks other than yours, people nearby could read your sign-in. Tap **Use anyway** to save it, or **Cancel** to change it. An `https://` address with a certificate avoids this, and Tandem saves it without asking.
+
+Tandem saves the address and checks it in two steps, within a few seconds:
+
+1. **Without signing in**, Tandem asks the device at that address the questions Actual answers for anyone (its version, whether it's set up and how it signs people in) and compares the answers with your main **Server URL**'s. Tandem remembers your main **Server URL**'s latest answers with your sign-in, so this also works when your main **Server URL** can't be reached from your home network. If the answers differ, or Tandem has no answers from your main **Server URL** yet, it doesn't send your sign-in there. This step sends neither your sign-in nor your custom headers, so a local server that only answers with those headers isn't used.
+2. Only when the answers match, Tandem sends your current sign-in and custom headers, and the server there has to accept the sign-in. **Your server confirmed this address. Tandem uses it on this network.** means requests from the open app now go to the local address. Background sync keeps using your main **Server URL**. Otherwise Tandem says it couldn't confirm your server at this address and keeps using your main **Server URL**. The **Local address** row on **Server and device** shows **In use** or **Not in use**. To stop using it, tap **Remove local address**.
+
+Tandem checks the address again when you open the app signed in and whenever the network changes. If the local address stops answering, Tandem goes back to your main **Server URL** straight away and checks the local address again on the next network change.
+
+> **Note:** The first step keeps your sign-in from going to an unrelated device that happens to use the same address on another network, such as a router. A device made to imitate your server could still pass it and receive your sign-in. Only enter an address that belongs to your own server, and prefer `https://`.
 
 ## Self-signed certificate trust
 
@@ -73,8 +82,11 @@ Tandem uses Android's standard connection instead when:
 
 ```mermaid
 flowchart TD
-    A["Tandem on this device"] --> B["Your Server URL"]
-    B --> F["Attach custom headers\n(if any)"]
+    A["Tandem on this device"] --> L{"Local address set\nand confirmed?"}
+    L -- "Yes" --> C["Your local address"]
+    L -- "No" --> B["Your Server URL"]
+    C --> F["Attach custom headers\n(if any)"]
+    B --> F
     F --> G{"TLS certificate check"}
     G -- "Trusted by the device\nor trusted for this host" --> H["Your Actual server"]
     G -- "Untrusted or changed" --> I["Refuse and show the\nSHA-256 fingerprint at sign-in"]

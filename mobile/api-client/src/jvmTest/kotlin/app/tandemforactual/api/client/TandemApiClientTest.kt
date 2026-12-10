@@ -104,8 +104,9 @@ class TandemApiClientTest {
             }
             assertEquals("not_supported", assertFailsWith<TandemApiException> { restored.budget("group") }.errorCode)
             restored.setLocalServerUrl("https://lan")
-            assertFalse(restored.refreshLocalServer())
+            assertTrue(restored.refreshLocalServer())
             restored.useExternalServerAfterLocalFailure()
+            assertFalse(restored.isUsingLocalServer)
             assertEquals(1, restored.withExclusiveSession { 1 })
             assertEquals("https://idp.example/authorize", restored.startActualOpenIdSignIn(url, "d", "c", "state"))
             assertEquals("$OPEN_ID_RETURN/state", openIdServer.openIdReturnUrl)

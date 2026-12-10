@@ -97,7 +97,7 @@ class ActualServerClient(
     internal var http: HttpClient,
     serverUrl: String,
 ) {
-    private val base = serverUrl.trimEnd('/')
+    internal var base = serverUrl.trimEnd('/')
     private var release: ActualRelease? = null
 
     init {

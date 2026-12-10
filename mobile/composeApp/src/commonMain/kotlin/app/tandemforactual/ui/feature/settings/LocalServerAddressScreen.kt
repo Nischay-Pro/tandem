@@ -19,9 +19,11 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -32,6 +34,12 @@ import app.tandemforactual.ui.generated.resources.server_local_address
 import app.tandemforactual.ui.generated.resources.server_local_address_confirmed
 import app.tandemforactual.ui.generated.resources.server_local_address_explainer
 import app.tandemforactual.ui.generated.resources.server_local_address_unconfirmed
+import app.tandemforactual.ui.generated.resources.server_local_http_cancel
+import app.tandemforactual.ui.generated.resources.server_local_http_check
+import app.tandemforactual.ui.generated.resources.server_local_http_confirm
+import app.tandemforactual.ui.generated.resources.server_local_http_https
+import app.tandemforactual.ui.generated.resources.server_local_http_title
+import app.tandemforactual.ui.generated.resources.server_local_http_unencrypted
 import app.tandemforactual.ui.generated.resources.server_remove_local_address
 import app.tandemforactual.ui.generated.resources.server_save_and_check
 import app.tandemforactual.ui.generated.resources.server_your_server_address
@@ -49,6 +57,21 @@ internal fun LocalServerAddressScreen(
     var address by rememberSaveable { mutableStateOf(state.localServerUrl) }
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf<Boolean?>(null) }
+    var confirmingHttp by remember { mutableStateOf(false) }
+
+    fun save() {
+        checking = true
+        scope.launch {
+            try {
+                val saved = address.trim()
+                lanAccess?.request(saved)
+                checked = mobileSession.configureLocalServer(saved)
+                if (mobileSession.localServerError == null) state.localServerUrl = saved
+            } finally {
+                checking = false
+            }
+        }
+    }
     PageColumn {
         val mainAddress = state.serverUrl.ifBlank { stringResource(Res.string.server_your_server_address) }
         InfoBubble(stringResource(Res.string.server_local_address_explainer, mainAddress))
@@ -70,37 +93,16 @@ internal fun LocalServerAddressScreen(
             ),
         )
         FieldErrorMessage(mobileSession.localServerError?.resolve())
-        when (checked) {
-            true -> {
-                InlineMessage(stringResource(Res.string.server_local_address_confirmed), InlineMessageKind.SUCCESS)
-            }
-
-            false -> {
-                if (mobileSession.localServerError == null) {
-                    InlineMessage(
-                        stringResource(Res.string.server_local_address_unconfirmed),
-                        InlineMessageKind.INFO,
-                    )
-                }
-            }
-
-            null -> {}
-        }
+        LocalAddressCheckResult(checked, mobileSession.localServerError == null)
         PrimaryButton(
             stringResource(if (checking) Res.string.server_checking else Res.string.server_save_and_check),
             enabled = address.isNotBlank() && !checking,
             loading = checking,
         ) {
-            checking = true
-            scope.launch {
-                try {
-                    val saved = address.trim()
-                    lanAccess?.request(saved)
-                    checked = mobileSession.configureLocalServer(saved)
-                    if (mobileSession.localServerError == null) state.localServerUrl = saved
-                } finally {
-                    checking = false
-                }
+            if (address.trim().startsWith("http://", ignoreCase = true)) {
+                confirmingHttp = true
+            } else {
+                save()
             }
         }
         if (state.localServerUrl.isNotBlank()) {
@@ -112,4 +114,48 @@ internal fun LocalServerAddressScreen(
             }
         }
     }
+    if (confirmingHttp) {
+        UnencryptedLocalAddressDialog({ confirmingHttp = false }) {
+            confirmingHttp = false
+            save()
+        }
+    }
+}
+
+@Composable
+private fun LocalAddressCheckResult(
+    checked: Boolean?,
+    valid: Boolean,
+) {
+    when (checked) {
+        true -> {
+            InlineMessage(stringResource(Res.string.server_local_address_confirmed), InlineMessageKind.SUCCESS)
+        }
+
+        false -> {
+            if (valid) InlineMessage(stringResource(Res.string.server_local_address_unconfirmed), InlineMessageKind.INFO)
+        }
+
+        null -> {}
+    }
+}
+
+/** Asks before saving an http:// local address, whose sign-in others nearby could read on other networks. */
+@Composable
+private fun UnencryptedLocalAddressDialog(
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        stringResource(Res.string.server_local_http_title),
+        stringResource(Res.string.server_local_http_unencrypted),
+        stringResource(Res.string.server_local_http_confirm),
+        stringResource(Res.string.server_local_http_cancel),
+        content = {
+            BodyText(stringResource(Res.string.server_local_http_check))
+            BodyText(stringResource(Res.string.server_local_http_https))
+        },
+        onDismissRequest = onDismissRequest,
+        onConfirm = onConfirm,
+    )
 }

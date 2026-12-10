@@ -3,47 +3,40 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
-import app.tandemforactual.data.actual.ActualEditException
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.closeAccount
 import app.tandemforactual.data.actual.copyBudgetMonth
-import app.tandemforactual.data.actual.create
 import app.tandemforactual.data.actual.createAccount
 import app.tandemforactual.data.actual.createCategory
 import app.tandemforactual.data.actual.createCategoryGroup
 import app.tandemforactual.data.actual.createPayee
-import app.tandemforactual.data.actual.createRule
 import app.tandemforactual.data.actual.deleteCategory
-import app.tandemforactual.data.actual.deletePayee
-import app.tandemforactual.data.actual.deleteRule
 import app.tandemforactual.data.actual.holdBudgetForNextMonth
 import app.tandemforactual.data.actual.manageCategory
 import app.tandemforactual.data.actual.manageCategoryGroup
-import app.tandemforactual.data.actual.mergePayee
 import app.tandemforactual.data.actual.moveAccount
 import app.tandemforactual.data.actual.moveMoney
 import app.tandemforactual.data.actual.renameAccount
 import app.tandemforactual.data.actual.renameCategory
-import app.tandemforactual.data.actual.renamePayee
 import app.tandemforactual.data.actual.reopenAccount
 import app.tandemforactual.data.actual.resetBudgetHold
 import app.tandemforactual.data.actual.setBudgetAmount
 import app.tandemforactual.data.actual.setBudgetCarryover
 import app.tandemforactual.data.actual.setCategoryNote
 import app.tandemforactual.data.actual.setOrders
-import app.tandemforactual.data.actual.setPayeeDefaultCategory
-import app.tandemforactual.data.actual.updateRule
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -83,9 +76,13 @@ class TandemApiClient(
         }
     private var headerHttp: HttpClient? = null
     internal val serverHttp: HttpClient get() = headerHttp ?: http
+    internal val plainHttp: HttpClient get() = http
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
+    private var localServerUrl: String? = null
+    private var verifiedLocalServerUrl: String? = null
+    internal var savedServerAnswers: JsonArray? = null
     private var device: AuthenticatedDevice? = null
     private val budgetPasswords = mutableMapOf<String, String>()
     private var extension: ExtensionCapabilities? = null
@@ -100,17 +97,60 @@ class TandemApiClient(
 
     val currentServerUrl: String? get() = serverUrl
 
-    val activeServerUrl: String? get() = serverUrl
+    val activeServerUrl: String? get() = verifiedLocalServerUrl ?: serverUrl
 
-    val isUsingLocalServer: Boolean get() = false
+    val isUsingLocalServer: Boolean get() = verifiedLocalServerUrl != null
 
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun setLocalServerUrl(value: String?) = Unit
+    /** Sets the server's address on the home network or VPN, held to the same rules as the server address; blank removes it. */
+    fun setLocalServerUrl(value: String?) {
+        localServerUrl = value?.takeIf { it.isNotBlank() }?.let { parse(it).toString().trimEnd('/') }
+        if (verifiedLocalServerUrl != localServerUrl) useServerUrl()
+    }
 
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun refreshLocalServer(timeoutMillis: Long = 0): Boolean = false
+    /**
+     * Sends requests to the local address while, within [timeoutMillis], it answers like the server address and then
+     * accepts this session's token, and to the server address otherwise. Returns whether the local address is in use.
+     */
+    suspend fun refreshLocalServer(timeoutMillis: Long = LOCAL_SERVER_CHECK_MILLIS): Boolean {
+        val candidate = localServerUrl
+        val client = server
+        val token = client?.token
+        val main = serverUrl
+        if (candidate == null || client == null || token == null || main == null || candidate == main) {
+            useServerUrl()
+            return false
+        }
+        val probe = ActualServerClient(serverHttp, candidate).also { it.token = token }
+        val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(main, probe) } == true
+        if (localServerUrl != candidate || server !== client) return isUsingLocalServer
+        if (confirmed) {
+            verifiedLocalServerUrl = candidate
+            client.base = candidate
+        } else {
+            useServerUrl()
+        }
+        return confirmed
+    }
 
-    fun useExternalServerAfterLocalFailure() = Unit
+    private suspend fun acceptsSession(
+        main: String,
+        probe: ActualServerClient,
+    ): Boolean =
+        try {
+            withContext(Dispatchers.IO) { answersLikeServer(main, probe.base) && probe.validate() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            false
+        }
+
+    fun useExternalServerAfterLocalFailure() = useServerUrl()
+
+    private fun useServerUrl() {
+        verifiedLocalServerUrl = null
+        val url = serverUrl ?: return
+        server?.base = url
+    }
 
     fun readServerCapabilities(): ServerCapabilities? = if (isAuthenticated) ServerCapabilities(DIRECT_FEATURES) else null
 
@@ -127,6 +167,7 @@ class TandemApiClient(
             put("principalId", current.principalId)
             put("budgetIds", JsonArray(current.budgetIds.map(::JsonPrimitive)))
             if (customHeaders.isNotEmpty()) put("headers", JsonObject(customHeaders.mapValues { JsonPrimitive(it.value) }))
+            savedServerAnswers?.let { put("serverAnswers", it) }
         }.toString()
     }
 
@@ -147,6 +188,7 @@ class TandemApiClient(
         return sessionMutex.withLock {
             customHeaders = (root["headers"] as? JsonObject)?.mapValues { (it.value as? JsonPrimitive)?.contentOrNull.orEmpty() }.orEmpty()
             connect(text("serverUrl")).token = text("token")
+            savedServerAnswers = root["serverAnswers"] as? JsonArray
             device = restored
             restored
         }
@@ -232,6 +274,7 @@ class TandemApiClient(
             closeBudgets()
             server = null
             serverUrl = null
+            verifiedLocalServerUrl = null
             device = null
             budgetPasswords.clear()
             forgetExtension()
@@ -621,103 +664,6 @@ class TandemApiClient(
         idempotencyKey: String? = null,
     ) = edit(budgetId, encryptionPassword) { it.deleteCategory(categoryId, transferCategoryId) }
 
-    /** [action] is rename, edit, create, skip, post or delete; [fields] carries an edit's changes or a new schedule. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun manageBudgetSchedule(
-        budgetId: String,
-        scheduleId: String,
-        action: String,
-        name: String?,
-        encryptionPassword: String?,
-        fields: JsonObject? = null,
-        expectedNextDate: String? = null,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        require(action !in setOf("post", "skip") || !expectedNextDate.isNullOrBlank()) {
-            "Posting or skipping a schedule requires its displayed next date"
-        }
-        edit(budgetId, encryptionPassword) { edits ->
-            when (action) {
-                "rename" -> edits.schedules.rename(scheduleId, name.orEmpty())
-                "edit" -> edits.schedules.edit(scheduleId, withName(fields, name))
-                "create" -> edits.schedules.create(scheduleId, withName(fields, name))
-                "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
-                "post" -> edits.schedules.post(scheduleId, expectedNextDate!!)
-                "delete" -> edits.schedules.delete(scheduleId)
-                else -> throw ActualEditException("Choose a schedule action")
-            }
-        }
-    }
-
-    private fun withName(
-        fields: JsonObject?,
-        name: String?,
-    ) = JsonObject(fields.orEmpty() + (name?.let { mapOf("name" to JsonPrimitive(it)) } ?: emptyMap()))
-
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun createBudgetRule(
-        budgetId: String,
-        rule: JsonObject,
-        encryptionPassword: String?,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        edit(budgetId, encryptionPassword) { it.createRule(rule) }
-    }
-
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun manageBudgetRule(
-        budgetId: String,
-        ruleId: String,
-        action: String,
-        rule: JsonObject?,
-        encryptionPassword: String?,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        edit(budgetId, encryptionPassword) { edits ->
-            when (action) {
-                "edit" -> {
-                    edits.updateRule(ruleId, rule ?: throw ActualEditException("A rule needs conditions"))
-                }
-
-                "delete" -> {
-                    if (!edits.deleteRule(
-                            ruleId,
-                        )
-                    ) {
-                        throw ActualEditException("This rule belongs to a schedule. Delete the schedule instead.")
-                    }
-                }
-
-                else -> {
-                    throw ActualEditException("Choose a rule action")
-                }
-            }
-        }
-    }
-
-    /** [action] is rename, merge, delete or default-category, as the gateway accepted. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun manageBudgetPayee(
-        budgetId: String,
-        payeeId: String,
-        action: String,
-        name: String?,
-        targetPayeeId: String?,
-        encryptionPassword: String?,
-        categoryId: String? = null,
-        idempotencyKeyOverride: String? = null,
-    ) {
-        edit(budgetId, encryptionPassword) { edits ->
-            when (action) {
-                "rename" -> edits.renamePayee(payeeId, name.orEmpty())
-                "merge" -> edits.mergePayee(payeeId, targetPayeeId ?: throw ActualEditException("Choose a payee to merge into"))
-                "delete" -> edits.deletePayee(payeeId)
-                "default-category" -> edits.setPayeeDefaultCategory(payeeId, categoryId)
-                else -> throw ActualEditException("Choose a payee action")
-            }
-        }
-    }
-
     private fun parse(serverUrl: String) = parseServerUrl(serverUrl, allowInsecurePrivateNetwork)
 
     private suspend fun connect(serverUrl: String): ActualServerClient {
@@ -725,10 +671,12 @@ class TandemApiClient(
         if (url != this.serverUrl) {
             closeBudgets()
             forgetExtension()
+            savedServerAnswers = null
         }
         return ActualServerClient(serverHttp, url).also {
             server = it
             this.serverUrl = url
+            verifiedLocalServerUrl = null
         }
     }
 
@@ -755,3 +703,4 @@ private val DIRECT_FEATURES = setOf("hold-total", "budget-order-merge", "rule-ed
 
 private const val EXTENSION_RETRY_MIN_MILLIS = 30_000L
 private const val EXTENSION_RETRY_MAX_MILLIS = 15 * 60_000L
+private const val LOCAL_SERVER_CHECK_MILLIS = 3_000L
