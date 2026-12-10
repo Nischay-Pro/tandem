@@ -57,7 +57,7 @@ To revoke one, tap the app, then **Remove access**. Everything that app saved fr
   - If it already synced to Actual, **Undo** queues a deletion for the next sync.
   - If it changed after it was added, Tandem asks you to open the app to remove it.
   - On Android, a locked screen shows only **Transaction added** and **Unlock to see the details.** Both platforms respect **Hide budget amounts**.
-- **Review before adding**: with **Review before adding** on, each transaction an automation app or assistant adds waits under **To approve** on its account. Approve it to let it into the register, open it to edit first, or reject it to delete it. The notification reads _"To approve …"_ instead of _"Added …"_. On iOS that notification also has an **Approve** button, so you can let it in without opening Tandem.
+- **Review before adding**: with **Review before adding** on, each transaction an automation app or assistant adds gets `#unreviewed` at the end of its notes and waits under [To approve](../features/accounts.md#to-approve) on its account. Approve it to take the tag off, open it to edit first, or reject it to delete it. The notification reads _"To approve …"_ instead of _"Added …"_. On iOS that notification also has an **Approve** button, so you can let it in without opening Tandem.
 - **Payee matching and Actual rules**: Tandem checks for an exact payee ID or name match first. If none matches, it strips card-processor tags and bank detail from the text, tries matching again, and keeps the original text as the imported payee so your Actual rules still see it on sync.
   - **Unknown account**: fails with an error (it must match an existing open account).
   - **Unknown category**: succeeds and leaves the transaction uncategorized.

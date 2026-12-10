@@ -29,4 +29,13 @@ class BankingControllerTest {
             assertFalse(banking.setSyncInterval("budget-1", 60, null))
             assertNull(banking.syncIntervalMinutesForBudget("budget-1"))
         }
+
+    @Test
+    fun theReviewSettingStaysHiddenUntilActualSavesOrLoadsIt() =
+        runBlocking {
+            val banking = controller(saved = false)
+
+            assertFalse(banking.setReviewNewTransactions("budget-1", true, null))
+            assertNull(banking.reviewsNewTransactionsForBudget("budget-1"))
+        }
 }

@@ -89,4 +89,4 @@ What Apply does:
 - A new row is added after running your budget's rules on it, as Actual's import does.
 - Duplicates and rows left for later write nothing.
 
-The import is queued as one change and sent to Actual on the next sync. If **Review imports first** is on for the account, the new transactions wait under **To approve**. See [Accounts](../features/accounts.md#review-imports-first).
+The import is queued as one change and sent to Actual on the next sync. Statement imports don't go under [To approve](../features/accounts.md#to-approve); only bank sync and automations add transactions there.

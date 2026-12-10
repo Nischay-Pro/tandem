@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bulk_approved
 import app.tandemforactual.ui.generated.resources.session_bulk_category_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_category_set
 import app.tandemforactual.ui.generated.resources.session_bulk_duplicated
@@ -151,6 +152,10 @@ internal fun bulkEditVerb(edit: BulkTransactionEdit): UiText =
 
         is BulkTransactionEdit.LinkSchedule -> {
             uiText(if (edit.scheduleId == null) Res.string.session_bulk_schedule_unlinked else Res.string.session_bulk_schedule_linked)
+        }
+
+        BulkTransactionEdit.MarkReviewed -> {
+            uiText(Res.string.session_bulk_approved)
         }
     }
 

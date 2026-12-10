@@ -8,8 +8,6 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
-import app.tandemforactual.data.store.automationReviewKey
-import app.tandemforactual.data.store.decodeHeldTransactions
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.uiText
@@ -161,22 +159,24 @@ class AutomationTest {
         }
 
     @Test
-    fun reviewFirstHoldsTheTransactionForApproval() =
+    fun reviewFirstTagsTheNotesUnreviewedAndApprovingTakesTheTagOff() =
         withBudget { database ->
-            val input = AutomationTransactionInput("-12.40", "corner café", "groceries", "Checking")
+            val input = AutomationTransactionInput("-12.40", "corner café", "groceries", "Checking", notes = "lunch")
             val held = addAutomatedTransaction(database, BUDGET, input, "Tasker", TODAY, NOW, reviewFirst = true)
             val straight = add(database, input.copy(amount = "-3.00"))
-            val stored = AppPreferencesStore(database).read()[automationReviewKey(BUDGET)]
-            assertEquals(setOf(held.transactionId), decodeHeldTransactions(stored))
+            assertEquals("lunch #unreviewed", notesOf(database, held.transactionId))
+            assertEquals("lunch", notesOf(database, straight.transactionId))
             assertTrue(held.held)
             assertFalse(straight.held)
             val summary = held.notificationSummary()
             assertTrue(summary.startsWith("To approve ") && summary.endsWith("12.40 · Corner Café · Groceries"), summary)
             assertEquals("Waiting for approval · Corner Café · Groceries", held.notificationSummary(hideAmounts = true))
-            assertTrue(approveHeldTransaction(database, BUDGET, held.transactionId))
-            assertFalse(approveHeldTransaction(database, BUDGET, held.transactionId))
-            assertFalse(approveHeldTransaction(database, BUDGET, straight.transactionId))
-            assertEquals(emptySet(), decodeHeldTransactions(AppPreferencesStore(database).read()[automationReviewKey(BUDGET)]))
+            assertTrue(approveHeldTransaction(database, BUDGET, held.transactionId, NOW))
+            assertEquals("lunch", notesOf(database, held.transactionId))
+            assertEquals(2, repository(database).readPendingWrites(BUDGET).size)
+            assertFalse(approveHeldTransaction(database, BUDGET, held.transactionId, NOW))
+            assertFalse(approveHeldTransaction(database, BUDGET, straight.transactionId, NOW))
+            assertFalse(approveHeldTransaction(database, BUDGET, "missing", NOW))
             assertFalse(AutomationAccess.reviewFirst(emptyMap()))
             assertTrue(AutomationAccess.reviewFirst(mapOf(AutomationAccess.REVIEW to "true")))
         }
@@ -247,7 +247,7 @@ class AutomationTest {
         }
 
     @Test
-    fun simultaneousCallsWithTheSameExternalIdAddOneTransactionAndKeepEveryHold() =
+    fun simultaneousCallsWithTheSameExternalIdAddOneTransactionAndTagEveryHold() =
         withBudget { database ->
             val input = AutomationTransactionInput("-4.50", account = "Checking", externalId = "retry-7")
             val results =
@@ -261,10 +261,7 @@ class AutomationTest {
                 coroutineScope {
                     (1..4).map { async(Dispatchers.IO) { hold(database, input.copy(externalId = "hold-$it")) } }.awaitAll()
                 }
-            val store = AppPreferencesStore(database)
-            assertEquals(held.map { it.transactionId }.toSet(), decodeHeldTransactions(store.read()[automationReviewKey(BUDGET)]))
-            releaseHeldTransactions(store, BUDGET, setOf(held.first().transactionId))
-            assertEquals(held.drop(1).map { it.transactionId }.toSet(), decodeHeldTransactions(store.read()[automationReviewKey(BUDGET)]))
+            assertEquals(listOf("#unreviewed"), held.map { notesOf(database, it.transactionId) }.distinct())
         }
 
     @Test
@@ -455,6 +452,15 @@ class AutomationTest {
     ) = addAutomatedTransaction(database, BUDGET, input, "Tasker", TODAY, NOW, reviewFirst = true)
 
     private fun repository(database: TandemDatabase) = LocalBudgetRepository(database) { NOW }
+
+    private suspend fun notesOf(
+        database: TandemDatabase,
+        transactionId: String,
+    ): String? {
+        val record = repository(database).findRecord(BUDGET, "transaction", transactionId)
+        val body = Json.parseToJsonElement(checkNotNull(record?.localJson ?: record?.remoteJson)).jsonObject
+        return (body["notes"] as? JsonPrimitive)?.content
+    }
 
     private fun code(block: () -> Unit): Int = assertFailsWith<AutomationException> { block() }.code
 

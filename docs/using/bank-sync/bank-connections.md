@@ -137,6 +137,13 @@ Actual syncs at most every 15 minutes, so a shorter custom interval is raised to
 
 While Tandem is open, it checks about once a minute and syncs once any linked account hasn't synced in this long. If [Schedule background sync](#configurable-sync-intervals) is on, background sync also runs bank sync when it's due, even while Tandem is closed. Each interval gets one try, even when a bank keeps failing. Automatic bank sync follows the **Sync over** choice and pauses while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
 
+## Review new bank transactions
+
+Turn on **Review new bank transactions**, under **Sync accounts**, to look at each new bank-synced transaction before you count it as done. Bank sync then adds `#unreviewed` to the end of its notes, and it waits under [To approve](../features/accounts.md#to-approve) on its account.
+
+- Only transactions bank sync adds get the tag. Ones matched to a transaction already in the account don't, and neither does the history a sync brings in right after you link an existing account.
+- This is Actual's own setting, shared with Actual's web app and your other devices. The tag is part of the notes, so it syncs everywhere and shows in Actual too.
+
 ## Amounts with the wrong sign
 
 Some banks send amounts the other way round, so purchases arrive as money coming in. After bank sync or a statement import, the account screen checks the account's imports from the last 60 days and warns when they look reversed:
@@ -179,7 +186,7 @@ Both go away once the account's notice is resolved or closed.
 
 None of these run while read-only is on.
 
-Bank sync runs on your Actual server, so your Actual budget rules apply to new transactions as usual. To check them before they land in the register, turn on **Review imports first** for the account (see [Account options](../features/accounts.md#account-options)).
+Bank sync runs on your Actual server, so your Actual budget rules apply to new transactions as usual. To check them one by one, turn on [Review new bank transactions](#review-new-bank-transactions).
 
 ## Configurable sync intervals
 

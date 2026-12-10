@@ -308,7 +308,8 @@ object IosAutomation {
             val approved =
                 runCatching {
                     withReadableBudget(budgetTarget(budgetId)) { database ->
-                        approveHeldTransaction(database, budgetId, transactionId)
+                        val now = Clock.System.now().toEpochMilliseconds()
+                        approveHeldTransaction(database, budgetId, transactionId, now, PreferenceWriteLock(iosTandemDatabase))
                     }
                 }.getOrDefault(false)
             completion(getString(if (approved) Res.string.automation_approved else Res.string.automation_approve_open))

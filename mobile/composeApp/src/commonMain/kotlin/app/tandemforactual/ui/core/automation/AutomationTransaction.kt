@@ -2,22 +2,24 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.BulkTarget
+import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.WriteLock
-import app.tandemforactual.data.store.automationReviewKey
 import app.tandemforactual.data.store.cleanMerchantText
-import app.tandemforactual.data.store.decodeHeldTransactions
-import app.tandemforactual.data.store.encodeHeldTransactions
 import app.tandemforactual.data.store.enqueueWrite
+import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.learnPayeeBoilerplate
+import app.tandemforactual.data.store.markUnreviewed
+import app.tandemforactual.data.store.planBulkEdit
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -27,6 +29,10 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
+import app.tandemforactual.ui.core.session.transactions.BulkSelection
+import app.tandemforactual.ui.core.session.transactions.currentBody
+import app.tandemforactual.ui.core.session.transactions.updateWrite
+import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
@@ -144,8 +150,8 @@ private class ResolvedTransaction(
  * Actual's rules run on it. A repeat of an [AutomationTransactionInput.externalId] within 30 days adds nothing and
  * returns the first transaction. Names resolve to the budget's own accounts, categories and payees: an unknown
  * category leaves it uncategorized, an unknown account fails, and an unknown payee is created when it syncs. With
- * [reviewFirst] it is also held under To approve on its account until the user approves it. [writeLock] is the main
- * database's lock when [database] is an encrypted budget's.
+ * [reviewFirst] its notes get Actual's `#unreviewed` tag, so it waits under To approve until approved. [writeLock] is
+ * the main database's lock when [database] is an encrypted budget's.
  */
 suspend fun addAutomatedTransaction(
     database: TandemDatabase,
@@ -170,14 +176,14 @@ suspend fun addAutomatedTransaction(
         val resolved = resolveTransaction(repository, budgetId, input.signedForTransfer(), settings, todayIso)
         val operationId = Uuid.random().toString()
         try {
-            repository.enqueueWrite(writeRequest(operationId, budgetId, transactionId, resolved, nowEpochMs))
+            val notes = if (reviewFirst) markUnreviewed(resolved.notes) else resolved.notes
+            repository.enqueueWrite(writeRequest(operationId, budgetId, transactionId, resolved, notes, nowEpochMs))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             throw AutomationException(AutomationErrorCode.SAVE_FAILED, uiText(Res.string.automation_save_failed_open))
         }
         log.add(AutomatedWrite(transactionId, operationId, externalId, source, nowEpochMs))
-        if (reviewFirst) holdForReview(database, budgetId, transactionId)
         AutomatedTransaction(
             transactionId,
             operationId,
@@ -190,42 +196,32 @@ suspend fun addAutomatedTransaction(
         )
     }
 
-/** Lets a held automation add into the register, as Approve under To approve does; false when it wasn't held. */
+/**
+ * Approves a transaction waiting under To approve, as Approve there does: its notes lose the `#unreviewed` tag through
+ * the outbox. False when it wasn't waiting or can't change until it syncs.
+ */
 suspend fun approveHeldTransaction(
     database: TandemDatabase,
     budgetId: String,
     transactionId: String,
+    nowEpochMs: Long,
+    writeLock: WriteLock = PreferenceWriteLock(database),
 ): Boolean =
     automationWrites.withLock {
-        val store = AppPreferencesStore(database)
-        val key = automationReviewKey(budgetId)
-        val held = decodeHeldTransactions(store.read()[key])
-        if (transactionId !in held) return false
-        store.putValue(key, encodeHeldTransactions(held - transactionId))
+        writeLock.requireAutomationWritable(budgetId)
+        val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
+        val record = repository.findRecord(budgetId, "transaction", transactionId) ?: return false
+        val body = record.currentBody() ?: return false
+        val fields = planBulkEdit(listOf(BulkTarget(transactionId, body)), BulkTransactionEdit.MarkReviewed).changes.firstOrNull()
+        val pending =
+            repository.readPendingWrites(budgetId).filter {
+                it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+            }
+        val selection = BulkSelection(emptyList(), mapOf(transactionId to record), mapOf(transactionId to pending))
+        val write = fields?.let { selection.updateWrite(budgetId, transactionId, it.second, nowEpochMs) } ?: return false
+        repository.enqueueWrite(write.request)
         true
     }
-
-/** Takes [ids] off To approve in [store], in step with automations adding and approving held transactions. */
-internal suspend fun releaseHeldTransactions(
-    store: AppPreferencesStore,
-    budgetId: String,
-    ids: Set<String>,
-) {
-    automationWrites.withLock {
-        val key = automationReviewKey(budgetId)
-        store.putValue(key, encodeHeldTransactions(decodeHeldTransactions(store.read()[key]) - ids))
-    }
-}
-
-private suspend fun holdForReview(
-    database: TandemDatabase,
-    budgetId: String,
-    transactionId: String,
-) {
-    val store = AppPreferencesStore(database)
-    val key = automationReviewKey(budgetId)
-    store.putValue(key, encodeHeldTransactions(decodeHeldTransactions(store.read()[key]) + transactionId))
-}
 
 private suspend fun resolveTransaction(
     repository: LocalBudgetRepository,
@@ -441,6 +437,7 @@ private fun writeRequest(
     budgetId: String,
     transactionId: String,
     resolved: ResolvedTransaction,
+    notes: String,
     nowEpochMs: Long,
 ): LocalWriteRequest {
     val payeeId = resolved.payee?.recordId
@@ -454,7 +451,7 @@ private fun writeRequest(
             resolved.newPayeeName?.let { put("payee_name", it) }
             resolved.importedPayee?.let { put("imported_payee", it) }
             put("category", categoryId?.let(::JsonPrimitive) ?: JsonNull)
-            put("notes", resolved.notes)
+            put("notes", notes)
             put("cleared", resolved.cleared)
         }
     return LocalWriteRequest(

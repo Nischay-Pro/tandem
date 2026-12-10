@@ -149,6 +149,35 @@ class ActualBankSyncTest {
     }
 
     @Test
+    fun actualsReviewFlagTagsOnlyNewBankTransactionsOutsideALinkBackfill() {
+        val (db, writer) = fixture()
+        val (sync, account) = linkedChecking(db, writer)
+
+        fun download(
+            id: String,
+            amount: String,
+        ) = json(
+            """{"transactions":[{"transactionId":"$id","booked":true,"date":"2026-11-12","payeeName":"Kiosk","notes":"card","amount":"$amount"}]}""",
+        )
+
+        fun notes(id: String) = db.first("SELECT notes FROM v_transactions WHERE imported_id = ?", id)!!["notes"]
+
+        sync.apply(account, download("plain", "-7.31"))
+        assertEquals("card", notes("plain"))
+        assertFalse(sync.reviewsNewTransactions())
+        ActualBudgetEdits(writer, { "2026-11-21" }).setReviewNewBankTransactions(true)
+        assertTrue(sync.reviewsNewTransactions())
+        sync.apply(account, download("plain", "-7.31"))
+        assertEquals("card", notes("plain"), "a matched transaction keeps its notes")
+
+        sync.linkAccount(account.id, "simpleFin", "ACT-1", "sfin-bank", "Credit Union")
+        sync.apply(account, download("history", "-8.42"))
+        assertEquals("card", notes("history"), "the history a link backfills isn't new")
+        sync.apply(account, download("fresh", "-9.53"))
+        assertEquals("card #unreviewed", notes("fresh"))
+    }
+
+    @Test
     fun aFuzzyMatchCannotClaimAChildOfAnExactlyMatchedSplit() {
         val (db, writer) = fixture()
         val (sync, account) = linkedChecking(db, writer)

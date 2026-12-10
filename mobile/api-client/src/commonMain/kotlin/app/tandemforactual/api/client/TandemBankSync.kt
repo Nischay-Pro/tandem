@@ -62,6 +62,18 @@ suspend fun TandemApiClient.setBudgetBankSyncInterval(
     encryptionPassword: String?,
 ) = edit(budgetId, encryptionPassword) { it.setBankSyncInterval(minutes) }
 
+/** Actual's `reviewNewTransactions` flag: whether bank sync tags each transaction it adds with `#unreviewed`. */
+suspend fun TandemApiClient.budgetReviewsNewBankTransactions(
+    budgetId: String,
+    encryptionPassword: String?,
+): Boolean = call { budget(budgetId, encryptionPassword).reviewsNewBankTransactions(today()) }
+
+suspend fun TandemApiClient.setBudgetReviewsNewBankTransactions(
+    budgetId: String,
+    on: Boolean,
+    encryptionPassword: String?,
+) = edit(budgetId, encryptionPassword) { it.setReviewNewBankTransactions(on) }
+
 suspend fun TandemApiClient.automaticBankSyncDue(
     budgetId: String,
     encryptionPassword: String?,
