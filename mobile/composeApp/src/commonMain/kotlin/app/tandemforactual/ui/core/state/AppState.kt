@@ -209,6 +209,9 @@ internal class AppState :
     /** Whether a category picked for a new transaction stays when the budget's rules would set another. */
     var keepCategoryOverRules by mutableStateOf(true)
     var exchangeRateFetching by mutableStateOf(ExchangeRateFetching())
+
+    /** Currencies recently picked for a transaction's amount, newest first, separated by commas. */
+    var recentTransactionCurrencies by mutableStateOf("")
     var watchSettings by mutableStateOf(WatchSettings())
 
     /** Whether automation apps such as Tasker may add transactions, and separately read budget numbers. */
@@ -418,6 +421,7 @@ internal class AppState :
                 "unlockFailureCount" to unlockFailureCount.toString(),
                 "localServerUrl" to localServerUrl,
                 "lastTransactionAccountId" to lastTransactionAccountId,
+                "recentTransactionCurrencies" to recentTransactionCurrencies,
                 "recentServerUrls" to recentServerUrls,
                 "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
             ) + notificationPreferences()
@@ -426,6 +430,7 @@ internal class AppState :
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
         investmentPricesEnabled = saved["investmentPricesEnabled"]?.toBooleanStrictOrNull() ?: investmentPricesEnabled
         exchangeRateFetching = ExchangeRateFetching.from(saved)
+        recentTransactionCurrencies = saved["recentTransactionCurrencies"] ?: recentTransactionCurrencies
     }
 
     private fun restoreEditingLock(saved: Map<String, String>) {
