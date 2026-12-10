@@ -40,7 +40,7 @@ object UkPension : RetirementPlan() {
         )
 
     /** The money purchase annual allowance, which applies once you've taken pension money flexibly. */
-    val moneyPurchaseLimits =
+    private val moneyPurchaseLimits =
         listOf(AnnualLimit(2016, 1_000_000)) +
             (2017..2022).map { AnnualLimit(it, 400_000) } +
             (2023..2026).map { AnnualLimit(it, 1_000_000) }

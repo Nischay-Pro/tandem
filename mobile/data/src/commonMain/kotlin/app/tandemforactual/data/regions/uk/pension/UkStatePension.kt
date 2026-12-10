@@ -10,7 +10,7 @@ object UkStatePension {
     const val MINIMUM_YEARS = 10
 
     /** The full weekly rate by tax year, in pence. */
-    val fullWeekly: List<Pair<Int, Long>> =
+    private val fullWeekly: List<Pair<Int, Long>> =
         listOf(
             2016 to 15_565L,
             2017 to 15_955L,

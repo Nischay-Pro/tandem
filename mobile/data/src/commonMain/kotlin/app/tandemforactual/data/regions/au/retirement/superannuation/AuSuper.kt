@@ -26,7 +26,7 @@ object AuSuper : RetirementPlan() {
             listOf(AnnualLimit(2026, 3_250_000))
 
     /** The Super Guarantee rate by financial year, in basis points of ordinary time earnings. */
-    val guaranteeRates: List<Pair<Int, Int>> =
+    private val guaranteeRates: List<Pair<Int, Int>> =
         (2014..2020).map { it to 950 } +
             listOf(2021 to 1_000, 2022 to 1_050, 2023 to 1_100, 2024 to 1_150, 2025 to 1_200, 2026 to 1_200)
 

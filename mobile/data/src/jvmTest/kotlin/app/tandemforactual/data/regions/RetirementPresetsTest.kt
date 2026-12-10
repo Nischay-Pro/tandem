@@ -28,6 +28,7 @@ import app.tandemforactual.data.regions.nl.retirement.lijfrente.Lijfrente
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
+import app.tandemforactual.data.regions.uk.retirement.pension.TaperRule
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
@@ -169,6 +170,7 @@ class RetirementPresetsTest {
     @Test
     fun roomUsesTheAllowanceFromYourOwnFigures() {
         val years = mapOf(2026 to YearMovements(ownMinor = 1_000_000, employerMinor = 500_000))
+        assertEquals(TaperRule(2023, 20_000_000, 26_000_000, 1_000_000), UkPension.tapers.last())
         val tapered = RetirementProfile(UkPension.id, ukAllowance = UkAllowanceInputs(2026, 30_000_000, 30_000_000))
         val taperedRoom = RetirementRoom.forYear(UkPension, tapered, 2026, years, 2026)
         assertEquals(PlanYearRoom(4_000_000, 1_000_000, 500_000, 2_500_000, true), taperedRoom)
