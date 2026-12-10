@@ -2,21 +2,14 @@
 
 package app.tandemforactual.ui.feature.accounts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -25,7 +18,6 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.importing.StatementCsvColumn
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
 import app.tandemforactual.ui.core.importing.StatementCsvLayout
 import app.tandemforactual.ui.core.importing.StatementDateOrder
@@ -36,6 +28,7 @@ import app.tandemforactual.ui.core.importing.statementApplyLabel
 import app.tandemforactual.ui.core.importing.summary
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.ui.CsvColumnPicker
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -54,14 +47,12 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_filter_credit
-import app.tandemforactual.ui.generated.resources.accounts_import_choose_column
 import app.tandemforactual.ui.generated.resources.accounts_import_column_debit
 import app.tandemforactual.ui.generated.resources.accounts_import_comparing
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_columns
 import app.tandemforactual.ui.generated.resources.accounts_import_date_format
 import app.tandemforactual.ui.generated.resources.accounts_import_file
 import app.tandemforactual.ui.generated.resources.accounts_import_first_issue
-import app.tandemforactual.ui.generated.resources.accounts_import_not_used
 import app.tandemforactual.ui.generated.resources.accounts_import_reading
 import app.tandemforactual.ui.generated.resources.accounts_import_skipped_rows
 import app.tandemforactual.ui.generated.resources.accounts_import_statement
@@ -286,10 +277,10 @@ private fun StatementCsvColumnMappingEditor(
     onDateOrderChange: (StatementDateOrder) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        StatementCsvColumnPicker(stringResource(Res.string.payment_part_date), layout.columns, mapping.dateColumn, enabled) { selected ->
+        CsvColumnPicker(stringResource(Res.string.payment_part_date), layout.columns, mapping.dateColumn, enabled) { selected ->
             onMappingChange(mapping.copy(dateColumn = selected))
         }
-        StatementCsvColumnPicker(
+        CsvColumnPicker(
             stringResource(Res.string.payment_part_amount),
             layout.columns,
             mapping.amountColumn,
@@ -302,7 +293,7 @@ private fun StatementCsvColumnMappingEditor(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatementCsvColumnPicker(
+            CsvColumnPicker(
                 stringResource(Res.string.accounts_import_column_debit),
                 layout.columns,
                 mapping.debitColumn,
@@ -311,7 +302,7 @@ private fun StatementCsvColumnMappingEditor(
             ) { selected ->
                 onMappingChange(mapping.copy(amountColumn = null, debitColumn = selected))
             }
-            StatementCsvColumnPicker(
+            CsvColumnPicker(
                 stringResource(Res.string.accounts_filter_credit),
                 layout.columns,
                 mapping.creditColumn,
@@ -321,7 +312,7 @@ private fun StatementCsvColumnMappingEditor(
                 onMappingChange(mapping.copy(amountColumn = null, creditColumn = selected))
             }
         }
-        StatementCsvColumnPicker(
+        CsvColumnPicker(
             stringResource(Res.string.payment_part_reference),
             layout.columns,
             mapping.referenceColumn,
@@ -329,10 +320,10 @@ private fun StatementCsvColumnMappingEditor(
         ) { selected ->
             onMappingChange(mapping.copy(referenceColumn = selected))
         }
-        StatementCsvColumnPicker(stringResource(Res.string.payment_part_payee), layout.columns, mapping.payeeColumn, enabled) { selected ->
+        CsvColumnPicker(stringResource(Res.string.payment_part_payee), layout.columns, mapping.payeeColumn, enabled) { selected ->
             onMappingChange(mapping.copy(payeeColumn = selected))
         }
-        StatementCsvColumnPicker(stringResource(Res.string.sync_field_notes), layout.columns, mapping.notesColumn, enabled) { selected ->
+        CsvColumnPicker(stringResource(Res.string.sync_field_notes), layout.columns, mapping.notesColumn, enabled) { selected ->
             onMappingChange(mapping.copy(notesColumn = selected))
         }
         StatementDateOrderPicker(dateOrder, enabled, onDateOrderChange)
@@ -364,48 +355,6 @@ private fun StatementDateOrderPicker(
                 enabled = enabled,
                 onClick = { onDateOrderChange(option) },
             )
-        }
-    }
-}
-
-@Composable
-private fun StatementCsvColumnPicker(
-    title: String,
-    columns: List<StatementCsvColumn>,
-    selectedIndex: Int?,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onSelect: (Int?) -> Unit,
-) {
-    var expanded by remember(title, columns) { mutableStateOf(false) }
-    Box(modifier) {
-        ListRow(
-            title,
-            trailing = columns.firstOrNull { it.index == selectedIndex }?.name ?: stringResource(Res.string.accounts_import_choose_column),
-            leading = RowLeading.None,
-            options =
-                ListRowOptions(dense = true),
-            onClick = if (enabled) ({ expanded = true }) else null,
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(onClick = {
-                expanded = false
-                onSelect(null)
-            }) {
-                Text(
-                    stringResource(Res.string.accounts_import_not_used),
-                    color = tandemPalette.text,
-                    fontSize = TandemTypography.compactBody,
-                )
-            }
-            columns.forEach { column ->
-                DropdownMenuItem(onClick = {
-                    expanded = false
-                    onSelect(column.index)
-                }) {
-                    Text(column.name, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
-                }
-            }
         }
     }
 }

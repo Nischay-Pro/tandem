@@ -84,6 +84,7 @@ Choose a page by what you need to do.
 - [Bank sync](using/bank-sync/bank-connections.md)
 - [Statement imports](using/bank-sync/statement-imports.md)
 - [Receipt scanning](using/bank-sync/receipt-scanning.md)
+- [Order matching](using/bank-sync/order-matching.md)
 - [Backups & export](using/bank-sync/backups.md)
 
 ### Widgets & watches

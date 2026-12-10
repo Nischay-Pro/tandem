@@ -64,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.route_report_detail
 import app.tandemforactual.ui.generated.resources.route_reports
 import app.tandemforactual.ui.generated.resources.route_residence
 import app.tandemforactual.ui.generated.resources.route_residence_period
+import app.tandemforactual.ui.generated.resources.route_retail_orders
 import app.tandemforactual.ui.generated.resources.route_retirement
 import app.tandemforactual.ui.generated.resources.route_retirement_limits
 import app.tandemforactual.ui.generated.resources.route_retirement_match
@@ -190,6 +191,7 @@ internal enum class AppRoute(
     HOUSEHOLD_SETUP(Res.string.route_household_setup),
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
     TAGS(Res.string.route_tags),
+    RETAIL_ORDERS(Res.string.route_retail_orders),
 }
 
 internal fun AppRoute.isSetupRoute(): Boolean =

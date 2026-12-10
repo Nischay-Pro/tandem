@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
+import app.tandemforactual.data.orders.spreadProportionally
 import app.tandemforactual.ui.core.state.SplitLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
