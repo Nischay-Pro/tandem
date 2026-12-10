@@ -89,6 +89,7 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 selectedRuleId = state.ruleEditorRuleId.takeIf { detailInPane },
                                 referenceFilter = state.rulesReferenceFilter,
                                 onClearReferenceFilter = { state.rulesReferenceFilter = null },
+                                hideAmounts = state.privacyModeEnabled,
                             )
                             if (!detailInPane) RuleEditorSheet(state, mobileSession)
                         },

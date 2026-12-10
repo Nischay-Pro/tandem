@@ -2,8 +2,10 @@ package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.MASKED_NAME
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_bulk_mark_cleared
 import app.tandemforactual.ui.generated.resources.budget_undo_set
@@ -152,6 +154,14 @@ internal fun ruleNamesByField(
         "payee" to payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
     )
 
+private val ruleNameFields = setOf("payee", "imported_payee", "account", "category", "category_group")
+
+/** What Privacy Mode hides in rule text: amounts, and the names rules refer to while names are hidden too. */
+internal data class RulePrivacy(
+    val hideAmounts: Boolean = false,
+    val maskNames: Boolean = false,
+)
+
 /** A rule's conditions, actions and stage in words, as the rules list shows it. */
 internal data class RuleText(
     val conditions: UiText,
@@ -163,6 +173,7 @@ internal fun ruleText(
     body: JsonObject?,
     namesByField: Map<String, Map<String, String>>,
     displaySettings: BudgetDisplaySettings?,
+    privacy: RulePrivacy = RulePrivacy(),
 ): RuleText {
     val conditions = (body?.get("conditions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val actions = (body?.get("actions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -172,14 +183,15 @@ internal fun ruleText(
             "post" -> uiText(Res.string.rules_runs_last)
             else -> null
         }
-    val values = RuleValueText(namesByField, displaySettings)
+    val values = RuleValueText(namesByField, displaySettings, privacy)
     return RuleText(ruleConditionSummary(conditions, values), ruleActionSummary(actions, values), stage)
 }
 
-/** A condition or action value in words: names for ids, money for amounts. */
+/** A condition or action value in words: names for ids, money for amounts, each hidden as [privacy] asks. */
 internal class RuleValueText(
     private val namesByField: Map<String, Map<String, String>>,
     private val displaySettings: BudgetDisplaySettings?,
+    private val privacy: RulePrivacy = RulePrivacy(),
 ) {
     fun text(
         wireField: String?,
@@ -199,7 +211,9 @@ internal class RuleValueText(
         val content = raw?.contentOrNull ?: return null
         val amount = raw.longOrNull?.takeIf { wireField == "amount" }
         return when {
+            amount != null && privacy.hideAmounts -> HIDDEN_AMOUNT
             amount != null -> formatCurrency(amount, displaySettings)
+            privacy.maskNames && wireField in ruleNameFields -> MASKED_NAME
             else -> namesByField[wireField]?.get(content) ?: content
         }
     }

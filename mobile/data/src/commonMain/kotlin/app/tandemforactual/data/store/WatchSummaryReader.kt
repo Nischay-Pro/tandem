@@ -60,7 +60,16 @@ suspend fun watchSummary(
     val budgetId = sharedBudgetId(preferences).orEmpty()
     val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: text.budget
     if (state == WatchState.NONE) return WatchSummary(state, nowEpochMs)
-    if (state == WatchState.LOCKED) return WatchSummary(state, nowEpochMs, budgetId, name, quickAdd = WatchQuickAdd(quickAddOpen))
+    if (state == WatchState.LOCKED) {
+        return WatchSummary(
+            state,
+            nowEpochMs,
+            budgetId,
+            name,
+            quickAdd = WatchQuickAdd(quickAddOpen),
+            lockedByAppLock = watchWaitsForUnlock(preferences),
+        )
+    }
     val settings = repository.readBudgetDisplaySettings(budgetId)
     val amounts = state == WatchState.READY
     val money = { minor: Long -> format(minor, settings).takeIf { amounts } }

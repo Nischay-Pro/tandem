@@ -29,14 +29,16 @@ fun watchState(
 ): WatchState {
     if ((sharedBudgetId(preferences) == null)) return WatchState.NONE
     val encrypted = preferences["selectedBudgetEncrypted"] == "true"
-    val appLock = preferences["biometricLockEnabled"] == "true"
-    val afterUnlock = WatchSettings.from(preferences).summaryAfterUnlock
     return when {
-        !opened && (encrypted || (appLock && afterUnlock)) -> WatchState.LOCKED
+        !opened && (encrypted || watchWaitsForUnlock(preferences)) -> WatchState.LOCKED
         preferences["privacyModeEnabled"] == "true" -> WatchState.HIDDEN
         else -> WatchState.READY
     }
 }
+
+/** Whether app lock keeps the watch locked until Tandem is unlocked, so a locked summary must replace shown numbers. */
+fun watchWaitsForUnlock(preferences: Map<String, String>): Boolean =
+    preferences["biometricLockEnabled"] == "true" && WatchSettings.from(preferences).summaryAfterUnlock
 
 /** Whether the watch can add a transaction right now; it's offered only when the phone would take it. */
 fun watchQuickAddOpen(
@@ -115,6 +117,7 @@ data class WatchSummary(
     val categories: List<WatchCategory> = emptyList(),
     val bills: List<WatchBill> = emptyList(),
     val quickAdd: WatchQuickAdd = WatchQuickAdd(open = false),
+    val lockedByAppLock: Boolean = false,
 )
 
 /** WatchConnectivity's application context is small; the summary stays under this many bytes of UTF-8. */
@@ -186,6 +189,7 @@ private fun encode(summary: WatchSummary): String =
     buildJsonObject {
         put("v", 1)
         put("s", summary.state.code)
+        if (summary.lockedByAppLock) put("al", true)
         put("g", summary.generatedAtEpochMs)
         summary.budgetId?.let { put("k", it) }
         summary.budgetName?.let { put("b", it) }
