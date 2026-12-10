@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.session.AutomaticBackupPlatform
 import app.tandemforactual.ui.core.session.AutomaticBackups
 import app.tandemforactual.ui.core.session.BackupFolderAccess
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.QueuedWebDavBackup
 import kotlin.io.encoding.Base64
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -24,7 +25,10 @@ import platform.Foundation.create
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
 
-/** What an automatic backup needs on iOS: the keychain, the device's copy and a bookmarked folder in Files. */
+/**
+ * What an automatic backup needs on iOS: the keychain, the device's copy, a bookmarked folder in Files and the queue for
+ * WebDAV.
+ */
 internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
     override fun storedSession(): String? = IosDeviceCredentialStore().read()
 
@@ -49,7 +53,13 @@ internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
 
     override fun folder(location: String): BackupFolderAccess = IosBackupFolder(location)
 
-    override val queueWebDav: (suspend (String, String, String, ByteArray) -> Unit)? = null
+    private val pending = IosPendingWebDavBackup()
+
+    override val queueWebDav: suspend (String, String, String, ByteArray) -> Unit = { name, budgetId, budgetName, bytes ->
+        pending.write(QueuedWebDavBackup(name, budgetId, budgetName), bytes)
+    }
+
+    override fun clearWebDav() = pending.clear()
 
     override fun stamp(): String =
         NSDateFormatter()
