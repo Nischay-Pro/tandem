@@ -104,7 +104,7 @@ private class Matcher(
     private val days = HashMap<String, Long>()
     private val retailerPayees = HashMap<Pair<String, String>, Boolean>()
     private val byAmount = free.groupBy { it.amountMinor }
-    val exact =
+    private val exact =
         pending.associateWith { charge -> byAmount[charge.charge.amountMinor].orEmpty().filter { inWindow(charge, it) } }
     val used = mutableSetOf<String>()
     val matches = mutableListOf<OrderMatch>()
