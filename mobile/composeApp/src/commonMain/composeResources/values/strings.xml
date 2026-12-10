@@ -5587,7 +5587,11 @@
     <string name="transactions_fx_looking_up">Looking up the rate for %1$s…</string>
     <string name="transactions_fx_off">Fetching exchange rates is off, so Tandem doesn’t look rates up. You can turn it on in Settings → Connected services.</string>
     <string name="transactions_fx_offline">You’re offline, so Tandem can’t look the rate up.</string>
+    <string name="transactions_fx_prompt_later">Not now</string>
+    <string name="transactions_fx_prompt_title">What rate did your bank use?</string>
+    <string name="transactions_fx_prompt_use">Use this rate</string>
     <string name="transactions_fx_recent">Recent</string>
+    <string name="transactions_fx_save_needs_rate">Add a rate to save this transaction.</string>
     <string name="transactions_fx_saved">Using your saved rate from %1$s. Change it if your bank used another.</string>
     <string name="transactions_fx_title">Exchange rate</string>
     <string name="transactions_fx_type_rate">Type the rate your bank used, or the amount you were charged.</string>

@@ -60,6 +60,7 @@ internal suspend fun ForeignAmountEntry.findRate(
             useSavedRate(foreign, account, date, key, context.savedRates)
         }
     }
+    if (lookup != RateLookup.IDLE && exchangeRate(rateText) == null) rateRequested = true
     if (!personChoseRate()) applyTo(state, account)
 }
 

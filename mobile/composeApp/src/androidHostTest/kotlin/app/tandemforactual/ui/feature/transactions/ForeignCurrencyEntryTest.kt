@@ -6,7 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -64,6 +70,8 @@ class ForeignCurrencyEntryTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private val focusedRate = hasContentDescription("1 EUR in USD") and isFocused()
+
     @After
     fun forgetConnectivity() = DeviceConnectivity.report(null)
 
@@ -96,24 +104,47 @@ class ForeignCurrencyEntryTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun withFetchingOffNothingIsRequestedAndTheRateIsTypedByHand() {
+    fun withNoRateTheEditorAsksForOneAndSavingWaitsForIt() {
         DeviceConnectivity.report(true)
         val source = RecordingSource()
+        val saves = mutableListOf<Boolean>()
         val state = newTransaction()
-        showNewTransaction(state, source)
+        showNewTransaction(state, source) { _, addAnother -> saves += addAnother }
 
         typeOnKeypad(Key.Four, Key.Two, Key.Period, Key.Five)
         chooseCurrency("USD", "EUR")
 
-        composeTestRule.onNodeWithText("Fetching exchange rates is off", substring = true).assertExists()
+        composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
+        composeTestRule.onAllNodesWithText("Fetching exchange rates is off", substring = true).onFirst().assertExists()
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(focusedRate).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.onNodeWithText("Use this rate").assertIsNotEnabled()
         assertEquals("0.00", state.transactionAmount)
         assertEquals("Dinner", state.transactionNotes)
 
-        composeTestRule.onNodeWithContentDescription("1 EUR in USD").performScrollTo().performTextReplacement("1,1")
+        composeTestRule.onNodeWithText("Not now").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("What rate did your bank use?").assertDoesNotExist()
+
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()
         composeTestRule.waitForIdle()
 
+        assertTrue(saves.isEmpty())
+        composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
+        composeTestRule.onNodeWithText("Add a rate to save this transaction.").assertExists()
+
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(focusedRate).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.onNode(focusedRate).performTextReplacement("1,1")
+        composeTestRule.waitForIdle()
         assertEquals("46.75", state.transactionAmount)
         assertEquals("Dinner [FX EUR 42.50 @ 1.1 USD]", state.transactionNotes)
+
+        composeTestRule.onNodeWithText("Use this rate").assertIsEnabled().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("What rate did your bank use?").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(false), saves)
         assertTrue(source.calls.isEmpty())
     }
 
@@ -127,7 +158,8 @@ class ForeignCurrencyEntryTest {
 
         chooseCurrency("USD", "JPY")
 
-        composeTestRule.onNodeWithText("You’re offline", substring = true).assertExists()
+        composeTestRule.onAllNodesWithText("You’re offline", substring = true).onFirst().assertExists()
+        composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
         assertTrue(source.calls.isEmpty())
     }
 
@@ -250,6 +282,7 @@ class ForeignCurrencyEntryTest {
     private fun showNewTransaction(
         state: AppState,
         source: ExchangeRateSource,
+        onCreateTransaction: (String?, Boolean) -> Unit = { _, _ -> },
     ) {
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
@@ -262,7 +295,7 @@ class ForeignCurrencyEntryTest {
                     emptyList(),
                     TransactionFormPickerState(),
                     receiptCategories = { CategoryPickerModel(emptyList(), emptyList(), emptyList(), emptyList()) },
-                    onCreateTransaction = { _, _ -> },
+                    onCreateTransaction = onCreateTransaction,
                 )
             }
         }

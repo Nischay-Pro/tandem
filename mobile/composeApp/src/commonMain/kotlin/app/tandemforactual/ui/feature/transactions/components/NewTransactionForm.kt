@@ -80,7 +80,7 @@ private fun NewTransactionFormContent(
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val saveEnabled =
         !mobileSession.isSavingTransaction &&
-            newTransactionCanSave(state, transactionTargetIsValid || save.needsCategory, parsedAmountMinorUnits, amountMinorUnits)
+            (foreign.needsRate || newTransactionCanSave(state, transactionTargetIsValid || save.needsCategory))
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -114,7 +114,7 @@ private fun NewTransactionFormContent(
                 stringResource(Res.string.transaction_save_add_another),
                 Modifier.fillMaxWidth(),
                 enabled = saveEnabled,
-            ) { save.request(addAnother = true) }
+            ) { foreign.unlessRateMissing { save.request(addAnother = true) } }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
@@ -124,7 +124,7 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = save::request,
+            onSave = { addAnother -> foreign.unlessRateMissing { save.request(addAnother) } },
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
@@ -180,9 +180,10 @@ private fun NewTransactionActionBar(
 private fun newTransactionCanSave(
     state: AppState,
     targetReady: Boolean,
-    parsedAmountMinorUnits: Long?,
-    amountMinorUnits: Long,
-): Boolean = state.newTransactionAccountId.isNotBlank() && targetReady && amountMinorUnits > 0 && (parsedAmountMinorUnits ?: 0L) > 0
+): Boolean {
+    val parsed = state.parseAmountMinorUnits(state.transactionAmount)
+    return state.newTransactionAccountId.isNotBlank() && targetReady && transactionAmountInputMagnitude(parsed) > 0 && (parsed ?: 0L) > 0
+}
 
 @Composable
 private fun newTransactionTargetIsValid(

@@ -199,6 +199,7 @@ internal fun TransactionAmountHeader(
     }
     ForeignAmountDetails(state, foreign)
     AmountCurrencyPicker(state, foreign)
+    ForeignRatePrompt(state, foreign)
 }
 
 @Composable

@@ -74,6 +74,10 @@ internal class ForeignAmountEntry(
     var lookupRequests by mutableStateOf(0)
     var pickerOpen by mutableStateOf(false)
 
+    /** Whether the editor is asking the person for the rate, and whether a save was stopped for lack of one. */
+    var rateRequested by mutableStateOf(false)
+    var saveBlocked by mutableStateOf(false)
+
     val digits: Int get() = currencyMinorDigits(currency.orEmpty())
 
     fun foreignTo(account: TransactionCurrency): String? = currency?.takeIf { it != account.code }
