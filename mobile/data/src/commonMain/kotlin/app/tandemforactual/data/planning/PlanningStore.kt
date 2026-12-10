@@ -109,7 +109,7 @@ class PlanningStore(
 
     /** Records with changes extension sync hasn't stored yet. */
     fun pendingChanges(): Flow<List<PendingPlanningChange>> =
-        dao.observePending(budgetId).map { rows ->
+        combine(dao.observePending(budgetId), dao.observeRecordCount(budgetId)) { rows, _ ->
             rows.groupBy { it.recordId }.map { (recordId, cells) ->
                 PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
             }
