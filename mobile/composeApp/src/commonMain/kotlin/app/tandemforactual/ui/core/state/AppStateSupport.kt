@@ -44,6 +44,9 @@ internal fun normalizeHomeLayoutName(layout: String): String =
         else -> layout
     }
 
+internal val AppState.budgetShowsActivity: Boolean
+    get() = homeLayout != "Essentials"
+
 internal data class BudgetSelectionSnapshot(
     val budgetId: String,
     val name: String,
