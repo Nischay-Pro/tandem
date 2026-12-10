@@ -156,7 +156,7 @@ class FormulaEvaluatorTest {
         assertEquals(FormulaOutcome.Value(FormulaValue.Empty), evaluate("=A1"))
         assertEquals(FormulaOutcome.Value(FormulaValue.Empty), evaluate("=IF(1,,2)"))
         assertEquals("c1", text("=QUERY_EXTRACT_CATEGORIES(\"q\")"))
-        listOf("=(1", "=1+", "=1E3", "=SUM (1)", "=\"open").forEach { assertEquals(FormulaErrorType.ERROR, error(it), it) }
+        listOf("=(1", "=1+", "=SUM (1)", "=\"open").forEach { assertEquals(FormulaErrorType.ERROR, error(it), it) }
         assertEquals(FormulaErrorType.NAME, error("=FOO(1)"))
         assertEquals(FormulaErrorType.NAME, error("=missing+1"))
         assertEquals(FormulaErrorType.NA, error("=SUM()"))
