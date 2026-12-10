@@ -38,6 +38,8 @@ import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.LocalBankIcons
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
+import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
+import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import kotlin.native.Platform
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.collect
@@ -92,6 +94,14 @@ private fun createTandemViewController(
                         .firstOrNull()
                         ?.let { bankIcons("$it/bank-icons") { Clock.System.now().toEpochMilliseconds() } }
                 }
+            val coinMarket =
+                remember {
+                    cryptoMarket(
+                        NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
+                            .firstOrNull()
+                            ?.let { "$it/coinlore-coins.json" },
+                    )
+                }
             val backupSecrets =
                 remember {
                     BackupSecrets(
@@ -102,6 +112,7 @@ private fun createTandemViewController(
             CompositionLocalProvider(
                 LocalBackupSecrets provides backupSecrets,
                 LocalBankIcons provides bankIcons,
+                LocalCryptoMarket provides coinMarket,
                 LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
                 LocalWatchLink provides IosWatch,
             ) {
