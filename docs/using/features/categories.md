@@ -51,7 +51,7 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 Tap **Pin** at the bottom of a category's page. Pinned categories show in a **Pinned** section at the top of Budget. Tap **Unpin** to remove it.
 
-The watch shows pinned categories too, unless you pick its categories under **Settings → Watch**.
+The watch shows pinned categories too, unless you pick its categories under **Settings → Watch**. With nothing pinned, it shows the categories with money budgeted this month.
 
 ## Category icons
 

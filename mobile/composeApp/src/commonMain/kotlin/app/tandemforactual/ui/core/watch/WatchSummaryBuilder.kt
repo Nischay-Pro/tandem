@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.data.store.WatchMonthCategory
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.WatchSummaryText
 import app.tandemforactual.data.store.dailyAllowance
@@ -16,6 +17,8 @@ import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.watchMonthCategories
+import app.tandemforactual.data.store.watchShownCategories
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
@@ -37,20 +40,10 @@ import app.tandemforactual.watch.WatchMoneyFormat
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.WatchTransaction
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getString
 
 private const val RECENT_DAYS = 60
 private const val BILL_DAYS = 31
-
-private class MonthCategory(
-    val id: String,
-    val name: String,
-    val budgeted: Long,
-    val spent: Long,
-    val balance: Long,
-)
 
 /**
  * What a paired watch shows for the open budget, or null when none is open so the watch clears. An encrypted budget
@@ -142,9 +135,9 @@ private suspend fun visibleSummary(
     todayIso: String,
 ): WatchSummary {
     val month = repository.findRecord(budgetId, "budget-month", todayIso.take(7))?.recordBody()
-    val categories = month?.let(::monthCategories).orEmpty()
+    val categories = month?.let(::watchMonthCategories).orEmpty()
     val byId = categories.associateBy { it.id }
-    val pinned = pinnedCategories(categories, settings, preferences, budgetId)
+    val pinned = watchShownCategories(categories, preferences, budgetId)
     val recent =
         repository
             .findRecords(budgetId, "transaction", fromDate = ActualDates.addDays(todayIso, -RECENT_DAYS))
@@ -181,7 +174,7 @@ private suspend fun visibleSummary(
     )
 }
 
-private fun MonthCategory.toWatch(
+private fun WatchMonthCategory.toWatch(
     transactions: List<BudgetRecordEntity>,
     payees: Map<String, String>,
     noPayee: String,
@@ -189,9 +182,9 @@ private fun MonthCategory.toWatch(
     WatchCategory(
         id = id,
         name = name,
-        budgetedMinor = budgeted,
-        spentMinor = spent,
-        leftMinor = balance,
+        budgetedMinor = budgetedMinor,
+        spentMinor = spentMinor,
+        leftMinor = balanceMinor,
         recent =
             transactions.take(WatchSummary.MAX_RECENT).map {
                 WatchTransaction(it.payeeId?.let(payees::get) ?: noPayee, it.amountMinor ?: 0, it.recordDate.orEmpty())
@@ -209,46 +202,6 @@ private suspend fun payeeNames(
         .mapNotNull { payee -> payee.recordName()?.let { payee.recordId to it } }
         .toMap()
 }
-
-/** The watch's categories: its own pins, else the budget's pins, else every category with money budgeted. */
-private fun pinnedCategories(
-    categories: List<MonthCategory>,
-    settings: WatchSettings,
-    preferences: Map<String, String>,
-    budgetId: String,
-): List<MonthCategory> {
-    val byId = categories.associateBy { it.id }
-    val budgetPins =
-        preferences["pinnedCategoryIds"]
-            .orEmpty()
-            .split('\u001f')
-            .mapNotNull { pin ->
-                when {
-                    pin.startsWith("$budgetId:") -> pin.removePrefix("$budgetId:")
-                    ':' in pin -> null
-                    else -> pin
-                }
-            }
-    val chosen = settings.pinnedCategoryIds.ifEmpty { budgetPins }.mapNotNull(byId::get)
-    return chosen.ifEmpty { categories.filter { it.budgeted != 0L } }.take(WatchSummary.MAX_CATEGORIES)
-}
-
-private fun monthCategories(month: JsonObject): List<MonthCategory> =
-    (month["categoryGroups"] as? JsonArray)
-        .orEmpty()
-        .mapNotNull { it as? JsonObject }
-        .filterNot { it.booleanValue("is_income") == true || it.booleanValue("hidden") == true }
-        .flatMap { group -> (group["categories"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
-        .filterNot { it.booleanValue("is_income") == true || it.booleanValue("hidden") == true }
-        .mapNotNull { category ->
-            MonthCategory(
-                id = category.stringValue("id") ?: return@mapNotNull null,
-                name = category.stringValue("name") ?: return@mapNotNull null,
-                budgeted = category.longValue("budgeted") ?: 0,
-                spent = -(category.longValue("spent") ?: 0),
-                balance = category.longValue("balance") ?: 0,
-            )
-        }
 
 /** The account watch adds go to: the one last used for a new transaction, else the first open account. */
 internal suspend fun watchAccount(

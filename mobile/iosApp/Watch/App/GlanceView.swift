@@ -46,7 +46,6 @@ private struct NextBillRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Next: \(bill.name)")
                     .font(.headline)
-                    .lineLimit(1)
                 Spacer(minLength: 4)
                 Text(summary.amount(bill.amount))
                     .font(.headline)
@@ -62,7 +61,6 @@ private struct NextBillRow: View {
 }
 
 private struct LeftToSpendHeader: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var headlineAmountFontSize: CGFloat = 34
     let summary: WatchSummary
 
     var body: some View {
@@ -71,10 +69,8 @@ private struct LeftToSpendHeader: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Text(summary.headlineAmount)
-                .font(.system(size: headlineAmountFontSize, weight: .semibold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                 .monospacedDigit()
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
                 .foregroundStyle(summary.showsAmounts && summary.leftToSpendNegative == true ? Color.tandemOver : .primary)
                 .privacySensitive()
             if let secondary = summary.headlineSecondary {
@@ -101,7 +97,6 @@ private struct CategoryRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(category.name)
                     .font(.headline)
-                    .lineLimit(1)
                 Spacer(minLength: 4)
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -219,7 +214,6 @@ struct CategoryDetailView: View {
                     ForEach(transactions, id: \.self) { transaction in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(transaction.payee)
-                                .lineLimit(1)
                             HStack {
                                 Text(transaction.amount)
                                     .monospacedDigit()
@@ -274,7 +268,6 @@ struct BillsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(bill.name)
                         .font(.headline)
-                        .lineLimit(2)
                     HStack {
                         Text(WatchDates.relative(bill.date))
                             .foregroundStyle(WatchDates.isToday(bill.date) ? Color.tandemAccent : .secondary)
