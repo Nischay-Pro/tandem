@@ -51,6 +51,28 @@ Limits:
 
 When the statement closing day is set and the latest statement is unpaid and not yet due, the card also compares that statement with what is set aside: "$40.00 short of the statement due Jan 12." or "Enough is set aside for the statement due Jan 12."
 
+## Pay a card
+
+Tap **Pay this card** on the card's **Payment readiness** card, or **Pay a card** in the [Card payments](home.md#card-payments) section on Home. Both are hidden in read-only mode and for off-budget cards.
+
+1. Check the **Card**. Tap it to pay another open, on-budget card that owes something.
+2. Pick an amount, or type one under **Amount**:
+   - **Statement balance**: what is still owed on the latest statement, when **Statement closes on day** is set.
+   - **Current balance**: everything the card owes now.
+   - **Set aside in your budget**: what your budget already covers, the **Set aside to pay** line above. It isn't offered for a card in another currency.
+3. Choose where the money comes from under **Pay from**. Only open on-budget accounts are listed.
+4. Tap **Pay** with the amount.
+
+"A card payment is a transfer between your own accounts, so spending already budgeted on the card isn't budgeted twice." Tandem records it the way Actual records any transfer: one transaction leaves the paying account and one arrives in the card, each with the other account as its payee, linked to each other and without a category.
+
+### A payment that's already there
+
+Bank sync or a statement import may already have added the payment. Before you pay, Tandem looks for a transaction with exactly the same amount within 7 days of today that isn't a transfer, a split or reconciled: money arriving in the card, or money leaving the paying account. Imported transactions come first, then the closest date.
+
+When it finds one, it says "Uses the payment already in Card on Nov 20 instead of adding another." Paying then turns that transaction into its half of the transfer and adds only the missing half. When both halves are already there, Tandem links the two, like Actual's **Make transfer**, and adds nothing. Tap **Add a new one** to record a separate transfer instead, and **Use the existing one** to go back.
+
+A transfer Tandem adds is uncleared, so when the bank later sends the same payment, bank sync and statement imports match it instead of adding it again.
+
 ## Billing cycle and statements
 
 Once **Statement closes on day** is set, the account screen shows a **Billing cycle** card. Its heading shows the next payment, for example "Due Jan 12 (9d)": the latest statement's due date while it is unpaid and not past due, otherwise the due date for the cycle that is open now. Without a due day it shows **Closing on day 24** instead.

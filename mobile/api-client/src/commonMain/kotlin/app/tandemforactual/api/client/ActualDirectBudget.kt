@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualBankSync
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualBudgetReader
+import app.tandemforactual.data.actual.ActualCardPayments
 import app.tandemforactual.data.actual.ActualChangeHistory
 import app.tandemforactual.data.actual.ActualDataHealth
 import app.tandemforactual.data.actual.ActualDatabase
@@ -13,11 +14,13 @@ import app.tandemforactual.data.actual.ActualMessageStore
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualRuleDiagnostics
 import app.tandemforactual.data.actual.ActualRuleEngine
+import app.tandemforactual.data.actual.ActualSignCheck
 import app.tandemforactual.data.actual.ActualStoreGuard
 import app.tandemforactual.data.actual.ActualSyncEngine
 import app.tandemforactual.data.actual.ActualSyncResult
 import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
+import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.data.actual.GoalTemplateEngine
@@ -27,6 +30,7 @@ import app.tandemforactual.data.actual.LedgerTransaction
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.actual.OperationOutcome
 import app.tandemforactual.data.actual.RuleFinding
+import app.tandemforactual.data.actual.SignCheckFinding
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.actual.ZipArchive
@@ -286,6 +290,31 @@ class ActualDirectBudget private constructor(
         from: String,
         to: String,
     ): List<LedgerTransaction> = locked { ActualImport(writer).ledger(accountId, from, to) }
+
+    suspend fun cardPaymentMatches(
+        cardId: String,
+        fundingId: String,
+        amount: Long,
+        date: String,
+    ): CardPaymentMatches = locked { ActualCardPayments(writer).matches(cardId, fundingId, amount, date) }
+
+    suspend fun signCheck(
+        accountId: String,
+        isCard: Boolean,
+        today: String,
+    ): SignCheckFinding? = locked { ActualSignCheck(writer) { today }.check(accountId, isCard) }
+
+    suspend fun dismissSignCheck(
+        accountId: String,
+        through: String,
+        today: String,
+    ) = locked { ActualSignCheck(writer) { today }.dismiss(accountId, through) }
+
+    suspend fun fileImportFlip(
+        accountId: String,
+        fileType: String,
+        today: String,
+    ): Boolean = locked { ActualSignCheck(writer) { today }.fileFlip(accountId, fileType) }
 
     val deviceNode: String get() = clock.clock.timestamp.node
 

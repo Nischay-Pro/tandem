@@ -1521,6 +1521,25 @@
     <string name="budget_word_remaining">Remaining</string>
     <string name="card_network_label">Card network</string>
     <string name="card_network_none">None</string>
+    <string name="card_pay_amount">Amount</string>
+    <string name="card_pay_balance">Current balance</string>
+    <string name="card_pay_card">Card</string>
+    <string name="card_pay_choose_account">Choose an account</string>
+    <string name="card_pay_confirm">Pay %1$s</string>
+    <string name="card_pay_explainer">A card payment is a transfer between your own accounts, so spending already budgeted on the card isn’t budgeted twice.</string>
+    <string name="card_pay_from">Pay from</string>
+    <string name="card_pay_home_row">Pay a card</string>
+    <string name="card_pay_home_row_detail">Choose a card, an amount and the account it comes from</string>
+    <string name="card_pay_match">Uses the payment already in %1$s on %2$s instead of adding another.</string>
+    <string name="card_pay_match_skip">Add a new one</string>
+    <string name="card_pay_match_use">Use the existing one</string>
+    <string name="card_pay_new">A new transfer will be added.</string>
+    <string name="card_pay_no_sources">Add an open on-budget account to pay this card from.</string>
+    <string name="card_pay_row">Pay this card</string>
+    <string name="card_pay_row_detail">Record a payment from another account</string>
+    <string name="card_pay_set_aside">Set aside in your budget</string>
+    <string name="card_pay_statement">Statement balance</string>
+    <string name="card_pay_title">Pay a credit card</string>
     <string name="card_ready_carried">Carried debt</string>
     <string name="card_ready_carried_amount">%1$s carried as debt</string>
     <string name="card_ready_clear">Nothing owed</string>
@@ -4056,6 +4075,7 @@
     <string name="session_card_due_one_owed">%1$s: %2$s owed, due %3$s.</string>
     <string name="session_card_due_title">Card payment due</string>
     <string name="session_card_due_unnamed">A card</string>
+    <string name="session_card_payment_failed">Couldn’t record this card payment. Try again.</string>
     <string name="session_category_change_saving">Saving a category change on this device. Try again in a moment.</string>
     <string name="session_category_create_failed">Couldn’t create this category. Try again.</string>
     <string name="session_category_delete_failed">Couldn’t delete this category. Try again.</string>
@@ -4327,6 +4347,7 @@
     <string name="session_schedule_storage_unavailable">Tandem can’t save this action on this device.</string>
     <string name="session_sentence">%1$s.</string>
     <string name="session_sentence_pair">%1$s %2$s</string>
+    <string name="session_sign_flip_failed">Couldn’t reverse these amounts. Try again.</string>
     <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
     <string name="session_sign_in_failed">Couldn’t sign in. Check the address and try again.</string>
@@ -4818,6 +4839,21 @@
     <string name="shortcuts_sync">Sync now</string>
     <string name="shortcuts_tab">Tab %1$d</string>
     <string name="shortcuts_title">Keyboard shortcuts</string>
+    <string name="sign_check_card">Most recent imports into %1$s are money coming in, so your bank may be sending purchases with the wrong sign.</string>
+    <string name="sign_check_confirm">Reverse signs</string>
+    <plurals name="sign_check_confirm_message">
+        <item quantity="one">Reverses the sign of %1$d imported transaction in %2$s.</item>
+        <item quantity="other">Reverses the sign of %1$d imported transactions in %2$s.</item>
+    </plurals>
+    <string name="sign_check_confirm_title">Reverse imported amounts?</string>
+    <plurals name="sign_check_done">
+        <item quantity="one">Reversed %1$d imported amount.</item>
+        <item quantity="other">Reversed %1$d imported amounts.</item>
+    </plurals>
+    <string name="sign_check_future">Reverse future imports too</string>
+    <string name="sign_check_future_detail">Saved for this account</string>
+    <string name="sign_check_history">Most recent imports into %1$s have the opposite sign to the same payees entered by hand.</string>
+    <string name="sign_check_review">Review</string>
     <string name="skeleton_loading">Loading</string>
     <string name="splash_opening_budget">Opening budget</string>
     <string name="swipe_delete">Delete</string>

@@ -104,7 +104,9 @@ In the full register, each transaction shows the account's [running balance](act
 
 An account with no transactions shows **No activity yet** with **Add transaction** and **Import statement**.
 
-Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness) and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
+When recent imports look like they have the wrong sign, a notice under the quick actions offers to reverse them. See [Amounts with the wrong sign](../bank-sync/bank-connections.md#amounts-with-the-wrong-sign).
+
+Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness), with **Pay this card** (see [Pay a card](credit-cards.md#pay-a-card)), and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
 
 ### Update the balance
 

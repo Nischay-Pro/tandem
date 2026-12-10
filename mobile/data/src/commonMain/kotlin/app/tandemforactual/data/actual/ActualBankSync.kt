@@ -177,7 +177,8 @@ class ActualBankSync(
                 if (provider.startsFromCurrentBalance) {
                     current ?: 0
                 } else {
-                    counted.fold(current ?: 0) { total, t -> total - amountOf(t) }
+                    val sign = if (flips(account.id)) -1 else 1
+                    counted.fold(current ?: 0) { total, t -> total - sign * amountOf(t) }
                 }
             val date = transactions.lastOrNull()?.let { (it["date"] as? JsonPrimitive)?.contentOrNull } ?: today()
             val payee = startingBalancePayee()
@@ -231,6 +232,9 @@ class ActualBankSync(
                 ?: error("`amount` is required when adding a transaction"),
         )
 
+    /** Whether the account's bank sends amounts the other way round, so each is reversed as it arrives. */
+    private fun flips(accountId: String) = pref("sync-flip-amount-$accountId", false)
+
     /** `normalizeBankSyncTransactions`: booked rows are cleared, pending rows follow the account's setting. */
     fun normalize(
         accountId: String,
@@ -241,10 +245,11 @@ class ActualBankSync(
         val stored = db.first("SELECT value FROM preferences WHERE id = ?", "custom-sync-mappings-$accountId")?.get("value") as String?
         val mappings = stored?.let(::parseMappings)
         val categories = db.query("SELECT id FROM categories WHERE tombstone = 0").map { it["id"] as String }.toSet()
+        val sign = if (flips(accountId)) -1 else 1
         return transactions.mapNotNull { t ->
             val cleared = (t["booked"] as? JsonPrimitive)?.booleanOrNull == true
             if (!importPending && !cleared) return@mapNotNull null
-            val amount = amountOf(t)
+            val amount = sign * amountOf(t)
             val mapping = mappings?.get(if (amount <= 0) "payment" else "deposit")
 
             fun field(

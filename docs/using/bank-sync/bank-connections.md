@@ -135,6 +135,31 @@ Actual syncs at most every 15 minutes, so a shorter custom interval is raised to
 
 While Tandem is open, it checks about once a minute and syncs once any linked account hasn't synced in this long. If [Schedule background sync](#configurable-sync-intervals) is on, background sync also runs bank sync when it's due, even while Tandem is closed. Each interval gets one try, even when a bank keeps failing. Automatic bank sync follows the **Sync over** choice and pauses while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
 
+## Amounts with the wrong sign
+
+Some banks send amounts the other way round, so purchases arrive as money coming in. After bank sync or a statement import, the account screen checks the account's imports from the last 60 days and warns when they look reversed:
+
+- "Most recent imports into Card are money coming in, so your bank may be sending purchases with the wrong sign." This is for a credit card with no transactions entered by hand to compare with.
+- "Most recent imports into Checking have the opposite sign to the same payees entered by hand." Tandem compares each import with transactions you entered for the same payee in this account over the last year.
+
+To avoid false alarms, Tandem needs at least 5 imports, and 80% of them must look reversed. When at least 3 imports can be compared with what you entered by hand, that comparison decides, so a card that mostly gets refunds you also record by hand isn't flagged. Payees you've entered with both signs don't count. Transfers, splits, starting balances and reconciled transactions are left out.
+
+Nothing changes until you confirm:
+
+1. Tap **Review** on the notice.
+2. Tandem asks **Reverse imported amounts?** and says how many imported transactions it will change.
+3. Leave **Reverse future imports too** on to save the choice for this account ("Saved for this account").
+4. Tap **Reverse signs**.
+
+Tandem then says how many amounts it reversed, with **Undo**. Undo reverses them back and turns the saved setting off again.
+
+Close the notice to stop asking about these imports. Tandem remembers this on this device, and warns again only when newer imports look reversed. In read-only mode the notice shows without **Review**.
+
+### Where the setting is saved
+
+- **Statement imports**: Actual's own per-account **Flip amount** setting for CSV and QIF files, shared with Actual's web app. See [Statement imports](statement-imports.md#spending-shown-as-positive).
+- **Bank sync**: Actual has no setting for this, so Tandem saves `sync-flip-amount-` and the account's id among the budget's synced preferences, next to Actual's other bank sync settings. Tandem's bank sync on every device reverses each amount as it arrives, including the account's first sync. Actual's web app doesn't read this setting, so a sync run from it brings amounts in unchanged.
+
 ## Other ways to sync
 
 - Pull down on the Accounts list.
