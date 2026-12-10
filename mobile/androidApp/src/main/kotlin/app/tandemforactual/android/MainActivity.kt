@@ -34,6 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
+import app.tandemforactual.android.capture.AndroidNotificationAccess
 import app.tandemforactual.android.tasker.TaskerApps
 import app.tandemforactual.android.watch.PhoneWatch
 import app.tandemforactual.data.database.TandemDatabase
@@ -46,6 +47,7 @@ import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.app.receiveSharedFile
 import app.tandemforactual.ui.app.separatingVerticalHinge
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
+import app.tandemforactual.ui.core.automation.LocalNotificationAccess
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.platform.preloadStringTables
 import app.tandemforactual.ui.core.platform.stringTablesProvided
@@ -196,6 +198,7 @@ class MainActivity : FragmentActivity() {
                 LocalLanAccess provides lanAccess,
                 LocalWatchLink provides WatchPairing,
                 LocalAutomationApps provides remember { TaskerApps(applicationContext) },
+                LocalNotificationAccess provides remember { AndroidNotificationAccess(applicationContext) },
             ) {
                 TandemApp(
                     onAutomaticBackupSettingsChanged = ::updateAutomaticBackup,

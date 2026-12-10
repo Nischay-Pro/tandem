@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
@@ -74,11 +75,12 @@ suspend fun sealAutomatedTransaction(
     todayIso: String,
     nowEpochMs: Long,
     accountRequired: Boolean = true,
+    holdForReview: Boolean = false,
 ): AutomatedTransaction {
     val publicKey =
         InboxPublicKeys.read(mainDatabase, budgetId)
             ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
-    val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso, accountRequired), source, nowEpochMs)
+    val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso, accountRequired), source, nowEpochMs, holdForReview)
     val entryId =
         try {
             SealedInbox(inbox, budgetId).seal(publicKey, payload.toString().encodeToByteArray())
@@ -87,7 +89,17 @@ suspend fun sealAutomatedTransaction(
         } catch (_: Exception) {
             throw AutomationException(AutomationErrorCode.SAVE_FAILED, uiText(Res.string.automation_save_failed))
         }
-    return AutomatedTransaction(sealedTransactionId(entryId), entryId, 0, null, null, repeated = false, null, sealed = true)
+    return AutomatedTransaction(
+        sealedTransactionId(entryId),
+        entryId,
+        0,
+        null,
+        null,
+        repeated = false,
+        null,
+        sealed = true,
+        held = holdForReview,
+    )
 }
 
 /** Takes back a sealed transaction before it's added; false when it's no longer waiting. */
@@ -182,7 +194,7 @@ private suspend fun applySealedEntry(
         context.todayIso,
         at,
         transactionId,
-        context.reviewFirst,
+        context.reviewFirst || (payload["review"] as? JsonPrimitive)?.booleanOrNull == true,
         writeLock = context.writeLock,
     ).repeated
 }
@@ -217,6 +229,7 @@ private fun sealedPayload(
     input: AutomationTransactionInput,
     source: String,
     nowEpochMs: Long,
+    holdForReview: Boolean,
 ): JsonObject =
     buildJsonObject {
         put("v", 1)
@@ -232,6 +245,7 @@ private fun sealedPayload(
         put("format", input.amountFormat.name)
         put("source", source)
         put("at", nowEpochMs)
+        if (holdForReview) put("review", true)
     }
 
 @OptIn(ExperimentalUuidApi::class)

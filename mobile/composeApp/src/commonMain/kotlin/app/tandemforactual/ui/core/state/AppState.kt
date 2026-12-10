@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
+import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.WalletCards
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
@@ -220,6 +221,10 @@ internal class AppState :
     /** Wallet cards linked to accounts for the tap-to-pay automation, as [WalletCards] stores them. */
     var walletCardAccounts by mutableStateOf("")
 
+    /** Whether payment notifications from the apps in [notificationCaptureApps] are read and held under To approve. */
+    var notificationCaptureEnabled by mutableStateOf(false)
+    var notificationCaptureApps by mutableStateOf("")
+
     /** The budgets the app last listed, so Shortcuts can offer them; see [AutomationBudgets]. */
     var automationBudgets by mutableStateOf("")
     var collapsedBudgetSections by mutableStateOf("")
@@ -374,6 +379,8 @@ internal class AppState :
             AutomationAccess.READS to automationReadsEnabled.toString(),
             AutomationAccess.REVIEW to automationReviewFirst.toString(),
             WalletCards.PREFERENCE to walletCardAccounts,
+            NotificationCapture.ENABLED to notificationCaptureEnabled.toString(),
+            NotificationCapture.APPS to notificationCaptureApps,
             AutomationBudgets.PREFERENCE to automationBudgets,
             "collapsedBudgetSections" to collapsedBudgetSections,
             "pinnedCategoryIds" to pinnedCategoryIds,
@@ -507,6 +514,8 @@ internal class AppState :
         automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
         automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
         walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
+        notificationCaptureEnabled = saved[NotificationCapture.ENABLED]?.toBooleanStrictOrNull() ?: notificationCaptureEnabled
+        notificationCaptureApps = saved[NotificationCapture.APPS] ?: notificationCaptureApps
         automationBudgets = saved[AutomationBudgets.PREFERENCE] ?: automationBudgets
     }
 
