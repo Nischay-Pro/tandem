@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.importing.withFlippedSigns
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.importStatementTransactions
+import app.tandemforactual.ui.core.session.budget.saveFileImportFlip
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.generated.resources.Res
@@ -62,6 +63,7 @@ internal class StatementImportState(
     showDialog: MutableState<Boolean>,
     isQif: MutableState<Boolean>,
     flipSigns: MutableState<Boolean>,
+    savedFlip: MutableState<Boolean?>,
     actions: MutableState<Map<Int, StatementRowAction>>,
 ) {
     var pickedFile by pickedFile
@@ -78,6 +80,9 @@ internal class StatementImportState(
     var showDialog by showDialog
     var isQif by isQif
     var flipSigns by flipSigns
+
+    /** Actual's saved `flip-amount` setting for this file's type, once read; null for types that keep none. */
+    var savedFlip by savedFlip
     var actions by actions
 
     val dateOrder: StatementDateOrder
@@ -102,6 +107,7 @@ internal class StatementImportState(
         ledger = null
         ledgerError = null
         flipSigns = false
+        savedFlip = null
         actions = emptyMap()
         csvLayout = null
         csvMapping = StatementCsvColumnMapping()
@@ -162,9 +168,18 @@ internal fun rememberStatementImportState(
         showDialog = remember(budgetId, accountId) { mutableStateOf(false) },
         isQif = remember(budgetId, accountId) { mutableStateOf(false) },
         flipSigns = remember(budgetId, accountId) { mutableStateOf(false) },
+        savedFlip = remember(budgetId, accountId) { mutableStateOf(null) },
         actions = remember(budgetId, accountId) { mutableStateOf(emptyMap()) },
     )
 }
+
+/** Actual's file type for its per-account `flip-amount` setting; only CSV and QIF imports keep one. */
+internal fun statementFlipFileType(contents: String?): String? =
+    when (contents?.let { runCatching { detectStatementFormat(it) }.getOrNull() }) {
+        StatementFormat.DELIMITED -> "csv"
+        StatementFormat.QIF -> "qif"
+        else -> null
+    }
 
 internal suspend fun parseStatement(
     statementImport: StatementImportState,
@@ -276,9 +291,31 @@ internal fun StatementImportFlow(
                                 items,
                                 state.encryptedPassword.takeIf(String::isNotBlank),
                             )
-                        if (queued) statementImport.showDialog = false
+                        if (queued) {
+                            statementImport.showDialog = false
+                            saveFlipChoice(statementImport, state, mobileSession, liveAccount.id)
+                        }
                     }
                 },
             ),
+    )
+}
+
+/** Saves the sign choice for the account's next file of this type, as Actual does when it imports one. */
+private suspend fun saveFlipChoice(
+    statementImport: StatementImportState,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    accountId: String,
+) {
+    val type = statementFlipFileType(statementImport.pickedFile?.contents) ?: return
+    val flip = statementImport.flipSigns
+    if (statementImport.savedFlip == null || statementImport.savedFlip == flip) return
+    mobileSession.budgetEdits.saveFileImportFlip(
+        state.selectedBudgetId,
+        accountId,
+        type,
+        flip,
+        state.encryptedPassword.takeIf(String::isNotBlank),
     )
 }

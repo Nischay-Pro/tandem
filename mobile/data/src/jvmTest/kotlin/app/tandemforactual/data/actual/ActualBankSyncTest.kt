@@ -358,4 +358,24 @@ class ActualBankSyncTest {
             )!!["name"],
         )
     }
+
+    @Test
+    fun anAccountSetToFlipReversesEveryBankAmountIncludingItsOpeningBalance() {
+        val (db, writer) = fixture()
+        val fresh = ActualBudgetEdits(writer, { "2026-11-21" }).createLinkedAccount("Flipped", false, "simpleFin", "SF-F", "sf", "SF")
+        val sync = ActualBankSync(writer, setOf(fresh)) { "2026-11-21" }
+        sync.apply(
+            sync.linkedAccounts().first { it.id == fresh },
+            json(
+                """{"transactions":[
+                  {"transactionId":"flip-1","booked":true,"date":"2026-11-10","payeeName":"Shop","amount":"10.00"},
+                  {"transactionId":"flip-2","booked":true,"date":"2026-11-11","payeeName":"Cafe","amount":"5.00"}
+                ],"startingBalance":-10000}""",
+            ),
+        )
+        assertEquals(-1_000L, db.first("SELECT amount FROM v_transactions WHERE imported_id = 'flip-1'")!!["amount"])
+        assertEquals(-500L, db.first("SELECT amount FROM v_transactions WHERE imported_id = 'flip-2'")!!["amount"])
+        val opening = db.first("SELECT amount FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", fresh)!!
+        assertEquals(-8_500L, opening["amount"])
+    }
 }

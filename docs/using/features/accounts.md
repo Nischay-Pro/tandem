@@ -14,9 +14,9 @@ More on specific tasks and account kinds:
 
 The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, when the budget last synced (or **Not synced yet**), **Off budget** when it is excluded from the budget, and its balance.
 
-A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md).
+A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md). When the account's recent imports look like they have the wrong sign, the badge shows **Amounts may be reversed** instead, unless bank sync failed.
 
-Pull down on the list to run bank sync for linked accounts.
+Pull down on the list to run bank sync for linked accounts. When a sync or import brings in amounts that look reversed, a line at the top says how many accounts may have reversed amounts, and **Review** opens one. See [Amounts with the wrong sign](../bank-sync/bank-connections.md#amounts-with-the-wrong-sign).
 
 ### Find an account
 
@@ -104,7 +104,9 @@ In the full register, each transaction shows the account's [running balance](act
 
 An account with no transactions shows **No activity yet** with **Add transaction** and **Import statement**.
 
-Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness) and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
+When recent imports look like they have the wrong sign, a notice under the quick actions offers to reverse them. See [Amounts with the wrong sign](../bank-sync/bank-connections.md#amounts-with-the-wrong-sign).
+
+Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness), with **Pay this card** (see [Pay a card](credit-cards.md#pay-a-card)), and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
 
 ### Update the balance
 

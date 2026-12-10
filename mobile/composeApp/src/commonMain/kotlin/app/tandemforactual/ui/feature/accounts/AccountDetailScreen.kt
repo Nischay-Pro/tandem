@@ -109,13 +109,14 @@ internal fun AccountDetailScreen(
                 onUpdateBalance = { balanceUpdate.value = true },
             )
             if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
+            if (!liveAccount.closed) SignCheckNotice(state, mobileSession, liveAccount)
             ScheduledOccurrencesCard(state, mobileSession, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
             ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)
             val activityLoadState = accountActivityLoadState(activity.loaded, shownAccountActivity)
             AccountRecentActivity(activityLoadState, state, navigation, liveAccount, entry) {
                 scrollRestore.pending = routeScrollState?.value ?: -1
             }
-            AccountDetailFooter(state, mobileSession, navigation, liveAccount, month)
+            AccountDetailFooter(state, mobileSession, navigation, liveAccount, liveAccounts, month)
         }
     }
     if (reconcile.showDialog && liveAccount != null) {
@@ -134,9 +135,10 @@ private fun AccountDetailFooter(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     liveAccount: LiveAccountSummary,
+    liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
 ) {
-    CardReadinessCard(state, mobileSession, liveAccount, month)
+    CardReadinessCard(state, mobileSession, liveAccount, liveAccounts, month)
     CardStatementsCard(state, mobileSession, navigation, liveAccount)
     LoanCard(state, mobileSession, liveAccount)
     AccountNoteSection(state, mobileSession, liveAccount)

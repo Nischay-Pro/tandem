@@ -212,6 +212,18 @@ class PlanningStore(
 
     suspend fun deleteAccountIcon(accountId: String) = delete(AccountIconChoice.id(accountId), AccountIconChoice.TYPE)
 
+    /** The accounts whose bank sync reverses each amount. */
+    fun bankSyncSignFlips(): Flow<Set<String>> =
+        observe(BankSyncSignFlip.TYPE).map { list -> list.mapNotNull { (_, body) -> BankSyncSignFlip.fromJson(body)?.accountId }.toSet() }
+
+    suspend fun setBankSyncSignFlip(
+        accountId: String,
+        flip: Boolean,
+    ) {
+        val flipped = BankSyncSignFlip(accountId)
+        if (flip) put(flipped.id, BankSyncSignFlip.TYPE, flipped.toJson()) else delete(flipped.id, BankSyncSignFlip.TYPE)
+    }
+
     fun depositTerms(): Flow<List<DepositTerms>> =
         observe(DepositTerms.TYPE).map { list -> list.map { (id, body) -> DepositTerms.fromJson(id, body) } }
 

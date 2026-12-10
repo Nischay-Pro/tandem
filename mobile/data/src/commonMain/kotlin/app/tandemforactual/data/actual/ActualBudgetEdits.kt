@@ -27,11 +27,11 @@ class ActualBudgetEdits(
         providerAccountId: String,
         bankId: String,
         bankName: String?,
-    ) = ActualBankSync(writer, today).linkAccount(accountId, source, providerAccountId, bankId, bankName)
+    ) = ActualBankSync(writer, today = today).linkAccount(accountId, source, providerAccountId, bankId, bankName)
 
-    fun unlinkBankAccount(accountId: String) = ActualBankSync(writer, today).unlinkAccount(accountId)
+    fun unlinkBankAccount(accountId: String) = ActualBankSync(writer, today = today).unlinkAccount(accountId)
 
-    fun setBankSyncInterval(minutes: Int) = ActualBankSync(writer, today).setSyncIntervalMinutes(minutes)
+    fun setBankSyncInterval(minutes: Int) = ActualBankSync(writer, today = today).setSyncIntervalMinutes(minutes)
 
     /** `transactions-import`: reconciles statement rows into an account the way Actual does. */
     fun importTransactions(

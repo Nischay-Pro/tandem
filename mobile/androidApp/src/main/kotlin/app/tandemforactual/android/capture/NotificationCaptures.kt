@@ -1,0 +1,142 @@
+package app.tandemforactual.android.capture
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import app.tandemforactual.android.AndroidDeviceCredentialStore
+import app.tandemforactual.android.AndroidInboxFile
+import app.tandemforactual.android.PLANNING_KEY_STORE
+import app.tandemforactual.android.ReadOnlyNotifications
+import app.tandemforactual.android.TandemProcess
+import app.tandemforactual.android.tasker.AutomationCalls
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.data.store.readOnlyReason
+import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.automation.AutomationErrorCode
+import app.tandemforactual.ui.core.automation.AutomationException
+import app.tandemforactual.ui.core.automation.AutomationTarget
+import app.tandemforactual.ui.core.automation.CapturedPayment
+import app.tandemforactual.ui.core.automation.NotificationAccess
+import app.tandemforactual.ui.core.automation.NotificationCapture
+import app.tandemforactual.ui.core.automation.NotificationSourceApp
+import app.tandemforactual.ui.core.automation.captureNotificationPayment
+import app.tandemforactual.ui.core.automation.rememberCapturedPayment
+import app.tandemforactual.ui.core.automation.sealNotificationPayment
+import java.time.LocalDate
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Holds payments read from notifications under To approve, one at a time so a repeat is always seen. */
+internal object NotificationCaptures {
+    private val lock = Mutex()
+
+    suspend fun capture(
+        context: Context,
+        packageName: String,
+        text: String,
+    ) {
+        lock.withLock {
+            val main = TandemProcess.database(context)
+            val preferences = AppPreferencesStore(main).read()
+            if (!NotificationCapture.allows(preferences, packageName)) return
+            val budgetId = sharedBudgetId(preferences) ?: return
+            val readOnly = readOnlyReason(preferences)
+            if (readOnly == ReadOnlyReason.SAMPLE_BUDGET) return
+            if (readOnly != null) {
+                ReadOnlyNotifications.refused(context)
+                return
+            }
+            val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+            val now = System.currentTimeMillis()
+            val captured =
+                try {
+                    ReadOnlyNotifications.refusing(context) { add(context, target, text, now) }
+                } catch (_: AutomationException) {
+                    null
+                }
+            if (captured == null) return
+            rememberCapturedPayment(main, captured, now)
+            if (!captured.added.sealed) AutomationCalls.requestSync(context)
+        }
+    }
+
+    private suspend fun add(
+        context: Context,
+        target: AutomationTarget,
+        text: String,
+        now: Long,
+    ): CapturedPayment? {
+        val main = TandemProcess.database(context)
+        val today = LocalDate.now().toString()
+        val database =
+            try {
+                AutomationCalls.open(context, target)
+            } catch (error: AutomationException) {
+                if (error.code != AutomationErrorCode.BUDGET_LOCKED) throw error
+                val inbox = AndroidInboxFile.forBudget(context, target.budgetId)
+                return sealNotificationPayment(main, inbox, target.budgetId, text, today, now)
+            }
+        return try {
+            val keys = AndroidDeviceCredentialStore(context, PLANNING_KEY_STORE)
+            captureNotificationPayment(database, main, keys, target.budgetId, text, today, now)
+        } finally {
+            if (database !== main) database.close()
+        }
+    }
+}
+
+/** Notification access through Android's settings; the listener stays disabled while capture is off. */
+internal class AndroidNotificationAccess(
+    private val context: Context,
+) : NotificationAccess {
+    private val component = ComponentName(context, PaymentNotificationListener::class.java)
+
+    override fun granted(): Boolean = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+
+    override fun openSettings() {
+        update(true)
+        val detail =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
+            } else {
+                null
+            }
+        val opened = detail?.let { start(it) } == true || start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        if (!opened) start(Intent(Settings.ACTION_SETTINGS))
+    }
+
+    override fun apps(): List<NotificationSourceApp> {
+        val packages = context.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val activities =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packages.queryIntentActivities(launcher, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packages.queryIntentActivities(launcher, 0)
+            }
+        return activities
+            .filter { it.activityInfo.packageName != context.packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .map { NotificationSourceApp(it.activityInfo.packageName, it.loadLabel(packages).toString()) }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    override fun update(enabled: Boolean) {
+        val state = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        if (context.packageManager.getComponentEnabledSetting(component) == state) return
+        context.packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+    }
+
+    private fun start(intent: Intent): Boolean =
+        runCatching {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        }.getOrDefault(false)
+}

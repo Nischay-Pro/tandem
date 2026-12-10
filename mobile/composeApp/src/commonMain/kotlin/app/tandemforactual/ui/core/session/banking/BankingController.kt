@@ -59,6 +59,7 @@ internal class BankingController(
     private val apiClient: TandemApiClient,
     private val nowEpochMillis: () -> Long,
     private val preferences: () -> AppPreferencesStore?,
+    private val bankSyncSignFlips: suspend (String) -> Set<String> = { emptySet() },
     private val performBudgetAction: suspend (String, String?, UiText, suspend () -> Unit) -> Boolean,
 ) {
     suspend fun loadBankProviderAccounts(
@@ -202,7 +203,7 @@ internal class BankingController(
             uiText(Res.string.session_bank_sync_failed),
         ) {
             try {
-                apiClient.runBudgetBankSync(budgetId, encryptionPassword)
+                apiClient.runBudgetBankSync(budgetId, encryptionPassword, bankSyncSignFlips(budgetId))
             } finally {
                 runCatchingExceptCancellation { loadLinkedAccounts(budgetId, encryptionPassword) }
             }

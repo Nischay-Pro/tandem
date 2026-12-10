@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.importing.statementLedgerRange
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.fileImportFlip
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.userFacingMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -43,6 +44,7 @@ internal fun StatementImportEffects(
     ) {
         parseStatement(statementImport, state, liveAccount, currencyFractionDigits, numberFormat)
     }
+    LaunchedEffect(statementImport.pickedFile, liveAccount?.id) { loadSavedFlip(statementImport, state, mobileSession, liveAccount) }
     LaunchedEffect(statementImport.parseResult, statementImport.ledger) { statementImport.actions = emptyMap() }
     LaunchedEffect(
         statementImport.parseResult,
@@ -53,6 +55,24 @@ internal fun StatementImportEffects(
         liveAccount?.id,
     ) {
         loadStatementLedger(statementImport, state, mobileSession, liveAccount)
+    }
+}
+
+/** Starts a CSV or QIF file with Actual's saved `flip-amount` setting for the account, so a reversed bank stays fixed. */
+private suspend fun loadSavedFlip(
+    statementImport: StatementImportState,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    liveAccount: LiveAccountSummary?,
+) {
+    val type = statementFlipFileType(statementImport.pickedFile?.contents) ?: return
+    val account = liveAccount ?: return
+    val password = state.encryptedPassword.takeIf(String::isNotBlank)
+    val saved = mobileSession.budgetEdits.fileImportFlip(state.selectedBudgetId, account.id, type, password)
+    statementImport.savedFlip = saved
+    if (saved && !statementImport.flipSigns) {
+        statementImport.flipSigns = true
+        statementImport.actions = emptyMap()
     }
 }
 

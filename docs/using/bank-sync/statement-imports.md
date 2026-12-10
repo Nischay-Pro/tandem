@@ -67,6 +67,10 @@ Before any transaction is saved to your budget, Tandem compares every row with t
 
 Some banks export spending as positive amounts. When at least half of the unmatched rows have the opposite sign of a nearby transaction in Actual, Tandem warns "This statement seems to show spending as positive amounts, so its rows don't match this account." Tap **Reverse signs** to flip every amount and match again. **Undo** flips them back.
 
+For CSV and QIF files, Tandem remembers the choice per account in Actual's own **Flip amount** setting for that file type, the one Actual's import dialog uses. The next CSV or QIF file for the account starts with its signs reversed, here and in Actual's web app. OFX files always keep their signs.
+
+If wrong-signed rows were imported anyway, the account screen offers to fix them. See [Amounts with the wrong sign](bank-connections.md#amounts-with-the-wrong-sign).
+
 ### Review and apply
 
 1. Use the filters to look through the rows: **To review** (rows that need a decision), **All**, **Matched**, **New** and **Skipped**. Long lists show 50 rows at a time with **Show more**.

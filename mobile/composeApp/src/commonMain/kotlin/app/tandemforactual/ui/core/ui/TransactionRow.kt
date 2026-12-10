@@ -24,7 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.planning.notesWithForeignAmountHidden
 import app.tandemforactual.ui.core.format.formatSignedCurrency
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -148,7 +150,8 @@ private fun TransactionRowContent(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val secondaryLabel = activityTransactionSubtitle(transaction, showAccount)
+    val subtitle = activityTransactionSubtitle(transaction, showAccount)
+    val secondaryLabel = if (privacyModeEnabled) notesWithForeignAmountHidden(subtitle, HIDDEN_AMOUNT) else subtitle
     val customTrailing =
         activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled || extras.hasReceipt
     Box(

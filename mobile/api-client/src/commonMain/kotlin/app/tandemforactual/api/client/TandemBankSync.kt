@@ -106,11 +106,13 @@ suspend fun TandemApiClient.unlinkBudgetBankAccount(
     encryptionPassword: String?,
 ) = edit(budgetId, encryptionPassword) { it.unlinkBankAccount(accountId) }
 
+/** Runs bank sync for every linked account, reversing each amount for the [flippedAccounts] saved in planning records. */
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.runBudgetBankSync(
     budgetId: String,
     encryptionPassword: String?,
-): Unit = call { budget(budgetId, encryptionPassword).bankSync(today()) }
+    flippedAccounts: Set<String> = emptySet(),
+): Unit = call { budget(budgetId, encryptionPassword).bankSync(today(), flippedAccounts) }
 
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.importBudgetAccountTransactions(

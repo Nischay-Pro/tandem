@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
+import app.tandemforactual.ui.core.session.planning.BankSyncSignFlips
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
@@ -213,7 +214,8 @@ private suspend fun syncWithBanks(
         return summary
     }
     try {
-        client.runBudgetBankSync(budgetId, password)
+        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+        client.runBudgetBankSync(budgetId, password, BankSyncSignFlips.read(database, keys, budgetId))
     } catch (_: TandemApiException) {
     }
     return client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
