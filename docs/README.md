@@ -41,6 +41,7 @@ Choose a page by what you need to do.
 - [Credit cards](using/features/credit-cards.md)
 - [Loans and deposits](using/features/loans-and-deposits.md)
 - [Holdings](using/features/holdings.md)
+- [Crypto](using/features/crypto.md)
 - [Currencies](using/features/currencies.md)
 - [Transactions](using/features/transactions.md)
 - [Activity](using/features/activity.md)
