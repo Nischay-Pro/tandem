@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -94,7 +95,7 @@ internal fun TandemTaskSheet(
     val sheet: @Composable () -> Unit = {
         FormShortcutHost(
             onEscape = onDismissRequest.takeIf { dismissOnBackPress && escapeClosesSheetsInCompose },
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().ignoringFloatingKeyboard(),
         ) {
             if (floats) {
                 FloatingSheet(visibleState, secure, content)
