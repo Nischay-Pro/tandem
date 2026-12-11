@@ -211,7 +211,7 @@ On Android, a sync that runs while Tandem is closed shows a silent progress noti
 
 See [Sync through a shared folder](../tandem-extension.md#5-sync-through-a-shared-folder). Changing the choice syncs straight away.
 
-Planning sync runs with each budget sync, so it follows **Sync over** too.
+Planning sync runs with each budget sync, so it follows **Sync over** too. With **Schedule background sync** on, background sync shares planning details through the same choice while Tandem is closed, so widgets and reminders see changes from your other devices. It skips planning details while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on, before the device is first unlocked after a restart, or when its time runs short, and leaves them for the next sync in the app.
 
 ### Encrypted budgets
 

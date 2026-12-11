@@ -86,6 +86,8 @@ How that planning key is shared with your other devices depends on whether your 
 
 The Tandem Extension Sync Service has **no separate user accounts or passwords**. Every request from Tandem carries your existing Actual session token (`x-actual-token`). Before accepting a read or write, the extension service asks your Actual server whether that session is allowed to open that budget — so a budget ID alone grants nothing.
 
+Planning records sync each time the budget syncs, including [background sync](bank-sync/bank-connections.md#planning-details-sync) while Tandem is closed.
+
 Concurrent edits from two devices merge field by field, as in Actual: edits to different fields both survive, the newest edit of the same field wins, and a deletion wins until the record is saved again. Devices that were offline catch up whatever order the changes arrive in.
 
 Planning changes appear in [Change history](features/change-history.md) with an **Extension** label, and can be undone and redone there. An undo is a new change that syncs like any other, so a field edited again on another device since keeps that newer value. Planning changes waiting to upload are listed under **Tandem extension** in [Pending changes](offline-sync-and-conflicts.md#pending-changes).

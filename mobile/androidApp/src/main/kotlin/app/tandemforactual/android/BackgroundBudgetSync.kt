@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.content.Context
+import androidx.core.net.toUri
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -23,6 +24,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetSyncCoordinator
@@ -50,15 +52,22 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.SyncNetwork
+import app.tandemforactual.ui.core.session.planning.BackgroundPlanningBudget
+import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
 import app.tandemforactual.ui.core.session.planning.BankSyncSignFlips
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.util.concurrent.TimeUnit
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 import kotlinx.coroutines.CancellationException
 
 internal const val BACKGROUND_KEY_STORE = "background_budget_key"
 internal const val PLANNING_KEY_STORE = "planning_keys"
+
+/** Well inside WorkManager's ten minutes, leaving room for alerts after planning sync. */
+private val PLANNING_SYNC_TIME_LIMIT = 2.toDuration(DurationUnit.MINUTES)
 
 /** [budgetId]'s password while "Schedule background sync" keeps it on this device. */
 internal fun backgroundBudgetPassword(
@@ -215,6 +224,7 @@ class BackgroundBudgetSyncWorker(
         if (banksSynced) {
             summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         }
+        planningSync().run(BackgroundPlanningBudget(sessionClient, budgetDatabase, budgetId, password != null), preferences, open.writeLock)
         postAlerts(database, repository, budgetId, preferences, summary, encrypted = password != null)
         if (NotificationPolicy.read(preferences).quietHours?.contains(LocalTime.now().let { it.hour * 60 + it.minute }) != true) {
             ReadOnlyNotifications.afterSync(applicationContext, database, repository, budgetId)
@@ -262,6 +272,15 @@ class BackgroundBudgetSyncWorker(
             }
         }
     }
+
+    private fun planningSync() =
+        BackgroundPlanningSync(
+            AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE),
+            webDavPassword = { AndroidDeviceCredentialStore(applicationContext, BACKUP_WEBDAV_STORE).read() },
+            openFolder = { location -> DevicePlanningFolder(PlanningFolderFiles(applicationContext, location.toUri())) },
+            timeLimit = PLANNING_SYNC_TIME_LIMIT,
+            now = System::currentTimeMillis,
+        )
 
     private fun backgroundPassword(budgetId: String): String? = backgroundBudgetPassword(applicationContext, budgetId)
 
