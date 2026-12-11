@@ -305,8 +305,10 @@ private fun PlanCard(
             Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
-            ProgressBar(yours.toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
+            if (!plan.entersOwnLimits || custom) {
+                PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
+                ProgressBar(plan.used(yours, employer).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
+            }
             Text(
                 when {
                     accountName == null -> stringResource(Res.string.retirement_link_account)
@@ -322,7 +324,7 @@ private fun PlanCard(
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                 )
-            } else if (!lookup.published) {
+            } else if (!lookup.published && !plan.entersOwnLimits) {
                 Text(
                     stringResource(Res.string.retirement_limits_unpublished, label, planYearLabel(plan, lookup.limit.year).resolve()),
                     color = palette.warning,
@@ -333,6 +335,7 @@ private fun PlanCard(
             PlanRoomNotes(plan, result.carriesForward && !custom, sharedWith) {
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
+            RegionPlanNotes(plan, profile, year, result, custom, ::money) { context.navigation.open(AppRoute.RETIREMENT_LIMITS) }
             if (plan == K401) {
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)
@@ -499,6 +502,9 @@ internal fun planMoney(
             "USD" -> "$"
             "CAD" -> "CA$"
             "INR" -> "₹"
+            "GBP" -> "£"
+            "EUR" -> "€"
+            "AUD" -> "A$"
             else -> "$currency "
         }
     return (if (minor < 0) "-" else "") + symbol + grouped

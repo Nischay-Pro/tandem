@@ -35,6 +35,8 @@ data class ChangeSet(
     val millis: Long,
     val node: String,
     val rows: List<RowChange>,
+    /** Tandem extension data, such as a savings goal, rather than budget data in Actual. */
+    val extension: Boolean = false,
 )
 
 data class UndoResult(
@@ -229,6 +231,7 @@ private val INSERT_COLUMNS =
         "accounts" to listOf("name", "offbudget"),
         "rules" to listOf("conditions", "actions", "tombstone"),
         "schedules" to listOf("rule"),
+        "dashboard" to listOf("type", "width", "height", "x", "y"),
     )
 
 private val INSERT_MAPPINGS = mapOf("payees" to "payee_mapping", "categories" to "category_mapping")

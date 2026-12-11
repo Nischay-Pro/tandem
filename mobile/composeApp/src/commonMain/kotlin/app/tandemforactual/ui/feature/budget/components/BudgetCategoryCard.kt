@@ -180,6 +180,7 @@ private fun BudgetCategoryListCard(
                         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                     ) {
                         if (category.pendingChanges) PendingBudgetSyncIcon()
+                        if (category.targetSnoozed) TargetSnoozedIcon()
                         if (words.isIncome) {
                             PrivacyAmountText(
                                 state.formatCurrency(category.activityMinor),
@@ -368,6 +369,7 @@ private fun RowScope.CategoryProgressDetails(
                 fontWeight = FontWeight.SemiBold,
             )
             if (category.pendingChanges) PendingBudgetSyncIcon()
+            if (category.targetSnoozed) TargetSnoozedIcon()
         }
         val funds = categoryFundsMinor(category.balanceMinor, category.activityMinor)
         Text(
@@ -419,6 +421,7 @@ private fun IncomeCategoryProgressCard(
                         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                     ) {
                         if (category.pendingChanges) PendingBudgetSyncIcon()
+                        if (category.targetSnoozed) TargetSnoozedIcon()
                         PrivacyAmountText(
                             state.formatCurrency(received),
                             privacyModeEnabled = state.privacyModeEnabled,

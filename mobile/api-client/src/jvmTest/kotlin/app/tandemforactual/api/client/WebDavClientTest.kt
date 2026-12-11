@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -44,6 +45,11 @@ class WebDavClientTest {
                             files[path.substringAfterLast('/')] =
                                 (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent).bytes()
                             respond("", HttpStatusCode.Created)
+                        }
+
+                        "GET" -> {
+                            files[path.substringAfterLast('/')]?.let { respond(it, HttpStatusCode.OK) }
+                                ?: respond("", HttpStatusCode.NotFound)
                         }
 
                         "MOVE" -> {
@@ -97,6 +103,18 @@ class WebDavClientTest {
             assertEquals(listOf("tandem-backup-home-2026-11-25-0930.zip"), client.list())
             assertEquals("PROPFIND /dav/backups/ Basic c2FtOnNlY3JldA== 0", dav.seen.first())
             assertEquals("MKCOL /dav/backups/ Basic c2FtOnNlY3JldA== null", dav.seen[1])
+        }
+
+    @Test
+    fun keepsPlanningSyncFiles(): Unit =
+        runBlocking {
+            val dav = FakeDav().apply { folderExists = true }
+            val folder = WebDavClient(dav.http, "https://cloud.example/dav/backups", "sam", "secret")
+            folder.write("tandem-planning-a.key", byteArrayOf(7, 8))
+            assertContentEquals(byteArrayOf(7, 8), folder.read("tandem-planning-a.key"))
+            assertNull(folder.read("missing"))
+            dav.rejectSignIn = true
+            assertEquals(WebDavProblem.SIGN_IN_REJECTED, assertFailsWith<WebDavException> { folder.read("tandem-planning-a.key") }.problem)
         }
 
     @Test

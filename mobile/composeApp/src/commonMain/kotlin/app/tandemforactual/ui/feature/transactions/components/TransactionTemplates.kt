@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatAmount
@@ -45,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.transactions_remove_template_m
 import app.tandemforactual.ui.generated.resources.transactions_remove_template_title
 import app.tandemforactual.ui.generated.resources.transactions_save_as_template
 import app.tandemforactual.ui.generated.resources.transactions_template_change_failed
+import app.tandemforactual.ui.generated.resources.transactions_template_removed
 import kotlin.math.abs
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
@@ -139,7 +142,11 @@ internal fun TransactionTemplatesRow(
             onDismissRequest = { pendingDelete = null },
         ) {
             pendingDelete = null
-            scope.launch { failed = !mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
+            scope.launch {
+                val message = uiText(Res.string.transactions_template_removed, template.payeeName)
+                val delete = suspend { mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
+                failed = !mobileSession.savePlanningWithUndo(budgetId, message, delete)
+            }
         }
     }
     if (failed) InlineMessage(stringResource(Res.string.transactions_template_change_failed), InlineMessageKind.ERROR)

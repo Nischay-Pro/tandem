@@ -26,8 +26,12 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.SignCheckFlagsEffect
+import app.tandemforactual.ui.core.ui.SignCheckResultMessage
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -89,9 +93,11 @@ internal fun BankConnectionsScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
+    navigation: AppNavigation,
 ) {
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    SignCheckFlagsEffect(state, mobileSession, liveAccounts)
     val linked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     val ui = remember(state.selectedBudgetId) { BankConnectionsState() }
     LaunchedEffect(state.selectedBudgetId, ui.reload) {
@@ -107,6 +113,7 @@ internal fun BankConnectionsScreen(
         }
         try {
             mobileSession.banking.loadSyncInterval(state.selectedBudgetId, password)
+            mobileSession.banking.loadReviewNewTransactions(state.selectedBudgetId, password)
             ui.syncIntervalLoadState = BankDataLoadState.LOADED
         } catch (error: CancellationException) {
             throw error
@@ -115,7 +122,10 @@ internal fun BankConnectionsScreen(
         }
     }
     val actions = BankConnectionsActions(ui, scope, state, mobileSession, password)
-    BankConnectionsContent(state, mobileSession, liveAccounts, linked, ui, actions, password, scope)
+    BankConnectionsContent(state, mobileSession, liveAccounts, linked, ui, actions, password, scope) { accountId ->
+        state.selectedAccountId = accountId
+        navigation.open(AppRoute.ACCOUNT_DETAIL)
+    }
     BankConnectionsDialogs(ui, mobileSession, liveAccounts, linked, actions)
 }
 
@@ -129,12 +139,14 @@ private fun BankConnectionsContent(
     actions: BankConnectionsActions,
     password: String?,
     scope: CoroutineScope,
+    onOpenAccount: (String) -> Unit,
 ) {
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(
             stringResource(Res.string.bank_intro),
         )
         budgetActionFeedbackMessage(mobileSession)
+        SignCheckResultMessage(state, mobileSession, onOpenAccount)
         LinkedAccountsSection(
             state,
             mobileSession,
@@ -151,6 +163,12 @@ private fun BankConnectionsContent(
             onRetry = ui::reloadBankDetails,
         ) { minutes ->
             scope.launch { mobileSession.banking.setSyncInterval(state.selectedBudgetId, minutes, password) }
+        }
+        BankReviewNewCard(
+            mobileSession.banking.reviewsNewTransactionsForBudget(state.selectedBudgetId),
+            enabled = !state.readOnlyMode,
+        ) { on ->
+            scope.launch { mobileSession.banking.setReviewNewTransactions(state.selectedBudgetId, on, password) }
         }
         ui.relinkFor?.let { target ->
             InlineMessage(

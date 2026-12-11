@@ -6,7 +6,7 @@
 
 Tandem works out every report on this device from your synced budget, so reports also work offline.
 
-This page covers the built-in reports, custom reports and the dashboards from Actual. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
+This page covers the built-in reports, Money flow, custom reports and the dashboards from Actual. [Age of Money](age-of-money.md) has its own page. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
 
 ## Open Reports
 
@@ -18,8 +18,9 @@ If no budget is open, Reports asks you to **Choose budget** first. See [Navigati
 The Reports screen shows, from the top:
 
 1. The period picker.
-2. A card with links to **Custom reports**, **Dashboards**, **Spending trends** and **Spending forecast**. Under **Custom reports** it shows how many you have saved.
+2. A card with links to **Custom reports**, **Dashboards**, **Money flow**, **Spending trends** and **Spending forecast**. Under **Custom reports** it shows how many you have saved.
 3. One card for each of the five built-in reports. Tap a card's title to open the full report.
+4. The [Age of Money](age-of-money.md) card: how long your money sits before you spend it.
 
 On a wide screen the cards sit in columns.
 
@@ -106,6 +107,28 @@ On a wide screen, a full report shows the chart and its list side by side.
 
 When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report**; tap **Try again**.
 
+## Money flow
+
+**Money flow** shows where your income went over the period, as a flow chart. Open it from the **Money flow** link on the Reports screen. It uses the same period as the other reports.
+
+- On the left, each payee your income came from flows into one **Income** node. Pick **Income categories** at the top to start from your income categories instead.
+- **Income** splits into your category groups, and each group splits into its categories.
+- When you spent less than you earned, the rest flows to **Saved**. When you spent more, an **Overspent** node adds the difference on the income side.
+- Above the chart, the totals show your income, your spending, and what you saved or overspent.
+
+It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**. A wide screen shows more of them before grouping.
+
+Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. **Other** lists what it includes. Tap **View transactions** to open the matching transactions for the same period in Activity:
+
+- A payee, category, category group or account opens its transactions. A category group includes every category in it, and the parts of split transactions.
+- **Other** opens the transactions of everything it includes, when they are all payees, categories, groups or accounts. An **Other** that holds **No payee** or **Uncategorized** has no list to open.
+- **Income** opens your income for the period: money in income categories plus uncategorized deposits that aren't transfers.
+- A band opens the transactions that match both of its ends.
+
+Tap **Income** or **Spent** in the totals above the chart to open those transactions too. **Spent** opens every transaction in your spending categories, refunds included. **Saved** and **Overspent** aren't transactions, so they have nothing to open.
+
+When the chart is wider than the screen, swipe sideways to see all of it. Every node and band can also be read and picked with a screen reader. With [Privacy Mode](../security/privacy-mode.md) on, amounts are hidden, and **Hide names too** hides payee and category names.
+
 ## Custom reports
 
 Build your own report when the built-in ones don't answer your question, then save it to come back to.
@@ -164,7 +187,7 @@ Saved reports are kept with this budget's planning data. They show on your other
 
 ## Dashboards
 
-**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add cards in Actual. Tandem shows them but doesn't change them.
+**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards); other cards show but don't change.
 
 Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. A dashboard with no cards says **No cards on this dashboard**.
 
@@ -173,11 +196,36 @@ How each kind of card shows:
 - Net worth, cash flow and spending cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending) or [Spending by category](#spending-by-category) report.
 - Text cards show their text, or **No text yet** when they're empty.
 - Formula cards show their result. See [Formula cards](#formula-cards).
+- Sankey cards show their flow chart, drawn the same way as [Money flow](#money-flow). See [Sankey cards](#sankey-cards).
 - Other cards say "Shown in Actual on the desktop; Tandem doesn’t draw this card yet".
+
+## Sankey cards
+
+Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tandem draws each one on your device with the card's own settings and updates it when your transactions change:
+
+- **Spent** cards follow the transactions from payees through income categories and accounts to category groups and categories. **Budgeted** cards follow a month's budget from income to **Available funds**, **Budgeted**, and on to groups and categories, with **To budget**, **Overbudgeted** and money carried between months.
+- The card's period, filters, first and last columns, sort order, number of items before **Other**, percentages and grouped accounts all carry over.
+- Under the title, the card shows its months and whether it shows spending or budgeting.
+
+Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "Uses a filter Tandem can’t apply yet; see this card in Actual".
 
 ## Formula cards
 
-Formula cards come from Actual's dashboards, where they need Actual's experimental formula mode. Create and edit them in Actual. Tandem works out each result on your device and updates it when your transactions change.
+Formula cards come from Actual's dashboards. Tandem works out each result on your device and updates it when your transactions change. You can create and edit them in Tandem or in Actual. Actual's web app shows formula cards only while its experimental formula mode is on; Tandem shows them either way and doesn't change that setting.
+
+### Create or edit a formula card
+
+1. Open **Dashboards** and pick the dashboard.
+2. Tap **Add formula card** at the bottom, or tap a formula card's **Edit**.
+3. Give the card a **Name**, or leave it empty for Actual's default title.
+4. Write the **Formula**. It starts with `=`, like a spreadsheet formula. Tap a function under it, such as `SUM` or `QUERY`, to add it where the cursor is.
+5. **Preview** shows the result as the card will, and updates as you type.
+6. Under **Queries**, add the named queries the formula reads. Type a name and tap **Add query**. Each query starts with no filters and a **Live range** from the first of this month to today, as in Actual. Pick its time frame: **Live range**, **Fixed dates**, **All time**, **Last month**, **Last year**, **Year to date**, **Last year to date**, **This quarter** or **Last quarter**. For a live range or fixed dates, choose the **Start** and **End**. Tap `QUERY("name")` or `QUERY_COUNT("name")` under a query to use it in the formula.
+7. Tap **Save**.
+
+Tandem saves the card in Actual's own format, so Actual shows the same card. A new card goes after the last card on the dashboard, 4 columns wide and 2 rows high, where Actual puts a card you add there. Settings Tandem doesn't edit stay as they were, such as the colour formula, text size and title setting. A query's filters are set in Actual. Tandem keeps them and shows how many there are, and you can choose whether a query with more than one filter must **Match all filters** or **Match any filter**.
+
+Tap **Delete** in the editor to remove a card. After you save or delete, **Undo** takes it back. Each change also shows in [Change history](change-history.md), where you can undo it later. While [Lock editing](../security/app-lock.md#lock-editing-read-only-mode) is on, you can't save or delete.
 
 Tandem can calculate:
 

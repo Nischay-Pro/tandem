@@ -109,9 +109,14 @@ internal fun ActivitySearchSuggestion(
                     ActivitySearchField.DATE_MONTH_DAY,
                     -> Lucide.CalendarDays
 
-                    ActivitySearchField.ACCOUNT -> Lucide.WalletCards
+                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN -> Lucide.WalletCards
 
-                    ActivitySearchField.CATEGORY, ActivitySearchField.TAG -> Lucide.Tags
+                    ActivitySearchField.CATEGORY,
+                    ActivitySearchField.CATEGORY_GROUP,
+                    ActivitySearchField.CATEGORY_IN,
+                    ActivitySearchField.CATEGORY_GROUP_IN,
+                    ActivitySearchField.TAG,
+                    -> Lucide.Tags
 
                     ActivitySearchField.TRANSFER -> Lucide.Zap
 
@@ -131,6 +136,7 @@ internal fun ActivitySearchSuggestion(
 
                     ActivitySearchField.OUTFLOW_IS, ActivitySearchField.OUTFLOW_AT_LEAST, ActivitySearchField.OUTFLOW_AT_MOST,
                     ActivitySearchField.INFLOW_IS, ActivitySearchField.INFLOW_AT_LEAST, ActivitySearchField.INFLOW_AT_MOST,
+                    ActivitySearchField.INCOME, ActivitySearchField.SPENDING,
                     -> Lucide.Receipt
 
                     else -> Lucide.Search

@@ -1,0 +1,172 @@
+package app.tandemforactual.ui.feature.activity
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.search.ActivitySearchFilter
+import app.tandemforactual.ui.core.search.matchesActivitySearch
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.activity.components.ActivitySearchFilterChips
+import app.tandemforactual.ui.feature.activity.components.ActivitySearchSuggestions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_category_group
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ActivityCategoryGroupFilterTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun entity(
+        id: String,
+        name: String,
+        body: String,
+    ) = BudgetRecordEntity(
+        budgetId = "b",
+        recordType = "x",
+        recordId = id,
+        remoteJson = body,
+        remoteRevision = "1",
+        localJson = null,
+        localDeleted = false,
+        remoteDeleted = false,
+        syncGeneration = "g",
+        recordDate = null,
+        accountId = null,
+        categoryId = null,
+        payeeId = null,
+        amountMinor = null,
+        budgetMonth = null,
+        displayName = name,
+    )
+
+    private val groups =
+        activityCategoryGroups(
+            categories =
+                listOf(
+                    entity("rent", "Rent", """{"group":"bills"}"""),
+                    entity("power", "Power", """{"cat_group":"bills"}"""),
+                    entity("salary", "Salary", """{"group_id":"income"}"""),
+                    entity("bonus", "Bonus", """{"is_income":true}"""),
+                ),
+            groups =
+                listOf(
+                    entity("bills", "Bills", "{}"),
+                    entity("income", "Income", """{"is_income":true}"""),
+                ),
+        )
+
+    private fun transaction(
+        id: String,
+        category: String?,
+        amount: Long,
+        isParent: Boolean = false,
+        transfer: Boolean = false,
+    ) = SearchableBudgetTransaction(
+        recordId = id,
+        recordDate = "2026-03-14",
+        accountId = "bank",
+        categoryId = category,
+        payeeId = "shop",
+        amountMinor = amount,
+        notes = null,
+        cleared = null,
+        reconciled = null,
+        approved = null,
+        matched = null,
+        transfer = transfer,
+        isParent = isParent,
+    )
+
+    private val records =
+        buildSearchActivityRecords(
+            records =
+                listOf(
+                    transaction("split", null, -9_000, isParent = true),
+                    transaction("split-rent", "rent", -6_000),
+                    transaction("split-power", "power", -3_000),
+                    transaction("refund", "power", 500),
+                    transaction("pay", "salary", 300_000),
+                    transaction("gift", null, 2_000),
+                    transaction("move", null, 4_000, transfer = true),
+                    transaction("bonus", "bonus", 1_000),
+                ),
+            accounts = mapOf("bank" to "Bank"),
+            payees = mapOf("shop" to "Shop"),
+            categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
+            categoryGroups = groups,
+            missing = MissingNames("No payee", "No account"),
+        )
+
+    private fun matching(vararg filters: ActivitySearchFilter): List<String?> =
+        records.filter { matchesActivitySearch(it, "", filters.toList()) }.map { it.recordId }
+
+    private fun filter(
+        field: ActivitySearchField,
+        value: String = "",
+    ) = ActivitySearchFilter(field, value, uiText(Res.string.activity_search_category_group, value))
+
+    @Test
+    fun categoriesKnowTheirGroupAndWhetherTheyHoldIncome() {
+        assertEquals(ActivityCategoryGroup("bills", "Bills", income = false), groups["rent"])
+        assertEquals(ActivityCategoryGroup("bills", "Bills", income = false), groups["power"])
+        assertEquals(ActivityCategoryGroup("income", "Income", income = true), groups["salary"])
+        assertEquals(ActivityCategoryGroup(null, "", income = true), groups["bonus"])
+        assertTrue(activityCategoryGroups(listOf(entity("bad", "Bad", "not json")), emptyList()).isEmpty())
+    }
+
+    @Test
+    fun aGroupFilterFindsEverySplitPartInItsCategories() {
+        assertEquals(listOf("split-rent", "split-power", "refund"), matching(filter(ActivitySearchField.CATEGORY_GROUP, "bills")))
+        assertEquals(listOf("split-rent", "split-power", "refund"), matching(filter(ActivitySearchField.CATEGORY_GROUP, "BILLS")))
+        assertEquals(listOf("pay"), matching(filter(ActivitySearchField.CATEGORY_GROUP_IN, "income,elsewhere")))
+        assertEquals(listOf("split-rent", "pay"), matching(filter(ActivitySearchField.CATEGORY_IN, "rent,salary")))
+        assertEquals(7, matching(filter(ActivitySearchField.PAYEE_IN, "shop,other")).size)
+        assertTrue(matching(filter(ActivitySearchField.ACCOUNT_IN, "cash,card")).isEmpty())
+    }
+
+    @Test
+    fun incomeAndSpendingCountAsTheMoneyFlowReportDoes() {
+        assertEquals(listOf("pay", "gift", "bonus"), matching(filter(ActivitySearchField.INCOME)))
+        assertEquals(listOf("split-rent", "split-power", "refund"), matching(filter(ActivitySearchField.SPENDING)))
+    }
+
+    @Test
+    fun typingAGroupNameOffersItsFilterAndChoosingItAddsAChip() {
+        val state = AppState()
+        val suggestions = activitySearchSuggestions("bil", records)
+        val group = suggestions.single { it.field == ActivitySearchField.CATEGORY_GROUP }
+        assertEquals("bills", group.value)
+        assertFalse(activitySearchSuggestions("zzz", records).any { it.field == ActivitySearchField.CATEGORY_GROUP })
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    ActivitySearchFilterChips(state.activitySearchFilters) {}
+                    ActivitySearchSuggestions(state, "bil", emptyList(), suggestions) {}
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Category group is: Bills").performClick()
+
+        composeTestRule.onAllNodesWithText("Category group is: Bills").assertCountEquals(2)
+        assertEquals(listOf(group), state.activitySearchFilters)
+    }
+}

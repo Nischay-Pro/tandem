@@ -8,6 +8,8 @@ Tandem reads the history from Actual, so open the budget while connected. If it 
 
 Changes are grouped by day, with **Today** for today. Each change has a short title, such as "Added transaction Coffee · 4.50", "Changed amount and date on Groceries · 52.10" or "Deleted 3 transactions". A transaction is named by its payee and amount, and other records by their name. A change that touched several kinds of records reads "Changed 4 items".
 
+Changes to Tandem's own planning records, such as savings goals, shared bills and transaction templates, are listed with the budget's changes. They carry an **Extension** label with a puzzle icon, and read like "Savings goal ‘House’ target changed from €10,000 to €12,000". See [Extension Sync](../tandem-extension.md).
+
 Under the title are the time and where the change came from:
 
 - **This device**, or the name a device was given under **Household → Devices**. Other devices without a name show as **Another device**.
@@ -15,11 +17,11 @@ Under the title are the time and where the change came from:
 
 Filter the list:
 
-- **All**.
+- **All**, including planning changes.
 - **Transactions**.
 - **Budget**: assigned amounts, categories and category groups.
 - **Payees & rules**: payees, rules and schedules.
-- **Other devices**: changes not made on this device.
+- **Other devices**: changes not made on this device, including planning changes.
 
 Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Up to six records show; the rest are counted as **and N more**.
 
@@ -30,11 +32,13 @@ The list shows the latest 60 changes. Only edits made after this device first op
 1. Tap a change to open it, then tap **Undo this change**.
 2. Confirm with **Undo**.
 
-The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Tandem then says what happened:
+The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices; the history keeps both. Undo the undo to redo it. Tandem then says what happened:
 
 - **Change undone.**
 - **Undone, except fields that were changed again later.**
 - **Nothing to undo. These fields were changed again later.**
 - **Couldn't undo this change.**, or why it failed.
+
+After saving a savings goal, removing a transaction template, deleting a saved search or marking a reimbursement received, the notice offers **Undo**. After undoing, it offers **Redo**.
 
 Undo isn't offered while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.

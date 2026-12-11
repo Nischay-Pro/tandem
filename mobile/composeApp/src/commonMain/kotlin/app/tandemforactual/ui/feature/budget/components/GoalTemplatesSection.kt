@@ -95,10 +95,11 @@ internal fun GoalTemplatesSection(
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     var preview by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf<GoalTemplatesPreview?>(null) }
     var confirming by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf(false) }
-    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId) {
+    val skipped = mobileSession.planning.snoozedTargets(state.selectedMonthId)
+    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, skipped) {
         val edits = mobileSession.budgetEdits
-        val fill = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, false, null, password)
-        val overwrite = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, null, password)
+        val fill = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, false, null, skipped, password)
+        val overwrite = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, null, skipped, password)
         if (fill != null && overwrite != null) {
             preview = GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password))
         }
@@ -113,6 +114,7 @@ internal fun GoalTemplatesSection(
                         state.selectedMonthId,
                         force,
                         null,
+                        skipped,
                         outcome,
                         password,
                     )

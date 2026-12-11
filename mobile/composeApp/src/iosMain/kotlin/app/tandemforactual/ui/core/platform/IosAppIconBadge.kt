@@ -21,7 +21,7 @@ internal suspend fun appIconBadgeCount(database: TandemDatabase): Int {
     val closed = preferences["biometricLockEnabled"] == "true" || preferences["selectedBudgetEncrypted"] == "true"
     if (!on || closed) return 0
     val budgetId = sharedBudgetId(preferences) ?: return 0
-    return attentionCount(LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }, preferences, budgetId)
+    return attentionCount(LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }, budgetId)
 }
 
 /** Sets the app icon's count from this device's copy of the open budget, after a sync or when Tandem leaves the screen. */

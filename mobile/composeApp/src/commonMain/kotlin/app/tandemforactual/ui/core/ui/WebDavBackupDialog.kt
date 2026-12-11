@@ -1,6 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
-package app.tandemforactual.ui.feature.export
+package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,6 +20,8 @@ import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
+import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LanAccess
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -44,6 +46,7 @@ import app.tandemforactual.ui.generated.resources.backup_webdav_insecure_address
 import app.tandemforactual.ui.generated.resources.backup_webdav_list_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_open_folder_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_password_not_saved
+import app.tandemforactual.ui.generated.resources.backup_webdav_shared_note
 import app.tandemforactual.ui.generated.resources.backup_webdav_sign_in_rejected
 import app.tandemforactual.ui.generated.resources.backup_webdav_stop
 import app.tandemforactual.ui.generated.resources.backup_webdav_stop_message
@@ -58,6 +61,43 @@ import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Sets up the WebDAV folder that automatic backups and planning sync share, saving its password on this device. Only
+ * where [removable], it can also be forgotten.
+ */
+@Composable
+internal fun WebDavFolderSetup(
+    visible: Boolean,
+    settings: AutomaticBackupSettings,
+    secrets: BackupSecrets?,
+    removable: Boolean,
+    onClose: () -> Unit,
+    update: ((AutomaticBackupSettings) -> AutomaticBackupSettings) -> Unit,
+) {
+    WebDavBackupDialog(
+        visible,
+        settings.webDavUrl,
+        settings.webDavUser,
+        onDismiss = onClose,
+        onSave = { url, user, password ->
+            val saved = secrets?.setWebDavPassword(password) == true
+            if (saved) {
+                onClose()
+                update { it.copy(webDavUrl = url, webDavUser = user) }
+            }
+            saved
+        },
+        onRemove =
+            settings.webDavUrl?.takeIf { removable }?.let {
+                {
+                    onClose()
+                    runCatching { secrets?.webDavPassword?.clear() }
+                    update { it.copy(webDavUrl = null, webDavUser = null) }
+                }
+            },
+    )
+}
 
 /** Where automatic backups are copied on a WebDAV server, checked before it's saved. */
 @Composable
@@ -152,6 +192,7 @@ private fun WebDavBackupFields(
     onSubmit: () -> Unit,
 ) {
     BodyText(stringResource(Res.string.backup_webdav_detail))
+    BodyText(stringResource(Res.string.backup_webdav_shared_note))
     TextFieldCard(
         stringResource(Res.string.backup_webdav_folder_address),
         address,

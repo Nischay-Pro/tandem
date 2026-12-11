@@ -204,12 +204,28 @@ class ArchitectureTest {
         )
     }
 
+    /** Planning sync opens its transport only through PlanningSyncRoute, so every path honours the device's choice. */
+    @Test
+    fun planningTransportsOpenOnlyThroughTheRoute() {
+        val opens = Regex("""\bplanningTransport\(|(?<![\w.])FolderPlanningTransport\(""")
+        check(
+            "planning-route",
+            allModules
+                .filter { (module, file) -> module != "data" && module != "api-client" && !file.path.endsWith("/PlanningSyncRoute.kt") }
+                .filter { (_, file) -> opens.containsMatchIn(file.text) }
+                .map { (module, file) -> "$module:${file.name}" },
+        )
+    }
+
     /** Only the guarded chokepoints touch the outbox, the planning records and Actual's CRDT writer directly. */
     @Test
     fun rawBudgetWritesStayBehindTheGuard() {
         val outbox = Regex("""\boutboxDao\(\)""")
         val writer = Regex("""(?<![\w.])(ActualWriter|ActualBudgetEdits)\(""")
-        val planning = Regex("""planningRecordDao\(\)\s*\??\.\s*(put|replace|insertIfAbsent|storeReceived|requeue\w*)\(""")
+        val planning =
+            Regex(
+                """planningRecordDao\(\)\s*\??\.\s*(upsert|insertMessage|replaceOlderMessage|storeIfNewer|markSent|saveClock|requeue\w*)\(""",
+            )
         val writerFiles = setOf("api-client:ActualDirectBudget", "api-client:DemoBudgetBuilder")
         check(
             "raw-write",

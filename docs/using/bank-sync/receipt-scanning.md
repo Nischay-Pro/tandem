@@ -85,3 +85,5 @@ Share an order confirmation or e-receipt into Tandem from your mail app, a shop'
 - **Read-only and app lock**: Tandem waits until the app is unlocked, and doesn't open the form while the budget is read-only.
 
 The merchant is matched to your payees the same way as a scanned store name. The result is a normal Actual transaction or split. Text that doesn't look like an order, such as a bank alert, is read as a [payment message](../automations/payment-messages.md) instead.
+
+To split purchases you already have in your budget, import the store's order history instead: see [Order matching](order-matching.md).

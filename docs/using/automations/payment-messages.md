@@ -23,6 +23,31 @@ What a format reads goes into the new transaction:
 
 You review everything before you save.
 
+## Read payment notifications (Android)
+
+On Android, Tandem can also read payment notifications from apps you choose, such as your bank's app or Google Wallet, and hold each payment it finds under **To approve** on its account.
+
+It's off until you turn it on:
+
+1. Open **Settings → Automation** and, under **Payment notifications**, turn on **Read payment notifications**.
+2. Read what Tandem will do, then tap **Agree and continue**. **Not now** leaves it off.
+3. Android opens its notification access screen. Allow access for Tandem, then come back.
+4. Under **Apps to read**, turn on each app whose payment notifications Tandem should read. Notifications from every other app are ignored.
+
+If notification access is off while the switch is on, the section says **Notification access is off, so Tandem can't read payment notifications.** Tap **Allow access** to open Android's settings again. If Android says the setting is restricted, open Tandem's App info, tap the menu, choose **Allow restricted settings**, and try again.
+
+How it works:
+
+- Each notification is read on this device, without the internet, the same way a shared message is: your own formats first, then the built-in ones, then the general reading. A notification needs an amount and either a known format or payment wording, such as "debited", "paid" or "card", so offers with a price are skipped.
+- Tandem keeps only the payment it found, never the notification's text. It posts no notification of its own, so nothing about a payment shows outside the app, even with app lock or **Hide budget amounts** on.
+- The account is the one whose name contains the card or account digits; otherwise the account new transactions start in. The bank's reference is used as the repeat check.
+- Banks and payment apps often post several notifications for one payment. Tandem adds each payment once: a repeat of the same reference within 3 days, or the same amount and direction within 15 minutes, is skipped. Two equal payments within 15 minutes without a reference are added once, so add the second yourself.
+- Each payment gets `#unreviewed` in its notes and waits under [To approve](../features/accounts.md#to-approve) whatever **Review before adding** is set to. Approve it, open it to edit first, or reject it to delete it.
+- Nothing is added while **Lock editing** is on or the sample budget is open.
+- For a locked [encrypted budget](encrypted-budgets.md), the payment is sealed with the built-in formats and added under **To approve** the next time you unlock it, in the account new transactions start in.
+
+Turning the switch off stops Tandem listening. To remove notification access too, turn it off in Android's notification access settings.
+
 ## Add a format
 
 If your bank uses a layout Tandem doesn't read, teach it by example. Custom formats are tried before Tandem's built-in ones.

@@ -12,7 +12,9 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.folderProblem
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.core.ui.planningSyncDetail
@@ -24,6 +26,8 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_sync_folder_waiting_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_webdav_waiting_detail
 import app.tandemforactual.ui.generated.resources.sync_center_bank_failed
 import app.tandemforactual.ui.generated.resources.sync_center_bank_links
 import app.tandemforactual.ui.generated.resources.sync_center_bank_links_failing
@@ -42,8 +46,15 @@ import app.tandemforactual.ui.generated.resources.sync_center_extension_off_deta
 import app.tandemforactual.ui.generated.resources.sync_center_extension_sign_in_expired
 import app.tandemforactual.ui.generated.resources.sync_center_extension_storage_full
 import app.tandemforactual.ui.generated.resources.sync_center_extension_synced
+import app.tandemforactual.ui.generated.resources.sync_center_extension_turned_off
+import app.tandemforactual.ui.generated.resources.sync_center_extension_turned_off_detail
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting
+import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting_folder
+import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting_webdav
 import app.tandemforactual.ui.generated.resources.sync_center_fix_problems
+import app.tandemforactual.ui.generated.resources.sync_center_folder_access_lost
+import app.tandemforactual.ui.generated.resources.sync_center_folder_missing
+import app.tandemforactual.ui.generated.resources.sync_center_folder_rejected
 import app.tandemforactual.ui.generated.resources.sync_center_manage
 import app.tandemforactual.ui.generated.resources.sync_center_not_synced_yet
 import app.tandemforactual.ui.generated.resources.sync_center_reset
@@ -71,6 +82,7 @@ import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Puzzle
 import com.composables.icons.lucide.RotateCcw
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -191,31 +203,34 @@ internal fun SyncCenterBankLinks(
 internal fun SyncCenterServices(
     mobileSession: TandemMobileSession,
     onRecoveryKey: () -> Unit,
+    onSyncPreferences: () -> Unit,
 ) {
     val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
+    val backend = mobileSession.planning.syncAccess.backend
+    val fix = if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) onRecoveryKey else onSyncPreferences.takeIf { status.folderProblem }
     SectionCard(stringResource(Res.string.sync_center_extension), stringResource(Res.string.sync_center_extension_detail)) {
         ListRow(
             stringResource(
                 when (status) {
-                    PlanningSyncStatus.OFF -> Res.string.sync_center_extension_off
+                    PlanningSyncStatus.OFF -> planningSyncOffTitle(backend)
                     PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
-                    PlanningSyncStatus.WAITING -> Res.string.sync_center_extension_waiting
+                    PlanningSyncStatus.WAITING -> planningSyncWaitingTitle(backend)
                     PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
                     PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
                     PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
                     PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
                     PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
+                    PlanningSyncStatus.FOLDER_REJECTED -> Res.string.sync_center_folder_rejected
+                    PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.sync_center_folder_access_lost
+                    PlanningSyncStatus.FOLDER_MISSING -> Res.string.sync_center_folder_missing
                 },
             ),
-            when (status) {
-                PlanningSyncStatus.OFF -> stringResource(Res.string.sync_center_extension_off_detail)
-                else -> planningSyncDetail(status)?.let { stringResource(it) }
-            },
+            planningSyncRowDetail(status, backend)?.let { stringResource(it) },
             leading = RowLeading.Icon(if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) Lucide.KeyRound else Lucide.Puzzle),
             options =
                 ListRowOptions(
-                    showChevron = status == PlanningSyncStatus.NEEDS_RECOVERY_KEY,
+                    showChevron = fix != null,
                     badge =
                         when (status) {
                             PlanningSyncStatus.SYNCED -> {
@@ -235,7 +250,7 @@ internal fun SyncCenterServices(
                             }
                         },
                 ),
-            onClick = onRecoveryKey.takeIf { status == PlanningSyncStatus.NEEDS_RECOVERY_KEY },
+            onClick = fix,
         )
     }
 }
@@ -288,3 +303,26 @@ internal fun SyncCenterActions(
         }
     }
 }
+
+private fun planningSyncOffTitle(backend: PlanningSyncBackend): StringResource =
+    if (backend == PlanningSyncBackend.OFF) Res.string.sync_center_extension_turned_off else Res.string.sync_center_extension_off
+
+private fun planningSyncWaitingTitle(backend: PlanningSyncBackend): StringResource =
+    when (backend) {
+        PlanningSyncBackend.WEBDAV -> Res.string.sync_center_extension_waiting_webdav
+        PlanningSyncBackend.FOLDER -> Res.string.sync_center_extension_waiting_folder
+        else -> Res.string.sync_center_extension_waiting
+    }
+
+/** What the planning sync row adds under its status, which depends on the backend this device chose. */
+internal fun planningSyncRowDetail(
+    status: PlanningSyncStatus,
+    backend: PlanningSyncBackend,
+): StringResource? =
+    when {
+        status == PlanningSyncStatus.OFF && backend == PlanningSyncBackend.OFF -> Res.string.sync_center_extension_turned_off_detail
+        status == PlanningSyncStatus.OFF -> Res.string.sync_center_extension_off_detail
+        status == PlanningSyncStatus.WAITING && backend == PlanningSyncBackend.WEBDAV -> Res.string.planning_sync_webdav_waiting_detail
+        status == PlanningSyncStatus.WAITING && backend == PlanningSyncBackend.FOLDER -> Res.string.planning_sync_folder_waiting_detail
+        else -> planningSyncDetail(status)
+    }

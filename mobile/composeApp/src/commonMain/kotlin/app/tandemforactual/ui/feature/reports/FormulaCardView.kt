@@ -14,6 +14,7 @@ import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.FormulaCardMeta
 import app.tandemforactual.data.store.FormulaCardResult
 import app.tandemforactual.ui.core.format.formatReportCurrency
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -27,57 +28,72 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_error
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_start
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_unsupported
+import app.tandemforactual.ui.generated.resources.reports_formula_edit
 import kotlin.math.pow
 import org.jetbrains.compose.resources.stringResource
 
-/** A formula card from Actual: its result, sized and coloured as the card's settings say. */
+/** A formula card from Actual: its result, sized and coloured as the card's settings say; tapping it opens [onEdit]. */
 @Composable
 internal fun FormulaCardView(
     card: BudgetDashboardCard,
     result: FormulaCardResult?,
     displaySettings: BudgetDisplaySettings?,
     hideAmounts: Boolean,
+    onEdit: () -> Unit,
 ) {
     val meta = card.formula ?: return
-    SectionCard(if (meta.showTitle) card.title else "") {
-        SectionCardBody {
-            val current = result ?: return@SectionCardBody
-            val outcome = current.outcome
-            if (outcome is FormulaOutcome.Unsupported) {
-                NoteText(stringResource(Res.string.reports_dashboard_formula_unsupported, outcome.function))
-                return@SectionCardBody
-            }
-            val text =
-                when (outcome) {
-                    is FormulaOutcome.Value -> {
-                        formulaText(outcome.value, displaySettings)
-                    }
-
-                    is FormulaOutcome.Failed -> {
-                        outcome.error?.let { stringResource(Res.string.reports_dashboard_formula_error, it.name) }
-                            ?: stringResource(Res.string.reports_dashboard_formula_start)
-                    }
-
-                    is FormulaOutcome.Unsupported -> {
-                        ""
-                    }
-                }
-            val palette = tandemPalette
-            val color = formulaColor(current.color, palette) ?: if (outcome is FormulaOutcome.Failed) palette.negative else palette.text
-            val number = (outcome as? FormulaOutcome.Value)?.value is FormulaValue.Number
-            PrivacyAmountText(
-                text = text,
-                privacyModeEnabled = hideAmounts && outcome is FormulaOutcome.Value,
-                modifier = Modifier.fillMaxWidth(),
-                color = color,
-                fontSize = meta.staticFontSize?.takeIf { it.isFinite() && it > 0.0 }?.sp ?: TandemTypography.amount,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = text.lines().size,
-                fractionDigits = if (number) displaySettings?.currencyFractionDigits ?: 2 else 0,
-            )
-        }
+    SectionCard(
+        if (meta.showTitle) card.title else "",
+        action = stringResource(Res.string.reports_formula_edit),
+        onClick = onEdit,
+    ) {
+        SectionCardBody { FormulaResultText(meta, result, displaySettings, hideAmounts) }
     }
+}
+
+/** A formula's result as its card shows it, or why it can't show one. */
+@Composable
+internal fun FormulaResultText(
+    meta: FormulaCardMeta,
+    result: FormulaCardResult?,
+    displaySettings: BudgetDisplaySettings?,
+    hideAmounts: Boolean,
+) {
+    val current = result ?: return
+    val outcome = current.outcome
+    if (outcome is FormulaOutcome.Unsupported) {
+        NoteText(stringResource(Res.string.reports_dashboard_formula_unsupported, outcome.function))
+        return
+    }
+    val text =
+        when (outcome) {
+            is FormulaOutcome.Value -> {
+                formulaText(outcome.value, displaySettings)
+            }
+
+            is FormulaOutcome.Failed -> {
+                outcome.error?.let { stringResource(Res.string.reports_dashboard_formula_error, it.name) }
+                    ?: stringResource(Res.string.reports_dashboard_formula_start)
+            }
+
+            is FormulaOutcome.Unsupported -> {
+                ""
+            }
+        }
+    val palette = tandemPalette
+    val color = formulaColor(current.color, palette) ?: if (outcome is FormulaOutcome.Failed) palette.negative else palette.text
+    val number = (outcome as? FormulaOutcome.Value)?.value is FormulaValue.Number
+    PrivacyAmountText(
+        text = text,
+        privacyModeEnabled = hideAmounts && outcome is FormulaOutcome.Value,
+        modifier = Modifier.fillMaxWidth(),
+        color = color,
+        fontSize = meta.staticFontSize?.takeIf { it.isFinite() && it > 0.0 }?.sp ?: TandemTypography.amount,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        maxLines = text.lines().size,
+        fractionDigits = if (number) displaySettings?.currencyFractionDigits ?: 2 else 0,
+    )
 }
 
 /** A result as Actual's formula card shows it: numbers as money, text as written, nothing for an empty cell. */

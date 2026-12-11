@@ -67,6 +67,10 @@ Before any transaction is saved to your budget, Tandem compares every row with t
 
 Some banks export spending as positive amounts. When at least half of the unmatched rows have the opposite sign of a nearby transaction in Actual, Tandem warns "This statement seems to show spending as positive amounts, so its rows don't match this account." Tap **Reverse signs** to flip every amount and match again. **Undo** flips them back.
 
+For CSV and QIF files, Tandem remembers the choice per account in Actual's own **Flip amount** setting for that file type, the one Actual's import dialog uses. The next CSV or QIF file for the account starts with its signs reversed, here and in Actual's web app. OFX files always keep their signs.
+
+If wrong-signed rows were imported anyway, the account screen offers to fix them. See [Amounts with the wrong sign](bank-connections.md#amounts-with-the-wrong-sign).
+
 ### Review and apply
 
 1. Use the filters to look through the rows: **To review** (rows that need a decision), **All**, **Matched**, **New** and **Skipped**. Long lists show 50 rows at a time with **Show more**.
@@ -85,4 +89,4 @@ What Apply does:
 - A new row is added after running your budget's rules on it, as Actual's import does.
 - Duplicates and rows left for later write nothing.
 
-The import is queued as one change and sent to Actual on the next sync. If **Review imports first** is on for the account, the new transactions wait under **To approve**. See [Accounts](../features/accounts.md#review-imports-first).
+The import is queued as one change and sent to Actual on the next sync. Statement imports don't go under [To approve](../features/accounts.md#to-approve); only bank sync and automations add transactions there.

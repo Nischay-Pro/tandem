@@ -65,6 +65,8 @@ The card's subtitle adds up all cards: the total carried as debt, or **Every car
 
 This follows Actual's way of budgeting for credit cards, and it uses this month's category balances. See [Payment readiness](credit-cards.md#payment-readiness).
 
+When an on-budget card owes something, **Pay a card** at the bottom opens that card with its payment ready to fill in. See [Pay a card](credit-cards.md#pay-a-card).
+
 ### Savings goals
 
 Each goal's progress toward its target, with **Add goal** to add one. See [Goal timeline](goal-timeline.md#how-much-a-goal-has-saved).

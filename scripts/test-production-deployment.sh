@@ -77,16 +77,16 @@ sql() {
   "${compose[@]}" exec -T tandem-postgres psql --quiet --tuples-only --no-align -U tandem -d tandem -c "$1"
 }
 put_record() {
-  sql "INSERT INTO planning_records (scope, record_id, record_type, schema_version, revision, deleted, iv, ciphertext, seq)
-       VALUES ('release|check', '$1', 'planning.savings_goal', 1, 1, false, 'aXY=', 'c2VhbGVk', nextval('planning_record_seq'))" >/dev/null
+  sql "INSERT INTO planning_messages (scope, cell, timestamp, iv, ciphertext, seq)
+       VALUES ('release|check', '$1', '$1', 'aXY=', 'c2VhbGVk', nextval('planning_message_seq'))" >/dev/null
 }
 records() {
-  sql "SELECT string_agg(record_id, ',' ORDER BY record_id) FROM planning_records WHERE scope = 'release|check'"
+  sql "SELECT string_agg(cell, ',' ORDER BY cell) FROM planning_messages WHERE scope = 'release|check'"
 }
 
-unsigned="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$test_api_host_port/extension/v1/budgets/b/changes")"
+unsigned="$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$test_api_host_port/extension/v1/budgets/b/messages")"
 [[ "$unsigned" == 401 ]] || { echo "An unsigned request returned HTTP $unsigned (expected 401)." >&2; exit 1; }
-unreachable="$(curl --silent --output /dev/null --write-out '%{http_code}' --header 'x-actual-token: t' "http://127.0.0.1:$test_api_host_port/extension/v1/budgets/b/changes")"
+unreachable="$(curl --silent --output /dev/null --write-out '%{http_code}' --header 'x-actual-token: t' "http://127.0.0.1:$test_api_host_port/extension/v1/budgets/b/messages")"
 [[ "$unreachable" == 503 ]] || { echo "An unreachable Actual server returned HTTP $unreachable (expected 503)." >&2; exit 1; }
 
 put_record before-backup
@@ -133,7 +133,7 @@ wait_for_api
 
 TANDEM_BACKUP_GPG_PASSPHRASE_FILE="$passphrase_file" "${data[@]}" backup "$scratch_root/tandem-encrypted-backup"
 if [[ -e "$scratch_root/tandem-encrypted-backup.postgres.dump" ]] || \
-  grep -q "planning_records" "$scratch_root/tandem-encrypted-backup.postgres.dump.gpg"; then
+  grep -q "planning_messages" "$scratch_root/tandem-encrypted-backup.postgres.dump.gpg"; then
   echo "The encrypted backup left readable data behind." >&2
   exit 1
 fi

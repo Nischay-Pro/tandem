@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.actual.civilFromDays
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
@@ -11,7 +12,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-/** Reads and writes one budget's planning records, sealing each with the budget's planning key; [writeLock] guards writes. */
+/**
+ * Reads and writes one budget's planning records. Writes become per-field messages sealed with the budget's planning
+ * key, which [PlanningSync] exchanges with other devices; [writeLock] guards writes.
+ */
 class PlanningStore(
     private val dao: PlanningRecordDao,
     private val budgetId: String,
@@ -31,22 +35,14 @@ class PlanningStore(
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
     private val cipher: PlanningCipher get() = currentCipher()
 
+    private val log = PlanningLog(dao, budgetId, now = now)
+
     private fun open(record: PlanningRecordEntity): JsonObject =
         Json
             .parseToJsonElement(
                 cipher
-                    .open(
-                        record.iv,
-                        record.ciphertext,
-                        PlanningCipher.identity(
-                            record.budgetId,
-                            record.recordId,
-                            record.recordType,
-                            record.schemaVersion,
-                            record.revision,
-                            record.deleted,
-                        ),
-                    ).decodeToString(),
+                    .open(record.iv, record.ciphertext, PlanningCipher.recordIdentity(record.budgetId, record.recordId, record.recordType))
+                    .decodeToString(),
             ).jsonObject
 
     /** Records of one type. A record this key can't open is left out rather than shown wrongly. */
@@ -82,6 +78,7 @@ class PlanningStore(
         recordType: String,
     ) = write(recordId, recordType, JsonObject(emptyMap()), deleted = true)
 
+    /** Records the fields that changed as messages stamped with this budget's clock, then rebuilds the record from them. */
     private suspend fun write(
         recordId: String,
         recordType: String,
@@ -89,31 +86,34 @@ class PlanningStore(
         deleted: Boolean,
     ) {
         writeLock.requireWritable(budgetId)
-        do {
-            val existing = dao.find(budgetId, recordId)
-            val revision = (existing?.revision ?: 0) + 1
-            val (iv, sealed) =
-                cipher.seal(
-                    body.toString().encodeToByteArray(),
-                    PlanningCipher.identity(budgetId, recordId, recordType, SCHEMA_VERSION, revision, deleted),
-                )
-            val record =
-                PlanningRecordEntity(
-                    budgetId,
-                    recordId,
-                    recordType,
-                    SCHEMA_VERSION,
-                    revision,
-                    now(),
-                    deleted,
-                    iv,
-                    sealed,
-                    pendingUpload = true,
-                    syncedRevision = existing?.syncedRevision ?: 0,
-                )
-            val stored = if (existing == null) dao.insertIfAbsent(record) != -1L else dao.replace(existing, record)
-        } while (!stored)
+        log.write(cipher, recordType, recordId, body, deleted)
     }
+
+    /** Where this device's planning changes stand now; [undoSince] takes back everything saved after it. */
+    suspend fun changeMark(): String = log.mark().toString()
+
+    /** Undoes this device's changes after [mark] by writing the earlier values as new, synced changes. */
+    suspend fun undoSince(mark: String): UndoResult {
+        writeLock.requireWritable(budgetId)
+        return log.undoSince(cipher, mark)
+    }
+
+    /** The newest planning changes from every device, as Change history shows them. */
+    suspend fun history(limit: Int): PlanningHistory = PlanningHistory(log.mark().node, log.history(cipher, limit))
+
+    /** Undoes one change set from [history], the way undoing a budget change does. */
+    suspend fun undo(changeId: String): UndoResult {
+        writeLock.requireWritable(budgetId)
+        return log.undo(cipher, changeId)
+    }
+
+    /** Records with changes extension sync hasn't stored yet. */
+    fun pendingChanges(): Flow<List<PendingPlanningChange>> =
+        combine(dao.observePending(budgetId), dao.observeRecordIds(budgetId)) { rows, _ ->
+            rows.groupBy { it.recordId }.map { (recordId, cells) ->
+                PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
+            }
+        }
 
     fun savingsGoals(): Flow<List<SavingsGoal>> =
         observe(SavingsGoal.TYPE).map { list -> list.map { (id, body) -> SavingsGoal.fromJson(id, body) } }
@@ -232,12 +232,31 @@ class PlanningStore(
 
     suspend fun deleteTransactionTemplate(id: String) = delete(id, TransactionTemplate.TYPE)
 
+    fun targetSnoozes(): Flow<List<TargetSnooze>> =
+        observe(TargetSnooze.TYPE).map { list -> list.mapNotNull { (_, body) -> TargetSnooze.fromJson(body) } }
+
+    suspend fun save(snooze: TargetSnooze) = put(snooze.id, TargetSnooze.TYPE, snooze.toJson())
+
+    suspend fun deleteTargetSnooze(categoryId: String) = delete(TargetSnooze.id(categoryId), TargetSnooze.TYPE)
+
     fun accountIcons(): Flow<List<AccountIconChoice>> =
         observe(AccountIconChoice.TYPE).map { list -> list.mapNotNull { (_, body) -> AccountIconChoice.fromJson(body) } }
 
     suspend fun save(choice: AccountIconChoice) = put(choice.id, AccountIconChoice.TYPE, choice.toJson())
 
     suspend fun deleteAccountIcon(accountId: String) = delete(AccountIconChoice.id(accountId), AccountIconChoice.TYPE)
+
+    /** The accounts whose bank sync reverses each amount. */
+    fun bankSyncSignFlips(): Flow<Set<String>> =
+        observe(BankSyncSignFlip.TYPE).map { list -> list.mapNotNull { (_, body) -> BankSyncSignFlip.fromJson(body)?.accountId }.toSet() }
+
+    suspend fun setBankSyncSignFlip(
+        accountId: String,
+        flip: Boolean,
+    ) {
+        val flipped = BankSyncSignFlip(accountId)
+        if (flip) put(flipped.id, BankSyncSignFlip.TYPE, flipped.toJson()) else delete(flipped.id, BankSyncSignFlip.TYPE)
+    }
 
     fun depositTerms(): Flow<List<DepositTerms>> =
         observe(DepositTerms.TYPE).map { list -> list.map { (id, body) -> DepositTerms.fromJson(id, body) } }
@@ -285,9 +304,7 @@ class PlanningStore(
     suspend fun deleteHousehold() = delete(Household.ID, Household.TYPE)
 
     companion object {
-        const val SCHEMA_VERSION = 1
-
-        /** The year a record was written here; records stored from sync carry a sequence number instead, so give none. */
+        /** The year a record was last changed, from its newest message; an undated one gives none. */
         internal fun savedYear(
             updatedAtEpochMs: Long,
             yearAt: (Long) -> Int,

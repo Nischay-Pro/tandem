@@ -22,11 +22,11 @@ class FormulaCardsTest {
 
     @Test
     fun cardSettingsFallBackToActualsDefaults() {
-        assertEquals(FormulaCardMeta("=SUM(1, 2, 3)", "", true, null, null), meta(null))
+        assertEquals(FormulaCardMeta("", "=SUM(1, 2, 3)", "", true, null, null), meta(null))
         assertEquals(32.0, meta("""{"fontSizeMode":"static","staticFontSize":0}""").staticFontSize)
         val saved =
             meta("""{"formula":"=1","colorFormula":"=2","showTitle":false,"fontSizeMode":"static","staticFontSize":20,"queries":{}}""")
-        assertEquals(FormulaCardMeta("=1", "=2", false, 20.0, JsonObject(emptyMap())), saved)
+        assertEquals(FormulaCardMeta("", "=1", "=2", false, 20.0, JsonObject(emptyMap())), saved)
         assertNull(meta("""{"fontSizeMode":"dynamic","staticFontSize":20}""").staticFontSize)
     }
 
@@ -79,7 +79,7 @@ class FormulaCardsTest {
         fun color(
             formula: String,
             colorFormula: String,
-        ) = evaluateFormulaCard(FormulaCardMeta(formula, colorFormula, true, null, null), budget, format).color
+        ) = evaluateFormulaCard(FormulaCardMeta("", formula, colorFormula, true, null, null), budget, format).color
         assertNull(color("=5", ""))
         assertEquals("theme:noticeText", color("=5", "=IF(RESULT>0, theme_noticeText, \"#ff0000\")"))
         assertEquals("hi", color("=\"hi\"", "=RESULT"))
@@ -94,11 +94,11 @@ class FormulaCardsTest {
         assertNull(color("=1", "=A1"))
         assertEquals(
             FormulaOutcome.Failed(FormulaErrorType.DIV_BY_ZERO),
-            evaluateFormulaCard(FormulaCardMeta("=1/0", "", true, null, null), budget, format).outcome,
+            evaluateFormulaCard(FormulaCardMeta("", "=1/0", "", true, null, null), budget, format).outcome,
         )
         assertEquals(
             FormulaOutcome.Failed(FormulaErrorType.NAME),
-            evaluateFormulaCard(FormulaCardMeta("=RESULT", "", true, null, null), budget, format).outcome,
+            evaluateFormulaCard(FormulaCardMeta("", "=RESULT", "", true, null, null), budget, format).outcome,
         )
     }
 

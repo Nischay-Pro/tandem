@@ -1,19 +1,24 @@
 package app.tandemforactual.data.regions.global.pension
 
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.data.regions.au.pension.AuAgePension
+import app.tandemforactual.data.regions.uk.pension.UkStatePension
 
-/** A government pension a person may draw later: income to expect, not money they hold. Ages are when it can start. */
+/**
+ * A government pension a person may draw later: income to expect, not money they hold. Ages are when it can start; null
+ * when they differ too much to offer, as for the generic EU state pension, where the person enters their own.
+ */
 data class PublicPension(
     val id: String,
     val displayName: String,
     val region: Region,
     val currency: String,
-    val earliestAge: Int,
-    val standardAge: Int,
-    val latestAge: Int,
+    val earliestAge: Int?,
+    val standardAge: Int?,
+    val latestAge: Int?,
 ) {
     /** The ages worth comparing: earliest, standard and latest start. */
-    val startAges: List<Int> get() = listOf(earliestAge, standardAge, latestAge).distinct()
+    val startAges: List<Int> get() = listOfNotNull(earliestAge, standardAge, latestAge).distinct()
 }
 
 /** Every public pension Tandem knows. Register new ones here. */
@@ -64,6 +69,51 @@ object PublicPensions {
                 50,
                 58,
                 60,
+            ),
+            PublicPension(
+                UkStatePension.ID,
+                "State Pension",
+                Region.UK,
+                "GBP",
+                66,
+                67,
+                68,
+            ),
+            PublicPension(
+                AuAgePension.ID,
+                "Age Pension",
+                Region.AU,
+                "AUD",
+                null,
+                67,
+                null,
+            ),
+            PublicPension(
+                "de-statutory-pension",
+                "Gesetzliche Rente",
+                Region.DE,
+                "EUR",
+                63,
+                67,
+                null,
+            ),
+            PublicPension(
+                "nl-aow",
+                "AOW",
+                Region.NL,
+                "EUR",
+                null,
+                67,
+                null,
+            ),
+            PublicPension(
+                "eu-state-pension",
+                "State pension",
+                Region.EU,
+                "EUR",
+                null,
+                null,
+                null,
             ),
         )
 

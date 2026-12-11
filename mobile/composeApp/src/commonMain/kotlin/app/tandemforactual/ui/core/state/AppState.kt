@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
+import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.WalletCards
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
@@ -177,6 +178,9 @@ internal class AppState :
     /** Whether holdings' prices are looked up by ticker. */
     var investmentPricesEnabled by mutableStateOf(false)
 
+    /** Whether crypto holdings' prices are looked up on CoinLore. */
+    var cryptoPricesEnabled by mutableStateOf(false)
+
     /** Whether a two-finger double tap anywhere turns Hide budget amounts on or off. */
     var hideAmountsGesture by mutableStateOf(false)
 
@@ -208,6 +212,7 @@ internal class AppState :
     /** Whether a category picked for a new transaction stays when the budget's rules would set another. */
     var keepCategoryOverRules by mutableStateOf(true)
     var exchangeRateFetching by mutableStateOf(ExchangeRateFetching())
+
     var watchSettings by mutableStateOf(WatchSettings())
 
     /** Whether automation apps such as Tasker may add transactions, and separately read budget numbers. */
@@ -219,6 +224,10 @@ internal class AppState :
 
     /** Wallet cards linked to accounts for the tap-to-pay automation, as [WalletCards] stores them. */
     var walletCardAccounts by mutableStateOf("")
+
+    /** Whether payment notifications from the apps in [notificationCaptureApps] are read and held under To approve. */
+    var notificationCaptureEnabled by mutableStateOf(false)
+    var notificationCaptureApps by mutableStateOf("")
 
     /** The budgets the app last listed, so Shortcuts can offer them; see [AutomationBudgets]. */
     var automationBudgets by mutableStateOf("")
@@ -362,6 +371,7 @@ internal class AppState :
             "privacyModeEnabled" to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
             "investmentPricesEnabled" to investmentPricesEnabled.toString(),
+            "cryptoPricesEnabled" to cryptoPricesEnabled.toString(),
             "hideAmountsGesture" to hideAmountsGesture.toString(),
             "hideAmountsShake" to hideAmountsShake.toString(),
             TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
@@ -374,6 +384,8 @@ internal class AppState :
             AutomationAccess.READS to automationReadsEnabled.toString(),
             AutomationAccess.REVIEW to automationReviewFirst.toString(),
             WalletCards.PREFERENCE to walletCardAccounts,
+            NotificationCapture.ENABLED to notificationCaptureEnabled.toString(),
+            NotificationCapture.APPS to notificationCaptureApps,
             AutomationBudgets.PREFERENCE to automationBudgets,
             "collapsedBudgetSections" to collapsedBudgetSections,
             "pinnedCategoryIds" to pinnedCategoryIds,
@@ -418,6 +430,7 @@ internal class AppState :
     private fun restoreConnections(saved: Map<String, String>) {
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
         investmentPricesEnabled = saved["investmentPricesEnabled"]?.toBooleanStrictOrNull() ?: investmentPricesEnabled
+        cryptoPricesEnabled = saved["cryptoPricesEnabled"]?.toBooleanStrictOrNull() ?: cryptoPricesEnabled
         exchangeRateFetching = ExchangeRateFetching.from(saved)
     }
 
@@ -507,6 +520,8 @@ internal class AppState :
         automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
         automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
         walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
+        notificationCaptureEnabled = saved[NotificationCapture.ENABLED]?.toBooleanStrictOrNull() ?: notificationCaptureEnabled
+        notificationCaptureApps = saved[NotificationCapture.APPS] ?: notificationCaptureApps
         automationBudgets = saved[AutomationBudgets.PREFERENCE] ?: automationBudgets
     }
 

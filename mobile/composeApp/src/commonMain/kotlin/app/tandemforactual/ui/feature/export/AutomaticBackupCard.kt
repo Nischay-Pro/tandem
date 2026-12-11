@@ -10,13 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.platform.backupsMadeWhenOpen
 import app.tandemforactual.ui.core.platform.rememberBackupFolderPicker
-import app.tandemforactual.ui.core.platform.webDavBackupsSupported
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
-import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.WebDavFolderSetup
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -76,7 +76,7 @@ private enum class BackupChoice { SCHEDULE, NETWORK }
 
 /**
  * How often backups run in the background, where they go, and which networks WebDAV uploads use; folder backups need
- * none. The rows after the schedule show only while it's on. Where the platform can't run them yet the section says so instead.
+ * none. The rows after the schedule show only while it's on. Where backups wait for the app to open, the section says so.
  */
 @Composable
 internal fun AutomaticBackupsSection(
@@ -110,11 +110,11 @@ internal fun AutomaticBackupsSection(
                     onClick = pickFolder,
                 )
                 DividerLine()
-                if (webDavBackupsSupported) {
-                    WebDavRows(settings, onWebDav = if (secrets != null) ({ settingWebDav = true }) else null) {
-                        choosing = BackupChoice.NETWORK
-                    }
-                } else {
+                WebDavRows(settings, onWebDav = if (secrets != null) ({ settingWebDav = true }) else null) {
+                    choosing = BackupChoice.NETWORK
+                }
+                if (backupsMadeWhenOpen) {
+                    DividerLine()
                     ListRow(
                         stringResource(Res.string.backup_made_when_open),
                         leading = RowLeading.Icon(Lucide.Info),
@@ -141,7 +141,7 @@ internal fun AutomaticBackupsSection(
         choosing = null
         update { it.copy(network = network) }
     }
-    WebDavSetup(settingWebDav, settings, secrets, onClose = { settingWebDav = false }, update = update)
+    WebDavFolderSetup(settingWebDav, settings, secrets, removable = true, onClose = { settingWebDav = false }, update = update)
 }
 
 @Composable
@@ -186,38 +186,6 @@ private fun ChoiceSheet(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(header = { TandemModalHeader(title, onClose = onDismiss) }) { choices() }
     }
-}
-
-@Composable
-private fun WebDavSetup(
-    visible: Boolean,
-    settings: AutomaticBackupSettings,
-    secrets: BackupSecrets?,
-    onClose: () -> Unit,
-    update: ((AutomaticBackupSettings) -> AutomaticBackupSettings) -> Unit,
-) {
-    WebDavBackupDialog(
-        visible,
-        settings.webDavUrl,
-        settings.webDavUser,
-        onDismiss = onClose,
-        onSave = { url, user, password ->
-            val saved = secrets?.setWebDavPassword(password) == true
-            if (saved) {
-                onClose()
-                update { it.copy(webDavUrl = url, webDavUser = user) }
-            }
-            saved
-        },
-        onRemove =
-            settings.webDavUrl?.let {
-                {
-                    onClose()
-                    runCatching { secrets?.webDavPassword?.clear() }
-                    update { it.copy(webDavUrl = null, webDavUser = null) }
-                }
-            },
-    )
 }
 
 @Composable

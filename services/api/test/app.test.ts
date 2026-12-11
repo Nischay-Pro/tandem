@@ -1,21 +1,18 @@
 import type { Access, BudgetAccess } from "../src/actual-access.js";
 import { buildApp } from "../src/app.js";
 import { localBuild } from "../src/config.js";
+import { hashAll } from "../src/murmur.js";
 import { type ExtensionStore, InMemoryExtensionStore } from "../src/store.js";
+import { at, cellOf, message } from "./store-contract.js";
 import type { FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 const budget = "9f1c2a6e-budget";
-const record = {
-  recordType: "planning.savings_goal",
-  schemaVersion: 1,
-  revision: 1,
-  baseRevision: null,
-  deleted: false,
+const sealed = (second: number, cell = "a") => ({
+  ...message(second, cell, "c2VhbGVk"),
   iv: "AAECAwQFBgcICQoL",
-  ciphertext: "c2VhbGVk",
-};
+});
 
 function allow(answer: Access = "allowed"): BudgetAccess & { calls: string[] } {
   const calls: string[] = [];
@@ -49,7 +46,7 @@ describe("extension sync", () => {
     const get = (headers: Record<string, string> = {}) =>
       server.inject({
         method: "GET",
-        url: "/extension/v1/budgets/b1/changes",
+        url: "/extension/v1/budgets/b1/messages",
         headers,
       });
     expect((await get(auth)).statusCode).toBe(200);
@@ -79,7 +76,7 @@ describe("extension sync", () => {
       (
         await server.inject({
           method: "GET",
-          url: "/extension/v1/budgets/b1/changes",
+          url: "/extension/v1/budgets/b1/messages",
           headers: { "x-actual-token": secret },
         })
       ).statusCode,
@@ -121,7 +118,7 @@ describe("extension sync", () => {
     const get = (token: string, ip: string) =>
       server.inject({
         method: "GET",
-        url: "/extension/v1/budgets/b1/changes",
+        url: "/extension/v1/budgets/b1/messages",
         headers: { "x-actual-token": token, "x-forwarded-for": ip },
       });
     expect((await get("a", "203.0.113.1")).statusCode).toBe(403);
@@ -166,8 +163,8 @@ describe("extension sync", () => {
       version: localBuild().version,
       commit: null,
       buildDate: null,
-      features: ["planning-records", "planning-key"],
-      budgetQuota: { records: 100_000, bytes: 2_147_483_648 },
+      features: ["planning-messages", "planning-key"],
+      budgetQuota: { messages: 500_000, bytes: 2_147_483_648 },
     });
     const released = await buildApp({
       store: new InMemoryExtensionStore(),
@@ -198,16 +195,22 @@ describe("extension sync", () => {
   it("requires an Actual session that can open the budget", async () => {
     const unsigned = await (
       await app()
-    ).inject({ url: `/extension/v1/budgets/${budget}/changes` });
+    ).inject({ url: `/extension/v1/budgets/${budget}/messages` });
     expect(unsigned.statusCode).toBe(401);
     const denied = await (
       await app(undefined, allow("denied"))
-    ).inject({ url: `/extension/v1/budgets/${budget}/changes`, headers: auth });
+    ).inject({
+      url: `/extension/v1/budgets/${budget}/messages`,
+      headers: auth,
+    });
     expect(denied.statusCode).toBe(403);
     expect(denied.json().error.code).toBe("budget_forbidden");
     const expired = await (
       await app(undefined, allow("unauthenticated"))
-    ).inject({ url: `/extension/v1/budgets/${budget}/changes`, headers: auth });
+    ).inject({
+      url: `/extension/v1/budgets/${budget}/messages`,
+      headers: auth,
+    });
     expect(expired.statusCode).toBe(401);
     expect(expired.json().error.code).toBe("sign_in_required");
     const down = await (
@@ -226,7 +229,11 @@ describe("extension sync", () => {
           expectedKeyId: null,
         },
       ],
-      ["PUT", `/extension/v1/budgets/${budget}/records/r1`, record],
+      [
+        "POST",
+        `/extension/v1/budgets/${budget}/messages`,
+        { messages: [sealed(1)] },
+      ],
     ] as const) {
       expect(
         (
@@ -241,121 +248,67 @@ describe("extension sync", () => {
         await (
           await app()
         ).inject({
-          url: "/extension/v1/budgets/bad%20id/changes",
+          url: "/extension/v1/budgets/bad%20id/messages",
           headers: auth,
         })
       ).statusCode,
     ).toBe(400);
   });
 
-  it("stores sealed records and pages changes by sequence", async () => {
+  it("stores sealed messages and pages them by sequence", async () => {
     const access = allow();
     const server = await app(new InMemoryExtensionStore(), access);
-    const put = (id: string, body: object) =>
+    const send = (messages: object[], budgetId = budget) =>
       server.inject({
-        method: "PUT",
-        url: `/extension/v1/budgets/${budget}/records/${id}`,
-        payload: body,
+        method: "POST",
+        url: `/extension/v1/budgets/${budgetId}/messages`,
+        payload: { messages },
         headers: auth,
       });
-    expect((await put("r1", record)).json()).toEqual({ seq: 1 });
-    expect((await put("r2", record)).json()).toEqual({ seq: 2 });
-    const stale = await put("r1", record);
-    expect(stale.statusCode).toBe(409);
-    expect(stale.json().current.revision).toBe(1);
-    expect(
-      (
-        await put("r1", {
-          ...record,
-          revision: 2,
-          baseRevision: 1,
-          deleted: true,
-        })
-      ).json(),
-    ).toEqual({ seq: 3 });
-    expect(
-      (await put("r3", { ...record, revision: 2, baseRevision: 1 })).json()
-        .current,
-    ).toBeNull();
-    expect((await put("r3", { ...record, iv: "not base64!" })).statusCode).toBe(
-      400,
-    );
-    const first = (
-      await server.inject({
-        url: `/extension/v1/budgets/${budget}/changes?limit=1`,
-        headers: auth,
-      })
-    ).json();
-    expect(first).toMatchObject({
-      cursor: 2,
-      hasMore: true,
-      records: [{ recordId: "r2" }],
-    });
-    const rest = (
-      await server.inject({
-        url: `/extension/v1/budgets/${budget}/changes?after=2`,
-        headers: auth,
-      })
-    ).json();
-    expect(rest).toMatchObject({
-      cursor: 3,
-      hasMore: false,
-      records: [{ recordId: "r1", deleted: true, revision: 2 }],
-    });
-    const none = (
-      await server.inject({
-        url: `/extension/v1/budgets/other/changes?after=0`,
-        headers: auth,
-      })
-    ).json();
-    expect(none).toEqual({
-      records: [],
-      cursor: 0,
-      hasMore: false,
-      restored: false,
-      pruned: false,
-    });
-    const restored = async (query: string) =>
+    const read = async (query: string) =>
       (
         await server.inject({
-          url: `/extension/v1/budgets/${budget}/changes?${query}`,
+          url: `/extension/v1/budgets/${budget}/messages?${query}`,
           headers: auth,
         })
-      ).json().restored;
-    expect(await restored("after=2&anchor=r2")).toBe(false);
-    expect(await restored("after=2&anchor=r1")).toBe(true);
-    expect(await restored("after=3")).toBe(false);
-    expect(await restored("after=99")).toBe(true);
-    expect(
-      await restored(`after=1&anchor=${encodeURIComponent("bad id")}`),
-    ).toBeUndefined();
-    expect(access.calls[0]).toBe(`token:${budget}`);
-  });
-
-  it("accepts the planning record ids the app creates", async () => {
-    const server = await app(new InMemoryExtensionStore(), allow());
-    const put = (id: string) =>
-      server.inject({
-        method: "PUT",
-        url: `/extension/v1/budgets/${budget}/records/${id}`,
-        payload: record,
-        headers: auth,
-      });
-    for (const id of [
-      "currency:USD",
-      "fx:USD:EUR",
-      "device:3f1c-a9",
-      "goal.1_a",
-    ]) {
-      expect((await put(id)).statusCode).toBe(200);
-    }
-    expect((await put(encodeURIComponent("bad id"))).statusCode).toBe(400);
-    expect((await put("x".repeat(101))).statusCode).toBeGreaterThanOrEqual(400);
-    const changes = await server.inject({
-      url: `/extension/v1/budgets/${budget}/changes?after=2&anchor=${encodeURIComponent("fx:USD:EUR")}`,
-      headers: auth,
+      ).json();
+    expect((await send([sealed(1), sealed(2, "b")])).json()).toEqual({
+      stored: 2,
+      hash: hashAll([at(1), at(2)]),
     });
-    expect(changes.json().restored).toBe(false);
+    expect((await send([sealed(1)])).json()).toEqual({
+      stored: 0,
+      hash: hashAll([at(1), at(2)]),
+    });
+    expect((await send([sealed(3)])).json().stored).toBe(1);
+    expect(await read("limit=1")).toEqual({
+      messages: [{ ...sealed(2, "b"), seq: 2 }],
+      cursor: 2,
+      hasMore: true,
+      hash: hashAll([at(2), at(3)]),
+    });
+    expect(await read("after=2")).toMatchObject({
+      messages: [{ cell: cellOf("a"), timestamp: at(3), seq: 3 }],
+      cursor: 3,
+      hasMore: false,
+    });
+    expect(await read("after=3")).toEqual({
+      messages: [],
+      cursor: 3,
+      hasMore: false,
+      hash: hashAll([at(2), at(3)]),
+    });
+    for (const invalid of [
+      [],
+      [{ ...sealed(4), iv: "not base64!" }],
+      [{ ...sealed(4), ciphertext: "" }],
+      [{ ...sealed(4), cell: "A".repeat(32) }],
+      [{ ...sealed(4), timestamp: "2026-12-10T10:00:00.000Z" }],
+      Array.from({ length: 501 }, (_, index) => sealed(index % 60, `${index}`)),
+    ])
+      expect((await send(invalid)).statusCode).toBe(400);
+    expect((await read(`limit=501`)).error.code).toBe("FST_ERR_VALIDATION");
+    expect(access.calls[0]).toBe(`token:${budget}`);
   });
 
   it("shares one wrapped planning key per budget", async () => {
@@ -414,10 +367,10 @@ describe("extension sync", () => {
     }
     for (const iv of ["", "A".repeat(68)]) {
       const refused = await server.inject({
-        method: "PUT",
-        url: `/extension/v1/budgets/${budget}/records/r-iv`,
+        method: "POST",
+        url: `/extension/v1/budgets/${budget}/messages`,
         headers: auth,
-        payload: { ...record, iv },
+        payload: { messages: [{ ...sealed(1), iv }] },
       });
       expect(refused.statusCode).toBe(400);
     }
@@ -425,8 +378,8 @@ describe("extension sync", () => {
 
   it("hides unexpected storage failures from clients and logs them", async () => {
     class BrokenStore extends InMemoryExtensionStore {
-      override async changes(): Promise<never> {
-        throw new Error('relation "planning_records" does not exist');
+      override async messages(): Promise<never> {
+        throw new Error('relation "planning_messages" does not exist');
       }
     }
     const lines: string[] = [];
@@ -437,7 +390,7 @@ describe("extension sync", () => {
       logger: { stream: { write: (line: string) => lines.push(line) } },
     });
     const failed = await server.inject({
-      url: `/extension/v1/budgets/${budget}/changes`,
+      url: `/extension/v1/budgets/${budget}/messages`,
       headers: auth,
     });
     expect(failed.statusCode).toBe(500);
@@ -447,11 +400,11 @@ describe("extension sync", () => {
         message: "Something went wrong on the server.",
       },
     });
-    expect(failed.body).not.toContain("planning_records");
-    expect(lines.join("")).toContain("planning_records");
+    expect(failed.body).not.toContain("planning_messages");
+    expect(lines.join("")).toContain("planning_messages");
 
     class UpstreamFailureStore extends InMemoryExtensionStore {
-      override async changes(): Promise<never> {
+      override async messages(): Promise<never> {
         throw Object.assign(new Error("upstream bad gateway"), {
           statusCode: 502,
         });
@@ -459,7 +412,7 @@ describe("extension sync", () => {
     }
     const upstream = await app(new UpstreamFailureStore());
     const upstreamFailed = await upstream.inject({
-      url: `/extension/v1/budgets/${budget}/changes`,
+      url: `/extension/v1/budgets/${budget}/messages`,
       headers: auth,
     });
     expect(upstreamFailed.statusCode).toBe(500);
@@ -475,8 +428,8 @@ describe("extension sync", () => {
   it("wraps 4xx Fastify errors in the standard error envelope", async () => {
     const server = await app();
     const malformedJson = await server.inject({
-      method: "PUT",
-      url: `/extension/v1/budgets/${budget}/records/r1`,
+      method: "POST",
+      url: `/extension/v1/budgets/${budget}/messages`,
       payload: "{bad",
       headers: { ...auth, "content-type": "application/json" },
     });
@@ -489,9 +442,9 @@ describe("extension sync", () => {
     });
 
     const unsupportedMedia = await server.inject({
-      method: "PUT",
-      url: `/extension/v1/budgets/${budget}/records/r1`,
-      payload: "<record/>",
+      method: "POST",
+      url: `/extension/v1/budgets/${budget}/messages`,
+      payload: "<message/>",
       headers: { ...auth, "content-type": "application/xml" },
     });
     expect(unsupportedMedia.statusCode).toBe(415);
@@ -503,13 +456,13 @@ describe("extension sync", () => {
     });
 
     class UncodedClientErrorStore extends InMemoryExtensionStore {
-      override async changes(): Promise<never> {
+      override async messages(): Promise<never> {
         throw Object.assign(new Error("Invalid cursor"), { statusCode: 400 });
       }
     }
     const uncodedServer = await app(new UncodedClientErrorStore());
     const uncoded = await uncodedServer.inject({
-      url: `/extension/v1/budgets/${budget}/changes`,
+      url: `/extension/v1/budgets/${budget}/messages`,
       headers: auth,
     });
     expect(uncoded.statusCode).toBe(400);
@@ -521,31 +474,10 @@ describe("extension sync", () => {
     });
   });
 
-  it("rejects integers outside what storage can hold", async () => {
+  it("rejects cursors outside what storage can hold", async () => {
     const server = await app();
-    const put = (body: object) =>
-      server.inject({
-        method: "PUT",
-        url: `/extension/v1/budgets/${budget}/records/r1`,
-        payload: { ...record, ...body },
-        headers: auth,
-      });
-    for (const body of [
-      { revision: 2 ** 63 },
-      { revision: 2, baseRevision: 2 ** 63 },
-      { schemaVersion: 2 ** 31 },
-    ]) {
-      const rejected = await put(body);
-      expect(rejected.statusCode).toBe(400);
-      expect(rejected.json()).toEqual({
-        error: {
-          code: "FST_ERR_VALIDATION",
-          message: expect.any(String),
-        },
-      });
-    }
     const invalidQuery = await server.inject({
-      url: `/extension/v1/budgets/${budget}/changes?after=99999999999999999999`,
+      url: `/extension/v1/budgets/${budget}/messages?after=99999999999999999999`,
       headers: auth,
     });
     expect(invalidQuery.statusCode).toBe(400);
@@ -562,7 +494,7 @@ describe("extension sync", () => {
     await server.ready();
     const document = server.swagger() as { paths: Record<string, unknown> };
     expect(Object.keys(document.paths)).toContain(
-      "/extension/v1/budgets/{budgetId}/records/{recordId}",
+      "/extension/v1/budgets/{budgetId}/messages",
     );
     await new InMemoryExtensionStore().close();
   });
@@ -596,37 +528,26 @@ describe("extension sync", () => {
     expect(pings).toBe(2);
   });
 
-  it("refuses writes past the budget's storage quota", async () => {
+  it("refuses sends past the budget's storage quota", async () => {
     const server = await app(
-      new InMemoryExtensionStore({ records: 1, bytes: 1_000 }),
+      new InMemoryExtensionStore({ messages: 1, bytes: 1_000 }),
     );
-    const put = (id: string, body: object = record) =>
+    const send = (messages: object[]) =>
       server.inject({
-        method: "PUT",
-        url: `/extension/v1/budgets/${budget}/records/${id}`,
-        payload: body,
+        method: "POST",
+        url: `/extension/v1/budgets/${budget}/messages`,
+        payload: { messages },
         headers: auth,
       });
     expect(
       (await server.inject({ url: "/extension/v1/capabilities" })).json()
         .budgetQuota,
-    ).toEqual({ records: 1, bytes: 1_000 });
-    expect((await put("r1")).statusCode).toBe(200);
-    const refused = await put("r2");
+    ).toEqual({ messages: 1, bytes: 1_000 });
+    expect((await send([sealed(1)])).statusCode).toBe(200);
+    const refused = await send([sealed(2, "b")]);
     expect(refused.statusCode).toBe(413);
     expect(refused.json().error.code).toBe("quota_exceeded");
-    expect(
-      (await put("r1", { ...record, revision: 2, baseRevision: 1 })).statusCode,
-    ).toBe(200);
-    const deletion = { ...record, revision: 3, baseRevision: 2, deleted: true };
-    const smuggled = await put("r1", {
-      ...deletion,
-      ciphertext: "A".repeat(260),
-    });
-    expect(smuggled.statusCode).toBe(400);
-    expect(smuggled.json().error.code).toBe("invalid_deletion");
-    expect((await put("r1", deletion)).statusCode).toBe(200);
-    expect((await put("r2")).statusCode).toBe(200);
+    expect((await send([sealed(3)])).json().stored).toBe(1);
   });
 
   it("refuses key ids with characters storage can't hold", async () => {

@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualBankSync
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualBudgetReader
+import app.tandemforactual.data.actual.ActualCardPayments
 import app.tandemforactual.data.actual.ActualChangeHistory
 import app.tandemforactual.data.actual.ActualDataHealth
 import app.tandemforactual.data.actual.ActualDatabase
@@ -13,11 +14,13 @@ import app.tandemforactual.data.actual.ActualMessageStore
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualRuleDiagnostics
 import app.tandemforactual.data.actual.ActualRuleEngine
+import app.tandemforactual.data.actual.ActualSignCheck
 import app.tandemforactual.data.actual.ActualStoreGuard
 import app.tandemforactual.data.actual.ActualSyncEngine
 import app.tandemforactual.data.actual.ActualSyncResult
 import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
+import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.data.actual.GoalTemplateEngine
@@ -27,6 +30,7 @@ import app.tandemforactual.data.actual.LedgerTransaction
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.actual.OperationOutcome
 import app.tandemforactual.data.actual.RuleFinding
+import app.tandemforactual.data.actual.SignCheckFinding
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.actual.ZipArchive
@@ -219,10 +223,13 @@ class ActualDirectBudget private constructor(
     suspend fun transactionRecord(id: String) = locked { reader.transactionRecord(id) }
 
     /** Downloads each bank-linked account through the Actual server and reconciles it, as Actual's bank sync does. */
-    suspend fun bankSync(today: String): Int {
+    suspend fun bankSync(
+        today: String,
+        flipped: Set<String> = emptySet(),
+    ): Int {
         writeLock.requireWritable()
         sync()
-        val accounts = locked { ActualBankSync(writer, { today }).linkedAccounts() }
+        val accounts = locked { ActualBankSync(writer) { today }.linkedAccounts() }
         var changed = 0
         var firstFailure: ActualServerException? = null
         var ruleFailure: UnsupportedRuleException? = null
@@ -238,7 +245,7 @@ class ActualDirectBudget private constructor(
                 }
             locked {
                 try {
-                    val result = ActualBankSync(writer, { today }).apply(account, download)
+                    val result = ActualBankSync(writer, flipped) { today }.apply(account, download)
                     changed += result.added.size + result.updated.size
                 } catch (error: UnsupportedRuleException) {
                     ruleFailure = ruleFailure ?: error
@@ -257,13 +264,15 @@ class ActualDirectBudget private constructor(
 
     private val bankFailures = mutableMapOf<String, Pair<String, String>>()
 
-    suspend fun bankSyncInterval(today: String): Int = locked { ActualBankSync(writer, { today }).syncIntervalMinutes() }
+    suspend fun bankSyncInterval(today: String): Int = locked { ActualBankSync(writer) { today }.syncIntervalMinutes() }
+
+    suspend fun reviewsNewBankTransactions(today: String): Boolean = locked { ActualBankSync(writer) { today }.reviewsNewTransactions() }
 
     suspend fun automaticBankSyncDue(
         today: String,
         now: Long,
         lastAutomaticRun: Long?,
-    ): Boolean = locked { ActualBankSync(writer, { today }).automaticSyncDue(now, lastAutomaticRun) }
+    ): Boolean = locked { ActualBankSync(writer) { today }.automaticSyncDue(now, lastAutomaticRun) }
 
     /** Which of these statement ids the account already holds, so an import can say how many rows are new. */
     suspend fun importedIds(
@@ -287,11 +296,41 @@ class ActualDirectBudget private constructor(
         to: String,
     ): List<LedgerTransaction> = locked { ActualImport(writer).ledger(accountId, from, to) }
 
+    suspend fun cardPaymentMatches(
+        cardId: String,
+        fundingId: String,
+        amount: Long,
+        date: String,
+    ): CardPaymentMatches = locked { ActualCardPayments(writer).matches(cardId, fundingId, amount, date) }
+
+    suspend fun signCheck(
+        accountId: String,
+        isCard: Boolean,
+        today: String,
+    ): SignCheckFinding? = locked { ActualSignCheck(writer) { today }.check(accountId, isCard) }
+
+    suspend fun signChecks(
+        accounts: Map<String, Boolean>,
+        today: String,
+    ): List<SignCheckFinding> = locked { ActualSignCheck(writer) { today }.checkAll(accounts) }
+
+    suspend fun dismissSignCheck(
+        accountId: String,
+        through: String,
+        today: String,
+    ) = locked { ActualSignCheck(writer) { today }.dismiss(accountId, through) }
+
+    suspend fun fileImportFlip(
+        accountId: String,
+        fileType: String,
+        today: String,
+    ): Boolean = locked { ActualSignCheck(writer) { today }.fileFlip(accountId, fileType) }
+
     val deviceNode: String get() = clock.clock.timestamp.node
 
     suspend fun linkedAccounts(today: String): List<LinkedAccount> =
         locked {
-            ActualBankSync(writer, { today }).linkedAccounts().map { linked ->
+            ActualBankSync(writer) { today }.linkedAccounts().map { linked ->
                 linked.copy(failure = bankFailures[linked.id]?.takeIf { it.first == linked.providerAccountId }?.second)
             }
         }

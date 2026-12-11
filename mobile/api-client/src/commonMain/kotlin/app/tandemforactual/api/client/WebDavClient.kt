@@ -1,6 +1,8 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.planning.PlanningFolder
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -38,9 +40,9 @@ class WebDavException(
 ) : IllegalStateException("WebDAV ${problem.name.lowercase()} failed" + (status?.let { " with HTTP $it" } ?: ""))
 
 /**
- * A folder on a WebDAV server, such as Nextcloud, ownCloud or a NAS, where automatic backups are copied. Only HTTPS
- * addresses are accepted, except on the local network, so the password never crosses the internet in the clear.
- * The client owns [http] and closes it, including when the address is rejected.
+ * A folder on a WebDAV server, such as Nextcloud, ownCloud or a NAS, where automatic backups are copied and planning
+ * sync keeps its files. Only HTTPS addresses are accepted, except on the local network, so the password never crosses
+ * the internet in the clear. The client owns [http] and closes it, including when the address is rejected.
  */
 @OptIn(ExperimentalEncodingApi::class)
 class WebDavClient(
@@ -48,7 +50,8 @@ class WebDavClient(
     folderUrl: String,
     private val username: String,
     private val password: String,
-) : AutoCloseable {
+) : AutoCloseable,
+    PlanningFolder {
     private val folder =
         try {
             parseServerUrl(folderUrl, allowInsecurePrivateNetwork = true).toString().trimEnd('/') + "/"
@@ -77,6 +80,18 @@ class WebDavClient(
         if (!response.status.isSuccess()) fail(response, WebDavProblem.UPLOAD)
     }
 
+    override suspend fun write(
+        name: String,
+        bytes: ByteArray,
+    ) = upload(name, bytes)
+
+    override suspend fun read(name: String): ByteArray? {
+        val response = send(HttpMethod.Get, file(name))
+        if (response.status == HttpStatusCode.NotFound) return null
+        if (!response.status.isSuccess()) fail(response, WebDavProblem.OPEN_FOLDER)
+        return response.body<ByteArray>()
+    }
+
     /** Renames [from] to [to], replacing any file already called [to]. */
     suspend fun move(
         from: String,
@@ -91,7 +106,7 @@ class WebDavClient(
     }
 
     /** The names of the files directly inside the folder. */
-    suspend fun list(): List<String> {
+    override suspend fun list(): List<String> {
         val response = send(PROPFIND, folder) { header("Depth", "1") }
         if (!response.status.isSuccess()) fail(response, WebDavProblem.LIST_FOLDER)
         val own = Url(folder).encodedPath.trimEnd('/').decodeURLPart()
@@ -108,7 +123,7 @@ class WebDavClient(
             .distinct()
     }
 
-    suspend fun delete(name: String) {
+    override suspend fun delete(name: String) {
         val response = send(HttpMethod.Delete, file(name))
         if (!response.status.isSuccess() && response.status != HttpStatusCode.NotFound) fail(response, WebDavProblem.DELETE_OLD)
     }

@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -183,9 +184,9 @@ internal suspend fun TandemMobileSession.markReimbursement(
     message: String,
 ): Boolean {
     if (state.readOnlyMode) return false
-    if (!planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = receivedOn))) return false
-    transactions.showUndoNotice(message.asUiText(), state.selectedBudgetId) { planning.saveReimbursement(state.selectedBudgetId, item) }
-    return true
+    return savePlanningWithUndo(state.selectedBudgetId, message.asUiText()) {
+        planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = receivedOn))
+    }
 }
 
 @Composable

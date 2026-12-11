@@ -113,6 +113,7 @@ Tandem only contacts services other than your Actual server when you turn them o
 - **Show bank logos**: downloads each linked bank's logo from that bank's website. The bank can see that your device asked, but nothing about your budget.
 - **Fetch exchange rates**: downloads daily reference rates for your budget's currencies from Frankfurter, a free, open-source service. Only currency codes and dates are sent. While it's on, **Custom Frankfurter server (optional)** lets you use your own server: enter an `https://` address, or `http://` on your local network, ending in `/v2`, and tap **Use this server**. Leave it empty to use the public one.
 - **Look up investment prices**: looks up the latest delayed price of each holding's ticker from Yahoo Finance. Only tickers are sent, never amounts or account details.
+- **Look up crypto prices**: looks up the price of each coin you track from CoinLore, a free crypto data service. Only coin IDs and search text are sent, never amounts or account details. See [Crypto](crypto.md#prices).
 
 **What's shared** sums up what each one sends. **Every service Tandem contacts** opens **About, help, and licenses**. See [Accounts](accounts.md) for where exchange rates and investment prices are used.
 
@@ -127,7 +128,7 @@ This row opens **About and help**:
 
 - The app's **Version**, and a note that your budget stays on this device and works offline. Tandem isn't affiliated with, endorsed by or supported by Actual Budget.
 - **Project**: the **Supported Actual server** version this release needs, and the **Open-source license**, GNU AGPL-3.0-or-later.
-- **Services Tandem connects to**: every service Tandem can contact, and when. **Your Actual server** always, which is also how bank sync runs. **Frankfurter**, **Yahoo Finance** and **Bank websites** only if you turn them on in Connected services. **Your WebDAV server** only if you set up backup upload. **Pages in your browser** only when you tap something that opens one, such as OpenID sign-in, linking a bank or **Share feedback**. Nothing else is contacted, and there's no tracking or analytics.
+- **Services Tandem connects to**: every service Tandem can contact, and when. **Your Actual server** always, which is also how bank sync runs. **Frankfurter**, **Yahoo Finance**, **CoinLore** and **Bank websites** only if you turn them on in Connected services. **Your WebDAV server** only if you set up backup upload. **Pages in your browser** only when you tap something that opens one, such as OpenID sign-in, linking a bank or **Share feedback**. Nothing else is contacted, and there's no tracking or analytics.
 - **Crash reports**: see [below](#crash-reports).
 - **Open-source licenses**: opens **Licenses**, the libraries, models and merchant icons Tandem uses, with their licenses. Search by library, icon, license or source. Each icon lists where it came from.
 

@@ -114,6 +114,8 @@ The match compares the bank account's name and institution with each budget acco
 - **Bank sync is behind** (amber): hasn't synced in more than three days, or never.
 - **Bank sync failed** (red): the last sync failed.
 
+On the Accounts list, an amber mark with up and down arrows takes the place of the green or amber one while the account's imports look reversed. See [Amounts with the wrong sign](#amounts-with-the-wrong-sign).
+
 Tap **Sync linked accounts** to download new transactions for all of them now.
 
 ### Relink or unlink an account
@@ -135,6 +137,47 @@ Actual syncs at most every 15 minutes, so a shorter custom interval is raised to
 
 While Tandem is open, it checks about once a minute and syncs once any linked account hasn't synced in this long. If [Schedule background sync](#configurable-sync-intervals) is on, background sync also runs bank sync when it's due, even while Tandem is closed. Each interval gets one try, even when a bank keeps failing. Automatic bank sync follows the **Sync over** choice and pauses while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
 
+## Review new bank transactions
+
+Turn on **Review new bank transactions**, under **Sync accounts**, to look at each new bank-synced transaction before you count it as done. Bank sync then adds `#unreviewed` to the end of its notes, and it waits under [To approve](../features/accounts.md#to-approve) on its account.
+
+- Only transactions bank sync adds get the tag. Ones matched to a transaction already in the account don't, and neither does the history a sync brings in right after you link an existing account.
+- This is Actual's own setting, shared with Actual's web app and your other devices. The tag is part of the notes, so it syncs everywhere and shows in Actual too.
+
+## Amounts with the wrong sign
+
+Some banks send amounts the other way round, so purchases arrive as money coming in. After bank sync or a statement import, the account screen checks the account's imports from the last 60 days and warns when they look reversed:
+
+- "Most recent imports into Card are money coming in, so your bank may be sending purchases with the wrong sign." This is for a credit card with no transactions entered by hand to compare with.
+- "Most recent imports into Checking have the opposite sign to the same payees entered by hand." Tandem compares each import with transactions you entered for the same payee in this account over the last year.
+
+To avoid false alarms, Tandem needs at least 5 imports, and 80% of them must look reversed. When at least 3 imports can be compared with what you entered by hand, that comparison decides, so a card that mostly gets refunds you also record by hand isn't flagged. Payees you've entered with both signs don't count. Transfers, splits, starting balances and reconciled transactions are left out.
+
+Nothing changes until you confirm:
+
+1. Tap **Review** on the notice.
+2. Tandem asks **Reverse imported amounts?** and says how many imported transactions it will change.
+3. Leave **Reverse future imports too** on to save the choice for this account ("Saved for this account").
+4. Tap **Reverse signs**.
+
+Tandem then says how many amounts it reversed, with **Undo**. Undo reverses them back and turns the saved setting off again.
+
+Close the notice to stop asking about these imports. Tandem remembers this on this device, and warns again only when newer imports look reversed. In read-only mode the notice shows without **Review**.
+
+So the warning isn't missed, it also shows outside the account screen:
+
+- On the **Accounts** list, the account's icon gets an amber mark with up and down arrows, read out as "Amounts may be reversed". A red mark for a failed bank sync takes its place.
+- When a sync or import brings in amounts that look reversed, the **Accounts** list and **Bank connections** show a line such as "1 account may have reversed amounts." **Review** opens the account. With more than one account, it opens the first, and the count goes down as you fix each. Close the line to hide it.
+
+Both go away once the account's notice is resolved or closed.
+
+### Where the setting is saved
+
+- **Statement imports**: Actual's own per-account **Flip amount** setting for CSV and QIF files, shared with Actual's web app. See [Statement imports](statement-imports.md#spending-shown-as-positive).
+- **Bank sync**: Actual has no setting for this, so Tandem keeps it with its own encrypted planning details for the account. With the [extension service](../sync-center.md#extension-sync) running, it syncs to your other Tandem devices; without it, it stays on this device. Tandem's bank sync, in the app and in background sync, reverses each amount as it arrives, including the account's first sync.
+
+> **Note:** Only Tandem reads the bank sync setting. A bank sync started in Actual's web app, by hand or on its own schedule, does **not** reverse amounts: they arrive with the bank's signs, wrong again. Sync that account from Tandem, or reverse those imports when Tandem warns about them.
+
 ## Other ways to sync
 
 - Pull down on the Accounts list.
@@ -143,7 +186,7 @@ While Tandem is open, it checks about once a minute and syncs once any linked ac
 
 None of these run while read-only is on.
 
-Bank sync runs on your Actual server, so your Actual budget rules apply to new transactions as usual. To check them before they land in the register, turn on **Review imports first** for the account (see [Account options](../features/accounts.md#account-options)).
+Bank sync runs on your Actual server, so your Actual budget rules apply to new transactions as usual. To check them one by one, turn on [Review new bank transactions](#review-new-bank-transactions).
 
 ## Configurable sync intervals
 
@@ -156,6 +199,19 @@ Under **Settings → Sync preferences**:
 Manual **Sync now** and on-demand bank syncs are always available on any connection. **Sync Center** at the bottom opens [Sync Center](../sync-center.md).
 
 On Android, a sync that runs while Tandem is closed shows a silent progress notification in the **Background sync** channel. Turn that channel off in Android's notification settings to hide it.
+
+### Planning details sync
+
+**Planning details sync** chooses where this device shares savings goals, debt details and other [Tandem extension](../tandem-extension.md) records. Each device chooses for itself, and the choice isn't shared:
+
+- **Off**: planning details stay on this device.
+- **Tandem extension service** (the default): through your server, when it runs Tandem's extension service.
+- **WebDAV folder**: through the same folder and password as [Upload to WebDAV](backups.md#webdav-automatic-backup-upload), without the extension service. If it isn't set up yet, choosing it opens the setup.
+- **iCloud Drive or Files folder** (iPhone and iPad) or **Folder on this device** (Android): through a folder you pick, which your cloud storage keeps in step.
+
+See [Sync through a shared folder](../tandem-extension.md#5-sync-through-a-shared-folder). Changing the choice syncs straight away.
+
+Planning sync runs with each budget sync, so it follows **Sync over** too.
 
 ### Encrypted budgets
 

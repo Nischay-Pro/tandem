@@ -20,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.accounts_import_action_matched
 import app.tandemforactual.ui.generated.resources.activity_search_account_is
 import app.tandemforactual.ui.generated.resources.activity_search_anything_contains
 import app.tandemforactual.ui.generated.resources.activity_search_approved
+import app.tandemforactual.ui.generated.resources.activity_search_category_group_is
 import app.tandemforactual.ui.generated.resources.activity_search_category_is
 import app.tandemforactual.ui.generated.resources.activity_search_date_is
 import app.tandemforactual.ui.generated.resources.activity_search_has_receipt
@@ -156,6 +157,16 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .take(4)
         .forEach { (name, id) ->
             add(ActivitySearchField.CATEGORY, id ?: name, uiText(Res.string.activity_search_category_is, name))
+        }
+    records
+        .asSequence()
+        .filter { it.categoryGroup.isNotEmpty() }
+        .map { it.categoryGroup to it.categoryGroupId }
+        .distinct()
+        .filter { it.first.contains(dateLabel, ignoreCase = true) }
+        .take(2)
+        .forEach { (name, id) ->
+            add(ActivitySearchField.CATEGORY_GROUP, id ?: name, uiText(Res.string.activity_search_category_group_is, name))
         }
     records
         .asSequence()

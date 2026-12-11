@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
 import app.tandemforactual.ui.core.session.insights.InsightsController
 import app.tandemforactual.ui.core.session.planning.PlanningController
+import app.tandemforactual.ui.core.session.planning.bankSyncSignFlips
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.generated.resources.Res
@@ -63,6 +64,7 @@ internal class TandemMobileSession(
             apiClient,
             nowEpochMillis,
             { mainStorage?.database?.let(::AppPreferencesStore) },
+            { budgetId -> planning.bankSyncSignFlips(budgetId) },
         ) { budgetId, password, message, action ->
             feedback.performBudgetAction(budgetId, password, message, action = action)
         }

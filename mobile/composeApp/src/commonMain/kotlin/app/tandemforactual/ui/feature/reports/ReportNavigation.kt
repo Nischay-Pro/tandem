@@ -1,17 +1,27 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.data.flow.FlowFilter
+import app.tandemforactual.data.flow.FlowFilterField
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.search.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_account_is
 import app.tandemforactual.ui.generated.resources.activity_search_all_dates
+import app.tandemforactual.ui.generated.resources.activity_search_any_of
 import app.tandemforactual.ui.generated.resources.activity_search_category
+import app.tandemforactual.ui.generated.resources.activity_search_category_group
 import app.tandemforactual.ui.generated.resources.activity_search_date
 import app.tandemforactual.ui.generated.resources.activity_search_date_between
+import app.tandemforactual.ui.generated.resources.activity_search_income
+import app.tandemforactual.ui.generated.resources.activity_search_payee_is
+import app.tandemforactual.ui.generated.resources.activity_search_spending
+import org.jetbrains.compose.resources.StringResource
 
 /** Opens Activity filtered to [window], and to the category when [categoryId] or [categoryName] is given. */
 internal fun openReportCategoryActivity(
@@ -23,36 +33,7 @@ internal fun openReportCategoryActivity(
 ) {
     state.activitySearchQuery = ""
     state.activitySearchFocusRequest += 1
-    val dateFilter =
-        when {
-            window.allDates -> {
-                ActivitySearchFilter(
-                    ActivitySearchField.DATE_RANGE,
-                    "${window.startDate}..${window.throughDate}",
-                    uiText(Res.string.activity_search_date, uiText(Res.string.activity_search_all_dates)),
-                )
-            }
-
-            window.monthCount == 1 -> {
-                ActivitySearchFilter(
-                    ActivitySearchField.DATE_MONTH,
-                    window.endMonthId,
-                    uiText(Res.string.activity_search_date, reportMonthLabel(window.endMonthId)),
-                )
-            }
-
-            else -> {
-                ActivitySearchFilter(
-                    ActivitySearchField.DATE_RANGE,
-                    "${window.startDate}..${window.throughDate}",
-                    uiText(
-                        Res.string.activity_search_date_between,
-                        reportMonthLabel(window.startMonthId),
-                        reportMonthLabel(window.endMonthId),
-                    ),
-                )
-            }
-        }
+    val dateFilter = reportDateFilter(window)
     val categoryFilter =
         if (categoryId.isBlank() && categoryName.isBlank()) {
             null
@@ -65,4 +46,100 @@ internal fun openReportCategoryActivity(
         }
     state.activitySearchFilters = listOfNotNull(categoryFilter, dateFilter)
     navigation.open(AppRoute.ACTIVITY_SEARCH)
+}
+
+/** The date filter Activity opens with for [window]: all dates, one month, or the months between. */
+internal fun reportDateFilter(window: ReportWindow): ActivitySearchFilter =
+    when {
+        window.allDates -> {
+            ActivitySearchFilter(
+                ActivitySearchField.DATE_RANGE,
+                "${window.startDate}..${window.throughDate}",
+                uiText(Res.string.activity_search_date, uiText(Res.string.activity_search_all_dates)),
+            )
+        }
+
+        window.monthCount == 1 -> {
+            ActivitySearchFilter(
+                ActivitySearchField.DATE_MONTH,
+                window.endMonthId,
+                uiText(Res.string.activity_search_date, reportMonthLabel(window.endMonthId)),
+            )
+        }
+
+        else -> {
+            ActivitySearchFilter(
+                ActivitySearchField.DATE_RANGE,
+                "${window.startDate}..${window.throughDate}",
+                uiText(
+                    Res.string.activity_search_date_between,
+                    reportMonthLabel(window.startMonthId),
+                    reportMonthLabel(window.endMonthId),
+                ),
+            )
+        }
+    }
+
+/** Opens Activity filtered to [window] and to the payee, category or account each of [filters] names. */
+internal fun openReportFlowActivity(
+    state: AppState,
+    navigation: AppNavigation,
+    filters: List<FlowFilter>,
+    window: ReportWindow,
+) {
+    state.activitySearchQuery = ""
+    state.activitySearchFocusRequest += 1
+    state.activitySearchFilters = filters.map(::flowActivityFilter) + reportDateFilter(window)
+    navigation.open(AppRoute.ACTIVITY_SEARCH)
+}
+
+internal fun flowActivityFilter(filter: FlowFilter): ActivitySearchFilter =
+    when (filter.field) {
+        FlowFilterField.PAYEE -> {
+            recordFilter(filter, ActivitySearchField.PAYEE_CONTAINS, Res.string.activity_search_payee_is, ActivitySearchField.PAYEE_IN)
+        }
+
+        FlowFilterField.CATEGORY -> {
+            recordFilter(filter, ActivitySearchField.CATEGORY, Res.string.activity_search_category, ActivitySearchField.CATEGORY_IN)
+        }
+
+        FlowFilterField.ACCOUNT -> {
+            recordFilter(filter, ActivitySearchField.ACCOUNT, Res.string.activity_search_account_is, ActivitySearchField.ACCOUNT_IN)
+        }
+
+        FlowFilterField.CATEGORY_GROUP -> {
+            recordFilter(
+                filter,
+                ActivitySearchField.CATEGORY_GROUP,
+                Res.string.activity_search_category_group,
+                ActivitySearchField.CATEGORY_GROUP_IN,
+            )
+        }
+
+        FlowFilterField.INCOME -> {
+            ActivitySearchFilter(ActivitySearchField.INCOME, "", uiText(Res.string.activity_search_income))
+        }
+
+        FlowFilterField.SPENDING -> {
+            ActivitySearchFilter(ActivitySearchField.SPENDING, "", uiText(Res.string.activity_search_spending))
+        }
+    }
+
+/** One record's filter, or a filter for any of several records, as an Other node folds them in. */
+private fun recordFilter(
+    filter: FlowFilter,
+    field: ActivitySearchField,
+    label: StringResource,
+    anyOfField: ActivitySearchField,
+): ActivitySearchFilter {
+    val id = filter.ids.singleOrNull()
+    return if (id != null) {
+        ActivitySearchFilter(field, id, uiText(label, filter.name))
+    } else {
+        ActivitySearchFilter(
+            anyOfField,
+            filter.ids.joinToString(ACTIVITY_SEARCH_VALUE_SEPARATOR),
+            uiText(Res.string.activity_search_any_of, filter.name),
+        )
+    }
 }

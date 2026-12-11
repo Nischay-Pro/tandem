@@ -62,6 +62,18 @@ suspend fun TandemApiClient.setBudgetBankSyncInterval(
     encryptionPassword: String?,
 ) = edit(budgetId, encryptionPassword) { it.setBankSyncInterval(minutes) }
 
+/** Actual's `reviewNewTransactions` flag: whether bank sync tags each transaction it adds with `#unreviewed`. */
+suspend fun TandemApiClient.budgetReviewsNewBankTransactions(
+    budgetId: String,
+    encryptionPassword: String?,
+): Boolean = call { budget(budgetId, encryptionPassword).reviewsNewBankTransactions(today()) }
+
+suspend fun TandemApiClient.setBudgetReviewsNewBankTransactions(
+    budgetId: String,
+    on: Boolean,
+    encryptionPassword: String?,
+) = edit(budgetId, encryptionPassword) { it.setReviewNewBankTransactions(on) }
+
 suspend fun TandemApiClient.automaticBankSyncDue(
     budgetId: String,
     encryptionPassword: String?,
@@ -106,11 +118,13 @@ suspend fun TandemApiClient.unlinkBudgetBankAccount(
     encryptionPassword: String?,
 ) = edit(budgetId, encryptionPassword) { it.unlinkBankAccount(accountId) }
 
+/** Runs bank sync for every linked account, reversing each amount for the [flippedAccounts] saved in planning records. */
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.runBudgetBankSync(
     budgetId: String,
     encryptionPassword: String?,
-): Unit = call { budget(budgetId, encryptionPassword).bankSync(today()) }
+    flippedAccounts: Set<String> = emptySet(),
+): Unit = call { budget(budgetId, encryptionPassword).bankSync(today(), flippedAccounts) }
 
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.importBudgetAccountTransactions(

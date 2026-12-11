@@ -16,6 +16,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +43,11 @@ class PlanningStoreTest {
                 first.put("gone", SharedBill.TYPE, JsonObject(emptyMap()))
                 first.delete("gone", SharedBill.TYPE)
                 first.put("other", "internal.state", JsonObject(emptyMap()))
-                dao.upsert(checkNotNull(dao.find("budget-1", "goal-2")).copy(pendingUpload = false))
+                dao
+                    .pendingMessages(
+                        "budget-1",
+                    ).filter { it.recordId == "goal-2" }
+                    .forEach { dao.markSent("budget-1", it.cell, it.timestamp) }
 
                 assertEquals(
                     setOf(
@@ -58,44 +63,30 @@ class PlanningStoreTest {
         }
 
     @Test
-    fun aSaveThatRacesAnotherSaveOfTheSameRecordTakesTheNextRevision(): Unit =
+    fun aSaveRecordsOnlyTheFieldsThatChanged(): Unit =
         runBlocking {
             val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
                 val dao = db.planningRecordDao()
                 val cipher = PlanningCipher(PlanningCipher.newKey())
-                val other = PlanningStore(dao, "budget-1", cipher) { 1L }
-                var racing = true
-                val racingDao =
-                    object : PlanningRecordDao by dao {
-                        override suspend fun find(
-                            budgetId: String,
-                            recordId: String,
-                        ): PlanningRecordEntity? {
-                            val found = dao.find(budgetId, recordId)
-                            if (racing) {
-                                racing = false
-                                other.put(recordId, SavingsGoal.TYPE, JsonObject(mapOf("from" to JsonPrimitive("other"))))
-                            }
-                            return found
-                        }
-                    }
-                val store = PlanningStore(racingDao, "budget-1", cipher) { 2L }
+                val store = PlanningStore(dao, "budget-1", cipher) { 1L }
+                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("a" to JsonPrimitive(1), "b" to JsonPrimitive(1))))
+                val created = dao.messagesFor("budget-1", "goal-1").associate { it.field to it.timestamp }
+                assertEquals(setOf("a", "b", TOMBSTONE), created.keys)
+                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("a" to JsonPrimitive(2), "b" to JsonPrimitive(1))))
+                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("a" to JsonPrimitive(2), "b" to JsonPrimitive(1))))
+                val edited = dao.messagesFor("budget-1", "goal-1").associate { it.field to it.timestamp }
 
-                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("from" to JsonPrimitive("first"))))
-                assertEquals(2L, dao.find("budget-1", "goal-1")?.revision)
-                racing = true
-                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("from" to JsonPrimitive("second"))))
-
-                assertEquals(4L, dao.find("budget-1", "goal-1")?.revision)
-                assertEquals(
-                    JsonPrimitive("second"),
-                    store
-                        .observe(SavingsGoal.TYPE)
-                        .first()
-                        .single()
-                        .second["from"],
+                assertEquals(created - "a", edited - "a")
+                assertTrue(edited.getValue("a") > created.getValue("a"))
+                assertEquals(JsonObject(mapOf("a" to JsonPrimitive(2), "b" to JsonPrimitive(1))), store.find("goal-1"))
+                store.put(
+                    "goal-1",
+                    SavingsGoal.TYPE,
+                    JsonObject(mapOf("a" to JsonPrimitive(2), "c" to kotlinx.serialization.json.JsonNull)),
                 )
+                assertEquals(JsonObject(mapOf("a" to JsonPrimitive(2))), store.find("goal-1"))
+                assertEquals(setOf("a", "b", TOMBSTONE), dao.messagesFor("budget-1", "goal-1").map { it.field }.toSet())
             } finally {
                 db.close()
             }
@@ -135,7 +126,7 @@ class PlanningStoreTest {
                 val profile = in2025.retirementProfiles().first().single()
                 assertEquals(2025, profile.legacyAgeYear)
                 assertEquals(50, profile.ageIn(2026))
-                val synced = PlanningStore(db.planningRecordDao(), "budget-1", cipher) { 7 }
+                val synced = PlanningStore(db.planningRecordDao(), "budget-2", cipher) { 7 }
                 synced.put("us-ira", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
                 val undated = synced.retirementProfiles().first().single { it.planId == "us-ira" }
                 assertEquals(null, undated.legacyAgeYear)
@@ -274,6 +265,11 @@ class PlanningStoreTest {
                 assertEquals(listOf(AccountIconChoice("checking", "wallet")), store.accountIcons().first())
                 store.deleteAccountIcon("checking")
                 assertEquals(emptyList(), store.accountIcons().first())
+                store.setBankSyncSignFlip("checking", true)
+                store.setBankSyncSignFlip("card", true)
+                assertEquals(setOf("checking", "card"), store.bankSyncSignFlips().first())
+                store.setBankSyncSignFlip("card", false)
+                assertEquals(setOf("checking"), store.bankSyncSignFlips().first())
                 val tea = TransactionTemplate("tt-1", null, "Tea House", 300, false, null, null, null)
                 store.save(tea)
                 store.put("broken-template", TransactionTemplate.TYPE, JsonObject(emptyMap()))
@@ -338,10 +334,9 @@ class PlanningStoreTest {
                 assertEquals(listOf(terms), store.debtTerms().first())
 
                 val sealed = checkNotNull(dao.find("budget-1", "goal-1"))
-                assertEquals(2, sealed.revision)
-                assertTrue(sealed.pendingUpload)
                 assertFalse(sealed.ciphertext.decodeToString().contains("Holiday"))
-                assertEquals(2, dao.pending("budget-1").size)
+                assertTrue(dao.allMessages("budget-1").none { it.ciphertext.decodeToString().contains("Holiday") })
+                assertEquals(setOf("goal-1", "debt-1"), dao.pendingMessages("budget-1").map { it.recordId }.toSet())
 
                 val wrongKey = PlanningStore(dao, "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1_000L }
                 assertEquals(emptyList(), wrongKey.savingsGoals().first())
@@ -351,7 +346,7 @@ class PlanningStoreTest {
                 assertEquals(goal.copy(targetMinor = 300_000).toJson(), store.backupRecords().last().third)
                 dao.upsert(sealed.copy(recordId = "other", recordType = "tandem.internal"))
                 assertEquals(2, store.backupRecords().size)
-                dao.upsert(sealed.copy(revision = 7))
+                dao.upsert(sealed.copy(iv = ByteArray(12)))
                 assertEquals(emptyList(), store.savingsGoals().first())
                 assertEquals(listOf(DebtTerms.TYPE), store.backupRecords().map { it.second })
 
@@ -404,13 +399,16 @@ class PlanningStoreTest {
         assertContentEquals("secret".encodeToByteArray(), cipher.open(iv, sealed, "a"))
         assertFailsWith<Exception> { cipher.open(iv, sealed, "b") }
         assertFailsWith<IllegalArgumentException> { PlanningCipher(ByteArray(16)) }
-        assertEquals("tandem-planning/v1|b|r|goal|1|2|0", PlanningCipher.identity("b", "r", "goal", 1, 2, false))
-        val live = PlanningCipher.identity("b", "r", "goal", 1, 2, false)
+        assertEquals("tandem-planning-record/v2|b|r|goal", PlanningCipher.recordIdentity("b", "r", "goal"))
+        val live = PlanningCipher.recordIdentity("b", "r", "goal")
         val (liveIv, liveSealed) = cipher.seal("{}".encodeToByteArray(), live)
-        assertFailsWith<Exception> { cipher.open(liveIv, liveSealed, PlanningCipher.identity("b", "r", "debt", 1, 2, false)) }
-        val tombstone = PlanningCipher.identity("b", "r", "goal", 1, 2, true)
-        val (deadIv, deadSealed) = cipher.seal(ByteArray(0), tombstone)
-        assertFailsWith<Exception> { cipher.open(deadIv, deadSealed, live) }
+        assertFailsWith<Exception> { cipher.open(liveIv, liveSealed, PlanningCipher.recordIdentity("b", "r", "debt")) }
+        assertEquals("tandem-planning-message/v2|b|t|c", PlanningCipher.messageIdentity("b", "t", "c"))
+        val cell = cipher.cell("b", "goal", "r", "name")
+        assertEquals(32, cell.length)
+        assertEquals(cell, PlanningCipher(ByteArray(32) { it.toByte() }).cell("b", "goal", "r", "name"))
+        assertNotEquals(cell, cipher.cell("b", "goal", "r", "target"))
+        assertNotEquals(cell, PlanningCipher(ByteArray(32)).cell("b", "goal", "r", "name"))
     }
 
     @Test

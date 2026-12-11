@@ -25,6 +25,8 @@ surfaces:
     docs: using/features/checkup.md#unused-payees
   connection:*:
     docs: using/features/settings.md#connected-services
+  connection:connections_crypto_prices:
+    docs: using/features/crypto.md#prices
   connection:connections_exchange_rates:
     docs: using/features/currencies.md#fetch-rates-automatically
   deep-link:*:
@@ -170,6 +172,8 @@ surfaces:
     label: Upcoming bills
   qs-tile:QuickAddTileService:
     docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
+  report-insight:AGE_OF_MONEY:
+    docs: using/features/age-of-money.md
   report-kind:BUDGETED_AND_SPENT:
     docs: using/features/reports.md#budgeted-and-spent
   report-kind:INCOME_AND_SPENDING:
@@ -236,6 +240,8 @@ surfaces:
     label: compare the versions
   route:CONNECTED_SERVICES:
     docs: using/features/settings.md#connected-services
+  route:CRYPTO_HOLDINGS:
+    docs: using/features/crypto.md
   route:CUSTOM_REPORT:
     docs: using/features/reports.md#build-a-report
     label: Custom Reports builder
@@ -276,6 +282,8 @@ surfaces:
     docs: using/features/payees.md#open-your-payees
   route:MERCHANT_ICON_LICENSES:
     internal: Licences of the bundled merchant icons, opened from About.
+  route:MONEY_FLOW:
+    docs: using/features/reports.md#money-flow
   route:MONTHLY_REVIEW:
     docs: using/features/insights.md#monthly-review
   route:NEW_TRANSACTION:
@@ -305,10 +313,12 @@ surfaces:
     docs: using/features/residence.md
   route:RESIDENCE_PERIOD:
     docs: using/features/residence.md#add-or-edit-a-period
+  route:RETAIL_ORDERS:
+    docs: using/bank-sync/order-matching.md#the-order-matching-screen
   route:RETIREMENT:
     docs: using/features/retirement.md
   route:RETIREMENT_LIMITS:
-    docs: using/features/retirement.md#plan-limits
+    docs: using/features/retirement.md#plan-limits-and-allowances
   route:RETIREMENT_MATCH:
     docs: using/features/retirement.md#employer-match-and-vesting
   route:RETIREMENT_SETUP:
@@ -386,6 +396,8 @@ surfaces:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
   setting:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
+  setting:notification_capture_switch:
+    docs: using/automations/payment-messages.md#read-payment-notifications-android
   setting:notifications_allow:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   setting:notifications_app_icon_badge:

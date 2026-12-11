@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 @Composable
 internal expect fun rememberBackupFolderPicker(onPicked: (folder: String, label: String) -> Unit): (() -> Unit)?
 
-/** Whether automatic backups can also go to a WebDAV server on this platform. */
-internal expect val webDavBackupsSupported: Boolean
+/** Whether automatic backups are made only when the app opens or refreshes in the background, not on their own schedule. */
+internal expect val backupsMadeWhenOpen: Boolean
 
-/** Makes a due automatic backup while the app is open, where no background worker does it already. */
+/** Makes a due automatic backup and uploads a queued WebDAV copy, where no background worker does it already. */
 internal expect suspend fun runDueAutomaticBackup()

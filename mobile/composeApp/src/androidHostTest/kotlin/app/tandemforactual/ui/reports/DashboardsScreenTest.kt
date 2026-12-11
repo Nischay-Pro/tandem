@@ -55,5 +55,5 @@ class DashboardsScreenTest {
     private fun card(
         type: String,
         text: String?,
-    ) = BudgetDashboardCard("id", type, "Title", text, 4, null)
+    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null)
 }

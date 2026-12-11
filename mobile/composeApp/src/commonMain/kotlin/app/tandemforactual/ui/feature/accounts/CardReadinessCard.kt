@@ -3,7 +3,11 @@
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.CardReadinessMath
 import app.tandemforactual.data.planning.CardStatus
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
@@ -15,10 +19,12 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.CardPaymentLaunch
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.cardReadinessRows
 import app.tandemforactual.ui.core.ui.cardReadinessStatus
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
+import app.tandemforactual.ui.core.ui.payableCards
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.ProgressBar
@@ -29,6 +35,8 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.card_pay_row
+import app.tandemforactual.ui.generated.resources.card_pay_row_detail
 import app.tandemforactual.ui.generated.resources.card_ready_carried
 import app.tandemforactual.ui.generated.resources.card_ready_covered
 import app.tandemforactual.ui.generated.resources.card_ready_covered_detail
@@ -68,15 +76,35 @@ internal fun CardReadinessCard(
     state: AppState,
     mobileSession: TandemMobileSession,
     account: LiveAccountSummary,
+    accounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
 ) {
     val row = mobileSession.cardReadinessRows(state, listOf(account), month).firstOrNull() ?: return
     val money = { minor: Long -> state.maskedCurrency(minor) }
     val statement = rememberStatementReadiness(state, mobileSession, row)
+    val payable = payableCards(mobileSession.cardReadinessRows(state, accounts, month))
+    val canPay = !state.readOnlyMode && payable.any { it.account.id == account.id }
+    var paying by remember(account.id) { mutableStateOf(false) }
+    val launch = CardPaymentLaunch.accountId
+    LaunchedEffect(launch, account.id, canPay) {
+        if (launch == account.id) {
+            CardPaymentLaunch.accountId = null
+            paying = canPay
+        }
+    }
+    CardPaymentSheet(paying, payable, account.id, state, mobileSession) { paying = false }
     SectionCard(stringResource(Res.string.card_ready_title), detail = cardReadinessStatus(row, money)) {
         if (row.readiness?.status == CardStatus.CLEAR) return@SectionCard
         CardReadinessMessages(row, statement, money)
         CardReadinessRows(state, mobileSession, row, money)
+        if (canPay) {
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.card_pay_row),
+                stringResource(Res.string.card_pay_row_detail),
+                onClick = { paying = true },
+            )
+        }
     }
 }
 

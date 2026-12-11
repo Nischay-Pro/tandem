@@ -29,6 +29,7 @@ import app.tandemforactual.ui.generated.resources.route_closed_accounts
 import app.tandemforactual.ui.generated.resources.route_conflict_inbox
 import app.tandemforactual.ui.generated.resources.route_conflict_review
 import app.tandemforactual.ui.generated.resources.route_connected_services
+import app.tandemforactual.ui.generated.resources.route_crypto_holdings
 import app.tandemforactual.ui.generated.resources.route_custom_report
 import app.tandemforactual.ui.generated.resources.route_custom_reports
 import app.tandemforactual.ui.generated.resources.route_dashboards
@@ -48,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.route_local_data
 import app.tandemforactual.ui.generated.resources.route_local_server_address
 import app.tandemforactual.ui.generated.resources.route_manage_payees
 import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
+import app.tandemforactual.ui.generated.resources.route_money_flow
 import app.tandemforactual.ui.generated.resources.route_monthly_review
 import app.tandemforactual.ui.generated.resources.route_new_transaction
 import app.tandemforactual.ui.generated.resources.route_notifications
@@ -62,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.route_report_detail
 import app.tandemforactual.ui.generated.resources.route_reports
 import app.tandemforactual.ui.generated.resources.route_residence
 import app.tandemforactual.ui.generated.resources.route_residence_period
+import app.tandemforactual.ui.generated.resources.route_retail_orders
 import app.tandemforactual.ui.generated.resources.route_retirement
 import app.tandemforactual.ui.generated.resources.route_retirement_limits
 import app.tandemforactual.ui.generated.resources.route_retirement_match
@@ -175,6 +178,7 @@ internal enum class AppRoute(
     GOAL_TIMELINE(Res.string.route_goal_timeline),
     CUSTOM_REPORTS(Res.string.route_custom_reports),
     DASHBOARDS(Res.string.route_dashboards),
+    MONEY_FLOW(Res.string.route_money_flow),
     SHARED_BILLS(Res.string.route_shared_bills),
     SHARED_BILL(Res.string.route_shared_bill),
     SHARED_BILL_EDIT(Res.string.route_shared_bill_edit),
@@ -182,10 +186,12 @@ internal enum class AppRoute(
     CUSTOM_REPORT(Res.string.route_custom_report),
     EXPORT(Res.string.route_export),
     EXCHANGE_RATES(Res.string.route_exchange_rates),
+    CRYPTO_HOLDINGS(Res.string.route_crypto_holdings),
     HOUSEHOLD(Res.string.route_household),
     HOUSEHOLD_SETUP(Res.string.route_household_setup),
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
     TAGS(Res.string.route_tags),
+    RETAIL_ORDERS(Res.string.route_retail_orders),
 }
 
 internal fun AppRoute.isSetupRoute(): Boolean =

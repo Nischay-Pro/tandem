@@ -12,9 +12,11 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.feature.reports.CustomReportScreen
 import app.tandemforactual.ui.feature.reports.CustomReportsScreen
 import app.tandemforactual.ui.feature.reports.DashboardsScreen
+import app.tandemforactual.ui.feature.reports.MoneyFlowScreen
 import app.tandemforactual.ui.feature.reports.ReportDetailScreen
 import app.tandemforactual.ui.feature.reports.ReportsScreen
 import app.tandemforactual.ui.feature.reports.openReportCategoryActivity
+import app.tandemforactual.ui.feature.reports.openReportFlowActivity
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_custom_reports
 import app.tandemforactual.ui.generated.resources.menu_custom_reports_hint
@@ -75,10 +77,26 @@ internal val reportsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
         AppRoute.DASHBOARDS to
             @Composable { ctx ->
                 with(ctx) {
-                    DashboardsScreen(state, mobileSession) { kind ->
-                        state.selectedReportKindName = kind.name
-                        navigation.open(AppRoute.REPORT_DETAIL)
-                    }
+                    DashboardsScreen(
+                        state,
+                        mobileSession,
+                        onOpenReport = { kind ->
+                            state.selectedReportKindName = kind.name
+                            navigation.open(AppRoute.REPORT_DETAIL)
+                        },
+                        onOpenActivity = { filters, window -> openReportFlowActivity(state, navigation, filters, window) },
+                    )
+                }
+            },
+        AppRoute.MONEY_FLOW to
+            @Composable { ctx ->
+                with(ctx) {
+                    MoneyFlowScreen(
+                        state,
+                        mobileSession,
+                        onOpenActivity = { filters, window -> openReportFlowActivity(state, navigation, filters, window) },
+                        onChooseBudget = { navigation.open(AppRoute.SWITCH_BUDGET) },
+                    )
                 }
             },
         AppRoute.CUSTOM_REPORT to

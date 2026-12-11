@@ -149,6 +149,35 @@ class ActualBankSyncTest {
     }
 
     @Test
+    fun actualsReviewFlagTagsOnlyNewBankTransactionsOutsideALinkBackfill() {
+        val (db, writer) = fixture()
+        val (sync, account) = linkedChecking(db, writer)
+
+        fun download(
+            id: String,
+            amount: String,
+        ) = json(
+            """{"transactions":[{"transactionId":"$id","booked":true,"date":"2026-11-12","payeeName":"Kiosk","notes":"card","amount":"$amount"}]}""",
+        )
+
+        fun notes(id: String) = db.first("SELECT notes FROM v_transactions WHERE imported_id = ?", id)!!["notes"]
+
+        sync.apply(account, download("plain", "-7.31"))
+        assertEquals("card", notes("plain"))
+        assertFalse(sync.reviewsNewTransactions())
+        ActualBudgetEdits(writer, { "2026-11-21" }).setReviewNewBankTransactions(true)
+        assertTrue(sync.reviewsNewTransactions())
+        sync.apply(account, download("plain", "-7.31"))
+        assertEquals("card", notes("plain"), "a matched transaction keeps its notes")
+
+        sync.linkAccount(account.id, "simpleFin", "ACT-1", "sfin-bank", "Credit Union")
+        sync.apply(account, download("history", "-8.42"))
+        assertEquals("card", notes("history"), "the history a link backfills isn't new")
+        sync.apply(account, download("fresh", "-9.53"))
+        assertEquals("card #unreviewed", notes("fresh"))
+    }
+
+    @Test
     fun aFuzzyMatchCannotClaimAChildOfAnExactlyMatchedSplit() {
         val (db, writer) = fixture()
         val (sync, account) = linkedChecking(db, writer)
@@ -357,5 +386,25 @@ class ActualBankSyncTest {
                 edits.createLinkedAccount("", false, "simpleFin", "SF-6", "", null),
             )!!["name"],
         )
+    }
+
+    @Test
+    fun anAccountSetToFlipReversesEveryBankAmountIncludingItsOpeningBalance() {
+        val (db, writer) = fixture()
+        val fresh = ActualBudgetEdits(writer, { "2026-11-21" }).createLinkedAccount("Flipped", false, "simpleFin", "SF-F", "sf", "SF")
+        val sync = ActualBankSync(writer, setOf(fresh)) { "2026-11-21" }
+        sync.apply(
+            sync.linkedAccounts().first { it.id == fresh },
+            json(
+                """{"transactions":[
+                  {"transactionId":"flip-1","booked":true,"date":"2026-11-10","payeeName":"Shop","amount":"10.00"},
+                  {"transactionId":"flip-2","booked":true,"date":"2026-11-11","payeeName":"Cafe","amount":"5.00"}
+                ],"startingBalance":-10000}""",
+            ),
+        )
+        assertEquals(-1_000L, db.first("SELECT amount FROM v_transactions WHERE imported_id = 'flip-1'")!!["amount"])
+        assertEquals(-500L, db.first("SELECT amount FROM v_transactions WHERE imported_id = 'flip-2'")!!["amount"])
+        val opening = db.first("SELECT amount FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", fresh)!!
+        assertEquals(-8_500L, opening["amount"])
     }
 }

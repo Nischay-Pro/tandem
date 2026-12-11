@@ -14,9 +14,9 @@ More on specific tasks and account kinds:
 
 The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, when the budget last synced (or **Not synced yet**), **Off budget** when it is excluded from the budget, and its balance.
 
-A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md).
+A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md). When the account's recent imports look like they have the wrong sign, the badge shows **Amounts may be reversed** instead, unless bank sync failed.
 
-Pull down on the list to run bank sync for linked accounts.
+Pull down on the list to run bank sync for linked accounts. When a sync or import brings in amounts that look reversed, a line at the top says how many accounts may have reversed amounts, and **Review** opens one. See [Amounts with the wrong sign](../bank-sync/bank-connections.md#amounts-with-the-wrong-sign).
 
 ### Find an account
 
@@ -97,14 +97,16 @@ They are off for a closed account and in read-only mode. **Reconcile** is also o
 Under the quick actions:
 
 - **Scheduled**: the account's missed, due and upcoming scheduled transactions. See [Schedules](schedules.md).
-- **To approve**: imported transactions waiting for review, when **Review imports first** is on. See [below](#review-imports-first).
+- **To approve**: transactions whose notes carry `#unreviewed`, waiting for a look. See [To approve](#to-approve).
 - **Recent activity**: the six newest transactions. Tap one to open it. Tap **See all** for the full register in [Activity](activity.md).
 
 In the full register, each transaction shows the account's [running balance](activity.md#running-balance) after it, when the list is sorted newest first with no search text. Transactions dated after today are added on top of today's balance.
 
 An account with no transactions shows **No activity yet** with **Add transaction** and **Import statement**.
 
-Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness) and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
+When recent imports look like they have the wrong sign, a notice under the quick actions offers to reverse them. See [Amounts with the wrong sign](../bank-sync/bank-connections.md#amounts-with-the-wrong-sign).
+
+Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness), with **Pay this card** (see [Pay a card](credit-cards.md#pay-a-card)), and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
 
 ### Update the balance
 
@@ -121,6 +123,19 @@ Tandem adds one transaction dated today with the note **Balance adjustment** and
 
 Each account has an **Account note**, kept in Actual. Use it for who uses the account or what it's for.
 
+### To approve
+
+A transaction waits under **To approve** on its account while its notes carry Actual's `#unreviewed` tag. Tandem adds the tag to new transactions from [bank sync](../bank-sync/bank-connections.md#review-new-bank-transactions) when **Review new bank transactions** is on, from automations with **Review before adding** on, and from [payment notifications](../automations/payment-messages.md). Typing `#unreviewed` in a transaction's notes, here or in Actual, puts it there too.
+
+The card shows a count of how many are **waiting, not in the register yet**. For each one:
+
+- Tap it to open and edit it.
+- **Approve** takes `#unreviewed` out of its notes and leaves the rest of the notes as they were. You can undo this.
+- **Reject** deletes it. You can undo this.
+- **Approve all** approves every waiting transaction as one change, with one undo.
+
+The tag lives in Actual's data, so what's waiting is the same on every device and in Actual's web app. Removing `#unreviewed` from the notes anywhere approves the transaction.
+
 ## Account options
 
 Open an account and tap the pencil at the top, or **Account options** at the bottom. From here you can:
@@ -132,24 +147,11 @@ Open an account and tap the pencil at the top, or **Account options** at the bot
 - **Balance** and **Budget status** (**On budget** or **Off budget**) are shown for reference.
 - **Currency**: what the account holds. Tap it to open [Currencies](currencies.md).
 - **Card terms** or **Loan terms**: shown for a credit card, loan or mortgage. See [Credit cards](credit-cards.md#card-terms) and [Loans and deposits](loans-and-deposits.md#loan-terms).
-- **Review imports first**: see [below](#review-imports-first).
+- **Foreign transaction fee**: what the account charges for each purchase in another currency, whether the fee gets its own line or stays in the amount, and the fee's category. See [Foreign transaction fees](currencies.md#foreign-transaction-fees).
 - **Where is this used?**: how many transactions and rules use the account. Tap a count to open them.
 - **Close account**, or **Reopen account** for a closed one.
 
 With **Settings → Connected services → Show bank logos** on, linked accounts show their bank's logo unless you picked an icon or photo. Logos are saved on the device and checked for a new version once a week in the background; turning the setting off deletes them and brings back the built-in icons.
-
-### Review imports first
-
-Turn on **Review imports first** to hold new imported transactions for a look before they join the register. This covers bank-synced transactions and statement imports added after you turn it on. Transactions already in the account are left alone.
-
-Waiting transactions appear under **To approve** on the account screen, with a count of how many are **waiting, not in the register yet**. For each one:
-
-- Tap it to open and edit it.
-- **Approve** lets it into the register.
-- **Reject** deletes it. You can undo this.
-- **Approve all** approves every waiting transaction.
-
-This setting is kept on this device.
 
 ### Close an account
 

@@ -49,7 +49,8 @@ abstract class GoalTemplateParity(
             month: String,
             force: Boolean,
             categoryIds: List<String>? = null,
-        ) = edits.applyGoalTemplates(month, force, categoryIds, release)
+            skipped: Set<String> = emptySet(),
+        ) = edits.applyGoalTemplates(month, force, categoryIds, release, skipped)
 
         fun cell(
             month: String,

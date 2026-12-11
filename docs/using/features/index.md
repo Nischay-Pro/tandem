@@ -11,10 +11,10 @@ Tandem is a local-first app for [Actual Budget](https://actualbudget.org). It ke
 - [Navigation & layouts](navigation.md): modes, the menu, foldables, tablets, and keyboards.
 - [Home](home.md): the Home cards, how their numbers are worked out, and how to personalize them.
 - [Budgeting](budgeting.md): envelope and tracking budgets, the month grid, and view options. Also [Categories](categories.md) and [Goal templates](goal-templates.md).
-- [Accounts](accounts.md): the account list and register. Also [Reconcile](reconcile.md), [Credit cards](credit-cards.md), [Loans and deposits](loans-and-deposits.md), [Holdings](holdings.md), and [Currencies](currencies.md).
+- [Accounts](accounts.md): the account list and register. Also [Reconcile](reconcile.md), [Credit cards](credit-cards.md), [Loans and deposits](loans-and-deposits.md), [Holdings](holdings.md), [Crypto](crypto.md), and [Currencies](currencies.md).
 - [Transactions](transactions.md): add, split, transfer, and edit. Also [Activity](activity.md) for search and bulk changes, the [Review queue](review-queue.md), and [Tags](tags.md).
 - [Schedules & rules](schedules-and-rules.md): [Schedules](schedules.md), [Rules](rules.md), and [Payees](payees.md).
-- [Reports & dashboards](reports.md): built-in and custom reports and Actual's dashboards. Also [Insights](insights.md) and [Budget checkup](checkup.md).
+- [Reports & dashboards](reports.md): built-in and custom reports and Actual's dashboards. Also [Age of Money](age-of-money.md), [Insights](insights.md) and [Budget checkup](checkup.md).
 - [Planning](planning.md): what-if, extra money, paychecks, goals, debt payoff, retirement, where you've lived, shared bills, reimbursements, and household.
 - [Appearance & alerts](appearance.md): themes, language, notifications, and permissions.
 - [Change history](change-history.md): see and undo recent edits from every device.

@@ -15,7 +15,7 @@ describe("config", () => {
       actualServerUrl: "https://actual.example",
       trustProxy: false,
       build: localBuild(),
-      quota: { records: 100_000, bytes: 2_147_483_648 },
+      quota: { messages: 500_000, bytes: 2_147_483_648 },
     });
     expect(
       parseConfig({
@@ -78,21 +78,21 @@ describe("config", () => {
     expect(
       parseConfig({
         ...base,
-        TANDEM_BUDGET_MAX_RECORDS: " 50000 ",
+        TANDEM_BUDGET_MAX_MESSAGES: " 50000 ",
         TANDEM_BUDGET_MAX_BYTES: "1342177280",
       }).quota,
-    ).toEqual({ records: 50_000, bytes: 1_342_177_280 });
+    ).toEqual({ messages: 50_000, bytes: 1_342_177_280 });
     expect(
       parseConfig({
         ...base,
-        TANDEM_BUDGET_MAX_RECORDS: "",
+        TANDEM_BUDGET_MAX_MESSAGES: "",
         TANDEM_BUDGET_MAX_BYTES: " ",
       }).quota,
-    ).toEqual({ records: 100_000, bytes: 2_147_483_648 });
+    ).toEqual({ messages: 500_000, bytes: 2_147_483_648 });
     for (const value of ["0", "-5", "1.5", "1e9", "lots", "9007199254740993"]) {
       expect(() =>
-        parseConfig({ ...base, TANDEM_BUDGET_MAX_RECORDS: value }),
-      ).toThrow("TANDEM_BUDGET_MAX_RECORDS must be a whole number above 0.");
+        parseConfig({ ...base, TANDEM_BUDGET_MAX_MESSAGES: value }),
+      ).toThrow("TANDEM_BUDGET_MAX_MESSAGES must be a whole number above 0.");
       expect(() =>
         parseConfig({ ...base, TANDEM_BUDGET_MAX_BYTES: value }),
       ).toThrow("TANDEM_BUDGET_MAX_BYTES must be a whole number above 0.");

@@ -29,7 +29,9 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 | Relocation / residence history & pension estimates     | No                          | **Yes**                     | Multi-jurisdiction residence periods and pension projections.            |
 | Shared bills & reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
 | Transaction templates, custom reports & saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
+| Snoozed budget targets                                 | No                          | **Yes**                     | Targets set aside for this month; Actual's notes are left unchanged.     |
 | Multi-currency account settings & exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
+| Foreign transaction fees & recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
 | Custom payment message formats                         | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |
 | Household / planning settings & ignored checkups       | No                          | **Yes**                     | Checkup dismissals, preferences, device names and who owns accounts.     |
 
@@ -66,7 +68,7 @@ flowchart LR
 
 ### How Encryption Keys Work
 
-Every planning record is sealed on this device with **AES-256-GCM** under a per-budget random planning key stored in Android Keystore or iOS Keychain. Each seal binds the budget ID, record ID, record type, schema version, revision, and deletion flag into its authenticated data so records cannot be replayed or moved across budgets.
+Every planning record is sealed on this device with **AES-256-GCM** under a per-budget random planning key stored in Android Keystore or iOS Keychain. Records sync as per-field changes, like Actual's own sync messages. Each change is sealed with its budget, timestamp and an opaque field identifier bound into its authenticated data, so changes cannot be replayed or moved across budgets or records.
 
 How that planning key is shared with your other devices depends on whether your Actual budget uses end-to-end encryption:
 
@@ -84,7 +86,9 @@ How that planning key is shared with your other devices depends on whether your 
 
 The Tandem Extension Sync Service has **no separate user accounts or passwords**. Every request from Tandem carries your existing Actual session token (`x-actual-token`). Before accepting a read or write, the extension service asks your Actual server whether that session is allowed to open that budget — so a budget ID alone grants nothing.
 
-Concurrent edits from two devices use optimistic concurrency (`baseRevision` / `revision`), so simultaneous changes surface cleanly instead of silently overwriting each other.
+Concurrent edits from two devices merge field by field, as in Actual: edits to different fields both survive, the newest edit of the same field wins, and a deletion wins until the record is saved again. Devices that were offline catch up whatever order the changes arrive in.
+
+Planning changes appear in [Change history](features/change-history.md) with an **Extension** label, and can be undone and redone there. An undo is a new change that syncs like any other, so a field edited again on another device since keeps that newer value. Planning changes waiting to upload are listed under **Tandem extension** in [Pending changes](offline-sync-and-conflicts.md#pending-changes).
 
 For full threat-model details on what each component can see, read [Architecture and trust](../concepts/architecture-and-trust.md) and [Trust and security](../deploy/trust.md).
 
@@ -103,6 +107,33 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 3. **Verify readiness**: on the server, `curl http://127.0.0.1:19753/extension/v1/health/ready` should return `{"status":"ok"}`. The reverse proxy keeps the health checks private.
 4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
 
+---
+
+## 5. Sync Through a Shared Folder
+
+If you don't run the extension service, planning details can sync through a folder your devices share instead. Choose it under **Settings → Sync preferences → Planning details sync** on each device:
+
+- **WebDAV folder**: a folder on Nextcloud, a NAS or another WebDAV server. If WebDAV isn't set up yet, choosing it opens the setup right there; no backup schedule is needed. Automatic backups use the same folder and password as [Upload to WebDAV](bank-sync/backups.md#webdav-automatic-backup-upload), so changing it in one place changes both.
+- **iCloud Drive or Files folder** (iPhone and iPad): a folder you pick in Files, iCloud Drive included.
+- **Folder on this device** (Android): a folder you pick, such as one a cloud storage app keeps in step with your other devices.
+
+The choice belongs to the device and is off by default; every device that shares the budget's planning details needs the same folder. Tandem syncs right after you change it.
+
+It carries exactly the same per-field changes as the extension service, so status, pending changes, change history and undo work the same, edits made offline wait on the device, and devices converge.
+
+**What the folder holds.** Files whose names start with `tandem-planning-`, next to your backups:
+
+- One key file per budget, holding the planning key wrapped the same way the extension service stores it.
+- Each device's own numbered batches of changes, and now and then a snapshot that replaces its older batches. A device only ever writes and deletes its own files, so devices never overwrite each other.
+
+Every batch and snapshot is encrypted again as a whole with the planning key, bound to its file name, so the WebDAV server sees no names, amounts, record types or record IDs, and a changed, renamed or half-uploaded file is refused. File names carry only random device IDs, file numbers, and short tags derived from the budget and the key. A file that can't be read yet is skipped and read again on the next sync. If a device's own files go missing, it uploads its changes again.
+
+**iCloud Drive and other cloud folders.** Tandem reads and writes the folder through the system's file coordination, so iCloud Drive sees each change as it happens. A file iCloud hasn't downloaded to this device yet starts downloading and is read on the next sync; until the key file is there, planning details wait.
+
+**When it stops working.** Sync preferences and the [Sync Center](sync-center.md#extension-sync) say what went wrong and how to fix it: set up WebDAV again when the server rejects the password, or pick the folder again when Tandem lost permission to it or it was moved or deleted. While the server can't be reached, planning details wait and sync on a later try.
+
+**Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the **planning recovery key** from **Settings** on the first device. If you replace the key, each device moves to new files and deletes its old ones.
+
 ### Deployment & Technical References
 
 - [Install extension sync](../deploy/install.md) — step-by-step Docker Compose setup
@@ -110,4 +141,4 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 - [Reverse proxy](../deploy/reverse-proxy.md) — routing `/extension/v1/` alongside Actual
 - [Back up and restore](../deploy/backup-restore.md) — PostgreSQL backup and recovery
 - [Trust and security](../deploy/trust.md) — zero-knowledge storage and session validation
-- [Extension sync API](../develop/api-reference.md) — HTTP endpoints, revision checks, and error codes
+- [Extension sync API](../develop/api-reference.md) — HTTP endpoints, message sync, and error codes

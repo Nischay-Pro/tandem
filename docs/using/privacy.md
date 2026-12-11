@@ -18,18 +18,20 @@ choose.
 Your budget lives on the Actual server you sign in to, and on your devices.
 Tandem only contacts:
 
-| Service                      | What it receives                                                                                      | When                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Your Actual server           | Your budget, through Actual's own sync. Bank syncing also goes through it, to the providers you link. | Always                                        |
-| Your extension sync server   | Encrypted planning details such as goals and debt terms, if you set it up.                            | Only if you set it up                         |
-| Frankfurter (exchange rates) | Currency codes and dates, never amounts, to the public server or one you choose.                      | Only if you turn on Fetch exchange rates      |
-| Yahoo Finance (prices)       | The tickers of your holdings, never amounts or account details.                                       | Only if you turn on Look up investment prices |
-| Bank websites                | A request for the bank's logo. The bank learns that a device asked, nothing about your budget.        | Only if you turn on Show bank logos           |
-| Your WebDAV server           | Copies of automatic backups, encrypted if you set up Encrypt backups.                                 | Only if you set it up                         |
-| Pages in your browser        | Signing in with OpenID, linking a bank and links you tap open in your browser.                        | Only when you tap                             |
+| Service                      | What it receives                                                                                                                                        | When                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Your Actual server           | Your budget, through Actual's own sync. Bank syncing also goes through it, to the providers you link.                                                   | Always                                        |
+| Your extension sync server   | Encrypted planning details such as goals and debt terms, if you set it up.                                                                              | Only if you set it up                         |
+| Frankfurter (exchange rates) | Currency codes and dates, never amounts, to the public server or one you choose.                                                                        | Only if you turn on Fetch exchange rates      |
+| Yahoo Finance (prices)       | The tickers of your holdings, never amounts or account details.                                                                                         | Only if you turn on Look up investment prices |
+| CoinLore (crypto prices)     | CoinLore's IDs of the coins you track and text you search for, never quantities or account details.                                                     | Only if you turn on Look up crypto prices     |
+| Bank websites                | A request for the bank's logo. The bank learns that a device asked, nothing about your budget.                                                          | Only if you turn on Show bank logos           |
+| Your WebDAV server           | Copies of automatic backups, encrypted if you set up Encrypt backups. Encrypted planning details if you choose WebDAV folder for planning details sync. | Only if you set it up                         |
+| Your cloud folder            | Encrypted planning details, in the iCloud Drive or device folder you pick for planning details sync. Your cloud storage provider keeps it in step.      | Only if you choose it                         |
+| Pages in your browser        | Signing in with OpenID, linking a bank and links you tap open in your browser.                                                                          | Only when you tap                             |
 
-**About → Services Tandem connects to** lists the six external and server
-categories above (Actual server, Frankfurter, Yahoo Finance, bank logos, WebDAV
+**About → Services Tandem connects to** lists the seven external and server
+categories above (Actual server, Frankfurter, Yahoo Finance, CoinLore, bank logos, WebDAV
 backups, and browser links). The optional extension sync server is configured separately
 under **Settings → Server and device**.
 
@@ -41,7 +43,7 @@ under **Settings → Server and device**.
 - Receipt photos are read on your device and dropped afterwards, unless you
   turn on **Keep receipt photos** under **Settings → Receipt photos**. Kept
   photos are stored encrypted with your planning details, shared only through
-  the optional extension sync server and, if you choose, your Tandem backups.
+  the optional extension sync server or the folder you choose for planning details sync and, if you choose, your Tandem backups.
   They're never sent to Actual.
 - Watch apps get only the summaries and quick-add choices your phone sends
   them.

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.ExtensionSyncException
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountCurrency
 import app.tandemforactual.data.planning.AccountIconChoice
@@ -17,26 +18,34 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PaySchedule
+import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeyMismatchException
+import app.tandemforactual.data.planning.PlanningRecordDao
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
+import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
+import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.data.planning.foreignTransactionFees
+import app.tandemforactual.data.planning.recentCurrencies
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
+import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -84,6 +93,14 @@ internal class PlanningController(
     var exchangeRates by mutableStateOf<List<ExchangeRate>>(emptyList())
         private set
     var deviceNames by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /** What each card charges for purchases in another currency, by account id. */
+    var foreignTransactionFees by mutableStateOf<Map<String, ForeignTransactionFee>>(emptyMap())
+        private set
+
+    /** The currencies amounts were last typed in, newest first. */
+    var recentCurrencies by mutableStateOf<List<String>>(emptyList())
         private set
 
     suspend fun saveAccountCurrency(
@@ -189,6 +206,25 @@ internal class PlanningController(
     var transactionTemplates by mutableStateOf<List<TransactionTemplate>>(emptyList())
         private set
 
+    /** Budget targets set aside for one month each; a snooze for another month has no effect. */
+    var targetSnoozes by mutableStateOf<List<TargetSnooze>>(emptyList())
+        private set
+
+    /** The categories whose target is snoozed in [month]; only the current month counts, so past snoozes have lapsed. */
+    fun snoozedTargets(month: String): Set<String> =
+        if (month == currentMonthId()) TargetSnooze.snoozedIn(targetSnoozes, month) else emptySet()
+
+    suspend fun snoozeTarget(
+        budgetId: String,
+        categoryId: String,
+        month: String,
+    ): Boolean = writableStore(budgetId)?.save(TargetSnooze(categoryId, month)) != null
+
+    suspend fun unsnoozeTarget(
+        budgetId: String,
+        categoryId: String,
+    ): Boolean = writableStore(budgetId)?.deleteTargetSnooze(categoryId) != null
+
     /** When pay arrives, for the paycheck planner. */
     var paySchedule by mutableStateOf<PaySchedule?>(null)
         private set
@@ -236,6 +272,10 @@ internal class PlanningController(
     }
 
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
+        internal set
+
+    /** Records with changes extension sync hasn't stored yet, for the pending changes list. */
+    var pendingChanges by mutableStateOf<List<PendingPlanningChange>>(emptyList())
         private set
 
     /** How much the server's extension sync stores per budget, once known; null when unknown or sync is off. */
@@ -247,39 +287,62 @@ internal class PlanningController(
         if (syncStatus == PlanningSyncStatus.SIGN_IN_EXPIRED) syncStatus = PlanningSyncStatus.WAITING
     }
 
+    /** Opens the planning sync backend this device chose, one budget at a time. */
+    internal val route =
+        PlanningSyncRoute(apiClient, database, { keyring.key(it) }) { url, user, password ->
+            WebDavClient.connect(url, user, password)
+        }
+
+    /** The backend this device chose, from its settings; turning sync off, or another choice, shows straight away. */
+    internal var syncAccess: PlanningSyncAccess
+        get() = route.access ?: PlanningSyncAccess(PlanningSyncBackend.OFF)
+        set(value) {
+            val old = route.access
+            if (old == null || value.backend != old.backend || value.folder != old.folder || value.webDavUrl != old.webDavUrl) {
+                syncStatus = if (value.backend == PlanningSyncBackend.OFF) PlanningSyncStatus.OFF else PlanningSyncStatus.WAITING
+            }
+            route.access = value
+        }
+
+    private fun budgetBytes() = apiClient.extensionBudgetBytes.takeIf { route.access?.backend == PlanningSyncBackend.GATEWAY }
+
     /**
-     * Shares planning records through extension sync when the server runs it. It never blocks budget sync: any failure
-     * leaves the records on this device to try again next time.
+     * Shares planning records through the backend this device chose: Tandem's extension service when the server runs
+     * it, or a shared folder. It never blocks budget sync: any failure leaves the records on this device to try again.
      */
     suspend fun sync(budgetId: String) {
         val dao = database()?.planningRecordDao() ?: return
         syncStatus =
             try {
-                val transport = apiClient.planningTransport(budgetId)
-                serverBudgetBytes = apiClient.extensionBudgetBytes
-                if (transport == null) {
-                    syncStatus = PlanningSyncStatus.OFF
-                    return
-                }
-                withContext(Dispatchers.Default) {
-                    val keyring = keyring
-                    val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock)
-                    val local = keyring.key(budgetId)
-                    val shared = agreeOnKey(sync, budgetId, local)
-                    if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
-                    val result = sync.sync(PlanningCipher(shared), keyring.cursor(budgetId), keyring.anchor(budgetId))
-                    keyring.setCursor(budgetId, result.cursor, result.anchor)
-                }
-                PlanningSyncStatus.SYNCED
+                val ran =
+                    route.run(budgetId) { transport ->
+                        serverBudgetBytes = budgetBytes()
+                        withContext(Dispatchers.Default) { exchange(dao, budgetId, transport) }
+                    }
+                serverBudgetBytes = budgetBytes()
+                if (ran) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF
             } catch (error: CancellationException) {
                 throw error
             } catch (_: PlanningKeyMismatchException) {
                 PlanningSyncStatus.NEEDS_RECOVERY_KEY
             } catch (error: ExtensionSyncException) {
                 extensionFailureStatus(error.status, error.code)
-            } catch (_: Exception) {
-                PlanningSyncStatus.WAITING
+            } catch (error: Exception) {
+                folderFailureStatus(error) ?: PlanningSyncStatus.WAITING
             }
+    }
+
+    private suspend fun exchange(
+        dao: PlanningRecordDao,
+        budgetId: String,
+        transport: PlanningTransport,
+    ) {
+        val keyring = keyring
+        val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+        val local = keyring.key(budgetId)
+        val shared = agreeOnKey(sync, budgetId, local)
+        if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
+        sync.sync(PlanningCipher(shared))
     }
 
     /** Agrees on the shared key, falling back to the recovery key from before an unfinished key replacement. */
@@ -307,34 +370,30 @@ internal class PlanningController(
     suspend fun replacePlanningKey(budgetId: String): Boolean {
         if (writableStore(budgetId) == null) return false
         val dao = database()?.planningRecordDao() ?: return false
-        val transport =
-            try {
-                apiClient.planningTransport(budgetId)
-            } catch (_: ExtensionSyncException) {
-                null
-            } ?: return false
         if (apiClient.budgetSecret(budgetId) != null) return false
-        val replaced =
-            try {
-                withContext(Dispatchers.Default) {
-                    val oldRecovery = keyring.recoveryKey(budgetId)
-                    val newRecovery = PlanningCipher.newKey()
-                    val newKey = PlanningCipher.newKey()
-                    keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
-                    keyring.setRecoveryKey(budgetId, newRecovery)
-                    val done =
-                        PlanningSync(dao, budgetId, transport, writeLock = writeLock).rotate(keyring.key(budgetId), newKey, newRecovery) {
-                            keyring.replaceKey(budgetId, it)
-                        }
-                    if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
-                    keyring.setPreviousRecoveryKey(budgetId, null)
-                    done
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                false
+        var replaced = false
+        try {
+            route.run(budgetId) { transport ->
+                replaced =
+                    withContext(Dispatchers.Default) {
+                        val oldRecovery = keyring.recoveryKey(budgetId)
+                        val newRecovery = PlanningCipher.newKey()
+                        val newKey = PlanningCipher.newKey()
+                        keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
+                        keyring.setRecoveryKey(budgetId, newRecovery)
+                        val done =
+                            PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                                .rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
+                        if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
+                        keyring.setPreviousRecoveryKey(budgetId, null)
+                        done
+                    }
             }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            replaced = false
+        }
         if (replaced) sync(budgetId)
         return replaced
     }
@@ -584,15 +643,19 @@ internal class PlanningController(
             }
         }
         launch { store.exchangeRates().collect { exchangeRates = it } }
+        launch { store.foreignTransactionFees().collect { list -> foreignTransactionFees = list.associateBy { it.accountId } } }
+        launch { store.recentCurrencies().collect { recentCurrencies = it } }
         launch { store.deviceNames().collect { list -> deviceNames = list.associate { it.node to it.name } } }
         launch { store.customReports().collect { customReports = it } }
         launch { store.savedSearches().collect { savedSearches = it } }
         launch { store.transactionTemplates().collect { transactionTemplates = it } }
+        launch { store.targetSnoozes().collect { targetSnoozes = it } }
         launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
         launch { store.paymentFormats().collect { paymentFormats = it } }
         launch { store.paySchedule().collect { paySchedule = it } }
         launch { store.retirementOutlook().collect { retirementOutlook = it } }
         launch { store.household().collect { household = it } }
+        launch { store.pendingChanges().collect { pendingChanges = it } }
     }
 }
 

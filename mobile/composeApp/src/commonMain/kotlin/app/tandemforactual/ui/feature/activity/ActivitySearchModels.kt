@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.activity
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
@@ -20,7 +21,11 @@ import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatTransactionListDate
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
@@ -47,17 +52,42 @@ internal fun TransactionItem.toActivitySearchRecord(): ActivitySearchRecord =
         recordId = recordId,
     )
 
+/** A category's group and whether it holds income, for the group filter and the income and spending totals. */
+internal data class ActivityCategoryGroup(
+    val groupId: String?,
+    val groupName: String,
+    val income: Boolean,
+)
+
+/** Each category's group by category id, read from the budget's category and group records. */
+internal fun activityCategoryGroups(
+    categories: List<BudgetRecordEntity>,
+    groups: List<BudgetRecordEntity>,
+): Map<String, ActivityCategoryGroup> {
+    val groupsById = groups.associateBy { it.recordId }
+    return categories
+        .mapNotNull { record ->
+            val body = record.recordBody() ?: return@mapNotNull null
+            val groupId = body.stringValue("group") ?: body.stringValue("cat_group") ?: body.stringValue("group_id")
+            val group = groupId?.let(groupsById::get)
+            val income = body.booleanValue("is_income") == true || group?.recordBody()?.booleanValue("is_income") == true
+            record.recordId to ActivityCategoryGroup(groupId, group?.recordName().orEmpty(), income)
+        }.toMap()
+}
+
 internal fun buildSearchActivityRecords(
     records: List<SearchableBudgetTransaction>,
     accounts: Map<String, String>,
     payees: Map<String, String>,
     categories: Map<String, String>,
+    categoryGroups: Map<String, ActivityCategoryGroup>,
     missing: MissingNames,
 ): List<ActivitySearchRecord> =
     records.filterNot(SearchableBudgetTransaction::isParent).mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
         val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: missing.payee
         val category = record.categoryId?.let(categories::get) ?: record.categoryId ?: "Uncategorized"
+        val group = record.categoryId?.let(categoryGroups::get)
         ActivitySearchRecord(
             payee = payee,
             payeeId = record.payeeId,
@@ -74,6 +104,9 @@ internal fun buildSearchActivityRecords(
             matched = record.matched,
             transfer = record.transfer == true,
             recordId = record.recordId,
+            categoryGroupId = group?.groupId,
+            categoryGroup = group?.groupName.orEmpty(),
+            incomeCategory = group?.income == true,
         )
     }
 

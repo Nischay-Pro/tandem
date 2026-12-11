@@ -1,14 +1,14 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.planning.PlanningMessagePage
 import app.tandemforactual.data.planning.PlanningTransport
-import app.tandemforactual.data.planning.RemotePlanningPage
-import app.tandemforactual.data.planning.RemotePlanningRecord
-import app.tandemforactual.data.planning.RemoteWrite
+import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -16,7 +16,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import kotlin.io.encoding.Base64
@@ -27,6 +26,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
@@ -36,6 +36,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /**
  * Extension sync failed; [status] is the HTTP status, or null when the service couldn't be reached, and [code] the
@@ -48,7 +49,7 @@ class ExtensionSyncException(
 
 /** What a server's extension sync offers; [budgetBytes] is how much it stores per budget, or null when it doesn't say. */
 data class ExtensionCapabilities(
-    val planningRecords: Boolean,
+    val planningMessages: Boolean,
     val budgetBytes: Long?,
 )
 
@@ -62,7 +63,7 @@ class ExtensionSyncClient(
 ) : PlanningTransport {
     private val base = "${serverUrl.trimEnd('/')}/extension/v1/budgets/${budgetId.encodeURLPathPart()}"
 
-    private suspend fun send(block: suspend HttpClient.() -> HttpResponse): HttpResponse =
+    private suspend fun request(block: suspend HttpClient.() -> HttpResponse): HttpResponse =
         try {
             http().block()
         } catch (_: IOException) {
@@ -82,7 +83,7 @@ class ExtensionSyncClient(
         }.getOrNull()
 
     override suspend fun key(): WrappedPlanningKey? {
-        val response = send { get("$base/key") { auth() } }
+        val response = request { get("$base/key") { auth() } }
         if (response.status == HttpStatusCode.NotFound) return null
         val body = json(response)
         return WrappedPlanningKey(
@@ -98,7 +99,7 @@ class ExtensionSyncClient(
         expectedKeyId: String?,
     ): Boolean {
         val response =
-            send {
+            request {
                 put("$base/key") {
                     auth()
                     contentType(ContentType.Application.Json)
@@ -118,67 +119,47 @@ class ExtensionSyncClient(
         return true
     }
 
-    override suspend fun changes(
-        after: Long,
-        anchor: String?,
-    ): RemotePlanningPage {
-        val query = anchor?.let { "&anchor=${it.encodeURLParameter()}" }.orEmpty()
-        val body = json(send { get("$base/changes?after=$after&limit=200$query") { auth() } })
-        return RemotePlanningPage(
-            body.getValue("records").jsonArray.map { record(it.jsonObject) },
+    override suspend fun messages(after: Long): PlanningMessagePage {
+        val body = json(request { get("$base/messages?after=$after&limit=200") { auth() } })
+        return PlanningMessagePage(
+            body.getValue("messages").jsonArray.map { message(it.jsonObject) },
             body.getValue("cursor").jsonPrimitive.long,
             body.getValue("hasMore").jsonPrimitive.boolean,
-            body["restored"]?.jsonPrimitive?.boolean ?: false,
-            body["pruned"]?.jsonPrimitive?.boolean ?: false,
+            body.getValue("hash").jsonPrimitive.int,
         )
     }
 
-    override suspend fun put(
-        recordId: String,
-        recordType: String,
-        schemaVersion: Int,
-        revision: Long,
-        baseRevision: Long?,
-        deleted: Boolean,
-        iv: ByteArray,
-        ciphertext: ByteArray,
-    ): RemoteWrite {
-        val response =
-            send {
-                put("$base/records/${recordId.encodeURLPathPart()}") {
+    override suspend fun send(messages: List<SealedPlanningMessage>) {
+        json(
+            request {
+                post("$base/messages") {
                     auth()
                     contentType(ContentType.Application.Json)
                     setBody(
                         buildJsonObject {
-                            put("recordType", recordType)
-                            put("schemaVersion", schemaVersion)
-                            put("revision", revision)
-                            put("baseRevision", baseRevision?.let(::JsonPrimitive) ?: JsonNull)
-                            put("deleted", deleted)
-                            put("iv", Base64.encode(iv))
-                            put("ciphertext", Base64.encode(ciphertext))
+                            putJsonArray("messages") {
+                                for (message in messages) {
+                                    addJsonObject {
+                                        put("timestamp", message.timestamp)
+                                        put("cell", message.cell)
+                                        put("iv", Base64.encode(message.iv))
+                                        put("ciphertext", Base64.encode(message.ciphertext))
+                                    }
+                                }
+                            }
                         }.toString(),
                     )
                 }
-            }
-        if (response.status == HttpStatusCode.Conflict) {
-            val text = response.bodyAsText()
-            val body = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: throw ExtensionSyncException(409)
-            return RemoteWrite.Conflict((body["current"] as? JsonObject)?.let(::record))
-        }
-        return RemoteWrite.Stored(json(response).getValue("seq").jsonPrimitive.long)
+            },
+        )
     }
 
-    private fun record(body: JsonObject) =
-        RemotePlanningRecord(
-            recordId = body.text("recordId"),
-            recordType = body.text("recordType"),
-            schemaVersion = body.getValue("schemaVersion").jsonPrimitive.int,
-            revision = body.getValue("revision").jsonPrimitive.long,
-            deleted = body.getValue("deleted").jsonPrimitive.boolean,
+    private fun message(body: JsonObject) =
+        SealedPlanningMessage(
+            timestamp = body.text("timestamp"),
+            cell = body.text("cell"),
             iv = Base64.decode(body.text("iv")),
             ciphertext = Base64.decode(body.text("ciphertext")),
-            seq = body.getValue("seq").jsonPrimitive.long,
         )
 
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
@@ -199,10 +180,10 @@ class ExtensionSyncClient(
                         runCatching {
                             val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
                             ExtensionCapabilities(
-                                body["features"]?.jsonArray.orEmpty().any { it.jsonPrimitive.content == "planning-records" },
+                                body["features"]?.jsonArray.orEmpty().any { it.jsonPrimitive.content == "planning-messages" },
                                 (body["budgetQuota"] as? JsonObject)?.get("bytes")?.jsonPrimitive?.longOrNull,
                             )
-                        }.getOrDefault(ExtensionCapabilities(planningRecords = false, budgetBytes = null))
+                        }.getOrDefault(ExtensionCapabilities(planningMessages = false, budgetBytes = null))
                     }
 
                     response.status.value == 408 || response.status.value == 429 || response.status.value >= 500 -> {
@@ -210,7 +191,7 @@ class ExtensionSyncClient(
                     }
 
                     else -> {
-                        ExtensionCapabilities(planningRecords = false, budgetBytes = null)
+                        ExtensionCapabilities(planningMessages = false, budgetBytes = null)
                     }
                 }
             } catch (error: CancellationException) {

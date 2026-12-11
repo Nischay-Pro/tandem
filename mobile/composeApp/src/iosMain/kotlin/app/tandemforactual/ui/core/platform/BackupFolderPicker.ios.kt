@@ -44,8 +44,9 @@ private class BackupFolderPickerDelegate(
     override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = Unit
 }
 
-internal actual val webDavBackupsSupported: Boolean = false
+internal actual val backupsMadeWhenOpen: Boolean = true
 
 internal actual suspend fun runDueAutomaticBackup() {
     runAutomaticBackup(iosTandemDatabase, IosAutomaticBackupPlatform(), Clock.System.now().toEpochMilliseconds())
+    uploadQueuedIosWebDavBackup()
 }

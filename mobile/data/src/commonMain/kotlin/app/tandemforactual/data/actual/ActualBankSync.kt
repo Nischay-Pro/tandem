@@ -27,10 +27,12 @@ data class LinkedAccount(
 
 /**
  * Actual's bank sync after the download: `normalizeBankSyncTransactions` and `processBankSyncDownload`. Providers are
- * reached through the Actual server, which holds their secrets; this turns what they return into transactions.
+ * reached through the Actual server, which holds their secrets; this turns what they return into transactions. Amounts
+ * for the [flipped] accounts, set in Tandem's planning records, are reversed as they arrive.
  */
 class ActualBankSync(
     private val writer: ActualWriter,
+    private val flipped: Set<String> = emptySet(),
     private val today: () -> String,
 ) {
     private val db get() = writer.db
@@ -71,7 +73,15 @@ class ActualBankSync(
         return now - linked.minOf { it.lastSyncMillis ?: 0L } >= intervalMillis
     }
 
-    /** `link*Account` with `upgradingId`: points an existing account at a provider account, reusing its bank row. */
+    /** Actual's `reviewNewTransactions` flag: bank sync adds `#unreviewed` to the notes of each transaction it creates. */
+    fun reviewsNewTransactions(): Boolean = pref(REVIEW_NEW_PREF, false)
+
+    fun setReviewsNewTransactions(on: Boolean) = writer.update("preferences", REVIEW_NEW_PREF, mapOf("value" to on.toString()))
+
+    /**
+     * `link*Account` with `upgradingId`: points an existing account at a provider account, reusing its bank row. The
+     * history the next sync backfills isn't new to the user, so it isn't tagged for review.
+     */
     fun linkAccount(
         accountId: String,
         source: String,
@@ -83,7 +93,10 @@ class ActualBankSync(
             db.first("SELECT id FROM banks WHERE bank_id = ? AND name IS ? AND tombstone = 0", bankId, bankName)?.get("id") as String?
                 ?: writer.insert("banks", linkedMapOf("bank_id" to bankId, "name" to bankName))
         writer.update("accounts", accountId, mapOf("account_id" to providerAccountId, "bank" to bank, "account_sync_source" to source))
+        writer.update("preferences", backfillPref(accountId), mapOf("value" to "true"))
     }
+
+    private fun backfillPref(accountId: String) = "sync-history-backfill-pending-$accountId"
 
     /** `unlink-account`: drops the bank link but keeps the account and its transactions. */
     fun unlinkAccount(accountId: String) =
@@ -154,7 +167,8 @@ class ActualBankSync(
         val initial = !hasTransactions(account.id)
         val rows = normalize(account.id, transactions)
         val import = ActualImport(writer)
-        val options = { list: List<ImportRow> ->
+        val backfilling = pref(backfillPref(account.id), false)
+        val options = { list: List<ImportRow>, tag: Boolean ->
             import.reconcile(
                 account.id,
                 list,
@@ -163,22 +177,11 @@ class ActualBankSync(
                 strictIdChecking = false,
                 updateDates = pref("sync-update-dates-${account.id}", false),
                 bankSync = true,
+                tagNewForReview = tag,
             )
         }
         if (initial) {
-            val provider = BankProviders.forSource(account.source)
-            val counted =
-                if (provider.startingBalanceSkipsUnimportedPending && !pref("sync-import-pending-${account.id}", true)) {
-                    transactions.filter { (it["booked"] as? JsonPrimitive)?.booleanOrNull == true }
-                } else {
-                    transactions
-                }
-            val balance =
-                if (provider.startsFromCurrentBalance) {
-                    current ?: 0
-                } else {
-                    counted.fold(current ?: 0) { total, t -> total - amountOf(t) }
-                }
+            val balance = startingBalance(account, transactions, current)
             val date = transactions.lastOrNull()?.let { (it["date"] as? JsonPrimitive)?.contentOrNull } ?: today()
             val payee = startingBalancePayee()
             val offBudget =
@@ -202,13 +205,16 @@ class ActualBankSync(
                                     ),
                                 ),
                         ).first()
-                val result = options(rows)
+                val result = options(rows, false)
+                if (backfilling) writer.update("preferences", backfillPref(account.id), mapOf("value" to "false"))
                 writer.update("accounts", account.id, mapOf("last_sync" to writer.nowMillis().toString()))
                 result.copy(added = listOf(startingId) + result.added)
             }
         }
+        val importing = pref("sync-import-transactions-${account.id}", true)
         return writer.batch {
-            val result = options(if (pref("sync-import-transactions-${account.id}", true)) rows else emptyList())
+            val result = options(if (importing) rows else emptyList(), !backfilling && reviewsNewTransactions())
+            if (backfilling && importing) writer.update("preferences", backfillPref(account.id), mapOf("value" to "false"))
             writer.update(
                 "accounts",
                 account.id,
@@ -221,6 +227,24 @@ class ActualBankSync(
         }
     }
 
+    /** The balance before the first download: the provider's current balance, less what the download brings in. */
+    private fun startingBalance(
+        account: LinkedAccount,
+        transactions: List<JsonObject>,
+        current: Long?,
+    ): Long {
+        val provider = BankProviders.forSource(account.source)
+        if (provider.startsFromCurrentBalance) return current ?: 0
+        val counted =
+            if (provider.startingBalanceSkipsUnimportedPending && !pref("sync-import-pending-${account.id}", true)) {
+                transactions.filter { (it["booked"] as? JsonPrimitive)?.booleanOrNull == true }
+            } else {
+                transactions
+            }
+        val sign = if (flips(account.id)) -1 else 1
+        return counted.fold(current ?: 0) { total, t -> total - sign * amountOf(t) }
+    }
+
     private fun amountOf(transaction: JsonObject): Long =
         amountToInteger(
             (transaction["amount"] as? JsonPrimitive)?.contentOrNull?.takeUnless { it.isEmpty() }
@@ -230,6 +254,9 @@ class ActualBankSync(
                     ?.contentOrNull
                 ?: error("`amount` is required when adding a transaction"),
         )
+
+    /** Whether the account's bank sends amounts the other way round, so each is reversed as it arrives. */
+    private fun flips(accountId: String) = accountId in flipped
 
     /** `normalizeBankSyncTransactions`: booked rows are cleared, pending rows follow the account's setting. */
     fun normalize(
@@ -241,10 +268,11 @@ class ActualBankSync(
         val stored = db.first("SELECT value FROM preferences WHERE id = ?", "custom-sync-mappings-$accountId")?.get("value") as String?
         val mappings = stored?.let(::parseMappings)
         val categories = db.query("SELECT id FROM categories WHERE tombstone = 0").map { it["id"] as String }.toSet()
+        val sign = if (flips(accountId)) -1 else 1
         return transactions.mapNotNull { t ->
             val cleared = (t["booked"] as? JsonPrimitive)?.booleanOrNull == true
             if (!importPending && !cleared) return@mapNotNull null
-            val amount = amountOf(t)
+            val amount = sign * amountOf(t)
             val mapping = mappings?.get(if (amount <= 0) "payment" else "deposit")
 
             fun field(
@@ -294,6 +322,7 @@ class ActualBankSync(
 
     companion object {
         const val SYNC_INTERVAL_PREF = "bank-sync-interval"
+        const val REVIEW_NEW_PREF = "flags.reviewNewTransactions"
         const val MIN_SYNC_INTERVAL_MINUTES = 15
 
         private val decimal = Regex("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?")

@@ -136,6 +136,7 @@ private val SCRIPTED_OPEN_ROUTES: Map<String, AppRoute> =
         "monthly-review" to AppRoute.MONTHLY_REVIEW,
         "custom-reports" to AppRoute.CUSTOM_REPORTS,
         "dashboards" to AppRoute.DASHBOARDS,
+        "money-flow" to AppRoute.MONEY_FLOW,
         "subscriptions" to AppRoute.SUBSCRIPTIONS,
         "bill-calendar" to AppRoute.BILL_CALENDAR,
         "cash-flow" to AppRoute.CASH_FLOW,

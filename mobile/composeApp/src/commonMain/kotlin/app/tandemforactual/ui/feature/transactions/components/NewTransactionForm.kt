@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
@@ -64,14 +65,15 @@ private fun NewTransactionFormContent(
     onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
-    CollapseKeypadWhenShort(layout, amountEntry)
-    ReturnToAmountAfterAddAnother(state, amountEntry)
+    val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
+    val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.transactionsAddedInARow, splitsFee = !offBudget)
+    val feeSave = rememberForeignFeeSave(state, mobileSession, foreign, offBudget) { feeCategories(receiptCategories()) }
+    NewTransactionKeypadEffects(state, layout, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }
     val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val parsedAmountMinorUnits = state.parseAmountMinorUnits(state.transactionAmount)
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmountMinorUnits)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmountMinorUnits)
-    val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
     val transactionTargetIsValid = newTransactionTargetIsValid(state, mobileSession, offBudget)
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession) { amountEntry.keypadVisible = false }
     LaunchedEffect(state.transactionsAddedInARow) { receiptScan.receiptLines = null }
@@ -79,11 +81,11 @@ private fun NewTransactionFormContent(
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val saveEnabled =
         !mobileSession.isSavingTransaction &&
-            newTransactionCanSave(state, transactionTargetIsValid || save.needsCategory, parsedAmountMinorUnits, amountMinorUnits)
+            (foreign.needsRate || newTransactionCanSave(state, transactionTargetIsValid || save.needsCategory))
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
-        keypad = { TransactionFormKeypad(state, layout, amountEntry.keypadActions(state, editing = false, dismissKeypad), it) },
+        keypad = foreign.keypad(state, layout, editing = false, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(
@@ -93,6 +95,7 @@ private fun NewTransactionFormContent(
                 amountEntry.keypadVisible,
                 budgetAmountPreview,
                 (transactionAmountInputErrorMessage(state, parsedAmountMinorUnits) ?: amountEntry.amountEntryMessage)?.resolve(),
+                foreign,
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )
@@ -112,7 +115,7 @@ private fun NewTransactionFormContent(
                 stringResource(Res.string.transaction_save_add_another),
                 Modifier.fillMaxWidth(),
                 enabled = saveEnabled,
-            ) { save.request(addAnother = true) }
+            ) { foreign.unlessRateMissing { feeSave.beforeSave { save.request(addAnother = true) } } }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
@@ -122,12 +125,11 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = save::request,
+            onSave = { addAnother -> foreign.unlessRateMissing { feeSave.beforeSave { save.request(addAnother) } } },
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
-    NewTransactionAccountPicker(state, liveAccounts, pickers)
-    TransactionFormDatePicker(state, pickers)
+    NewTransactionPickers(state, liveAccounts, pickers, feeSave)
     TransactionSaveConfirmationDialogs(save.confirmations, budgetAmountPreview, save.create)
 }
 
@@ -179,9 +181,10 @@ private fun NewTransactionActionBar(
 private fun newTransactionCanSave(
     state: AppState,
     targetReady: Boolean,
-    parsedAmountMinorUnits: Long?,
-    amountMinorUnits: Long,
-): Boolean = state.newTransactionAccountId.isNotBlank() && targetReady && amountMinorUnits > 0 && (parsedAmountMinorUnits ?: 0L) > 0
+): Boolean {
+    val parsed = state.parseAmountMinorUnits(state.transactionAmount)
+    return state.newTransactionAccountId.isNotBlank() && targetReady && transactionAmountInputMagnitude(parsed) > 0 && (parsed ?: 0L) > 0
+}
 
 @Composable
 private fun newTransactionTargetIsValid(
@@ -219,13 +222,34 @@ private fun newTransactionTargetIsValid(
     }
 }
 
-/** Picks the new transaction's account and remembers it for the next one. */
+/** Closes the keypad when the screen is short, and brings it back after Save and add another. */
 @Composable
-private fun NewTransactionAccountPicker(
+private fun NewTransactionKeypadEffects(
+    state: AppState,
+    layout: TransactionFormLayout,
+    amountEntry: TransactionAmountEntryState,
+) {
+    CollapseKeypadWhenShort(layout, amountEntry)
+    ReturnToAmountAfterAddAnother(state, amountEntry)
+}
+
+/** The spending categories a foreign transaction fee line can go in. */
+private fun feeCategories(model: CategoryPickerModel): List<LiveCategorySummary> =
+    model.visibleMonthGroups.filterNot { it.isIncome }.flatMap { it.categories }
+
+/**
+ * Picks the new transaction's account, remembering it for the next one, and its date, and asks how to record a foreign
+ * transaction fee.
+ */
+@Composable
+private fun NewTransactionPickers(
     state: AppState,
     liveAccounts: List<LiveAccountSummary>,
     pickers: TransactionFormPickerState,
+    feeSave: ForeignFeeSave,
 ) {
+    ForeignFeeDialogs(feeSave)
+    TransactionFormDatePicker(state, pickers)
     TransactionAccountPickerDialog(
         visible = pickers.showAccountPicker,
         liveAccounts,

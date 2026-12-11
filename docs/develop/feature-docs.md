@@ -17,8 +17,8 @@ each surface with an id `kind:NAME`:
   watch screens;
 - notification types and channels, deep links, share targets, keyboard
   shortcuts and header menu actions;
-- the lists people choose from: Home sections, reports, Budget checkup checks,
-  goal templates, rule actions, layouts and themes.
+- the lists people choose from: Home sections, reports, report insight cards,
+  Budget checkup checks, goal templates, rule actions, layouts and themes.
 
 Run `python3 scripts/feature-surfaces.py` to see them with their source line
 and English label.

@@ -17,6 +17,7 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import app.tandemforactual.ui.core.platform.BACKUP_WEBDAV_KEYCHAIN
 import app.tandemforactual.ui.core.platform.IosCrashReports
 import app.tandemforactual.ui.core.platform.IosDeviceAuthenticator
 import app.tandemforactual.ui.core.platform.IosDeviceCredentialStore
@@ -30,6 +31,7 @@ import app.tandemforactual.ui.core.platform.SecurityIosKeychainClient
 import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
 import app.tandemforactual.ui.core.platform.iosBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.platform.iosNotificationPermissionState
+import app.tandemforactual.ui.core.platform.iosPlanningFolders
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
 import app.tandemforactual.ui.core.platform.postIosLocalAlert
 import app.tandemforactual.ui.core.platform.shareTextOnIos
@@ -38,6 +40,9 @@ import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.LocalBankIcons
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
+import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
+import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
+import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import kotlin.native.Platform
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.collect
@@ -86,22 +91,20 @@ private fun createTandemViewController(
                 }
             }
             val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
-            val bankIcons =
-                remember {
-                    NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-                        .firstOrNull()
-                        ?.let { bankIcons("$it/bank-icons") { Clock.System.now().toEpochMilliseconds() } }
-                }
+            val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
+            val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
             val backupSecrets =
                 remember {
                     BackupSecrets(
                         IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")),
-                        IosDeviceCredentialStore(SecurityIosKeychainClient("backup-webdav")),
+                        IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)),
                     )
                 }
             CompositionLocalProvider(
                 LocalBackupSecrets provides backupSecrets,
+                LocalPlanningFolders provides iosPlanningFolders,
                 LocalBankIcons provides bankIcons,
+                LocalCryptoMarket provides coinMarket,
                 LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
                 LocalWatchLink provides IosWatch,
             ) {
@@ -145,6 +148,12 @@ private fun createTandemViewController(
     privacyCover = IosPrivacyCover(controller)
     return controller
 }
+
+/** [name] inside the app's Application Support folder, or null when iOS doesn't give one. */
+private fun supportFile(name: String): String? =
+    NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
+        .firstOrNull()
+        ?.let { "$it/$name" }
 
 private data class NotificationPermissionSettings(
     val enabled: Boolean?,

@@ -21,7 +21,7 @@ internal val bankingScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
         AppRoute.BANK_CONNECTIONS to
             @Composable { ctx ->
                 with(ctx) {
-                    BankConnectionsScreen(state, mobileSession, liveAccounts)
+                    BankConnectionsScreen(state, mobileSession, liveAccounts, navigation)
                 }
             },
     )

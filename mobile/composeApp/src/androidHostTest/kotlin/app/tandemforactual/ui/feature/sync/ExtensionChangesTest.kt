@@ -1,0 +1,185 @@
+package app.tandemforactual.ui.feature.sync
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
+import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_change_redone
+import app.tandemforactual.ui.generated.resources.planning_change_undone
+import app.tandemforactual.ui.generated.resources.session_redo
+import app.tandemforactual.ui.generated.resources.session_undo
+import app.tandemforactual.ui.newPlanningTestDatabase
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ExtensionChangesTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val database = newPlanningTestDatabase()
+    private var now = 1_000L
+    private val session = TandemMobileSession(TandemApiClient(), database, { now })
+    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val state = AppState().apply { selectedBudgetId = BUDGET }
+    private val navigation =
+        AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+    private val house = SavingsGoal("g", "House", 1_000_000, "EUR")
+
+    @AfterTest
+    fun close() {
+        observing.cancel()
+        database.close()
+    }
+
+    private fun show(content: @Composable () -> Unit) {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
+        }
+    }
+
+    private fun save(goal: SavingsGoal) = runBlocking { session.planning.saveSavingsGoal(BUDGET, goal) }
+
+    private fun target() =
+        runBlocking {
+            session.planning
+                .planningStore(BUDGET)!!
+                .savingsGoals()
+                .first()
+                .single()
+                .targetMinor
+        }
+
+    private fun waitForText(text: String) =
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    @Test
+    fun changeHistoryListsPlanningChangesWithTheExtensionLabel() {
+        save(house)
+        now = 60_000
+        save(house.copy(targetMinor = 1_200_000))
+        show { ChangeHistoryScreen(state, session) }
+
+        waitForText("Savings goal ‘House’ target changed from")
+        composeTestRule.onNodeWithText("Added savings goal House").assertExists()
+        assertEquals(2, composeTestRule.onAllNodesWithContentDescription("Tandem extension change").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aPlanningChangeIsUndoneAndRedoneFromChangeHistory() {
+        save(house)
+        now = 60_000
+        save(house.copy(targetMinor = 1_200_000))
+        show { ChangeHistoryScreen(state, session) }
+
+        waitForText("Savings goal ‘House’ target changed from")
+        composeTestRule.onNode(hasText("Savings goal ‘House’ target changed from", substring = true)).performClick()
+        composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
+        now = 120_000
+        composeTestRule.onNodeWithText("Undo").performClick()
+        composeTestRule.waitUntil(5_000) { target() == 1_000_000L }
+        waitForText("Change undone.")
+
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText("target changed from", substring = true)).fetchSemanticsNodes().size == 2
+        }
+        composeTestRule.onAllNodes(hasText("target changed from", substring = true))[0].performClick()
+        composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
+        now = 180_000
+        composeTestRule.onNodeWithText("Undo").performClick()
+        composeTestRule.waitUntil(5_000) { target() == 1_200_000L }
+    }
+
+    @Test
+    fun aPlanningSaveIsUndoneAndRedoneFromTheNotice() =
+        runBlocking {
+            save(house)
+            now = 60_000
+            assertTrue(
+                session.savePlanningWithUndo(BUDGET, "Savings goal House saved".asUiText()) {
+                    session.planning.saveSavingsGoal(BUDGET, house.copy(targetMinor = 1_200_000))
+                    true
+                },
+            )
+            val saved = session.transactions.undoNotice!!
+            assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(saved))
+
+            now = 120_000
+            saved.undo!!.invoke()
+            assertEquals(1_000_000L, target())
+            val undone = session.transactions.undoNotice!!
+            assertEquals(uiText(Res.string.planning_change_undone), undone.message)
+            assertEquals(uiText(Res.string.session_redo), undoNoticeActionLabel(undone))
+
+            now = 180_000
+            undone.undo!!.invoke()
+            assertEquals(1_200_000L, target())
+            val redone = session.transactions.undoNotice!!
+            assertEquals(uiText(Res.string.planning_change_redone), redone.message)
+            assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(redone))
+            assertEquals(
+                4,
+                session.planning
+                    .planningStore(BUDGET)!!
+                    .history(50)
+                    .changes.size,
+            )
+        }
+
+    @Test
+    fun aPendingPlanningChangeShowsInPendingChangesWithTheExtensionLabel() {
+        with(session.planning) { observing.observe(BUDGET) }
+        session.planning.syncStatus = PlanningSyncStatus.WAITING
+        save(house)
+        runBlocking { withTimeout(5_000) { while (session.planning.pendingChanges.isEmpty()) delay(10) } }
+        show { PendingChangesScreen(state, session, navigation, emptyList(), null, emptyList(), null) }
+
+        waitForText("Savings goal · ")
+        composeTestRule.onNodeWithText("House").assertExists()
+        composeTestRule.onNodeWithText("Tandem extension").assertExists()
+        assertEquals(1, composeTestRule.onAllNodesWithContentDescription("Tandem extension change").fetchSemanticsNodes().size)
+        assertEquals(1, syncWaiting())
+    }
+
+    private fun syncWaiting(): Int {
+        var count = -1
+        composeTestRule.runOnIdle { count = syncCenterWork(state, session).waitingCount }
+        return count
+    }
+
+    private companion object {
+        const val BUDGET = "budget-1"
+    }
+}

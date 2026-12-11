@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.store.markUnreviewed
+
 /** One statement row, as `transactions-import` takes it. */
 data class ImportRow(
     val date: String,
@@ -57,6 +59,7 @@ class ActualImport(
         updateDates: Boolean = false,
         bankSync: Boolean = false,
         reviewed: Boolean = false,
+        tagNewForReview: Boolean = false,
     ): ImportResult {
         val payeesToCreate = LinkedHashMap<String, Pair<String, String>>()
         val payeesByName =
@@ -100,7 +103,8 @@ class ActualImport(
                     }
 
                     match == null -> {
-                        val rows = newRows(trans, defaultCleared)
+                        val tagged = if (tagNewForReview) trans + ("notes" to markUnreviewed(trans["notes"] as String?)) else trans
+                        val rows = newRows(tagged, defaultCleared)
                         addedIds += rows.first()["id"] as String
                         added += rows
                         ImportOutcome.ADD

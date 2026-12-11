@@ -3,6 +3,7 @@ package app.tandemforactual.data.database
 import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
+import androidx.room3.DeleteColumn
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.migration.AutoMigrationSpec
@@ -17,8 +18,11 @@ import androidx.sqlite.SQLiteConnection
         AppPreferenceEntity::class,
         OutboxOperationEntity::class,
         app.tandemforactual.data.planning.PlanningRecordEntity::class,
+        app.tandemforactual.data.planning.PlanningMessageEntity::class,
+        app.tandemforactual.data.planning.PlanningClockEntity::class,
+        app.tandemforactual.data.planning.PlanningHistoryEntity::class,
     ],
-    version = 11,
+    version = 12,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3, spec = BudgetRecordDisplayMetadataMigration::class),
@@ -30,6 +34,7 @@ import androidx.sqlite.SQLiteConnection
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
         AutoMigration(from = 10, to = 11),
+        AutoMigration(from = 11, to = 12, spec = PlanningMessagesMigration::class),
     ],
     exportSchema = true,
 )
@@ -148,6 +153,17 @@ class BudgetRecordParentMetadataMigration : AutoMigrationSpec {
                 WHERE recordType = 'transaction'
                 """.trimIndent(),
             ).use { statement -> statement.step() }
+    }
+}
+
+/** Planning records are rebuilt from per-field messages now; records in the old whole-record format are dropped. */
+@DeleteColumn(tableName = "planning_records", columnName = "schemaVersion")
+@DeleteColumn(tableName = "planning_records", columnName = "revision")
+@DeleteColumn(tableName = "planning_records", columnName = "pendingUpload")
+@DeleteColumn(tableName = "planning_records", columnName = "syncedRevision")
+class PlanningMessagesMigration : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) {
+        connection.prepare("DELETE FROM planning_records").use { statement -> statement.step() }
     }
 }
 

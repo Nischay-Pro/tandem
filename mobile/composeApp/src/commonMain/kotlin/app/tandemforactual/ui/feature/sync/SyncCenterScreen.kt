@@ -168,7 +168,11 @@ private fun LazyListScope.syncCenterDetailItems(
         }
     }
     item(key = "sync-center-services") {
-        SyncCenterServices(mobileSession) { navigation.open(AppRoute.SETTINGS) }
+        SyncCenterServices(
+            mobileSession,
+            onRecoveryKey = { navigation.open(AppRoute.SETTINGS) },
+            onSyncPreferences = { navigation.open(AppRoute.SYNC_PREFERENCES) },
+        )
     }
     item(key = "sync-center-history") { DeviceWriteHistory(state, mobileSession) }
     if (mobileSession.isAuthenticated && !state.readOnlyMode) {

@@ -51,7 +51,7 @@ A backup that runs while Tandem is closed shows a silent progress notification i
 
 ### On iPhone and iPad
 
-Choose any folder in Files under **Save to**, iCloud Drive included, and restore from it on a new device. iOS makes the backup when Tandem opens or refreshes in the background, so the screen says _Backups are made when Tandem opens or refreshes in the background_. WebDAV upload isn't available on iOS.
+Choose any folder in Files under **Save to**, iCloud Drive included, and restore from it on a new device. iOS makes the backup when Tandem opens or refreshes in the background, so the screen says _Backups are made when Tandem opens or refreshes in the background_. A [WebDAV upload](#webdav-automatic-backup-upload) waiting for the network also goes up then. Background refreshes run only while [Schedule background sync](bank-connections.md#configurable-sync-intervals) is on, over the networks sync is allowed to use, and iOS decides when they happen.
 
 ## Backup encryption
 
@@ -72,7 +72,7 @@ Encrypted backups use AES-256-GCM, with the key derived from your passphrase by 
 
 ## WebDAV automatic backup upload
 
-On Android, automatic backups can also be copied to a WebDAV folder, such as one on Nextcloud, ownCloud, Synology or another NAS. **Upload to WebDAV** shows under **Automatic backups** once a schedule is on.
+Automatic backups can also be copied to a WebDAV folder, such as one on Nextcloud, ownCloud, Synology or another NAS. **Upload to WebDAV** shows under **Automatic backups** once a schedule is on.
 
 1. Tap **Upload to WebDAV**.
 2. Enter the **Folder address**, for example `https://cloud.example/remote.php/dav/files/sam/Tandem`. Use an `https://` address, or `http://` only on your local network.
@@ -81,11 +81,13 @@ On Android, automatic backups can also be copied to a WebDAV folder, such as one
 
 Each automatic backup is then uploaded to that folder too, and older copies there are removed the same way, keeping the newest seven per budget. You can use WebDAV without a device folder. Turn on **Encrypt backups** so your WebDAV server only ever receives encrypted files.
 
-Under **Back up using**, choose **Wi-Fi only** or **Wi-Fi or mobile data** for WebDAV uploads. Hotspots and metered Wi-Fi count as mobile data. Until a suitable network is there, the status says the upload is waiting, for example _Saved to the folder; WebDAV upload waiting for Wi-Fi_. Backups saved to a folder on the device don't use the network.
+Under **Back up using**, choose **Wi-Fi only** or **Wi-Fi or mobile data** for WebDAV uploads. Hotspots and metered Wi-Fi count as mobile data, and on iPhone and iPad so does Wi-Fi in Low Data Mode. Until a suitable network is there, the status says the upload is waiting, for example _Saved to the folder; WebDAV upload waiting for Wi-Fi_. Backups saved to a folder on the device don't use the network.
 
 To stop, open **Upload to WebDAV** and tap **Stop uploading**. Tandem forgets the folder and its password. Copies already on the server stay there.
 
 If the check fails, Tandem says what went wrong, such as _The WebDAV username or password was rejected_ or _Couldn't reach the WebDAV server_.
+
+[Planning details sync](bank-connections.md#planning-details-sync) can use the same WebDAV folder and password, and can set it up from Sync preferences without a backup schedule. Changing the folder or password in either place changes it for both. **Stop uploading** also stops planning details from syncing through WebDAV until you set it up again.
 
 ## Preview before restore
 

@@ -166,6 +166,7 @@ internal fun SyncPreferencesScreen(
                 SyncNetworkChoices(state.syncNetwork) { state.syncNetwork = it }
             }
         }
+        PlanningSyncChoices(state, mobileSession.planning.syncStatus)
         SurfaceCard {
             ListRow(
                 stringResource(Res.string.menu_sync_center),

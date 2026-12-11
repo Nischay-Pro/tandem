@@ -1,0 +1,144 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.retirement
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.planning.PlanYearRoom
+import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
+import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_au_bring_forward
+import app.tandemforactual.ui.generated.resources.retirement_au_carry_add
+import app.tandemforactual.ui.generated.resources.retirement_au_carry_own
+import app.tandemforactual.ui.generated.resources.retirement_au_guarantee
+import app.tandemforactual.ui.generated.resources.retirement_au_preservation
+import app.tandemforactual.ui.generated.resources.retirement_lisa_bonus
+import app.tandemforactual.ui.generated.resources.retirement_lisa_closed
+import app.tandemforactual.ui.generated.resources.retirement_lisa_penalty
+import app.tandemforactual.ui.generated.resources.retirement_own_limit_add
+import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_own
+import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_set
+import app.tandemforactual.ui.generated.resources.retirement_uk_net_pay
+import app.tandemforactual.ui.generated.resources.retirement_uk_relief_at_source
+import org.jetbrains.compose.resources.stringResource
+
+/** Country rules a plan card explains: UK allowances and relief, Lifetime ISA bonus, super caps, and limits to enter. */
+@Composable
+internal fun RegionPlanNotes(
+    plan: RetirementPlan,
+    profile: RetirementProfile,
+    year: Int,
+    room: PlanYearRoom,
+    custom: Boolean,
+    money: (Long) -> String,
+    onOpenLimits: () -> Unit,
+) {
+    val label = planYearLabel(plan, year).resolve()
+    when {
+        plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, money, onOpenLimits)
+        plan == Lisa -> LisaNotes(year, profile.ageIn(year), room.yoursMinor, money)
+        plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, onOpenLimits)
+        plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
+        plan.entersOwnLimits && !custom -> NoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
+        else -> Unit
+    }
+}
+
+@Composable
+private fun bringForward(amount: String): String = stringResource(Res.string.retirement_au_bring_forward, amount)
+
+@Composable
+private fun UkPensionNotes(
+    plan: RetirementPlan,
+    profile: RetirementProfile,
+    room: PlanYearRoom,
+    money: (Long) -> String,
+    onOpenLimits: () -> Unit,
+) {
+    val inputs = profile.ukAllowance
+    if (room.carriesForward) {
+        NoteText(stringResource(Res.string.retirement_uk_allowance_own))
+    } else {
+        NoteLink(stringResource(Res.string.retirement_uk_allowance_set), onOpenLimits)
+    }
+    val reliefAtSource = plan == Sipp || inputs?.reliefAtSource == true
+    if (reliefAtSource && room.roomMinor > 0) {
+        val net = UkPension.netCost(room.roomMinor)
+        NoteText(stringResource(Res.string.retirement_uk_relief_at_source, money(net), money(room.roomMinor - net)))
+    }
+    if (inputs != null && !reliefAtSource) NoteText(stringResource(Res.string.retirement_uk_net_pay))
+}
+
+@Composable
+private fun LisaNotes(
+    year: Int,
+    age: Int?,
+    yoursMinor: Long,
+    money: (Long) -> String,
+) {
+    if (yoursMinor > 0) NoteText(stringResource(Res.string.retirement_lisa_bonus, money(Lisa.bonus(year, yoursMinor))))
+    if (age != null && !Lisa.canPayIn(age)) NoteText(stringResource(Res.string.retirement_lisa_closed))
+    NoteText(stringResource(Res.string.retirement_lisa_penalty))
+}
+
+@Composable
+private fun SuperNotes(
+    profile: RetirementProfile,
+    year: Int,
+    label: String,
+    carried: Boolean,
+    onOpenLimits: () -> Unit,
+) {
+    val rate = AuSuper.guaranteeRate(year)
+    val percent = if (rate % 100 == 0) "${rate / 100}%" else "${rate / 100}.${rate % 100 / 10}%"
+    NoteText(stringResource(Res.string.retirement_au_guarantee, percent, label))
+    if (carried) {
+        NoteText(stringResource(Res.string.retirement_au_carry_own))
+    } else {
+        NoteLink(stringResource(Res.string.retirement_au_carry_add), onOpenLimits)
+    }
+    profile.birthYear?.let { NoteText(stringResource(Res.string.retirement_au_preservation, AuSuper.preservationAge(it))) }
+}
+
+@Composable
+private fun NoteText(text: String) {
+    Text(text, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+}
+
+@Composable
+private fun NoteLink(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, color = tandemPalette.accent, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.Medium)
+    }
+}

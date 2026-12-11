@@ -83,7 +83,7 @@ internal fun AccountOptionsScreen(
                 editable = !state.readOnlyMode,
             ) { navigation.open(AppRoute.EXCHANGE_RATES) }
             if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession, month)
-            ImportReviewToggle(state, mobileSession, liveAccount.id)
+            AccountForeignFeeSection(liveAccount, currency, month, state, mobileSession)
             SurfaceCard { WhereUsedRow { showUsage = true } }
             AccountOpenCloseActions(liveAccount, state, mobileSession, navigation, scope) {
                 transferAccountId = ""

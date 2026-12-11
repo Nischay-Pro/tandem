@@ -137,6 +137,7 @@ class HideAmountsSweepTest {
                 AppRoute.CHANGE_HISTORY,
                 AppRoute.REIMBURSEMENTS,
                 AppRoute.DASHBOARDS,
+                AppRoute.MONEY_FLOW,
                 AppRoute.EXCHANGE_RATES,
                 AppRoute.CASH_FLOW,
                 AppRoute.MONTHLY_REVIEW,

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.app.routes.activityScreens
 import app.tandemforactual.ui.app.routes.bankingScreens
 import app.tandemforactual.ui.app.routes.budgetScreens
 import app.tandemforactual.ui.app.routes.checkupScreens
+import app.tandemforactual.ui.app.routes.cryptoScreens
 import app.tandemforactual.ui.app.routes.currencyScreens
 import app.tandemforactual.ui.app.routes.exportScreens
 import app.tandemforactual.ui.app.routes.homeScreens
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.app.routes.planningScreens
 import app.tandemforactual.ui.app.routes.reimbursementsScreens
 import app.tandemforactual.ui.app.routes.reportsScreens
 import app.tandemforactual.ui.app.routes.residenceScreens
+import app.tandemforactual.ui.app.routes.retailOrdersScreens
 import app.tandemforactual.ui.app.routes.retirementScreens
 import app.tandemforactual.ui.app.routes.reviewScreens
 import app.tandemforactual.ui.app.routes.rulesScreens
@@ -154,6 +156,7 @@ internal val screenRoutes: List<Map<AppRoute, @Composable (ScreenContext) -> Uni
         bankingScreens,
         budgetScreens,
         checkupScreens,
+        cryptoScreens,
         currencyScreens,
         exportScreens,
         homeScreens,
@@ -167,6 +170,7 @@ internal val screenRoutes: List<Map<AppRoute, @Composable (ScreenContext) -> Uni
         reportsScreens,
         retirementScreens,
         residenceScreens,
+        retailOrdersScreens,
         rulesScreens,
         schedulesScreens,
         selectorScreens,
