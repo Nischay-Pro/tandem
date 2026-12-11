@@ -202,8 +202,9 @@ internal fun PublicPensionsSummary(
     onOpen: () -> Unit,
 ) {
     val estimates =
-        mobileSession.planning.expectedPensions
+        mobileSession.planning.pensionIncomes
             .filter { it.monthlyMinor > 0 }
+            .distinctBy { it.pensionId }
             .mapNotNull { e -> PublicPensions.byId(e.pensionId)?.let { it to e } }
     if (estimates.isEmpty()) {
         SurfaceCard {
