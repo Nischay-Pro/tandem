@@ -3594,6 +3594,7 @@
     <string name="retirement_pensions_au_use_single">Use the single rate</string>
     <string name="retirement_pensions_find_in">Find it in %1$s.</string>
     <string name="retirement_pensions_from_age">From age %1$d</string>
+    <string name="retirement_pensions_from_age_spousal">From age %1$d, with the spousal part</string>
     <string name="retirement_pensions_intro">Enter the monthly amount from your latest statement. These are income to expect later, so they aren’t added to your savings.</string>
     <string name="retirement_pensions_monthly">Monthly estimate</string>
     <string name="retirement_pensions_monthly_at">Monthly estimate at %1$d</string>
@@ -3702,7 +3703,7 @@
     <string name="retirement_spousal_expected">Expected a month at %1$d</string>
     <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included; see ssa.gov for those.</string>
     <string name="retirement_spousal_intro">As a married person you can get up to half of your spouse’s benefit at their full retirement age. Enter theirs from their statement to see what you can expect.</string>
-    <string name="retirement_spousal_no_credits">Your own benefit is paid first and grows for waiting past your full retirement age of %1$s. The spousal part adds the difference between half your spouse’s benefit (%2$s) and your own full benefit, but doesn’t grow for waiting.</string>
+    <string name="retirement_spousal_no_credits">Your own benefit is paid first and grows for waiting past your full retirement age of %1$s. The spousal part doesn’t grow for waiting, and those extra credits are taken off it, so together you get the larger of your own benefit and half your spouse’s benefit (%2$s).</string>
     <string name="retirement_spousal_own">Your own benefit</string>
     <string name="retirement_spousal_own_larger">Your own full benefit is at least half your spouse’s (%1$s), so no spousal part is added.</string>
     <plurals name="retirement_spousal_reduced">
