@@ -18,5 +18,11 @@ object Lijfrente : RetirementPlan() {
         "Belastingdienst Overzicht cijfers leven 2026; " +
             "Bijstellingsregeling directe belastingen 2026, Stcrt. 2025, 40487 (belastingdienst.nl)"
 
-    override val limits = listOf(AnnualLimit(2026, 3_558_900))
+    override val limits =
+        listOf(
+            AnnualLimit(2023, 3_455_000),
+            AnnualLimit(2024, 3_607_700),
+            AnnualLimit(2025, 3_579_800),
+            AnnualLimit(2026, 3_558_900),
+        )
 }
