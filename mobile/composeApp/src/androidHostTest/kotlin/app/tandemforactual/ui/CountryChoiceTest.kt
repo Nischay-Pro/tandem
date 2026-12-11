@@ -15,7 +15,9 @@ class CountryChoiceTest {
         assertEquals(listOf(Region.IN, Region.US), suggestedRegions(available, listOf(Region.IN, Region.UK), "usd", emptyList()))
         assertEquals(listOf(Region.US), suggestedRegions(available, listOf(Region.IN), "USD", listOf(Region.IN)))
         assertEquals(emptyList(), suggestedRegions(available, emptyList(), "JPY", emptyList()))
-        assertEquals(listOf(Region.EU), suggestedRegions(listOf(Region.DE, Region.EU), emptyList(), "pln", emptyList()))
+        listOf("CZK", "DKK", "HUF", "PLN", "RON", "SEK").forEach { code ->
+            assertEquals(listOf(Region.EU), suggestedRegions(listOf(Region.DE, Region.EU), emptyList(), code.lowercase(), emptyList()))
+        }
         assertEquals(listOf(Region.EU), suggestedRegions(listOf(Region.EU), listOf(Region.EU), "DKK", emptyList()))
         assertEquals(listOf(Region.EU, Region.US), suggestedRegions(listOf(Region.US, Region.EU), listOf(Region.PL), "usd", emptyList()))
     }
