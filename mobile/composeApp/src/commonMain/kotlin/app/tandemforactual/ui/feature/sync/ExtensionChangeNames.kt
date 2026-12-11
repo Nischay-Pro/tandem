@@ -23,6 +23,7 @@ import app.tandemforactual.data.planning.RecentCurrencies
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
@@ -77,6 +78,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_reimburs
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_residence_period
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_outlook
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_plan
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_targets
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_saved_search
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_savings_goal
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_shared_bill
@@ -97,6 +99,7 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         Holding.TYPE -> Res.plurals.sync_history_noun_ext_holding
         RetirementProfile.TYPE -> Res.plurals.sync_history_noun_ext_retirement_plan
         RetirementOutlook.TYPE -> Res.plurals.sync_history_noun_ext_retirement_outlook
+        RetirementTargets.TYPE -> Res.plurals.sync_history_noun_ext_retirement_targets
         PensionEstimate.TYPE -> Res.plurals.sync_history_noun_ext_pension_estimate
         JurisdictionPeriod.TYPE -> Res.plurals.sync_history_noun_ext_residence_period
         Reimbursement.TYPE -> Res.plurals.sync_history_noun_ext_reimbursement

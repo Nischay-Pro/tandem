@@ -1,0 +1,184 @@
+package app.tandemforactual.data.planning
+
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+
+/** How the simulation's chance that the money lasts reads in words. */
+enum class OutlookBand { ON_TRACK, CLOSE, NEEDS_ATTENTION }
+
+/** Saving [extraMonthlyMinor] more each month until retirement brings the chance that the money lasts to about [percent]. */
+data class SavingWhatIf(
+    val extraMonthlyMinor: Long,
+    val percent: Int,
+)
+
+/** A yearly salary of [minor] in [currency]. */
+data class Salary(
+    val minor: Long,
+    val currency: String,
+)
+
+/** This plan year's money into the linked plans, yours and your employer's, against a yearly [salaryMinor] in [currency]. */
+data class SavingsRate(
+    val ownMinor: Long,
+    val employerMinor: Long,
+    val salaryMinor: Long,
+    val currency: String,
+) {
+    val basisPoints: Int get() = ((ownMinor + employerMinor) * 10_000 / salaryMinor).toInt()
+}
+
+/** Savings as a multiple of salary at [age], against the rule-of-thumb multiple for that age; both in hundredths. */
+data class SavingsMilestone(
+    val age: Int,
+    val multipleHundredths: Int,
+    val targetHundredths: Int,
+)
+
+/**
+ * The savings rate to aim for, a yearly salary in the budget's currency for when no plan has one, and whether the milestones
+ * card is hidden. Kept only in Tandem's planning records.
+ */
+data class RetirementTargets(
+    val targetSavingsRateBasisPoints: Int = DEFAULT_SAVINGS_RATE_BASIS_POINTS,
+    val salaryMinor: Long? = null,
+    val hideMilestones: Boolean = false,
+) {
+    fun toJson(): JsonObject =
+        jsonOf(
+            "targetSavingsRateBasisPoints" to JsonPrimitive(targetSavingsRateBasisPoints),
+            "salaryMinor" to salaryMinor.json(),
+            "hideMilestones" to JsonPrimitive(hideMilestones),
+        )
+
+    companion object {
+        const val TYPE = "planning.retirement_targets"
+        const val ID = "targets"
+
+        /** Saving about 15% of pay, your own and your employer's together, is a common rule of thumb. */
+        const val DEFAULT_SAVINGS_RATE_BASIS_POINTS = 1_500
+
+        fun fromJson(body: JsonObject): RetirementTargets =
+            RetirementTargets(
+                body.int("targetSavingsRateBasisPoints")?.coerceIn(0, 10_000) ?: DEFAULT_SAVINGS_RATE_BASIS_POINTS,
+                body.long("salaryMinor")?.takeIf { it > 0 },
+                (body["hideMilestones"] as? JsonPrimitive)?.booleanOrNull == true,
+            )
+    }
+}
+
+fun PlanningStore.retirementTargets(): Flow<RetirementTargets> =
+    observe(RetirementTargets.TYPE).map { list ->
+        list.firstOrNull()?.let { RetirementTargets.fromJson(it.second) } ?: RetirementTargets()
+    }
+
+suspend fun PlanningStore.saveRetirementTargets(targets: RetirementTargets) =
+    put(RetirementTargets.ID, RetirementTargets.TYPE, targets.toJson())
+
+/** Age and salary multiple pairs for the savings milestones: none at 22, then about 1× by 30 up to 10× by 67. */
+private val milestones = listOf(22 to 0, 30 to 100, 40 to 300, 50 to 600, 60 to 800, 67 to 1_000)
+
+/** Progress toward retirement at a glance: the outlook in words, the savings rate and savings by age. */
+object RetirementProgress {
+    /** At or above this chance that the money lasts, the outlook is on track. */
+    const val ON_TRACK_PERCENT = 85
+
+    /** At or above this chance, and below [ON_TRACK_PERCENT], the outlook is close; below it, it needs attention. */
+    const val CLOSE_PERCENT = 60
+
+    /** Trials for the what-if run; enough for a rough answer, few enough to run quickly. */
+    const val WHAT_IF_TRIALS = 500
+
+    fun band(percent: Int): OutlookBand =
+        when {
+            percent >= ON_TRACK_PERCENT -> OutlookBand.ON_TRACK
+            percent >= CLOSE_PERCENT -> OutlookBand.CLOSE
+            else -> OutlookBand.NEEDS_ATTENTION
+        }
+
+    /** The chance as a whole percent, as shown and banded. */
+    fun percent(simulation: RetirementSimulation): Int = (simulation.successRate * 100).roundToInt()
+
+    /** A round monthly amount worth trying: a tenth of monthly spending in retirement, rounded up to a multiple of 50. */
+    fun extraMonthlyStep(yearlySpendingMinor: Long): Long = ((yearlySpendingMinor / 120 + 4_999) / 5_000).coerceAtLeast(1) * 5_000
+
+    /**
+     * What saving a little more each month would do, from two short runs on the same market paths; the change between them
+     * is added to [currentPercent]. Null when saving more doesn't help, such as once retired.
+     */
+    fun whatIf(
+        scenario: RetirementScenario,
+        currentPercent: Int,
+    ): SavingWhatIf? {
+        val monthly = extraMonthlyStep(scenario.yearlySpendingMinor)
+        val more = scenario.copy(yearlyContributionMinor = scenario.yearlyContributionMinor + monthly * 12)
+        val base = RetirementSimulations.simulate(scenario, WHAT_IF_TRIALS, RetirementSimulations.DEFAULT_SEED).successRate
+        val raised = RetirementSimulations.simulate(more, WHAT_IF_TRIALS, RetirementSimulations.DEFAULT_SEED).successRate
+        val gain = ((raised - base) * 100).roundToInt()
+        return if (gain <= 0 || currentPercent >= 100) null else SavingWhatIf(monthly, (currentPercent + gain).coerceAtMost(100))
+    }
+
+    /** The salary entered with the targets, in the budget's currency, else the largest salary entered for a plan. */
+    fun salary(
+        profiles: List<RetirementProfile>,
+        targets: RetirementTargets,
+        budgetCurrency: String,
+    ): Salary? {
+        targets.salaryMinor?.let { return Salary(it, budgetCurrency) }
+        return profiles
+            .mapNotNull { profile ->
+                val salary = profile.salaryMinor?.takeIf { it > 0 } ?: return@mapNotNull null
+                RetirementPlans.byId(profile.planId)?.let { Salary(salary, it.currency) }
+            }.maxByOrNull { it.minor }
+    }
+
+    /**
+     * Money into the linked plans in the plan year [today] falls in, against [salary]. Only plans in the salary's currency
+     * count, and an account linked to two plans counts once.
+     */
+    fun savingsRate(
+        profiles: List<RetirementProfile>,
+        movements: Map<String, List<AccountMovement>>,
+        today: String,
+        salary: Salary,
+    ): SavingsRate {
+        val planAccountIds = profiles.mapNotNull { it.accountId }.toSet()
+        val parts =
+            profiles
+                .mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
+                .filter { (profile, plan) -> profile.accountId != null && plan.currency == salary.currency }
+                .distinctBy { it.first.accountId }
+                .map { (profile, plan) ->
+                    val id = profile.accountId!!
+                    val year = plan.planYear(today)
+                    val totals = RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccountIds - id)
+                    RetirementRoom.split(plan, profile, year, totals[year] ?: YearMovements())
+                }
+        return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)
+    }
+
+    /** The rule-of-thumb salary multiple for [age] in hundredths, straight-line between milestones; null at 22 and under. */
+    fun milestoneTarget(age: Int): Int? {
+        if (age <= milestones.first().first) return null
+        val upper = milestones.firstOrNull { it.first >= age } ?: return milestones.last().second
+        val lower = milestones.last { it.first < age }
+        return lower.second + (upper.second - lower.second) * (age - lower.first) / (upper.first - lower.first)
+    }
+
+    /** Savings of [balanceMinor] against a yearly [salaryMinor] at [age]; null without an age or salary, or before 23. */
+    fun milestone(
+        age: Int?,
+        balanceMinor: Long,
+        salaryMinor: Long?,
+    ): SavingsMilestone? {
+        val known = age ?: return null
+        val target = milestoneTarget(known) ?: return null
+        val salary = salaryMinor?.takeIf { it > 0 } ?: return null
+        return SavingsMilestone(known, (balanceMinor.coerceAtLeast(0) * 100 / salary).toInt(), target)
+    }
+}
