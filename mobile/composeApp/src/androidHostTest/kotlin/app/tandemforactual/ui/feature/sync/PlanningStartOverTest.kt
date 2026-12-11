@@ -383,6 +383,22 @@ class PlanningStartOverTest {
     }
 
     @Test
+    fun aDeviceThatCanOpenTheKeyAfterAllIsToldSo() {
+        val phone = syncedPhone()
+        val tablet = stuckDevice("Car")
+        tablet.planning.keyring.setRecoveryKey(BUDGET, phone.planning.keyring.recoveryKey(BUDGET))
+        val before = folder.files.keys.toSet()
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}) }
+
+        composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
+        waitForText("Planning details synced so far are deleted")
+        composeTestRule.onNodeWithText("Start over").performClick()
+        waitForText("This device can open the synced planning details after all, so nothing was deleted.")
+        assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
+        assertTrue(folder.files.keys.containsAll(before))
+    }
+
+    @Test
     fun anEncryptedBudgetNeverStartsOver() {
         syncedPhone()
         val tablet = stuckDevice("Car")

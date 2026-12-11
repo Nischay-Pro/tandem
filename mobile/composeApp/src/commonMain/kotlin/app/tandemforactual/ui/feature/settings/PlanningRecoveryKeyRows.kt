@@ -89,6 +89,7 @@ internal fun PlanningRecoveryKeyRows(
         onUseKey = { key ->
             scope.launch {
                 entry = planning.useRecoveryKey(budgetId, key)
+                startOverUnfinished = false
                 keyVersion++
             }
             showingRecoveryKey = false
@@ -96,6 +97,7 @@ internal fun PlanningRecoveryKeyRows(
         onReplaceKey = {
             scope.launch {
                 if (planning.replacePlanningKey(budgetId)) keyVersion++
+                entry = null
                 startOverUnfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },

@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.core.session.planning
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiClient
@@ -27,11 +26,10 @@ internal class PlanningStartOverState(
 ) {
     var running by mutableStateOf(false)
         private set
-    private var result by mutableStateOf<PlanningStartOver?>(null)
-    private var resultSyncs by mutableIntStateOf(0)
 
-    /** How the last start over went, until planning sync next works here. */
-    val outcome: PlanningStartOver? get() = result.takeIf { controller.syncs == resultSyncs }
+    /** How the last start over went, until the person dismisses it. */
+    var outcome by mutableStateOf<PlanningStartOver?>(null)
+        private set
     var showingNewKey by mutableStateOf(false)
 
     /** True when the extension service is known to be too old to start over, so only an update notice shows. */
@@ -46,15 +44,17 @@ internal class PlanningStartOverState(
     fun start() {
         if (running) return
         running = true
-        result = null
+        outcome = null
         scope.launch {
-            val before = controller.syncs
-            val outcome = controller.start(budgetId)
-            resultSyncs = before
-            result = outcome
+            val result = controller.start(budgetId)
+            outcome = result
             running = false
-            if (outcome == PlanningStartOver.DONE) showingNewKey = true
+            if (result == PlanningStartOver.DONE) showingNewKey = true
         }
+    }
+
+    fun dismiss() {
+        outcome = null
     }
 }
 
@@ -74,8 +74,6 @@ internal class PlanningStartOverController(
     ): PlanningStartOverState = states.getOrPut(budgetId) { PlanningStartOverState(scope, this, budgetId) }
 
     fun canStart(budgetId: String): Boolean = planning.keyStatus.canStartOver(budgetId, planning.keyring)
-
-    val syncs: Int get() = planning.keyStatus.syncs
 
     /** Whether the chosen extension service is known to be too old to start planning sync over. */
     val needsServerUpdate: Boolean

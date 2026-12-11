@@ -172,7 +172,7 @@ private fun StartOverButton(startOver: PlanningStartOverState) {
             else -> null
         }
     AnimatedReveal(problem != null) {
-        problem?.let { InlineMessage(stringResource(it), InlineMessageKind.WARNING) }
+        problem?.let { InlineMessage(stringResource(it), InlineMessageKind.WARNING, onDismiss = startOver::dismiss) }
     }
 }
 
