@@ -62,7 +62,7 @@ class PlanningKeyResetTest {
 
             val newKey = PlanningCipher.newKey()
             var kept: ByteArray? = null
-            assertTrue(fresh.sync.startOver(freshKey, newKey, newSecret, stuck, listOf(newSecret)) { kept = it })
+            assertNull(fresh.sync.startOver(freshKey, newKey, newSecret, stuck, listOf(newSecret)) { kept = it })
             assertContentEquals(newKey, kept)
             assertTrue(server.cells.isEmpty())
             assertEquals(PlanningKeys.keyId(newKey), server.key?.keyId)
@@ -94,14 +94,15 @@ class PlanningKeyResetTest {
                 val tabletKey = PlanningCipher.newKey()
                 PlanningStore(tablet.dao, "b", PlanningCipher(tabletKey)) { tablet.time }.save(SavingsGoal("t", "Tablet", 5, "USD"))
                 val newKey = PlanningCipher.newKey()
-                assertTrue(tablet.sync.startOver(tabletKey, newKey, newSecret, tabletStuck, emptyList()) {})
+                assertNull(tablet.sync.startOver(tabletKey, newKey, newSecret, tabletStuck, emptyList()) {})
                 tablet.sync.sync(PlanningCipher(newKey))
                 val uploaded = server.cells.keys.toSet()
                 assertTrue(uploaded.isNotEmpty())
 
                 var kept = false
                 val laptopKey = PlanningCipher.newKey()
-                assertFalse(laptop.sync.startOver(laptopKey, PlanningCipher.newKey(), newSecret, laptopStuck, emptyList()) { kept = true })
+                val refused = laptop.sync.startOver(laptopKey, PlanningCipher.newKey(), newSecret, laptopStuck, emptyList()) { kept = true }
+                assertEquals(PlanningKeys.keyId(newKey), refused?.sharedKeyId)
                 assertFalse(kept)
                 assertEquals(PlanningKeys.keyId(newKey), server.key?.keyId)
                 assertEquals(uploaded, server.cells.keys.toSet())
@@ -116,14 +117,18 @@ class PlanningKeyResetTest {
             val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
             val keyId = PlanningKeys.keyId(oldKey)
             val secrets = listOf(newSecret, oldSecret)
-            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, keyId, secrets) {})
+            assertEquals(
+                keyId,
+                fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, keyId, secrets) {}?.sharedKeyId,
+            )
             assertEquals(keyId, server.key?.keyId)
         }
 
     @Test
     fun withNoSharedKeyThereIsNothingToStartOver() =
         withDevices { server, _, fresh ->
-            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, "gone", emptyList()) {})
+            val refused = fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, "gone", emptyList()) {}
+            assertNull(checkNotNull(refused).sharedKeyId)
             assertNull(server.key)
         }
 
@@ -134,7 +139,12 @@ class PlanningKeyResetTest {
             val stuck = stuckOn(fresh, newSecret)
             val race = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
             server.raceKey = race
-            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, stuck, emptyList()) {})
+            assertEquals(
+                race.keyId,
+                fresh.sync
+                    .startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, stuck, emptyList()) {
+                    }?.sharedKeyId,
+            )
             assertEquals(race.keyId, server.key?.keyId)
         }
 
@@ -217,7 +227,7 @@ class PlanningKeyResetTest {
 
                 val newKey = PlanningCipher.newKey()
                 val stuck = PlanningKeys.keyId(phone.key)
-                assertTrue(fresh.sync.startOver(fresh.key, newKey, newSecret, stuck, emptyList()) { fresh.key = it })
+                assertNull(fresh.sync.startOver(fresh.key, newKey, newSecret, stuck, emptyList()) { fresh.key = it })
                 assertEquals(emptyList<String>(), folder.files.keys.filter { !it.endsWith(".key") })
                 fresh.sync()
                 val tags =

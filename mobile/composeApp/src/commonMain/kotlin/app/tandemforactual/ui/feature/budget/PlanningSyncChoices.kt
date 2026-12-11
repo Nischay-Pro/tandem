@@ -8,15 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
-import app.tandemforactual.ui.core.session.PlanningKeyring
-import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.PlanningFolderKind
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.state.folderProblem
-import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.WebDavFolderSetup
 import app.tandemforactual.ui.core.ui.planningSyncDetail
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -61,18 +58,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PlanningSyncChoices(
     state: AppState,
     status: PlanningSyncStatus,
-    keyring: PlanningKeyring,
 ) {
     val folders = LocalPlanningFolders.current
     val secrets = LocalBackupSecrets.current
     var settingUpWebDav by remember { mutableStateOf(false) }
-    var savingKey by remember { mutableStateOf(false) }
     val choose = { backend: PlanningSyncBackend ->
-        val turningOn = state.planningSyncBackend == PlanningSyncBackend.OFF && backend != PlanningSyncBackend.OFF
         state.planningSyncBackend = backend
         state.planningSyncChoices += 1
-        savingKey = turningOn && !state.selectedBudgetEncrypted && !keyring.recoveryKeySaved(state.selectedBudgetId) &&
-            keyring.takeRecoveryKeyPrompt(state.selectedBudgetId)
     }
     val pickFolder =
         if (folders == null) {
@@ -123,17 +115,6 @@ internal fun PlanningSyncChoices(
         state.automaticBackup = change(state.automaticBackup)
         choose(PlanningSyncBackend.WEBDAV)
     }
-    val budgetId = state.selectedBudgetId
-    val encrypted = state.selectedBudgetEncrypted
-    SaveRecoveryKeySheet(
-        savingKey,
-        remember(budgetId, encrypted) { if (encrypted) "" else formatRecoveryKey(keyring.recoveryKey(budgetId)) },
-        onSaved = {
-            keyring.markRecoveryKeySaved(budgetId)
-            savingKey = false
-        },
-        onDismiss = { savingKey = false },
-    )
 }
 
 /** What stopped the chosen folder from syncing, with the step that fixes it. */

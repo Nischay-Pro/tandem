@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.ui.core.session.PlanningKeyring
+import app.tandemforactual.ui.core.session.StartOverMark
 
 internal enum class PlanningStartOver {
     DONE,
@@ -19,10 +20,9 @@ internal enum class PlanningStartOver {
     FAILED,
 }
 
-/** What this device learned about each budget's shared planning key from its own planning syncs. */
+/** What this device learned about each budget's shared planning key from its own planning syncs this session. */
 internal class PlanningKeyStatus {
     private val stuck = mutableStateMapOf<String, String>()
-    private val refused = mutableStateMapOf<String, String>()
 
     /** The budget whose planning details last synced here. */
     var lastSynced by mutableStateOf<String?>(null)
@@ -35,8 +35,15 @@ internal class PlanningKeyStatus {
     /** The id of the shared key this device couldn't unwrap for [budgetId], or null when it isn't stuck. */
     fun stuckOn(budgetId: String): String? = stuck[budgetId]
 
-    /** Stuck on a key that no other device is known to have started over with already. */
-    fun canStartOver(budgetId: String): Boolean = stuck[budgetId]?.let { it != refused[budgetId] } == true
+    /** Stuck on a key that, as far as [keyring] remembers, no other device already started over with. */
+    fun canStartOver(
+        budgetId: String,
+        keyring: PlanningKeyring,
+    ): Boolean {
+        val keyId = stuck[budgetId] ?: return false
+        val mark = keyring.startOverMark(budgetId)
+        return !(mark is StartOverMark.Refused && mark.keyId == keyId)
+    }
 
     fun couldNotUnwrap(
         budgetId: String,
@@ -45,23 +52,18 @@ internal class PlanningKeyStatus {
         stuck[budgetId] = keyId
     }
 
-    /** Another device already started over with the key this device is now stuck on; only a newer key offers it again. */
-    fun startedOverElsewhere(budgetId: String) {
-        stuck[budgetId]?.let { refused[budgetId] = it }
-    }
-
     fun synced(budgetId: String) {
         stuck.remove(budgetId)
-        refused.remove(budgetId)
         lastSynced = budgetId
         syncs++
     }
 }
 
 /**
- * Keeps the new recovery key, with the old one as the fallback a key replacement uses and the new key's id as pending,
- * before the server is asked. Only a definite refusal puts the old one back; after a failure whose outcome is unknown,
- * [settleStartOver] decides on the next contact.
+ * Keeps the new recovery key, with the old one as the fallback a key replacement uses and the new key's id marked
+ * pending, before the server is asked. A start over still pending from before is settled first. Only a definite refusal
+ * puts the old keys back, remembering the key another device started over with; after a failure whose outcome is
+ * unknown, [settleStartOver] decides on the next contact.
  */
 internal suspend fun replaceKeysToStartOver(
     keyring: PlanningKeyring,
@@ -69,46 +71,51 @@ internal suspend fun replaceKeysToStartOver(
     budgetId: String,
     stuckOn: String,
 ): PlanningStartOver {
+    if (settleStartOver(keyring, sync, budgetId)) return PlanningStartOver.DONE
     val oldRecovery = keyring.recoveryKey(budgetId)
     val oldPrevious = keyring.previousRecoveryKey(budgetId)
+    val oldMark = keyring.startOverMark(budgetId)
     val newRecovery = PlanningCipher.newKey()
     val newKey = PlanningCipher.newKey()
     keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
     keyring.setRecoveryKey(budgetId, newRecovery)
-    keyring.setPendingStartOver(budgetId, PlanningKeys.keyId(newKey))
-    val restore = {
+    keyring.setStartOverMark(budgetId, StartOverMark.Pending(PlanningKeys.keyId(newKey)))
+    val restore = { mark: StartOverMark? ->
         keyring.setRecoveryKey(budgetId, oldRecovery)
         keyring.setPreviousRecoveryKey(budgetId, oldPrevious)
-        keyring.setPendingStartOver(budgetId, null)
+        keyring.setStartOverMark(budgetId, mark)
     }
     val secrets = listOfNotNull(oldRecovery, oldPrevious)
-    val done =
+    val refused =
         try {
             sync.startOver(keyring.key(budgetId), newKey, newRecovery, stuckOn, secrets) { keyring.replaceKey(budgetId, it) }
         } catch (unsupported: PlanningResetUnsupportedException) {
-            restore()
+            restore(oldMark)
             throw unsupported
         }
-    if (!done) {
-        restore()
+    if (refused != null) {
+        restore(refused.sharedKeyId?.let { StartOverMark.Refused(it) } ?: oldMark)
         return PlanningStartOver.CHANGED_ELSEWHERE
     }
     keyring.setPreviousRecoveryKey(budgetId, null)
-    keyring.setPendingStartOver(budgetId, null)
+    keyring.setStartOverMark(budgetId, null)
     return PlanningStartOver.DONE
 }
 
 /**
- * After a start over whose outcome this device never heard: when the server holds the key it asked for, the new
- * recovery key stays and still needs saving; otherwise the previous one comes back.
+ * Settles a start over whose outcome this device never heard. When the server holds the key it asked for, the new
+ * recovery key stays, still needing saving, and true comes back; otherwise the previous one returns. Either way the
+ * old key's files go once it took.
  */
 internal suspend fun settleStartOver(
     keyring: PlanningKeyring,
     sync: PlanningSync,
     budgetId: String,
-) {
-    val pending = keyring.pendingStartOver(budgetId) ?: return
-    if (!sync.settleStartOver(pending)) keyring.previousRecoveryKey(budgetId)?.let { keyring.setRecoveryKey(budgetId, it) }
+): Boolean {
+    val pending = keyring.pendingStartOver(budgetId) ?: return false
+    val took = sync.settleStartOver(pending)
+    if (!took) keyring.previousRecoveryKey(budgetId)?.let { keyring.setRecoveryKey(budgetId, it) }
     keyring.setPreviousRecoveryKey(budgetId, null)
-    keyring.setPendingStartOver(budgetId, null)
+    keyring.setStartOverMark(budgetId, null)
+    return took
 }

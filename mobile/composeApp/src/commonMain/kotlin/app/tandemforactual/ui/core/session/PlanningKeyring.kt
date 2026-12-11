@@ -13,6 +13,22 @@ import kotlinx.serialization.json.jsonPrimitive
 
 private val keyringLock = Mutex()
 
+private const val PENDING = "pending:"
+private const val REFUSED = "refused:"
+
+/** A start over waiting to learn whether the server took the key [keyId], or one another device beat with [keyId]. */
+internal sealed interface StartOverMark {
+    val keyId: String
+
+    class Pending(
+        override val keyId: String,
+    ) : StartOverMark
+
+    class Refused(
+        override val keyId: String,
+    ) : StartOverMark
+}
+
 /** Runs [block] alone, so two threads changing the keyring at once can't drop each other's keys. */
 private inline fun <T> locked(block: () -> T): T {
     while (!keyringLock.tryLock()) continue
@@ -95,13 +111,20 @@ internal class PlanningKeyring(
         key: ByteArray?,
     ) = set("previous-recovery:$budgetId", key?.let(Base64::encode))
 
-    /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
-    fun pendingStartOver(budgetId: String): String? = value("pending-start-over:$budgetId")
+    /** Where starting planning sync over stands for a budget; null when nothing is pending or refused. */
+    fun startOverMark(budgetId: String): StartOverMark? =
+        value("start-over:$budgetId")?.let {
+            val keyId = it.substringAfter(':')
+            if (it.startsWith(PENDING)) StartOverMark.Pending(keyId) else StartOverMark.Refused(keyId)
+        }
 
-    fun setPendingStartOver(
+    fun setStartOverMark(
         budgetId: String,
-        keyId: String?,
-    ) = set("pending-start-over:$budgetId", keyId)
+        mark: StartOverMark?,
+    ) = set("start-over:$budgetId", mark?.let { (if (it is StartOverMark.Pending) PENDING else REFUSED) + it.keyId })
+
+    /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
+    fun pendingStartOver(budgetId: String): String? = (startOverMark(budgetId) as? StartOverMark.Pending)?.keyId
 
     /** Whether the person said they saved the budget's current recovery key; a new key needs saving again. */
     fun recoveryKeySaved(budgetId: String): Boolean = value("recovery-saved:$budgetId") == PlanningKeys.keyId(recoveryKey(budgetId))
@@ -128,7 +151,7 @@ internal class PlanningKeyring(
                         it != "previous-recovery:$budgetId" &&
                         it != "recovery-saved:$budgetId" &&
                         it != "recovery-prompted:$budgetId" &&
-                        it != "pending-start-over:$budgetId"
+                        it != "start-over:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
         }

@@ -42,6 +42,11 @@ interface PlanningTransport {
     suspend fun send(messages: List<SealedPlanningMessage>)
 }
 
+/** A start over that didn't happen because the shared key is [sharedKeyId]; null when there is none or it can't be read. */
+class PlanningStartOverRefused(
+    val sharedKeyId: String?,
+)
+
 class PlanningResetUnsupportedException : IllegalStateException("This server can't start planning sync over.")
 
 data class PlanningSyncResult(
@@ -104,8 +109,8 @@ class PlanningSync(
      * gone. It goes ahead only while the shared key is still [stuckOn], the one this device failed to unwrap, and none of
      * [secrets] can unwrap it, so a device that fell behind can't wipe another device's start over. This device's messages
      * move from [from] to [to] first, then [to] wrapped under [newSecret] replaces the shared key, which drops everything
-     * the old key sealed. Devices still on the old key ask for the new recovery key. Returns false when the shared key
-     * changed or this device can open it after all.
+     * the old key sealed. Devices still on the old key ask for the new recovery key. Returns null once started over, or
+     * the shared key it found instead when that changed or this device can open it after all.
      */
     suspend fun startOver(
         from: ByteArray,
@@ -114,13 +119,14 @@ class PlanningSync(
         stuckOn: String,
         secrets: List<ByteArray>,
         keep: (ByteArray) -> Unit,
-    ): Boolean {
+    ): PlanningStartOverRefused? {
         writeLock.requireWritable(budgetId)
-        val shared = transport.key() ?: return false
-        if (shared.keyId != stuckOn || secrets.any { opens(shared, it) }) return false
+        val shared = transport.key() ?: return PlanningStartOverRefused(null)
+        if (shared.keyId != stuckOn || secrets.any { opens(shared, it) }) return PlanningStartOverRefused(shared.keyId)
         switchKey(from, to, keep)
         log.restart()
-        return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)
+        if (transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)) return null
+        return PlanningStartOverRefused(runCatching { transport.key()?.keyId }.getOrNull())
     }
 
     /**

@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.platform.rememberTextSharer
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.PlanningStartOver
+import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -60,7 +61,6 @@ import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** Shows the planning recovery key with ways to keep it, until the person confirms it's saved. */
@@ -120,47 +120,12 @@ internal fun SaveRecoveryKeyRow(onClick: () -> Unit) {
     )
 }
 
-/**
- * Starting planning sync over for one budget. It runs in the session rather than the screen, so leaving the screen
- * can't cut it short, and lives with the screen rather than the button, which goes away once planning sync works again
- * while the new recovery key still has to be shown.
- */
-internal class PlanningStartOverState(
-    private val mobileSession: TandemMobileSession,
-    private val budgetId: String,
-) {
-    var running by mutableStateOf(false)
-        private set
-    var outcome by mutableStateOf<PlanningStartOver?>(null)
-        private set
-    var showingNewKey by mutableStateOf(false)
-
-    /** True when the extension service is known to be too old to start over, so only an update notice shows. */
-    val needsServerUpdate: Boolean get() = mobileSession.planning.startOver.needsServerUpdate
-
-    /** True when this device couldn't unwrap the budget's shared key and no other device is known to have started over. */
-    val canStart: Boolean get() = mobileSession.planning.keyStatus.canStartOver(budgetId)
-
-    /** Whether to show the action: while it can start, or to say another device already started over. */
-    val offered: Boolean get() = canStart || outcome == PlanningStartOver.CHANGED_ELSEWHERE
-
-    fun start() {
-        running = true
-        outcome = null
-        mobileSession.sessionScope.launch {
-            val result = mobileSession.planning.startOver.start(budgetId)
-            outcome = result
-            running = false
-            if (result == PlanningStartOver.DONE) showingNewKey = true
-        }
-    }
-}
-
 @Composable
 internal fun rememberPlanningStartOver(
     mobileSession: TandemMobileSession,
     budgetId: String,
-): PlanningStartOverState = remember(mobileSession, budgetId) { PlanningStartOverState(mobileSession, budgetId) }
+): PlanningStartOverState =
+    remember(mobileSession, budgetId) { mobileSession.planning.startOver.state(budgetId, mobileSession.sessionScope) }
 
 /** Starts planning sync over without the recovery key, behind a confirmation, when no device left can open what synced. */
 @Composable
@@ -219,7 +184,12 @@ internal fun FirstSyncRecoveryKeyPrompt(
     val budgetId = state.selectedBudgetId
     val keyring = mobileSession.planning.keyring
     val synced = mobileSession.planning.keyStatus.lastSynced == budgetId
-    val eligible = synced && !state.selectedBudgetEncrypted && budgetId.isNotEmpty() && !isDemoBudgetId(budgetId)
+    val eligible =
+        synced &&
+            !state.selectedBudgetEncrypted &&
+            budgetId.isNotEmpty() &&
+            !isDemoBudgetId(budgetId) &&
+            mobileSession.apiClient.budgetSecret(budgetId) == null
     var recoveryKey by remember(budgetId) { mutableStateOf<String?>(null) }
     var showing by remember(budgetId) { mutableStateOf(false) }
     LaunchedEffect(budgetId, eligible, mobileSession.planning.keyStatus.syncs) {

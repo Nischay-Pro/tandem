@@ -16,20 +16,27 @@ import kotlinx.coroutines.sync.Mutex
 /** One planning exchange at a time in this process, so the app and background sync never interleave. */
 internal val planningExchangeLock = Mutex()
 
-/** Agrees on the budget's shared planning key, adopts it when another device set it, then exchanges messages. */
+/**
+ * Settles a start over cut short, agrees on the budget's shared planning key, adopts it when another device set it, then
+ * exchanges messages. The app and background sync both come through here.
+ */
 internal suspend fun exchangePlanning(
     apiClient: TandemApiClient,
     keyring: PlanningKeyring,
     sync: PlanningSync,
     budgetId: String,
 ) {
+    settleStartOver(keyring, sync, budgetId)
     val local = keyring.key(budgetId)
     val shared = agreeOnKey(apiClient, keyring, sync, budgetId, local)
     if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
     sync.sync(PlanningCipher(shared))
 }
 
-/** Agrees on the shared key, falling back to the recovery key from before an unfinished key replacement. */
+/**
+ * Agrees on the shared key, falling back to the recovery key kept from before, as after an unfinished key replacement or
+ * a recovery key typed in that doesn't open it. The one that works stays; the other goes.
+ */
 private suspend fun agreeOnKey(
     apiClient: TandemApiClient,
     keyring: PlanningKeyring,
@@ -39,7 +46,9 @@ private suspend fun agreeOnKey(
 ): ByteArray {
     val budgetSecret = apiClient.budgetSecret(budgetId)
     return try {
-        sync.agreeOnKey(local, budgetSecret ?: keyring.recoveryKey(budgetId))
+        sync.agreeOnKey(local, budgetSecret ?: keyring.recoveryKey(budgetId)).also {
+            if (budgetSecret == null && keyring.previousRecoveryKey(budgetId) != null) keyring.setPreviousRecoveryKey(budgetId, null)
+        }
     } catch (mismatch: PlanningKeyMismatchException) {
         val previous = keyring.previousRecoveryKey(budgetId)?.takeIf { budgetSecret == null } ?: throw mismatch
         sync.agreeOnKey(local, previous).also {

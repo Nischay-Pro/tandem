@@ -2,12 +2,14 @@
 
 package app.tandemforactual.ui.feature.settings
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.state.AppState
@@ -15,11 +17,15 @@ import app.tandemforactual.ui.core.ui.PlanningStartOverAction
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeyRow
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.rememberPlanningStartOver
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_start_over_unsettled
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
@@ -42,6 +48,7 @@ internal fun PlanningRecoveryKeyRows(
     var showingRecoveryKey by remember { mutableStateOf(false) }
     var showingSave by remember { mutableStateOf(false) }
     var keyVersion by remember { mutableStateOf(0) }
+    var unsettled by remember(budgetId) { mutableStateOf(false) }
     val recoveryKey =
         remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
             formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
@@ -57,6 +64,14 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         SaveRecoveryKeyRow { showingSave = true }
     }
+    if (unsettled) {
+        DividerLine()
+        InlineMessage(
+            stringResource(Res.string.recovery_key_start_over_unsettled),
+            InlineMessageKind.WARNING,
+            Modifier.padding(TandemSpacing.large),
+        )
+    }
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
         PlanningStartOverAction(startOver)
@@ -66,7 +81,7 @@ internal fun PlanningRecoveryKeyRows(
         recoveryKey,
         onUseKey = { key ->
             scope.launch {
-                planning.useRecoveryKey(budgetId, key)
+                unsettled = !planning.useRecoveryKey(budgetId, key)
                 keyVersion++
             }
             showingRecoveryKey = false

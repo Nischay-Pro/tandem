@@ -52,6 +52,8 @@ import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
+import app.tandemforactual.ui.core.session.StartOverMark
+import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -355,7 +357,6 @@ internal class PlanningController(
                             val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
                             withContext(Dispatchers.Default) {
                                 try {
-                                    settleStartOver(keyring, sync, budgetId)
                                     exchangePlanning(apiClient, keyring, sync, budgetId)
                                 } catch (mismatch: PlanningKeyMismatchException) {
                                     keyStatus.couldNotUnwrap(budgetId, mismatch.keyId)
@@ -365,7 +366,10 @@ internal class PlanningController(
                         }.also { serverBudgetBytes = budgetBytes() }
                 }
             }
-        if (syncStatus == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
+        if (syncStatus == PlanningSyncStatus.SYNCED) {
+            if (keyring.startOverMark(budgetId) is StartOverMark.Refused) keyring.setStartOverMark(budgetId, null)
+            keyStatus.synced(budgetId)
+        }
         LastPlanningSync.save(database, budgetId, syncStatus)
     }
 
@@ -382,14 +386,14 @@ internal class PlanningController(
             route.run(budgetId) { transport ->
                 replaced =
                     withContext(Dispatchers.Default) {
+                        val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                        settleStartOver(keyring, sync, budgetId)
                         val oldRecovery = keyring.recoveryKey(budgetId)
                         val newRecovery = PlanningCipher.newKey()
                         val newKey = PlanningCipher.newKey()
                         keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
                         keyring.setRecoveryKey(budgetId, newRecovery)
-                        val done =
-                            PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-                                .rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
+                        val done = sync.rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
                         if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
                         keyring.setPreviousRecoveryKey(budgetId, null)
                         done
@@ -404,15 +408,31 @@ internal class PlanningController(
         return replaced
     }
 
-    /** Uses the recovery key from another device, then tries planning sync again. */
+    /**
+     * Uses the recovery key from another device, then tries planning sync again. The key it replaces stays as the fallback
+     * until sync shows which one opens the shared key, so a mistyped or old key can't lose a working one. A start over
+     * still pending is settled with the server first; false, changing nothing, when the server can't be reached for it.
+     */
     suspend fun useRecoveryKey(
         budgetId: String,
         key: ByteArray,
-    ) {
+    ): Boolean {
+        if (keyring.pendingStartOver(budgetId) != null && !settlePendingStartOver(budgetId)) return false
+        keyring.setPreviousRecoveryKey(budgetId, keyring.recoveryKey(budgetId))
         keyring.setRecoveryKey(budgetId, key)
         keyring.markRecoveryKeySaved(budgetId)
         sync(budgetId)
+        return true
     }
+
+    private suspend fun settlePendingStartOver(budgetId: String): Boolean =
+        runCatchingExceptCancellation {
+            planningExchangeLock.withLock {
+                route.run(budgetId) { transport ->
+                    withContext(Dispatchers.Default) { settleStartOver(keyring, planningSync(budgetId, transport), budgetId) }
+                }
+            }
+        }.isSuccess && keyring.pendingStartOver(budgetId) == null
 
     /** Each budget's shared-key standing from this device's own planning syncs. */
     val keyStatus = PlanningKeyStatus()
