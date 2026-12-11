@@ -52,7 +52,7 @@ internal fun PlanningRecoveryKeyRows(
     var showingSave by remember { mutableStateOf(false) }
     var keyVersion by remember { mutableStateOf(0) }
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
-    var startOverUnfinished by remember(budgetId) { mutableStateOf(false) }
+    var unfinishedAt by remember(budgetId) { mutableStateOf<Int?>(null) }
     val recoveryKey =
         remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
             formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
@@ -70,14 +70,22 @@ internal fun PlanningRecoveryKeyRows(
     }
     val problem =
         when {
-            startOverUnfinished -> Res.string.recovery_key_start_over_unfinished
+            unfinishedAt == planning.keyStatus.syncs -> Res.string.recovery_key_start_over_unfinished
             entry == RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
             entry == RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
             else -> null
         }
     if (problem != null) {
         DividerLine()
-        InlineMessage(stringResource(problem), InlineMessageKind.WARNING, Modifier.padding(TandemSpacing.large))
+        InlineMessage(
+            stringResource(problem),
+            InlineMessageKind.WARNING,
+            Modifier.padding(TandemSpacing.large),
+            onDismiss = {
+                entry = null
+                unfinishedAt = null
+            },
+        )
     }
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
@@ -89,7 +97,7 @@ internal fun PlanningRecoveryKeyRows(
         onUseKey = { key ->
             scope.launch {
                 entry = planning.useRecoveryKey(budgetId, key)
-                startOverUnfinished = false
+                unfinishedAt = null
                 keyVersion++
             }
             showingRecoveryKey = false
@@ -98,7 +106,7 @@ internal fun PlanningRecoveryKeyRows(
             scope.launch {
                 if (planning.replacePlanningKey(budgetId)) keyVersion++
                 entry = null
-                startOverUnfinished = planning.keyring.pendingStartOver(budgetId) != null
+                unfinishedAt = planning.keyStatus.syncs.takeIf { planning.keyring.pendingStartOver(budgetId) != null }
             }
         },
         canReplace = !state.readOnlyMode,

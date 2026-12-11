@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -380,6 +381,25 @@ class PlanningStartOverTest {
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, laptop.planning.syncStatus)
         runBlocking { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
         assertEquals(listOf("Bike", "Car"), goals(laptop))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsDropsAnotherDevicesStartOverOnceItsKeyIsEntered() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        val laptop = stuckDevice("Bike")
+        assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        show { Column { PlanningRecoveryKeyRows(state, laptop) } }
+
+        composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
+        waitForText("Planning details synced so far are deleted")
+        composeTestRule.onNodeWithText("Start over").performClick()
+        waitForText("Another device already started over. Enter its recovery key.")
+        runBlocking { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertDoesNotExist()
     }
 
     @Test
@@ -396,6 +416,12 @@ class PlanningStartOverTest {
         waitForText("This device can open the synced planning details after all, so nothing was deleted.")
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
         assertTrue(folder.files.keys.containsAll(before))
+        composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithText(
+                "This device can open the synced planning details after all, so nothing was deleted.",
+            ).assertDoesNotExist()
     }
 
     @Test
