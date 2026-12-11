@@ -60,10 +60,12 @@ class BudgetSyncCoordinator(
                     } else {
                         WriteCounts()
                     }
+                val settled =
+                    if (writes.committed > 0) refreshBudget(budgetId, encryptionPassword) else SyncPass(generation = sync.generation)
                 BudgetSyncSummary(
-                    fullSnapshotApplied = sync.fullSnapshotApplied,
-                    changePagesApplied = sync.changePagesApplied,
-                    changesApplied = sync.changesApplied,
+                    fullSnapshotApplied = sync.fullSnapshotApplied || settled.fullSnapshotApplied,
+                    changePagesApplied = sync.changePagesApplied + settled.changePagesApplied,
+                    changesApplied = sync.changesApplied + settled.changesApplied,
                     writesCommitted = writes.committed,
                     writesConflicted = writes.conflicted,
                     writesRejected = writes.rejected,
