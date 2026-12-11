@@ -111,7 +111,7 @@ internal fun SpousalBenefitFields(
     val benefit = SocialSecurity.spousal(ownMinor, startAge, birthYear, spouse.monthlyMinor, spouse.birthYear)
     SpousalResult(benefit, currency)
     val spouseYear = spouse.birthYear
-    if (benefit.waitsForSpouse && spouseYear != null) {
+    if (benefit.waitsForSpouse && benefit.topUpMinor > 0 && spouseYear != null) {
         Text(
             stringResource(
                 Res.string.retirement_spousal_starts_later,

@@ -82,15 +82,14 @@ class SocialSecuritySpousalSummaryTest {
     @Test
     fun aLaterSpousalPartGetsItsOwnRowWithTheNewTotal() {
         save(PensionEstimate(SocialSecurity.ID, 56_000, 62), SpouseBenefit(240_000, 1968))
-        val later = SocialSecurity.spousal(56_000, 62, 1965, 240_000, 1968)
 
         composeTestRule.onAllNodesWithText("Social Security").assertCountEquals(2)
         composeTestRule.onNodeWithText("From age 62").assertExists()
         composeTestRule.onNodeWithText("${planMoney(56_000, "USD")} a month").assertExists()
         composeTestRule.onNodeWithText("From age 65, with the spousal part").assertExists()
-        composeTestRule.onNodeWithText("${planMoney(later.totalMinor, "USD")} a month").assertExists()
+        composeTestRule.onNodeWithText("${planMoney(89_333, "USD")} a month").assertExists()
         assertEquals(
-            listOf(PensionEstimate(SocialSecurity.ID, 56_000, 62), PensionEstimate(SocialSecurity.ID, later.topUpMinor, 65)),
+            listOf(PensionEstimate(SocialSecurity.ID, 56_000, 62), PensionEstimate(SocialSecurity.ID, 33_333, 65)),
             session.planning.pensionIncomes,
         )
     }
