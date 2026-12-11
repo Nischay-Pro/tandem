@@ -66,7 +66,12 @@ internal val retirementMenu: List<MenuEntry> =
     listOf(
         MenuEntry(200) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.PiggyBank, uiText(Res.string.menu_retirement_savings), uiText(Res.string.menu_retirement_savings_hint)) {
+                AppMenuItem(
+                    Lucide.PiggyBank,
+                    uiText(Res.string.menu_retirement_savings),
+                    uiText(Res.string.menu_retirement_savings_hint),
+                    beta = true,
+                ) {
                     open(AppRoute.RETIREMENT)
                 }
             }

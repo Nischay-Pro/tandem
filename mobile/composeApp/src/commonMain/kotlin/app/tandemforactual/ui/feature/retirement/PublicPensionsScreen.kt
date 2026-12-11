@@ -58,6 +58,16 @@ import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+private fun PensionsIntro() {
+    RetirementBetaNotice()
+    Text(
+        stringResource(Res.string.retirement_pensions_intro),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.compactBody,
+    )
+}
+
 /** Monthly estimates for the public pensions where you've lived, as income to expect rather than money you hold. */
 @Composable
 internal fun PublicPensionsScreen(
@@ -66,7 +76,6 @@ internal fun PublicPensionsScreen(
     mobileSession: TandemMobileSession,
 ) {
     val submit = rememberSubmitOnce()
-    val palette = tandemPalette
     val saved = mobileSession.planning.pensionEstimates.associateBy { it.pensionId }
     val regions =
         mobileSession.planning.settings.regions
@@ -86,11 +95,7 @@ internal fun PublicPensionsScreen(
     val spousal = SocialSecurity.canClaimSpousal(mobileSession.planning.maritalStatus) && pensions.any { it.id == SocialSecurity.ID }
     val spouse = remember { SpouseDraft(mobileSession.planning.spouseBenefit) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        Text(
-            stringResource(Res.string.retirement_pensions_intro),
-            color = palette.muted,
-            fontSize = TandemTypography.compactBody,
-        )
+        PensionsIntro()
         pensions.forEach { pension ->
             val onAmountChange: (String) -> Unit = { amounts[pension.id] = it }
             PensionCard(

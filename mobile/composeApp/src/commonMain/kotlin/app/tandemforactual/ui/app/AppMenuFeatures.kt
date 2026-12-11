@@ -47,6 +47,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.badge_beta
 import app.tandemforactual.ui.generated.resources.menu_all_features
 import app.tandemforactual.ui.generated.resources.menu_done
 import app.tandemforactual.ui.generated.resources.menu_edit
@@ -199,7 +200,7 @@ internal fun MenuRow(
         item.label.resolve(),
         subtitle = hint,
         leading = RowLeading.Icon(item.icon),
-        options = ListRowOptions(dense = true),
+        options = ListRowOptions(dense = true, titleBadge = stringResource(Res.string.badge_beta).takeIf { item.beta }),
         onClick = item.onClick,
         subtitleContent = alertHint,
         trailingContent = trailing,

@@ -42,6 +42,7 @@ internal data class AppMenuItem(
     val hint: UiText? = null,
     val hintIsAlert: Boolean = false,
     val external: Boolean = false,
+    val beta: Boolean = false,
     val onClick: () -> Unit,
 ) {
     /** What a pin remembers: the label's resource name, so pins outlast a change of language. */
