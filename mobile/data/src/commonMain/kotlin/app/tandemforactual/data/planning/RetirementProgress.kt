@@ -1,6 +1,8 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -156,6 +158,7 @@ object RetirementProgress {
         val parts =
             plans
                 .filter { (_, plan) -> plan.currency == salary.currency && plan.sharesRoomWith !in setUp }
+                .sortedBy { (_, plan) -> plan != UkPension && plan != Sipp }
                 .map { (profile, plan) ->
                     val sharing = plans.filter { it.second.sharesRoomWith == plan.id }.map { it.first }
                     Triple(profile, plan, (listOf(profile) + sharing).flatMap { it.accountIds }.filter(counted::add))

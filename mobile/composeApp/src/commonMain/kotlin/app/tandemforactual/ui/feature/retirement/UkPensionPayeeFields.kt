@@ -20,6 +20,7 @@ import app.tandemforactual.ui.design.inputs.ToggleFilterPills
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_loading_payees
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_no_payees
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_payees
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_payees_detail
@@ -30,15 +31,21 @@ import app.tandemforactual.ui.generated.resources.retirement_limits_uk_transfer_
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_transfer_payees_detail
 import org.jetbrains.compose.resources.stringResource
 
-/** Payees of the money paid into the UK pension accounts, by id and name, plus any already chosen. */
+/** The payees to pick from, sorted by name, and Tandem's guess at the relief payees from the deposits alone. */
+internal class UkPayeeOptions(
+    val names: Map<String, String>,
+    val guess: Set<String>,
+)
+
+/** Payees of the money paid into the UK pension accounts plus any already chosen; null while the payments load. */
 @Composable
 internal fun rememberUkPensionPayees(
     state: AppState,
     mobileSession: TandemMobileSession,
     profiles: List<RetirementProfile>,
     drafts: AllowanceDrafts,
-): Map<String, String> {
-    var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
+): UkPayeeOptions? {
+    var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>?>(null) }
     val accountIds = profiles.flatMap { it.accountIds }.distinct()
     LaunchedEffect(state.selectedBudgetId, accountIds) {
         movements =
@@ -48,20 +55,21 @@ internal fun rememberUkPensionPayees(
                 state.encryptedPassword.takeIf { it.isNotBlank() },
             )
     }
-    val found = UkPensionPayees.depositPayees(profiles, movements)
+    val found = UkPensionPayees.depositPayees(profiles, movements ?: return null)
     val chosen = (drafts.reliefPayees.orEmpty() + drafts.transferPayees) - found.keys
     val named =
         mobileSession.payeeRecords
             .filter { it.recordId in chosen }
             .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
-    return found + named
+    val names = (found.toList() + named).sortedBy { it.second.lowercase() }.toMap()
+    return UkPayeeOptions(names, UkPensionPayees.guessRelief(found))
 }
 
 /** When the provider adds relief, which payees' deposits are relief-at-source credits, and which are pensions transferred in. */
 @Composable
 internal fun UkPensionPayeeFields(
     drafts: AllowanceDrafts,
-    payees: Map<String, String>,
+    payees: UkPayeeOptions?,
 ) {
     val palette = tandemPalette
     Text(stringResource(Res.string.retirement_limits_uk_relief_timing), color = palette.muted, fontSize = TandemTypography.label)
@@ -74,12 +82,13 @@ internal fun UkPensionPayeeFields(
         { drafts.reliefStraightAway = it },
     )
     Text(stringResource(Res.string.retirement_limits_uk_relief_payees), color = palette.muted, fontSize = TandemTypography.label)
-    if (payees.isEmpty()) {
-        Text(stringResource(Res.string.retirement_limits_uk_no_payees), color = palette.muted, fontSize = TandemTypography.label)
+    if (payees == null || payees.names.isEmpty()) {
+        val empty = if (payees == null) Res.string.retirement_limits_uk_loading_payees else Res.string.retirement_limits_uk_no_payees
+        Text(stringResource(empty), color = palette.muted, fontSize = TandemTypography.label)
         return
     }
-    val options = payees.toList()
-    val relief = drafts.reliefPayees ?: UkPensionPayees.guessRelief(payees)
+    val options = payees.names.toList()
+    val relief = drafts.reliefPayees ?: payees.guess
     ToggleFilterPills(options, relief) { id -> drafts.reliefPayees = if (id in relief) relief - id else relief + id }
     Text(stringResource(Res.string.retirement_limits_uk_relief_payees_detail), color = palette.muted, fontSize = TandemTypography.label)
     Text(stringResource(Res.string.retirement_limits_uk_transfer_payees), color = palette.muted, fontSize = TandemTypography.label)

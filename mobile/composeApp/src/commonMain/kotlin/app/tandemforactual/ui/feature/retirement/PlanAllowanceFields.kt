@@ -13,9 +13,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.UkAllowanceInputs
+import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
-import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -50,7 +50,7 @@ internal class AllowanceDrafts(
     profiles: List<RetirementProfile>,
     today: String,
 ) {
-    val uk = profiles.firstOrNull { it.planId == UkPension.id } ?: profiles.firstOrNull { it.planId == Sipp.id }
+    val uk = UkPensionPayees.settingsProfile(profiles)
     val ukYear = UkPension.planYear(today)
     val superProfile = profiles.firstOrNull { it.planId == AuSuper.id }
     val superYear = AuSuper.planYear(today)

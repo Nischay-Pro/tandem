@@ -41,22 +41,20 @@ data class UkPensionPayees(
         fun guessRelief(payees: Map<String, String>): Set<String> =
             payees.filterValues { name -> "hmrc" in name.lowercase() || "tax relief" in name.lowercase() }.keys
 
+        /** The one profile whose UK allowance settings hold the relief choices: the workplace pension, else the SIPP. */
+        fun settingsProfile(profiles: List<RetirementProfile>): RetirementProfile? =
+            profiles.firstOrNull { it.planId == UkPension.id } ?: profiles.firstOrNull { it.planId == Sipp.id }
+
         /** The payees chosen in the UK allowance settings, or the guessed relief payees until they're chosen. */
         fun of(
             profiles: List<RetirementProfile>,
             movements: Map<String, List<AccountMovement>>,
         ): UkPensionPayees {
-            val saved = profiles.mapNotNull { it.ukAllowance }
-            val relief =
-                saved
-                    .mapNotNull { it.reliefPayeeIds }
-                    .takeIf { it.isNotEmpty() }
-                    ?.flatten()
-                    ?.toSet()
+            val saved = settingsProfile(profiles)?.ukAllowance
             return UkPensionPayees(
-                relief ?: guessRelief(depositPayees(profiles, movements)),
-                saved.flatMap { it.transferPayeeIds }.toSet(),
-                saved.any { it.reliefStraightAway },
+                saved?.reliefPayeeIds?.toSet() ?: guessRelief(depositPayees(profiles, movements)),
+                saved?.transferPayeeIds.orEmpty().toSet(),
+                saved?.reliefStraightAway == true,
             )
         }
     }

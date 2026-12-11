@@ -214,6 +214,43 @@ class ReliefAtSourceTest {
     }
 
     @Test
+    fun theSavingsRateCountsASharedSippAndIsaAccountTheSameInAnyOrder() {
+        val salary = Salary(5_000_000, "GBP")
+        val sipp = RetirementProfile(Sipp.id, accountIds = listOf("sipp-isa"))
+        val isa = RetirementProfile(Isa.id, accountIds = listOf("sipp-isa"))
+        val movements = mapOf("sipp-isa" to listOf(AccountMovement("2026-05-01", 8_000, otherAccountId = "current")))
+        val expected = SavingsRate(10_000, 0, 5_000_000, "GBP")
+        assertEquals(expected, RetirementProgress.savingsRate(listOf(sipp, isa), movements, "2026-06-15", salary))
+        assertEquals(expected, RetirementProgress.savingsRate(listOf(isa, sipp), movements, "2026-06-15", salary))
+    }
+
+    @Test
+    fun settingsSavedOnASippGiveWayToTheWorkplacePensionShownInPlanLimits() {
+        val sippInputs =
+            UkAllowanceInputs(2026, reliefPayeeIds = emptyList(), transferPayeeIds = listOf("aviva"), reliefStraightAway = true)
+        val profiles =
+            listOf(
+                RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = sippInputs),
+                RetirementProfile(UkPension.id, accountIds = listOf("work")),
+            )
+        val movements =
+            mapOf(
+                "work" to
+                    listOf(
+                        AccountMovement("2026-03-18", 13_000, "Payroll"),
+                        AccountMovement("2026-05-18", 13_000, "Payroll"),
+                        relief("2026-05-21"),
+                    ),
+            )
+        assertEquals(profiles[1], UkPensionPayees.settingsProfile(profiles))
+        val applied = UkPensionPayees.of(profiles, movements)
+        assertEquals(UkPensionPayees(setOf("hmrc")), applied)
+        val planAccounts = RetirementContributions.linkedPlans(profiles)
+        val years = RetirementContributions.acrossAccounts(UkPension, listOf("work", "sipp"), movements, planAccounts, applied)
+        assertEquals(mapOf(2025 to YearMovements(ownMinor = 15_000), 2026 to YearMovements(ownMinor = 13_000)), years)
+    }
+
+    @Test
     fun reliefPayeesAreChosenOrGuessedFromPensionDeposits() {
         val profiles =
             listOf(
@@ -245,7 +282,7 @@ class ReliefAtSourceTest {
                 RetirementProfile(UkPension.id, ukAllowance = workplaceInputs),
                 RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = sippInputs),
             )
-        assertEquals(UkPensionPayees(setOf("a"), setOf("t1", "t2"), true), UkPensionPayees.of(chosen, movements))
+        assertEquals(UkPensionPayees(setOf("a"), setOf("t1")), UkPensionPayees.of(chosen, movements))
         val none = UkAllowanceInputs(2026, reliefPayeeIds = emptyList())
         val cleared = listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = none))
         assertEquals(UkPensionPayees(), UkPensionPayees.of(cleared, movements))

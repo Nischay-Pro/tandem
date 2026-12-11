@@ -3471,6 +3471,7 @@
     <string name="retirement_limits_published">Published: %1$s</string>
     <string name="retirement_limits_save">Save limits</string>
     <string name="retirement_limits_uk_adjusted">Adjusted income for %1$s</string>
+    <string name="retirement_limits_uk_loading_payees">Loading payees…</string>
     <string name="retirement_limits_uk_mpaa">Money purchase annual allowance</string>
     <string name="retirement_limits_uk_mpaa_applies">Applies to me</string>
     <string name="retirement_limits_uk_mpaa_none">Doesn’t apply</string>
