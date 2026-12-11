@@ -31,8 +31,9 @@ PY
 
 r8_input_paths="^\\./(androidApp|wearApp)/build/intermediates/(\
 (built_in_kotlinc|javac|compile_and_runtime_r_class_jar|aapt_proguard_file|generated_proguard_file|\
-merged_startup_profile|linked_resources_proto_format|merged-not-compiled-resources|updated_navigation_xml|packaged_manifests)/release/|\
+merged_startup_profile|linked_resources_proto_format|merged-not-compiled-resources|packaged_manifests)/release/|\
 merged_java_res/release/merge[A-Za-z]*JavaResource/base\\.jar$|r8_art_profile/release/expand[A-Za-z]*ArtProfileWildcards/|default_proguard_files/global/)\
+|^\\./(androidApp|wearApp)/build/generated/updated_navigation_xml/release/\
 |^\\./[^/]+/build/intermediates/(runtime_library_classes_jar|consumer_proguard_dir)/(androidMain|release)/"
 
 list_build_files() {
@@ -43,7 +44,7 @@ list_build_files() {
       -name '*.class' -o -name '*.jar' -o -path '*/intermediates/*proguard*/*' \
       -o -path '*/intermediates/r8_art_profile/*' -o -path '*/intermediates/merged_art_profile/*' \
       -o -path '*/intermediates/merged_startup_profile/*' -o -path '*/intermediates/linked_resources_proto_format/*' \
-      -o -path '*/intermediates/merged-not-compiled-resources/*' -o -path '*/intermediates/updated_navigation_xml/*' \
+      -o -path '*/intermediates/merged-not-compiled-resources/*' -o -path '*/generated/updated_navigation_xml/*' \
       -o -path '*/intermediates/packaged_manifests/*' \) -print0 | sort -z | xargs -0r sha256sum
   )
 }
@@ -75,7 +76,7 @@ if [[ "$status" -ne 0 ]]; then
   list_build_files "$rebuild" > "$report/build-files-second.txt" || true
   diff "$report/build-files-first.txt" "$report/build-files-second.txt" > "$report/build-files.diff" || true
   sed -n 's/^[<>] \\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files.diff" | sort -u > "$report/build-files-differing.txt"
-  compared=0
+  compared=()
   for module in "${modules[@]}"; do
     module_paths="^\\./$module/build/"
     for list in first second; do
@@ -87,14 +88,14 @@ if [[ "$status" -ne 0 ]]; then
       grep -vE "$module_paths" "$report/build-files-differing.txt" > "$report/build-files-kept.txt" || true
       mv "$report/build-files-kept.txt" "$report/build-files-differing.txt"
     else
-      compared=1
+      compared+=("$module")
     fi
   done
   differing="$(grep -cE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
   other_differing="$(grep -cvE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
-  if [[ "$compared" -eq 1 && "$differing" -eq 0 ]]; then
-    echo "Compiled classes, keep rules, profiles and resources matched across both builds. Library jars, AAR consumer keep rules and the desugaring config from the shared ~/.gradle cache, and filtered library keep rules under <lib>/build/.transforms, weren't compared, so this doesn't prove R8 is at fault."
-  elif [[ "$compared" -eq 1 ]]; then
+  if [[ "${#compared[@]}" -ne 0 && "$differing" -eq 0 ]]; then
+    echo "R8 inputs (classes, keep rules, profiles and resources) for ${compared[*]} matched across both builds. Library jars, AAR consumer keep rules and the desugaring config from the shared ~/.gradle cache, and filtered library keep rules under <lib>/build/.transforms, weren't compared, so this doesn't prove R8 is at fault."
+  elif [[ "${#compared[@]}" -ne 0 ]]; then
     echo "$differing R8 input files differ between the builds; see build-files-differing.txt."
   fi
   if [[ "$other_differing" -ne 0 ]]; then
