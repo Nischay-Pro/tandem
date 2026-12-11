@@ -112,8 +112,15 @@ class SocialSecuritySpousalScreenTest {
         composeTestRule.onNodeWithText("Start at 62").assertIsSelected()
         composeTestRule.onNodeWithText("Monthly estimate at 62").performScrollTo().assertExists()
         composeTestRule.onNode(hasText("Expected a month at 62", substring = true)).performScrollTo().assertExists()
-        composeTestRule.onNode(hasText("reduced for starting 60 months before", substring = true)).performScrollTo().assertExists()
-        composeTestRule.onNodeWithText("Your spouse is about 59 when you start", substring = true).performScrollTo().assertExists()
+        composeTestRule.onNodeWithText("Spousal part").assertDoesNotExist()
+        composeTestRule.onNode(hasText("reduced for starting 24 months before", substring = true)).performScrollTo().assertExists()
+        val later = SocialSecurity.spousal(80_000, 62, 1965, 240_000, 1968)
+        composeTestRule
+            .onNodeWithText(
+                "Your spouse can file from 62, in 2030, when you’re 65. From then the spousal part adds about " +
+                    "${planMoney(later.topUpMinor, "USD")} a month, for ${planMoney(later.totalMinor, "USD")} in all.",
+            ).performScrollTo()
+            .assertExists()
         composeTestRule.onNodeWithText("Save estimates").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
@@ -121,8 +128,11 @@ class SocialSecuritySpousalScreenTest {
             session.planning.spouseBenefit == SpouseBenefit(240_000, 1968) &&
                 session.planning.pensionEstimates == listOf(PensionEstimate(SocialSecurity.ID, 80_000, 62))
         }
-        val expected = SocialSecurity.spousal(80_000, 62, 1965, 240_000).totalMinor
-        assertEquals(listOf(PensionEstimate(SocialSecurity.ID, expected, 62)), session.planning.expectedPensions)
+        assertEquals(listOf(PensionEstimate(SocialSecurity.ID, 80_000, 62)), session.planning.expectedPensions)
+        assertEquals(
+            listOf(PensionEstimate(SocialSecurity.ID, 80_000, 62), PensionEstimate(SocialSecurity.ID, later.topUpMinor, 65)),
+            session.planning.pensionIncomes,
+        )
     }
 
     @Test

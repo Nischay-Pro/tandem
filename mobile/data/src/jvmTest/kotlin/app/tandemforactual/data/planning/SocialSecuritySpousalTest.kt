@@ -50,20 +50,20 @@ class SocialSecuritySpousalTest {
     @Test
     fun withNoOwnBenefitTheSpousalPartIsReducedAtSixtyTwo() {
         assertEquals(
-            SpousalBenefit(0, 78_000, 120_000, 67 * 12, 60, SpousalReason.REDUCED_EARLY),
-            SocialSecurity.spousal(0, 62, 1965, 240_000),
+            SpousalBenefit(0, 78_000, 120_000, 67 * 12, 60, SpousalReason.REDUCED_EARLY, 62, 62),
+            SocialSecurity.spousal(0, 62, 1965, 240_000, null),
         )
-        assertEquals(78_000, SocialSecurity.spousal(0, 60, null, 240_000).totalMinor)
+        assertEquals(78_000, SocialSecurity.spousal(0, 60, null, 240_000, null).totalMinor)
     }
 
     @Test
     fun yourOwnBenefitIsPaidFirstAndTopsUpToHalf() {
-        val atFullAge = SocialSecurity.spousal(80_000, 67, 1965, 240_000)
+        val atFullAge = SocialSecurity.spousal(80_000, 67, 1965, 240_000, null)
         assertEquals(40_000, atFullAge.topUpMinor)
         assertEquals(120_000, atFullAge.totalMinor)
         assertEquals(SpousalReason.FULL_AT_FULL_AGE, atFullAge.reason)
 
-        val early = SocialSecurity.spousal(56_000, 62, 1965, 240_000)
+        val early = SocialSecurity.spousal(56_000, 62, 1965, 240_000, null)
         assertEquals(26_000, early.topUpMinor)
         assertEquals(82_000, early.totalMinor)
         assertEquals(SpousalReason.REDUCED_EARLY, early.reason)
@@ -71,7 +71,7 @@ class SocialSecuritySpousalTest {
 
     @Test
     fun noTopUpWhenYourOwnBenefitIsLarger() {
-        val own = SocialSecurity.spousal(150_000, 67, 1965, 240_000)
+        val own = SocialSecurity.spousal(150_000, 67, 1965, 240_000, null)
         assertEquals(0, own.topUpMinor)
         assertEquals(150_000, own.totalMinor)
         assertEquals(SpousalReason.OWN_IS_LARGER, own.reason)
@@ -79,12 +79,46 @@ class SocialSecuritySpousalTest {
 
     @Test
     fun theSpousalPartEarnsNoCreditsAfterFullRetirementAge() {
-        val late = SocialSecurity.spousal(99_200, 70, 1965, 240_000)
+        val late = SocialSecurity.spousal(99_200, 70, 1965, 240_000, null)
         assertEquals(40_000, late.topUpMinor)
         assertEquals(139_200, late.totalMinor)
         assertEquals(0, late.monthsEarly)
         assertEquals(SpousalReason.NO_CREDITS_AFTER_FULL_AGE, late.reason)
-        assertEquals(66 * 12 + 10, SocialSecurity.spousal(0, 67, 1959, 240_000).fullAgeMonths)
+        assertEquals(66 * 12 + 10, SocialSecurity.spousal(0, 67, 1959, 240_000, null).fullAgeMonths)
+    }
+
+    @Test
+    fun theSpousalPartWaitsUntilTheSpouseIs62() {
+        val waiting = SocialSecurity.spousal(56_000, 62, 1965, 240_000, 1968)
+        assertTrue(waiting.waitsForSpouse)
+        assertEquals(65, waiting.topUpAge)
+        assertEquals(56_000, waiting.atStartMinor)
+        assertEquals(24, waiting.monthsEarly)
+        assertEquals(33_333, waiting.topUpMinor)
+        assertEquals(89_333, waiting.totalMinor)
+        assertEquals(SpousalReason.REDUCED_EARLY, waiting.reason)
+
+        val afterFullAge = SocialSecurity.spousal(80_000, 67, 1965, 240_000, 1975)
+        assertEquals(72, afterFullAge.topUpAge)
+        assertEquals(40_000, afterFullAge.topUpMinor)
+        assertEquals(SpousalReason.FULL_AT_FULL_AGE, afterFullAge.reason)
+
+        val olderSpouse = SocialSecurity.spousal(56_000, 62, 1965, 240_000, 1960)
+        assertFalse(olderSpouse.waitsForSpouse)
+        assertEquals(82_000, olderSpouse.atStartMinor)
+    }
+
+    @Test
+    fun aLaterSpousalPartIsExtraIncomeFromThatAge() {
+        val estimates = listOf(PensionEstimate(SocialSecurity.ID, 56_000, 62), PensionEstimate("ca-cpp", 50_000, 65))
+        val spouse = SpouseBenefit(240_000, 1968)
+        assertEquals(estimates, withSpousalTopUp(estimates, spouse, MaritalStatus.MARRIED, 1965))
+        assertEquals(
+            listOf(PensionEstimate(SocialSecurity.ID, 33_333, 65)),
+            laterSpousalTopUps(estimates, spouse, MaritalStatus.MARRIED, 1965),
+        )
+        assertEquals(emptyList(), laterSpousalTopUps(estimates, SpouseBenefit(240_000, null), MaritalStatus.MARRIED, 1965))
+        assertEquals(emptyList(), laterSpousalTopUps(estimates, spouse, MaritalStatus.SINGLE, 1965))
     }
 
     @Test

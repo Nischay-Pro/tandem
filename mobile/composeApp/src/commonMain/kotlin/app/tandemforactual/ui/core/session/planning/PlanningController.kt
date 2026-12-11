@@ -38,6 +38,7 @@ import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.data.planning.foreignTransactionFees
+import app.tandemforactual.data.planning.laterSpousalTopUps
 import app.tandemforactual.data.planning.recentCurrencies
 import app.tandemforactual.data.planning.withSpousalTopUp
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
@@ -250,9 +251,15 @@ internal class PlanningController(
     var spouseBenefit by mutableStateOf<SpouseBenefit?>(null)
         private set
 
-    /** Pension estimates with the Social Security spousal part added when it applies. */
+    /** Pension estimates from their start age, with the Social Security spousal part added when it applies then. */
     val expectedPensions: List<PensionEstimate>
         get() = withSpousalTopUp(pensionEstimates, spouseBenefit, maritalStatus, retirementProfiles.firstNotNullOfOrNull { it.birthYear })
+
+    /** [expectedPensions] plus spousal parts that start later, once the spouse turns 62, for the retirement simulation. */
+    val pensionIncomes: List<PensionEstimate>
+        get() =
+            expectedPensions +
+                laterSpousalTopUps(pensionEstimates, spouseBenefit, maritalStatus, retirementProfiles.firstNotNullOfOrNull { it.birthYear })
 
     suspend fun saveSpouseBenefit(
         budgetId: String,

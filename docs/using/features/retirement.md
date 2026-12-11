@@ -275,7 +275,9 @@ A line under the amounts explains the result:
 
 Your full retirement age comes from the birth year you entered in setup: 66 if born from 1943 to 1954, 66 and 2 to 10 months if born from 1955 to 1959, and 67 if born from 1960. Without a birth year, Tandem uses 67. Whole start ages are used, as in the rest of the page.
 
-The spousal part is paid only once your spouse has filed for their own benefit. If both birth years are known and your spouse is under 62 when you start, the card says so. Survivor benefits, divorced-spouse benefits and the earnings test aren't included.
+The spousal part is paid only once your spouse has filed for their own benefit, which they can do from 62. If both birth years are known and your spouse is under 62 when you start, **Expected a month** is your own benefit only. A line then says the year your spouse turns 62, your age then, and about how much the spousal part adds from that year. Because it starts at that later age, it's reduced less, or not at all once you've reached your full retirement age. The [retirement simulation](#will-your-money-last) adds it from that age.
+
+Survivor benefits, divorced-spouse benefits and the earnings test aren't included; see ssa.gov for those.
 
 Your spouse's benefit and birth year are kept in this budget's encrypted planning data, never in Actual. They work without the extension sync service and, with it, sync to your other devices. Change history shows them as **spouse's Social Security benefit**.
 

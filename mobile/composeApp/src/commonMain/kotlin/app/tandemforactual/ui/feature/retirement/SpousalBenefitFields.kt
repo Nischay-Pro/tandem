@@ -38,7 +38,7 @@ import app.tandemforactual.ui.generated.resources.retirement_spousal_reduced
 import app.tandemforactual.ui.generated.resources.retirement_spousal_spouse_birth_year
 import app.tandemforactual.ui.generated.resources.retirement_spousal_spouse_full_age
 import app.tandemforactual.ui.generated.resources.retirement_spousal_spouse_monthly
-import app.tandemforactual.ui.generated.resources.retirement_spousal_spouse_too_young
+import app.tandemforactual.ui.generated.resources.retirement_spousal_starts_later
 import app.tandemforactual.ui.generated.resources.retirement_spousal_title
 import app.tandemforactual.ui.generated.resources.retirement_spousal_top_up
 import app.tandemforactual.ui.generated.resources.retirement_spousal_unreduced
@@ -108,11 +108,19 @@ internal fun SpousalBenefitFields(
     }
     val spouse = draft.toBenefit() ?: return
     val ownMinor = (ownAmount.toLongOrNull() ?: 0) * 100
-    SpousalResult(SocialSecurity.spousal(ownMinor, startAge, birthYear, spouse.monthlyMinor), startAge, currency)
-    SocialSecurity.spouseAgeAt(startAge, birthYear, spouse.birthYear)?.takeIf { it < SocialSecurity.EARLIEST_AGE }?.let { age ->
+    val benefit = SocialSecurity.spousal(ownMinor, startAge, birthYear, spouse.monthlyMinor, spouse.birthYear)
+    SpousalResult(benefit, currency)
+    val spouseYear = spouse.birthYear
+    if (benefit.waitsForSpouse && spouseYear != null) {
         Text(
-            stringResource(Res.string.retirement_spousal_spouse_too_young, age),
-            color = palette.warning,
+            stringResource(
+                Res.string.retirement_spousal_starts_later,
+                spouseYear + SocialSecurity.EARLIEST_AGE,
+                benefit.topUpAge,
+                planMoney(benefit.topUpMinor, currency),
+                planMoney(benefit.totalMinor, currency),
+            ),
+            color = palette.text,
             fontSize = TandemTypography.label,
         )
     }
@@ -122,7 +130,6 @@ internal fun SpousalBenefitFields(
 @Composable
 private fun SpousalResult(
     benefit: SpousalBenefit,
-    startAge: Int,
     currency: String,
 ) {
     val palette = tandemPalette
@@ -131,10 +138,12 @@ private fun SpousalResult(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         AmountLine(stringResource(Res.string.retirement_spousal_own), planMoney(benefit.ownMinor, currency))
-        AmountLine(stringResource(Res.string.retirement_spousal_top_up), planMoney(benefit.topUpMinor, currency))
+        if (!benefit.waitsForSpouse) {
+            AmountLine(stringResource(Res.string.retirement_spousal_top_up), planMoney(benefit.topUpMinor, currency))
+        }
         AmountLine(
-            stringResource(Res.string.retirement_spousal_expected, startAge),
-            planMoney(benefit.totalMinor, currency),
+            stringResource(Res.string.retirement_spousal_expected, benefit.startAge),
+            planMoney(benefit.atStartMinor, currency),
             FontWeight.Medium,
         )
         Text(spousalReasonText(benefit, currency), color = palette.muted, fontSize = TandemTypography.label)

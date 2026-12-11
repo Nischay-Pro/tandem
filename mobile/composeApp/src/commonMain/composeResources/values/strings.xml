@@ -3655,7 +3655,7 @@
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
     <string name="retirement_spousal_age_months">%1$d and %2$d months</string>
     <string name="retirement_spousal_expected">Expected a month at %1$d</string>
-    <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included.</string>
+    <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included; see ssa.gov for those.</string>
     <string name="retirement_spousal_intro">As a married person you can get up to half of your spouse’s benefit at their full retirement age. Enter theirs from their statement to see what you can expect.</string>
     <string name="retirement_spousal_no_credits">Your own benefit is paid first and grows for waiting past your full retirement age of %1$s. The spousal part adds the difference between half your spouse’s benefit (%2$s) and your own full benefit, but doesn’t grow for waiting.</string>
     <string name="retirement_spousal_own">Your own benefit</string>
@@ -3667,7 +3667,7 @@
     <string name="retirement_spousal_spouse_birth_year">Spouse’s birth year</string>
     <string name="retirement_spousal_spouse_full_age">Their full retirement age is %1$s. Enter the amount their statement shows at that age.</string>
     <string name="retirement_spousal_spouse_monthly">Spouse’s monthly benefit at full retirement age</string>
-    <string name="retirement_spousal_spouse_too_young">Your spouse is about %1$d when you start. The spousal part can’t start until they file, from 62.</string>
+    <string name="retirement_spousal_starts_later">Your spouse can file from 62, in %1$d, when you’re %2$d. From then the spousal part adds about %3$s a month, for %4$s in all.</string>
     <string name="retirement_spousal_title">Spousal benefit</string>
     <string name="retirement_spousal_top_up">Spousal part</string>
     <string name="retirement_spousal_unreduced">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own, in full at your full retirement age.</string>
