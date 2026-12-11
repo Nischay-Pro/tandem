@@ -1,6 +1,11 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
+import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
+import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
+import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
 
 /** One transaction in a retirement account. [otherAccountId] is the account on the other side of a transfer. */
 data class AccountMovement(
@@ -27,22 +32,22 @@ data class YearMovements(
 
 /**
  * Sorts a retirement account's transactions into your own contributions, employer money, investment growth, rollovers
- * between your own plans, and withdrawals. Payees and notes name the employer and growth entries; anything else that goes
- * in counts as yours.
+ * between your own plans, and withdrawals. Whole words in payees and notes name the employer, growth and withdrawal entries;
+ * anything else that goes in counts as yours.
  */
 object RetirementContributions {
     private val growthWords =
         words(
-            "dividend",
+            "dividends?",
             "interest",
-            "capital gain",
-            "distribution",
-            "reinvest",
-            "gain",
+            "capital gains?",
+            "distributions?",
+            "reinvest(?:s|ed|ing|ment|ments)?",
+            "gains?",
             "market",
             "valuation",
             "revaluation",
-            "fee",
+            "fees?",
             "reconciliation",
             "government bonus",
             "lisa bonus",
@@ -51,41 +56,81 @@ object RetirementContributions {
         )
     private val employerWords =
         words(
-            "employer",
-            "match",
-            "company contribution",
+            "employers?",
+            "match(?:es|ed|ing)?",
+            "company contributions?",
             "profit sharing",
-            "safe harbor",
-            "nonelective",
+            "safe harbou?r",
+            "non-?elective",
             "salary sacrifice",
             "super guarantee",
             "superannuation guarantee",
         )
+    private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
 
-    private fun words(vararg starts: String) = Regex("\\b(" + starts.joinToString("|") + ")")
+    /** Plans that only take tax-free transfers from the same plan; money moved in from another plan uses their room. */
+    private val ownTransfersOnly = setOf(Tfsa.id, Fhsa.id, Hsa.id)
 
+    private fun words(vararg forms: String) = Regex("\\b(?:" + forms.joinToString("|") + ")\\b")
+
+    /** Whether moving money from plan [from] to plan [to] is a tax-free transfer that uses no room. */
+    fun isRollover(
+        from: String,
+        to: String,
+    ): Boolean =
+        when {
+            from == to -> true
+            from == Fhsa.id -> to == Rrsp.id || to == GroupRrsp.id
+            else -> from !in ownTransfersOnly && to !in ownTransfersOnly
+        }
+
+    /** The plans each linked account holds, by account id. */
+    fun linkedPlans(profiles: List<RetirementProfile>): Map<String, Set<String>> =
+        profiles
+            .mapNotNull { profile -> profile.accountId?.let { it to profile.planId } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { it.value.toSet() }
+
+    /** [planAccounts] are the other linked accounts and their plans, from [linkedPlans]. */
     fun kind(
         movement: AccountMovement,
-        planAccountIds: Set<String>,
+        plan: RetirementPlan,
+        planAccounts: Map<String, Set<String>>,
     ): MovementKind {
         val text = listOfNotNull(movement.payee, movement.notes).joinToString(" ").lowercase()
+        val otherPlans = movement.otherAccountId?.let(planAccounts::get)
+        val outgoing = movement.amountMinor < 0
         return when {
-            movement.otherAccountId != null && movement.otherAccountId in planAccountIds -> MovementKind.ROLLOVER
+            otherPlans != null -> transferKind(plan.id, otherPlans, outgoing)
+            movement.otherAccountId == null && outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
             movement.otherAccountId == null && growthWords.containsMatchIn(text) -> MovementKind.GROWTH
-            movement.amountMinor < 0 -> MovementKind.WITHDRAWAL
+            outgoing -> MovementKind.WITHDRAWAL
             movement.otherAccountId == null && employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
             else -> MovementKind.OWN
         }
     }
 
+    private fun transferKind(
+        planId: String,
+        otherPlans: Set<String>,
+        outgoing: Boolean,
+    ): MovementKind {
+        val rollover = otherPlans.any { other -> if (outgoing) isRollover(planId, other) else isRollover(other, planId) }
+        return when {
+            rollover -> MovementKind.ROLLOVER
+            outgoing -> MovementKind.WITHDRAWAL
+            else -> MovementKind.OWN
+        }
+    }
+
     /**
-     * Totals by [plan]'s years, so an April-to-March plan sums its own financial year. [planAccountIds] are the accounts
-     * linked to any retirement plan, whose transfers between each other are rollovers rather than new contributions.
+     * Totals by [plan]'s years, so an April-to-March plan sums its own financial year. [planAccounts] are the other accounts
+     * linked to a plan, whose transfers in are rollovers or new contributions depending on the two plans.
      */
     fun byPlanYear(
         plan: RetirementPlan,
         movements: List<AccountMovement>,
-        planAccountIds: Set<String>,
+        planAccounts: Map<String, Set<String>>,
     ): Map<Int, YearMovements> =
         movements
             .sortedBy { it.date }
@@ -93,7 +138,7 @@ object RetirementContributions {
             .mapValues { (_, list) ->
                 list.fold(YearMovements()) { total, movement ->
                     val amount = movement.amountMinor
-                    when (kind(movement, planAccountIds)) {
+                    when (kind(movement, plan, planAccounts)) {
                         MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + amount, lastOwnDate = movement.date)
                         MovementKind.EMPLOYER -> total.copy(employerMinor = total.employerMinor + amount)
                         MovementKind.GROWTH -> total.copy(growthMinor = total.growthMinor + amount)

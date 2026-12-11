@@ -96,7 +96,7 @@ class RetirementPresetsTest {
         assertTrue(Lisa.canPayIn(49))
         assertFalse(Lisa.canPayIn(50))
         assertFalse(Lisa.canPayIn(17))
-        val bonus = RetirementContributions.kind(AccountMovement("2026-06-01", 25_000, "HMRC", "Government bonus"), emptySet())
+        val bonus = RetirementContributions.kind(AccountMovement("2026-06-01", 25_000, "HMRC", "Government bonus"), Lisa, emptyMap())
         assertEquals(MovementKind.GROWTH, bonus)
     }
 
@@ -132,9 +132,10 @@ class RetirementPresetsTest {
         assertEquals(2026, AuSuper.planYear("2026-07-01"))
         assertEquals(CountedMoney.EMPLOYER, AuSuper.counts)
         assertEquals(500_000, AuSuper.used(300_000, 500_000))
-        val linked = emptySet<String>()
-        assertEquals(MovementKind.EMPLOYER, RetirementContributions.kind(AccountMovement("2026-08-01", 90_000, "Salary sacrifice"), linked))
-        assertEquals(MovementKind.EMPLOYER, RetirementContributions.kind(AccountMovement("2026-08-01", 90_000, "Super guarantee"), linked))
+
+        fun kind(payee: String) = RetirementContributions.kind(AccountMovement("2026-08-01", 90_000, payee), AuSuper, emptyMap())
+        assertEquals(MovementKind.EMPLOYER, kind("Salary sacrifice"))
+        assertEquals(MovementKind.EMPLOYER, kind("Super guarantee"))
     }
 
     @Test

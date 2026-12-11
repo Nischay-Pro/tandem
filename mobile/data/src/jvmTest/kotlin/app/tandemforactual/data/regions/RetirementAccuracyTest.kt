@@ -44,10 +44,10 @@ class RetirementAccuracyTest {
                 AccountMovement("2026-04-10", 4_000_000),
                 AccountMovement("2027-02-10", 5_000_000),
             )
-        val years = RetirementContributions.byPlanYear(Ppf, deposits, emptySet())
+        val years = RetirementContributions.byPlanYear(Ppf, deposits, emptyMap())
         assertEquals(10_000_000, years.getValue(2025).ownMinor)
         assertEquals(9_000_000, years.getValue(2026).ownMinor)
-        assertEquals(setOf(2026), RetirementContributions.byPlanYear(K401, deposits.drop(1).dropLast(1), emptySet()).keys)
+        assertEquals(setOf(2026), RetirementContributions.byPlanYear(K401, deposits.drop(1).dropLast(1), emptyMap()).keys)
     }
 
     @Test
@@ -59,14 +59,14 @@ class RetirementAccuracyTest {
 
     @Test
     fun onlyYourOwnMoneyCountsAsContributions() {
-        val linked = setOf("ira", "k401")
+        val linked = mapOf("ira" to setOf(Ira.id), "k401" to setOf(K401.id))
 
         fun kind(
             amount: Long,
             payee: String? = null,
             notes: String? = null,
             other: String? = null,
-        ) = RetirementContributions.kind(AccountMovement("2026-05-01", amount, payee, notes, other), linked)
+        ) = RetirementContributions.kind(AccountMovement("2026-05-01", amount, payee, notes, other), K401, linked)
         assertEquals(MovementKind.OWN, kind(50_000, "Payroll"))
         assertEquals(MovementKind.OWN, kind(50_000, other = "checking"))
         assertEquals(MovementKind.GROWTH, kind(1_200, "Vanguard", "Dividend reinvested"))
