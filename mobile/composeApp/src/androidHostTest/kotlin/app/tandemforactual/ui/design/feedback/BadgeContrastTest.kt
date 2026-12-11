@@ -61,8 +61,8 @@ class BadgeContrastTest {
     @Test
     fun badgeTintStaysAtOrBelowTheLargestTintEveryTextCaseClears() {
         val largestPassingTint =
-            generateSequence(0f) { it + TINT_STEP }
-                .takeWhile { it <= 1f }
+            (0..TINT_STEPS)
+                .map { it / TINT_STEPS.toFloat() }
                 .takeWhile { alpha ->
                     failures { color, ground ->
                         wcagContrastRatio(color, color.copy(alpha = alpha).compositeOver(ground)).takeIf { it < 4.5f }
@@ -123,6 +123,6 @@ class BadgeContrastTest {
     }
 
     private companion object {
-        const val TINT_STEP = 0.005f
+        const val TINT_STEPS = 200
     }
 }
