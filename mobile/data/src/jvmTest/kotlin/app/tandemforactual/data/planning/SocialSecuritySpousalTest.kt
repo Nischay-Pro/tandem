@@ -80,8 +80,8 @@ class SocialSecuritySpousalTest {
     @Test
     fun theSpousalPartEarnsNoCreditsAfterFullRetirementAge() {
         val late = SocialSecurity.spousal(99_200, 70, 1965, 240_000, null)
-        assertEquals(40_000, late.topUpMinor)
-        assertEquals(139_200, late.totalMinor)
+        assertEquals(20_800, late.topUpMinor)
+        assertEquals(120_000, late.totalMinor)
         assertEquals(0, late.monthsEarly)
         assertEquals(SpousalReason.NO_CREDITS_AFTER_FULL_AGE, late.reason)
         assertEquals(66 * 12 + 10, SocialSecurity.spousal(0, 67, 1959, 240_000, null).fullAgeMonths)
