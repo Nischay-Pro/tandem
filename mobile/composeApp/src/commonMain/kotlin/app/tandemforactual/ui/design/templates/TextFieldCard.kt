@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -138,6 +139,7 @@ private fun TextFieldCardFrame(
                         fontSize = if (options.large) TandemTypography.amount else TandemTypography.action,
                         lineHeight = if (options.large) TandemTypography.largeInputLineHeight else TandemTypography.bodyLineHeight,
                         fontWeight = if (options.large) FontWeight.SemiBold else FontWeight.Normal,
+                        fontFamily = if (options.monospace) FontFamily.Monospace else null,
                         textAlign = options.textAlign,
                     ),
                 cursorBrush = SolidColor(palette.accent),

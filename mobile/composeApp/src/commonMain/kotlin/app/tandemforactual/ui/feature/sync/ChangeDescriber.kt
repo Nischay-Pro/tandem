@@ -46,6 +46,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_account
 import app.tandemforactual.ui.generated.resources.sync_history_noun_budget_amount
 import app.tandemforactual.ui.generated.resources.sync_history_noun_category
 import app.tandemforactual.ui.generated.resources.sync_history_noun_category_group
+import app.tandemforactual.ui.generated.resources.sync_history_noun_dashboard_card
 import app.tandemforactual.ui.generated.resources.sync_history_noun_item
 import app.tandemforactual.ui.generated.resources.sync_history_noun_note
 import app.tandemforactual.ui.generated.resources.sync_history_noun_payee
@@ -149,6 +150,7 @@ internal class ChangeDescriber(
                 "accounts" -> Res.plurals.sync_history_noun_account
                 "rules" -> Res.plurals.sync_history_noun_rule
                 "schedules" -> Res.plurals.sync_history_noun_schedule
+                "dashboard" -> Res.plurals.sync_history_noun_dashboard_card
                 "zero_budgets", "reflect_budgets" -> Res.plurals.sync_history_noun_budget_amount
                 "notes" -> Res.plurals.sync_history_noun_note
                 else -> Res.plurals.sync_history_noun_item
