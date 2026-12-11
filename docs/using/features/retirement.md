@@ -127,7 +127,7 @@ Both can be linked to the same super account: your own deposits count as non-con
 
 ### Other European Union countries
 
-Rules differ from country to country, so the **European Union** preset has no published limits. Enter each year's limit under [Plan limits](#plan-limits-and-allowances); until you do, the card shows what you put in and **Enter this plan's limit for 2026 under Advanced**.
+The preset also covers Czechia, Denmark, Hungary, Poland, Romania and Sweden: living in one of them counts as living in the European Union. Rules differ from country to country, so the **European Union** preset has no published limits. Enter each year's limit under [Plan limits](#plan-limits-and-allowances); until you do, the card shows what you put in and **Enter this plan's limit for 2026 under Advanced**.
 
 - **Occupational pension**: a pension through work.
 - **Private pension**: a private pension or PEPP.

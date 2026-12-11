@@ -120,7 +120,7 @@ internal fun PeriodEditScreen(
             submit.attempt {
                 val planning = mobileSession.planning
                 if (planning.saveJurisdictionPeriods(state.selectedBudgetId, listOf(period))) {
-                    planning.addRegion(state.selectedBudgetId, region.name)
+                    planning.addRegion(state.selectedBudgetId, region.planRegion.name)
                     navigation.back()
                 }
             }

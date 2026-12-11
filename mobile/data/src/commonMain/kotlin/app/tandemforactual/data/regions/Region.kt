@@ -13,4 +13,16 @@ enum class Region {
     AU,
     DE,
     NL,
+    CZ,
+    DK,
+    HU,
+    PL,
+    RO,
+    SE,
+    ;
+
+    /** Where this country's plans and public pension come from: EU members outside the euro area use the EU's. */
+    val planRegion: Region get() = if (this in euOutsideEuro) EU else this
 }
+
+private val euOutsideEuro = setOf(Region.CZ, Region.DK, Region.HU, Region.PL, Region.RO, Region.SE)

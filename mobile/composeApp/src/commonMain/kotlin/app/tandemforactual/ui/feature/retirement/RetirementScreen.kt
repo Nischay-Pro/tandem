@@ -163,7 +163,7 @@ internal fun RetirementScreen(
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
-        val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
+        val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7)).map { it.planRegion }
         val status = mobileSession.planning.maritalStatus
         val currencies = mobileSession.budgetCurrencyConverter(state)
         val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, currencies.budgetCurrency)

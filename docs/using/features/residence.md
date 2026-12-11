@@ -20,14 +20,14 @@ Living somewhere, working there and being taxed there are kept apart. One never 
 
 1. Tap **Add a period**, or tap a period in the list. Both open **Edit period**.
 2. Under **Period**, pick what it records: **Lived in**, **Worked in** or **Tax resident of**.
-3. Pick the country: United States, Canada, European Union, United Kingdom, Brazil, New Zealand or India.
+3. Pick the country: United States, Canada, European Union, United Kingdom, Brazil, New Zealand, India, Australia, Germany, the Netherlands, Czechia, Denmark, Hungary, Poland, Romania or Sweden. **European Union** stands for the other EU countries, which use the euro.
 4. Under **Dates**, set **From**: type the **Year** and tap the month.
 5. Choose **Still there**, or **Ended** and set **Through** the same way.
 6. Tap **Save**.
 
 Tandem checks the dates before saving: **Enter the year it started.**, **Enter the year it ended.**, or **It can’t end before it starts.**
 
-Saving a period also adds its country to the countries you save in, so its plans and public pensions show up in [Retirement & savings](retirement.md#set-up-your-accounts).
+Saving a period also adds its country to the countries you save in, so its plans and public pensions show up in [Retirement & savings](retirement.md#set-up-your-accounts). Czechia, Denmark, Hungary, Poland, Romania and Sweden add **European Union**, since they share its plans and state pension.
 
 To delete a period, open it and tap **Delete**, then **Delete period**. Residence and tax summaries stop counting it. **Keep period** cancels.
 
@@ -69,6 +69,6 @@ The checklist says **Nothing here closes or changes an account**. It lists:
 - **Other plans you hold** in another country, such as an IRA, RRSP or PPF: "Still yours. Check whether you can keep paying in while you live in Canada."
 - **Plans offered in the new country** that you haven't set up: "Offered in Canada. Add it if you're eligible." Tap one to open [Retirement accounts](retirement.md#set-up-your-accounts).
 - **The tax year you move**: it usually counts in both countries, whose tax years may start on different dates. Shown when Tandem knows where you're moving from.
-- **Accounts in CAD** (the new country's currency), when it differs from the old one: set the currency of accounts you open there, so net worth converts them with dated rates. Tap it to open **Currencies** (see [exchange rates](accounts.md#multi-currency-accounts-and-exchange-rates)). Not every EU country uses the euro, so a move to **European Union** shows **Accounts in the local currency** and leaves the currency to you.
+- **Accounts in CAD** (the new country's currency), when it differs from the old one: set the currency of accounts you open there, so net worth converts them with dated rates. Tap it to open **Currencies** (see [exchange rates](accounts.md#multi-currency-accounts-and-exchange-rates)). A move to Czechia, Denmark, Hungary, Poland, Romania or Sweden suggests its own currency (CZK, DKK, HUF, PLN, RON or SEK). A move to **European Union** shows **Accounts in the local currency** and leaves the currency to you.
 
-Plans are listed for the countries Tandem has retirement plans for: the United States, Canada, India, the United Kingdom, Australia, Germany, the Netherlands, and a general preset for other European Union countries. Your old plans and their history stay as they are; on [Retirement & savings](retirement.md#contribution-room), a country you no longer live in says so.
+Plans are listed for the countries Tandem has retirement plans for: the United States, Canada, India, the United Kingdom, Australia, Germany, the Netherlands, and a general preset for other European Union countries, which Czechia, Denmark, Hungary, Poland, Romania and Sweden use too. Your old plans and their history stay as they are; on [Retirement & savings](retirement.md#contribution-room), a country you no longer live in says so.
