@@ -14,7 +14,15 @@ object Lijfrente : RetirementPlan() {
     override val region = Region.NL
     override val currency = "EUR"
     override val accountKeywords = listOf("Lijfrente", "Jaarruimte", "Banksparen")
-    override val source = "Belastingdienst indexation of direct taxes 2026 (belastingdienst.nl)"
+    override val source =
+        "Belastingdienst Overzicht cijfers leven 2026; " +
+            "Bijstellingsregeling directe belastingen 2026, Stcrt. 2025, 40487 (belastingdienst.nl)"
 
-    override val limits = listOf(AnnualLimit(2026, 3_563_800))
+    override val limits =
+        listOf(
+            AnnualLimit(2023, 3_455_000),
+            AnnualLimit(2024, 3_607_700),
+            AnnualLimit(2025, 3_579_800),
+            AnnualLimit(2026, 3_558_900),
+        )
 }

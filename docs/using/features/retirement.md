@@ -77,7 +77,7 @@ Both can be linked to the same super account: your own deposits count as non-con
 
 ### Netherlands
 
-- **Lijfrente (jaarruimte)**: the limit is the highest jaarruimte anyone can have, €35,638 for 2026. Your own jaarruimte is usually lower; work it out with the Belastingdienst's calculator and enter it under [Plan limits](#plan-limits-and-allowances), adding any reserveringsruimte you use.
+- **Lijfrente (jaarruimte)**: the limit is the highest jaarruimte anyone can have, €35,589 for 2026. Your own jaarruimte is usually lower; work it out with the Belastingdienst's calculator and enter it under [Plan limits](#plan-limits-and-allowances), adding any reserveringsruimte you use.
 
 ### Other European Union countries
 
