@@ -259,14 +259,14 @@ private suspend fun seedDemoRetirementAndBills(
                 listOf(
                     RetirementProfile(
                         planId = K401.id,
-                        accountId = brokerageAccount?.id,
+                        accountIds = listOfNotNull(brokerageAccount?.id),
                         birthYear = 1991,
                         salaryMinor = 12_000_000L,
                         contributionBasisPoints = 1_000,
                         match = EmployerMatch.simple(rateBasisPoints = 5_000, upToBasisPoints = 600),
                     ),
-                    RetirementProfile(planId = "us-ira", accountId = brokerageAccount?.id, birthYear = 1991),
-                    RetirementProfile(planId = "us-hsa", accountId = savingsAccount?.id, birthYear = 1991, family = true),
+                    RetirementProfile(planId = "us-ira", accountIds = listOfNotNull(brokerageAccount?.id), birthYear = 1991),
+                    RetirementProfile(planId = "us-hsa", accountIds = listOfNotNull(savingsAccount?.id), birthYear = 1991, family = true),
                 ),
             status = null,
         )
