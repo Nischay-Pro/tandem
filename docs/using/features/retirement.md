@@ -220,7 +220,7 @@ While some of it isn't yours yet, the 401(k) card shows, for example, **$3,000 o
 
 ## Room from CRA
 
-For Canadian plans, Tandem can use your own room instead of the yearly dollar limit. Open **Room from CRA** from the link on an **RRSP**, **TFSA** or **FHSA** card.
+For Canadian plans, Tandem can use your own room instead of the yearly dollar limit. Open **Room from CRA** from the link on an **RRSP**, **Group RRSP**, **TFSA** or **FHSA** card.
 
 ### RRSP
 
@@ -230,9 +230,9 @@ Your RRSP room is 18% of last year's earned income, up to the yearly limit, less
 - **Pension adjustment (T4 box 52)**
 - **Unused room carried forward**
 
-Tandem shows the result as **RRSP room for 2026**. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. Tap **Save**.
+Tandem shows the result as **RRSP room for 2026**. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. With only a Group RRSP set up, these figures go on the Group RRSP card instead. Tap **Save**.
 
-This room applies to the current year only. Earlier years use the yearly dollar limit. The RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
+This room applies to the current year only. Earlier years use the yearly dollar limit. The RRSP or Group RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
 
 Tandem never works out your pension adjustment. Enter it from your T4.
 
@@ -242,7 +242,9 @@ Enter **TFSA room on January 1, 2026** from CRA My Account. Tandem carries it fo
 
 ### FHSA
 
-Tandem works out FHSA room from the first year your linked account has deposits: $8,000 a year plus up to $8,000 unused from the year before, never more than what's left of the $40,000 lifetime limit. Withdrawals don't give room back. To use CRA's figure instead, enter **FHSA participation room for 2026**. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**.
+Tandem works out FHSA room from the first year your linked account has any transactions, and never from before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Withdrawals don't give room back. The card shows no room after the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71.
+
+If you opened the FHSA in a year before your linked account's first transaction, Tandem can't see that year's room, so enter CRA's figure: **FHSA participation room for 2026** from CRA My Account. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**. A figure below $8,000 means that's all that's left of your $40,000, and Tandem keeps to it in later years. Tandem only knows what you put in from your linked account, so when earlier contributions aren't there, enter CRA's figure again each year.
 
 Tap **Use the yearly limits instead** to clear the figures you entered and go back to the yearly limits.
 

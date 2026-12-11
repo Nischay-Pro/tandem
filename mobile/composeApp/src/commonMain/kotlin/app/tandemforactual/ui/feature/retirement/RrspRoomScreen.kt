@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.RrspInputs
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
+import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -65,7 +66,7 @@ internal fun RrspRoomScreen(
     val submit = rememberSubmitOnce()
     val profiles = mobileSession.planning.retirementProfiles
     val year = platformTodayIsoDate().take(4).toInt()
-    val rrsp = profiles.firstOrNull { it.planId == Rrsp.id }
+    val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspDraft = remember { RrspDraft(rrsp?.rrspInputs) }
     val starts = rememberRoomStarts(carried, year)

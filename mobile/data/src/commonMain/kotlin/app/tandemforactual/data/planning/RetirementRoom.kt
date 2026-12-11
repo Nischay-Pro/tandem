@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
+import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
@@ -86,7 +87,11 @@ object RetirementRoom {
 
                 plan == Fhsa && (start != null || years.isNotEmpty()) -> {
                     val opened = listOfNotNull(years.keys.minOrNull(), start?.year).min()
-                    Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor)
+                    if (Fhsa.canPayIn(year, opened, profile.ageIn(year))) {
+                        Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor)
+                    } else {
+                        -(own[year] ?: 0)
+                    }
                 }
 
                 else -> {
@@ -106,8 +111,9 @@ object RetirementRoom {
     }
 
     /**
-     * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], a
-     * UK taper or MPAA, or a super cap with unused cap carried forward. Null to use the published limit.
+     * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], for
+     * an RRSP or a Group RRSP set up without one, a UK taper or MPAA, or a super cap with unused cap carried forward. Null
+     * to use the published limit.
      */
     private fun ownAllowance(
         plan: RetirementPlan,
@@ -118,7 +124,7 @@ object RetirementRoom {
         if (year in profile.limitOverrides) return null
         val start = profile.roomStart?.takeIf { it.year == year }
         return when (plan) {
-            Rrsp -> profile.rrspRoom(year)?.takeIf { year == currentYear }
+            Rrsp, GroupRrsp -> profile.rrspRoom(year)?.takeIf { year == currentYear }
             UkPension, Sipp -> profile.ukAllowance?.takeIf { it.appliesTo(year) }?.allowance(year)
             AuSuper -> start?.let { AuSuper.capWithCarryForward(year, it.amountMinor) }
             else -> null

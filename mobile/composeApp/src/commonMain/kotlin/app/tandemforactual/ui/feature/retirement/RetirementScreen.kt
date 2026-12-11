@@ -453,10 +453,11 @@ private fun PlanRoomNotes(
             fontSize = TandemTypography.caption,
         )
     }
+    val rrspRoom = plan == Rrsp || plan.sharesRoomWith == Rrsp.id
     val prompt =
         when {
-            plan == Rrsp && ownRoom -> stringResource(Res.string.retirement_room_rrsp_own)
-            plan == Rrsp -> stringResource(Res.string.retirement_room_rrsp_work_out)
+            rrspRoom && ownRoom -> stringResource(Res.string.retirement_room_rrsp_own)
+            rrspRoom -> stringResource(Res.string.retirement_room_rrsp_work_out)
             plan == Tfsa && ownRoom -> stringResource(Res.string.retirement_room_tfsa_own)
             plan == Tfsa -> stringResource(Res.string.retirement_room_tfsa_add)
             plan == Fhsa && ownRoom -> stringResource(Res.string.retirement_room_fhsa_own)
