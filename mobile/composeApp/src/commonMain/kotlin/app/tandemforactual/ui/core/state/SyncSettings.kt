@@ -31,6 +31,13 @@ internal interface SyncSettings {
     /** Where this device syncs planning details; a device choice that never syncs. */
     var planningSyncBackend: PlanningSyncBackend
 
+    /** The folder picked on this device for planning sync, as the platform stores it, and its name to show. */
+    var planningSyncFolder: String?
+    var planningSyncFolderLabel: String?
+
+    /** Counts the person's planning sync choices, so each one syncs straight away; never saved. */
+    var planningSyncChoices: Int
+
     fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
         automaticBackupLastRun = saved[AutomaticBackupSettings.LAST_RUN]?.toLongOrNull()
         automaticBackupResult = AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY])
@@ -54,6 +61,9 @@ internal class SyncSettingsState : SyncSettings {
     override var syncNetwork by mutableStateOf(SyncNetwork.ANY)
     override var hasCompletedSyncOnboarding by mutableStateOf(false)
     override var planningSyncBackend by mutableStateOf(PlanningSyncBackend.GATEWAY)
+    override var planningSyncFolder by mutableStateOf<String?>(null)
+    override var planningSyncFolderLabel by mutableStateOf<String?>(null)
+    override var planningSyncChoices by mutableStateOf(0)
 }
 
 internal fun SyncSettings.syncPreferences(): Map<String, String> =
@@ -65,6 +75,8 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
         "syncNetwork" to syncNetwork.name,
         "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
         PlanningSyncBackend.KEY to planningSyncBackend.name,
+        PlanningSyncBackend.FOLDER_KEY to planningSyncFolder.orEmpty(),
+        PlanningSyncBackend.FOLDER_LABEL_KEY to planningSyncFolderLabel.orEmpty(),
     ) + automaticBackup.toPreferences()
 
 internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
@@ -77,6 +89,8 @@ internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
     syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
     hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
     planningSyncBackend = PlanningSyncBackend.restore(saved[PlanningSyncBackend.KEY]) ?: planningSyncBackend
+    planningSyncFolder = saved[PlanningSyncBackend.FOLDER_KEY]?.takeIf(String::isNotBlank)
+    planningSyncFolderLabel = saved[PlanningSyncBackend.FOLDER_LABEL_KEY]?.takeIf(String::isNotBlank)
 }
 
 /** Turns background sync off for a reason the person didn't choose, so Sync settings can say why. */

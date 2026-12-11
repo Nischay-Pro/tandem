@@ -206,7 +206,10 @@ On Android, a sync that runs while Tandem is closed shows a silent progress noti
 
 - **Off**: planning details stay on this device.
 - **Tandem extension service** (the default): through your server, when it runs Tandem's extension service.
-- **WebDAV folder**: through the folder set up with [Upload to WebDAV](backups.md#webdav-automatic-backup-upload), without the extension service. See [Sync through a WebDAV folder](../tandem-extension.md#5-sync-through-a-webdav-folder).
+- **WebDAV folder**: through the same folder and password as [Upload to WebDAV](backups.md#webdav-automatic-backup-upload), without the extension service. If it isn't set up yet, choosing it opens the setup.
+- **iCloud Drive or Files folder** (iPhone and iPad) or **Folder on this device** (Android): through a folder you pick, which your cloud storage keeps in step.
+
+See [Sync through a shared folder](../tandem-extension.md#5-sync-through-a-shared-folder). Changing the choice syncs straight away.
 
 Planning sync runs with each budget sync, so it follows **Sync over** too.
 

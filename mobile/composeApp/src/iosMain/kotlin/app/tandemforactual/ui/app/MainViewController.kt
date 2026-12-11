@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.platform.SecurityIosKeychainClient
 import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
 import app.tandemforactual.ui.core.platform.iosBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.platform.iosNotificationPermissionState
+import app.tandemforactual.ui.core.platform.iosPlanningFolders
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
 import app.tandemforactual.ui.core.platform.postIosLocalAlert
 import app.tandemforactual.ui.core.platform.shareTextOnIos
@@ -40,6 +41,7 @@ import app.tandemforactual.ui.core.session.LocalBankIcons
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
 import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
+import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import kotlin.native.Platform
 import kotlin.time.Clock
@@ -100,6 +102,7 @@ private fun createTandemViewController(
                 }
             CompositionLocalProvider(
                 LocalBackupSecrets provides backupSecrets,
+                LocalPlanningFolders provides iosPlanningFolders,
                 LocalBankIcons provides bankIcons,
                 LocalCryptoMarket provides coinMarket,
                 LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),

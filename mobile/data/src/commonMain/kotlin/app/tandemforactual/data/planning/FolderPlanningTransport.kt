@@ -190,7 +190,12 @@ class FolderPlanningTransport(
         cipher: PlanningCipher,
         file: FolderFile,
     ): List<SealedPlanningMessage>? {
-        val bytes = folder.read(file.name) ?: return null
+        val bytes =
+            try {
+                folder.read(file.name)
+            } catch (_: PlanningFileNotReadyException) {
+                null
+            } ?: return null
         return runCatching {
             require(bytes[0] == FORMAT)
             val iv = bytes.copyOfRange(1, 1 + IV_BYTES)

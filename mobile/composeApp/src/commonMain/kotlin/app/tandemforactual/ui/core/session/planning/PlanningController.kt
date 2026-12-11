@@ -282,11 +282,12 @@ internal class PlanningController(
             WebDavClient.connect(url, user, password)
         }
 
-    /** The backend this device chose, from its settings; turning sync off shows it as off straight away. */
+    /** The backend this device chose, from its settings; turning sync off, or another choice, shows straight away. */
     internal var syncAccess: PlanningSyncAccess
         get() = route.access
         set(value) {
-            if (value.backend != route.access.backend) {
+            val old = route.access
+            if (value.backend != old.backend || value.folder != old.folder || value.webDavUrl != old.webDavUrl) {
                 syncStatus = if (value.backend == PlanningSyncBackend.OFF) PlanningSyncStatus.OFF else PlanningSyncStatus.WAITING
             }
             route.access = value
@@ -315,8 +316,8 @@ internal class PlanningController(
                 PlanningSyncStatus.NEEDS_RECOVERY_KEY
             } catch (error: ExtensionSyncException) {
                 extensionFailureStatus(error.status, error.code)
-            } catch (_: Exception) {
-                PlanningSyncStatus.WAITING
+            } catch (error: Exception) {
+                folderFailureStatus(error) ?: PlanningSyncStatus.WAITING
             }
     }
 

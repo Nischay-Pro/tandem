@@ -40,6 +40,9 @@ import app.tandemforactual.ui.generated.resources.module_debt_overview
 import app.tandemforactual.ui.generated.resources.planning_goal_deleted
 import app.tandemforactual.ui.generated.resources.planning_goal_saved
 import app.tandemforactual.ui.generated.resources.planning_sync_busy_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_folder_access_lost_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_folder_missing_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_folder_rejected_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_no_access_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_sign_in_expired_detail
@@ -221,6 +224,9 @@ internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
         PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
         PlanningSyncStatus.STORAGE_FULL -> Res.string.planning_sync_storage_full_detail
         PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
+        PlanningSyncStatus.FOLDER_REJECTED -> Res.string.planning_sync_folder_rejected_detail
+        PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.planning_sync_folder_access_lost_detail
+        PlanningSyncStatus.FOLDER_MISSING -> Res.string.planning_sync_folder_missing_detail
     }
 
 /** Notes the accounts left out of a total because their currency has no exchange rate. */

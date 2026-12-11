@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.export
+package app.tandemforactual.ui.core.ui
 
 import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.ui.core.format.uiText

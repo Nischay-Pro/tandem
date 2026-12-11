@@ -9,30 +9,44 @@ import app.tandemforactual.api.client.WebDavException
 import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.FolderPlanningTransport
+import app.tandemforactual.data.planning.PlanningFolder
+import app.tandemforactual.data.planning.PlanningFolderException
 import app.tandemforactual.data.planning.PlanningFolderMemory
+import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
 /** Where this device syncs planning details. Each device chooses for itself; the choice never syncs. */
 enum class PlanningSyncBackend {
     OFF,
     GATEWAY,
     WEBDAV,
+
+    /** A folder on this device that a cloud provider keeps in step: iCloud Drive or Files on iOS, a document tree on Android. */
+    FOLDER,
     ;
 
     companion object {
         const val KEY = "planningSyncBackend"
+        const val FOLDER_KEY = "planningSyncFolder"
+        const val FOLDER_LABEL_KEY = "planningSyncFolderLabel"
 
         fun restore(name: String?): PlanningSyncBackend? = entries.firstOrNull { it.name == name }
     }
 }
 
-/** The chosen backend and how to reach a WebDAV folder: the one automatic backups use, with its saved password. */
+/**
+ * The chosen backend and how to reach its folder: the WebDAV folder automatic backups use, with its saved password, or
+ * a folder picked on this device and how the platform opens it.
+ */
 internal data class PlanningSyncAccess(
     val backend: PlanningSyncBackend = PlanningSyncBackend.GATEWAY,
     val webDavUrl: String? = null,
     val webDavUser: String? = null,
     val webDavPassword: () -> String? = { null },
+    val folder: String? = null,
+    val openFolder: ((String) -> PlanningFolder)? = null,
 )
 
 /**
@@ -63,19 +77,51 @@ internal class PlanningSyncRoute(
             }
 
             PlanningSyncBackend.WEBDAV -> {
-                val url = chosen.webDavUrl ?: throw WebDavException(null, WebDavProblem.OPEN_FOLDER)
+                val url = chosen.webDavUrl ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
                 val password = chosen.webDavPassword() ?: throw WebDavException(null, WebDavProblem.SIGN_IN_REJECTED)
-                val store = AppPreferencesStore(checkNotNull(database()))
-                val memory = PreferenceFolderMemory(store, memoryKey(budgetId, url))
                 connect(url, chosen.webDavUser.orEmpty(), password).use { folder ->
                     folder.check()
-                    exchange(FolderPlanningTransport(folder, budgetId, { key(budgetId) }, memory))
+                    exchange(transport(folder, budgetId, url))
                 }
+            }
+
+            PlanningSyncBackend.FOLDER -> {
+                val location = chosen.folder ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
+                val open = chosen.openFolder ?: throw PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)
+                exchange(transport(open(location), budgetId, location))
             }
         }
         return true
     }
+
+    private fun transport(
+        folder: PlanningFolder,
+        budgetId: String,
+        location: String,
+    ): PlanningTransport {
+        val memory = PreferenceFolderMemory(AppPreferencesStore(checkNotNull(database())), memoryKey(budgetId, location))
+        return FolderPlanningTransport(folder, budgetId, { key(budgetId) }, memory)
+    }
 }
+
+/** What a failed folder exchange means for the person: a password or folder to fix, or a wait; null for other failures. */
+internal fun folderFailureStatus(error: Exception): PlanningSyncStatus? =
+    when (error) {
+        is PlanningFolderException -> {
+            when (error.problem) {
+                PlanningFolderProblem.ACCESS_LOST -> PlanningSyncStatus.FOLDER_ACCESS_LOST
+                PlanningFolderProblem.MISSING -> PlanningSyncStatus.FOLDER_MISSING
+            }
+        }
+
+        is WebDavException -> {
+            if (error.problem == WebDavProblem.SIGN_IN_REJECTED) PlanningSyncStatus.FOLDER_REJECTED else PlanningSyncStatus.WAITING
+        }
+
+        else -> {
+            null
+        }
+    }
 
 /** What this device knows about one budget's folder, kept with the app's internal settings so it never syncs. */
 private class PreferenceFolderMemory(

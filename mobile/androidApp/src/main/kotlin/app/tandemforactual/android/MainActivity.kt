@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -38,6 +39,7 @@ import app.tandemforactual.android.capture.AndroidNotificationAccess
 import app.tandemforactual.android.tasker.TaskerApps
 import app.tandemforactual.android.watch.PhoneWatch
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.ui.app.AuthReturnEvents
 import app.tandemforactual.ui.app.KeyboardCommands
 import app.tandemforactual.ui.app.QuickActionEvents
@@ -60,6 +62,9 @@ import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
 import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
+import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
+import app.tandemforactual.ui.core.session.planning.PlanningFolderKind
+import app.tandemforactual.ui.core.session.planning.PlanningFolders
 import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.design.theme.TabletopFold
@@ -193,9 +198,15 @@ class MainActivity : FragmentActivity() {
                 }
             val bankIcons =
                 remember { bankIcons(applicationContext.filesDir.resolve("bank-icons").path) { System.currentTimeMillis() } }
+            val planningFolders =
+                remember {
+                    val open = { location: String -> DevicePlanningFolder(PlanningFolderFiles(applicationContext, location.toUri())) }
+                    PlanningFolders(PlanningFolderKind.DEVICE, open)
+                }
             CompositionLocalProvider(
                 stringTablesProvided(),
                 LocalBackupSecrets provides backupSecrets,
+                LocalPlanningFolders provides planningFolders,
                 LocalBankIcons provides bankIcons,
                 LocalCryptoMarket provides remember { cryptoMarket(applicationContext.cacheDir.resolve("coinlore-coins.json").path) },
                 LocalLanAccess provides lanAccess,

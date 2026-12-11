@@ -108,9 +108,15 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 
 ---
 
-## 5. Sync Through a WebDAV Folder
+## 5. Sync Through a Shared Folder
 
-If you don't run the extension service, planning details can sync through a WebDAV folder instead, such as one on Nextcloud or a NAS. Set up the folder with **Upload to WebDAV** under **Settings → Export & backup → Automatic backups**, then choose **WebDAV folder** under **Settings → Sync preferences → Planning details sync** on each device. The choice belongs to the device and is off by default; every device that shares the budget's planning details needs the same folder.
+If you don't run the extension service, planning details can sync through a folder your devices share instead. Choose it under **Settings → Sync preferences → Planning details sync** on each device:
+
+- **WebDAV folder**: a folder on Nextcloud, a NAS or another WebDAV server. If WebDAV isn't set up yet, choosing it opens the setup right there; no backup schedule is needed. Automatic backups use the same folder and password as [Upload to WebDAV](bank-sync/backups.md#webdav-automatic-backup-upload), so changing it in one place changes both.
+- **iCloud Drive or Files folder** (iPhone and iPad): a folder you pick in Files, iCloud Drive included.
+- **Folder on this device** (Android): a folder you pick, such as one a cloud storage app keeps in step with your other devices.
+
+The choice belongs to the device and is off by default; every device that shares the budget's planning details needs the same folder. Tandem syncs right after you change it.
 
 It carries exactly the same per-field changes as the extension service, so status, pending changes, change history and undo work the same, edits made offline wait on the device, and devices converge.
 
@@ -120,6 +126,10 @@ It carries exactly the same per-field changes as the extension service, so statu
 - Each device's own numbered batches of changes, and now and then a snapshot that replaces its older batches. A device only ever writes and deletes its own files, so devices never overwrite each other.
 
 Every batch and snapshot is encrypted again as a whole with the planning key, bound to its file name, so the WebDAV server sees no names, amounts, record types or record IDs, and a changed, renamed or half-uploaded file is refused. File names carry only random device IDs, file numbers, and short tags derived from the budget and the key. A file that can't be read yet is skipped and read again on the next sync. If a device's own files go missing, it uploads its changes again.
+
+**iCloud Drive and other cloud folders.** Tandem reads and writes the folder through the system's file coordination, so iCloud Drive sees each change as it happens. A file iCloud hasn't downloaded to this device yet starts downloading and is read on the next sync; until the key file is there, planning details wait.
+
+**When it stops working.** Sync preferences and the [Sync Center](sync-center.md#extension-sync) say what went wrong and how to fix it: set up WebDAV again when the server rejects the password, or pick the folder again when Tandem lost permission to it or it was moved or deleted. While the server can't be reached, planning details wait and sync on a later try.
 
 **Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the **planning recovery key** from **Settings** on the first device. If you replace the key, each device moves to new files and deletes its old ones.
 
