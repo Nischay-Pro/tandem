@@ -162,7 +162,7 @@ class SocialSecuritySpousalScreenTest {
             session.planning.saveSpouseBenefit(BUDGET, SpouseBenefit(240_000, null))
             withTimeout(5_000) { while (session.planning.spouseBenefit == null || session.planning.pensionEstimates.isEmpty()) delay(10) }
         }
-        show { PublicPensionsSummary(session, hideAmounts = false, onOpen = {}) }
+        show { PublicPensionsSummary(session, "USD", hideAmounts = false, onOpen = {}) }
 
         composeTestRule.onNodeWithText("${planMoney(120_000, "USD")} a month").assertExists()
     }
