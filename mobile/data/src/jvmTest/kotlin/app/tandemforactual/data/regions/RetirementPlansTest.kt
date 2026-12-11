@@ -119,7 +119,7 @@ class RetirementPlansTest {
             listOf(Region.US, Region.CA, Region.IN, Region.UK, Region.AU, Region.DE, Region.NL, Region.EU),
             RetirementPlans.regions,
         )
-        assertEquals(5, RetirementPlans.forRegion(Region.US).size)
+        assertEquals(6, RetirementPlans.forRegion(Region.US).size)
         assertEquals(K401, RetirementPlans.byId("us-401k"))
         assertFalse(K401.matchesAccount("Checking"))
         RetirementPlans.all.forEach { plan ->
@@ -209,7 +209,17 @@ class RetirementPlansTest {
         assertEquals(25_000_000, Vpf.allowance(2026, 30))
         assertEquals(listOf("in-epf", "in-eps", "in-vpf"), RetirementPlans.all.filter { it.matchesAccount("EPF EPS VPF") }.map { it.id })
         assertEquals(
-            setOf("ca-fhsa", "ca-group-rrsp", "ca-rpp", "in-eps", "in-vpf", "us-dependent-care-fsa", "au-super-non-concessional"),
+            setOf(
+                "ca-dpsp",
+                "ca-fhsa",
+                "ca-group-rrsp",
+                "ca-rpp",
+                "in-eps",
+                "in-vpf",
+                "us-457b",
+                "us-dependent-care-fsa",
+                "au-super-non-concessional",
+            ),
             RetirementPlans.all
                 .filter {
                     it.advanced

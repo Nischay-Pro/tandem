@@ -3,6 +3,7 @@ package app.tandemforactual.data.regions.global.retirement
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rpp.Rpp
@@ -24,6 +25,7 @@ import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.dcfsa.DependentCareFsa
 import app.tandemforactual.data.regions.us.retirement.fsa.HealthFsa
+import app.tandemforactual.data.regions.us.retirement.gov457b.Governmental457b
 import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
 import app.tandemforactual.data.regions.us.retirement.k401.K401
@@ -33,6 +35,7 @@ object RetirementPlans {
     val all: List<RetirementPlan> =
         listOf(
             K401,
+            Governmental457b,
             Ira,
             Hsa,
             HealthFsa,
@@ -40,6 +43,7 @@ object RetirementPlans {
             Rrsp,
             GroupRrsp,
             Rpp,
+            Dpsp,
             Tfsa,
             Fhsa,
             Epf,

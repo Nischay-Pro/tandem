@@ -65,18 +65,20 @@ Tap **Hide savings by age** to hide the card, and **Show savings by age** to bri
 
 ### United States
 
-- **401(k)**: employer plan, including 403(b). A 457(b) has a limit of its own, so it isn't suggested for this plan. Catch-up from age 50, and the larger catch-up for ages 60 to 63 from 2025. See [Employer match and vesting](#employer-match-and-vesting).
+- **401(k)**: employer plan, including 403(b). A 457(b) has a limit of its own; set it up as its own plan. Catch-up from age 50, and the larger catch-up for ages 60 to 63 from 2025. See [Employer match and vesting](#employer-match-and-vesting).
 - **IRA**: Traditional and Roth IRAs combined under one limit. Catch-up from 50.
 - **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55. Your employer's contributions count toward the limit. A married couple with family coverage shares one family limit; see [Marital status](#marital-status).
 - **Health FSA**: health flexible spending account through an employer.
 - **Dependent care FSA** (under **Advanced**): per household, $7,500 from 2026 ($5,000 before). Married filing separately gets half: $3,750 ($2,500 before 2026). What your employer pays in counts toward the limit too.
+- **457(b)** (under **Advanced**): a state or local government 457(b) plan. Its limit is the same as a 401(k)'s ($24,500 for 2026, $25,500 for 2027) but separate, so you can put the full amount into both. Catch-up from 50, and the larger catch-up for ages 60 to 63. What your employer puts in counts toward the limit; the 401(k)'s overall cap doesn't apply. If you use the special catch-up in the 3 years before your plan's normal retirement age, up to twice the limit, enter your higher limit under [Plan limits](#plan-limits-and-allowances); it can't be combined with the age-50 catch-up in the same year.
 
 ### Canada
 
 - **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. Anything your employer pays in uses your room too. See [Room from CRA](#room-from-cra).
 - **TFSA**: yearly dollar limit ($7,500 for 2027), or room carried forward from CRA's figure.
 - **Group RRSP** (under **Advanced**): an RRSP through work. What you and your employer put in uses your RRSP room.
-- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. A deferred profit sharing plan (DPSP) has a lower limit of its own, so it isn't suggested for this plan.
+- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. A deferred profit sharing plan (DPSP) has a lower limit of its own; set it up as its own plan.
+- **DPSP** (under **Advanced**): a deferred profit sharing plan. Only your employer pays in, so every deposit counts as employer money. The limit is half the money purchase limit: $16,905 for 2025, $17,695 for 2026 and $18,195 for 2027. It's also capped at 18% of your pay for the year; if that's lower, enter it under [Plan limits](#plan-limits-and-allowances). What goes in lowers next year's RRSP room through a pension adjustment, which the room on your notice of assessment already includes. The card also reminds you that a DPSP must pay out your vested money by the end of the year you turn 71.
 - **FHSA** (under **Advanced**): first home savings account, $8,000 a year up to $40,000 for life.
 
 With your birth year entered, age limits apply too:

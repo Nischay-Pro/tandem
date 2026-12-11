@@ -1,6 +1,7 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
@@ -50,11 +51,12 @@ object RetirementRoom {
             }
         }
 
-    /** Your part and the employer's: only the employer pays into EPS, so all of it is theirs. */
+    /** Your part and the employer's: only the employer pays into EPS or a DPSP, so all of it is theirs. */
     private fun split(
         plan: RetirementPlan,
         totals: YearMovements,
-    ): Pair<Long, Long> = if (plan == Eps) 0L to totals.ownMinor + totals.employerMinor else totals.ownMinor to totals.employerMinor
+    ): Pair<Long, Long> =
+        if (plan == Eps || plan == Dpsp) 0L to totals.ownMinor + totals.employerMinor else totals.ownMinor to totals.employerMinor
 
     /**
      * [currentYear] is the plan year today falls in, the only one an RRSP notice of assessment speaks for. [status] is the
