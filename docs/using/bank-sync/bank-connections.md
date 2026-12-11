@@ -30,7 +30,7 @@ GoCardless and Enable Banking cover the United Kingdom, Austria, Belgium, Bulgar
 Tandem guesses where your banks are from the budget's currency and shows those providers first, under a heading for the regions they serve:
 
 - US dollar or Canadian dollar: **SimpleFIN**.
-- Euro or British pound: **GoCardless** and **Enable Banking**.
+- Euro, British pound, or the currency of another EU country (Czech koruna, Danish krone, Hungarian forint, Polish złoty, Romanian leu or Swedish krona): **GoCardless** and **Enable Banking**.
 - Brazilian real: **Pluggy.ai**.
 - New Zealand dollar: **Akahu**.
 

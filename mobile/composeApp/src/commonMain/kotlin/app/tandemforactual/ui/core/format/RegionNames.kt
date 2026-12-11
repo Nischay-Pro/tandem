@@ -3,9 +3,15 @@ package app.tandemforactual.ui.core.format
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_country_cz
 import app.tandemforactual.ui.generated.resources.bank_country_de
+import app.tandemforactual.ui.generated.resources.bank_country_dk
 import app.tandemforactual.ui.generated.resources.bank_country_gb
+import app.tandemforactual.ui.generated.resources.bank_country_hu
 import app.tandemforactual.ui.generated.resources.bank_country_nl
+import app.tandemforactual.ui.generated.resources.bank_country_pl
+import app.tandemforactual.ui.generated.resources.bank_country_ro
+import app.tandemforactual.ui.generated.resources.bank_country_se
 import app.tandemforactual.ui.generated.resources.region_au
 import app.tandemforactual.ui.generated.resources.region_br
 import app.tandemforactual.ui.generated.resources.region_ca
@@ -31,6 +37,12 @@ internal val Region.nameResource: StringResource
             Region.AU -> Res.string.region_au
             Region.DE -> Res.string.bank_country_de
             Region.NL -> Res.string.bank_country_nl
+            Region.CZ -> Res.string.bank_country_cz
+            Region.DK -> Res.string.bank_country_dk
+            Region.HU -> Res.string.bank_country_hu
+            Region.PL -> Res.string.bank_country_pl
+            Region.RO -> Res.string.bank_country_ro
+            Region.SE -> Res.string.bank_country_se
         }
 
 @Composable
