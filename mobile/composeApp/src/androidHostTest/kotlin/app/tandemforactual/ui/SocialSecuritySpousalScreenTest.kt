@@ -1,0 +1,171 @@
+package app.tandemforactual.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.planning.PensionEstimate
+import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.SpouseBenefit
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
+import app.tandemforactual.data.regions.us.pension.SocialSecurity
+import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.retirement.PublicPensionsScreen
+import app.tandemforactual.ui.feature.retirement.PublicPensionsSummary
+import app.tandemforactual.ui.feature.retirement.planMoney
+import app.tandemforactual.ui.feature.sync.extensionFieldLabel
+import app.tandemforactual.ui.feature.sync.extensionNoun
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_history_field_spouse_benefit
+import app.tandemforactual.ui.generated.resources.sync_history_field_spouse_birth_year
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_spouse_benefit
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SocialSecuritySpousalScreenTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val database = newPlanningTestDatabase()
+    private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val state = AppState().apply { selectedBudgetId = BUDGET }
+    private var backs = 0
+    private val navigation =
+        AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = { backs++ }, backToList = {})
+
+    @AfterTest
+    fun close() {
+        observing.cancel()
+        database.close()
+    }
+
+    private fun show(content: @Composable () -> Unit) {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
+        }
+    }
+
+    private fun setUp(status: MaritalStatus) {
+        val profiles = listOf(RetirementProfile(K401.id, birthYear = 1965))
+        with(session.planning) { observing.observe(BUDGET) }
+        runBlocking {
+            session.planning.saveRetirementSetup(BUDGET, listOf("US"), profiles, status)
+            withTimeout(5_000) {
+                while (session.planning.retirementProfiles != profiles || session.planning.maritalStatus != status) delay(10)
+            }
+        }
+    }
+
+    private fun type(
+        index: Int,
+        text: String,
+    ) {
+        composeTestRule.onAllNodes(hasSetTextAction())[index].performScrollTo().performTextReplacement(text)
+    }
+
+    @Test
+    fun aMarriedPersonSeesTheirOwnBenefitToppedUp() {
+        setUp(MaritalStatus.MARRIED)
+        show { PublicPensionsScreen(state, navigation, session) }
+
+        composeTestRule.onNodeWithText("Spousal benefit").performScrollTo().assertExists()
+        type(0, "800")
+        type(1, "2400")
+        type(2, "1968")
+        composeTestRule.onNodeWithText("Their full retirement age is 67", substring = true).performScrollTo().assertExists()
+        composeTestRule.onNode(hasText("Expected a month at 67", substring = true)).performScrollTo().assertExists()
+        composeTestRule.onNode(hasText(planMoney(40_000, "USD"))).assertExists()
+        composeTestRule.onNode(hasText(planMoney(120_000, "USD"))).assertExists()
+        composeTestRule.onNode(hasText("in full at your full retirement age", substring = true)).assertExists()
+
+        composeTestRule.onNodeWithText("Start at 62").performScrollTo().performClick()
+        composeTestRule.onNode(hasText("reduced for starting 60 months before", substring = true)).performScrollTo().assertExists()
+        composeTestRule.onNodeWithText("Your spouse is about 59 when you start", substring = true).performScrollTo().assertExists()
+        composeTestRule.onNodeWithText("Save estimates").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(5_000) { backs == 1 }
+        composeTestRule.waitUntil(5_000) {
+            session.planning.spouseBenefit == SpouseBenefit(240_000, 1968) &&
+                session.planning.pensionEstimates == listOf(PensionEstimate(SocialSecurity.ID, 80_000, 62))
+        }
+        val expected = SocialSecurity.spousal(80_000, 62, 1965, 240_000).totalMinor
+        assertEquals(listOf(PensionEstimate(SocialSecurity.ID, expected, 62)), session.planning.expectedPensions)
+    }
+
+    @Test
+    fun withNoOwnRecordTheSpousalPartIsStillSaved() {
+        setUp(MaritalStatus.MARRIED_SEPARATELY)
+        show { PublicPensionsScreen(state, navigation, session) }
+
+        type(1, "2400")
+        composeTestRule.onNode(hasText("Your own benefit", substring = true)).performScrollTo().assertExists()
+        composeTestRule.onNodeWithText("Save estimates").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(5_000) { backs == 1 }
+        composeTestRule.waitUntil(5_000) { session.planning.pensionEstimates == listOf(PensionEstimate(SocialSecurity.ID, 0, 67)) }
+        assertEquals(
+            120_000,
+            session.planning.expectedPensions
+                .single()
+                .monthlyMinor,
+        )
+    }
+
+    @Test
+    fun theSummaryShowsTheToppedUpAmount() {
+        setUp(MaritalStatus.MARRIED)
+        runBlocking {
+            session.planning.savePensionEstimates(BUDGET, mapOf(SocialSecurity.ID to PensionEstimate(SocialSecurity.ID, 80_000, 67)))
+            session.planning.saveSpouseBenefit(BUDGET, SpouseBenefit(240_000, null))
+            withTimeout(5_000) { while (session.planning.spouseBenefit == null || session.planning.pensionEstimates.isEmpty()) delay(10) }
+        }
+        show { PublicPensionsSummary(session, hideAmounts = false, onOpen = {}) }
+
+        composeTestRule.onNodeWithText("${planMoney(120_000, "USD")} a month").assertExists()
+    }
+
+    @Test
+    fun singlePeopleAreNotAskedAboutASpouse() {
+        setUp(MaritalStatus.SINGLE)
+        show { PublicPensionsScreen(state, navigation, session) }
+
+        composeTestRule.onNodeWithText("Monthly estimate at 67").assertExists()
+        composeTestRule.onNodeWithText("Spousal benefit").assertDoesNotExist()
+        assertEquals(1, composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun changeHistoryNamesTheSpouseBenefit() {
+        assertEquals(Res.plurals.sync_history_noun_ext_spouse_benefit, extensionNoun(SpouseBenefit.TYPE))
+        assertEquals(Res.string.sync_history_field_spouse_benefit, extensionFieldLabel(SpouseBenefit.MONTHLY))
+        assertEquals(Res.string.sync_history_field_spouse_birth_year, extensionFieldLabel(SpouseBenefit.BIRTH_YEAR))
+    }
+
+    private companion object {
+        const val BUDGET = "budget-1"
+    }
+}

@@ -179,6 +179,13 @@ class PlanningStore(
 
     suspend fun deletePensionEstimate(pensionId: String) = delete(pensionId, PensionEstimate.TYPE)
 
+    fun spouseBenefit(): Flow<SpouseBenefit?> =
+        observe(SpouseBenefit.TYPE).map { list -> list.firstNotNullOfOrNull { SpouseBenefit.fromJson(it.second) } }
+
+    suspend fun save(spouse: SpouseBenefit) = put(SpouseBenefit.ID, SpouseBenefit.TYPE, spouse.toJson())
+
+    suspend fun deleteSpouseBenefit() = delete(SpouseBenefit.ID, SpouseBenefit.TYPE)
+
     fun accountCurrencies(): Flow<List<AccountCurrency>> =
         observe(AccountCurrency.TYPE).map { list -> list.map { (_, body) -> AccountCurrency.fromJson(body) } }
 

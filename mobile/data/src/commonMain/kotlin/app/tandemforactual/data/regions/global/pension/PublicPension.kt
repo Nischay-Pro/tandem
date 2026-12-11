@@ -3,6 +3,7 @@ package app.tandemforactual.data.regions.global.pension
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.au.pension.AuAgePension
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
+import app.tandemforactual.data.regions.us.pension.SocialSecurity
 
 /**
  * A government pension a person may draw later: income to expect, not money they hold. Ages are when it can start; null
@@ -26,7 +27,7 @@ object PublicPensions {
     val all: List<PublicPension> =
         listOf(
             PublicPension(
-                "us-social-security",
+                SocialSecurity.ID,
                 "Social Security",
                 Region.US,
                 "USD",

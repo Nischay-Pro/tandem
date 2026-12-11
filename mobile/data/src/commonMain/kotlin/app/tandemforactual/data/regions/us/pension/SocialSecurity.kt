@@ -1,0 +1,113 @@
+package app.tandemforactual.data.regions.us.pension
+
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
+
+/** Why the spousal part is what it is at the chosen start age. */
+enum class SpousalReason { OWN_IS_LARGER, REDUCED_EARLY, FULL_AT_FULL_AGE, NO_CREDITS_AFTER_FULL_AGE }
+
+/** The monthly Social Security amount at a start age: the person's own benefit, then the spousal part that tops it up. */
+data class SpousalBenefit(
+    val ownMinor: Long,
+    val topUpMinor: Long,
+    val halfSpouseMinor: Long,
+    val fullAgeMonths: Int,
+    val monthsEarly: Int,
+    val reason: SpousalReason,
+) {
+    val totalMinor: Long get() = ownMinor + topUpMinor
+}
+
+/**
+ * Social Security retirement and spousal benefit rules, as published by the SSA:
+ * - full retirement age by birth year: https://www.ssa.gov/benefits/retirement/planner/agereduction.html
+ * - early reduction and delayed credits for your own benefit: https://www.ssa.gov/oact/quickcalc/early_late.html
+ * - spousal benefit, up to half the spouse's benefit at full retirement age, 25/36 of 1% less for each of the first 36
+ *   months early and 5/12 of 1% for each month beyond, with no delayed credits: https://www.ssa.gov/oact/quickcalc/spouse.html
+ * - your own benefit is paid first and the spousal part only makes up the difference; the spouse must have filed:
+ *   https://www.ssa.gov/benefits/retirement/planner/applying7.html
+ *
+ * Factors are in 3600ths, so every published rate is a whole number: 5/9 of 1% a month is 20, 25/36 of 1% is 25, 5/12 of
+ * 1% is 15 and the 8% a year delayed credit is 24 a month.
+ */
+object SocialSecurity {
+    const val ID = "us-social-security"
+    const val EARLIEST_AGE = 62
+    const val LATEST_AGE = 70
+    private const val SCALE = 3600
+    private const val OWN_FIRST_RATE = 20
+    private const val SPOUSAL_FIRST_RATE = 25
+    private const val LATER_RATE = 15
+    private const val DELAYED_RATE = 24
+    private const val FIRST_MONTHS = 36
+    private const val FULL_AGE_FROM_1960 = 67 * 12
+
+    /** Married people, filing jointly or separately, can both claim on their spouse's record. */
+    fun canClaimSpousal(status: MaritalStatus?): Boolean = status == MaritalStatus.MARRIED || status == MaritalStatus.MARRIED_SEPARATELY
+
+    /** Full retirement age in months: 66 for 1943 to 1954, two months more a year for 1955 to 1959, and 67 from 1960. */
+    fun fullAgeMonths(birthYear: Int?): Int =
+        when {
+            birthYear == null -> FULL_AGE_FROM_1960
+            birthYear <= 1954 -> 66 * 12
+            birthYear <= 1959 -> 66 * 12 + (birthYear - 1954) * 2
+            else -> FULL_AGE_FROM_1960
+        }
+
+    /** Your own benefit at [claimMonths] of age as 3600ths of your benefit at full retirement age. */
+    fun ownFactor(
+        claimMonths: Int,
+        fullAgeMonths: Int,
+    ): Int {
+        val early = fullAgeMonths - claimMonths
+        return if (early > 0) {
+            SCALE - earlyReduction(early, OWN_FIRST_RATE)
+        } else {
+            SCALE + DELAYED_RATE * minOf(-early, LATEST_AGE * 12 - fullAgeMonths)
+        }
+    }
+
+    /** The spousal benefit at [claimMonths] of age as 3600ths of the full spousal amount; it never grows past full age. */
+    fun spousalFactor(
+        claimMonths: Int,
+        fullAgeMonths: Int,
+    ): Int = SCALE - earlyReduction((fullAgeMonths - claimMonths).coerceAtLeast(0), SPOUSAL_FIRST_RATE)
+
+    private fun earlyReduction(
+        months: Int,
+        firstRate: Int,
+    ): Int = minOf(months, FIRST_MONTHS) * firstRate + (months - FIRST_MONTHS).coerceAtLeast(0) * LATER_RATE
+
+    /**
+     * The monthly amount from [startAge] for someone born in [birthYear] whose own benefit then is [ownMinor] and whose
+     * spouse's benefit at full retirement age is [spouseMinor]. The excess of half the spouse's benefit over your own
+     * benefit at full retirement age is reduced for an early start and added on top.
+     */
+    fun spousal(
+        ownMinor: Long,
+        startAge: Int,
+        birthYear: Int?,
+        spouseMinor: Long,
+    ): SpousalBenefit {
+        val fullAge = fullAgeMonths(birthYear)
+        val claim = startAge.coerceIn(EARLIEST_AGE, LATEST_AGE) * 12
+        val ownAtFullAge = ownMinor * SCALE / ownFactor(claim, fullAge)
+        val half = spouseMinor / 2
+        val excess = (half - ownAtFullAge).coerceAtLeast(0)
+        val early = (fullAge - claim).coerceAtLeast(0)
+        val reason =
+            when {
+                excess == 0L -> SpousalReason.OWN_IS_LARGER
+                early > 0 -> SpousalReason.REDUCED_EARLY
+                claim == fullAge -> SpousalReason.FULL_AT_FULL_AGE
+                else -> SpousalReason.NO_CREDITS_AFTER_FULL_AGE
+            }
+        return SpousalBenefit(ownMinor, excess * spousalFactor(claim, fullAge) / SCALE, half, fullAge, early, reason)
+    }
+
+    /** The spouse's age in the year you reach [startAge], when both birth years are known. */
+    fun spouseAgeAt(
+        startAge: Int,
+        birthYear: Int?,
+        spouseBirthYear: Int?,
+    ): Int? = if (birthYear == null || spouseBirthYear == null) null else startAge + birthYear - spouseBirthYear
+}

@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.global.pension.PublicPensions
+import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -72,13 +73,15 @@ internal fun PublicPensionsScreen(
         remember {
             mutableStateMapOf<String, String>().apply {
                 saved.forEach { (id, e) ->
-                    put(id, (e.monthlyMinor / 100).toString())
+                    if (e.monthlyMinor > 0) put(id, (e.monthlyMinor / 100).toString())
                 }
             }
         }
     val ages = remember { mutableStateMapOf<String, Int>().apply { saved.forEach { (id, e) -> put(id, e.startAge) } } }
     val birthYear = mobileSession.planning.retirementProfiles.firstNotNullOfOrNull { it.birthYear }
     val today = platformTodayIsoDate()
+    val spousal = SocialSecurity.canClaimSpousal(mobileSession.planning.maritalStatus) && pensions.any { it.id == SocialSecurity.ID }
+    val spouse = remember { SpouseDraft(mobileSession.planning.spouseBenefit) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             stringResource(Res.string.retirement_pensions_intro),
@@ -96,7 +99,13 @@ internal fun PublicPensionsScreen(
                     ages.remove(pension.id)
                     if (age != null) ages[pension.id] = age
                 },
-            ) { PensionHelp(pension, today, onAmountChange) }
+            ) {
+                PensionHelp(pension, today, onAmountChange)
+                val age = ages[pension.id] ?: defaultStartAge(pension, birthYear)
+                if (spousal && pension.id == SocialSecurity.ID && age != null) {
+                    SpousalBenefitFields(spouse, amounts[pension.id].orEmpty(), age, birthYear, pension.currency)
+                }
+            }
         }
         TandemActionButton(
             stringResource(Res.string.retirement_pensions_save),
@@ -105,14 +114,20 @@ internal fun PublicPensionsScreen(
             enabled = !state.readOnlyMode,
             loading = submit.running,
         ) {
+            val spouseBenefit = spouse.toBenefit().takeIf { spousal }
             val changed =
                 pensions
                     .associate { pension ->
-                        val monthly = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
+                        val typed = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
+                        val monthly = typed ?: 0L.takeIf { pension.id == SocialSecurity.ID && spouseBenefit != null }
                         val age = ages[pension.id] ?: defaultStartAge(pension, birthYear)
                         pension.id to monthly?.let { m -> age?.let { PensionEstimate(pension.id, m, it) } }
                     }.filter { (id, estimate) -> estimate != saved[id] }
-            submit.attempt { if (mobileSession.planning.savePensionEstimates(state.selectedBudgetId, changed)) navigation.back() }
+            submit.attempt {
+                val budgetId = state.selectedBudgetId
+                val pensionsSaved = mobileSession.planning.savePensionEstimates(budgetId, changed)
+                if (pensionsSaved && (!spousal || mobileSession.planning.saveSpouseBenefit(budgetId, spouseBenefit))) navigation.back()
+            }
         }
     }
 }
@@ -172,7 +187,10 @@ internal fun PublicPensionsSummary(
     hideAmounts: Boolean,
     onOpen: () -> Unit,
 ) {
-    val estimates = mobileSession.planning.pensionEstimates.mapNotNull { e -> PublicPensions.byId(e.pensionId)?.let { it to e } }
+    val estimates =
+        mobileSession.planning.expectedPensions
+            .filter { it.monthlyMinor > 0 }
+            .mapNotNull { e -> PublicPensions.byId(e.pensionId)?.let { it to e } }
     if (estimates.isEmpty()) {
         SurfaceCard {
             ListRow(

@@ -137,6 +137,8 @@ Other plans get a note instead of a different number:
 - **RRSP**: paying into a spousal RRSP uses your own deduction room, not your spouse's.
 - **Super (non-concessional)**: money your spouse pays into your super counts against your cap, not theirs.
 
+Married people in the US can also add a [Social Security spousal benefit](#social-security-spousal-benefit) under **Public pensions**.
+
 UK, Indian and the other plans are per person, so marital status doesn't change them. A limit you enter under [Plan limits](#plan-limits-and-allowances) replaces the published one, so no reason is shown for it. **Plan limits** shows the same reason under each field.
 
 Your marital status is kept in this budget's encrypted planning data, never in Actual. It works without the extension sync service and, with it, syncs to your other devices. Change history shows it as **marital status**.
@@ -254,7 +256,28 @@ For each one:
 
 The page then lists each pension with **From age 67** and **$2,100 a month**.
 
-Apart from the UK and Australian helpers above, Tandem never estimates a pension for you. Enter the figure from your own statement.
+Apart from the UK and Australian helpers above and the [spousal benefit](#social-security-spousal-benefit) below, Tandem never estimates a pension for you. Enter the figure from your own statement.
+
+### Social Security spousal benefit
+
+If your [marital status](#marital-status) is **Married filing jointly** or **Married filing separately**, the **Social Security** card also has a **Spousal benefit** section. Enter the **Spouse's monthly benefit at full retirement age** from their Social Security Statement, and optionally the **Spouse's birth year**. With a birth year, the card shows their full retirement age, so you can check you entered the amount for that age.
+
+Tandem then shows what you can expect at the start age you picked, following the SSA's rules:
+
+- **Your own benefit**: the amount you entered. It's always paid first.
+- **Spousal part**: half your spouse's benefit at full retirement age, less your own benefit at your full retirement age. If your own is already at least half of theirs, nothing is added.
+- **Expected a month at 62**: the two added together. This is what the page lists and what the [retirement simulation](#will-your-money-last) uses.
+
+A line under the amounts explains the result:
+
+- Starting before your full retirement age reduces the spousal part by 25/36 of 1% for each of the first 36 months early and 5/12 of 1% for each month beyond. At 62 with a full retirement age of 67, you get 32.5% of your spouse's benefit instead of 50%.
+- Waiting past your full retirement age raises your own benefit, but not the spousal part.
+
+Your full retirement age comes from the birth year you entered in setup: 66 if born from 1943 to 1954, 66 and 2 to 10 months if born from 1955 to 1959, and 67 if born from 1960. Without a birth year, Tandem uses 67. Whole start ages are used, as in the rest of the page.
+
+The spousal part is paid only once your spouse has filed for their own benefit. If both birth years are known and your spouse is under 62 when you start, the card says so. Survivor benefits, divorced-spouse benefits and the earnings test aren't included.
+
+Your spouse's benefit and birth year are kept in this budget's encrypted planning data, never in Actual. They work without the extension sync service and, with it, sync to your other devices. Change history shows them as **spouse's Social Security benefit**.
 
 ## Will your money last?
 

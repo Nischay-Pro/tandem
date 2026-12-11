@@ -3653,6 +3653,24 @@
     <string name="retirement_setup_suggested">SUGGESTED</string>
     <string name="retirement_setup_tracked_as">Tracked in Actual as</string>
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
+    <string name="retirement_spousal_age_months">%1$d and %2$d months</string>
+    <string name="retirement_spousal_expected">Expected a month at %1$d</string>
+    <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included.</string>
+    <string name="retirement_spousal_intro">As a married person you can get up to half of your spouse’s benefit at their full retirement age. Enter theirs from their statement to see what you can expect.</string>
+    <string name="retirement_spousal_no_credits">Your own benefit is paid first and grows for waiting past your full retirement age of %1$s. The spousal part adds the difference between half your spouse’s benefit (%2$s) and your own full benefit, but doesn’t grow for waiting.</string>
+    <string name="retirement_spousal_own">Your own benefit</string>
+    <string name="retirement_spousal_own_larger">Your own full benefit is at least half your spouse’s (%1$s), so no spousal part is added.</string>
+    <plurals name="retirement_spousal_reduced">
+        <item quantity="one">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own full benefit, reduced for starting %2$d month before your full retirement age of %3$s.</item>
+        <item quantity="other">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own full benefit, reduced for starting %2$d months before your full retirement age of %3$s.</item>
+    </plurals>
+    <string name="retirement_spousal_spouse_birth_year">Spouse’s birth year</string>
+    <string name="retirement_spousal_spouse_full_age">Their full retirement age is %1$s. Enter the amount their statement shows at that age.</string>
+    <string name="retirement_spousal_spouse_monthly">Spouse’s monthly benefit at full retirement age</string>
+    <string name="retirement_spousal_spouse_too_young">Your spouse is about %1$d when you start. The spousal part can’t start until they file, from 62.</string>
+    <string name="retirement_spousal_title">Spousal benefit</string>
+    <string name="retirement_spousal_top_up">Spousal part</string>
+    <string name="retirement_spousal_unreduced">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own, in full at your full retirement age.</string>
     <string name="retirement_status_married">Married or in a civil partnership</string>
     <string name="retirement_status_married_separately">Married or in a civil partnership, assessed separately</string>
     <string name="retirement_status_single">Single</string>
@@ -5472,6 +5490,8 @@
     <string name="sync_history_field_percent">Percent</string>
     <string name="sync_history_field_recent_currencies">Currencies</string>
     <string name="sync_history_field_reconciled">Reconciled</string>
+    <string name="sync_history_field_spouse_benefit">Spouse’s benefit at full retirement age</string>
+    <string name="sync_history_field_spouse_birth_year">Spouse’s birth year</string>
     <string name="sync_history_field_target">Target</string>
     <string name="sync_history_field_target_date">Target date</string>
     <string name="sync_history_field_tombstone">Deleted</string>
@@ -5606,6 +5626,10 @@
     <plurals name="sync_history_noun_ext_shared_bill">
         <item quantity="one">shared bill</item>
         <item quantity="other">shared bills</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_spouse_benefit">
+        <item quantity="one">spouse’s Social Security benefit</item>
+        <item quantity="other">spouse’s Social Security benefits</item>
     </plurals>
     <plurals name="sync_history_noun_ext_target_snooze">
         <item quantity="one">target snooze</item>
