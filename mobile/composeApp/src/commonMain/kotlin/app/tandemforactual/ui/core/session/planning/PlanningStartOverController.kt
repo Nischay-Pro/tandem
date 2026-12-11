@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.planning
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiClient
@@ -26,8 +27,11 @@ internal class PlanningStartOverState(
 ) {
     var running by mutableStateOf(false)
         private set
-    var outcome by mutableStateOf<PlanningStartOver?>(null)
-        private set
+    private var result by mutableStateOf<PlanningStartOver?>(null)
+    private var resultSyncs by mutableIntStateOf(0)
+
+    /** How the last start over went, until planning sync next works here. */
+    val outcome: PlanningStartOver? get() = result.takeIf { controller.syncs == resultSyncs }
     var showingNewKey by mutableStateOf(false)
 
     /** True when the extension service is known to be too old to start over, so only an update notice shows. */
@@ -37,17 +41,18 @@ internal class PlanningStartOverState(
     val canStart: Boolean get() = controller.canStart(budgetId)
 
     /** Whether to show the action: while it can start, or to say another device already started over. */
-    val offered: Boolean get() = canStart || outcome == PlanningStartOver.CHANGED_ELSEWHERE
+    val offered: Boolean get() = canStart || outcome.let { it != null && it != PlanningStartOver.DONE }
 
     fun start() {
         if (running) return
         running = true
-        outcome = null
+        result = null
         scope.launch {
-            val result = controller.start(budgetId)
-            outcome = result
+            val outcome = controller.start(budgetId)
+            resultSyncs = controller.syncs
+            result = outcome
             running = false
-            if (result == PlanningStartOver.DONE) showingNewKey = true
+            if (outcome == PlanningStartOver.DONE) showingNewKey = true
         }
     }
 }
@@ -68,6 +73,8 @@ internal class PlanningStartOverController(
     ): PlanningStartOverState = states.getOrPut(budgetId) { PlanningStartOverState(scope, this, budgetId) }
 
     fun canStart(budgetId: String): Boolean = planning.keyStatus.canStartOver(budgetId, planning.keyring)
+
+    val syncs: Int get() = planning.keyStatus.syncs
 
     /** Whether the chosen extension service is known to be too old to start planning sync over. */
     val needsServerUpdate: Boolean

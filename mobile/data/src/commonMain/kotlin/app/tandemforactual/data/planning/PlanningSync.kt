@@ -25,13 +25,14 @@ interface PlanningTransport {
 
     /**
      * Starts planning sync over with [key] when no device can unwrap the shared one: swaps it in if the shared key is
-     * still [expectedKeyId] and drops every message stored so far. Throws [PlanningResetUnsupportedException] when the
-     * service is too old to do it.
+     * still [expectedKeyId] and drops every message stored so far. Returns null once done, or the refusal naming the key
+     * the service holds instead, from the same answer. Throws [PlanningResetUnsupportedException] when the service is too
+     * old to do it.
      */
     suspend fun resetKey(
         key: WrappedPlanningKey,
         expectedKeyId: String?,
-    ): Boolean
+    ): PlanningStartOverRefused?
 
     /** Deletes whatever is still stored under a key other than the shared one, as a start over cut short can leave. */
     suspend fun dropOtherKeys()
@@ -42,8 +43,21 @@ interface PlanningTransport {
     suspend fun send(messages: List<SealedPlanningMessage>)
 }
 
-/** A start over that didn't happen because the shared key is [sharedKeyId]; null when there is none or it can't be read. */
+/** Why a start over didn't happen. */
+enum class PlanningStartOverRefusal {
+    /** Another device changed the shared key first. */
+    CHANGED,
+
+    /** This device can unwrap the shared key after all. */
+    OPENS,
+
+    /** There is no shared key to start over from. */
+    NO_KEY,
+}
+
+/** A start over that didn't happen, and the shared key the service holds; [sharedKeyId] is null when unknown or none. */
 class PlanningStartOverRefused(
+    val reason: PlanningStartOverRefusal,
     val sharedKeyId: String?,
 )
 
@@ -121,20 +135,22 @@ class PlanningSync(
         keep: (ByteArray) -> Unit,
     ): PlanningStartOverRefused? {
         writeLock.requireWritable(budgetId)
-        val shared = transport.key() ?: return PlanningStartOverRefused(null)
-        if (shared.keyId != stuckOn || secrets.any { opens(shared, it) }) return PlanningStartOverRefused(shared.keyId)
+        val shared = transport.key() ?: return PlanningStartOverRefused(PlanningStartOverRefusal.NO_KEY, null)
+        if (shared.keyId != stuckOn) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, shared.keyId)
+        if (secrets.any { opens(shared, it) }) return PlanningStartOverRefused(PlanningStartOverRefusal.OPENS, shared.keyId)
         switchKey(from, to, keep)
         log.restart()
-        if (transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)) return null
-        return PlanningStartOverRefused(runCatching { transport.key()?.keyId }.getOrNull())
+        return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)
     }
 
     /**
      * Settles a start over whose outcome this device never heard: true when the shared key is [pendingKeyId], the one it
-     * asked for, after deleting whatever the old key left behind; false when the server never took it.
+     * asked for, after deleting whatever the old key left behind; false when the server holds another key; null when
+     * there is no shared key to tell by.
      */
-    suspend fun settleStartOver(pendingKeyId: String): Boolean {
-        if (transport.key()?.keyId != pendingKeyId) return false
+    suspend fun settleStartOver(pendingKeyId: String): Boolean? {
+        val shared = transport.key() ?: return null
+        if (shared.keyId != pendingKeyId) return false
         transport.dropOtherKeys()
         return true
     }

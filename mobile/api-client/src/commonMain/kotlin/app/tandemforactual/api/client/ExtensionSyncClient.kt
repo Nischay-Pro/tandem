@@ -2,6 +2,8 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.planning.PlanningMessagePage
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
+import app.tandemforactual.data.planning.PlanningStartOverRefusal
+import app.tandemforactual.data.planning.PlanningStartOverRefused
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
@@ -30,6 +32,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -120,10 +123,11 @@ class ExtensionSyncClient(
     /** Nothing to do: the service drops the old key's messages in the same step that swaps the key. */
     override suspend fun dropOtherKeys() = Unit
 
+    /** A refusal names the key the service holds, or none when an older service doesn't say. */
     override suspend fun resetKey(
         key: WrappedPlanningKey,
         expectedKeyId: String?,
-    ): Boolean {
+    ): PlanningStartOverRefused? {
         val response =
             request {
                 post("$base/key/reset") {
@@ -131,13 +135,22 @@ class ExtensionSyncClient(
                     keyChange(key, expectedKeyId)
                 }
             }
-        if (response.status == HttpStatusCode.Conflict) return false
+        if (response.status ==
+            HttpStatusCode.Conflict
+        ) {
+            return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, currentKeyId(response))
+        }
         if (response.status == HttpStatusCode.NotFound && errorCode(response) == "not_found") {
             throw PlanningResetUnsupportedException()
         }
         json(response)
-        return true
+        return null
     }
+
+    private suspend fun currentKeyId(response: HttpResponse): String? =
+        runCatching {
+            (Json.parseToJsonElement(response.bodyAsText()).jsonObject["currentKeyId"] as? JsonPrimitive)?.contentOrNull
+        }.getOrNull()
 
     private fun HttpRequestBuilder.keyChange(
         key: WrappedPlanningKey,

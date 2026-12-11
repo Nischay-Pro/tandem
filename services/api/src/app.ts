@@ -131,6 +131,14 @@ const keyConflict = error(
   "key_conflict",
   "The planning key changed on another device.",
 );
+const keyConflictSchema = {
+  type: "object",
+  properties: {
+    ...errorSchema.properties,
+    currentKeyId: { type: ["string", "null"] },
+  },
+  required: ["error", "currentKeyId"],
+} as const;
 const budgetParams = {
   type: "object",
   properties: {
@@ -441,7 +449,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       schema: {
         operationId: "resetPlanningKey",
         description:
-          "Starts the budget's planning sync over when no device can unwrap its planning key any more: replaces the wrapped key and drops every stored message. Like putPlanningKey it needs an Actual session that can open the budget and the current key id, which getPlanningKey returns, so two devices starting over at once can't both win. Devices still holding the old key can no longer unwrap the shared one and ask for the new recovery key.",
+          "Starts the budget's planning sync over when no device can unwrap its planning key any more: replaces the wrapped key and drops every stored message. Like putPlanningKey it needs an Actual session that can open the budget and the current key id, which getPlanningKey returns, so two devices starting over at once can't both win. A refusal names the key id the service holds instead. Devices still holding the old key can no longer unwrap the shared one and ask for the new recovery key.",
         security: [{ actualToken: [] }],
         params: budgetParams,
         body: keyChange,
@@ -450,7 +458,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           400: errorSchema,
           401: errorSchema,
           403: errorSchema,
-          409: errorSchema,
+          409: keyConflictSchema,
           ...bodyFailures,
           503: errorSchema,
         },
@@ -466,14 +474,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       )
         return reply;
       const { expectedKeyId, ...key } = request.body;
-      if (
-        !(await options.store.resetKey(
-          scope(request.params.budgetId),
-          key,
-          expectedKeyId,
-        ))
-      )
-        return reply.code(409).send(keyConflict);
+      const change = await options.store.resetKey(
+        scope(request.params.budgetId),
+        key,
+        expectedKeyId,
+      );
+      if (!change.done)
+        return reply
+          .code(409)
+          .send({ ...keyConflict, currentKeyId: change.currentKeyId });
       request.log.info("Planning key reset");
       return { status: "reset" };
     },

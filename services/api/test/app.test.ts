@@ -422,7 +422,10 @@ describe("extension sync", () => {
       payload: { ...payload, expectedKeyId: "key-0" },
     });
     expect(stale.statusCode).toBe(409);
-    expect(stale.json().error.code).toBe("key_conflict");
+    expect(stale.json()).toMatchObject({
+      error: { code: "key_conflict" },
+      currentKeyId: "key-1",
+    });
     const reset = await server.inject({
       method: "POST",
       url,

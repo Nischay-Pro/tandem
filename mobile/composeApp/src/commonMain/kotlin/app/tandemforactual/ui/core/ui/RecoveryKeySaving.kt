@@ -53,6 +53,8 @@ import app.tandemforactual.ui.generated.resources.recovery_key_start_over_change
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_confirm
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_failed
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_needs_server
+import app.tandemforactual.ui.generated.resources.recovery_key_start_over_no_shared_key
+import app.tandemforactual.ui.generated.resources.recovery_key_start_over_opens_here
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_update_server
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_warning
 import app.tandemforactual.ui.generated.resources.setup_cancel
@@ -162,6 +164,8 @@ private fun StartOverButton(startOver: PlanningStartOverState) {
     val problem =
         when (startOver.outcome) {
             PlanningStartOver.CHANGED_ELSEWHERE -> Res.string.recovery_key_start_over_changed
+            PlanningStartOver.OPENS_HERE -> Res.string.recovery_key_start_over_opens_here
+            PlanningStartOver.NO_SHARED_KEY -> Res.string.recovery_key_start_over_no_shared_key
             PlanningStartOver.NEEDS_SERVER -> Res.string.recovery_key_start_over_needs_server
             PlanningStartOver.UPDATE_SERVER -> Res.string.recovery_key_start_over_update_server
             PlanningStartOver.FAILED -> Res.string.recovery_key_start_over_failed

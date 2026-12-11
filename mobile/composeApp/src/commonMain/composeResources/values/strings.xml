@@ -3063,6 +3063,8 @@
     <string name="recovery_key_start_over_confirm">Start over</string>
     <string name="recovery_key_start_over_failed">Couldn’t start over. Check your connection and try again.</string>
     <string name="recovery_key_start_over_needs_server">Connect to your server to start over.</string>
+    <string name="recovery_key_start_over_no_shared_key">Nothing has synced yet, so there’s nothing to start over. Planning sync shares this device’s details on its next sync.</string>
+    <string name="recovery_key_start_over_opens_here">This device can open the synced planning details after all, so nothing was deleted. Sync again to use them.</string>
     <string name="recovery_key_start_over_update_server">Update your Tandem server to start over.</string>
     <string name="recovery_key_start_over_warning">Planning details synced so far are deleted, since nothing can open them without the old key. This device keeps its own planning details and syncs them again under a new recovery key. Other devices need the new key to keep syncing.</string>
     <string name="recovery_key_title">Planning recovery key</string>

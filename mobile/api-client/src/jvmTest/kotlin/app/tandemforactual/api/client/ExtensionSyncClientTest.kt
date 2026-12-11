@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
+import app.tandemforactual.data.planning.PlanningStartOverRefusal
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import io.ktor.client.HttpClient
@@ -124,13 +125,19 @@ class ExtensionSyncClientTest {
                 )
             val client = ExtensionSyncClient({ http }, "https://a", "b1") { "session" }
             val key = WrappedPlanningKey("k2", byteArrayOf(1, 2), byteArrayOf(3), byteArrayOf(4))
-            assertTrue(client.resetKey(key, "k1"))
+            assertNull(client.resetKey(key, "k1"))
             assertEquals(
                 """POST /extension/v1/budgets/b1/key/reset {"keyId":"k2","wrappedKey":"AQI=","wrapSalt":"Aw==","keyCheck":"BA==","expectedKeyId":"k1"}""",
                 seen.single(),
             )
+            answer = HttpStatusCode.Conflict to """{"error":{"code":"key_conflict","message":"x"},"currentKeyId":"k9"}"""
+            val refused = checkNotNull(client.resetKey(key, "k1"))
+            assertEquals(PlanningStartOverRefusal.CHANGED, refused.reason)
+            assertEquals("k9", refused.sharedKeyId)
             answer = HttpStatusCode.Conflict to """{"error":{"code":"key_conflict","message":"x"}}"""
-            assertFalse(client.resetKey(key, "k1"))
+            assertNull(client.resetKey(key, "k1")?.sharedKeyId)
+            answer = HttpStatusCode.Conflict to "<html>proxy</html>"
+            assertEquals(PlanningStartOverRefusal.CHANGED, client.resetKey(key, "k1")?.reason)
             answer = HttpStatusCode.NotFound to """{"error":{"code":"not_found","message":"x"}}"""
             assertFailsWith<PlanningResetUnsupportedException> { client.resetKey(key, null) }
             answer = HttpStatusCode.NotFound to "<html>proxy</html>"

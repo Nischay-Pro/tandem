@@ -358,7 +358,9 @@ internal class PlanningController(
                             withContext(Dispatchers.Default) {
                                 try {
                                     exchangePlanning(apiClient, keyring, sync, budgetId)
+                                    if (keyring.startOverMark(budgetId) is StartOverMark.Refused) keyring.setStartOverMark(budgetId, null)
                                 } catch (mismatch: PlanningKeyMismatchException) {
+                                    learnRefusedKey(budgetId, mismatch.keyId)
                                     keyStatus.couldNotUnwrap(budgetId, mismatch.keyId)
                                     throw mismatch
                                 }
@@ -366,10 +368,7 @@ internal class PlanningController(
                         }.also { serverBudgetBytes = budgetBytes() }
                 }
             }
-        if (syncStatus == PlanningSyncStatus.SYNCED) {
-            if (keyring.startOverMark(budgetId) is StartOverMark.Refused) keyring.setStartOverMark(budgetId, null)
-            keyStatus.synced(budgetId)
-        }
+        if (syncStatus == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
         LastPlanningSync.save(database, budgetId, syncStatus)
     }
 
@@ -389,6 +388,7 @@ internal class PlanningController(
                         withContext(Dispatchers.Default) {
                             val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
                             settleStartOver(keyring, sync, budgetId)
+                            if (keyring.pendingStartOver(budgetId) != null) return@withContext false
                             val oldRecovery = keyring.recoveryKey(budgetId)
                             val newRecovery = PlanningCipher.newKey()
                             val newKey = PlanningCipher.newKey()
@@ -443,6 +443,15 @@ internal class PlanningController(
             }
         if (entry == RecoveryKeyEntry.USED) sync(budgetId)
         return entry
+    }
+
+    /** A refusal whose key wasn't known yet takes the shared key this device just failed to unwrap. */
+    private fun learnRefusedKey(
+        budgetId: String,
+        keyId: String,
+    ) {
+        val mark = keyring.startOverMark(budgetId)
+        if (mark is StartOverMark.Refused && mark.keyId == null) keyring.setStartOverMark(budgetId, StartOverMark.Refused(keyId))
     }
 
     /** Each budget's shared-key standing from this device's own planning syncs. */

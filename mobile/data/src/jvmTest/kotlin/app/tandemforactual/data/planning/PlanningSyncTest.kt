@@ -68,10 +68,16 @@ internal class FakeServer {
             override suspend fun resetKey(
                 key: WrappedPlanningKey,
                 expectedKeyId: String?,
-            ): Boolean {
-                if (!putKey(key, expectedKeyId)) return false
+            ): PlanningStartOverRefused? {
+                if (!putKey(
+                        key,
+                        expectedKeyId,
+                    )
+                ) {
+                    return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, this@FakeServer.key?.keyId)
+                }
                 cells.clear()
-                return true
+                return null
             }
 
             override suspend fun dropOtherKeys() = Unit

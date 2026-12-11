@@ -103,6 +103,7 @@ class PlanningKeyResetTest {
                 val laptopKey = PlanningCipher.newKey()
                 val refused = laptop.sync.startOver(laptopKey, PlanningCipher.newKey(), newSecret, laptopStuck, emptyList()) { kept = true }
                 assertEquals(PlanningKeys.keyId(newKey), refused?.sharedKeyId)
+                assertEquals(PlanningStartOverRefusal.CHANGED, refused?.reason)
                 assertFalse(kept)
                 assertEquals(PlanningKeys.keyId(newKey), server.key?.keyId)
                 assertEquals(uploaded, server.cells.keys.toSet())
@@ -117,10 +118,9 @@ class PlanningKeyResetTest {
             val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
             val keyId = PlanningKeys.keyId(oldKey)
             val secrets = listOf(newSecret, oldSecret)
-            assertEquals(
-                keyId,
-                fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, keyId, secrets) {}?.sharedKeyId,
-            )
+            val refused = fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, keyId, secrets) {}
+            assertEquals(PlanningStartOverRefusal.OPENS, refused?.reason)
+            assertEquals(keyId, refused?.sharedKeyId)
             assertEquals(keyId, server.key?.keyId)
         }
 
@@ -138,6 +138,7 @@ class PlanningKeyResetTest {
         withDevices { server, _, fresh ->
             val refused = fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, "gone", emptyList()) {}
             assertNull(checkNotNull(refused).sharedKeyId)
+            assertEquals(PlanningStartOverRefusal.NO_KEY, refused.reason)
             assertNull(server.key)
         }
 
@@ -178,7 +179,7 @@ class PlanningKeyResetTest {
                     override suspend fun resetKey(
                         key: WrappedPlanningKey,
                         expectedKeyId: String?,
-                    ): Boolean = throw PlanningResetUnsupportedException()
+                    ): PlanningStartOverRefused? = throw PlanningResetUnsupportedException()
                 }
             val db = planningDatabase()
             try {
@@ -207,14 +208,20 @@ class PlanningKeyResetTest {
                 assertTrue(shared.putKey(PlanningKeys.wrap(newKey, newSecret, "b"), PlanningKeys.keyId(phone.key)))
                 assertTrue(folder.files.keys.any { !it.endsWith(".key") })
 
-                assertFalse(fresh.sync.settleStartOver("never-taken"))
+                assertEquals(false, fresh.sync.settleStartOver("never-taken"))
                 assertTrue(folder.files.keys.any { !it.endsWith(".key") })
-                assertTrue(fresh.sync.settleStartOver(PlanningKeys.keyId(newKey)))
+                assertEquals(true, fresh.sync.settleStartOver(PlanningKeys.keyId(newKey)))
                 assertEquals(emptyList<String>(), folder.files.keys.filter { !it.endsWith(".key") })
 
                 val empty = MemoryFolder()
                 FolderPlanningTransport(empty, "b", { newKey }, MemoryFolderState()).dropOtherKeys()
                 assertTrue(empty.files.isEmpty())
+                val nothingShared = FolderDevice(empty, PlanningCipher.newKey(), 3_000)
+                try {
+                    assertNull(nothingShared.sync.settleStartOver(PlanningKeys.keyId(newKey)))
+                } finally {
+                    nothingShared.db.closeDatabase()
+                }
             } finally {
                 phone.db.closeDatabase()
                 fresh.db.closeDatabase()
@@ -248,7 +255,8 @@ class PlanningKeyResetTest {
                 assertEquals(listOf("Tablet"), fresh.goals().map { it.name })
 
                 val stale = FolderPlanningTransport(folder, "b", { newKey }, MemoryFolderState())
-                assertFalse(stale.resetKey(PlanningKeys.wrap(PlanningCipher.newKey(), newSecret, "b"), "elsewhere"))
+                val refused = stale.resetKey(PlanningKeys.wrap(PlanningCipher.newKey(), newSecret, "b"), "elsewhere")
+                assertEquals(PlanningKeys.keyId(newKey), refused?.sharedKeyId)
             } finally {
                 phone.db.closeDatabase()
                 fresh.db.closeDatabase()

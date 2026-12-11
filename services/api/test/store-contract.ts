@@ -111,25 +111,32 @@ export async function resetsTheKeyAndDropsEveryMessage(
     wrapSalt: "cw==",
     keyCheck: "Yw==",
   };
-  expect(await store.resetKey(scope, key, null)).toBe(true);
+  expect(await store.resetKey(scope, key, null)).toEqual({
+    done: true,
+    currentKeyId: null,
+  });
   await store.send(scope, [message(1, "a")]);
-  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, null)).toBe(
-    false,
-  );
-  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, "k3")).toBe(
-    false,
-  );
+  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, null)).toEqual({
+    done: false,
+    currentKeyId: "k1",
+  });
+  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, "k3")).toEqual({
+    done: false,
+    currentKeyId: "k1",
+  });
   expect((await store.messages(scope, 0, 10)).messages).toHaveLength(1);
-  expect(await store.resetKey(scope, { ...key, wrapSalt: "c2E=" }, "k1")).toBe(
-    true,
-  );
+  expect(
+    (await store.resetKey(scope, { ...key, wrapSalt: "c2E=" }, "k1")).done,
+  ).toBe(true);
   expect(await store.key(scope)).toEqual({ ...key, wrapSalt: "c2E=" });
   expect(await store.messages(scope, 0, 10)).toMatchObject({
     messages: [],
     hash: 0,
   });
   await store.send(scope, [message(2, "b")]);
-  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, "k1")).toBe(true);
+  expect(
+    (await store.resetKey(scope, { ...key, keyId: "k2" }, "k1")).done,
+  ).toBe(true);
   expect(await store.key(scope)).toEqual({ ...key, keyId: "k2" });
   expect((await store.messages(scope, 0, 10)).messages).toEqual([]);
 }

@@ -16,16 +16,16 @@ private val keyringLock = Mutex()
 private const val PENDING = "pending:"
 private const val REFUSED = "refused:"
 
-/** A start over waiting to learn whether the server took the key [keyId], or one another device beat with [keyId]. */
+/** Where starting planning sync over stands for a budget. */
 internal sealed interface StartOverMark {
-    val keyId: String
-
+    /** Waiting to learn whether the server took the key [keyId]. */
     class Pending(
-        override val keyId: String,
+        val keyId: String,
     ) : StartOverMark
 
+    /** Another device already started over with the key [keyId]; null until this device learns which key that is. */
     class Refused(
-        override val keyId: String,
+        val keyId: String?,
     ) : StartOverMark
 }
 
@@ -115,13 +115,20 @@ internal class PlanningKeyring(
     fun startOverMark(budgetId: String): StartOverMark? =
         value("start-over:$budgetId")?.let {
             val keyId = it.substringAfter(':')
-            if (it.startsWith(PENDING)) StartOverMark.Pending(keyId) else StartOverMark.Refused(keyId)
+            if (it.startsWith(PENDING)) StartOverMark.Pending(keyId) else StartOverMark.Refused(keyId.ifEmpty { null })
         }
 
     fun setStartOverMark(
         budgetId: String,
         mark: StartOverMark?,
-    ) = set("start-over:$budgetId", mark?.let { (if (it is StartOverMark.Pending) PENDING else REFUSED) + it.keyId })
+    ) = set(
+        "start-over:$budgetId",
+        when (mark) {
+            is StartOverMark.Pending -> PENDING + mark.keyId
+            is StartOverMark.Refused -> REFUSED + mark.keyId.orEmpty()
+            null -> null
+        },
+    )
 
     /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
     fun pendingStartOver(budgetId: String): String? = (startOverMark(budgetId) as? StartOverMark.Pending)?.keyId

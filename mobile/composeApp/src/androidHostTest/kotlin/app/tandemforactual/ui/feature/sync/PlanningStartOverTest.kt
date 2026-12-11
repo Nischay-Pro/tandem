@@ -13,23 +13,34 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.DeviceFolderFiles
 import app.tandemforactual.data.planning.DevicePlanningFolder
+import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.PlanningKeys
+import app.tandemforactual.data.planning.PlanningMessagePage
+import app.tandemforactual.data.planning.PlanningStartOverRefusal
+import app.tandemforactual.data.planning.PlanningStartOverRefused
+import app.tandemforactual.data.planning.PlanningSync
+import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.data.planning.SealedPlanningMessage
+import app.tandemforactual.data.planning.WrappedPlanningKey
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.PlanningKeyring
+import app.tandemforactual.ui.core.session.StartOverMark
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.PlanningFolderKind
 import app.tandemforactual.ui.core.session.planning.PlanningFolders
+import app.tandemforactual.ui.core.session.planning.PlanningKeyStatus
 import app.tandemforactual.ui.core.session.planning.PlanningStartOver
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.session.planning.RecoveryKeyEntry
+import app.tandemforactual.ui.core.session.planning.replaceKeysToStartOver
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -632,6 +643,77 @@ class PlanningStartOverTest {
         assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
         assertTrue(oldKeyFilesGone())
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
+    }
+
+    @Test
+    fun aRefusalThatDoesntNameTheKeyBlocksStartingOverEvenAfterARestart() {
+        val keys = MemoryCredentialStore()
+        val keyring = PlanningKeyring(keys)
+        val shared = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET)
+        var reachable = true
+        val transport =
+            object : PlanningTransport {
+                override suspend fun key() = if (reachable) shared else throw java.io.IOException("offline")
+
+                override suspend fun putKey(
+                    key: WrappedPlanningKey,
+                    expectedKeyId: String?,
+                ) = false
+
+                override suspend fun resetKey(
+                    key: WrappedPlanningKey,
+                    expectedKeyId: String?,
+                ): PlanningStartOverRefused {
+                    reachable = false
+                    return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, null)
+                }
+
+                override suspend fun dropOtherKeys() = Unit
+
+                override suspend fun messages(after: Long) = PlanningMessagePage(emptyList(), after, false, 0)
+
+                override suspend fun send(messages: List<SealedPlanningMessage>) = Unit
+            }
+        val sync = PlanningSync(databases.open().planningRecordDao(), BUDGET, transport) { 1_000L }
+        val oldRecovery = keyring.recoveryKey(BUDGET)
+        assertEquals(PlanningStartOver.CHANGED_ELSEWHERE, runBlocking { replaceKeysToStartOver(keyring, sync, BUDGET, shared.keyId) })
+        assertContentEquals(oldRecovery, keyring.recoveryKey(BUDGET))
+        val status = PlanningKeyStatus().apply { couldNotUnwrap(BUDGET, "another-device-key") }
+        assertFalse(status.canStartOver(BUDGET, keyring))
+        assertFalse(status.canStartOver(BUDGET, PlanningKeyring(keys)))
+    }
+
+    @Test
+    fun aRefusedKeyIsLearnedFromTheNextSyncAndOnlyANewerKeyOffersStartOverAgain() {
+        val phone = syncedPhone()
+        val tablet = stuckDevice("Car")
+        tablet.planning.keyring.setStartOverMark(BUDGET, StartOverMark.Refused(null))
+        assertFalse(tablet.planning.startOver.canStart(BUDGET))
+        runBlocking { tablet.planning.sync(BUDGET) }
+        val learned = tablet.planning.keyring.startOverMark(BUDGET)
+        assertEquals(sharedKeyId(), (learned as StartOverMark.Refused).keyId)
+        assertFalse(tablet.planning.startOver.canStart(BUDGET))
+
+        assertTrue(runBlocking { phone.planning.replacePlanningKey(BUDGET) })
+        runBlocking { tablet.planning.sync(BUDGET) }
+        assertTrue(tablet.planning.startOver.canStart(BUDGET))
+    }
+
+    @Test
+    fun aStartOverStaysPendingWhileThereIsNoSharedKeyToTellBy() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        timeOutAfterNextKeyWrite()
+        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        val newRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
+        val pending = tablet.planning.keyring.pendingStartOver(BUDGET)
+        folder.files.keys
+            .filter { it.endsWith(".key") }
+            .forEach { folder.files.remove(it) }
+        folder.unavailable = null
+        assertEquals(RecoveryKeyEntry.UNCHECKED, runBlocking { tablet.planning.useRecoveryKey(BUDGET, ByteArray(32) { 3 }) })
+        assertEquals(pending, tablet.planning.keyring.pendingStartOver(BUDGET))
+        assertContentEquals(newRecovery, tablet.planning.keyring.recoveryKey(BUDGET))
     }
 
     private companion object {
