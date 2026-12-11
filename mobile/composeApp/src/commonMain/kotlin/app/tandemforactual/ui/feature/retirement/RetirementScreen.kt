@@ -154,6 +154,9 @@ internal fun RetirementScreen(
             .sortedDescending()
     var year by rememberSaveable { mutableStateOf(currentYear) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
+        val openSetup = { navigation.open(AppRoute.RETIREMENT_SETUP) }
+        RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
+        RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)
         if (years.size > 1) FilterPills(years.map { it to it.toString() }, year, { year = it })
         if (profiles.any { it.needsBirthYear }) BirthYearNotice { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)

@@ -3445,6 +3445,15 @@
     <string name="retirement_empty_title">Track your retirement accounts</string>
     <string name="retirement_financial_year">FY %1$s–%2$s</string>
     <string name="retirement_from_you_and_employer">%1$s from you and %2$s from your employer</string>
+    <string name="retirement_glance_chance">Chance your savings last to age %1$d</string>
+    <string name="retirement_glance_close">Close</string>
+    <string name="retirement_glance_description">%1$d% chance your savings last to age %2$d: %3$s</string>
+    <string name="retirement_glance_needs_attention">Needs attention</string>
+    <string name="retirement_glance_needs_birth_year">Add your birth year in retirement setup to see whether you’re on track.</string>
+    <string name="retirement_glance_on_track">On track</string>
+    <string name="retirement_glance_set_up">Enter a few assumptions to see whether your savings are likely to last.</string>
+    <string name="retirement_glance_title">At a glance</string>
+    <string name="retirement_glance_what_if">Saving %1$s more a month brings this to about %2$d%.</string>
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
     <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
@@ -3498,6 +3507,14 @@
     <string name="retirement_match_tiers">Match tiers</string>
     <string name="retirement_match_tiers_detail">Applied in order to what you put in</string>
     <string name="retirement_match_you_put_in">At %1$s you put in %2$s.</string>
+    <string name="retirement_milestone_hide">Hide savings by age</string>
+    <string name="retirement_milestone_multiple">%1$s× your salary</string>
+    <string name="retirement_milestone_needs">Add your birth year and yearly salary to compare your savings with your age.</string>
+    <string name="retirement_milestone_rule">A rough rule of thumb: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Your own needs may differ.</string>
+    <string name="retirement_milestone_saved">%1$s saved in the accounts linked to your plans</string>
+    <string name="retirement_milestone_show">Show savings by age</string>
+    <string name="retirement_milestone_target">About %1$s× by age %2$d</string>
+    <string name="retirement_milestone_title">Savings by age</string>
     <string name="retirement_no_account_linked">No Actual account linked</string>
     <string name="retirement_not_living_here">You don’t live here now. These plans keep their history; check the rules before paying in.</string>
     <string name="retirement_note_au_spouse">Money your spouse pays into your super counts against your non-concessional cap, not theirs.</string>
@@ -3599,6 +3616,13 @@
     <string name="retirement_plan_us_hsa_description">Health savings account with a high-deductible plan</string>
     <string name="retirement_plan_us_ira_description">Traditional and Roth IRAs combined</string>
     <string name="retirement_put_in">%1$s put in</string>
+    <string name="retirement_rate_amounts">%1$s from you and %2$s from your employer, of a %3$s salary</string>
+    <string name="retirement_rate_detail">Put into your plans this year, yours and your employer’s</string>
+    <string name="retirement_rate_needs_salary">Add your yearly salary to see your savings rate.</string>
+    <string name="retirement_rate_of_salary">of your salary</string>
+    <string name="retirement_rate_rule">Saving about 15% of pay for retirement, counting your employer’s money, is a common rule of thumb. Set a target that suits you.</string>
+    <string name="retirement_rate_target">Target %1$s</string>
+    <string name="retirement_rate_title">Savings rate</string>
     <string name="retirement_reason_doubled">Doubled: married, assessed jointly</string>
     <string name="retirement_reason_halved">Halved: married filing separately</string>
     <string name="retirement_reason_shared">Shared with your spouse: your %1$s of the family limit</string>
@@ -3677,6 +3701,11 @@
     <string name="retirement_status_us_joint">Married filing jointly</string>
     <string name="retirement_status_us_separate">Married filing separately</string>
     <string name="retirement_status_us_single">Single or head of household</string>
+    <string name="retirement_targets_error">Enter a target from 0 to 100% and a salary above zero.</string>
+    <string name="retirement_targets_rate">Target savings rate (%)</string>
+    <string name="retirement_targets_salary">Yearly salary (optional)</string>
+    <string name="retirement_targets_salary_hint">Leave it blank to use the salary from your 401(k) employer match.</string>
+    <string name="retirement_targets_title">Savings targets</string>
     <string name="retirement_uk_allowance_own">Your allowance, from the incomes or MPAA you entered</string>
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
@@ -5614,6 +5643,10 @@
     <plurals name="sync_history_noun_ext_retirement_plan">
         <item quantity="one">retirement plan</item>
         <item quantity="other">retirement plans</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_retirement_targets">
+        <item quantity="one">retirement target</item>
+        <item quantity="other">retirement targets</item>
     </plurals>
     <plurals name="sync_history_noun_ext_saved_search">
         <item quantity="one">saved search</item>
