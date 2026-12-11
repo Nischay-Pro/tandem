@@ -11,7 +11,7 @@ object Riester : RetirementPlan() {
     override val region = Region.DE
     override val currency = "EUR"
     override val accountKeywords = listOf("Riester")
-    override val source = "§ 10a EStG (gesetze-im-internet.de)"
+    override val source = "§ 10a Abs. 3 and § 79 Satz 2 EStG, indirect eligibility of a spouse (gesetze-im-internet.de)"
 
     override val limits = (2008..2026).map { AnnualLimit(it, 210_000) }
 }

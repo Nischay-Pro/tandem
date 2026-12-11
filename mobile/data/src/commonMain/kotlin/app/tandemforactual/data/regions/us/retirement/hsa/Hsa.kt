@@ -2,16 +2,23 @@ package app.tandemforactual.data.regions.us.retirement.hsa
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.LimitChange
+import app.tandemforactual.data.regions.global.retirement.LimitReason
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
-/** Health savings account, with self-only and family limits and a catch-up from 55. */
+/**
+ * Health savings account, with self-only and family limits and a catch-up from 55. A married couple with family coverage
+ * shares one family limit, split as they agree and evenly otherwise; each spouse's catch-up stays their own.
+ */
 object Hsa : RetirementPlan() {
     override val id = "us-hsa"
     override val displayName = "HSA"
     override val region = Region.US
     override val currency = "USD"
     override val accountKeywords = listOf("HSA", "Health savings")
-    override val source = "IRS HSA inflation-adjusted amounts (irs.gov)"
+    override val source =
+        "IRS HSA inflation-adjusted amounts, Rev. Proc. 2025-19 and 2026-24; IRS Publication 969, rules for married people (irs.gov)"
     override val catchUpAge = 55
 
     override val limits =
@@ -30,4 +37,12 @@ object Hsa : RetirementPlan() {
             2026 to (440_000L to 875_000L),
             2027 to (450_000L to 900_000L),
         ).map { (year, amounts) -> AnnualLimit(year, amounts.first, 100_000, familyMinor = amounts.second) }
+
+    override fun maritalChange(
+        baseMinor: Long,
+        family: Boolean,
+        status: MaritalStatus,
+        sharePercent: Int,
+    ): LimitChange? =
+        if (family && status != MaritalStatus.SINGLE) LimitChange(baseMinor * sharePercent / 100, LimitReason.SHARED_WITH_SPOUSE) else null
 }

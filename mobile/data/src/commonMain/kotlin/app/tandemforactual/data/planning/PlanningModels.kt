@@ -1,6 +1,8 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
+import app.tandemforactual.data.regions.global.retirement.LimitChange
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.MatchBand
@@ -345,6 +347,8 @@ data class RetirementProfile(
     /** An age saved by an older version, before birth years; [legacyAgeYear] is the year it was saved, when known. */
     val legacyAge: Int? = null,
     val legacyAgeYear: Int? = null,
+    /** Your part of a family limit shared with a spouse, in percent; half when not entered. */
+    val familySharePercent: Int? = null,
 ) {
     /** The age reached during [year], or null when not entered. */
     fun ageIn(year: Int): Int? = birthYear?.let { year - it } ?: legacyAge?.let { age -> legacyAgeYear?.let { age + year - it } ?: age }
@@ -355,11 +359,29 @@ data class RetirementProfile(
     /** A best guess at the birth year for prefilling, from the age an older version saved. */
     fun estimatedBirthYear(currentYear: Int): Int? = birthYear ?: legacyAge?.let { (legacyAgeYear ?: currentYear) - it }
 
-    /** The year's limit: the one entered by hand, or the plan's published one with catch-ups. */
+    /** The year's limit: the one entered by hand, or the plan's published one with catch-ups and marital [status] applied. */
     fun allowance(
         plan: RetirementPlan,
         year: Int,
-    ): Long = limitOverrides[year] ?: plan.allowance(year, ageIn(year), family)
+        status: MaritalStatus? = null,
+    ): Long = limitOverrides[year] ?: publishedAllowance(plan, year, status)
+
+    /** The plan's published limit for the year with catch-ups and marital [status] applied, ignoring one entered by hand. */
+    fun publishedAllowance(
+        plan: RetirementPlan,
+        year: Int,
+        status: MaritalStatus?,
+    ): Long = plan.allowance(year, ageIn(year), family, status, sharePercent)
+
+    /** How marital [status] changes the year's published limit; null when it doesn't. */
+    fun limitChange(
+        plan: RetirementPlan,
+        year: Int,
+        status: MaritalStatus?,
+    ): LimitChange? = plan.limitChange(year, family, status, sharePercent)
+
+    /** Your part of a family limit shared with a spouse, in percent. */
+    val sharePercent: Int get() = familySharePercent ?: RetirementPlan.EVEN_SHARE
 
     /** RRSP room worked out from [rrspInputs], or null when they aren't entered. */
     fun rrspRoom(year: Int): Long? =
@@ -372,6 +394,7 @@ data class RetirementProfile(
             "age" to (if (birthYear == null) legacyAge else null).json(),
             "ageYear" to (if (birthYear == null && legacyAge != null) legacyAgeYear else null).json(),
             "family" to JsonPrimitive(family),
+            "familySharePercent" to familySharePercent.json(),
             "contributedMinor" to JsonPrimitive(contributedMinor),
             "year" to year.json(),
             "salaryMinor" to salaryMinor.json(),
@@ -405,6 +428,7 @@ data class RetirementProfile(
                 accountId = body.text("accountId"),
                 birthYear = birthYear,
                 family = body.text("family") == "true",
+                familySharePercent = body.int("familySharePercent")?.coerceIn(0, 100),
                 contributedMinor = body.long("contributedMinor") ?: 0,
                 year = body.int("year"),
                 salaryMinor = body.long("salaryMinor"),

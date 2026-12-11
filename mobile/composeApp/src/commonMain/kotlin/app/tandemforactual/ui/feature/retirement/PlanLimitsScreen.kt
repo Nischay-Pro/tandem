@@ -49,6 +49,7 @@ internal fun PlanLimitsScreen(
     val palette = tandemPalette
     val all = mobileSession.planning.retirementProfiles
     val setUp = all.map { it.planId }.toSet()
+    val status = mobileSession.planning.maritalStatus
     val profiles = all.filter { RetirementPlans.byId(it.planId)?.let { plan -> plan.sharesRoomWith !in setUp } == true }
     val today = platformTodayIsoDate()
     val thisYear = today.take(4).toInt()
@@ -65,7 +66,8 @@ internal fun PlanLimitsScreen(
         profiles.forEach { profile ->
             val plan = RetirementPlans.byId(profile.planId)!!
             val lookup = plan.limitFor(year)
-            val published = planMoney(plan.allowance(year, profile.ageIn(year), profile.family), plan.currency)
+            val change = profile.limitChange(plan, year, status)
+            val published = planMoney(profile.publishedAllowance(plan, year, status), plan.currency)
             TextFieldCard(
                 stringResource(Res.string.retirement_limits_field, plan.displayName, year.toString()),
                 drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / 100).toString() }.orEmpty(),
@@ -80,6 +82,7 @@ internal fun PlanLimitsScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 ),
             )
+            if (change != null) LimitReasonNote(change, profile.sharePercent)
         }
         if (allowances.uk != null) UkAllowanceFields(allowances)
         if (allowances.superProfile != null) SuperCarryForwardField(allowances)

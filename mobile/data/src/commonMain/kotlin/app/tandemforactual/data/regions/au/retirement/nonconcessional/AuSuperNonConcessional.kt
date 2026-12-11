@@ -12,7 +12,7 @@ object AuSuperNonConcessional : RetirementPlan() {
     override val region = Region.AU
     override val currency = "AUD"
     override val accountKeywords = listOf("Super", "Superannuation")
-    override val source = AuSuper.source
+    override val source = "${AuSuper.source}; ATO Contributions to your spouse's super (ato.gov.au)"
     override val yearStartMonth = 7
     override val advanced = true
 

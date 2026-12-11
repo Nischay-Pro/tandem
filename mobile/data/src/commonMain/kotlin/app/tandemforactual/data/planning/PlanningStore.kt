@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.actual.civilFromDays
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.requireWritable
@@ -296,6 +297,11 @@ class PlanningStore(
         observe(RetirementOutlook.TYPE).map { list -> list.firstNotNullOfOrNull { RetirementOutlook.fromJson(it.second) } }
 
     suspend fun save(outlook: RetirementOutlook) = put(RetirementOutlook.ID, RetirementOutlook.TYPE, outlook.toJson())
+
+    fun maritalStatus(): Flow<MaritalStatus?> =
+        observe(MaritalStatusRecord.TYPE).map { list -> list.firstNotNullOfOrNull { MaritalStatusRecord.fromJson(it.second) } }
+
+    suspend fun save(status: MaritalStatus) = put(MaritalStatusRecord.ID, MaritalStatusRecord.TYPE, MaritalStatusRecord.toJson(status))
 
     fun household(): Flow<Household?> = observe(Household.TYPE).map { list -> list.firstOrNull()?.let { Household.fromJson(it.second) } }
 
