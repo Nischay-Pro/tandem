@@ -56,7 +56,11 @@ for module in "${modules[@]}"; do
   cp "$second" "$report/$module-second.apk"
   diff <(list_entries "$first") <(list_entries "$second") | tee "$report/$module.diff" || true
   for build in first:"$repo_root" second:"$rebuild"; do
-    cp -r "${build#*:}/mobile/$module/build/outputs/mapping/release" "$report/$module-${build%%:*}-mapping" || true
+    saved="$report/$module-${build%%:*}-mapping"
+    mkdir -p "$saved"
+    find "${build#*:}/mobile/$module/build/outputs/mapping/release" -maxdepth 1 -type f \( -name mapping.txt \
+      -o -name configuration.txt -o -name seeds.txt -o -name usage.txt -o -name resources.txt -o -size -5120k \) \
+      -exec cp {} "$saved" \; || true
   done
 done
 
@@ -64,13 +68,19 @@ if [[ "$status" -ne 0 ]]; then
   list_r8_inputs "$repo_root" > "$report/r8-inputs-first.txt" || true
   list_r8_inputs "$rebuild" > "$report/r8-inputs-second.txt" || true
   diff "$report/r8-inputs-first.txt" "$report/r8-inputs-second.txt" > "$report/r8-inputs.diff" || true
-  differing="$(sed -n 's/^[<>] [0-9a-f]*  //p' "$report/r8-inputs.diff" | sort -u | wc -l)"
+  sed -n 's/^[<>] \\\{0,1\}[0-9a-f]\{64\}  //p' "$report/r8-inputs.diff" | sort -u > "$report/r8-inputs-differing.txt"
+  pre_r8='/(compile_library_classes_jar|full_jar|aar_main_jar|java_res_compressed_jar|merged_art_profile)/|/build/libs/'
+  differing="$(grep -cvE "$pre_r8" "$report/r8-inputs-differing.txt" || true)"
+  pre_r8_differing="$(grep -cE "$pre_r8" "$report/r8-inputs-differing.txt" || true)"
   if [[ ! -s "$report/r8-inputs-first.txt" || ! -s "$report/r8-inputs-second.txt" ]]; then
     echo "No R8 inputs found in one of the build trees, so they couldn't be compared."
   elif [[ "$differing" -eq 0 ]]; then
     echo "Compiled classes, keep rules, profiles and resources matched across both builds. Library jars, AAR consumer keep rules and the desugaring config come from the shared ~/.gradle cache, so they weren't compared and this doesn't prove R8 is at fault."
   else
-    echo "$differing R8 input files differ between the builds; see r8-inputs.diff."
+    echo "$differing R8 input files differ between the builds; see r8-inputs-differing.txt."
+  fi
+  if [[ "$pre_r8_differing" -ne 0 ]]; then
+    echo "$pre_r8_differing pre-R8 build intermediates that R8 doesn't read also differ; see r8-inputs-differing.txt."
   fi
 fi
 
