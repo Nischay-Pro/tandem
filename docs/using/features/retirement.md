@@ -291,14 +291,16 @@ A limit you enter replaces the whole limit for that year, including catch-up, ca
 
 ### UK annual allowance
 
-With a **Workplace pension** or **SIPP**, **Plan limits** also asks about your annual allowance for the current tax year. The pension card links here with **Tapered allowance, MPAA or relief at source? Set them under Advanced**. With both set up, these settings belong to the workplace pension and apply to the SIPP too; anything saved earlier with the SIPP alone no longer applies.
+With a **Workplace pension** or **SIPP**, **Plan limits** also asks about your annual allowance for the current tax year. The pension card links here with **Tapered allowance, MPAA or relief at source? Set them under Advanced**.
 
 - **Threshold income** and **Adjusted income**: when threshold income is over £200,000 and adjusted income over £260,000, the allowance drops £1 for every £2 over, down to £10,000. Both apply only to the tax year they're for.
 - **Money purchase annual allowance**: pick **Applies to me** once you've taken pension money flexibly. From that tax year on, your allowance is no more than the MPAA, £10,000.
 - **How your workplace pension gives tax relief**: **Net pay** or **Relief at source**.
-- **Tax relief comes from**: the payees whose deposits into your SIPP or workplace pension accounts are relief your provider claims from HMRC. Tandem lists the payees of money paid into those accounts from outside your budget. Until you choose, it picks payees whose name contains "HMRC" or "tax relief"; your cards and savings rate use that guess even before you save. You can change or clear it. With none picked, no deposit is relief. While the payments load, it says **Loading payees…**. Without any deposits yet, it says **No payees have paid into your linked pension accounts yet.**
+- **Tax relief comes from**: the payees whose deposits into your SIPP or workplace pension accounts are relief your provider claims from HMRC. Tandem lists the payees of money paid into those accounts from outside your budget, sorted by name. Until you first save any of these three choices, it picks payees whose name contains "HMRC" or "tax relief", and your cards and savings rate use that guess. You can change or clear it. With none picked, no deposit is relief. Without any deposits yet, it says **No payees have paid into your linked pension accounts yet.**
 - **Your provider adds tax relief**: **When HMRC pays it** (the default) or **Straight away**, for a provider that adds relief with each payment. This sets the tax year relief deposits count in; see [What counts as a contribution](#what-counts-as-a-contribution).
 - **Transfers in come from**: the payees whose deposits are pensions moved in from another scheme, such as your old provider. Empty until you pick some.
+
+These three choices are saved once for the budget and cover every SIPP and workplace pension. Adding or removing a pension doesn't change them. While payments load, **Loading payees…** shows in their place.
 
 Tandem shows the result as **Your annual allowance for FY 2026–27**. The card then says **Your allowance, from the incomes or MPAA you entered**. With relief at source (always, for a SIPP), the card says what you'd pay to fill the rest of your allowance and how much your provider claims back as basic-rate relief. For a SIPP, £80 you pay in shows as £100 used straight away; a workplace pension's relief counts when it arrives, in the tax year of the payment it's for. See [What counts as a contribution](#what-counts-as-a-contribution). With net pay, it says contributions come from your pay before tax. When a SIPP shares the card of a net-pay workplace pension, the card says both, with **Your SIPP uses relief at source** for what you'd pay into the SIPP.
 

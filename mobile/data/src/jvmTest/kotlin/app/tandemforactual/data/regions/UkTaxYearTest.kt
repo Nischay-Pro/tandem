@@ -5,7 +5,6 @@ import app.tandemforactual.data.planning.MovementKind
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
-import app.tandemforactual.data.planning.UkAllowanceInputs
 import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.regions.india.retirement.ppf.Ppf
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
@@ -90,8 +89,7 @@ class UkTaxYearTest {
         assertEquals(MovementKind.GROWTH, kind("HMRC LISA bonus"))
         assertEquals(MovementKind.GROWTH, kind("Lifetime ISA bonus"))
         assertEquals(MovementKind.GROWTH, kind("HMRC bonus"))
-        val profile =
-            RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = UkAllowanceInputs(2026, reliefPayeeIds = listOf("hmrc")))
+        val profile = RetirementProfile(Sipp.id, accountIds = listOf("sipp"))
         val movements =
             mapOf(
                 "sipp" to
@@ -101,7 +99,7 @@ class UkTaxYearTest {
                     ),
             )
         val planAccounts = RetirementContributions.linkedPlans(listOf(profile))
-        val payees = UkPensionPayees.of(listOf(profile), movements)
+        val payees = UkPensionPayees.of(UkPensionPayees(setOf("hmrc")), listOf(profile), movements)
         val years = RetirementContributions.acrossAccounts(Sipp, profile.accountIds, movements, planAccounts, payees)
         val room = RetirementRoom.forYear(Sipp, profile, 2026, years, 2026)
         assertEquals(100_000, room.yoursMinor)

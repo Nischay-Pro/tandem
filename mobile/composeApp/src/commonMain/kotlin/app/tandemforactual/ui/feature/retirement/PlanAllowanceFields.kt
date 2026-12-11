@@ -13,9 +13,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.UkAllowanceInputs
-import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -50,7 +50,7 @@ internal class AllowanceDrafts(
     profiles: List<RetirementProfile>,
     today: String,
 ) {
-    val uk = UkPensionPayees.settingsProfile(profiles)
+    val uk = profiles.firstOrNull { it.planId == UkPension.id } ?: profiles.firstOrNull { it.planId == Sipp.id }
     val ukYear = UkPension.planYear(today)
     val superProfile = profiles.firstOrNull { it.planId == AuSuper.id }
     val superYear = AuSuper.planYear(today)
@@ -61,11 +61,6 @@ internal class AllowanceDrafts(
     var adjusted by mutableStateOf(ukThisYear?.adjustedIncomeMinor.wholeUnits())
     var mpaa by mutableStateOf(ukSaved?.mpaaFrom != null)
     var reliefAtSource by mutableStateOf(ukSaved?.reliefAtSource == true)
-
-    /** The relief payees picked here, or null to keep Tandem's guess until the person changes it. */
-    var reliefPayees by mutableStateOf(ukSaved?.reliefPayeeIds?.toSet())
-    var transferPayees by mutableStateOf(ukSaved?.transferPayeeIds.orEmpty().toSet())
-    var reliefStraightAway by mutableStateOf(ukSaved?.reliefStraightAway == true)
     var carried by mutableStateOf(
         superProfile
             ?.roomStart
@@ -81,9 +76,6 @@ internal class AllowanceDrafts(
             adjusted.minorUnits(),
             if (mpaa) ukSaved?.mpaaFrom ?: ukYear else null,
             reliefAtSource,
-            reliefPayees?.toList(),
-            transferPayees.toList(),
-            reliefStraightAway,
         )
 
     /** [profile] with what's typed here, when it's the profile the figures belong to. */

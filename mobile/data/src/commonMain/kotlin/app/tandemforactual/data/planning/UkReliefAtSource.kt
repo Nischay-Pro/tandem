@@ -4,6 +4,10 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * How an account handles UK relief at source. [GROSS_UP]: a SIPP, where your payments count with their relief added and the
@@ -14,7 +18,8 @@ enum class ReliefAtSource { NONE, GROSS_UP, BY_PAYMENT_YEAR }
 
 /**
  * The Actual payees UK pension deposits come from: [relief] for relief-at-source credits, [transfers] for pensions moved in.
- * [reliefStraightAway] is a provider that adds relief with each payment instead of when HMRC pays it.
+ * [reliefStraightAway] is a provider that adds relief with each payment instead of when HMRC pays it. Saved once per budget,
+ * whichever UK pensions are set up.
  */
 data class UkPensionPayees(
     val relief: Set<String> = emptySet(),
@@ -34,30 +39,37 @@ data class UkPensionPayees(
                 .flatMap { movements[it].orEmpty() }
                 .filter { it.amountMinor > 0 && it.otherAccountId == null }
                 .mapNotNull { movement -> movement.payeeId?.let { id -> movement.payee?.let { id to it } } }
-                .sortedBy { it.second.lowercase() }
+                .sortedWith { a, b -> naturalCompare(a.second, b.second) }
                 .toMap()
 
         /** Tandem's guess at the relief payees, before the person picks them: names with "HMRC" or "tax relief". */
         fun guessRelief(payees: Map<String, String>): Set<String> =
             payees.filterValues { name -> "hmrc" in name.lowercase() || "tax relief" in name.lowercase() }.keys
 
-        /** The one profile whose UK allowance settings hold the relief choices: the workplace pension, else the SIPP. */
-        fun settingsProfile(profiles: List<RetirementProfile>): RetirementProfile? =
-            profiles.firstOrNull { it.planId == UkPension.id } ?: profiles.firstOrNull { it.planId == Sipp.id }
-
-        /** The payees chosen in the UK allowance settings, or the guessed relief payees until they're chosen. */
+        /** The saved UK relief setting, or the guessed relief payees while it has never been saved. */
         fun of(
+            saved: UkPensionPayees?,
             profiles: List<RetirementProfile>,
             movements: Map<String, List<AccountMovement>>,
-        ): UkPensionPayees {
-            val saved = settingsProfile(profiles)?.ukAllowance
-            return UkPensionPayees(
-                saved?.reliefPayeeIds?.toSet() ?: guessRelief(depositPayees(profiles, movements)),
-                saved?.transferPayeeIds.orEmpty().toSet(),
-                saved?.reliefStraightAway == true,
-            )
-        }
+        ): UkPensionPayees = saved ?: UkPensionPayees(guessRelief(depositPayees(profiles, movements)))
+
+        const val TYPE = "planning.uk_pension_relief"
+        const val ID = "uk_pension_relief"
+        const val RELIEF = "reliefPayees"
+        const val TRANSFERS = "transferPayees"
+        const val STRAIGHT_AWAY = "reliefStraightAway"
+
+        fun fromJson(body: JsonObject): UkPensionPayees =
+            UkPensionPayees(body.ids(RELIEF), body.ids(TRANSFERS), body.text(STRAIGHT_AWAY) == "true")
+
+        private fun JsonObject.ids(name: String): Set<String> =
+            (this[name] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
+
+        private fun ids(values: Set<String>) = JsonArray(values.sorted().map(::JsonPrimitive))
     }
+
+    fun toJson(): JsonObject =
+        jsonOf(RELIEF to ids(relief), TRANSFERS to ids(transfers), STRAIGHT_AWAY to JsonPrimitive(reliefStraightAway))
 }
 
 /**

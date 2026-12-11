@@ -5710,6 +5710,10 @@
         <item quantity="one">transaction template</item>
         <item quantity="other">transaction templates</item>
     </plurals>
+    <plurals name="sync_history_noun_ext_uk_pension_relief">
+        <item quantity="one">UK pension relief setting</item>
+        <item quantity="other">UK pension relief settings</item>
+    </plurals>
     <plurals name="sync_history_noun_item">
         <item quantity="one">item</item>
         <item quantity="other">items</item>

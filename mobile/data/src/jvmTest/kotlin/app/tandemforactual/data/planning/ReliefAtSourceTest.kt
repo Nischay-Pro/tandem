@@ -1,11 +1,18 @@
 package app.tandemforactual.data.planning
 
+import androidx.room3.Room
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -225,29 +232,33 @@ class ReliefAtSourceTest {
     }
 
     @Test
-    fun settingsSavedOnASippGiveWayToTheWorkplacePensionShownInPlanLimits() {
-        val sippInputs =
-            UkAllowanceInputs(2026, reliefPayeeIds = emptyList(), transferPayeeIds = listOf("aviva"), reliefStraightAway = true)
-        val profiles =
-            listOf(
-                RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = sippInputs),
-                RetirementProfile(UkPension.id, accountIds = listOf("work")),
-            )
+    fun theBudgetsReliefSettingStaysPutAsWorkplacePensionsComeAndGo() {
+        val saved = UkPensionPayees(relief = setOf("hl"), transfers = setOf("aviva"), reliefStraightAway = true)
+        val sipp = RetirementProfile(Sipp.id, accountIds = listOf("sipp"))
+        val work = RetirementProfile(UkPension.id, accountIds = listOf("work"))
         val movements =
             mapOf(
-                "work" to
+                "sipp" to
                     listOf(
-                        AccountMovement("2026-03-18", 13_000, "Payroll"),
-                        AccountMovement("2026-05-18", 13_000, "Payroll"),
-                        relief("2026-05-21"),
+                        AccountMovement("2026-05-01", 5_000_000, "Aviva", payeeId = "aviva"),
+                        AccountMovement("2026-05-10", 8_000, otherAccountId = "current"),
+                        AccountMovement("2026-05-12", 2_000, "Hargreaves Lansdown", payeeId = "hl"),
                     ),
+                "work" to listOf(AccountMovement("2026-05-18", 13_000, "Payroll")),
             )
-        assertEquals(profiles[1], UkPensionPayees.settingsProfile(profiles))
-        val applied = UkPensionPayees.of(profiles, movements)
-        assertEquals(UkPensionPayees(setOf("hmrc")), applied)
-        val planAccounts = RetirementContributions.linkedPlans(profiles)
-        val years = RetirementContributions.acrossAccounts(UkPension, listOf("work", "sipp"), movements, planAccounts, applied)
-        assertEquals(mapOf(2025 to YearMovements(ownMinor = 15_000), 2026 to YearMovements(ownMinor = 13_000)), years)
+        val salary = Salary(5_000_000, "GBP")
+        listOf(listOf(sipp), listOf(sipp, work), listOf(work, sipp), listOf(sipp)).forEach { profiles ->
+            assertEquals(saved, UkPensionPayees.of(saved, profiles, movements))
+            val planAccounts = RetirementContributions.linkedPlans(profiles)
+            val sippYears = RetirementContributions.acrossAccounts(Sipp, listOf("sipp"), movements, planAccounts, saved)
+            assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000)), sippYears)
+            val expected = if (work in profiles) 23_000L else 10_000L
+            assertEquals(
+                SavingsRate(expected, 0, 5_000_000, "GBP"),
+                RetirementProgress.savingsRate(profiles, movements, "2026-06-30", salary, saved),
+            )
+        }
+        assertEquals(UkPensionPayees(), UkPensionPayees.of(null, listOf(sipp, work), movements))
     }
 
     @Test
@@ -274,41 +285,59 @@ class ReliefAtSourceTest {
         val found = UkPensionPayees.depositPayees(profiles, movements)
         assertEquals(listOf("bank" to "Bank transfer", "hmrc" to "HMRC", "vtr" to "Vanguard Tax Relief"), found.toList())
         assertEquals(setOf("hmrc", "vtr"), UkPensionPayees.guessRelief(found))
-        assertEquals(UkPensionPayees(setOf("hmrc", "vtr")), UkPensionPayees.of(profiles, movements))
-        val workplaceInputs = UkAllowanceInputs(2026, reliefPayeeIds = listOf("a"), transferPayeeIds = listOf("t1"))
-        val sippInputs = UkAllowanceInputs(2026, transferPayeeIds = listOf("t2"), reliefStraightAway = true)
-        val chosen =
-            listOf(
-                RetirementProfile(UkPension.id, ukAllowance = workplaceInputs),
-                RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = sippInputs),
-            )
-        assertEquals(UkPensionPayees(setOf("a"), setOf("t1")), UkPensionPayees.of(chosen, movements))
-        val none = UkAllowanceInputs(2026, reliefPayeeIds = emptyList())
-        val cleared = listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = none))
-        assertEquals(UkPensionPayees(), UkPensionPayees.of(cleared, movements))
+        assertEquals(UkPensionPayees(setOf("hmrc", "vtr")), UkPensionPayees.of(null, profiles, movements))
+        assertEquals(UkPensionPayees(), UkPensionPayees.of(UkPensionPayees(), profiles, movements))
     }
 
     @Test
-    fun payeeChoicesSaveWithTheAllowance() {
-        val inputs =
-            UkAllowanceInputs(
-                2026,
-                reliefAtSource = true,
-                reliefPayeeIds = listOf("hmrc"),
-                transferPayeeIds = listOf("aviva"),
-                reliefStraightAway = true,
-            )
-        assertEquals(inputs, UkAllowanceInputs.fromJson(inputs.toJson()))
-        assertEquals(UkAllowanceInputs(2026), UkAllowanceInputs.fromJson(UkAllowanceInputs(2026).toJson()))
+    fun theReliefSettingSavesOnceForTheBudget() {
+        val saved = UkPensionPayees(setOf("hmrc", "hl"), setOf("aviva"), true)
+        assertEquals(
+            JsonObject(
+                mapOf(
+                    UkPensionPayees.RELIEF to JsonArray(listOf(JsonPrimitive("hl"), JsonPrimitive("hmrc"))),
+                    UkPensionPayees.TRANSFERS to JsonArray(listOf(JsonPrimitive("aviva"))),
+                    UkPensionPayees.STRAIGHT_AWAY to JsonPrimitive(true),
+                ),
+            ),
+            saved.toJson(),
+        )
+        assertEquals(saved, UkPensionPayees.fromJson(saved.toJson()))
+        assertEquals(UkPensionPayees(), UkPensionPayees.fromJson(UkPensionPayees().toJson()))
         val odd =
             JsonObject(
                 mapOf(
-                    "year" to JsonPrimitive(2026),
-                    "reliefPayeeIds" to JsonArray(listOf(JsonPrimitive("hmrc"), JsonObject(emptyMap()))),
-                    "transferPayeeIds" to JsonPrimitive("aviva"),
+                    UkPensionPayees.RELIEF to JsonArray(listOf(JsonPrimitive("hmrc"), JsonObject(emptyMap()))),
+                    UkPensionPayees.TRANSFERS to JsonPrimitive("aviva"),
                 ),
             )
-        assertEquals(UkAllowanceInputs(2026, reliefPayeeIds = listOf("hmrc")), UkAllowanceInputs.fromJson(odd))
+        assertEquals(UkPensionPayees(setOf("hmrc")), UkPensionPayees.fromJson(odd))
+    }
+
+    @Test
+    fun theReliefSettingIsOneTandemRecord(): Unit =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val store = PlanningStore(database.planningRecordDao(), "b", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                assertNull(store.ukPensionRelief().first())
+                store.save(UkPensionPayees(transfers = setOf("aviva")))
+                store.save(UkPensionPayees(setOf("hl"), setOf("aviva"), true))
+                assertEquals(UkPensionPayees(setOf("hl"), setOf("aviva"), true), store.ukPensionRelief().first())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun payeesSortByNameWithNumbersInOrder() {
+        val names = listOf("provider 10", "Provider 2", "Provider 02b", "Aviva", "provider", "Provider 3", "HMRC")
+        val sorted = listOf("Aviva", "HMRC", "provider", "Provider 2", "Provider 02b", "Provider 3", "provider 10")
+        assertEquals(sorted, names.sortedWith(::naturalCompare))
+        assertEquals(0, naturalCompare("Provider 2", "provider 2"))
+        val profiles = listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp")))
+        val movements = mapOf("sipp" to names.map { AccountMovement("2026-05-01", 100, it, payeeId = it) })
+        assertEquals(sorted, UkPensionPayees.depositPayees(profiles, movements).values.toList())
     }
 
     @Test

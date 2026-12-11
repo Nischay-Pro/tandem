@@ -141,27 +141,33 @@ object RetirementProgress {
 
     /**
      * Money into the linked plans in the plan year [today] falls in, against [salary]. Only plans in the salary's currency
-     * count, and an account linked to two plans counts once. A plan that shares another's room is counted with it, as its
-     * card shows.
+     * count, and an account linked to two plans counts once. A SIPP is counted with the workplace pension, as its card
+     * shows. [ukRelief] is the saved UK relief setting.
      */
     fun savingsRate(
         profiles: List<RetirementProfile>,
         movements: Map<String, List<AccountMovement>>,
         today: String,
         salary: Salary,
+        ukRelief: UkPensionPayees? = null,
     ): SavingsRate {
         val planAccounts = RetirementContributions.linkedPlans(profiles)
-        val ukPayees = UkPensionPayees.of(profiles, movements)
+        val ukPayees = UkPensionPayees.of(ukRelief, profiles, movements)
         val plans = profiles.mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
-        val setUp = plans.map { it.second.id }.toSet()
+        val sipps =
+            plans
+                .filter { it.second == Sipp }
+                .map { it.first }
+                .takeIf { plans.any { it.second == UkPension } }
+                .orEmpty()
         val counted = mutableSetOf<String>()
         val parts =
             plans
-                .filter { (_, plan) -> plan.currency == salary.currency && plan.sharesRoomWith !in setUp }
+                .filter { (profile, plan) -> plan.currency == salary.currency && profile !in sipps }
                 .sortedBy { (_, plan) -> plan != UkPension && plan != Sipp }
                 .map { (profile, plan) ->
-                    val sharing = plans.filter { it.second.sharesRoomWith == plan.id }.map { it.first }
-                    Triple(profile, plan, (listOf(profile) + sharing).flatMap { it.accountIds }.filter(counted::add))
+                    val folded = if (plan == UkPension) sipps else emptyList()
+                    Triple(profile, plan, (listOf(profile) + folded).flatMap { it.accountIds }.filter(counted::add))
                 }.filter { it.third.isNotEmpty() }
                 .map { (_, plan, ids) ->
                     val year = plan.planYear(today)

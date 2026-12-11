@@ -168,7 +168,9 @@ internal fun RetirementScreen(
         val currencies = mobileSession.budgetCurrencyConverter(state)
         val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, currencies.budgetCurrency)
         val hide = state.privacyModeEnabled
-        val context = PlanContext(profiles, liveAccounts, movements, step, today, navigation, hide, status, currencies, yearlySalary)
+        val relief = mobileSession.planning.ukPensionRelief
+        val context =
+            PlanContext(profiles, liveAccounts, movements, step, today, navigation, hide, status, currencies, yearlySalary, relief)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -222,9 +224,10 @@ private class PlanContext(
     val status: MaritalStatus?,
     val currencies: BudgetCurrencyConverter,
     val yearlySalary: Salary?,
+    val ukRelief: UkPensionPayees?,
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
-    val ukPayees = UkPensionPayees.of(profiles, movements)
+    val ukPayees = UkPensionPayees.of(ukRelief, profiles, movements)
 
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
