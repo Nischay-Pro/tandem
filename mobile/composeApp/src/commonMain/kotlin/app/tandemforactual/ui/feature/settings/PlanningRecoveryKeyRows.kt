@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
+import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.session.planning.RecoveryKeyEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.PlanningStartOverAction
@@ -52,7 +54,7 @@ internal fun PlanningRecoveryKeyRows(
     var showingSave by remember { mutableStateOf(false) }
     var keyVersion by remember { mutableStateOf(0) }
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
-    var unfinishedAt by remember(budgetId) { mutableStateOf<Int?>(null) }
+    var unfinished by remember(budgetId) { mutableStateOf(false) }
     val recoveryKey =
         remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
             formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
@@ -68,24 +70,13 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         SaveRecoveryKeyRow { showingSave = true }
     }
-    val problem =
-        when {
-            unfinishedAt == planning.keyStatus.syncs -> Res.string.recovery_key_start_over_unfinished
-            entry == RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
-            entry == RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
-            else -> null
+    val stillPending =
+        remember(budgetId, unfinished, planning.keyStatus.syncs, planning.keyStatus.stuckOn(budgetId)) {
+            unfinished && planning.keyring.pendingStartOver(budgetId) != null
         }
-    if (problem != null) {
-        DividerLine()
-        InlineMessage(
-            stringResource(problem),
-            InlineMessageKind.WARNING,
-            Modifier.padding(TandemSpacing.large),
-            onDismiss = {
-                entry = null
-                unfinishedAt = null
-            },
-        )
+    RecoveryKeyProblem(entry, stillPending) {
+        entry = null
+        unfinished = false
     }
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
@@ -97,32 +88,66 @@ internal fun PlanningRecoveryKeyRows(
         onUseKey = { key ->
             scope.launch {
                 entry = planning.useRecoveryKey(budgetId, key)
-                unfinishedAt = null
+                unfinished = false
                 keyVersion++
             }
             showingRecoveryKey = false
         },
         onReplaceKey = {
+            showingRecoveryKey = false
             scope.launch {
                 if (planning.replacePlanningKey(budgetId)) keyVersion++
                 entry = null
-                unfinishedAt = planning.keyStatus.syncs.takeIf { planning.keyring.pendingStartOver(budgetId) != null }
+                unfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },
         canReplace = !state.readOnlyMode,
         onDismiss = { showingRecoveryKey = false },
     )
+    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, showingSave) {
+        keyVersion++
+        showingSave = false
+    }
+}
+
+@Composable
+private fun RecoveryKeyProblem(
+    entry: RecoveryKeyEntry?,
+    unfinished: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val problem =
+        when {
+            unfinished -> Res.string.recovery_key_start_over_unfinished
+            entry == RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
+            entry == RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
+            else -> null
+        }
+    if (problem != null) {
+        DividerLine()
+        InlineMessage(stringResource(problem), InlineMessageKind.WARNING, Modifier.padding(TandemSpacing.large), onDismiss = onDismiss)
+    }
+}
+
+@Composable
+private fun SaveKeySheet(
+    keyring: PlanningKeyring,
+    budgetId: String,
+    recoveryKey: String,
+    startOver: PlanningStartOverState,
+    showingSave: Boolean,
+    onClosed: () -> Unit,
+) {
     SaveRecoveryKeySheet(
         showingSave || startOver.showingNewKey,
         recoveryKey,
         onSaved = {
-            planning.keyring.markRecoveryKeySaved(budgetId)
-            keyVersion++
-            showingSave = false
+            keyring.markRecoveryKeySaved(budgetId)
+            onClosed()
             startOver.showingNewKey = false
         },
         onDismiss = {
-            showingSave = false
+            onClosed()
             startOver.showingNewKey = false
         },
     )

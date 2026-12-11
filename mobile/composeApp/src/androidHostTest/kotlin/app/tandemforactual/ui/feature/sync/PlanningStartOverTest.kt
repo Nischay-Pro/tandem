@@ -397,6 +397,8 @@ class PlanningStartOverTest {
         waitForText("Planning details synced so far are deleted")
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
+        composeTestRule.runOnIdle { laptop.planning.keyStatus.synced("other-budget") }
+        composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertExists()
         runBlocking { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertDoesNotExist()
@@ -422,6 +424,40 @@ class PlanningStartOverTest {
             .onNodeWithText(
                 "This device can open the synced planning details after all, so nothing was deleted.",
             ).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnfinishedStartOverMessageStaysUntilThisBudgetSettlesIt() {
+        val tablet = deviceWithUnfinishedStartOver()
+        composeTestRule.runOnIdle { tablet.planning.keyStatus.synced("other-budget") }
+        composeTestRule.onNodeWithText(UNFINISHED).assertExists()
+
+        folder.unavailable = null
+        runBlocking { tablet.planning.sync(BUDGET) }
+        assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnfinishedStartOverMessageCanBeDismissed() {
+        deviceWithUnfinishedStartOver()
+        composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
+    }
+
+    private fun deviceWithUnfinishedStartOver(): TandemMobileSession {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        timeOutAfterNextKeyWrite()
+        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        show { Column { PlanningRecoveryKeyRows(state, tablet) } }
+        composeTestRule.onNodeWithText("Planning recovery key").performClick()
+        composeTestRule.onNodeWithText("Lost a device? Replace this key").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Replace the key").performClick()
+        waitForText(UNFINISHED)
+        return tablet
     }
 
     @Test
@@ -779,6 +815,8 @@ class PlanningStartOverTest {
     }
 
     private companion object {
+        const val UNFINISHED = "An earlier start over hasn’t finished. Sync planning details, then try again."
+
         const val SESSION =
             """{"serverUrl":"https://actual.example","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
         const val BUDGET = "budget-1"
