@@ -15,6 +15,8 @@ class CountryChoiceTest {
         assertEquals(listOf(Region.IN, Region.US), suggestedRegions(available, listOf(Region.IN, Region.UK), "usd", emptyList()))
         assertEquals(listOf(Region.US), suggestedRegions(available, listOf(Region.IN), "USD", listOf(Region.IN)))
         assertEquals(emptyList(), suggestedRegions(available, emptyList(), "JPY", emptyList()))
+        assertEquals(listOf(Region.EU), suggestedRegions(listOf(Region.DE, Region.EU), emptyList(), "pln", emptyList()))
+        assertEquals(listOf(Region.EU), suggestedRegions(listOf(Region.EU), listOf(Region.EU), "DKK", emptyList()))
     }
 
     @Test

@@ -9,7 +9,7 @@ Tandem reads contributions from the Actual accounts you link to each plan. Every
 The first time, the page shows **Track your retirement accounts**. Tap **Set up** to open **Retirement accounts**. Later, tap **Change accounts** at the bottom of the page to come back to it. Each step shows **Step 1 of 4** and so on, with **Continue** and **Back**.
 
 1. **Where do you save?** Pick every country you have retirement or tax-advantaged accounts in. Each country card lists its main plans.
-   - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency.
+   - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency. A budget in Czech koruna, Danish krone, Hungarian forint, Polish złoty, Romanian leu or Swedish krona suggests **European Union**.
    - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada.
    - **Browse 2 more countries** shows the rest; **Hide other countries** folds them away.
    - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself; Tandem never uses your location.

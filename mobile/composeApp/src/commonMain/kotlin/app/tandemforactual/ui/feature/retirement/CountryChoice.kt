@@ -13,6 +13,12 @@ private val currencyRegions =
         "NZD" to Region.NZ,
         "INR" to Region.IN,
         "AUD" to Region.AU,
+        "CZK" to Region.CZ,
+        "DKK" to Region.DK,
+        "HUF" to Region.HU,
+        "PLN" to Region.PL,
+        "RON" to Region.RO,
+        "SEK" to Region.SE,
     )
 
 /** Where you've lived first, then the budget's currency, leaving out countries already picked. */
@@ -22,7 +28,7 @@ internal fun suggestedRegions(
     currencyCode: String,
     picked: List<Region>,
 ): List<Region> =
-    (lived + listOfNotNull(currencyRegions[currencyCode.uppercase()]))
+    (lived + listOfNotNull(currencyRegions[currencyCode.uppercase()]?.planRegion))
         .distinct()
         .filter { it in available && it !in picked }
         .take(MAX_SUGGESTED)
