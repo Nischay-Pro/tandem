@@ -26,11 +26,12 @@ object UkPension : RetirementPlan() {
     override val region = Region.UK
     override val currency = "GBP"
     override val accountKeywords = listOf("Workplace pension", "Pension", "NEST")
-    override val source = "HMRC Pension schemes rates and allowances (gov.uk)"
+    override val source =
+        "HMRC Pension schemes rates and allowances (gov.uk); Finance Act 2004 as amended by Finance Act 2023, no change set for 2027-28"
     override val yearStartMonth = 4
     override val counts = CountedMoney.ALL
 
-    override val limits = (2016..2022).map { AnnualLimit(it, 4_000_000) } + (2023..2026).map { AnnualLimit(it, 6_000_000) }
+    override val limits = (2016..2022).map { AnnualLimit(it, 4_000_000) } + (2023..2027).map { AnnualLimit(it, 6_000_000) }
 
     val tapers =
         listOf(
@@ -43,7 +44,7 @@ object UkPension : RetirementPlan() {
     private val moneyPurchaseLimits =
         listOf(AnnualLimit(2016, 1_000_000)) +
             (2017..2022).map { AnnualLimit(it, 400_000) } +
-            (2023..2026).map { AnnualLimit(it, 1_000_000) }
+            (2023..2027).map { AnnualLimit(it, 1_000_000) }
 
     /** The share of what reaches the pension that relief at source adds: basic-rate relief, claimed by your provider. */
     const val BASIC_RATE_BASIS_POINTS = 2_000

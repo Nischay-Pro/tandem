@@ -32,7 +32,6 @@ import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_status_married
 import app.tandemforactual.ui.generated.resources.retirement_status_single
-import app.tandemforactual.ui.generated.resources.retirement_status_us_separate
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_amount
 import app.tandemforactual.ui.generated.resources.sync_field_category
@@ -81,6 +80,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_shared_b
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_target_snooze
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_transaction_template
 import app.tandemforactual.ui.generated.resources.sync_history_noun_item
+import app.tandemforactual.ui.generated.resources.sync_history_value_married_separately
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -152,7 +152,7 @@ internal fun extensionValueLabel(
         field != MaritalStatusRecord.FIELD -> null
         value == MaritalStatus.SINGLE.name -> Res.string.retirement_status_single
         value == MaritalStatus.MARRIED.name -> Res.string.retirement_status_married
-        value == MaritalStatus.MARRIED_SEPARATELY.name -> Res.string.retirement_status_us_separate
+        value == MaritalStatus.MARRIED_SEPARATELY.name -> Res.string.sync_history_value_married_separately
         else -> null
     }
 

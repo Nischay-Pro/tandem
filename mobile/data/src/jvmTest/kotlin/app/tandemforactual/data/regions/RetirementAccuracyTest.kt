@@ -191,7 +191,7 @@ class RetirementAccuracyTest {
         assertEquals(10_900_000, (2009..2026).sumOf { Tfsa.limitFor(it).limit.standardMinor })
         assertEquals(1_500_000, Tfsa.roomLeft(2026, 2026, 2_000_000, mapOf(2026 to 500_000), emptyMap()))
         assertEquals(
-            2_500_000,
+            2_550_000,
             Tfsa.roomLeft(2027, 2026, 2_000_000, mapOf(2026 to 500_000), mapOf(2026 to 300_000)),
         )
         assertEquals(-100_000, Tfsa.roomLeft(2026, 2026, 400_000, mapOf(2026 to 500_000), emptyMap()))
@@ -233,7 +233,7 @@ class RetirementAccuracyTest {
         val tfsa = RetirementProfile(Tfsa.id, roomStart = RoomStart(2026, 2_000_000))
         val tfsaYears = mapOf(2026 to YearMovements(ownMinor = 500_000, withdrawnMinor = 300_000))
         assertEquals(PlanYearRoom(2_000_000, 500_000, 0, 1_500_000, true), RetirementRoom.forYear(Tfsa, tfsa, 2026, tfsaYears, 2026))
-        assertEquals(2_500_000, RetirementRoom.forYear(Tfsa, tfsa, 2027, tfsaYears, 2027).roomMinor)
+        assertEquals(2_550_000, RetirementRoom.forYear(Tfsa, tfsa, 2027, tfsaYears, 2027).roomMinor)
         assertEquals(700_000, RetirementRoom.forYear(Tfsa, RetirementProfile(Tfsa.id), 2026, emptyMap(), 2026).roomMinor)
         val fhsaYears = mapOf(2024 to YearMovements(ownMinor = 300_000))
         assertEquals(1_300_000, RetirementRoom.forYear(Fhsa, RetirementProfile(Fhsa.id), 2025, fhsaYears, 2025).roomMinor)

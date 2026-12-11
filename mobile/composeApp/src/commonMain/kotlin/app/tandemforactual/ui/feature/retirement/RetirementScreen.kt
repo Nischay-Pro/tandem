@@ -36,6 +36,7 @@ import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
+import app.tandemforactual.data.regions.de.retirement.riester.Riester
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
@@ -341,7 +342,10 @@ private fun PlanCard(
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
             RegionPlanNotes(plan, profile, year, result, custom, ::money) { context.navigation.open(AppRoute.RETIREMENT_LIMITS) }
-            spouseNote(plan, context.status)?.let { Text(stringResource(it), color = palette.muted, fontSize = TandemTypography.caption) }
+            spouseNote(plan, context.status)?.let { note ->
+                val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
+                Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption)
+            }
             if (plan == K401) {
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)

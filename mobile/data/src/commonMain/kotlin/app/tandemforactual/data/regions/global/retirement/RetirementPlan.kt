@@ -18,7 +18,10 @@ data class AnnualLimit(
 /** Which deposits use up a plan's room: your own, your employer's, or both. */
 enum class CountedMoney { OWN, EMPLOYER, ALL }
 
-/** Single or married, asked once in retirement setup. In the US it is the tax filing status; head of household counts as single. */
+/**
+ * Single or married, asked once in retirement setup. In the US it is the tax filing status, where head of household counts
+ * as single; elsewhere [MARRIED_SEPARATELY] is a couple assessed separately, as in Germany.
+ */
 enum class MaritalStatus { SINGLE, MARRIED, MARRIED_SEPARATELY }
 
 /** Why a household's limit differs from one person's published limit. */

@@ -16,6 +16,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.de.retirement.riester.Riester
+import app.tandemforactual.data.regions.de.retirement.ruerup.Ruerup
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.us.retirement.dcfsa.DependentCareFsa
 import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
@@ -41,10 +42,11 @@ import app.tandemforactual.ui.generated.resources.retirement_note_riester_spouse
 import app.tandemforactual.ui.generated.resources.retirement_note_spousal_ira
 import app.tandemforactual.ui.generated.resources.retirement_note_spousal_rrsp
 import app.tandemforactual.ui.generated.resources.retirement_status_married
+import app.tandemforactual.ui.generated.resources.retirement_status_married_separately
 import app.tandemforactual.ui.generated.resources.retirement_status_single
-import app.tandemforactual.ui.generated.resources.retirement_status_us_separate
 import app.tandemforactual.ui.generated.resources.sync_history_field_family_share
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_marital_status
+import app.tandemforactual.ui.generated.resources.sync_history_value_married_separately
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,10 +90,11 @@ class RetirementMaritalStatusTest {
     private fun setUp(
         profiles: List<RetirementProfile>,
         status: MaritalStatus?,
+        regions: List<String> = listOf("US"),
     ) {
         with(session.planning) { observing.observe(BUDGET) }
         runBlocking {
-            session.planning.saveRetirementSetup(BUDGET, listOf("US"), profiles, status)
+            session.planning.saveRetirementSetup(BUDGET, regions, profiles, status)
             withTimeout(5_000) {
                 while (session.planning.retirementProfiles.toSet() != profiles.toSet() ||
                     session.planning.maritalStatus != status
@@ -132,6 +135,28 @@ class RetirementMaritalStatusTest {
     }
 
     @Test
+    fun outsideTheUsSetupOffersMarriedAssessedSeparately() {
+        setUp(listOf(RetirementProfile(Ruerup.id)), MaritalStatus.MARRIED, listOf("DE"))
+        show { RetirementSetupScreen(state, navigation, session, emptyList()) }
+
+        composeTestRule.onNodeWithText("Continue").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Continue").performClick()
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.onNodeWithText("Marital status").performScrollTo().assertExists()
+        composeTestRule.onNodeWithText("Married or in a civil partnership").performScrollTo().assertIsSelected()
+        composeTestRule
+            .onNodeWithText("Married or in a civil partnership, assessed separately")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("Married or in a civil partnership, assessed separately").assertIsSelected()
+        composeTestRule.onNodeWithText("Finish").performClick()
+
+        composeTestRule.waitUntil(5_000) { backs == 1 }
+        composeTestRule.waitUntil(5_000) { session.planning.maritalStatus == MaritalStatus.MARRIED_SEPARATELY }
+    }
+
+    @Test
     fun theLimitsScreenSaysWhyALimitChanged() {
         setUp(
             listOf(RetirementProfile(DependentCareFsa.id), RetirementProfile(Hsa.id, family = true, familySharePercent = 60)),
@@ -146,12 +171,16 @@ class RetirementMaritalStatusTest {
     @Test
     fun spouseNotesAndChoicesFollowTheStatus() {
         assertEquals(3, maritalOptions(filingStatus = true).size)
-        assertEquals(listOf(MaritalStatus.SINGLE, MaritalStatus.MARRIED), maritalOptions(filingStatus = false).map { it.first })
+        assertEquals(MaritalStatus.entries, maritalOptions(filingStatus = false).map { it.first })
+        assertEquals(Res.string.retirement_status_married_separately, maritalOptions(filingStatus = false).last().second)
         assertEquals(Res.string.retirement_note_spousal_ira, spouseNote(Ira, MaritalStatus.MARRIED))
         assertNull(spouseNote(Ira, MaritalStatus.MARRIED_SEPARATELY))
         assertNull(spouseNote(Ira, MaritalStatus.SINGLE))
         assertNull(spouseNote(Ira, null))
         assertEquals(Res.string.retirement_note_riester_spouse, spouseNote(Riester, MaritalStatus.MARRIED))
+        assertEquals(Res.string.retirement_note_riester_spouse, spouseNote(Riester, MaritalStatus.MARRIED_SEPARATELY))
+        assertEquals(Res.string.retirement_note_spousal_rrsp, spouseNote(Rrsp, MaritalStatus.MARRIED_SEPARATELY))
+        assertEquals(Res.string.retirement_note_au_spouse, spouseNote(AuSuperNonConcessional, MaritalStatus.MARRIED_SEPARATELY))
         assertEquals(Res.string.retirement_note_spousal_rrsp, spouseNote(Rrsp, MaritalStatus.MARRIED))
         assertEquals(Res.string.retirement_note_au_spouse, spouseNote(AuSuperNonConcessional, MaritalStatus.MARRIED))
         assertNull(spouseNote(K401, MaritalStatus.MARRIED))
@@ -166,7 +195,7 @@ class RetirementMaritalStatusTest {
         assertEquals(Res.string.sync_history_field_family_share, extensionFieldLabel("familySharePercent"))
         assertEquals(Res.string.retirement_status_single, extensionValueLabel(MaritalStatusRecord.FIELD, "SINGLE"))
         assertEquals(Res.string.retirement_status_married, extensionValueLabel(MaritalStatusRecord.FIELD, "MARRIED"))
-        assertEquals(Res.string.retirement_status_us_separate, extensionValueLabel(MaritalStatusRecord.FIELD, "MARRIED_SEPARATELY"))
+        assertEquals(Res.string.sync_history_value_married_separately, extensionValueLabel(MaritalStatusRecord.FIELD, "MARRIED_SEPARATELY"))
         assertNull(extensionValueLabel(MaritalStatusRecord.FIELD, "OTHER"))
         assertNull(extensionValueLabel("name", "SINGLE"))
     }

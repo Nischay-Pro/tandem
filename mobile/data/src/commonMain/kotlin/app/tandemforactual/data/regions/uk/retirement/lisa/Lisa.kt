@@ -14,10 +14,10 @@ object Lisa : RetirementPlan() {
     override val region = Region.UK
     override val currency = "GBP"
     override val accountKeywords = listOf("LISA", "Lifetime ISA")
-    override val source = "HMRC Lifetime ISA (gov.uk)"
+    override val source = "HMRC Lifetime ISA; HMRC ISA reform 2027 factsheet, Lifetime ISA limit unchanged (gov.uk)"
     override val yearStartMonth = 4
 
-    override val limits = (2017..2026).map { AnnualLimit(it, 400_000) }
+    override val limits = (2017..2027).map { AnnualLimit(it, 400_000) }
 
     const val BONUS_BASIS_POINTS = 2_500
     const val WITHDRAWAL_CHARGE_BASIS_POINTS = 2_500

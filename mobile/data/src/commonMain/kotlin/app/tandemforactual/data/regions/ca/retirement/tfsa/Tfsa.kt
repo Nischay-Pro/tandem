@@ -33,6 +33,7 @@ object Tfsa : RetirementPlan() {
             2024 to 700_000L,
             2025 to 700_000L,
             2026 to 700_000L,
+            2027 to 750_000L,
         ).map { (year, amount) -> AnnualLimit(year, amount) }
 
     /**

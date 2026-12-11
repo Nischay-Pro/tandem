@@ -33,6 +33,7 @@ import app.tandemforactual.ui.generated.resources.retirement_setup_hsa_share_det
 import app.tandemforactual.ui.generated.resources.retirement_setup_marital_detail
 import app.tandemforactual.ui.generated.resources.retirement_setup_marital_status
 import app.tandemforactual.ui.generated.resources.retirement_status_married
+import app.tandemforactual.ui.generated.resources.retirement_status_married_separately
 import app.tandemforactual.ui.generated.resources.retirement_status_single
 import app.tandemforactual.ui.generated.resources.retirement_status_us_joint
 import app.tandemforactual.ui.generated.resources.retirement_status_us_separate
@@ -61,7 +62,7 @@ internal fun MaritalStatusFields(
     )
     PillGrid(
         maritalOptions(filingStatus).map { (value, label) -> value to stringResource(label) },
-        if (!filingStatus && status == MaritalStatus.MARRIED_SEPARATELY) MaritalStatus.MARRIED else status,
+        status,
         onStatusChange,
         columns = 1,
     )
@@ -76,7 +77,7 @@ internal fun MaritalStatusFields(
     Text(stringResource(Res.string.retirement_setup_hsa_share_detail), color = palette.muted, fontSize = TandemTypography.caption)
 }
 
-/** The choices offered: US filing statuses, where head of household counts as single, or single and married. */
+/** The choices offered: US filing statuses, where head of household counts as single, or single, married and married assessed separately. */
 internal fun maritalOptions(filingStatus: Boolean): List<Pair<MaritalStatus, StringResource>> =
     if (filingStatus) {
         listOf(
@@ -85,7 +86,11 @@ internal fun maritalOptions(filingStatus: Boolean): List<Pair<MaritalStatus, Str
             MaritalStatus.MARRIED_SEPARATELY to Res.string.retirement_status_us_separate,
         )
     } else {
-        listOf(MaritalStatus.SINGLE to Res.string.retirement_status_single, MaritalStatus.MARRIED to Res.string.retirement_status_married)
+        listOf(
+            MaritalStatus.SINGLE to Res.string.retirement_status_single,
+            MaritalStatus.MARRIED to Res.string.retirement_status_married,
+            MaritalStatus.MARRIED_SEPARATELY to Res.string.retirement_status_married_separately,
+        )
     }
 
 /** A typed share of the family limit, in percent and at most all of it, or null when blank. */

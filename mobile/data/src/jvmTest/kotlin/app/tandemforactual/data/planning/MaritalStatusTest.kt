@@ -3,10 +3,14 @@ package app.tandemforactual.data.planning
 import androidx.room3.Room
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.regions.de.retirement.riester.Riester
 import app.tandemforactual.data.regions.de.retirement.ruerup.Ruerup
 import app.tandemforactual.data.regions.global.retirement.LimitChange
 import app.tandemforactual.data.regions.global.retirement.LimitReason
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
+import app.tandemforactual.data.regions.uk.retirement.isa.Isa
+import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.us.retirement.dcfsa.DependentCareFsa
 import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
@@ -61,6 +65,23 @@ class MaritalStatusTest {
         assertEquals(3_082_600, Ruerup.allowance(2026, 40, status = MaritalStatus.MARRIED_SEPARATELY))
         assertEquals(LimitChange(6_165_200, LimitReason.DOUBLED_MARRIED), Ruerup.limitChange(2027, false, MaritalStatus.MARRIED))
         assertEquals(false, Ruerup.limitFor(2027).published)
+    }
+
+    @Test
+    fun riesterFollowsTheReformFrom2027() {
+        assertEquals(210_000, Riester.allowance(2026, 40, status = MaritalStatus.MARRIED))
+        assertEquals(234_000, Riester.allowance(2027, 40, status = MaritalStatus.MARRIED_SEPARATELY))
+        assertEquals(6_000, Riester.spouseMinimumMinor(2026))
+        assertEquals(12_000, Riester.spouseMinimumMinor(2027))
+    }
+
+    @Test
+    fun newly2027LimitsArePublished() {
+        assertEquals(2_000_000, Isa.allowance(2027, 30))
+        assertEquals(400_000, Lisa.allowance(2027, 30))
+        assertEquals(6_000_000, UkPension.allowance(2027, 50))
+        assertEquals(1_000_000, UkPension.moneyPurchaseAllowance(2027))
+        assertEquals(true, Isa.limitFor(2027).published)
     }
 
     @Test

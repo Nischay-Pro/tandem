@@ -3501,7 +3501,7 @@
     <string name="retirement_no_account_linked">No Actual account linked</string>
     <string name="retirement_not_living_here">You don’t live here now. These plans keep their history; check the rules before paying in.</string>
     <string name="retirement_note_au_spouse">Money your spouse pays into your super counts against your non-concessional cap, not theirs.</string>
-    <string name="retirement_note_riester_spouse">A spouse who isn’t eligible in their own right can still get the allowance through you by paying at least €60 a year into their own Riester contract. Your deductible maximum then rises by €60.</string>
+    <string name="retirement_note_riester_spouse">A spouse who isn’t eligible in their own right can still get the allowance through you by paying at least %1$s a year into their own Riester contract. Your deductible maximum then rises by %1$s.</string>
     <string name="retirement_note_spousal_ira">Filing jointly, a spouse with little or no earned income can still pay into their own IRA, a spousal IRA, up to the same limit.</string>
     <string name="retirement_note_spousal_rrsp">Paying into a spousal RRSP uses your own deduction room, not your spouse’s.</string>
     <string name="retirement_optional">Optional</string>
@@ -3654,6 +3654,7 @@
     <string name="retirement_setup_tracked_as">Tracked in Actual as</string>
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
     <string name="retirement_status_married">Married or in a civil partnership</string>
+    <string name="retirement_status_married_separately">Married or in a civil partnership, assessed separately</string>
     <string name="retirement_status_single">Single</string>
     <string name="retirement_status_us_joint">Married filing jointly</string>
     <string name="retirement_status_us_separate">Married filing separately</string>
@@ -5657,6 +5658,7 @@
     <string name="sync_history_undo_partial">Undone, except fields that were changed again later.</string>
     <string name="sync_history_undo_title">Undo this change?</string>
     <string name="sync_history_value_details">Several details</string>
+    <string name="sync_history_value_married_separately">Married, filing or assessed separately</string>
     <string name="sync_history_verb_added">Added</string>
     <string name="sync_history_verb_changed">Changed</string>
     <string name="sync_history_verb_deleted">Deleted</string>
