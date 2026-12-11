@@ -239,15 +239,21 @@ private fun HeaderTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f, fill = false),
-                color = palette.text,
-                fontSize = headerTitleSize(),
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = tandemAlloFamily(),
-            )
-            if (beta) Box(Modifier.align(Alignment.CenterVertically)) { Badge(stringResource(Res.string.badge_beta)) }
+            Row(
+                Modifier.weight(1f, fill = false),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    color = palette.text,
+                    fontSize = headerTitleSize(),
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = tandemAlloFamily(),
+                )
+                if (beta) Badge(stringResource(Res.string.badge_beta))
+            }
             if (choosesBudget) {
                 Icon(
                     Lucide.ChevronDown,
