@@ -28,6 +28,7 @@ import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -58,13 +59,8 @@ import app.tandemforactual.ui.feature.transactions.components.findRate
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
 import app.tandemforactual.ui.feature.transactions.components.typeRate
 import app.tandemforactual.ui.feature.transactions.components.useRate
-import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -76,7 +72,10 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ForeignCurrencyEntryTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     private val focusedRate = hasContentDescription("1 EUR in USD") and isFocused()
@@ -155,9 +154,8 @@ class ForeignCurrencyEntryTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun thePickerSearchesByCodeNameAndCountryAndListsTheAccountCurrencyThenRecentOnes() {
-        val database = newPlanningTestDatabase()
-        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
-        val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+        val observing = databases.scope()
         with(session.planning) { observing.observe(BUDGET) }
         runBlocking {
             session.planning.useRecentCurrency(BUDGET, "EUR")
@@ -197,8 +195,6 @@ class ForeignCurrencyEntryTest {
         composeTestRule.onNodeWithContentDescription("Amount in CHF. Change the currency").assertExists()
         composeTestRule.onNodeWithText("Search currencies").assertDoesNotExist()
         composeTestRule.waitUntil(5_000) { session.planning.recentCurrencies == listOf("CHF", "JPY", "EUR") }
-        observing.cancel()
-        database.close()
     }
 
     @Test

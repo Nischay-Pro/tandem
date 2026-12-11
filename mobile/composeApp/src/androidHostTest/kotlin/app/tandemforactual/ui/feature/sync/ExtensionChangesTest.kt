@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -25,15 +26,9 @@ import app.tandemforactual.ui.generated.resources.planning_change_redone
 import app.tandemforactual.ui.generated.resources.planning_change_undone
 import app.tandemforactual.ui.generated.resources.session_redo
 import app.tandemforactual.ui.generated.resources.session_undo
-import app.tandemforactual.ui.newPlanningTestDatabase
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -44,23 +39,20 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ExtensionChangesTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database = newPlanningTestDatabase()
+    private val database = databases.open()
     private var now = 1_000L
     private val session = TandemMobileSession(TandemApiClient(), database, { now })
-    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val observing = databases.scope()
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private val house = SavingsGoal("g", "House", 1_000_000, "EUR")
-
-    @AfterTest
-    fun close() {
-        observing.cancel()
-        database.close()
-    }
 
     private fun show(content: @Composable () -> Unit) {
         composeTestRule.setContent {

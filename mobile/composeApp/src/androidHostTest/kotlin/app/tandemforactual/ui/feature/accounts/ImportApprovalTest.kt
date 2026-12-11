@@ -5,14 +5,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.room3.Room
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
-import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -22,7 +20,6 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -34,52 +31,46 @@ import org.robolectric.RobolectricTestRunner
 /** To approve lists the account's transactions tagged `#unreviewed`; approving takes the tag off, with one undo. */
 @RunWith(RobolectricTestRunner::class)
 class ImportApprovalTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     @Test
     fun approvingOneOrAllTakesTheTagOutOfTheNotesAndUndoPutsItBack() {
-        val database =
-            Room
-                .inMemoryDatabaseBuilder<TandemDatabase>()
-                .setDriver(AndroidSQLiteDriver())
-                .setQueryCoroutineContext(Dispatchers.IO)
-                .build()
-        try {
-            val repository = LocalBudgetRepository(database) { 100L }
-            runBlocking { repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records()) }
-            val session = TandemMobileSession(TandemApiClient(), database, { 100L })
-            val state = AppState().apply { selectedBudgetId = BUDGET }
-            val items =
-                listOf(
-                    TransactionItem("Corner Café", "", "Nov 1", -450L, "C", recordId = "t1"),
-                    TransactionItem("Bakery", "", "Nov 1", -300L, "B", recordId = "t2"),
-                    TransactionItem("Rent", "", "Nov 1", -90_000L, "R", recordId = "t3"),
-                )
-            composeTestRule.setContent {
-                TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                    val review = rememberToApprove(state, session, "checking")
-                    ImportApprovalCard(review, items.filter { it.recordId in review.waiting }, state, navigation(), session)
-                }
+        val database = databases.open()
+        val repository = LocalBudgetRepository(database) { 100L }
+        runBlocking { repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records()) }
+        val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+        val state = AppState().apply { selectedBudgetId = BUDGET }
+        val items =
+            listOf(
+                TransactionItem("Corner Café", "", "Nov 1", -450L, "C", recordId = "t1"),
+                TransactionItem("Bakery", "", "Nov 1", -300L, "B", recordId = "t2"),
+                TransactionItem("Rent", "", "Nov 1", -90_000L, "R", recordId = "t3"),
+            )
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                val review = rememberToApprove(state, session, "checking")
+                ImportApprovalCard(review, items.filter { it.recordId in review.waiting }, state, navigation(), session)
             }
-            waitForText("2 waiting, not in the register yet")
-            composeTestRule.onNodeWithText("Rent").assertDoesNotExist()
-
-            composeTestRule.onAllNodesWithText("Approve")[0].performClick()
-            waitForText("1 waiting, not in the register yet")
-            composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
-            assertEquals(mapOf("t1" to "Coffee"), runBlocking { queuedNotes(repository) })
-
-            runBlocking { checkNotNull(session.transactions.undoNotice?.undo).invoke() }
-            waitForText("2 waiting, not in the register yet")
-            assertEquals(emptyMap(), runBlocking { queuedNotes(repository) })
-
-            composeTestRule.onNodeWithText("Approve all").performClick()
-            composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Approve all")).fetchSemanticsNodes().isEmpty() }
-            assertEquals(mapOf("t1" to "Coffee", "t2" to ""), runBlocking { queuedNotes(repository) })
-        } finally {
-            database.close()
         }
+        waitForText("2 waiting, not in the register yet")
+        composeTestRule.onNodeWithText("Rent").assertDoesNotExist()
+
+        composeTestRule.onAllNodesWithText("Approve")[0].performClick()
+        waitForText("1 waiting, not in the register yet")
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        assertEquals(mapOf("t1" to "Coffee"), runBlocking { queuedNotes(repository) })
+
+        runBlocking { checkNotNull(session.transactions.undoNotice?.undo).invoke() }
+        waitForText("2 waiting, not in the register yet")
+        assertEquals(emptyMap(), runBlocking { queuedNotes(repository) })
+
+        composeTestRule.onNodeWithText("Approve all").performClick()
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Approve all")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(mapOf("t1" to "Coffee", "t2" to ""), runBlocking { queuedNotes(repository) })
     }
 
     private fun waitForText(text: String) =
