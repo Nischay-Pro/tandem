@@ -146,7 +146,7 @@ private fun rememberMatchGain(
     val monthsLeft = 13 - today.substring(5, 7).toInt()
     val gains =
         profiles.map { profile ->
-            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts, emptySet())
+            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts)
             val totals = years[year] ?: YearMovements()
             val gain: (Long) -> Long = { added -> matchGain(profile, year, totals, added) }
             gain

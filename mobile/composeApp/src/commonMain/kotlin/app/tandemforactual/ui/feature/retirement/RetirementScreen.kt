@@ -223,7 +223,6 @@ private class PlanContext(
     val yearlySalary: Salary?,
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
-    val reliefAtSource = RetirementContributions.reliefAtSourceAccounts(profiles)
 
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
@@ -238,8 +237,7 @@ private class PlanContext(
     fun totals(
         plan: RetirementPlan,
         linked: List<RetirementProfile>,
-    ): Map<Int, YearMovements> =
-        RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts, reliefAtSource)
+    ): Map<Int, YearMovements> = RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts)
 }
 
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */

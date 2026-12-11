@@ -47,13 +47,13 @@ class RetirementLinkedAccountsTest {
     @Test
     fun depositsAddUpAcrossAccountsAndMovesBetweenThemDoNotCount() {
         val planAccounts = RetirementContributions.linkedPlans(listOf(twoTfsas))
-        val years = RetirementContributions.acrossAccounts(Tfsa, twoTfsas.accountIds, movements, planAccounts, emptySet())
+        val years = RetirementContributions.acrossAccounts(Tfsa, twoTfsas.accountIds, movements, planAccounts)
         val year = years.getValue(2026)
         assertEquals(listOf(500_000L, 0L, 0L), listOf(year.ownMinor, year.rolloverMinor, year.withdrawnMinor))
         val room = RetirementRoom.forYear(Tfsa, twoTfsas, 2026, years, 2026)
         assertEquals(500_000, room.yoursMinor)
         assertEquals(200_000, room.roomMinor)
-        val once = RetirementContributions.acrossAccounts(Tfsa, listOf("td", "td"), movements, planAccounts, emptySet())
+        val once = RetirementContributions.acrossAccounts(Tfsa, listOf("td", "td"), movements, planAccounts)
         assertEquals(listOf(300_000L, -100_000L), once.getValue(2026).let { listOf(it.ownMinor, it.rolloverMinor) })
     }
 

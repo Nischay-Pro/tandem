@@ -82,20 +82,25 @@ class UkTaxYearTest {
     }
 
     @Test
-    fun reliefAtSourceCountsOnceWhenItArrives() {
-        fun kind(payee: String) = RetirementContributions.kind(AccountMovement("2026-05-01", 20_000, payee), Sipp, emptyMap())
-        assertEquals(MovementKind.OWN, kind("HMRC tax relief"))
-        assertEquals(MovementKind.OWN, kind("Basic rate tax relief"))
+    fun aSippCountsReliefOnceWithYourPaymentAndHmrcBonusesAsGrowth() {
+        fun kind(payee: String) = RetirementContributions.kind(AccountMovement("2026-05-01", 20_000, payee), Sipp, emptyMap(), true)
+        assertEquals(MovementKind.RELIEF, kind("HMRC tax relief"))
+        assertEquals(MovementKind.RELIEF, kind("Basic rate tax relief"))
         assertEquals(MovementKind.GROWTH, kind("HMRC LISA bonus"))
         assertEquals(MovementKind.GROWTH, kind("Lifetime ISA bonus"))
         assertEquals(MovementKind.GROWTH, kind("HMRC bonus"))
-        val years =
-            RetirementContributions.byPlanYear(
-                Sipp,
-                listOf(AccountMovement("2026-05-01", 80_000, "Transfer"), AccountMovement("2026-06-20", 20_000, "HMRC tax relief")),
-                emptyMap(),
+        val profile = RetirementProfile(Sipp.id, accountIds = listOf("sipp"))
+        val movements =
+            mapOf(
+                "sipp" to
+                    listOf(
+                        AccountMovement("2026-05-01", 80_000, otherAccountId = "current"),
+                        AccountMovement("2026-06-20", 20_000, "HMRC tax relief"),
+                    ),
             )
-        val room = RetirementRoom.forYear(Sipp, RetirementProfile(Sipp.id), 2026, years, 2026)
+        val planAccounts = RetirementContributions.linkedPlans(listOf(profile))
+        val years = RetirementContributions.acrossAccounts(Sipp, profile.accountIds, movements, planAccounts)
+        val room = RetirementRoom.forYear(Sipp, profile, 2026, years, 2026)
         assertEquals(100_000, room.yoursMinor)
         assertEquals(5_900_000, room.roomMinor)
     }
