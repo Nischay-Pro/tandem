@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.JurisdictionTimeline
-import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
@@ -165,7 +164,6 @@ internal fun RetirementScreen(
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
-        val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
         val status = mobileSession.planning.maritalStatus
         val currencies = mobileSession.budgetCurrencyConverter(state)
         val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, currencies.budgetCurrency)
@@ -175,7 +173,9 @@ internal fun RetirementScreen(
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
             .sortedBy { (region, _) -> order.indexOf(region.name).let { if (it < 0) Int.MAX_VALUE else it } }
-            .forEach { (region, regionProfiles) -> RegionPlans(region, regionProfiles, livingIn, context) }
+            .forEach { (region, regionProfiles) ->
+                RegionPlans(region, regionProfiles, JurisdictionTimeline.livesOutside(periods, region, today.take(7)), context)
+            }
         RetirementLink(Res.string.retirement_change_accounts, Lucide.Settings2) { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementLink(Res.string.retirement_advanced, Lucide.Settings) { navigation.open(AppRoute.RETIREMENT_LIMITS) }
         PublicPensionsSummary(mobileSession, currencies.budgetCurrency, state.privacyModeEnabled) {
@@ -268,12 +268,12 @@ private fun BirthYearNotice(onOpen: () -> Unit) {
 private fun RegionPlans(
     region: Region,
     regionProfiles: List<RetirementProfile>,
-    livingIn: List<Region>,
+    livesOutside: Boolean,
     context: PlanContext,
 ) {
     val palette = tandemPalette
     Text(region.displayName().uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
-    if (livingIn.isNotEmpty() && region !in livingIn) {
+    if (livesOutside) {
         Text(
             stringResource(Res.string.retirement_not_living_here),
             color = palette.muted,
