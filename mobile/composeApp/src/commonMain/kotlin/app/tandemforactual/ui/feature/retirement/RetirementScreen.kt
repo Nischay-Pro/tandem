@@ -127,6 +127,7 @@ internal fun RetirementScreen(
     val palette = tandemPalette
     if (profiles.isEmpty()) {
         PageColumn(verticalSpacing = TandemSpacing.large) {
+            RetirementBetaNotice()
             EmptyStateCard(
                 stringResource(Res.string.retirement_empty_title),
                 stringResource(Res.string.retirement_empty_detail),
@@ -157,6 +158,7 @@ internal fun RetirementScreen(
     val steps = earlierPlanYearSteps(profiles, movements, today)
     var step by rememberSaveable { mutableStateOf(0) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
+        RetirementBetaNotice()
         val openSetup = { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
         RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)

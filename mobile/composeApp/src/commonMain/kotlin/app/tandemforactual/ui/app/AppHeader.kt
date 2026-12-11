@@ -39,12 +39,14 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.state.isBeta
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
+import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -53,6 +55,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.badge_beta
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.header_actual_budgets
 import app.tandemforactual.ui.generated.resources.header_add_period
@@ -193,7 +196,7 @@ private fun StandardAppHeader(
         HeaderMenuButton(route, mode, onOpenMenu)
         Box(Modifier.weight(1f).padding(end = TandemSpacing.small), contentAlignment = Alignment.CenterStart) {
             if (headerTitle.isNotBlank()) {
-                HeaderTitle(headerTitle, choosesBudget = route.isTab(mode) && route != AppRoute.ACCOUNTS, onBudget)
+                HeaderTitle(headerTitle, route.isTab(mode) && route != AppRoute.ACCOUNTS, route.isBeta(), onBudget)
             }
         }
         actions()
@@ -215,6 +218,7 @@ private const val HEADER_TITLE_MAX_FONT_SCALE = 1.5f
 private fun HeaderTitle(
     title: String,
     choosesBudget: Boolean,
+    beta: Boolean,
     onBudget: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -243,6 +247,7 @@ private fun HeaderTitle(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = tandemAlloFamily(),
             )
+            if (beta) Box(Modifier.align(Alignment.CenterVertically)) { Badge(stringResource(Res.string.badge_beta)) }
             if (choosesBudget) {
                 Icon(
                     Lucide.ChevronDown,

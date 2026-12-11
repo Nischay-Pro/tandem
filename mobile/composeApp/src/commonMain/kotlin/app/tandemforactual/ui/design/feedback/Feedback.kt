@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -150,7 +151,7 @@ internal fun Badge(
         Modifier
             .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
             .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(animatedColor.copy(alpha = 0.13f))
+            .background(badgeTint(animatedColor))
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
     ) {
         AnimatedStatusText(
@@ -161,6 +162,8 @@ internal fun Badge(
         )
     }
 }
+
+internal fun badgeTint(color: Color): Color = color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA)
 
 @Composable
 internal fun TandemLoadingIndicator(
