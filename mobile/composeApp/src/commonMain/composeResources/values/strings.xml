@@ -3481,6 +3481,9 @@
     <string name="retirement_limits_uk_relief_at_source">Relief at source</string>
     <string name="retirement_limits_uk_relief_payees">Tax relief comes from</string>
     <string name="retirement_limits_uk_relief_payees_detail">Deposits from these payees are the basic-rate relief your provider claims from HMRC. Tandem picks payees named HMRC or tax relief until you choose.</string>
+    <string name="retirement_limits_uk_relief_timing">Your provider adds tax relief</string>
+    <string name="retirement_limits_uk_relief_timing_hmrc">When HMRC pays it</string>
+    <string name="retirement_limits_uk_relief_timing_now">Straight away</string>
     <string name="retirement_limits_uk_result">Your annual allowance for %1$s: %2$s</string>
     <string name="retirement_limits_uk_threshold">Threshold income for %1$s</string>
     <string name="retirement_limits_uk_transfer_payees">Transfers in come from</string>

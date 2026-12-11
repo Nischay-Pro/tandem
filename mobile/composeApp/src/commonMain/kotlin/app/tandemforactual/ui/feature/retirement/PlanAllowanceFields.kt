@@ -65,6 +65,7 @@ internal class AllowanceDrafts(
     /** The relief payees picked here, or null to keep Tandem's guess until the person changes it. */
     var reliefPayees by mutableStateOf(ukSaved?.reliefPayeeIds?.toSet())
     var transferPayees by mutableStateOf(ukSaved?.transferPayeeIds.orEmpty().toSet())
+    var reliefStraightAway by mutableStateOf(ukSaved?.reliefStraightAway == true)
     var carried by mutableStateOf(
         superProfile
             ?.roomStart
@@ -82,6 +83,7 @@ internal class AllowanceDrafts(
             reliefAtSource,
             reliefPayees?.toList(),
             transferPayees.toList(),
+            reliefStraightAway,
         )
 
     /** [profile] with what's typed here, when it's the profile the figures belong to. */

@@ -24,8 +24,10 @@ class ReliefAtSourceTest {
         chosen: UkPensionPayees = payees,
     ) = RetirementContributions.byPlanYear(Sipp, movements.toList(), planAccounts, ReliefAtSource.GROSS_UP, chosen)
 
-    private fun workplace(movements: List<AccountMovement>) =
-        RetirementContributions.byPlanYear(UkPension, movements, emptyMap(), ReliefAtSource.BY_PAYMENT_YEAR, payees)
+    private fun workplace(
+        movements: List<AccountMovement>,
+        chosen: UkPensionPayees = payees,
+    ) = RetirementContributions.byPlanYear(UkPension, movements, emptyMap(), ReliefAtSource.BY_PAYMENT_YEAR, chosen)
 
     private fun kind(
         movement: AccountMovement,
@@ -139,13 +141,25 @@ class ReliefAtSourceTest {
     }
 
     @Test
-    fun reliefWithinThreeDaysOfAPaymentCountsInItsYear() {
+    fun reliefAddedStraightAwayCountsWithThePaymentItLandsWith() {
         val payroll = listOf(AccountMovement("2026-03-25", 13_000, "Payroll"), AccountMovement("2026-04-25", 13_000, "Payroll"))
+        val straightAway = payees.copy(reliefStraightAway = true)
         val sameDay = mapOf(2025 to YearMovements(ownMinor = 13_000), 2026 to YearMovements(ownMinor = 15_000))
-        assertEquals(sameDay, workplace(payroll + relief("2026-04-25")))
-        assertEquals(sameDay, workplace(payroll + relief("2026-04-28")))
-        val later = mapOf(2025 to YearMovements(ownMinor = 15_000), 2026 to YearMovements(ownMinor = 13_000))
-        assertEquals(later, workplace(payroll + relief("2026-04-29")))
+        val claimed = mapOf(2025 to YearMovements(ownMinor = 15_000), 2026 to YearMovements(ownMinor = 13_000))
+        assertEquals(sameDay, workplace(payroll + relief("2026-04-25"), straightAway))
+        assertEquals(sameDay, workplace(payroll + relief("2026-04-28"), straightAway))
+        assertEquals(claimed, workplace(payroll + relief("2026-04-29"), straightAway))
+        assertEquals(claimed, workplace(payroll + relief("2026-04-25")))
+    }
+
+    @Test
+    fun reliefOnTheTwentyFirstAfterAPayrollCountsInTheYearItCovers() {
+        listOf(18, 20, 24).forEach { day ->
+            val payroll = (2..6).map { month -> AccountMovement("2026-0$month-$day", 13_000, "Payroll") }
+            val credits = (2..6).map { month -> relief("2026-${(month + 2).toString().padStart(2, '0')}-21") }
+            val expected = mapOf(2025 to YearMovements(ownMinor = 30_000), 2026 to YearMovements(ownMinor = 45_000))
+            assertEquals(expected, workplace(payroll + credits), "payroll on the $day")
+        }
     }
 
     @Test
@@ -225,13 +239,13 @@ class ReliefAtSourceTest {
         assertEquals(setOf("hmrc", "vtr"), UkPensionPayees.guessRelief(found))
         assertEquals(UkPensionPayees(setOf("hmrc", "vtr")), UkPensionPayees.of(profiles, movements))
         val workplaceInputs = UkAllowanceInputs(2026, reliefPayeeIds = listOf("a"), transferPayeeIds = listOf("t1"))
-        val sippInputs = UkAllowanceInputs(2026, transferPayeeIds = listOf("t2"))
+        val sippInputs = UkAllowanceInputs(2026, transferPayeeIds = listOf("t2"), reliefStraightAway = true)
         val chosen =
             listOf(
                 RetirementProfile(UkPension.id, ukAllowance = workplaceInputs),
                 RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = sippInputs),
             )
-        assertEquals(UkPensionPayees(setOf("a"), setOf("t1", "t2")), UkPensionPayees.of(chosen, movements))
+        assertEquals(UkPensionPayees(setOf("a"), setOf("t1", "t2"), true), UkPensionPayees.of(chosen, movements))
         val none = UkAllowanceInputs(2026, reliefPayeeIds = emptyList())
         val cleared = listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = none))
         assertEquals(UkPensionPayees(), UkPensionPayees.of(cleared, movements))
@@ -239,7 +253,14 @@ class ReliefAtSourceTest {
 
     @Test
     fun payeeChoicesSaveWithTheAllowance() {
-        val inputs = UkAllowanceInputs(2026, reliefAtSource = true, reliefPayeeIds = listOf("hmrc"), transferPayeeIds = listOf("aviva"))
+        val inputs =
+            UkAllowanceInputs(
+                2026,
+                reliefAtSource = true,
+                reliefPayeeIds = listOf("hmrc"),
+                transferPayeeIds = listOf("aviva"),
+                reliefStraightAway = true,
+            )
         assertEquals(inputs, UkAllowanceInputs.fromJson(inputs.toJson()))
         assertEquals(UkAllowanceInputs(2026), UkAllowanceInputs.fromJson(UkAllowanceInputs(2026).toJson()))
         val odd =

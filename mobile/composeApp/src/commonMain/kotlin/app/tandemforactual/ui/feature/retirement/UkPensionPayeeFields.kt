@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.ToggleFilterPills
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -22,6 +23,9 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_no_payees
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_payees
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_payees_detail
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_timing
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_timing_hmrc
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_relief_timing_now
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_transfer_payees
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_transfer_payees_detail
 import org.jetbrains.compose.resources.stringResource
@@ -53,13 +57,22 @@ internal fun rememberUkPensionPayees(
     return found + named
 }
 
-/** Which payees' deposits are relief-at-source credits, and which are pensions transferred in. */
+/** When the provider adds relief, which payees' deposits are relief-at-source credits, and which are pensions transferred in. */
 @Composable
 internal fun UkPensionPayeeFields(
     drafts: AllowanceDrafts,
     payees: Map<String, String>,
 ) {
     val palette = tandemPalette
+    Text(stringResource(Res.string.retirement_limits_uk_relief_timing), color = palette.muted, fontSize = TandemTypography.label)
+    FilterPills(
+        listOf(
+            false to stringResource(Res.string.retirement_limits_uk_relief_timing_hmrc),
+            true to stringResource(Res.string.retirement_limits_uk_relief_timing_now),
+        ),
+        drafts.reliefStraightAway,
+        { drafts.reliefStraightAway = it },
+    )
     Text(stringResource(Res.string.retirement_limits_uk_relief_payees), color = palette.muted, fontSize = TandemTypography.label)
     if (payees.isEmpty()) {
         Text(stringResource(Res.string.retirement_limits_uk_no_payees), color = palette.muted, fontSize = TandemTypography.label)

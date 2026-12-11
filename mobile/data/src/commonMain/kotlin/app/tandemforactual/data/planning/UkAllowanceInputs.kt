@@ -11,7 +11,7 @@ import kotlinx.serialization.json.contentOrNull
  * What the person entered about their UK annual allowance: threshold and adjusted income for the tax year [year], the tax
  * year the money purchase annual allowance began, and whether their workplace pension uses relief at source. [reliefPayeeIds]
  * are the Actual payees relief-at-source credits come from, null until chosen; [transferPayeeIds] the payees pensions
- * transferred in come from.
+ * transferred in come from. [reliefStraightAway] is a provider that adds relief with each payment, not when HMRC pays it.
  */
 data class UkAllowanceInputs(
     val year: Int,
@@ -21,6 +21,7 @@ data class UkAllowanceInputs(
     val reliefAtSource: Boolean = false,
     val reliefPayeeIds: List<String>? = null,
     val transferPayeeIds: List<String> = emptyList(),
+    val reliefStraightAway: Boolean = false,
 ) {
     /** True when the allowance for [year] differs from the published one because of these figures. */
     fun appliesTo(year: Int): Boolean = (year == this.year && thresholdIncomeMinor != null && adjustedIncomeMinor != null) || mpaaIn(year)
@@ -45,6 +46,7 @@ data class UkAllowanceInputs(
             "reliefAtSource" to JsonPrimitive(reliefAtSource),
             "reliefPayeeIds" to (reliefPayeeIds?.let(::ids) ?: JsonNull),
             "transferPayeeIds" to ids(transferPayeeIds),
+            "reliefStraightAway" to JsonPrimitive(reliefStraightAway),
         )
 
     companion object {
@@ -65,6 +67,7 @@ data class UkAllowanceInputs(
                     body.text("reliefAtSource") == "true",
                     ids(body, "reliefPayeeIds"),
                     ids(body, "transferPayeeIds").orEmpty(),
+                    body.text("reliefStraightAway") == "true",
                 )
             }
     }

@@ -12,10 +12,14 @@ import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
  */
 enum class ReliefAtSource { NONE, GROSS_UP, BY_PAYMENT_YEAR }
 
-/** The Actual payees UK pension deposits come from: [relief] for relief-at-source credits, [transfers] for pensions moved in. */
+/**
+ * The Actual payees UK pension deposits come from: [relief] for relief-at-source credits, [transfers] for pensions moved in.
+ * [reliefStraightAway] is a provider that adds relief with each payment instead of when HMRC pays it.
+ */
 data class UkPensionPayees(
     val relief: Set<String> = emptySet(),
     val transfers: Set<String> = emptySet(),
+    val reliefStraightAway: Boolean = false,
 ) {
     companion object {
         private fun ukAccounts(profiles: List<RetirementProfile>) =
@@ -52,6 +56,7 @@ data class UkPensionPayees(
             return UkPensionPayees(
                 relief ?: guessRelief(depositPayees(profiles, movements)),
                 saved.flatMap { it.transferPayeeIds }.toSet(),
+                saved.any { it.reliefStraightAway },
             )
         }
     }
@@ -59,12 +64,13 @@ data class UkPensionPayees(
 
 /**
  * Counts relief at source in one account. [payments] are your payments into it, oldest first, and [grossed] says which of them
- * count with relief added.
+ * count with relief added. [straightAway] is a provider that adds relief with each payment.
  */
 internal class ReliefCounter(
     private val plan: RetirementPlan,
     private val relief: ReliefAtSource,
     private val payments: List<AccountMovement>,
+    private val straightAway: Boolean,
     private val grossed: (AccountMovement) -> Boolean,
 ) {
     private var matched = 0L
@@ -90,13 +96,14 @@ internal class ReliefCounter(
     }
 
     /**
-     * The tax year of the payment it lands within [SAME_DAYS] after, else the one HMRC's claim cycle gives: a claim made in
-     * a month covers tax months up to the one ending on the 5th of that month and is paid on the 21st of the next, so a
-     * credit on day D covers up to the tax month ending on the 5th of the month before the month of D minus 20 days.
+     * With [straightAway], the tax year of the payment it lands on or up to [SAME_DAYS] after. Otherwise, or with no such
+     * payment, the one HMRC's claim cycle gives: a claim made in a month covers tax months up to the one ending on the 5th of
+     * that month and is paid on the 21st of the next, so a credit on day D covers up to the tax month ending on the 5th of the
+     * month before the month of D minus 20 days.
      */
     private fun year(date: String): Int {
         val from = ActualDates.addDays(date, -SAME_DAYS)
-        payments.lastOrNull { it.date in from..date }?.let { return plan.planYear(it.date) }
+        if (straightAway) payments.lastOrNull { it.date in from..date }?.let { return plan.planYear(it.date) }
         val claimed = ActualDates.addDays(date, -CLAIM_TO_PAYMENT_DAYS)
         val year = claimed.take(4).toInt()
         val month = claimed.substring(5, 7).toInt()
