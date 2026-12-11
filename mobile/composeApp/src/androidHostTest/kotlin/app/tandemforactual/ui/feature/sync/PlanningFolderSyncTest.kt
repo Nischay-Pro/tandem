@@ -103,7 +103,7 @@ class PlanningFolderSyncTest {
         val database = newPlanningTestDatabase().also { databases += it }
         return TandemMobileSession(TandemApiClient(), database, { 1_000L }).apply {
             planning.route.connect = dav::connect
-            planning.syncAccess = PlanningSyncAccess(backend, "https://cloud.example/dav", "sam") { "secret" }
+            planning.syncAccess = PlanningSyncAccess(backend, "https://cloud.example/dav", "sam", webDavPassword = { "secret" })
         }
     }
 
