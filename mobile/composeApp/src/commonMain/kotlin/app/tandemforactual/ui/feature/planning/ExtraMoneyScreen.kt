@@ -135,10 +135,7 @@ private fun rememberMatchGain(
 ): Long? {
     val profiles = session.planning.retirementProfiles.filter { it.planId == K401.id && it.match != null && it.salaryMinor != null }
     var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
-    val planAccounts =
-        session.planning.retirementProfiles
-            .mapNotNull { it.accountId }
-            .toSet()
+    val planAccounts = RetirementContributions.linkedPlans(session.planning.retirementProfiles)
     val accountIds = profiles.mapNotNull { it.accountId }
     LaunchedEffect(state.selectedBudgetId, accountIds) {
         movements =

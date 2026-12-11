@@ -152,8 +152,10 @@ Tandem reads every transaction in the linked account and sorts it:
 - **Your contributions**: anything that goes in and isn't one of the kinds below. These use up room.
 - **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown, but they don't use your room.
 - **Growth**: entries whose payee or notes mention dividends, interest, capital gains, distributions, reinvestment, gains, market value, valuation, fees or reconciliation. Not counted.
-- **Moves between your own plans**: transfers to or from another account linked to a plan. Not counted.
-- **Withdrawals**: money going out. Not counted against room, but a TFSA gets it back the next year.
+- **Moves between your own plans**: transfers to or from another account linked to a plan, such as a 401(k) rolled into an IRA or an RRSP moved to an RPP. Not counted. A TFSA, FHSA or HSA only takes these from the same kind of plan: money moved in from another plan is a contribution and uses room, and money moved out of a TFSA is a withdrawal. So a move from a TFSA to an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. A transfer from an FHSA to an RRSP doesn't use RRSP room.
+- **Withdrawals**: money going out, including entries that say "withdrawal", "redemption" or "payout" even when they also mention a fee. Not counted against room, but a TFSA gets it back the next year. A fee taken out on its own counts as growth.
+
+These words match whole words, so a payee such as "Marketing Ltd" or "Matcha Co" isn't read as growth or employer money.
 
 ### Plans that share room
 

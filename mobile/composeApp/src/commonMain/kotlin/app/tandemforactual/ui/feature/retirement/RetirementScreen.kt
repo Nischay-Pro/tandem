@@ -208,7 +208,7 @@ private class PlanContext(
     val status: MaritalStatus?,
     val currencies: BudgetCurrencyConverter,
 ) {
-    val planAccountIds = profiles.mapNotNull { it.accountId }.toSet()
+    val planAccounts = RetirementContributions.linkedPlans(profiles)
 
     /** The plan year to show: today's for the current calendar year, so an April-to-March plan shows its running year. */
     fun yearFor(plan: RetirementPlan): Int = if (year == today.take(4).toInt()) plan.planYear(today) else year
@@ -226,7 +226,7 @@ private class PlanContext(
     ): Map<Int, YearMovements> =
         RetirementRoom.merge(
             linked.mapNotNull { it.accountId }.distinct().map { id ->
-                RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccountIds - id)
+                RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccounts - id)
             },
         )
 }

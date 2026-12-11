@@ -147,7 +147,7 @@ object RetirementProgress {
         today: String,
         salary: Salary,
     ): SavingsRate {
-        val planAccountIds = profiles.mapNotNull { it.accountId }.toSet()
+        val planAccounts = RetirementContributions.linkedPlans(profiles)
         val parts =
             profiles
                 .mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
@@ -156,7 +156,7 @@ object RetirementProgress {
                 .map { (profile, plan) ->
                     val id = profile.accountId!!
                     val year = plan.planYear(today)
-                    val totals = RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccountIds - id)
+                    val totals = RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccounts - id)
                     RetirementRoom.split(plan, profile, year, totals[year] ?: YearMovements())
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)
