@@ -65,18 +65,18 @@ Tap **Hide savings by age** to hide the card, and **Show savings by age** to bri
 
 ### United States
 
-- **401(k)**: employer plan, including 403(b) and 457(b). Catch-up from age 50, and the larger catch-up for ages 60 to 63 from 2025. See [Employer match and vesting](#employer-match-and-vesting).
+- **401(k)**: employer plan, including 403(b). A 457(b) has a limit of its own, so it isn't suggested for this plan. Catch-up from age 50, and the larger catch-up for ages 60 to 63 from 2025. See [Employer match and vesting](#employer-match-and-vesting).
 - **IRA**: Traditional and Roth IRAs combined under one limit. Catch-up from 50.
-- **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55. A married couple with family coverage shares one family limit; see [Marital status](#marital-status).
+- **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55. Your employer's contributions count toward the limit. A married couple with family coverage shares one family limit; see [Marital status](#marital-status).
 - **Health FSA**: health flexible spending account through an employer.
-- **Dependent care FSA** (under **Advanced**): per household, $7,500 from 2026 ($5,000 before). Married filing separately gets half: $3,750 ($2,500 before 2026).
+- **Dependent care FSA** (under **Advanced**): per household, $7,500 from 2026 ($5,000 before). Married filing separately gets half: $3,750 ($2,500 before 2026). What your employer pays in counts toward the limit too.
 
 ### Canada
 
-- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. See [Room from CRA](#room-from-cra).
+- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. Anything your employer pays in uses your room too. See [Room from CRA](#room-from-cra).
 - **TFSA**: yearly dollar limit ($7,500 for 2027), or room carried forward from CRA's figure.
-- **Group RRSP** (under **Advanced**): an RRSP through work. It uses your RRSP room.
-- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit.
+- **Group RRSP** (under **Advanced**): an RRSP through work. What you and your employer put in uses your RRSP room.
+- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. A deferred profit sharing plan (DPSP) has a lower limit of its own, so it isn't suggested for this plan.
 - **FHSA** (under **Advanced**): first home savings account, $8,000 a year up to $40,000 for life.
 
 ### India
@@ -86,7 +86,7 @@ Indian plans follow the April to March financial year, shown as **FY 2026–27**
 - **EPF**: Employees' Provident Fund. The limit is the ₹2.5 lakh a year of your own contributions whose interest stays tax-free.
 - **PPF**: Public Provident Fund.
 - **NPS (80CCD(1B))**: the extra NPS deduction beyond section 80C. It's only available under the old tax regime; the default new regime doesn't allow it, and the card says so. Section 80CCD(1B) of the 1961 Act is now section 124(3) of the Income-tax Act, 2025.
-- **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share.
+- **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share. Only your employer pays in, so every deposit counts as employer money. The limit is 8.33% of wages up to the wage ceiling: ₹15,000 a year through FY 2025–26 (₹1,250 a month), ₹20,831 for FY 2026–27 as the ceiling rose from ₹15,000 to ₹25,000 a month from September 2026, and ₹24,996 from FY 2027–28 (₹2,083 a month).
 - **VPF** (under **Advanced**): Voluntary Provident Fund. It shares EPF's ₹2.5 lakh limit.
 
 ### United Kingdom
@@ -141,7 +141,7 @@ Each plan card shows:
 - A bar showing how much of your limit you've used.
 - **$2,000 put in**, or **$2,000 from you and $500 from your employer**. With no linked account: **Link an Actual account to read contributions.**
 
-Room left is your limit minus what you put in, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
+Room left is your limit minus what counts toward it, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
 
 Each card shows the exact dates of the plan year it covers, in your device's date format: for example 1 January 2026 – 31 December 2026, 1 April 2026 – 31 March 2027 for an Indian plan, 6 April 2026 – 5 April 2027 for a UK plan, or 1 July 2026 – 30 June 2027 for an Australian one.
 
@@ -152,7 +152,7 @@ When your linked accounts have deposits from earlier years, year pills at the to
 Tandem reads every transaction in the linked account and sorts it:
 
 - **Your contributions**: anything that goes in and isn't one of the kinds below. These use up room.
-- **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown, but they don't use your room.
+- **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown on the card. They use room only where the law counts them: an HSA, a dependent care FSA, an RRSP, a Group RRSP, an RPP, EPS, a UK workplace pension or SIPP, and concessional super. A 401(k) counts them toward its overall cap; see [401(k) room](#401k-room).
 - **Growth**: entries whose payee or notes mention dividends, interest, capital gains, distributions, reinvestment, gains, market value, valuation, fees or reconciliation. Not counted.
 - **Moves between your own plans**: transfers to or from another account linked to a plan, such as a 401(k) rolled into an IRA or an RRSP moved to an RPP. Not counted. A TFSA, FHSA or HSA only takes these from the same kind of plan: money moved in from another plan is a contribution and uses room, and money moved out of a TFSA is a withdrawal. So a move from a TFSA to an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. A transfer from an FHSA to an RRSP doesn't use RRSP room.
 - **Withdrawals**: money going out, including entries that say "withdrawal", "redemption" or "payout" even when they also mention a fee. Not counted against room, but a TFSA gets it back the next year. A fee taken out on its own counts as growth.

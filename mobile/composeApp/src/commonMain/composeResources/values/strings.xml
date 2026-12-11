@@ -3462,7 +3462,7 @@
     <string name="retirement_limits_intro">Limits come from each country’s published figures. If a rule changes before Tandem is updated, enter the new limit here. Leave it blank to use the published one.</string>
     <string name="retirement_limits_last_known">Not published yet; %1$s last known</string>
     <string name="retirement_limits_none">No published limit; enter yours</string>
-    <string name="retirement_limits_note">Limits are each year’s published figures unless you enter your own under Advanced. Contributions are what you put into the linked account; dividends, interest, fees, employer deposits and moves between your own plans aren’t counted. Indian plans follow the April to March financial year.</string>
+    <string name="retirement_limits_note">Limits are each year’s published figures unless you enter your own under Advanced. Contributions are what goes into the linked account; dividends, interest, fees and moves between your own plans aren’t counted. Employer deposits count where the law counts them, as for an HSA, an RRSP or a workplace pension. Indian plans follow the April to March financial year.</string>
     <string name="retirement_limits_published">Published: %1$s</string>
     <string name="retirement_limits_save">Save limits</string>
     <string name="retirement_limits_uk_adjusted">Adjusted income for %1$s</string>
@@ -3613,7 +3613,7 @@
     <string name="retirement_plan_uk_lisa_description">Lifetime ISA, £4,000 a tax year with a 25% government bonus; counts toward your ISA allowance</string>
     <string name="retirement_plan_uk_sipp_description">Self-invested personal pension, sharing your pension annual allowance</string>
     <string name="retirement_plan_uk_workplace_pension_description">Pension through work; the annual allowance covers what you and your employer pay in</string>
-    <string name="retirement_plan_us_401k_description">Employer plan, including 403(b) and 457(b)</string>
+    <string name="retirement_plan_us_401k_description">Employer plan, including 403(b)</string>
     <string name="retirement_plan_us_dependent_care_fsa_description">Child and dependent care through an employer, per household</string>
     <string name="retirement_plan_us_health_fsa_description">Health flexible spending account through an employer</string>
     <string name="retirement_plan_us_hsa_description">Health savings account with a high-deductible plan</string>
