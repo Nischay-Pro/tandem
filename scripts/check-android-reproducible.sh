@@ -29,7 +29,13 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
 PY
 }
 
-list_r8_inputs() {
+r8_input_paths="^\\./(androidApp|wearApp)/build/intermediates/(\
+(built_in_kotlinc|javac|compile_and_runtime_r_class_jar|compile_r_class_jar|aapt_proguard_file|generated_proguard_file|\
+merged_startup_profile|linked_resources_proto_format|merged-not-compiled-resources|updated_navigation_xml|packaged_manifests)/release/|\
+merged_java_res/release/merge[A-Za-z]*JavaResource/|r8_art_profile/release/expand[A-Za-z]*ArtProfileWildcards/|default_proguard_files/global/)\
+|^\\./[^/]+/build/intermediates/(runtime_library_classes_jar|runtime_library_classes_dir|consumer_proguard_dir)/(androidMain|release)/"
+
+list_build_files() {
   (
     cd "$1/mobile" || exit 0
     find . -path '*/build/outputs' -prune -o -path '*/intermediates/compressed_assets' -prune \
@@ -65,22 +71,23 @@ for module in "${modules[@]}"; do
 done
 
 if [[ "$status" -ne 0 ]]; then
-  list_r8_inputs "$repo_root" > "$report/r8-inputs-first.txt" || true
-  list_r8_inputs "$rebuild" > "$report/r8-inputs-second.txt" || true
-  diff "$report/r8-inputs-first.txt" "$report/r8-inputs-second.txt" > "$report/r8-inputs.diff" || true
-  sed -n 's/^[<>] \\\{0,1\}[0-9a-f]\{64\}  //p' "$report/r8-inputs.diff" | sort -u > "$report/r8-inputs-differing.txt"
-  pre_r8='/(compile_library_classes_jar|full_jar|aar_main_jar|java_res_compressed_jar|merged_art_profile)/|/build/libs/'
-  differing="$(grep -cvE "$pre_r8" "$report/r8-inputs-differing.txt" || true)"
-  pre_r8_differing="$(grep -cE "$pre_r8" "$report/r8-inputs-differing.txt" || true)"
-  if [[ ! -s "$report/r8-inputs-first.txt" || ! -s "$report/r8-inputs-second.txt" ]]; then
+  list_build_files "$repo_root" > "$report/build-files-first.txt" || true
+  list_build_files "$rebuild" > "$report/build-files-second.txt" || true
+  diff "$report/build-files-first.txt" "$report/build-files-second.txt" > "$report/build-files.diff" || true
+  sed -n 's/^[<>] \\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files.diff" | sort -u > "$report/build-files-differing.txt"
+  differing="$(grep -cE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
+  pre_r8_differing="$(grep -cvE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
+  found_first="$(sed -n 's/^\\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files-first.txt" | grep -cE "$r8_input_paths" || true)"
+  found_second="$(sed -n 's/^\\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files-second.txt" | grep -cE "$r8_input_paths" || true)"
+  if [[ "$found_first" -eq 0 || "$found_second" -eq 0 ]]; then
     echo "No R8 inputs found in one of the build trees, so they couldn't be compared."
   elif [[ "$differing" -eq 0 ]]; then
     echo "Compiled classes, keep rules, profiles and resources matched across both builds. Library jars, AAR consumer keep rules and the desugaring config come from the shared ~/.gradle cache, so they weren't compared and this doesn't prove R8 is at fault."
   else
-    echo "$differing R8 input files differ between the builds; see r8-inputs-differing.txt."
+    echo "$differing R8 input files differ between the builds; see build-files-differing.txt."
   fi
   if [[ "$pre_r8_differing" -ne 0 ]]; then
-    echo "$pre_r8_differing pre-R8 build intermediates that R8 doesn't read also differ; see r8-inputs-differing.txt."
+    echo "$pre_r8_differing other build intermediates that R8 doesn't read also differ; see build-files-differing.txt."
   fi
 fi
 
