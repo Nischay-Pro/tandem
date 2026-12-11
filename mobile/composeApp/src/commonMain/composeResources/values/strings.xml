@@ -3454,6 +3454,7 @@
     <string name="retirement_glance_set_up">Enter a few assumptions to see whether your savings are likely to last.</string>
     <string name="retirement_glance_title">At a glance</string>
     <string name="retirement_glance_what_if">Saving %1$s more a month brings this to about %2$d%.</string>
+    <string name="retirement_in_nps_old_regime">Only under the old tax regime; the default new regime doesn’t allow this extra deduction. Section 80CCD(1B) of the 1961 Act is now section 124(3) of the Income-tax Act, 2025.</string>
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
     <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
@@ -3576,7 +3577,7 @@
     <string name="retirement_pension_us_social_security_source">Your Social Security Statement at ssa.gov/myaccount</string>
     <string name="retirement_pensions_a_month">%1$s a month</string>
     <string name="retirement_pensions_add">Add your Social Security, CPP, OAS or EPS estimate</string>
-    <string name="retirement_pensions_au_full">Full basic rate a fortnight: %1$s single, or %2$s each for a couple. Your own rate depends on your income and assets.</string>
+    <string name="retirement_pensions_au_full">Full rate a fortnight, with the Pension and Energy Supplements: %1$s single, or %2$s each for a couple. Your own rate depends on your income and assets.</string>
     <string name="retirement_pensions_au_use_couple">Use the couple rate</string>
     <string name="retirement_pensions_au_use_single">Use the single rate</string>
     <string name="retirement_pensions_find_in">Find it in %1$s.</string>

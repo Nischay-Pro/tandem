@@ -85,7 +85,7 @@ Indian plans follow the April to March financial year, shown as **FY 2026–27**
 
 - **EPF**: Employees' Provident Fund. The limit is the ₹2.5 lakh a year of your own contributions whose interest stays tax-free.
 - **PPF**: Public Provident Fund.
-- **NPS (80CCD(1B))**: the extra NPS deduction beyond section 80C.
+- **NPS (80CCD(1B))**: the extra NPS deduction beyond section 80C. It's only available under the old tax regime; the default new regime doesn't allow it, and the card says so. Section 80CCD(1B) of the 1961 Act is now section 124(3) of the Income-tax Act, 2025.
 - **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share.
 - **VPF** (under **Advanced**): Voluntary Provident Fund. It shares EPF's ₹2.5 lakh limit.
 
@@ -112,7 +112,7 @@ Both can be linked to the same super account: your own deposits count as non-con
 ### Germany
 
 - **Riester**: up to €2,100 a year can be deducted, your own payments and the state allowances together. From 2027 it's €1,800 of your own payments plus the allowance, so Tandem uses €2,340: €1,800 plus the largest basic allowance of €540. Child allowances (up to €300 a child) and the one-off €200 bonus for under-25s add to it; enter your higher limit under [Plan limits](#plan-limits-and-allowances).
-- **Rürup (Basisrente)**: the most a single person can deduct, €30,826 for 2026. It doubles to €61,652 for a married couple or civil partners assessed jointly. If you're employed, your and your employer's statutory pension contributions use part of it; enter your own limit under [Plan limits](#plan-limits-and-allowances).
+- **Rürup (Basisrente)**: the most a single person can deduct, €32,308 for 2027 (€30,826 for 2026). It doubles to €64,616 (€61,652 for 2026) for a married couple or civil partners assessed jointly. If you're employed, your and your employer's statutory pension contributions use part of it; enter your own limit under [Plan limits](#plan-limits-and-allowances).
 
 ### Netherlands
 
@@ -169,7 +169,7 @@ Some limits depend on whether you're married. You answer once in [setup](#set-up
 
 - **Dependent care FSA**: married filing separately halves the household limit. The card says **Halved: married filing separately**.
 - **HSA**: when you're married and pick **Family** coverage, you and your spouse share one family limit. Setup asks for **Your share of the family HSA limit, in percent**: half each unless you agree otherwise. Each of you keeps your own catch-up from 55. The card says, for example, **Shared with your spouse: your 50% of the family limit**.
-- **Rürup (Basisrente)**: married and assessed jointly, the maximum doubles. The card says **Doubled: married, assessed jointly**. If you pick **Married or in a civil partnership, assessed separately**, it doesn't double. The 2027 maximum isn't published yet, so 2027 shows 2026's figure.
+- **Rürup (Basisrente)**: married and assessed jointly, the maximum doubles. The card says **Doubled: married, assessed jointly**. If you pick **Married or in a civil partnership, assessed separately**, it doesn't double.
 
 Other plans get a note instead of a different number:
 
@@ -284,7 +284,7 @@ On the Retirement & savings page, tap **Public pensions** (**Add your Social Sec
 - **OAS** (Canada, based on years lived in Canada): start at 65 or 70. Find it in your OAS estimate in My Service Canada Account.
 - **EPS pension** (India, after 10 years of service): start at 50, 58 or 60. Find it in your EPFO passbook and the EPS pension formula at epfindia.gov.in.
 - **State Pension** (United Kingdom): start at 66, 67 or 68. With your birth year, Tandem starts from your State Pension age: 66 if born before 1961, 67 if born from 1961 to 1977, and 68 if born from 1978 (people born in the change-over years reach it some months after that birthday). The card shows the full new State Pension for the tax year, £241.30 a week for 2026–27 and £250.70 for 2027–28, switching on 6 April. Enter your **Qualifying years on your record** to fill in a rough monthly amount: a 35th of the full rate for each year, up to 35, and nothing under 10. Your forecast at gov.uk/check-state-pension is more exact.
-- **Age Pension** (Australia): from 67. The card shows the full basic rate a fortnight, $1,135.40 single or $855.90 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
+- **Age Pension** (Australia): from 67. The card shows the full rate a fortnight with the Pension and Energy Supplements, $1,237.70 single or $933.00 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
 - **Gesetzliche Rente** (Germany): start at 63 or 67. Find it in your Renteninformation from the Deutsche Rentenversicherung.
 - **AOW** (Netherlands): from 67. Find it in Mijn SVB at svb.nl.
 - **State pension** (other European Union countries): enter the age it **Starts at age**, then the monthly amount from your national pension agency's latest statement, in your budget's currency. Until you enter the age, **Enter the age it starts at to save this estimate.** shows and **Save estimates** stays off.
