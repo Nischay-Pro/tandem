@@ -6,6 +6,7 @@ import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.k401.K401
@@ -95,7 +96,12 @@ object RetirementRoom {
         if (carried != null) return PlanYearRoom(carried + yours, yours, employer, carried.coerceAtLeast(0), carriesForward = true)
         val ownAllowance = ownAllowance(plan, profile, year, currentYear)
         val allowance = ownAllowance ?: profile.allowance(plan, year, status)
-        val room = if (plan == K401) K401.roomLeft(year, allowance, yours, employer) else allowance - plan.used(yours, employer)
+        val room =
+            when {
+                plan == K401 -> K401.roomLeft(year, allowance, yours, employer)
+                plan == Lisa && profile.ageIn(year)?.let(Lisa::canPayIn) == false -> 0
+                else -> allowance - plan.used(yours, employer)
+            }
         return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
     }
 

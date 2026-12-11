@@ -81,13 +81,24 @@ abstract class RetirementPlan {
     /** Another plan whose yearly room this one uses, as a group RRSP uses the RRSP's. */
     open val sharesRoomWith: String? = null
 
+    /** A wider allowance this plan's payments also use up, as Lifetime ISA payments count toward the ISA allowance. */
+    open val countsToward: String? = null
+
+    /** Whether this plan's deposits use up the room of the plan with [planId]. */
+    fun usesRoomOf(planId: String): Boolean = sharesRoomWith == planId || countsToward == planId
+
     /** The month a plan year starts; India's run April to March and are named by the calendar year they start in. */
     open val yearStartMonth: Int = 1
+
+    /** The day of [yearStartMonth] a plan year starts; the UK tax year starts on 6 April. */
+    open val yearStartDay: Int = 1
 
     /** The plan year an ISO date falls in. */
     fun planYear(isoDate: String): Int {
         val year = isoDate.take(4).toInt()
-        return if (isoDate.substring(5, 7).toInt() < yearStartMonth) year - 1 else year
+        val month = isoDate.substring(5, 7).toInt()
+        val beforeStart = month < yearStartMonth || (month == yearStartMonth && isoDate.substring(8, 10).toInt() < yearStartDay)
+        return if (beforeStart) year - 1 else year
     }
 
     open val catchUpAge: Int? = null
