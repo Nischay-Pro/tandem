@@ -18,6 +18,15 @@ class BankRegionsTest {
     }
 
     @Test
+    fun euCurrenciesOutsideTheEuroShowTheEuProvidersFirst() {
+        listOf("CZK", "DKK", "HUF", "PLN", "RON", "SEK").forEach { code ->
+            assertEquals(setOf(Region.EU, Region.GLOBAL), homeBankRegions(code.lowercase()))
+            val nearby = splitBankProviders(BankProviders.all, homeBankRegions(code), emptySet()).first
+            assertEquals(setOf("goCardless", "enableBanking"), nearby.map { it.source }.toSet())
+        }
+    }
+
+    @Test
     fun keepsLinkedProvidersAndShowsEverythingWhenTheCountryIsUnknown() {
         val linked = splitBankProviders(BankProviders.all, homeBankRegions("CAD"), setOf("goCardless")).first
         assertEquals(setOf("simpleFin", "goCardless"), linked.map { it.source }.toSet())
