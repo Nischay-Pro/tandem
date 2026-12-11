@@ -65,11 +65,13 @@ internal fun RegionPlanNotes(
 ) {
     val label = planYearLabel(plan, year).resolve()
     val cutoff = AgeCutoff.of(plan, profile.ageIn(year))
+    val limitNote = plan.limitNoteResource
     when {
         cutoff != null && plan != Lisa -> NoteText(ageCutoffNote(cutoff))
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, money, onOpenLimits)
         plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
         plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, onOpenLimits)
+        limitNote != null -> NoteLink(stringResource(limitNote), onOpenLimits)
         plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
         plan == Nps -> NoteText(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> NoteText(stringResource(Res.string.retirement_fhsa_closed))

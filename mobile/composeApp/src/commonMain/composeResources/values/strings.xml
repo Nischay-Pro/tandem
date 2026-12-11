@@ -3433,6 +3433,7 @@
     <string name="retail_orders_unmatched">Not matched yet</string>
     <string name="retail_orders_unmatched_detail">No transaction has this amount near the order date. Sync your bank, or set the order aside.</string>
     <string name="retail_orders_unreadable">This file isn’t an order history Tandem can read. Choose the CSV file the store sent.</string>
+    <string name="retirement_457b_final_years">Using the special 457(b) catch-up in the 3 years before your plan’s normal retirement age? Enter your higher limit, up to twice the yearly limit, under Advanced. It can’t be combined with the age-50 catch-up.</string>
     <string name="retirement_advanced">Advanced</string>
     <string name="retirement_au_bring_forward">Under 75, you may bring forward up to %1$s over three years, depending on your total super balance</string>
     <string name="retirement_au_carry_add">Add unused cap carried forward from myGov</string>
@@ -3442,6 +3443,7 @@
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_birth_year_notice">Confirm the year you were born so catch-up limits stay right each year</string>
     <string name="retirement_change_accounts">Change accounts</string>
+    <string name="retirement_dpsp_pay_cap">A DPSP can’t take more than 18% of your pay for the year either; if that’s lower, enter it under Advanced. What goes in lowers next year’s RRSP room, and the room on your notice of assessment already includes it.</string>
     <string name="retirement_empty_detail">Tell Tandem where you save and which Actual accounts hold your 401(k), IRA, PPF or others. It works out each year’s room from your deposits.</string>
     <string name="retirement_empty_title">Track your retirement accounts</string>
     <string name="retirement_fhsa_closed">No new room: an FHSA’s participation period ends with the year of its 15th anniversary or the year you turn 71.</string>
@@ -3597,6 +3599,7 @@
     <string name="retirement_pensions_uk_years">Qualifying years on your record</string>
     <string name="retirement_plan_au_super_concessional_description">Before-tax super: your employer’s contributions and salary sacrifice</string>
     <string name="retirement_plan_au_super_non_concessional_description">After-tax super you pay in yourself</string>
+    <string name="retirement_plan_ca_dpsp_description">Deferred profit sharing plan; only your employer pays in, and it lowers your RRSP room through a pension adjustment</string>
     <string name="retirement_plan_ca_fhsa_description">First home savings account, $8,000 a year up to $40,000 for life</string>
     <string name="retirement_plan_ca_group_rrsp_description">RRSP through work, sharing your RRSP room</string>
     <string name="retirement_plan_ca_rpp_description">Pension plan through work; lowers your RRSP room through a pension adjustment</string>
@@ -3617,6 +3620,7 @@
     <string name="retirement_plan_uk_sipp_description">Self-invested personal pension, sharing your pension annual allowance</string>
     <string name="retirement_plan_uk_workplace_pension_description">Pension through work; the annual allowance covers what you and your employer pay in</string>
     <string name="retirement_plan_us_401k_description">Employer plan, including 403(b)</string>
+    <string name="retirement_plan_us_457b_description">State or local government plan, with a limit separate from a 401(k)’s</string>
     <string name="retirement_plan_us_dependent_care_fsa_description">Child and dependent care through an employer, per household</string>
     <string name="retirement_plan_us_health_fsa_description">Health flexible spending account through an employer</string>
     <string name="retirement_plan_us_hsa_description">Health savings account with a high-deductible plan</string>

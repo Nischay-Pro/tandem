@@ -5,6 +5,8 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_457b_final_years
+import app.tandemforactual.ui.generated.resources.retirement_dpsp_pay_cap
 import app.tandemforactual.ui.generated.resources.retirement_match_preset_full_four
 import app.tandemforactual.ui.generated.resources.retirement_match_preset_full_three_half_two
 import app.tandemforactual.ui.generated.resources.retirement_match_preset_half_six
@@ -31,6 +33,7 @@ import app.tandemforactual.ui.generated.resources.retirement_pension_us_social_s
 import app.tandemforactual.ui.generated.resources.retirement_pension_us_social_security_source
 import app.tandemforactual.ui.generated.resources.retirement_plan_au_super_concessional_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_au_super_non_concessional_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_ca_dpsp_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_fhsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_group_rrsp_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_ca_rpp_description
@@ -51,6 +54,7 @@ import app.tandemforactual.ui.generated.resources.retirement_plan_uk_lisa_descri
 import app.tandemforactual.ui.generated.resources.retirement_plan_uk_sipp_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_uk_workplace_pension_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_401k_description
+import app.tandemforactual.ui.generated.resources.retirement_plan_us_457b_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_dependent_care_fsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_health_fsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_hsa_description
@@ -63,6 +67,7 @@ import org.jetbrains.compose.resources.StringResource
 private val planDescriptions =
     mapOf(
         "us-401k" to Res.string.retirement_plan_us_401k_description,
+        "us-457b" to Res.string.retirement_plan_us_457b_description,
         "us-ira" to Res.string.retirement_plan_us_ira_description,
         "us-hsa" to Res.string.retirement_plan_us_hsa_description,
         "us-health-fsa" to Res.string.retirement_plan_us_health_fsa_description,
@@ -70,6 +75,7 @@ private val planDescriptions =
         "ca-rrsp" to Res.string.retirement_plan_ca_rrsp_description,
         "ca-group-rrsp" to Res.string.retirement_plan_ca_group_rrsp_description,
         "ca-rpp" to Res.string.retirement_plan_ca_rpp_description,
+        "ca-dpsp" to Res.string.retirement_plan_ca_dpsp_description,
         "ca-tfsa" to Res.string.retirement_plan_ca_tfsa_description,
         "ca-fhsa" to Res.string.retirement_plan_ca_fhsa_description,
         "in-epf" to Res.string.retirement_plan_in_epf_description,
@@ -107,6 +113,15 @@ private val pensionText =
     )
 
 internal val RetirementPlan.descriptionResource: StringResource get() = planDescriptions.getValue(id)
+
+private val planLimitNotes =
+    mapOf(
+        "us-457b" to Res.string.retirement_457b_final_years,
+        "ca-dpsp" to Res.string.retirement_dpsp_pay_cap,
+    )
+
+/** A limit the plan card can't work out on its own, to enter under Advanced. */
+internal val RetirementPlan.limitNoteResource: StringResource? get() = planLimitNotes[id]
 
 internal val PublicPension.descriptionResource: StringResource get() = pensionText.getValue(id).first
 

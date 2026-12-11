@@ -1,6 +1,7 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
@@ -44,7 +45,7 @@ object RetirementRoom {
 
     /**
      * Your part and the employer's in [year]: employer deposits named as such, else a 401(k)'s match worked backwards. Only the
-     * employer pays into EPS, so all of it is theirs.
+     * employer pays into EPS or a DPSP, so all of it is theirs.
      */
     fun split(
         plan: RetirementPlan,
@@ -55,7 +56,7 @@ object RetirementRoom {
         val match = profile.match
         val salary = profile.salaryMinor
         return when {
-            plan == Eps -> 0L to totals.ownMinor + totals.employerMinor
+            plan == Eps || plan == Dpsp -> 0L to totals.ownMinor + totals.employerMinor
             plan != K401 || totals.employerMinor > 0 || match == null || salary == null -> totals.ownMinor to totals.employerMinor
             else -> K401.splitDeposits(year, totals.ownMinor, salary, match, totals.lastOwnDate)
         }
