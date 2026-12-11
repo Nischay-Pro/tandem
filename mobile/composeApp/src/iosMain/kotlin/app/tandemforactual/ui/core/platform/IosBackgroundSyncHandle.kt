@@ -177,11 +177,11 @@ private suspend fun syncSelectedBudget(
                 budgetDatabase,
                 writeLock = PreferenceWriteLock(database),
             ) { Clock.System.now().toEpochMilliseconds() }
-        val summary = syncWithBanks(client, database, repository, budgetId, password)
+        val summary = syncWithBanks(client, database, budgetDatabase, repository, budgetId, password)
         val planning = BackgroundPlanningBudget(client, budgetDatabase, budgetId, password != null)
         iosBackgroundPlanningSync().run(planning, preferences, PreferenceWriteLock(database))
-        postOtherDeviceChanges(database, client, preferences, budgetId, password)
-        return postSyncAlerts(database, repository, preferences, budgetId, summary, choices)
+        postOtherDeviceChanges(database, budgetDatabase, client, preferences, budgetId, password)
+        return postSyncAlerts(database, budgetDatabase, repository, preferences, budgetId, summary, choices)
     } finally {
         if (budgetDatabase !== database) budgetDatabase.close()
     }
@@ -220,6 +220,7 @@ private fun forgetReadablePassword(): IosBackgroundSyncAlerts {
 private suspend fun syncWithBanks(
     client: TandemApiClient,
     database: TandemDatabase,
+    budgetDatabase: TandemDatabase,
     repository: LocalBudgetRepository,
     budgetId: String,
     password: String?,
@@ -231,7 +232,7 @@ private suspend fun syncWithBanks(
     }
     try {
         val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
-        client.runBudgetBankSync(budgetId, password, BankSyncSignFlips.read(database, keys, budgetId))
+        client.runBudgetBankSync(budgetId, password, BankSyncSignFlips.read(budgetDatabase, keys, budgetId))
     } catch (_: TandemApiException) {
     }
     return client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
@@ -239,6 +240,7 @@ private suspend fun syncWithBanks(
 
 private suspend fun postOtherDeviceChanges(
     database: TandemDatabase,
+    budgetDatabase: TandemDatabase,
     client: TandemApiClient,
     preferences: Map<String, String>,
     budgetId: String,
@@ -247,7 +249,7 @@ private suspend fun postOtherDeviceChanges(
     val policy = NotificationPolicy.read(preferences)
     if (!policy.allows(AlertKind.OTHER_DEVICE_CHANGES, platformMinuteOfDay())) return
     val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
-    OtherDeviceChangeNotices.alert(database, keys, client, budgetId, password)?.let {
+    OtherDeviceChangeNotices.alert(database, budgetDatabase, keys, client, budgetId, password)?.let {
         postIosLocalAlert(policy.forBudget(it, password != null))
     }
 }
@@ -261,6 +263,7 @@ private class SyncAlertChoices(
 
 private suspend fun postSyncAlerts(
     database: TandemDatabase,
+    budgetDatabase: TandemDatabase,
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     budgetId: String,
@@ -287,11 +290,11 @@ private suspend fun postSyncAlerts(
     }
     if (policy.allows(AlertKind.CARD_DUE, minute)) {
         val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
-        CardDueReminders.alert(database, keys, repository, budgetId, today, policy, format)?.let(post)
+        CardDueReminders.alert(database, budgetDatabase, keys, repository, budgetId, today, policy, format)?.let(post)
     }
     val planningKeys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
     ReceiptPhotoReminders
-        .alert(database, planningKeys, budgetId, Clock.System.now().toEpochMilliseconds())
+        .alert(database, budgetDatabase, planningKeys, budgetId, Clock.System.now().toEpochMilliseconds())
         ?.takeIf { policy.allows(AlertKind.RECEIPT_PHOTOS, minute) }
         ?.let(post)
     if (policy.allows(AlertKind.LARGE_TRANSACTION, minute)) {

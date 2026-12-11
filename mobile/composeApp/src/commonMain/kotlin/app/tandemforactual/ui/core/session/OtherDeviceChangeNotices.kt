@@ -13,9 +13,13 @@ import kotlinx.coroutines.flow.first
 
 /** Notices of edits other devices made to the budget, for background sync on either platform. */
 object OtherDeviceChangeNotices {
-    /** The edits other devices made since the last check, or null when there are none or the history can't be read. */
+    /**
+     * The edits other devices made since the last check, or null when there are none or the history can't be read. Device
+     * names come from [planningDatabase], the encrypted budget's own one or the main one.
+     */
     suspend fun alert(
         database: TandemDatabase,
+        planningDatabase: TandemDatabase,
         planningKeys: DeviceCredentialStore?,
         client: TandemApiClient,
         budgetId: String,
@@ -24,7 +28,7 @@ object OtherDeviceChangeNotices {
         val history = runCatchingExceptCancellation { client.budgetChangeHistory(budgetId, password) }.getOrNull() ?: return null
         val names =
             PlanningKeyring(planningKeys).existingKey(budgetId)?.let { key ->
-                PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }
+                PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }
                     .deviceNames()
                     .first()
                     .associate { it.node to it.name }

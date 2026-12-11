@@ -132,15 +132,15 @@ class ReceiptPhotoActionsTest {
             val database = newPlanningTestDatabase()
             try {
                 val keys = MemoryCredentialStore()
-                assertNull(ReceiptPhotoReminders.alert(database, keys, "b1", 1_000))
+                assertNull(ReceiptPhotoReminders.alert(database, database, keys, "b1", 1_000))
                 val keyring = PlanningKeyring(keys)
                 val photos = ReceiptPhotos(PlanningStore(database.planningRecordDao(), "b1", keyring.cipherFor("b1")) { 1_000 }, { 1_000 })
                 photos.save(ReceiptPhotoSettings(keep = true, keepMonths = 3))
                 photos.save("t1", byteArrayOf(1))
                 photos.save("t2", byteArrayOf(2))
-                assertNull(ReceiptPhotoReminders.alert(database, keys, "b1", 2_000))
+                assertNull(ReceiptPhotoReminders.alert(database, database, keys, "b1", 2_000))
 
-                val alert = ReceiptPhotoReminders.alert(database, keys, "b1", 4 * 2_629_800_000L)
+                val alert = ReceiptPhotoReminders.alert(database, database, keys, "b1", 4 * 2_629_800_000L)
                 assertEquals(AlertKind.RECEIPT_PHOTOS, alert?.kind)
                 assertTrue(alert?.message.orEmpty().startsWith("Deleted 2 old receipt photos"))
                 assertEquals(emptyMap(), photos.attached().first())

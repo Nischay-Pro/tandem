@@ -75,6 +75,7 @@ object CardDueReminders {
     /** The cards due soon that haven't been announced for that date yet, or null when there are none. */
     suspend fun alert(
         database: TandemDatabase,
+        planningDatabase: TandemDatabase,
         planningKeys: DeviceCredentialStore?,
         repository: LocalBudgetRepository,
         budgetId: String,
@@ -85,7 +86,7 @@ object CardDueReminders {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
         val terms =
             PlanningStore(
-                database.planningRecordDao(),
+                planningDatabase.planningRecordDao(),
                 budgetId,
                 PlanningCipher(key),
                 writeLock = ReadingOnly,
