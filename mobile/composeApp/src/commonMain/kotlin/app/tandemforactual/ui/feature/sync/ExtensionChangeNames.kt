@@ -23,6 +23,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
+import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_field_account
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_field_currency
 import app.tandemforactual.ui.generated.resources.sync_history_field_due_day
 import app.tandemforactual.ui.generated.resources.sync_history_field_interest_rate
 import app.tandemforactual.ui.generated.resources.sync_history_field_minimum_payment
+import app.tandemforactual.ui.generated.resources.sync_history_field_month
 import app.tandemforactual.ui.generated.resources.sync_history_field_name
 import app.tandemforactual.ui.generated.resources.sync_history_field_target
 import app.tandemforactual.ui.generated.resources.sync_history_field_target_date
@@ -61,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retireme
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_saved_search
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_savings_goal
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_shared_bill
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_target_snooze
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_transaction_template
 import app.tandemforactual.ui.generated.resources.sync_history_noun_item
 import org.jetbrains.compose.resources.PluralStringResource
@@ -93,6 +96,7 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         IgnoredCheck.TYPE -> Res.plurals.sync_history_noun_ext_ignored_check
         CustomPaymentFormat.TYPE -> Res.plurals.sync_history_noun_ext_payment_format
         DeviceName.TYPE -> Res.plurals.sync_history_noun_ext_device_name
+        TargetSnooze.TYPE -> Res.plurals.sync_history_noun_ext_target_snooze
         else -> Res.plurals.sync_history_noun_item
     }
 
@@ -112,6 +116,7 @@ internal fun extensionFieldLabel(field: String): StringResource? =
         "payeeName", "payeeId" -> Res.string.sync_field_payee
         "note", "notes" -> Res.string.sync_field_notes
         "date" -> Res.string.sync_field_date
+        "month" -> Res.string.sync_history_field_month
         else -> null
     }
 

@@ -134,7 +134,11 @@ private fun TemplatesBody(
             fontSize = TandemTypography.body,
         )
     } else {
+        val snoozed = mobileSession.planning.snoozedTargets(state.selectedMonthId)
+        val isSnoozed = category.id in snoozed
+        if (isSnoozed) TargetSnoozedNotice()
         status
+            ?.takeIf { !isSnoozed || it.problems.isNotEmpty() }
             ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::maskedCurrency) }
             ?.let { (good, text) -> StatusRow(good, text.resolve()) }
         templates.forEachIndexed { index, template ->
@@ -154,19 +158,21 @@ private fun TemplatesBody(
             TandemActionButtonTone.NEUTRAL,
             Modifier.fillMaxWidth(),
             icon = Lucide.Wand,
-            enabled = canEdit && status?.problems?.isEmpty() == true,
+            enabled = canEdit && !isSnoozed && status?.problems?.isEmpty() == true,
         ) {
             scope.launch {
                 val ids = listOf(category.id)
                 val edits = mobileSession.budgetEdits
-                val preview = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, ids, password)
+                val month = state.selectedMonthId
+                val preview = edits.previewGoalTemplates(state.selectedBudgetId, month, true, ids, snoozed, password)
                 if (preview != null &&
                     preview.errors.isEmpty()
                 ) {
-                    edits.applyGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, ids, preview, password)
+                    edits.applyGoalTemplates(state.selectedBudgetId, month, true, ids, snoozed, preview, password)
                 }
             }
         }
+        if (canEdit) TargetSnoozeButton(state, mobileSession, category, isSnoozed, scope)
     }
 }
 

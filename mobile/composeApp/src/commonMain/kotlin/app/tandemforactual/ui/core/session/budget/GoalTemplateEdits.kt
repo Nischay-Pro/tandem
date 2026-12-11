@@ -14,13 +14,15 @@ import kotlinx.serialization.json.put
 
 /**
  * Queues Actual's "Apply budget templates" for [month], or with [force] "Overwrite with budget templates". The device's
- * own [preview] is shown until Actual has the change; the templates are worked out again when the edit is sent.
+ * own [preview] is shown until Actual has the change; the templates are worked out again when the edit is sent, still
+ * leaving [skipped] categories alone.
  */
 internal suspend fun BudgetEdits.applyGoalTemplates(
     budgetId: String,
     month: String,
     force: Boolean,
     categoryIds: List<String>?,
+    skipped: Set<String>,
     preview: GoalTemplateOutcome,
     encryptionPassword: String?,
 ): Boolean =
@@ -33,6 +35,7 @@ internal suspend fun BudgetEdits.applyGoalTemplates(
             put("month", month)
             put("force", force)
             categoryIds?.let { ids -> put("categoryIds", JsonArray(ids.map(::JsonPrimitive))) }
+            if (skipped.isNotEmpty()) put("skippedCategoryIds", JsonArray(skipped.sorted().map(::JsonPrimitive)))
             put(
                 "assignments",
                 JsonArray(
@@ -48,16 +51,20 @@ internal suspend fun BudgetEdits.applyGoalTemplates(
         encryptionPassword,
     )
 
-/** What applying templates to [month] would budget, from the device's copy; null when the budget can't be read. */
+/**
+ * What applying templates to [month] would budget, from the device's copy, leaving [skipped] categories alone; null when
+ * the budget can't be read.
+ */
 internal suspend fun BudgetEdits.previewGoalTemplates(
     budgetId: String,
     month: String,
     force: Boolean,
     categoryIds: List<String>?,
+    skipped: Set<String>,
     encryptionPassword: String?,
 ): GoalTemplateOutcome? =
     try {
-        host.apiClient.previewBudgetGoalTemplates(budgetId, month, force, categoryIds, encryptionPassword)
+        host.apiClient.previewBudgetGoalTemplates(budgetId, month, force, categoryIds, skipped, encryptionPassword)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

@@ -6,7 +6,9 @@ import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.PRIVATE
+import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -23,6 +25,8 @@ import app.tandemforactual.ui.generated.resources.sync_history_extension_changed
 import app.tandemforactual.ui.generated.resources.sync_history_fields_more
 import app.tandemforactual.ui.generated.resources.sync_history_no
 import app.tandemforactual.ui.generated.resources.sync_history_restored
+import app.tandemforactual.ui.generated.resources.sync_history_target_snoozed
+import app.tandemforactual.ui.generated.resources.sync_history_target_unsnoozed
 import app.tandemforactual.ui.generated.resources.sync_history_title_many
 import app.tandemforactual.ui.generated.resources.sync_history_value_details
 import app.tandemforactual.ui.generated.resources.sync_history_verb_added
@@ -57,6 +61,7 @@ internal class ExtensionChangeDescriber(
 
     @Composable
     fun title(row: RowChange): String {
+        snoozeTitle(row)?.let { return it }
         val subject = subject(row)
         val named = listOfNotNull(noun(row.dataset), subject).joinToString(" ")
         val fields = visible(row)
@@ -77,6 +82,19 @@ internal class ExtensionChangeDescriber(
             val before = field.before?.takeUnless { it == CrdtValue.Null }
             label(field.column) to (before?.let { "${format(field.column, it)} → $after" } ?: after)
         }
+
+    /** "Snoozed target for Groceries in December 2026"; null for other records or a category no longer known. */
+    @Composable
+    private fun snoozeTitle(row: RowChange): String? {
+        if (row.dataset != TargetSnooze.TYPE) return null
+        val category = names[TargetSnooze.categoryOf(row.row)] ?: return null
+        val month = (row.fields.firstOrNull { it.column == "month" }?.let { text(it.after) } ?: row.current["month"])?.let(::monthWords)
+        return if (row.deleted || month == null) {
+            stringResource(Res.string.sync_history_target_unsnoozed, category)
+        } else {
+            stringResource(Res.string.sync_history_target_snoozed, category, month)
+        }
+    }
 
     @Composable
     private fun changedFrom(
@@ -189,3 +207,9 @@ internal fun RowChange.isCreated(): Boolean =
 
 private fun RowChange.isRestored(): Boolean =
     fields.any { it.column == "tombstone" && it.before == CrdtValue.Number(1.0) && it.after == CrdtValue.Number(0.0) }
+
+/** A "yyyy-MM" month written out, such as “December 2026”. */
+private fun monthWords(month: String): String? {
+    val parts = month.split('-').mapNotNull(String::toIntOrNull)
+    return if (parts.size == 2 && parts[1] in 1..12) formatMonth(parts[0], parts[1]) else null
+}
