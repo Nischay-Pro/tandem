@@ -134,7 +134,7 @@ internal fun RelocationScreen(
                             "period-${Random.nextLong().toULong().toString(36)}"
                         }
                     if (planning.saveJurisdictionPeriods(state.selectedBudgetId, changes)) {
-                        planning.addRegion(state.selectedBudgetId, destination.planRegion.name)
+                        planning.addRegion(state.selectedBudgetId, destination)
                         saved = true
                     }
                 } finally {

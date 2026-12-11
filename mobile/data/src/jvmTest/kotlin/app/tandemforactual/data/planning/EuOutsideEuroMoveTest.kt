@@ -36,8 +36,36 @@ class EuOutsideEuroMoveTest {
         outsideEuro.keys.forEach { assertEquals(Region.EU, it.planRegion) }
         assertEquals(Region.DE, Region.DE.planRegion)
         assertEquals(Region.EU, Region.EU.planRegion)
-        val steps = JurisdictionTimeline.review(Region.DE, Region.PL, setOf("eu-occupational-pension"))
-        assertTrue(steps.none { it is RelocationStep.EmployerPlanEnds })
-        assertTrue(RelocationStep.ConsiderPlan("eu-private-pension") in steps)
+        val steps = JurisdictionTimeline.review(null, Region.PL, setOf("eu-occupational-pension", "eu-private-pension"))
+        assertTrue(steps.none { it is RelocationStep.EmployerPlanEnds || it is RelocationStep.ReviewContributions })
+        assertTrue(steps.none { it is RelocationStep.ConsiderPlan })
+        assertTrue(RelocationStep.ConsiderPlan("eu-private-pension") in JurisdictionTimeline.review(Region.DE, Region.SE, emptySet()))
+    }
+
+    @Test
+    fun anEmployerPensionEndsWhenYouMoveToAnotherEuCountry() {
+        val held = setOf("eu-occupational-pension", "eu-private-pension")
+        listOf(Region.PL to Region.SE, Region.EU to Region.RO, Region.DE to Region.PL).forEach { (from, to) ->
+            val steps = JurisdictionTimeline.review(from, to, held)
+            assertTrue(RelocationStep.EmployerPlanEnds("eu-occupational-pension") in steps)
+            assertTrue(steps.none { it is RelocationStep.ReviewContributions })
+        }
+        assertTrue(JurisdictionTimeline.review(Region.SE, Region.SE, held).none { it is RelocationStep.EmployerPlanEnds })
+        assertTrue(JurisdictionTimeline.review(Region.CA, Region.US, setOf("us-401k")).none { it is RelocationStep.EmployerPlanEnds })
+    }
+
+    @Test
+    fun livingThereCountsAsTheEuForPlansAndSettings() {
+        val periods =
+            listOf(
+                JurisdictionPeriod("a", PeriodKind.RESIDENCE, Region.PL, "2024-01"),
+                JurisdictionPeriod("b", PeriodKind.RESIDENCE, Region.EU, "2024-01"),
+                JurisdictionPeriod("c", PeriodKind.RESIDENCE, Region.DE, "2020-01", "2023-12"),
+            )
+        assertEquals(listOf(Region.EU), JurisdictionTimeline.planRegionsLivedIn(periods, "2025-06"))
+        assertEquals(listOf(Region.DE), JurisdictionTimeline.planRegionsLivedIn(periods, "2022-06"))
+        assertEquals(listOf("US", "EU"), JurisdictionTimeline.regionsWith(listOf("US"), Region.PL))
+        assertEquals(listOf("EU"), JurisdictionTimeline.regionsWith(listOf("EU"), Region.SE))
+        assertEquals(listOf("EU", "DE"), JurisdictionTimeline.regionsWith(listOf("EU"), Region.DE))
     }
 }

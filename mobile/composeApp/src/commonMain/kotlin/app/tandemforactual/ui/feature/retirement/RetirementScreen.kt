@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.JurisdictionTimeline
-import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
@@ -163,7 +162,7 @@ internal fun RetirementScreen(
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
-        val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7)).map { it.planRegion }
+        val livingIn = JurisdictionTimeline.planRegionsLivedIn(periods, today.take(7))
         val status = mobileSession.planning.maritalStatus
         val currencies = mobileSession.budgetCurrencyConverter(state)
         val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, currencies.budgetCurrency)

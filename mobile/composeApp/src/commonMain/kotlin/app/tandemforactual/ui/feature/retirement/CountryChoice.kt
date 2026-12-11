@@ -28,12 +28,13 @@ internal fun suggestedRegions(
     currencyCode: String,
     picked: List<Region>,
 ): List<Region> =
-    (lived + listOfNotNull(currencyRegions[currencyCode.uppercase()]?.planRegion))
+    (lived + listOfNotNull(currencyRegions[currencyCode.uppercase()]))
+        .map { it.planRegion }
         .distinct()
         .filter { it in available && it !in picked }
         .take(MAX_SUGGESTED)
 
-/** Matches a country by name, short code or one of its accounts, so "rrsp" finds Canada. */
+/** Matches a country by name, short code or one of its accounts, so "rrsp" finds Canada and "poland" the European Union. */
 internal fun searchRegions(
     available: List<Region>,
     query: String,
@@ -42,7 +43,8 @@ internal fun searchRegions(
     val words = query.split(' ').map(::squash).filter { it.isNotEmpty() }
     if (words.isEmpty()) return emptyList()
     return available.filter { region ->
-        val text = squash(name(region) + region.name + RetirementPlans.forRegion(region).joinToString("") { it.displayName })
+        val countries = Region.entries.filter { it.planRegion == region }.joinToString("") { name(it) + it.name }
+        val text = squash(countries + RetirementPlans.forRegion(region).joinToString("") { it.displayName })
         words.all { it in text }
     }
 }

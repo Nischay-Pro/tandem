@@ -144,7 +144,7 @@ internal fun RetirementSetupScreen(
     val lived =
         mobileSession.planning.jurisdictionPeriods
             .sortedByDescending { it.isCurrent }
-            .map { it.region.planRegion }
+            .map { it.region }
     val accounts = liveAccounts.filter { !it.closed }.sortedByDescending { it.offBudget }
     val palette = tandemPalette
     val stepLabel = stringResource(Res.string.retirement_setup_step, stepIndex + 1, steps.size)

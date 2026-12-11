@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.JurisdictionPeriod
+import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PensionEstimate
@@ -41,6 +42,7 @@ import app.tandemforactual.data.planning.foreignTransactionFees
 import app.tandemforactual.data.planning.laterSpousalTopUps
 import app.tandemforactual.data.planning.recentCurrencies
 import app.tandemforactual.data.planning.withSpousalTopUp
+import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
@@ -483,10 +485,11 @@ internal class PlanningController(
     /** Adds [region] to the countries planning covers, so its plans are offered in retirement setup. */
     suspend fun addRegion(
         budgetId: String,
-        region: String,
+        region: Region,
     ) {
-        if (region in settings.regions) return
-        writableStore(budgetId)?.save(settings.copy(regions = settings.regions + region))
+        val regions = JurisdictionTimeline.regionsWith(settings.regions, region)
+        if (regions == settings.regions) return
+        writableStore(budgetId)?.save(settings.copy(regions = regions))
     }
 
     /** Hides budget checkup findings the person has marked as fine, keyed `KIND:id`. */

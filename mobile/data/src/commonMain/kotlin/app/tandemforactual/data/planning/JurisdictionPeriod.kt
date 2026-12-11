@@ -123,6 +123,18 @@ object JurisdictionTimeline {
         month: String,
     ): List<Region> = periods.filter { it.kind == kind && it.covers(month) }.map { it.region }.distinct()
 
+    /** Where the plans of the countries you live in come from in [month]; EU members outside the euro use the EU's. */
+    fun planRegionsLivedIn(
+        periods: List<JurisdictionPeriod>,
+        month: String,
+    ): List<Region> = regionsIn(periods, PeriodKind.RESIDENCE, month).map { it.planRegion }.distinct()
+
+    /** The countries planning covers, by name, once [region] is added; EU members outside the euro add the EU. */
+    fun regionsWith(
+        regions: List<String>,
+        region: Region,
+    ): List<String> = (regions + region.planRegion.name).distinct()
+
     /** Periods of the same kind in different countries that share a month, such as two tax residences at once. */
     fun overlaps(periods: List<JurisdictionPeriod>): List<Pair<JurisdictionPeriod, JurisdictionPeriod>> =
         periods.sortedBy { it.from }.let { sorted ->
@@ -168,10 +180,11 @@ object JurisdictionTimeline {
         setUpPlanIds: Set<String>,
     ): List<RelocationStep> {
         val plansIn = to.planRegion
+        val newEuCountry = from != null && from != to && plansIn == Region.EU
         val old =
             setUpPlanIds
                 .mapNotNull(RetirementPlans::byId)
-                .filter { it.region != plansIn }
+                .filter { it.region != plansIn || (newEuCountry && it.id in employerPlans) }
                 .map { if (it.id in employerPlans) RelocationStep.EmployerPlanEnds(it.id) else RelocationStep.ReviewContributions(it.id) }
         val new =
             RetirementPlans
