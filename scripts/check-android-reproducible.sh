@@ -29,24 +29,57 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
 PY
 }
 
-r8_input_paths="^\\./(androidApp|wearApp)/build/intermediates/(\
-(built_in_kotlinc|javac|compile_and_runtime_r_class_jar|aapt_proguard_file|generated_proguard_file|\
-merged_startup_profile|linked_resources_proto_format|merged-not-compiled-resources|packaged_manifests)/release/|\
-merged_java_res/release/merge[A-Za-z]*JavaResource/base\\.jar$|r8_art_profile/release/expand[A-Za-z]*ArtProfileWildcards/|default_proguard_files/global/)\
-|^\\./(androidApp|wearApp)/build/generated/updated_navigation_xml/release/\
-|^\\./[^/]+/build/intermediates/(runtime_library_classes_jar|consumer_proguard_dir)/(androidMain|release)/"
+compare_build_files() {
+  python3 -I - "$1/mobile" "$2/mobile" "$3" <<'PY'
+import hashlib, json, os, sys
 
-list_build_files() {
-  (
-    cd "$1/mobile" || exit 0
-    find . -path '*/build/outputs' -prune -o -path '*/intermediates/compressed_assets' -prune \
-      -o -type d \( -name 'minify*WithR8' -o -name 'l8*' \) -prune -o -path '*/build/*' -type f \( \
-      -name '*.class' -o -name '*.jar' -o -path '*/intermediates/*proguard*/*' \
-      -o -path '*/intermediates/r8_art_profile/*' -o -path '*/intermediates/merged_art_profile/*' \
-      -o -path '*/intermediates/merged_startup_profile/*' -o -path '*/intermediates/linked_resources_proto_format/*' \
-      -o -path '*/intermediates/merged-not-compiled-resources/*' -o -path '*/generated/updated_navigation_xml/*' \
-      -o -path '*/intermediates/packaged_manifests/*' \) -print0 | sort -z | xargs -0r sha256sum
-  )
+first, second, report = sys.argv[1:]
+
+
+def hashes(root):
+    found = {}
+    for module in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        for area in ("intermediates", "generated"):
+            for directory, subdirs, files in os.walk(os.path.join(root, module, "build", area)):
+                subdirs[:] = [d for d in subdirs if d not in ("compressed_assets", "tmp")]
+                for name in files:
+                    path = os.path.join(directory, name)
+                    if os.path.islink(path) or not os.path.isfile(path):
+                        continue
+                    digest = hashlib.sha256()
+                    with open(path, "rb") as file:
+                        for chunk in iter(lambda: file.read(1 << 20), b""):
+                            digest.update(chunk)
+                    found[os.path.relpath(path, root)] = digest.hexdigest()
+    return found
+
+
+a, b = hashes(first), hashes(second)
+lines, paths = [], []
+for path in sorted(a.keys() | b.keys()):
+    if path not in b:
+        kind, digests = "only-first", a[path]
+    elif path not in a:
+        kind, digests = "only-second", b[path]
+    elif a[path] != b[path]:
+        kind, digests = "differs", f"{a[path]} {b[path]}"
+    else:
+        continue
+    lines.append(f"{kind} {digests} {json.dumps(path)}")
+    paths.append(f"{kind} {json.dumps(path)}")
+with open(os.path.join(report, "build-files.diff"), "w") as out:
+    out.writelines(line + "\n" for line in lines)
+if paths:
+    count = "1 file differs" if len(paths) == 1 else f"{len(paths)} files differ"
+    summary = [f"{count} under build/intermediates or build/generated between the builds."]
+    summary += paths[:50]
+    summary.append("Compare the mapping files and the build-file diff to find the first step that differs.")
+else:
+    summary = ["No build files differ before packaging."]
+with open(os.path.join(report, "build-files-summary.txt"), "w") as out:
+    out.writelines(line + "\n" for line in summary)
+print("\n".join(summary))
+PY
 }
 
 status=0
@@ -72,35 +105,7 @@ for module in "${modules[@]}"; do
 done
 
 if [[ "$status" -ne 0 ]]; then
-  list_build_files "$repo_root" > "$report/build-files-first.txt" || true
-  list_build_files "$rebuild" > "$report/build-files-second.txt" || true
-  diff "$report/build-files-first.txt" "$report/build-files-second.txt" > "$report/build-files.diff" || true
-  sed -n 's/^[<>] \\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files.diff" | sort -u > "$report/build-files-differing.txt"
-  compared=()
-  for module in "${modules[@]}"; do
-    module_paths="^\\./$module/build/"
-    for list in first second; do
-      found="$(sed -n 's/^\\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files-$list.txt" | grep -E "$r8_input_paths" | grep -cE "$module_paths" || true)"
-      [[ "$found" -ne 0 ]] || break
-    done
-    if [[ "$found" -eq 0 ]]; then
-      echo "$module: no R8 inputs found in one of the build trees, so they couldn't be compared."
-      grep -vE "$module_paths" "$report/build-files-differing.txt" > "$report/build-files-kept.txt" || true
-      mv "$report/build-files-kept.txt" "$report/build-files-differing.txt"
-    else
-      compared+=("$module")
-    fi
-  done
-  differing="$(grep -cE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
-  other_differing="$(grep -cvE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
-  if [[ "${#compared[@]}" -ne 0 && "$differing" -eq 0 ]]; then
-    echo "R8 inputs (classes, keep rules, profiles and resources) for ${compared[*]} matched across both builds. Library jars, AAR consumer keep rules and the desugaring config from the shared ~/.gradle cache, and filtered library keep rules under <lib>/build/.transforms, weren't compared, so this doesn't prove R8 is at fault."
-  elif [[ "${#compared[@]}" -ne 0 ]]; then
-    echo "$differing R8 input files differ between the builds; see build-files-differing.txt."
-  fi
-  if [[ "$other_differing" -ne 0 ]]; then
-    echo "$other_differing other build intermediates that R8 doesn't read also differ; see build-files-differing.txt."
-  fi
+  compare_build_files "$repo_root" "$rebuild" "$report" || true
 fi
 
 exit "$status"
