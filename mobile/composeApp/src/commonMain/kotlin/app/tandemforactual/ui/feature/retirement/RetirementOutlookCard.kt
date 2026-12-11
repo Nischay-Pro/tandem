@@ -129,7 +129,7 @@ private fun rememberOutlookMoney(
     val converter = mobileSession.budgetCurrencyConverter(state)
     val ids = profiles.mapNotNull { it.accountId }.toSet()
     val linked = liveAccounts.filter { it.id in ids }
-    val pensions = mobileSession.planning.pensionEstimates
+    val pensions = mobileSession.planning.pensionIncomes
     return remember(linked, converter, pensions) {
         val missing = converter.missingRates(linked).toMutableSet()
         val incomes =
