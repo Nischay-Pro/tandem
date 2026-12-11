@@ -11,7 +11,7 @@ object Tfsa : RetirementPlan() {
     override val region = Region.CA
     override val currency = "CAD"
     override val accountKeywords = listOf("TFSA")
-    override val source = "CRA TFSA dollar limit (canada.ca)"
+    override val source = "CRA TFSA dollar limit; CRA TFSA contribution room (canada.ca)"
 
     override val limits =
         listOf(
@@ -36,10 +36,15 @@ object Tfsa : RetirementPlan() {
             2027 to 750_000L,
         ).map { (year, amount) -> AnnualLimit(year, amount) }
 
+    const val FIRST_AGE = 18
+
+    /** Whether a year you reach [age] adds room: from the year you turn 18. */
+    fun accrues(age: Int?): Boolean = age == null || age >= FIRST_AGE
+
     /**
      * Room left in [year], rolled forward from [startRoomMinor], the room CRA shows for January 1 of [startYear]: each new
-     * year adds its dollar limit and gives back the previous year's withdrawals, and contributions use it up. Negative
-     * means over-contributed. Null for a year before [startYear].
+     * year adds its dollar limit, from the year you turn 18 when [birthYear] is known, and gives back the previous year's
+     * withdrawals, and contributions use it up. Negative means over-contributed. Null for a year before [startYear].
      */
     fun roomLeft(
         year: Int,
@@ -47,11 +52,13 @@ object Tfsa : RetirementPlan() {
         startRoomMinor: Long,
         contributedByYear: Map<Int, Long>,
         withdrawnByYear: Map<Int, Long>,
+        birthYear: Int?,
     ): Long? {
         if (year < startYear) return null
         var room = startRoomMinor
         for (y in startYear until year) {
-            room += (withdrawnByYear[y] ?: 0) - (contributedByYear[y] ?: 0) + limitFor(y + 1).limit.standardMinor
+            val added = if (accrues(birthYear?.let { y + 1 - it })) limitFor(y + 1).limit.standardMinor else 0L
+            room += (withdrawnByYear[y] ?: 0) - (contributedByYear[y] ?: 0) + added
         }
         return room - (contributedByYear[year] ?: 0)
     }

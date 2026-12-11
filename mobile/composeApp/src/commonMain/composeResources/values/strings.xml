@@ -3437,6 +3437,7 @@
     <string name="retirement_au_bring_forward">Under 75, you may bring forward up to %1$s over three years, depending on your total super balance</string>
     <string name="retirement_au_carry_add">Add unused cap carried forward from myGov</string>
     <string name="retirement_au_carry_own">Includes unused cap carried forward, from myGov</string>
+    <string name="retirement_au_closed">No room: a super fund can only take non-concessional contributions until 28 days after the end of the month you turn 75.</string>
     <string name="retirement_au_guarantee">Super Guarantee: %1$s of your earnings in %2$s</string>
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_birth_year_notice">Confirm the year you were born so catch-up limits stay right each year</string>
@@ -3477,6 +3478,7 @@
     <string name="retirement_limits_unpublished">%1$s limits aren’t published yet; showing %2$s.</string>
     <string name="retirement_link_account">Link an Actual account to read contributions.</string>
     <string name="retirement_linked_to">Linked to %1$s</string>
+    <string name="retirement_lisa_before_18">No room yet: you can open a Lifetime ISA from age 18.</string>
     <string name="retirement_lisa_bonus">%1$s government bonus on this year’s payments</string>
     <string name="retirement_lisa_closed">You can’t pay in from age 50.</string>
     <string name="retirement_lisa_penalty">Taking money out before 60, other than for a first home, costs 25% of what you take out.</string>
@@ -3589,6 +3591,7 @@
     <string name="retirement_pensions_save">Save estimates</string>
     <string name="retirement_pensions_start_age">Starts at age</string>
     <string name="retirement_pensions_start_at">Start at %1$d</string>
+    <string name="retirement_pensions_uk_change_over">With only your birth year, Tandem uses %1$d. Depending on your birthday, you may reach State Pension age some months sooner; check yours at gov.uk/state-pension-age.</string>
     <string name="retirement_pensions_uk_full">The full new State Pension in %1$s is %2$s a week. Enter your qualifying years to fill in a rough monthly amount; your forecast is more exact.</string>
     <string name="retirement_pensions_uk_years">Qualifying years on your record</string>
     <string name="retirement_plan_au_super_concessional_description">Before-tax super: your employer’s contributions and salary sacrifice</string>
@@ -3636,6 +3639,7 @@
     <string name="retirement_room_tfsa_own">Includes room carried forward from CRA’s figure</string>
     <string name="retirement_rrsp_assessment_note">Your notice of assessment lists the same figure as your RRSP deduction limit. Group RRSP deposits count against it too.</string>
     <string name="retirement_rrsp_carried_note">CRA My Account shows these. Tandem carries them forward each year from what goes in and out of the linked accounts.</string>
+    <string name="retirement_rrsp_closed">No room: you can pay into your own RRSP until December 31 of the year you turn 71. You can still pay into your spouse’s RRSP until the year they turn 71.</string>
     <string name="retirement_rrsp_earned_income">Earned income in %1$s</string>
     <string name="retirement_rrsp_fhsa_room">FHSA participation room for %1$s</string>
     <string name="retirement_rrsp_intro">Your RRSP room is 18% of last year’s earned income up to the yearly limit, less any pension adjustment from a workplace plan, plus room you didn’t use before.</string>
@@ -3708,6 +3712,7 @@
     <string name="retirement_targets_salary">Yearly salary (optional)</string>
     <string name="retirement_targets_salary_hint">Leave it blank to use the salary from your 401(k) employer match.</string>
     <string name="retirement_targets_title">Savings targets</string>
+    <string name="retirement_tfsa_before_18">No room yet: TFSA room starts in the year you turn 18.</string>
     <string name="retirement_uk_allowance_own">Your allowance, from the incomes or MPAA you entered</string>
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>

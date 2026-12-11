@@ -27,15 +27,16 @@ import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_pensions_au_full
 import app.tandemforactual.ui.generated.resources.retirement_pensions_au_use_couple
 import app.tandemforactual.ui.generated.resources.retirement_pensions_au_use_single
+import app.tandemforactual.ui.generated.resources.retirement_pensions_uk_change_over
 import app.tandemforactual.ui.generated.resources.retirement_pensions_uk_full
 import app.tandemforactual.ui.generated.resources.retirement_pensions_uk_years
 import org.jetbrains.compose.resources.stringResource
 
-/** The age to start from: the person's UK State Pension age when their birth year is known, else the pension's usual age. */
+/** The age to start from: the person's Social Security full retirement age or UK State Pension age, else the usual age. */
 internal fun defaultStartAge(
     pension: PublicPension,
     birthYear: Int?,
-): Int? = if (pension.id == UkStatePension.ID && birthYear != null) UkStatePension.age(birthYear) else pension.standardAge
+): Int? = pension.standardAgeFor(birthYear)
 
 /** An amount with its pence or cents, for weekly and fortnightly rates. */
 internal fun planMoneyExact(
@@ -48,10 +49,11 @@ internal fun planMoneyExact(
 internal fun PensionHelp(
     pension: PublicPension,
     today: String,
+    birthYear: Int?,
     onAmountChange: (String) -> Unit,
 ) {
     when (pension.id) {
-        UkStatePension.ID -> UkStatePensionHelp(UkPension.planYear(today), onAmountChange)
+        UkStatePension.ID -> UkStatePensionHelp(UkPension.planYear(today), birthYear, onAmountChange)
         AuAgePension.ID -> AgePensionHelp(today, pension.currency, onAmountChange)
         else -> Unit
     }
@@ -61,9 +63,17 @@ internal fun PensionHelp(
 @Composable
 private fun UkStatePensionHelp(
     year: Int,
+    birthYear: Int?,
     onAmountChange: (String) -> Unit,
 ) {
     var years by remember { mutableStateOf("") }
+    if (birthYear != null && UkStatePension.inChangeOver(birthYear)) {
+        Text(
+            stringResource(Res.string.retirement_pensions_uk_change_over, UkStatePension.age(birthYear)),
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.label,
+        )
+    }
     Text(
         stringResource(
             Res.string.retirement_pensions_uk_full,
