@@ -7,6 +7,7 @@ import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.india.retirement.eps.Eps
 import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
@@ -40,6 +41,12 @@ object RetirementRoom {
             }
         }
 
+    /** Your part and the employer's: only the employer pays into EPS, so all of it is theirs. */
+    private fun split(
+        plan: RetirementPlan,
+        totals: YearMovements,
+    ): Pair<Long, Long> = if (plan == Eps) 0L to totals.ownMinor + totals.employerMinor else totals.ownMinor to totals.employerMinor
+
     /**
      * [currentYear] is the plan year today falls in, the only one an RRSP notice of assessment speaks for. [status] is the
      * marital status set in retirement setup.
@@ -53,8 +60,7 @@ object RetirementRoom {
         status: MaritalStatus? = null,
     ): PlanYearRoom {
         val totals = years[year] ?: YearMovements()
-        val yours = totals.ownMinor
-        val employer = totals.employerMinor
+        val (yours, employer) = split(plan, totals)
         val own = years.mapValues { it.value.ownMinor }
         val start = profile.roomStart
         val carried =

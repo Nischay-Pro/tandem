@@ -149,17 +149,13 @@ internal fun RetirementScreen(
                 state.encryptedPassword.takeIf { it.isNotBlank() },
             )
     }
-    val years =
-        (movements.values.flatMap { list -> list.mapNotNull { it.date.take(4).toIntOrNull() } } + currentYear)
-            .filter { it <= currentYear }
-            .distinct()
-            .sortedDescending()
-    var year by rememberSaveable { mutableStateOf(currentYear) }
+    val steps = earlierPlanYearSteps(profiles, movements, today)
+    var step by rememberSaveable { mutableStateOf(0) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val openSetup = { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
         RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)
-        if (years.size > 1) FilterPills(years.map { it to it.toString() }, year, { year = it })
+        if (steps.size > 1) FilterPills(steps.map { it to planYearPillLabel(it).resolve() }, step, { step = it })
         if (profiles.any { it.needsBirthYear }) BirthYearNotice { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
@@ -167,7 +163,7 @@ internal fun RetirementScreen(
         val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
         val status = mobileSession.planning.maritalStatus
         val currencies = mobileSession.budgetCurrencyConverter(state)
-        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation, state.privacyModeEnabled, status, currencies)
+        val context = PlanContext(profiles, liveAccounts, movements, step, today, navigation, state.privacyModeEnabled, status, currencies)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -201,7 +197,7 @@ private class PlanContext(
     val profiles: List<RetirementProfile>,
     val liveAccounts: List<LiveAccountSummary>,
     val movements: Map<String, List<AccountMovement>>,
-    val year: Int,
+    val step: Int,
     val today: String,
     val navigation: AppNavigation,
     val hideAmounts: Boolean,
@@ -210,8 +206,8 @@ private class PlanContext(
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
 
-    /** The plan year to show: today's for the current calendar year, so an April-to-March plan shows its running year. */
-    fun yearFor(plan: RetirementPlan): Int = if (year == today.take(4).toInt()) plan.planYear(today) else year
+    /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
+    fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
 
     /** The currency [plan]'s amounts are in: its own, or the linked account's or budget's for a plan without one. */
     fun currencyOf(
@@ -325,6 +321,7 @@ private fun PlanCard(
             Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
+            Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (!plan.entersOwnLimits || custom) {
                 PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
                 ProgressBar(plan.used(yours, employer).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)

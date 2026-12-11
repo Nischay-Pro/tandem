@@ -2,16 +2,23 @@ package app.tandemforactual.data.regions.ca.retirement.rrsp
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.CountedMoney
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
-/** The RRSP dollar maximum; a person's own room is 18% of last year's earned income up to this. */
+/**
+ * The RRSP dollar maximum; a person's own room is 18% of last year's earned income up to this. What an employer pays into
+ * your RRSP is a taxable benefit you deduct, so it uses your room too.
+ */
 object Rrsp : RetirementPlan() {
     override val id = "ca-rrsp"
     override val displayName = "RRSP"
     override val region = Region.CA
     override val currency = "CAD"
     override val accountKeywords = listOf("RRSP")
-    override val source = "CRA MP, DB, RRSP, DPSP, ALDA, TFSA limits; CRA guide T4040, spousal or common-law partner RRSPs (canada.ca)"
+    override val source =
+        "CRA MP, DB, RRSP, DPSP, ALDA, TFSA limits; CRA guide T4040, spousal or common-law partner RRSPs; CRA guide T4130, " +
+            "employer RRSP contributions (canada.ca)"
+    override val counts = CountedMoney.ALL
 
     /** The CRA money purchase limit by year; a year's RRSP dollar limit is the previous year's money purchase limit. */
     val moneyPurchaseLimits =

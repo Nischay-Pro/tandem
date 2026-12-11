@@ -74,7 +74,9 @@ class RetirementPlansTest {
         assertTrue(Tfsa.limitFor(2027).published)
         assertEquals(750_000, Tfsa.limitFor(2027).limit.standardMinor)
         assertFalse(Tfsa.limitFor(2028).published)
-        RetirementPlans.forRegion(Region.IN).forEach { assertFalse(it.limitFor(2027).published, it.id) }
+        RetirementPlans.forRegion(Region.IN).filterNot { it == Eps }.forEach { assertFalse(it.limitFor(2027).published, it.id) }
+        assertTrue(Eps.limitFor(2027).published)
+        assertFalse(Eps.limitFor(2028).published)
         val match = EmployerMatch.simple(5_000, 600)
         assertTrue(K401.match(2027, 35, 10_000_000, 400_000, match).published)
         assertFalse(K401.match(2031, 35, 10_000_000, 400_000, match).published)
@@ -203,7 +205,7 @@ class RetirementPlansTest {
         assertEquals(800_000, Fhsa.allowance(2026, 30))
         assertEquals(750_000, DependentCareFsa.allowance(2026, 40))
         assertEquals(500_000, DependentCareFsa.allowance(2025, 40))
-        assertEquals(1_500_000, Eps.allowance(2026, 30))
+        assertEquals(2_083_100, Eps.allowance(2026, 30))
         assertEquals(25_000_000, Vpf.allowance(2026, 30))
         assertEquals(listOf("in-epf", "in-eps", "in-vpf"), RetirementPlans.all.filter { it.matchesAccount("EPF EPS VPF") }.map { it.id })
         assertEquals(

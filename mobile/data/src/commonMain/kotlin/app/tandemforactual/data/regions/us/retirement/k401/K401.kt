@@ -127,13 +127,13 @@ data class MatchResult(
     val published: Boolean,
 )
 
-/** Employer 401(k), 403(b) and most 457(b) plans share these elective-deferral limits. */
+/** Employer 401(k) and 403(b) plans share these elective-deferral limits; a 457(b) has a separate limit of its own. */
 object K401 : RetirementPlan() {
     override val id = "us-401k"
     override val displayName = "401(k)"
     override val region = Region.US
     override val currency = "USD"
-    override val accountKeywords = listOf("401", "403(b)", "457", "403b")
+    override val accountKeywords = listOf("401", "403(b)", "403b")
     override val source = "IRS retirement plan contribution limits (irs.gov)"
     override val catchUpAge = 50
     override val superCatchUpAges = 60..63
