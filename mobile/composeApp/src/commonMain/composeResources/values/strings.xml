@@ -3727,6 +3727,7 @@
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
     <string name="retirement_uk_relief_at_source">With relief at source, paying in %1$s fills the rest; your provider claims %2$s in basic-rate relief.</string>
+    <string name="retirement_uk_sipp_relief_at_source">Your SIPP uses relief at source: paying %1$s into it fills the rest; your provider claims %2$s in basic-rate relief.</string>
     <string name="retirement_us_401k_additions_cap">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the salary you entered for your employer match. Catch-up contributions can go on top.</string>
     <string name="retirement_us_401k_additions_cap_no_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s. It can’t be more than your pay either; add your salary under Employer match or Savings rate to include that. Catch-up contributions can go on top.</string>
     <string name="retirement_us_401k_additions_cap_yearly_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the yearly salary you entered for your savings rate. Catch-up contributions can go on top.</string>

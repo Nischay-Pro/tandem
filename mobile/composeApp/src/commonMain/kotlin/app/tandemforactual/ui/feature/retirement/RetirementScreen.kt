@@ -42,6 +42,7 @@ import app.tandemforactual.data.regions.de.retirement.riester.Riester
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
@@ -222,6 +223,7 @@ private class PlanContext(
     val yearlySalary: Salary?,
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
+    val reliefAtSource = RetirementContributions.reliefAtSourceAccounts(profiles)
 
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
@@ -236,7 +238,8 @@ private class PlanContext(
     fun totals(
         plan: RetirementPlan,
         linked: List<RetirementProfile>,
-    ): Map<Int, YearMovements> = RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts)
+    ): Map<Int, YearMovements> =
+        RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts, reliefAtSource)
 }
 
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */
@@ -293,7 +296,7 @@ private fun RegionPlans(
             context.yearFor(plan),
             context.totals(plan, listOf(profile) + sharing),
             context,
-            sharedWith = sharing.mapNotNull { RetirementPlans.byId(it.planId)?.displayName },
+            sharedWith = sharing.mapNotNull { RetirementPlans.byId(it.planId) },
         )
     }
 }
@@ -317,7 +320,7 @@ private fun PlanCard(
     year: Int,
     years: Map<Int, YearMovements>,
     context: PlanContext,
-    sharedWith: List<String>,
+    sharedWith: List<RetirementPlan>,
 ) {
     val palette = tandemPalette
     val lookup = plan.limitFor(year)
@@ -366,11 +369,13 @@ private fun PlanCard(
                 )
             }
             if (plan == K401) EmployerMatchStatus(year, profile, yours, ::money) { context.navigation.open(AppRoute.RETIREMENT_MATCH) }
-            PlanRoomNotes(plan, result.carriesForward && !custom, sharedWith) {
+            PlanRoomNotes(plan, result.carriesForward && !custom, sharedWith.map { it.displayName }) {
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
             val pay = RetirementRoom.k401Pay(profile, context.yearlySalary)
-            RegionPlanNotes(plan, profile, year, result, custom, pay, ::money) { context.navigation.open(AppRoute.RETIREMENT_LIMITS) }
+            RegionPlanNotes(plan, profile, year, result, custom, pay, Sipp in sharedWith, ::money) {
+                context.navigation.open(AppRoute.RETIREMENT_LIMITS)
+            }
             spouseNote(plan, context.status)?.let { note ->
                 val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
                 Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption)

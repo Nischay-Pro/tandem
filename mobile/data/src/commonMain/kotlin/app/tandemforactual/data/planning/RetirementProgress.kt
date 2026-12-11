@@ -148,6 +148,7 @@ object RetirementProgress {
         salary: Salary,
     ): SavingsRate {
         val planAccounts = RetirementContributions.linkedPlans(profiles)
+        val reliefAtSource = RetirementContributions.reliefAtSourceAccounts(profiles)
         val counted = mutableSetOf<String>()
         val parts =
             profiles
@@ -157,7 +158,7 @@ object RetirementProgress {
                 .filter { it.third.isNotEmpty() }
                 .map { (_, plan, ids) ->
                     val year = plan.planYear(today)
-                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts)
+                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts, reliefAtSource)
                     (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)
