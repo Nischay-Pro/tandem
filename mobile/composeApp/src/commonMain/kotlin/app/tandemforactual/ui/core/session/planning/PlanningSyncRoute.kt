@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.PlanningFolderMemory
 import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
 /** Where this device syncs planning details. Each device chooses for itself; the choice never syncs. */
@@ -50,6 +51,26 @@ internal data class PlanningSyncAccess(
 )
 
 /**
+ * This device's planning sync choice as its saved settings hold it, so every path that syncs planning details reads
+ * the same backend, WebDAV folder and picked folder.
+ */
+internal fun planningSyncAccess(
+    preferences: Map<String, String>,
+    webDavPassword: () -> String?,
+    openFolder: ((String) -> PlanningFolder)?,
+): PlanningSyncAccess {
+    val backup = AutomaticBackupSettings.from(preferences)
+    return PlanningSyncAccess(
+        PlanningSyncBackend.restore(preferences[PlanningSyncBackend.KEY]) ?: PlanningSyncBackend.GATEWAY,
+        backup.webDavUrl,
+        backup.webDavUser,
+        webDavPassword,
+        preferences[PlanningSyncBackend.FOLDER_KEY]?.takeIf(String::isNotBlank),
+        openFolder,
+    )
+}
+
+/**
  * Opens the transport the chosen backend uses for one budget: Tandem's extension service, or a shared folder carrying
  * the same sealed messages. A WebDAV connection lasts one exchange.
  */
@@ -59,14 +80,18 @@ internal class PlanningSyncRoute(
     private val key: (String) -> ByteArray,
     var connect: (url: String, user: String, password: String) -> WebDavClient,
 ) {
-    var access by mutableStateOf(PlanningSyncAccess())
+    /** The device's choice once its settings are read; until then nothing syncs, so a choice of Off is never skipped. */
+    var access by mutableStateOf<PlanningSyncAccess?>(null)
 
-    /** Runs [exchange] over the chosen backend; false when sync is off or the server doesn't run the extension service. */
+    /**
+     * Runs [exchange] over the chosen backend; false before the choice is known, when sync is off, or when the server
+     * doesn't run the extension service.
+     */
     suspend fun run(
         budgetId: String,
         exchange: suspend (PlanningTransport) -> Unit,
     ): Boolean {
-        val chosen = access
+        val chosen = access ?: return false
         when (chosen.backend) {
             PlanningSyncBackend.OFF -> {
                 return false

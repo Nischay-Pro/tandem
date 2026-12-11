@@ -13,9 +13,10 @@ import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
-import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
+import app.tandemforactual.ui.core.session.planning.planningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
+import app.tandemforactual.ui.core.state.syncPreferences
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shell_settings_load_failed
@@ -152,7 +153,10 @@ private suspend fun saveAppSettingsChanges(
         }
 }
 
-/** Hands the session this device's planning sync choice, and syncs straight away after the person changes it. */
+/**
+ * Hands the session this device's planning sync choice once its settings are read, and syncs straight away after the
+ * person changes it. Until then planning details don't sync, so a saved choice of Off always holds.
+ */
 @Composable
 internal fun PlanningSyncAccessEffect(
     state: AppState,
@@ -161,16 +165,18 @@ internal fun PlanningSyncAccessEffect(
     val backupSecrets = LocalBackupSecrets.current
     val folders = LocalPlanningFolders.current
     val backup = state.automaticBackup
-    LaunchedEffect(state.planningSyncBackend, state.planningSyncFolder, backup.webDavUrl, backup.webDavUser, backupSecrets, folders) {
-        mobileSession.planning.syncAccess =
-            PlanningSyncAccess(
-                state.planningSyncBackend,
-                backup.webDavUrl,
-                backup.webDavUser,
-                { runCatching { backupSecrets?.webDavPassword?.read() }.getOrNull() },
-                state.planningSyncFolder,
-                folders?.open,
-            )
+    LaunchedEffect(
+        state.settingsStorageReady,
+        state.planningSyncBackend,
+        state.planningSyncFolder,
+        backup.webDavUrl,
+        backup.webDavUser,
+        backupSecrets,
+        folders,
+    ) {
+        if (!state.settingsStorageReady) return@LaunchedEffect
+        val password = { runCatching { backupSecrets?.webDavPassword?.read() }.getOrNull() }
+        mobileSession.planning.syncAccess = planningSyncAccess(state.syncPreferences(), password, folders?.open)
     }
     LaunchedEffect(state.planningSyncChoices) {
         if (state.planningSyncChoices > 0 && state.selectedBudgetId.isNotEmpty()) mobileSession.planning.sync(state.selectedBudgetId)

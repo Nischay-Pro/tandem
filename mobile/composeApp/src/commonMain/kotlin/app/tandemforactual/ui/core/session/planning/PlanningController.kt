@@ -284,16 +284,16 @@ internal class PlanningController(
 
     /** The backend this device chose, from its settings; turning sync off, or another choice, shows straight away. */
     internal var syncAccess: PlanningSyncAccess
-        get() = route.access
+        get() = route.access ?: PlanningSyncAccess(PlanningSyncBackend.OFF)
         set(value) {
             val old = route.access
-            if (value.backend != old.backend || value.folder != old.folder || value.webDavUrl != old.webDavUrl) {
+            if (old == null || value.backend != old.backend || value.folder != old.folder || value.webDavUrl != old.webDavUrl) {
                 syncStatus = if (value.backend == PlanningSyncBackend.OFF) PlanningSyncStatus.OFF else PlanningSyncStatus.WAITING
             }
             route.access = value
         }
 
-    private fun budgetBytes() = apiClient.extensionBudgetBytes.takeIf { route.access.backend == PlanningSyncBackend.GATEWAY }
+    private fun budgetBytes() = apiClient.extensionBudgetBytes.takeIf { route.access?.backend == PlanningSyncBackend.GATEWAY }
 
     /**
      * Shares planning records through the backend this device chose: Tandem's extension service when the server runs

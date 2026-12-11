@@ -90,7 +90,11 @@ class PlanningSyncFolderChoiceTest {
         }
     private val secrets = BackupSecrets(MemoryCredentialStore(), MemoryCredentialStore("secret"))
     private val databases = mutableListOf<TandemDatabase>()
-    private val state = AppState().apply { selectedBudgetId = BUDGET }
+    private val state =
+        AppState().apply {
+            selectedBudgetId = BUDGET
+            settingsStorageReady = true
+        }
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private val house = SavingsGoal("g", "House", 1_000_000, "EUR")
