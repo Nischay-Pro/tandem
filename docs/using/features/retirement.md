@@ -52,12 +52,12 @@ Indian plans follow the April to March financial year, shown as **FY 2026–27**
 
 ### United Kingdom
 
-UK plans follow the tax year from April, shown as **FY 2026–27**. Tandem starts each year on April 1, a few days before the tax year's April 6 start.
+UK plans follow the tax year from 6 April to 5 April, shown as **FY 2026–27**. A deposit on 5 April counts toward the tax year that ends that day.
 
 - **Workplace pension**: the annual allowance, £60,000 a year from 2023–24 through 2027–28 (£40,000 from 2016–17 to 2022–23). It counts what you and your employer pay in. See [UK annual allowance](#uk-annual-allowance).
 - **SIPP**: a self-invested personal pension. It shares the annual allowance with your workplace pension and uses relief at source.
 - **ISA**: £20,000 a tax year across all your ISAs, including 2027–28.
-- **Lifetime ISA**: £4,000 a tax year, which counts toward your ISA allowance. You can open one from 18 to 39 and pay in until you're 50. The card shows the 25% government bonus on this year's payments (up to £1,000), and that taking money out before 60, other than for a first home, costs 25% of what you take out. Deposits whose payee or notes say "government bonus" aren't counted as your payments.
+- **Lifetime ISA**: £4,000 a tax year, which counts toward your ISA allowance. You can open one from 18 to 39 and pay in until you're 50. The card shows the 25% government bonus on this year's payments (up to £1,000), and that taking money out before 60, other than for a first home, costs 25% of what you take out. Deposits whose payee or notes say "government bonus", "LISA bonus", "Lifetime ISA bonus" or "HMRC bonus" aren't counted as your payments. With only your birth year known, Tandem treats the tax year starting in the year you turn 50 as closed and shows no room left on the card. With an ISA set up too, your Lifetime ISA payments (not the bonus) also use up the ISA card's £20,000.
 
 Unused annual allowance from the three previous years can be carried forward. Tandem doesn't work this out; enter your higher limit under [Plan limits](#plan-limits-and-allowances).
 
@@ -223,7 +223,7 @@ With a **Workplace pension** or **SIPP**, **Plan limits** also asks about your a
 - **Money purchase annual allowance**: pick **Applies to me** once you've taken pension money flexibly. From that tax year on, your allowance is no more than the MPAA, £10,000.
 - **How your workplace pension gives tax relief**: **Net pay** or **Relief at source**.
 
-Tandem shows the result as **Your annual allowance for FY 2026–27**. The card then says **Your allowance, from the incomes or MPAA you entered**. With relief at source (always, for a SIPP), the card says what you'd pay to fill the rest of your allowance and how much your provider claims back as basic-rate relief. With net pay, it says contributions come from your pay before tax.
+Tandem shows the result as **Your annual allowance for FY 2026–27**. The card then says **Your allowance, from the incomes or MPAA you entered**. With relief at source (always, for a SIPP), the card says what you'd pay to fill the rest of your allowance and how much your provider claims back as basic-rate relief. The relief arrives as its own deposit and counts toward your allowance, so £80 you pay in shows as £100 used once it arrives. With net pay, it says contributions come from your pay before tax.
 
 ### Unused super cap
 
@@ -240,7 +240,7 @@ On the Retirement & savings page, tap **Public pensions** (**Add your Social Sec
 - **QPP** (Canada, for work in Québec): start at 60, 65 or 72. Find it in your Statement of Participation at Retraite Québec.
 - **OAS** (Canada, based on years lived in Canada): start at 65 or 70. Find it in your OAS estimate in My Service Canada Account.
 - **EPS pension** (India, after 10 years of service): start at 50, 58 or 60. Find it in your EPFO passbook and the EPS pension formula at epfindia.gov.in.
-- **State Pension** (United Kingdom): start at 66, 67 or 68. With your birth year, Tandem starts from your State Pension age: 66 if born before 1961, 67 if born from 1961 to 1977, and 68 if born from 1978 (people born in the change-over years reach it some months after that birthday). The card shows the full new State Pension for the tax year, £241.30 a week for 2026–27. Enter your **Qualifying years on your record** to fill in a rough monthly amount: a 35th of the full rate for each year, up to 35, and nothing under 10. Your forecast at gov.uk/check-state-pension is more exact.
+- **State Pension** (United Kingdom): start at 66, 67 or 68. With your birth year, Tandem starts from your State Pension age: 66 if born before 1961, 67 if born from 1961 to 1977, and 68 if born from 1978 (people born in the change-over years reach it some months after that birthday). The card shows the full new State Pension for the tax year, £241.30 a week for 2026–27 and £250.70 for 2027–28, switching on 6 April. Enter your **Qualifying years on your record** to fill in a rough monthly amount: a 35th of the full rate for each year, up to 35, and nothing under 10. Your forecast at gov.uk/check-state-pension is more exact.
 - **Age Pension** (Australia): from 67. The card shows the full basic rate a fortnight, $1,135.40 single or $855.90 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
 - **Gesetzliche Rente** (Germany): start at 63 or 67. Find it in your Renteninformation from the Deutsche Rentenversicherung.
 - **AOW** (Netherlands): from 67. Find it in Mijn SVB at svb.nl.

@@ -257,7 +257,7 @@ private fun RegionPlans(
     val setUp = profiles.map { it.planId }.toSet()
     regionProfiles.filter { RetirementPlans.byId(it.planId)?.sharesRoomWith !in setUp }.forEach { profile ->
         val plan = RetirementPlans.byId(profile.planId)!!
-        val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.sharesRoomWith == plan.id }
+        val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.usesRoomOf(plan.id) == true }
         val accountName = profile.accountId?.let { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
         PlanCard(
             plan,
