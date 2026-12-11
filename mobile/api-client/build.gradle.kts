@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.kotlinSerialization)
@@ -88,4 +90,8 @@ kover {
       }
     }
   }
+}
+
+tasks.withType<Test>().configureEach {
+  testLogging { exceptionFormat = TestExceptionFormat.FULL }
 }

@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.readPendingWrites
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,15 +45,34 @@ class DirectBudgetCategorizeTest {
                 val category = repository.expenseCategory()
                 val id = "tandem:${UUID.randomUUID()}"
                 repository.enqueueWrite(createUncategorized(id, checking))
-                assertEquals(1, coordinator.synchronize(GROUP).writesCommitted, "the uncategorized transaction should be created")
+                val created = coordinator.synchronize(GROUP)
                 val spentBefore = repository.categoryMonth(category, "spent")
                 val balanceBefore = repository.categoryMonth(category, "balance")
 
                 repository.enqueueWrite(categorize(repository, id, category))
+                val categorized = coordinator.synchronize(GROUP)
 
-                assertEquals(1, coordinator.synchronize(GROUP).writesCommitted, "the categorize edit should commit")
-                assertEquals(spentBefore - AMOUNT, repository.categoryMonth(category, "spent"), "spent after one sync")
-                assertEquals(balanceBefore - AMOUNT, repository.categoryMonth(category, "balance"), "balance after one sync")
+                val spentAfter = repository.categoryMonth(category, "spent")
+                val balanceAfter = repository.categoryMonth(category, "balance")
+                val actualMonth =
+                    client
+                        .budget(GROUP)
+                        .snapshot(TODAY)
+                        .records
+                        .first { it.type == "budget-month" && it.id == DATE.take(7) }
+                        .body
+                val details =
+                    "category=$category created=$created categorized=$categorized " +
+                        "spent=$spentBefore->$spentAfter balance=$balanceBefore->$balanceAfter " +
+                        "cachedTransaction=${repository.findRecord(GROUP, "transaction", id)?.remoteJson} " +
+                        "writes=${repository.readPendingWrites(GROUP).map { it.status }} " +
+                        "cachedRow=${repository.monthGroups().flatMap { it.categories() }.first { it.str("id") == category }} " +
+                        "actualRow=${actualMonth.groups().flatMap { it.categories() }.first { it.str("id") == category }}"
+                assertEquals(
+                    listOf(1, 1, spentBefore - AMOUNT, balanceBefore - AMOUNT),
+                    listOf(created.writesCommitted, categorized.writesCommitted, spentAfter, balanceAfter),
+                    details,
+                )
             } finally {
                 cache.closeDatabase()
             }
@@ -119,8 +139,12 @@ class DirectBudgetCategorizeTest {
 
     private suspend fun LocalBudgetRepository.monthGroups(): List<JsonObject> {
         val json = checkNotNull(findRecord(GROUP, "budget-month", DATE.take(7))?.remoteJson) { "the cache has no ${DATE.take(7)} month" }
-        return checkNotNull(Json.parseToJsonElement(json).jsonObject["categoryGroups"]).jsonArray.map { it.jsonObject }
+        return Json.parseToJsonElement(json).jsonObject.groups()
     }
+
+    private fun JsonObject.groups() = checkNotNull(this["categoryGroups"]).jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.str(name: String) = this[name]?.jsonPrimitive?.content
 
     private fun JsonObject.flag(name: String) = this[name]?.jsonPrimitive?.booleanOrNull == true
 
