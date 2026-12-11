@@ -3,6 +3,7 @@ package app.tandemforactual.ui.design.feedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TANDEM_BADGE_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
@@ -58,6 +59,34 @@ class BadgeContrastTest {
     }
 
     @Test
+    fun badgeTintStaysAtOrBelowTheLargestTintEveryTextCaseClears() {
+        val largestPassingTint =
+            generateSequence(0f) { it + TINT_STEP }
+                .takeWhile { it <= 1f }
+                .takeWhile { alpha ->
+                    failures { color, ground ->
+                        wcagContrastRatio(color, color.copy(alpha = alpha).compositeOver(ground)).takeIf { it < 4.5f }
+                    }.isEmpty()
+                }.last()
+
+        assertTrue(TANDEM_BADGE_TINT_ALPHA <= largestPassingTint, "tint $TANDEM_BADGE_TINT_ALPHA above $largestPassingTint")
+    }
+
+    @Test
+    fun netWorthChangeBadgeMeetsContrastOnTheHomeCard() {
+        palettes().forEach { (name, palette) ->
+            listOf("muted" to palette.muted, "positive" to palette.positive, "negative" to palette.negative).forEach { (colorName, color) ->
+                listOf("surface" to palette.surface, "raised" to palette.raised).forEach { (groundName, ground) ->
+                    val text = wcagContrastRatio(color, badgeTint(color).compositeOver(ground))
+                    val edge = wcagContrastRatio(color, ground)
+                    assertTrue(text >= 4.5f, "$name net worth $colorName text on $groundName: $text")
+                    assertTrue(edge >= 3f, "$name net worth $colorName outline on $groundName: $edge")
+                }
+            }
+        }
+    }
+
+    @Test
     fun badgeOutlineMeetsNonTextContrastOnEveryGround() {
         val failures =
             failures { color, ground ->
@@ -91,5 +120,9 @@ class BadgeContrastTest {
                 assertTrue(ratio >= 3f, "$accent $colorName outline on pure black: $ratio")
             }
         }
+    }
+
+    private companion object {
+        const val TINT_STEP = 0.005f
     }
 }

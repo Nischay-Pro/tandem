@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.home
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,6 +48,7 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.netWorthByMonth
 import app.tandemforactual.ui.core.state.recentMonthIds
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.badgeSurface
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -164,7 +164,7 @@ private fun NetWorthChangeBadge(
         }
     Row(
         Modifier
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(TandemShapes.control))
+            .badgeSurface(color, RoundedCornerShape(TandemShapes.control))
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
