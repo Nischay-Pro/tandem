@@ -186,6 +186,11 @@ class PlanningStore(
 
     suspend fun deleteSpouseBenefit() = delete(SpouseBenefit.ID, SpouseBenefit.TYPE)
 
+    fun ukPensionRelief(): Flow<UkReliefSetting?> =
+        observe(UkReliefSetting.TYPE).map { list -> list.firstOrNull()?.let { UkReliefSetting.fromJson(it.second) } }
+
+    suspend fun save(relief: UkReliefSetting) = put(UkReliefSetting.ID, UkReliefSetting.TYPE, relief.toJson())
+
     fun accountCurrencies(): Flow<List<AccountCurrency>> =
         observe(AccountCurrency.TYPE).map { list -> list.map { (_, body) -> AccountCurrency.fromJson(body) } }
 

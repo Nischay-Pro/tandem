@@ -55,6 +55,7 @@ import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_own
 import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_set
 import app.tandemforactual.ui.generated.resources.retirement_uk_net_pay
 import app.tandemforactual.ui.generated.resources.retirement_uk_relief_at_source
+import app.tandemforactual.ui.generated.resources.retirement_uk_sipp_relief_at_source
 import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap
 import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap_no_salary
 import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap_yearly_salary
@@ -62,7 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Country rules a plan card explains: the 401(k) cap on everything paid in, UK allowances and relief, Lifetime ISA bonus, super
- * caps, NPS regime, and limits to enter.
+ * caps, NPS regime, and limits to enter. [withSipp] is a SIPP sharing the card's room.
  */
 @Composable
 internal fun RegionPlanNotes(
@@ -72,6 +73,7 @@ internal fun RegionPlanNotes(
     room: PlanYearRoom,
     custom: Boolean,
     pay: PlanPay?,
+    withSipp: Boolean,
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
@@ -80,7 +82,7 @@ internal fun RegionPlanNotes(
     val limitNote = plan.limitNoteResource
     when {
         cutoff != null && plan != Lisa -> NoteText(ageCutoffNote(cutoff))
-        plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, money, onOpenLimits)
+        plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
         plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
         plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, onOpenLimits)
         limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
@@ -140,6 +142,7 @@ private fun UkPensionNotes(
     plan: RetirementPlan,
     profile: RetirementProfile,
     room: PlanYearRoom,
+    withSipp: Boolean,
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
@@ -149,12 +152,18 @@ private fun UkPensionNotes(
     } else {
         NoteLink(stringResource(Res.string.retirement_uk_allowance_set), onOpenLimits)
     }
-    val reliefAtSource = plan == Sipp || inputs?.reliefAtSource == true
-    if (reliefAtSource && room.roomMinor > 0) {
+    val workplaceRelief = plan == UkPension && inputs?.reliefAtSource == true
+    if ((plan == Sipp || withSipp || workplaceRelief) && room.roomMinor > 0) {
         val net = UkPension.netCost(room.roomMinor)
-        NoteText(stringResource(Res.string.retirement_uk_relief_at_source, money(net), money(room.roomMinor - net)))
+        val note =
+            if (plan == UkPension && !workplaceRelief) {
+                Res.string.retirement_uk_sipp_relief_at_source
+            } else {
+                Res.string.retirement_uk_relief_at_source
+            }
+        NoteText(stringResource(note, money(net), money(room.roomMinor - net)))
     }
-    if (inputs != null && !reliefAtSource) NoteText(stringResource(Res.string.retirement_uk_net_pay))
+    if (plan == UkPension && inputs != null && !workplaceRelief) NoteText(stringResource(Res.string.retirement_uk_net_pay))
 }
 
 @Composable

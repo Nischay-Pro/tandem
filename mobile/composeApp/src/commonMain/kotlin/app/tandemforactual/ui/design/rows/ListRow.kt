@@ -36,12 +36,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
@@ -138,6 +140,20 @@ internal fun ListRow(
             ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
         }
         ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
+    }
+}
+
+@Composable
+private fun ListRowTitle(
+    title: String,
+    color: Color,
+    animate: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (animate) {
+        AnimatedStatusText(title, color, modifier, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+    } else {
+        Text(title, modifier, color = color, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -318,20 +334,14 @@ private fun ListRowText(
 ) {
     val palette = tandemPalette
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        if (options.animateChanges) {
-            AnimatedStatusText(
-                title,
-                titleColor,
-                fontSize = TandemTypography.body,
-                fontWeight = FontWeight.Medium,
-            )
+        val badge = options.titleBadge
+        if (badge == null) {
+            ListRowTitle(title, titleColor, options.animateChanges)
         } else {
-            Text(
-                title,
-                color = titleColor,
-                fontSize = TandemTypography.body,
-                fontWeight = FontWeight.Medium,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                ListRowTitle(title, titleColor, options.animateChanges, Modifier.weight(1f, fill = false))
+                Badge(badge)
+            }
         }
         if (subtitleContent != null) {
             subtitleContent()
@@ -397,7 +407,7 @@ private fun ListRowTrailing(
         Icon(
             Lucide.ChevronRight,
             contentDescription = null,
-            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics {},
+            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
             tint = palette.muted,
         )
     }
@@ -415,6 +425,8 @@ private fun ListRowTrailing(
         )
     }
 }
+
+internal const val LIST_ROW_CHEVRON_TAG = "list-row-chevron"
 
 private const val TINT_WASH = 0.16f
 

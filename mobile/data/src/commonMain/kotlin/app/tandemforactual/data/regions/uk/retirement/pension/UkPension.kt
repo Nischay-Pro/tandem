@@ -86,4 +86,7 @@ object UkPension : RetirementPlan() {
 
     /** What you pay for [grossMinor] to reach the pension under relief at source; your provider claims the rest. */
     fun netCost(grossMinor: Long): Long = grossMinor - grossMinor * BASIC_RATE_BASIS_POINTS / 10_000
+
+    /** What reaches the pension for [netMinor] you pay under relief at source, once your provider's claim is added. */
+    fun grossUp(netMinor: Long): Long = netMinor * 10_000 / (10_000 - BASIC_RATE_BASIS_POINTS)
 }

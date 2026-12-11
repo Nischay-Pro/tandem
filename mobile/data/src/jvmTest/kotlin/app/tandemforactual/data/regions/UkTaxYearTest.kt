@@ -5,6 +5,8 @@ import app.tandemforactual.data.planning.MovementKind
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
+import app.tandemforactual.data.planning.UkPensionPayees
+import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.regions.india.retirement.ppf.Ppf
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
@@ -82,20 +84,25 @@ class UkTaxYearTest {
     }
 
     @Test
-    fun reliefAtSourceCountsOnceWhenItArrives() {
+    fun aSippPaymentNamedTransferCountsWithItsReliefOnce() {
         fun kind(payee: String) = RetirementContributions.kind(AccountMovement("2026-05-01", 20_000, payee), Sipp, emptyMap())
         assertEquals(MovementKind.OWN, kind("HMRC tax relief"))
-        assertEquals(MovementKind.OWN, kind("Basic rate tax relief"))
         assertEquals(MovementKind.GROWTH, kind("HMRC LISA bonus"))
         assertEquals(MovementKind.GROWTH, kind("Lifetime ISA bonus"))
         assertEquals(MovementKind.GROWTH, kind("HMRC bonus"))
-        val years =
-            RetirementContributions.byPlanYear(
-                Sipp,
-                listOf(AccountMovement("2026-05-01", 80_000, "Transfer"), AccountMovement("2026-06-20", 20_000, "HMRC tax relief")),
-                emptyMap(),
+        val profile = RetirementProfile(Sipp.id, accountIds = listOf("sipp"))
+        val movements =
+            mapOf(
+                "sipp" to
+                    listOf(
+                        AccountMovement("2026-05-01", 80_000, "Transfer"),
+                        AccountMovement("2026-06-22", 20_000, "HMRC tax relief", payeeId = "hmrc"),
+                    ),
             )
-        val room = RetirementRoom.forYear(Sipp, RetirementProfile(Sipp.id), 2026, years, 2026)
+        val planAccounts = RetirementContributions.linkedPlans(listOf(profile))
+        val payees = UkPensionPayees.of(UkReliefSetting(setOf("hmrc")), listOf(profile), movements)
+        val years = RetirementContributions.acrossAccounts(Sipp, profile.accountIds, movements, planAccounts, payees)
+        val room = RetirementRoom.forYear(Sipp, profile, 2026, years, 2026)
         assertEquals(100_000, room.yoursMinor)
         assertEquals(5_900_000, room.roomMinor)
     }
