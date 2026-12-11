@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
+import app.tandemforactual.data.planning.Salary
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
@@ -52,6 +54,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.retirementTargets
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -140,7 +143,7 @@ internal fun RetirementScreen(
     val today = platformTodayIsoDate()
     val currentYear = today.take(4).toInt()
     var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
-    val accountIds = profiles.mapNotNull { it.accountId }.distinct()
+    val accountIds = profiles.flatMap { it.accountIds }.distinct()
     LaunchedEffect(state.selectedBudgetId, accountIds) {
         movements =
             mobileSession.insights.loadAccountMovements(
@@ -163,7 +166,9 @@ internal fun RetirementScreen(
         val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
         val status = mobileSession.planning.maritalStatus
         val currencies = mobileSession.budgetCurrencyConverter(state)
-        val context = PlanContext(profiles, liveAccounts, movements, step, today, navigation, state.privacyModeEnabled, status, currencies)
+        val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, currencies.budgetCurrency)
+        val hide = state.privacyModeEnabled
+        val context = PlanContext(profiles, liveAccounts, movements, step, today, navigation, hide, status, currencies, yearlySalary)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -181,6 +186,17 @@ internal fun RetirementScreen(
             fontSize = TandemTypography.label,
         )
     }
+}
+
+/** The yearly salary entered for the savings rate, in the budget's [currency]. */
+@Composable
+private fun rememberYearlySalary(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    currency: String,
+): Salary? {
+    val targets by remember(budgetId) { mobileSession.planning.retirementTargets(budgetId) }.collectAsState(null)
+    return targets?.salaryMinor?.let { Salary(it, currency) }
 }
 
 @Composable
@@ -203,28 +219,24 @@ private class PlanContext(
     val hideAmounts: Boolean,
     val status: MaritalStatus?,
     val currencies: BudgetCurrencyConverter,
+    val yearlySalary: Salary?,
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
 
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
 
-    /** The currency [plan]'s amounts are in: its own, or the linked account's or budget's for a plan without one. */
+    /** The currency [plan]'s amounts are in: its own, or the first linked account's or budget's for a plan without one. */
     fun currencyOf(
         plan: RetirementPlan,
         profile: RetirementProfile,
-    ): String = plan.currencyIn(currencies.accountCurrencies[profile.accountId] ?: currencies.budgetCurrency)
+    ): String = plan.currencyIn(currencies.accountCurrencies[profile.accountIds.firstOrNull()] ?: currencies.budgetCurrency)
 
     /** Yearly totals across the accounts of [linked], counting an account shared by two plans once. */
     fun totals(
         plan: RetirementPlan,
         linked: List<RetirementProfile>,
-    ): Map<Int, YearMovements> =
-        RetirementRoom.merge(
-            linked.mapNotNull { it.accountId }.distinct().map { id ->
-                RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccounts - id)
-            },
-        )
+    ): Map<Int, YearMovements> = RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts)
 }
 
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */
@@ -269,7 +281,11 @@ private fun RegionPlans(
     regionProfiles.filter { RetirementPlans.byId(it.planId)?.sharesRoomWith !in setUp }.forEach { profile ->
         val plan = RetirementPlans.byId(profile.planId)!!
         val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.usesRoomOf(plan.id) == true }
-        val accountName = profile.accountId?.let { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
+        val accountName =
+            profile.accountIds
+                .mapNotNull { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
+                .takeIf { it.isNotEmpty() }
+                ?.joinToString(", ")
         PlanCard(
             plan,
             profile,
@@ -306,7 +322,7 @@ private fun PlanCard(
     val palette = tandemPalette
     val lookup = plan.limitFor(year)
     val custom = year in profile.limitOverrides
-    val result = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(context.today), context.status)
+    val result = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(context.today), context.status, context.yearlySalary)
     val change = profile.limitChange(plan, year, context.status)?.takeUnless { custom || result.carriesForward }
     val yours = result.yoursMinor
     val employer = result.employerMinor
@@ -353,14 +369,15 @@ private fun PlanCard(
             PlanRoomNotes(plan, result.carriesForward && !custom, sharedWith) {
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
-            RegionPlanNotes(plan, profile, year, result, custom, ::money) { context.navigation.open(AppRoute.RETIREMENT_LIMITS) }
+            val pay = RetirementRoom.k401Pay(profile, context.yearlySalary)
+            RegionPlanNotes(plan, profile, year, result, custom, pay, ::money) { context.navigation.open(AppRoute.RETIREMENT_LIMITS) }
             spouseNote(plan, context.status)?.let { note ->
                 val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
                 Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption)
             }
             if (plan == K401) {
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
-                VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)
+                VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(years, year), ::money)
             }
         }
     }

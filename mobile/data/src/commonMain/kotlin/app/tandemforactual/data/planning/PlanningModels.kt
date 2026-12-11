@@ -326,8 +326,8 @@ data class DeviceName(
 /** What the person entered for one retirement plan; the plan's limits come from its region pack. */
 data class RetirementProfile(
     val planId: String,
-    /** The Actual account this plan's money sits in; contributions are read from its deposits. */
-    val accountId: String? = null,
+    /** The Actual accounts this plan's money sits in, such as two TFSAs at different banks; contributions are read from their deposits. */
+    val accountIds: List<String> = emptyList(),
     /** Catch-ups go by the age reached during a plan year, so the birth year is all that's kept. */
     val birthYear: Int? = null,
     val family: Boolean = false,
@@ -391,7 +391,7 @@ data class RetirementProfile(
 
     fun toJson(): JsonObject =
         jsonOf(
-            "accountId" to accountId.json(),
+            "accountIds" to JsonArray(accountIds.map(::JsonPrimitive)),
             "birthYear" to birthYear.json(),
             "age" to (if (birthYear == null) legacyAge else null).json(),
             "ageYear" to (if (birthYear == null && legacyAge != null) legacyAgeYear else null).json(),
@@ -427,7 +427,11 @@ data class RetirementProfile(
             val legacyAge = body.int("age").takeIf { birthYear == null }
             return RetirementProfile(
                 planId = planId,
-                accountId = body.text("accountId"),
+                accountIds =
+                    (body["accountIds"] as? JsonArray)
+                        .orEmpty()
+                        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
+                        .distinct(),
                 birthYear = birthYear,
                 family = body.text("family") == "true",
                 familySharePercent = body.int("familySharePercent")?.coerceIn(0, 100),

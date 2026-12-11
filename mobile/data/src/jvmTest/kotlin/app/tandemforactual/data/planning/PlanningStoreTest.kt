@@ -145,7 +145,7 @@ class PlanningStoreTest {
                 val profile =
                     RetirementProfile(
                         "us-401k",
-                        "acct-1",
+                        listOf("acct-1", "acct-2"),
                         1985,
                         true,
                         500_000,

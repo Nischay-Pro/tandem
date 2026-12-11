@@ -108,16 +108,16 @@ class RetirementDepositKindsTest {
         val tfsa = RetirementContributions.byPlanYear(Tfsa, listOf(AccountMovement("2026-06-01", -700_000, otherAccountId = "rrsp")), pair)
         val rrsp = RetirementContributions.byPlanYear(Rrsp, listOf(AccountMovement("2026-06-01", 700_000, otherAccountId = "tfsa")), pair)
         assertEquals(YearMovements(withdrawnMinor = 700_000), tfsa.getValue(2026))
-        assertEquals(YearMovements(ownMinor = 700_000, lastOwnDate = "2026-06-01"), rrsp.getValue(2026))
+        assertEquals(YearMovements(ownMinor = 700_000), rrsp.getValue(2026))
     }
 
     @Test
     fun linkedPlansGroupsPlansByAccount() {
         val profiles =
             listOf(
-                RetirementProfile(Epf.id, "pf"),
-                RetirementProfile(Vpf.id, "pf"),
-                RetirementProfile(Tfsa.id, "tfsa"),
+                RetirementProfile(Epf.id, listOf("pf")),
+                RetirementProfile(Vpf.id, listOf("pf")),
+                RetirementProfile(Tfsa.id, listOf("tfsa")),
                 RetirementProfile(Ira.id),
             )
         assertEquals(mapOf("pf" to setOf(Epf.id, Vpf.id), "tfsa" to setOf(Tfsa.id)), RetirementContributions.linkedPlans(profiles))

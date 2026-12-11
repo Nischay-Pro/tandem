@@ -2896,7 +2896,7 @@
     <string name="planning_extra_goal_funded">%1$s is fully funded in %2$s with this alone.</string>
     <string name="planning_extra_intro">Compare what it would do in each place. Nothing here moves money.</string>
     <string name="planning_extra_match_add">Add your 401(k) match to see what you’d gain.</string>
-    <string name="planning_extra_match_more">%1$s more from your employer this year. Check when it vests.</string>
+    <string name="planning_extra_match_more">About %1$s more from your employer this year, estimated from the match you entered. Check when it vests.</string>
     <string name="planning_extra_match_on_track">You’re already on track for the full match.</string>
     <plurals name="planning_extra_months">
         <item quantity="one">%1$s month</item>
@@ -3509,7 +3509,7 @@
     <string name="retirement_match_salary">Your yearly salary ($)</string>
     <string name="retirement_match_save">Save match</string>
     <string name="retirement_match_set_up">Set up your employer match</string>
-    <string name="retirement_match_still_available">%1$s of employer match still available this year</string>
+    <string name="retirement_match_still_available">About %1$s of employer match still available this year, estimated from the match you entered</string>
     <string name="retirement_match_then">Then</string>
     <string name="retirement_match_tiers">Match tiers</string>
     <string name="retirement_match_tiers_detail">Applied in order to what you put in</string>
@@ -3690,6 +3690,7 @@
     <string name="retirement_setup_step">Step %1$d of %2$d</string>
     <string name="retirement_setup_suggested">SUGGESTED</string>
     <string name="retirement_setup_tracked_as">Tracked in Actual as</string>
+    <string name="retirement_setup_tracked_detail">Pick every account that holds it, such as one at each bank.</string>
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
     <string name="retirement_spousal_age_months">%1$d and %2$d months</string>
     <string name="retirement_spousal_expected">Expected a month at %1$d</string>
@@ -3725,6 +3726,9 @@
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
     <string name="retirement_uk_relief_at_source">With relief at source, paying in %1$s fills the rest; your provider claims %2$s in basic-rate relief.</string>
+    <string name="retirement_us_401k_additions_cap">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the salary you entered for your employer match. Catch-up contributions can go on top.</string>
+    <string name="retirement_us_401k_additions_cap_no_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s. It can’t be more than your pay either; add your salary under Employer match or Savings rate to include that. Catch-up contributions can go on top.</string>
+    <string name="retirement_us_401k_additions_cap_yearly_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the yearly salary you entered for your savings rate. Catch-up contributions can go on top.</string>
     <string name="retirement_using_your_limit">Using the limit you entered for %1$s.</string>
     <string name="retirement_vested_so_far">%1$s of the employer’s %2$s so far is yours</string>
     <string name="retirement_vested_so_far_until">%1$s of the employer’s %2$s so far is yours; all of it from %3$s</string>

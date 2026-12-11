@@ -13,7 +13,7 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
    - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada.
    - **Browse 2 more countries** shows the rest; **Hide other countries** folds them away.
    - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself; Tandem never uses your location.
-2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual account it's **Tracked in Actual as**. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
+2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual accounts it's **Tracked in Actual as**. Pick every account that holds the plan, such as two TFSAs at different banks or a 401(k) and an old one you rolled over; tap an account again to unlink it, or tap **Not in Actual** to unlink them all. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
    - If the plan isn't in Actual, choose **Not in Actual**. Tandem suggests **Connect it** through [bank sync](../bank-sync/bank-connections.md) so it can read your contributions.
 3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**. Then pick your **Marital status**: **Single**, **Married or in a civil partnership** (assessed jointly where your country has joint assessment) or **Married or in a civil partnership, assessed separately**. If you save in the United States, it asks for your **Tax filing status** instead: **Single or head of household**, **Married filing jointly** or **Married filing separately**. See [Marital status](#marital-status).
 4. Tap **Finish**.
@@ -142,7 +142,7 @@ The page groups plans under each country, in the order you picked them. If [Wher
 
 Each plan card shows:
 
-- **Linked to** the Actual account, or **No Actual account linked**.
+- **Linked to** the Actual accounts, such as **Linked to TD TFSA, Wealthsimple TFSA**, or **No Actual account linked**.
 - **Room left in 2026**: what you can still put in this year.
 - **Your limit**: the year's limit for you, including any catch-up for your age and your [marital status](#marital-status). When your marital status changed it, a line under the bar says why, such as **Halved: married filing separately**.
 - A bar showing how much of your limit you've used.
@@ -156,12 +156,12 @@ When your linked accounts have deposits from earlier years, year pills at the to
 
 ### What counts as a contribution
 
-Tandem reads every transaction in the linked account and sorts it:
+Tandem reads every transaction in the plan's linked accounts, adds them up for each plan year and sorts them:
 
 - **Your contributions**: anything that goes in and isn't one of the kinds below. These use up room.
 - **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown on the card. They use room only where the law counts them: an HSA, a dependent care FSA, an RRSP, a Group RRSP, an RPP, EPS, a UK workplace pension or SIPP, and concessional super. A 401(k) counts them toward its overall cap; see [401(k) room](#401k-room).
 - **Growth**: entries whose payee or notes mention dividends, interest, capital gains, distributions, reinvestment, gains, market value, valuation, fees or reconciliation. Not counted.
-- **Moves between your own plans**: transfers to or from another account linked to a plan, such as a 401(k) rolled into an IRA or an RRSP moved to an RPP. Not counted. A TFSA, FHSA or HSA only takes these from the same kind of plan: money moved in from another plan is a contribution and uses room, and money moved out of a TFSA is a withdrawal. So a move from a TFSA to an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. A transfer from an FHSA to an RRSP doesn't use RRSP room.
+- **Moves between your own plans**: transfers to or from another account linked to a plan, such as a 401(k) rolled into an IRA or an RRSP moved to an RPP. Not counted. A move between two accounts linked to the same plan, such as from one TFSA to another, isn't a contribution or a withdrawal either. For a TFSA this holds only for a direct transfer between institutions: money you take out and put into another TFSA yourself is a withdrawal and a new contribution, which Tandem can't tell apart from a transfer in Actual. A TFSA, FHSA or HSA only takes these from the same kind of plan: money moved in from another plan is a contribution and uses room, and money moved out of a TFSA is a withdrawal. So a move from a TFSA to an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. A transfer from an FHSA to an RRSP doesn't use RRSP room.
 - **Withdrawals**: money going out, including entries that say "withdrawal", "redemption" or "payout" even when they also mention a fee. Not counted against room, but a TFSA gets it back the next year. A fee taken out on its own counts as growth.
 
 These words match whole words, so a payee such as "Marketing Ltd" or "Matcha Co" isn't read as growth or employer money.
@@ -172,7 +172,9 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 
 ### 401(k) room
 
-A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up). Everything that goes in, from you and your employer, also has an overall yearly cap, with catch-up on top. Room left is the smaller of the two. The employer match Tandem counts is held within the overall cap too.
+A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up); employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Room left is the smaller of the two.
+
+For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate) when your budget is in US dollars. Once employer money is in the account, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
 
 ## Marital status
 
@@ -200,7 +202,7 @@ Your marital status is kept in this budget's encrypted planning data, never in A
 On a **401(k)** card, a line shows the match:
 
 - **Set up your employer match** when you haven't entered one.
-- **$1,200 of employer match still available this year** when putting in more would earn more match.
+- **About $1,200 of employer match still available this year, estimated from the match you entered** when putting in more would earn more match.
 - **Full employer match on track** when what you've put in this year already collects all of it.
 
 Tap the line to open **Employer match**:
@@ -215,9 +217,9 @@ Tap the line to open **Employer match**:
 
 Tandem works out the match on salary up to the IRS compensation limit for the year.
 
-### Splitting deposits
+### Which deposits are the employer's
 
-Many 401(k) accounts get one deposit per paycheck that includes the match. If none of the year's deposits are named as employer money, and you've entered a salary and a match, Tandem works backwards to split them into your part and the employer's. Percent-of-pay tiers count only the share of the year's pay up to your latest deposit, since matches are usually paid per paycheck.
+The match you enter is used for estimates only. Tandem counts employer money once it's in the linked account as a deposit named as employer money; see [What counts as a contribution](#what-counts-as-a-contribution). Until then, every deposit counts as yours. If your provider pays the match in the same deposit as your own money, split the transaction in Actual and name the employer part, such as "Employer match".
 
 ### Vesting
 

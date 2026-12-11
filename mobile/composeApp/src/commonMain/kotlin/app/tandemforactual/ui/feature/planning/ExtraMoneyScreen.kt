@@ -17,7 +17,6 @@ import app.tandemforactual.data.planning.ExtraMoneyGuide
 import app.tandemforactual.data.planning.GoalGap
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
-import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
@@ -136,7 +135,7 @@ private fun rememberMatchGain(
     val profiles = session.planning.retirementProfiles.filter { it.planId == K401.id && it.match != null && it.salaryMinor != null }
     var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
     val planAccounts = RetirementContributions.linkedPlans(session.planning.retirementProfiles)
-    val accountIds = profiles.mapNotNull { it.accountId }
+    val accountIds = profiles.flatMap { it.accountIds }
     LaunchedEffect(state.selectedBudgetId, accountIds) {
         movements =
             session.insights.loadAccountMovements(state.selectedBudgetId, accountIds, state.encryptedPassword.takeIf { it.isNotBlank() })
@@ -147,12 +146,7 @@ private fun rememberMatchGain(
     val monthsLeft = 13 - today.substring(5, 7).toInt()
     val gains =
         profiles.map { profile ->
-            val years =
-                RetirementContributions.byPlanYear(
-                    K401,
-                    movements[profile.accountId].orEmpty(),
-                    planAccounts - profile.accountId.orEmpty(),
-                )
+            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts)
             val totals = years[year] ?: YearMovements()
             val gain: (Long) -> Long = { added -> matchGain(profile, year, totals, added) }
             gain
@@ -206,7 +200,7 @@ private fun matchGain(
 ): Long {
     val match = profile.match!!
     val salary = profile.salaryMinor!!
-    val (yours, _) = RetirementRoom.split(K401, profile, year, totals)
+    val yours = totals.ownMinor
     val age = profile.ageIn(year)
     val now = K401.match(year, age, salary, yours, match).employerMinor
     return K401.match(year, age, salary, yours + addedMinor, match).employerMinor - now

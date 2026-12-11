@@ -137,7 +137,7 @@ internal fun extensionFieldLabel(field: String): StringResource? =
         "aprBasisPoints" -> Res.string.sync_history_field_interest_rate
         "minimumPaymentMinor" -> Res.string.sync_history_field_minimum_payment
         "dueDay" -> Res.string.sync_history_field_due_day
-        "accountId" -> Res.string.sync_field_account
+        "accountId", "accountIds" -> Res.string.sync_field_account
         "categoryId" -> Res.string.sync_field_category
         "payeeName", "payeeId" -> Res.string.sync_field_payee
         "note", "notes" -> Res.string.sync_field_notes
