@@ -30,7 +30,7 @@ internal fun earlierPlanYearSteps(
     val steps =
         profiles.flatMap { profile ->
             val plan = RetirementPlans.byId(profile.planId)!!
-            movements[profile.accountId].orEmpty().map { plan.planYear(it.date) - plan.planYear(today) }
+            profile.accountIds.flatMap { movements[it].orEmpty() }.map { plan.planYear(it.date) - plan.planYear(today) }
         }
     return (steps + 0).filter { it <= 0 }.distinct().sortedDescending()
 }

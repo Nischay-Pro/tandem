@@ -115,9 +115,9 @@ class RetirementDepositKindsTest {
     fun linkedPlansGroupsPlansByAccount() {
         val profiles =
             listOf(
-                RetirementProfile(Epf.id, "pf"),
-                RetirementProfile(Vpf.id, "pf"),
-                RetirementProfile(Tfsa.id, "tfsa"),
+                RetirementProfile(Epf.id, listOf("pf")),
+                RetirementProfile(Vpf.id, listOf("pf")),
+                RetirementProfile(Tfsa.id, listOf("tfsa")),
                 RetirementProfile(Ira.id),
             )
         assertEquals(mapOf("pf" to setOf(Epf.id, Vpf.id), "tfsa" to setOf(Tfsa.id)), RetirementContributions.linkedPlans(profiles))

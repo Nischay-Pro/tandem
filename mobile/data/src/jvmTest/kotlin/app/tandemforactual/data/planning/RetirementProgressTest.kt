@@ -40,7 +40,7 @@ class RetirementProgressTest {
         assertNull(RetirementProgress.whatIf(scenario(1_000_000), 99))
     }
 
-    private val salaried = RetirementProfile(K401.id, accountId = "k", salaryMinor = 10_000_000)
+    private val salaried = RetirementProfile(K401.id, accountIds = listOf("k"), salaryMinor = 10_000_000)
     private val today = "2026-06-15"
 
     @Test
@@ -48,11 +48,11 @@ class RetirementProgressTest {
         val profiles =
             listOf(
                 salaried,
-                RetirementProfile(Ira.id, accountId = "i", salaryMinor = 4_000_000),
-                RetirementProfile(Hsa.id, accountId = "k"),
+                RetirementProfile(Ira.id, accountIds = listOf("i"), salaryMinor = 4_000_000),
+                RetirementProfile(Hsa.id, accountIds = listOf("k")),
                 RetirementProfile(Hsa.id),
-                RetirementProfile(Isa.id, accountId = "u"),
-                RetirementProfile("gone", accountId = "x", salaryMinor = 99_000_000),
+                RetirementProfile(Isa.id, accountIds = listOf("u")),
+                RetirementProfile("gone", accountIds = listOf("x"), salaryMinor = 99_000_000),
             )
         val movements =
             mapOf(
@@ -74,7 +74,7 @@ class RetirementProgressTest {
 
     @Test
     fun theSavingsRateUsesThePlanYearAndNeedsASalary() {
-        val isa = RetirementProfile(Isa.id, accountId = "u")
+        val isa = RetirementProfile(Isa.id, accountIds = listOf("u"))
         val movements = mapOf("u" to listOf(AccountMovement("2025-05-01", 100_000), AccountMovement("2025-03-01", 999)))
         val entered = RetirementProgress.salary(listOf(salaried, isa), RetirementTargets(salaryMinor = 5_000_000), "GBP")!!
         assertEquals(Salary(5_000_000, "GBP"), entered)

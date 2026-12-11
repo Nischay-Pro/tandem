@@ -23,7 +23,7 @@ class PlanYearPillsTest {
         vararg dates: String,
     ): List<Int> =
         earlierPlanYearSteps(
-            listOf(RetirementProfile(plan.id, accountId = "acc")),
+            listOf(RetirementProfile(plan.id, accountIds = listOf("acc"))),
             mapOf("acc" to dates.map { AccountMovement(it, 100) }),
             today,
         )
