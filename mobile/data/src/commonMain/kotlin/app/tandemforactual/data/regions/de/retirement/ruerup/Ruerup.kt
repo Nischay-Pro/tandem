@@ -26,6 +26,7 @@ object Ruerup : RetirementPlan() {
             AnnualLimit(2024, 2_756_600),
             AnnualLimit(2025, 2_934_400),
             AnnualLimit(2026, 3_082_600),
+            AnnualLimit(2027, 3_230_800),
         )
 
     override fun maritalChange(

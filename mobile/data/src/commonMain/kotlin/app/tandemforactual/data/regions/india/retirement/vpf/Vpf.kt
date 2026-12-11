@@ -12,7 +12,7 @@ object Vpf : RetirementPlan() {
     override val currency = "INR"
     override val accountKeywords = listOf("VPF", "Voluntary")
     override val yearStartMonth = 4
-    override val source = "Income-tax Act section 10(11), Finance Act 2021 (incometaxindia.gov.in)"
+    override val source = "Income-tax Act section 10(12), Finance Act 2021 (incometaxindia.gov.in)"
     override val advanced = true
     override val sharesRoomWith = Epf.id
 
