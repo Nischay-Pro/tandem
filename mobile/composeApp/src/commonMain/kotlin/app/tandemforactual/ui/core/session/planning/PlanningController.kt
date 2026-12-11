@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.JurisdictionPeriod
@@ -39,6 +40,8 @@ import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.data.planning.foreignTransactionFees
+import app.tandemforactual.data.planning.recentCurrencies
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
@@ -90,6 +93,14 @@ internal class PlanningController(
     var exchangeRates by mutableStateOf<List<ExchangeRate>>(emptyList())
         private set
     var deviceNames by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /** What each card charges for purchases in another currency, by account id. */
+    var foreignTransactionFees by mutableStateOf<Map<String, ForeignTransactionFee>>(emptyMap())
+        private set
+
+    /** The currencies amounts were last typed in, newest first. */
+    var recentCurrencies by mutableStateOf<List<String>>(emptyList())
         private set
 
     suspend fun saveAccountCurrency(
@@ -631,6 +642,8 @@ internal class PlanningController(
             }
         }
         launch { store.exchangeRates().collect { exchangeRates = it } }
+        launch { store.foreignTransactionFees().collect { list -> foreignTransactionFees = list.associateBy { it.accountId } } }
+        launch { store.recentCurrencies().collect { recentCurrencies = it } }
         launch { store.deviceNames().collect { list -> deviceNames = list.associate { it.node to it.name } } }
         launch { store.customReports().collect { customReports = it } }
         launch { store.savedSearches().collect { savedSearches = it } }

@@ -147,6 +147,7 @@ Open an account and tap the pencil at the top, or **Account options** at the bot
 - **Balance** and **Budget status** (**On budget** or **Off budget**) are shown for reference.
 - **Currency**: what the account holds. Tap it to open [Currencies](currencies.md).
 - **Card terms** or **Loan terms**: shown for a credit card, loan or mortgage. See [Credit cards](credit-cards.md#card-terms) and [Loans and deposits](loans-and-deposits.md#loan-terms).
+- **Foreign transaction fee**: what the account charges for each purchase in another currency, whether the fee gets its own line or stays in the amount, and the fee's category. See [Foreign transaction fees](currencies.md#foreign-transaction-fees).
 - **Where is this used?**: how many transactions and rules use the account. Tap a count to open them.
 - **Close account**, or **Reopen account** for a closed one.
 
