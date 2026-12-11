@@ -16,7 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
 
 /** Order outside the compose rule: databases close after the composition, their scopes and queries are done. */
-internal class TestDatabases : ExternalResource() {
+class TestDatabases : ExternalResource() {
     private val queries = TrackedDispatcher()
     private val databases = mutableListOf<TandemDatabase>()
     private val scopes = mutableListOf<CoroutineScope>()
