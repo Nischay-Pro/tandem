@@ -170,7 +170,9 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 
 ### 401(k) room
 
-A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up). Everything that goes in, from you and your employer, also has an overall yearly cap, with catch-up on top. Room left is the smaller of the two. The employer match Tandem counts is held within the overall cap too.
+A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up); employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Room left is the smaller of the two.
+
+For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate) when your budget is in US dollars. Once employer money is in the account, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
 
 ## Marital status
 
@@ -198,7 +200,7 @@ Your marital status is kept in this budget's encrypted planning data, never in A
 On a **401(k)** card, a line shows the match:
 
 - **Set up your employer match** when you haven't entered one.
-- **$1,200 of employer match still available this year** when putting in more would earn more match.
+- **About $1,200 of employer match still available this year, estimated from the match you entered** when putting in more would earn more match.
 - **Full employer match on track** when what you've put in this year already collects all of it.
 
 Tap the line to open **Employer match**:
@@ -213,9 +215,9 @@ Tap the line to open **Employer match**:
 
 Tandem works out the match on salary up to the IRS compensation limit for the year.
 
-### Splitting deposits
+### Which deposits are the employer's
 
-Many 401(k) accounts get one deposit per paycheck that includes the match. If none of the year's deposits are named as employer money, and you've entered a salary and a match, Tandem works backwards to split them into your part and the employer's. Percent-of-pay tiers count only the share of the year's pay up to your latest deposit, since matches are usually paid per paycheck.
+The match you enter is used for estimates only. Tandem counts employer money once it's in the linked account as a deposit named as employer money; see [What counts as a contribution](#what-counts-as-a-contribution). Until then, every deposit counts as yours. If your provider pays the match in the same deposit as your own money, split the transaction in Actual and name the employer part, such as "Employer match".
 
 ### Vesting
 

@@ -108,7 +108,7 @@ class RetirementDepositKindsTest {
         val tfsa = RetirementContributions.byPlanYear(Tfsa, listOf(AccountMovement("2026-06-01", -700_000, otherAccountId = "rrsp")), pair)
         val rrsp = RetirementContributions.byPlanYear(Rrsp, listOf(AccountMovement("2026-06-01", 700_000, otherAccountId = "tfsa")), pair)
         assertEquals(YearMovements(withdrawnMinor = 700_000), tfsa.getValue(2026))
-        assertEquals(YearMovements(ownMinor = 700_000, lastOwnDate = "2026-06-01"), rrsp.getValue(2026))
+        assertEquals(YearMovements(ownMinor = 700_000), rrsp.getValue(2026))
     }
 
     @Test

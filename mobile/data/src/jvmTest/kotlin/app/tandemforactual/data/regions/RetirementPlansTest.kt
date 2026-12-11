@@ -111,8 +111,6 @@ class RetirementPlansTest {
         val safeHarbor = EmployerMatch.presets[1]
         assertEquals(400_000, safeHarbor.on(500_000, 10_000_000))
         assertEquals(4, EmployerMatch.presets.size)
-        assertEquals(500_000L to 400_000L, K401.splitDeposits(2026, 900_000, 10_000_000, safeHarbor))
-        assertEquals(0L to 0L, K401.splitDeposits(2026, 0, 10_000_000, safeHarbor))
     }
 
     @Test

@@ -155,10 +155,10 @@ object RetirementProgress {
                 .filter { (_, plan) -> plan.currency == salary.currency }
                 .map { (profile, plan) -> Triple(profile, plan, profile.accountIds.filter(counted::add)) }
                 .filter { it.third.isNotEmpty() }
-                .map { (profile, plan, ids) ->
+                .map { (_, plan, ids) ->
                     val year = plan.planYear(today)
                     val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts)
-                    RetirementRoom.split(plan, profile, year, totals[year] ?: YearMovements())
+                    (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)
     }
