@@ -86,6 +86,8 @@ Rules differ from country to country, so the **European Union** preset has no pu
 - **Occupational pension**: a pension through work.
 - **Private pension**: a private pension or PEPP.
 
+EU countries don't all use the euro, so these plans have no currency of their own: amounts show in the linked account's currency, or your budget's, such as **PLN 3,000** for a budget kept in złoty.
+
 Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans, £, € and A$, and ₹ with lakh grouping for Indian plans.
 
 ## Contribution room
@@ -244,7 +246,7 @@ On the Retirement & savings page, tap **Public pensions** (**Add your Social Sec
 - **Age Pension** (Australia): from 67. The card shows the full basic rate a fortnight, $1,135.40 single or $855.90 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
 - **Gesetzliche Rente** (Germany): start at 63 or 67. Find it in your Renteninformation from the Deutsche Rentenversicherung.
 - **AOW** (Netherlands): from 67. Find it in Mijn SVB at svb.nl.
-- **State pension** (other European Union countries): enter the age it **Starts at age**, then the monthly amount from your national pension agency's latest statement.
+- **State pension** (other European Union countries): enter the age it **Starts at age**, then the monthly amount from your national pension agency's latest statement, in your budget's currency. Until you enter the age, **Enter the age it starts at to save this estimate.** shows and **Save estimates** stays off.
 
 For each one:
 

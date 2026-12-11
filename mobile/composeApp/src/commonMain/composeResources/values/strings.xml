@@ -3567,6 +3567,7 @@
     <string name="retirement_pensions_intro">Enter the monthly amount from your latest statement. These are income to expect later, so they aren’t added to your savings.</string>
     <string name="retirement_pensions_monthly">Monthly estimate</string>
     <string name="retirement_pensions_monthly_at">Monthly estimate at %1$d</string>
+    <string name="retirement_pensions_needs_age">Enter the age it starts at to save this estimate.</string>
     <string name="retirement_pensions_save">Save estimates</string>
     <string name="retirement_pensions_start_age">Starts at age</string>
     <string name="retirement_pensions_start_at">Start at %1$d</string>

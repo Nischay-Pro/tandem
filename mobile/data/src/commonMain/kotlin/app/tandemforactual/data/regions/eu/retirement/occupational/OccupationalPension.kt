@@ -10,6 +10,7 @@ object OccupationalPension : RetirementPlan() {
     override val displayName = "Occupational pension"
     override val region = Region.EU
     override val currency = "EUR"
+    override val usesLocalCurrency = true
     override val accountKeywords = listOf("Occupational", "Pension fund")
     override val source = "Your country's tax authority"
 

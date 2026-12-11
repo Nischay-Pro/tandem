@@ -49,6 +49,15 @@ abstract class RetirementPlan {
     abstract val region: Region
     abstract val currency: String
 
+    /**
+     * No currency of its own, as for an EU country without a preset, since EU members use different ones: amounts are in the
+     * linked account's or the budget's currency, and [currency] is only the euro default.
+     */
+    open val usesLocalCurrency: Boolean = false
+
+    /** The currency its amounts are in, where [localCurrency] is the linked account's or the budget's. */
+    fun currencyIn(localCurrency: String): String = if (usesLocalCurrency) localCurrency else currency
+
     /** Where the limits come from, so they can be checked each year. */
     abstract val source: String
     abstract val limits: List<AnnualLimit>
