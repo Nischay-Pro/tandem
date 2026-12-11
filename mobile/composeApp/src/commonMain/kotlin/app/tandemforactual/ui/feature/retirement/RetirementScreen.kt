@@ -150,13 +150,12 @@ internal fun RetirementScreen(
             )
     }
     val steps = earlierPlanYearSteps(profiles, movements, today)
-    val plans = profiles.mapNotNull { RetirementPlans.byId(it.planId) }
     var step by rememberSaveable { mutableStateOf(0) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val openSetup = { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
         RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)
-        if (steps.size > 1) FilterPills(steps.map { it to planYearPillLabel(plans, today, it).resolve() }, step, { step = it })
+        if (steps.size > 1) FilterPills(steps.map { it to planYearPillLabel(it).resolve() }, step, { step = it })
         if (profiles.any { it.needsBirthYear }) BirthYearNotice { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
@@ -322,6 +321,7 @@ private fun PlanCard(
             Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
+            Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (!plan.entersOwnLimits || custom) {
                 PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
                 ProgressBar(plan.used(yours, employer).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)

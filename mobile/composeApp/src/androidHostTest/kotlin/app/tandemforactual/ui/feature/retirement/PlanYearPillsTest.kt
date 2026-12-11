@@ -9,7 +9,10 @@ import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.retirement_financial_year
+import app.tandemforactual.ui.generated.resources.retirement_year_last
+import app.tandemforactual.ui.generated.resources.retirement_year_next
+import app.tandemforactual.ui.generated.resources.retirement_year_this
+import app.tandemforactual.ui.generated.resources.retirement_years_ago
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,11 +27,6 @@ class PlanYearPillsTest {
             mapOf("acc" to dates.map { AccountMovement(it, 100) }),
             today,
         )
-
-    private fun fy(
-        start: Int,
-        end: String,
-    ) = UiText.Resource(Res.string.retirement_financial_year, listOf(start.toString(), end))
 
     @Test
     fun australianStepsFollowTheJulyYear() {
@@ -58,24 +56,33 @@ class PlanYearPillsTest {
         assertEquals(listOf(0), earlierPlanYearSteps(listOf(RetirementProfile(K401.id)), emptyMap(), "2027-02-15"))
     }
 
+    private fun span(
+        plan: RetirementPlan,
+        year: Int,
+    ) = planYearSpan(plan, year).let { (start, end) -> listOf(start.year, start.month, start.day, end.year, end.month, end.day) }
+
     @Test
-    fun pillsShowThePlansOwnYear() {
-        assertEquals(fy(2026, "27"), planYearPillLabel(listOf(AuSuper), "2027-02-15", 0))
-        assertEquals(fy(2025, "26"), planYearPillLabel(listOf(AuSuper), "2027-02-15", -1))
-        assertEquals(fy(2026, "27"), planYearPillLabel(listOf(AuSuper), "2027-06-30", 0))
-        assertEquals(fy(2027, "28"), planYearPillLabel(listOf(AuSuper), "2027-07-01", 0))
-        assertEquals(fy(2026, "27"), planYearPillLabel(listOf(Ppf), "2027-03-31", 0))
-        assertEquals(fy(2027, "28"), planYearPillLabel(listOf(Ppf), "2027-04-01", 0))
-        assertEquals(fy(2026, "27"), planYearPillLabel(listOf(Isa, Isa), "2027-04-05", 0))
-        assertEquals(fy(2027, "28"), planYearPillLabel(listOf(Isa), "2027-04-06", 0))
-        assertEquals(fy(2028, "29"), planYearPillLabel(listOf(Isa), "2027-04-06", 1))
-        assertEquals(UiText.Plain("2027"), planYearPillLabel(listOf(K401), "2027-02-15", 0))
+    fun pillsCountYearsFromNow() {
+        assertEquals(UiText.Resource(Res.string.retirement_year_this), planYearPillLabel(0))
+        assertEquals(UiText.Resource(Res.string.retirement_year_last), planYearPillLabel(-1))
+        assertEquals(UiText.Resource(Res.string.retirement_year_next), planYearPillLabel(1))
+        assertEquals(UiText.Plural(Res.plurals.retirement_years_ago, 2, listOf(2)), planYearPillLabel(-2))
+        assertEquals(UiText.Plural(Res.plurals.retirement_years_ago, 5, listOf(5)), planYearPillLabel(-5))
     }
 
     @Test
-    fun mixedPlanYearsFallBackToTheCalendarYear() {
-        assertEquals(UiText.Plain("2027"), planYearPillLabel(listOf(K401, AuSuper), "2027-02-15", 0))
-        assertEquals(UiText.Plain("2026"), planYearPillLabel(listOf(Isa, Ppf), "2027-04-03", -1))
-        assertEquals(UiText.Plain("2028"), planYearPillLabel(emptyList(), "2027-02-15", 1))
+    fun planYearsRunToTheDayBeforeTheNextOneStarts() {
+        assertEquals(listOf(2025, 4, 6, 2026, 4, 5), span(Isa, 2025))
+        assertEquals(listOf(2026, 7, 1, 2027, 6, 30), span(AuSuper, 2026))
+        assertEquals(listOf(2026, 4, 1, 2027, 3, 31), span(Ppf, 2026))
+        assertEquals(listOf(2026, 1, 1, 2026, 12, 31), span(K401, 2026))
+        assertEquals(listOf(2027, 4, 6, 2028, 4, 5), span(Isa, Isa.planYear("2027-04-06")))
+        assertEquals(listOf(2026, 4, 6, 2027, 4, 5), span(Isa, Isa.planYear("2027-04-05")))
+        assertEquals(listOf(2026, 7, 1, 2027, 6, 30), span(AuSuper, AuSuper.planYear("2027-06-30")))
+        assertEquals(listOf(2027, 7, 1, 2028, 6, 30), span(AuSuper, AuSuper.planYear("2027-07-01")))
+        assertEquals(listOf(2026, 4, 1, 2027, 3, 31), span(Ppf, Ppf.planYear("2027-03-31")))
+        assertEquals(listOf(2027, 4, 1, 2028, 3, 31), span(Ppf, Ppf.planYear("2027-04-01")))
+        assertEquals(listOf(2026, 1, 1, 2026, 12, 31), span(K401, K401.planYear("2026-12-31")))
+        assertEquals(listOf(2027, 1, 1, 2027, 12, 31), span(K401, K401.planYear("2027-01-01")))
     }
 }

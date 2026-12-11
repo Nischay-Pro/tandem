@@ -53,7 +53,6 @@ internal fun PlanLimitsScreen(
     val status = mobileSession.planning.maritalStatus
     val profiles = all.filter { RetirementPlans.byId(it.planId)?.let { plan -> plan.sharesRoomWith !in setUp } == true }
     val today = platformTodayIsoDate()
-    val plans = profiles.map { RetirementPlans.byId(it.planId)!! }
     var step by remember { mutableStateOf(0) }
     val drafts = remember(step) { mutableStateMapOf<String, String>() }
     val allowances = remember { AllowanceDrafts(profiles, today) }
@@ -63,7 +62,7 @@ internal fun PlanLimitsScreen(
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
-        FilterPills(listOf(0, 1).map { it to planYearPillLabel(plans, today, it).resolve() }, step, { step = it })
+        FilterPills(listOf(0, 1).map { it to planYearPillLabel(it).resolve() }, step, { step = it })
         profiles.forEach { profile ->
             val plan = RetirementPlans.byId(profile.planId)!!
             val year = plan.planYear(today) + step
@@ -84,6 +83,7 @@ internal fun PlanLimitsScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 ),
             )
+            Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (change != null) LimitReasonNote(change, profile.sharePercent)
         }
         if (allowances.uk != null) UkAllowanceFields(allowances)
