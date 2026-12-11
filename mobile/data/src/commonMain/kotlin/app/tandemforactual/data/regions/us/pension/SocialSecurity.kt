@@ -56,14 +56,22 @@ object SocialSecurity {
     /** Married people, filing jointly or separately, can both claim on their spouse's record. */
     fun canClaimSpousal(status: MaritalStatus?): Boolean = status == MaritalStatus.MARRIED || status == MaritalStatus.MARRIED_SEPARATELY
 
-    /** Full retirement age in months: 66 for 1943 to 1954, two months more a year for 1955 to 1959, and 67 from 1960. */
+    /**
+     * Full retirement age in months: 65 up to 1937, two months more a year for 1938 to 1942, 66 for 1943 to 1954, two months
+     * more a year for 1955 to 1959, and 67 from 1960.
+     */
     fun fullAgeMonths(birthYear: Int?): Int =
         when {
             birthYear == null -> FULL_AGE_FROM_1960
+            birthYear <= 1937 -> 65 * 12
+            birthYear <= 1942 -> 65 * 12 + (birthYear - 1937) * 2
             birthYear <= 1954 -> 66 * 12
             birthYear <= 1959 -> 66 * 12 + (birthYear - 1954) * 2
             else -> FULL_AGE_FROM_1960
         }
+
+    /** Full retirement age as a whole start age: rounded up to the first birthday at or after it. */
+    fun fullAgeYears(birthYear: Int?): Int = (fullAgeMonths(birthYear) + 11) / 12
 
     /** Your own benefit at [claimMonths] of age as 3600ths of your benefit at full retirement age. */
     fun ownFactor(

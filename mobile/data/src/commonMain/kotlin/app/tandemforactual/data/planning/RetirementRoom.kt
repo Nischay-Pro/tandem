@@ -89,6 +89,7 @@ object RetirementRoom {
                         start.amountMinor,
                         own,
                         years.mapValues { it.value.withdrawnMinor },
+                        profile.birthYear,
                     )
                 }
 
@@ -107,6 +108,7 @@ object RetirementRoom {
             when {
                 plan == K401 -> K401.roomLeft(year, allowance, yours, employer)
                 plan == Lisa && profile.ageIn(year)?.let(Lisa::canPayIn) == false -> 0
+                AgeCutoff.of(plan, profile.ageIn(year)) != null -> 0
                 else -> allowance - plan.used(yours, employer)
             }
         return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)

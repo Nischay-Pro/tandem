@@ -38,13 +38,17 @@ object UkStatePension {
     fun monthly(weeklyMinor: Long): Long = weeklyMinor * 52 / 12
 
     /**
-     * State Pension age in whole years for someone born in [birthYear] from 1954 on: 66, then 67 for most born from 1961,
-     * then 68 for most born from 1978. Those born in the change-over years reach it some months after that birthday.
+     * State Pension age in whole years for someone born in [birthYear] from 1954 on: 66, then 67 for those born from 6 March
+     * 1961, then 68 for those born from 6 April 1978. Most born in 1960 or 1977 reach it some months after the lower
+     * birthday, so with only a year known they get the later age.
      */
     fun age(birthYear: Int): Int =
         when {
-            birthYear < 1961 -> 66
-            birthYear < 1978 -> 67
+            birthYear < 1960 -> 66
+            birthYear < 1977 -> 67
             else -> 68
         }
+
+    /** Whether someone born in [birthYear] may reach State Pension age some months before [age] gives. */
+    fun inChangeOver(birthYear: Int): Boolean = birthYear == 1960 || birthYear == 1977
 }

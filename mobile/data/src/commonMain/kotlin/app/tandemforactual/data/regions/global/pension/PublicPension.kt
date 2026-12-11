@@ -25,6 +25,25 @@ data class PublicPension(
 
     /** The ages worth comparing: earliest, standard and latest start. */
     val startAges: List<Int> get() = listOfNotNull(earliestAge, standardAge, latestAge).distinct()
+
+    /**
+     * The usual start age for someone born in [birthYear]: Social Security's full retirement age rounded up to a whole year,
+     * or UK State Pension age. Otherwise, or without a birth year, [standardAge].
+     */
+    fun standardAgeFor(birthYear: Int?): Int? =
+        when {
+            birthYear == null -> standardAge
+            id == SocialSecurity.ID -> SocialSecurity.fullAgeYears(birthYear)
+            id == UkStatePension.ID -> UkStatePension.age(birthYear)
+            else -> standardAge
+        }
+
+    /** [startAges] for someone born in [birthYear]; the UK State Pension can't start before State Pension age. */
+    fun startAgesFor(birthYear: Int?): List<Int> {
+        val standard = standardAgeFor(birthYear)
+        val earliest = if (id == UkStatePension.ID && birthYear != null) standard else earliestAge
+        return listOfNotNull(earliest, standard, latestAge).distinct()
+    }
 }
 
 /** Every public pension Tandem knows. Register new ones here. */

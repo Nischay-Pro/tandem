@@ -53,4 +53,9 @@ object Rrsp : RetirementPlan() {
     ): Long =
         (minOf(earnedIncomeMinor * 18 / 100, limitFor(year).limit.standardMinor) - pensionAdjustmentMinor).coerceAtLeast(0) +
             carryForwardMinor
+
+    const val LAST_AGE = 71
+
+    /** Whether you can still pay into your own RRSP in a year you reach [age]: until December 31 of the year you turn 71. */
+    fun canPayIn(age: Int): Boolean = age <= LAST_AGE
 }

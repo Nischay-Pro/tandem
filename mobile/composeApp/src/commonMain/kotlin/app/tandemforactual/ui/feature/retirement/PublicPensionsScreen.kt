@@ -94,6 +94,7 @@ internal fun PublicPensionsScreen(
             val onAmountChange: (String) -> Unit = { amounts[pension.id] = it }
             PensionCard(
                 pension,
+                pension.startAgesFor(birthYear),
                 amounts[pension.id].orEmpty(),
                 onAmountChange,
                 ages[pension.id] ?: defaultStartAge(pension, birthYear),
@@ -102,7 +103,7 @@ internal fun PublicPensionsScreen(
                     if (age != null) ages[pension.id] = age
                 },
             ) {
-                PensionHelp(pension, today, onAmountChange)
+                PensionHelp(pension, today, birthYear, onAmountChange)
                 val age = ages[pension.id] ?: defaultStartAge(pension, birthYear)
                 if (spousal && pension.id == SocialSecurity.ID && age != null) {
                     SpousalBenefitFields(spouse, amounts[pension.id].orEmpty(), age, birthYear, pension.currency)
@@ -139,6 +140,7 @@ internal fun PublicPensionsScreen(
 @Composable
 private fun PensionCard(
     pension: PublicPension,
+    startAges: List<Int>,
     amount: String,
     onAmountChange: (String) -> Unit,
     age: Int?,
@@ -149,11 +151,11 @@ private fun PensionCard(
     val number = KeyboardOptions(keyboardType = KeyboardType.Number)
     SectionCard(pension.displayName, stringResource(pension.descriptionResource)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            if (pension.startAges.size > 1) {
-                val options = pension.startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }
-                FilterPills(options, age ?: pension.startAges.first(), { onAgeChange(it) })
+            if (startAges.size > 1) {
+                val options = startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }
+                FilterPills(options, age ?: startAges.first(), { onAgeChange(it) })
             }
-            if (pension.startAges.isEmpty()) {
+            if (startAges.isEmpty()) {
                 TextFieldCard(
                     stringResource(Res.string.retirement_pensions_start_age),
                     age?.toString().orEmpty(),
