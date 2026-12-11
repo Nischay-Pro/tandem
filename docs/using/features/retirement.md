@@ -143,7 +143,7 @@ Each plan card shows:
 
 Room left is your limit minus what you put in, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
 
-When your linked accounts have deposits from earlier years, year pills at the top let you look back. The current year shows the plan year you're in now, so an Indian plan in February shows the financial year that started last April.
+When your linked accounts have deposits from earlier years, year pills at the top let you look back. Each pill steps back one plan year, so an Indian plan in February shows the financial year that started last April, then the one before. When all your plans' years start on the same day, the pills read like the cards, such as **FY 2026–27**; otherwise they show the calendar year.
 
 ### What counts as a contribution
 
@@ -251,8 +251,8 @@ Tap **Use the yearly limits instead** to clear the figures you entered and go ba
 Limits come from each country's published figures, built into Tandem. If a rule changes before Tandem is updated, enter the new limit yourself:
 
 1. Tap **Advanced** on the Retirement & savings page to open **Plan limits**.
-2. Pick this year or next year.
-3. Each plan has a field such as **IRA limit for 2026**. The hint shows the figure Tandem would use: **Published: $7,500**, or **Not published yet; $7,500 last known**.
+2. Pick this year or next year. Each plan uses its own year: in February 2027, this year is still FY 2026–27 for an Australian plan.
+3. Each plan has a field such as **IRA limit for 2026** or **Super (concessional) limit for FY 2026–27**. The hint shows the figure Tandem would use: **Published: $7,500**, or **Not published yet; $7,500 last known**.
 4. Enter a whole amount, or leave it blank to use the published one.
 5. Tap **Save limits**.
 
