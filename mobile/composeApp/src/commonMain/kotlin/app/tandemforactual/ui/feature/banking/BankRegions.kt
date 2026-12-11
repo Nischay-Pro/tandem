@@ -12,6 +12,12 @@ private val CURRENCY_REGIONS =
         "BRL" to Region.BR,
         "NZD" to Region.NZ,
         "INR" to Region.IN,
+        "CZK" to Region.EU,
+        "DKK" to Region.EU,
+        "HUF" to Region.EU,
+        "PLN" to Region.EU,
+        "RON" to Region.EU,
+        "SEK" to Region.EU,
     )
 
 /** Where the budget's banks most likely are, from its currency; empty when the currency doesn't say. */

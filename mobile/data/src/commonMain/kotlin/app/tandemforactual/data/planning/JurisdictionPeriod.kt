@@ -106,6 +106,12 @@ object JurisdictionTimeline {
             Region.AU to "AUD",
             Region.DE to "EUR",
             Region.NL to "EUR",
+            Region.CZ to "CZK",
+            Region.DK to "DKK",
+            Region.HU to "HUF",
+            Region.PL to "PLN",
+            Region.RO to "RON",
+            Region.SE to "SEK",
         )
 
     fun currencyOf(region: Region): String? = currencies[region]
@@ -116,6 +122,25 @@ object JurisdictionTimeline {
         kind: PeriodKind,
         month: String,
     ): List<Region> = periods.filter { it.kind == kind && it.covers(month) }.map { it.region }.distinct()
+
+    /** Where the plans of the countries you live in come from in [month]; EU members outside the euro use the EU's. */
+    fun planRegionsLivedIn(
+        periods: List<JurisdictionPeriod>,
+        month: String,
+    ): List<Region> = regionsIn(periods, PeriodKind.RESIDENCE, month).map { it.planRegion }.distinct()
+
+    /** Whether you live somewhere in [month] that [planRegion]'s plans don't belong to; false when no residence is recorded. */
+    fun livesOutside(
+        periods: List<JurisdictionPeriod>,
+        planRegion: Region,
+        month: String,
+    ): Boolean = planRegionsLivedIn(periods, month).let { it.isNotEmpty() && planRegion !in it }
+
+    /** The countries planning covers, by name, once [region] is added; EU members outside the euro add the EU. */
+    fun regionsWith(
+        regions: List<String>,
+        region: Region,
+    ): List<String> = (regions + region.planRegion.name).distinct()
 
     /** Periods of the same kind in different countries that share a month, such as two tax residences at once. */
     fun overlaps(periods: List<JurisdictionPeriod>): List<Pair<JurisdictionPeriod, JurisdictionPeriod>> =
@@ -161,12 +186,18 @@ object JurisdictionTimeline {
         to: Region,
         setUpPlanIds: Set<String>,
     ): List<RelocationStep> {
+        val plansIn = to.planRegion
+        val newEuCountry = from != null && from != to && from.isEuMember && plansIn == Region.EU
         val old =
             setUpPlanIds
                 .mapNotNull(RetirementPlans::byId)
-                .filter { it.region != to }
+                .filter { it.region != plansIn || (newEuCountry && it.id in employerPlans) }
                 .map { if (it.id in employerPlans) RelocationStep.EmployerPlanEnds(it.id) else RelocationStep.ReviewContributions(it.id) }
-        val new = RetirementPlans.forRegion(to).filter { it.id !in setUpPlanIds && !it.advanced }.map { RelocationStep.ConsiderPlan(it.id) }
+        val new =
+            RetirementPlans
+                .forRegion(plansIn)
+                .filter { it.id !in setUpPlanIds && !it.advanced }
+                .map { RelocationStep.ConsiderPlan(it.id) }
         val tax = if (from != null && from != to) listOf(RelocationStep.SplitTaxYear(from, to)) else emptyList()
         val currency = currencyOf(to)
         val newCurrency =

@@ -9,8 +9,8 @@ Tandem reads contributions from the Actual accounts you link to each plan. Every
 The first time, the page shows **Track your retirement accounts**. Tap **Set up** to open **Retirement accounts**. Later, tap **Change accounts** at the bottom of the page to come back to it. Each step shows **Step 1 of 4** and so on, with **Continue** and **Back**.
 
 1. **Where do you save?** Pick every country you have retirement or tax-advantaged accounts in. Each country card lists its main plans.
-   - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency.
-   - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada.
+   - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency. A budget in Czech koruna, Danish krone, Hungarian forint, Polish złoty, Romanian leu or Swedish krona suggests **European Union**.
+   - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada. Czechia, Denmark, Hungary, Poland, Romania and Sweden lead to **European Union**, whose plans they use.
    - **Browse 2 more countries** shows the rest; **Hide other countries** folds them away.
    - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself; Tandem never uses your location.
 2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual accounts it's **Tracked in Actual as**. Pick every account that holds the plan, such as two TFSAs at different banks or a 401(k) and an old one you rolled over; tap an account again to unlink it, or tap **Not in Actual** to unlink them all. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
@@ -127,7 +127,7 @@ Both can be linked to the same super account: your own deposits count as non-con
 
 ### Other European Union countries
 
-Rules differ from country to country, so the **European Union** preset has no published limits. Enter each year's limit under [Plan limits](#plan-limits-and-allowances); until you do, the card shows what you put in and **Enter this plan's limit for 2026 under Advanced**.
+The preset also covers Czechia, Denmark, Hungary, Poland, Romania and Sweden: living in one of them counts as living in the European Union. Rules differ from country to country, so the **European Union** preset has no published limits. Enter each year's limit under [Plan limits](#plan-limits-and-allowances); until you do, the card shows what you put in and **Enter this plan's limit for 2026 under Advanced**.
 
 - **Occupational pension**: a pension through work.
 - **Private pension**: a private pension or PEPP.
