@@ -37,6 +37,8 @@ data class SpousalBenefit(
  *   months early and 5/12 of 1% for each month beyond, with no delayed credits: https://www.ssa.gov/oact/quickcalc/spouse.html
  * - your own benefit is paid first and the spousal part only makes up the difference; the spouse must have filed:
  *   https://www.ssa.gov/benefits/retirement/planner/applying7.html
+ * - delayed credits on your own benefit are taken off the spousal part, so they only raise the total once they pass it:
+ *   https://secure.ssa.gov/poms.nsf/lnx/0300615694
  *
  * Factors are in 3600ths, so every published rate is a whole number: 5/9 of 1% a month is 20, 25/36 of 1% is 25, 5/12 of
  * 1% is 15 and the 8% a year delayed credit is 24 a month.
@@ -100,8 +102,8 @@ object SocialSecurity {
     /**
      * The monthly amount from [startAge] for someone born in [birthYear] whose own benefit then is [ownMinor] and whose
      * spouse, born in [spouseBirthYear], gets [spouseMinor] at full retirement age. The excess of half the spouse's benefit
-     * over your own benefit at full retirement age is added on top, reduced for your age when it starts. It starts once the
-     * spouse can file, from 62, so it may start some years after your own.
+     * over your own benefit at full retirement age is added on top, reduced for your age when it starts, less any delayed
+     * credits in your own benefit. It starts once the spouse can file, from 62, so it may start some years after your own.
      */
     fun spousal(
         ownMinor: Long,
@@ -126,7 +128,8 @@ object SocialSecurity {
                 claim > fullAge -> SpousalReason.NO_CREDITS_AFTER_FULL_AGE
                 else -> SpousalReason.FULL_AT_FULL_AGE
             }
-        val topUp = excess * spousalFactor(topUpClaim, fullAge) / SCALE
+        val credits = (ownMinor - ownAtFullAge).coerceAtLeast(0)
+        val topUp = (excess * spousalFactor(topUpClaim, fullAge) / SCALE - credits).coerceAtLeast(0)
         return SpousalBenefit(ownMinor, topUp, half, fullAge, early, reason, startAge, topUpAge)
     }
 

@@ -323,17 +323,17 @@ If your [marital status](#marital-status) is **Married filing jointly** or **Mar
 Tandem then shows what you can expect at the start age you picked, following the SSA's rules:
 
 - **Your own benefit**: the amount you entered. It's always paid first.
-- **Spousal part**: half your spouse's benefit at full retirement age, less your own benefit at your full retirement age. If your own is already at least half of theirs, nothing is added.
+- **Spousal part**: half your spouse's benefit at full retirement age, less your own benefit at your full retirement age, less any delayed credits you earn by starting your own benefit later. If your own is already at least half of theirs, nothing is added.
 - **Expected a month at 62**: the two added together. This is what the page lists and what the [retirement simulation](#will-your-money-last) uses.
 
 A line under the amounts explains the result:
 
 - Starting before your full retirement age reduces the spousal part by 25/36 of 1% for each of the first 36 months early and 5/12 of 1% for each month beyond. At 62 with a full retirement age of 67, you get 32.5% of your spouse's benefit instead of 50%.
-- Waiting past your full retirement age raises your own benefit, but not the spousal part.
+- Waiting past your full retirement age raises your own benefit, but not the spousal part, and the delayed credits are taken off the spousal part. Together you get the larger of your own benefit and half your spouse's. For example, with $800 of your own at a full retirement age of 67 and a spouse's $2,400, starting at 70 gives $992 of your own and $208 spousal: $1,200 in all, as at 67.
 
 Your full retirement age comes from the birth year you entered in setup: 65 if born in 1937 or earlier, 65 and 2 to 10 months if born from 1938 to 1942, 66 if born from 1943 to 1954, 66 and 2 to 10 months if born from 1955 to 1959, and 67 if born from 1960. Without a birth year, Tandem uses 67. Whole start ages are used, as in the rest of the page.
 
-The spousal part is paid only once your spouse has filed for their own benefit, which they can do from 62. If both birth years are known and your spouse is under 62 when you start, **Expected a month** is your own benefit only. A line then says the year your spouse turns 62, your age then, and about how much the spousal part adds from that year. Because it starts at that later age, it's reduced less, or not at all once you've reached your full retirement age. The [retirement simulation](#will-your-money-last) adds it from that age.
+The spousal part is paid only once your spouse has filed for their own benefit, which they can do from 62. If both birth years are known and your spouse is under 62 when you start, **Expected a month** is your own benefit only. A line then says the year your spouse turns 62, your age then, and about how much the spousal part adds from that year. Because it starts at that later age, it's reduced less, or not at all once you've reached your full retirement age. The [retirement simulation](#will-your-money-last) adds it from that age. The retirement page then lists Social Security twice: from your start age with your own benefit, and again with **From age 65, with the spousal part** and the new total a month. If you have no benefit of your own, only that second line is shown.
 
 Survivor benefits, divorced-spouse benefits and the earnings test aren't included; see ssa.gov for those.
 
