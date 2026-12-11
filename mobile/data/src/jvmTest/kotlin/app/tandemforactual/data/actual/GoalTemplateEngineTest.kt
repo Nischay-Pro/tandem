@@ -1,5 +1,6 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.planning.TargetSnooze
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -73,6 +74,25 @@ class GoalTemplateEngineTest {
         assertEquals(once, budgeted("week", 2_000_000_000, "2026-10"))
         assertEquals(once, budgeted("day", 2_000_000_000, "2026-10"))
         assertEquals(budgeted("year", 1, "2026-11"), budgeted("year", 300_000_000, "2026-11"))
+    }
+
+    @Test
+    fun aSnoozedTargetIsSkippedInItsMonthOnly() {
+        val f = parity.fixture("envelope")
+        val rent = f.id("Rent")
+        val snoozes = listOf(TargetSnooze(rent, "2026-09"))
+        val september = f.engine().preview("2026-09", force = false, skipped = TargetSnooze.snoozedIn(snoozes, "2026-09"))
+        assertEquals(25, september.applied)
+        assertTrue(september.values.none { it.categoryId == rent })
+        val october = f.engine().preview("2026-10", force = false, skipped = TargetSnooze.snoozedIn(snoozes, "2026-10"))
+        assertEquals(120_000L, october.values.first { it.categoryId == rent }.budgeted)
+
+        val before = f.cell("2026-09", "Rent")
+        assertEquals(25, f.apply("2026-09", force = false, skipped = setOf(rent)).applied)
+        assertEquals(before, f.cell("2026-09", "Rent"))
+        assertEquals(listOf(40_000L, 40_000L, null), f.cell("2026-09", "Groceries"))
+        f.apply("2026-10", force = false)
+        assertEquals(listOf(120_000L, 120_000L, null), f.cell("2026-10", "Rent"))
     }
 
     @Test

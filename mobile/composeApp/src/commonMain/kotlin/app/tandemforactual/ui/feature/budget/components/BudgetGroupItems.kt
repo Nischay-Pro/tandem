@@ -178,9 +178,10 @@ private fun LazyItemScope.BudgetCategoryItem(
                 onDragStopped = dropCategoryDrag,
             ),
         )
+    val snoozed = category.id in context.mobileSession.planning.snoozedTargets(state.selectedMonthId)
     BudgetCategoryCard(
         state = state,
-        category = category,
+        category = if (snoozed) category.copy(targetSnoozed = true) else category,
         compact = context.compact,
         modifier = categoryCardModifier,
         words = budgetCategoryWords(group.isIncome, context.isTrackingBudget),

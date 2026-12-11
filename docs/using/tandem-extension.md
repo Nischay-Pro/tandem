@@ -29,6 +29,7 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 | Relocation / residence history & pension estimates     | No                          | **Yes**                     | Multi-jurisdiction residence periods and pension projections.            |
 | Shared bills & reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
 | Transaction templates, custom reports & saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
+| Snoozed budget targets                                 | No                          | **Yes**                     | Targets set aside for this month; Actual's notes are left unchanged.     |
 | Multi-currency account settings & exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
 | Foreign transaction fees & recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
 | Custom payment message formats                         | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |

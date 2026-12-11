@@ -25,6 +25,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
+import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_field_account
@@ -39,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_field_fee_split
 import app.tandemforactual.ui.generated.resources.sync_history_field_flat_fee
 import app.tandemforactual.ui.generated.resources.sync_history_field_interest_rate
 import app.tandemforactual.ui.generated.resources.sync_history_field_minimum_payment
+import app.tandemforactual.ui.generated.resources.sync_history_field_month
 import app.tandemforactual.ui.generated.resources.sync_history_field_name
 import app.tandemforactual.ui.generated.resources.sync_history_field_percent
 import app.tandemforactual.ui.generated.resources.sync_history_field_recent_currencies
@@ -69,6 +71,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retireme
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_saved_search
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_savings_goal
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_shared_bill
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_target_snooze
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_transaction_template
 import app.tandemforactual.ui.generated.resources.sync_history_noun_item
 import org.jetbrains.compose.resources.PluralStringResource
@@ -103,6 +106,7 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         DeviceName.TYPE -> Res.plurals.sync_history_noun_ext_device_name
         ForeignTransactionFee.TYPE -> Res.plurals.sync_history_noun_ext_foreign_fee
         RecentCurrencies.TYPE -> Res.plurals.sync_history_noun_ext_recent_currencies
+        TargetSnooze.TYPE -> Res.plurals.sync_history_noun_ext_target_snooze
         else -> Res.plurals.sync_history_noun_item
     }
 
@@ -126,6 +130,7 @@ internal fun extensionFieldLabel(field: String): StringResource? =
         "flatMinor" -> Res.string.sync_history_field_flat_fee
         "split" -> Res.string.sync_history_field_fee_split
         "codes" -> Res.string.sync_history_field_recent_currencies
+        "month" -> Res.string.sync_history_field_month
         else -> null
     }
 

@@ -38,13 +38,9 @@ class ActualDashboardsTest {
         val records = ActualBudgetReader(db).read("2026-11-21").records
         assertEquals(listOf("Main"), records.filter { it.type == "dashboard-page" }.map { (it.body["name"] as JsonPrimitive).content })
         val cards = records.filter { it.type == "dashboard-card" }
-        assertEquals(listOf("note", "worth"), cards.map { it.id })
+        assertEquals(listOf("note", "worth", "sum"), cards.map { it.id })
         assertEquals(JsonPrimitive("main"), cards.first().body["page"])
         assertEquals(JsonPrimitive("{\"content\":\"## Tips\"}"), cards.first().body["meta"])
-        assertEquals(JsonPrimitive(6L), cards.last().body["width"])
-
-        db.execute("INSERT OR REPLACE INTO preferences (id, value) VALUES ('flags.formulaMode', 'true')")
-        val withFormulas = ActualBudgetReader(db).read("2026-11-21").records.filter { it.type == "dashboard-card" }
-        assertEquals(listOf("note", "worth", "sum"), withFormulas.map { it.id })
+        assertEquals(JsonPrimitive(6L), cards[1].body["width"])
     }
 }

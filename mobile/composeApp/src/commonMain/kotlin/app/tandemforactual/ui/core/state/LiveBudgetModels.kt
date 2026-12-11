@@ -25,6 +25,7 @@ internal data class LiveCategorySummary(
     val balanceMinor: Long,
     val carryover: Boolean = false,
     val pendingChanges: Boolean = false,
+    val targetSnoozed: Boolean = false,
 )
 
 internal data class PendingCategorySummary(

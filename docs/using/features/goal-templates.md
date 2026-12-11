@@ -30,6 +30,23 @@ To remove a template, tap the remove button next to it. Tandem takes that line o
 
 Tap **Apply to** and the month, such as **Apply to June 2027**, at the bottom of **Templates**. Tandem budgets this category from its templates for that month, replacing any amount it already has. The button is off while the templates have problems.
 
+## Snooze a target for this month
+
+Some months a target shouldn't ask for anything, such as a holiday fund during the holiday. Snoozing sets it aside for the current month without changing the template.
+
+1. Open the category from Budget while viewing the current month.
+2. Under **Templates**, tap **Snooze target this month**. A notice offers **Undo**.
+
+While it's snoozed:
+
+- **Templates** shows **Snoozed this month** instead of **On track** or **Underfunded by**.
+- **Apply to** is off for the category, and **Fill empty** and **Overwrite** leave it as it is.
+- The category's row on Budget shows a small alarm clock with the slash.
+
+Tap **Unsnooze target** to let it count again. From next month it counts again on its own, and a snooze from an earlier month has no effect. Snoozing again replaces the earlier month, so each category keeps at most one snooze.
+
+Snoozes are Tandem planning data, kept encrypted on this device. They aren't written to the category's note or to Actual, so Actual still shows the target as usual. With [extension sync](../tandem-extension.md) they sync to your other devices, and they appear in [Change history](change-history.md) with the **Extension** label, such as "Snoozed target for Groceries in December 2026". Snoozing is off while the budget is read-only.
+
 ## Apply templates to the whole month
 
 1. On Budget, tap **Plan templates**.

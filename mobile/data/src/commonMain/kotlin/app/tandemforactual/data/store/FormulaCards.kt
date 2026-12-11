@@ -20,8 +20,9 @@ private const val MAX_FONT_SIZE = 128.0
 
 private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account", "budget-month")
 
-/** A formula card's settings as Actual saves them in the card, with Actual's defaults filled in. */
+/** A formula card's settings as Actual saves them in the card, with Actual's defaults filled in; [name] is empty when unset. */
 data class FormulaCardMeta(
+    val name: String,
     val formula: String,
     val colorFormula: String,
     val showTitle: Boolean,
@@ -40,6 +41,7 @@ internal fun formulaCardMeta(meta: JsonObject?): FormulaCardMeta {
 
     val static = text("fontSizeMode") == "static"
     return FormulaCardMeta(
+        name = text("name").orEmpty(),
         formula = text("formula") ?: "=SUM(1, 2, 3)",
         colorFormula = text("colorFormula").orEmpty(),
         showTitle = (meta?.get("showTitle") as? JsonPrimitive)?.booleanOrNull ?: true,

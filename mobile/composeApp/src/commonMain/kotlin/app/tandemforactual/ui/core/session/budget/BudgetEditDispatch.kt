@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.flag
 import app.tandemforactual.ui.core.session.goalTemplateCategoryIds
+import app.tandemforactual.ui.core.session.goalTemplateSkippedIds
 import app.tandemforactual.ui.core.session.optionalString
 import app.tandemforactual.ui.core.session.requirePayload
 import app.tandemforactual.ui.core.session.requiredAssignments
@@ -299,6 +300,7 @@ private suspend fun BudgetEditQueue.sendGoalTemplates(request: QueuedBudgetReord
             payload.requiredString("month"),
             payload.requiredBoolean("force"),
             payload.goalTemplateCategoryIds(),
+            payload.goalTemplateSkippedIds(),
             request.encryptionPassword,
             request.operationId,
         )

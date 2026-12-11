@@ -92,6 +92,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_title
 import app.tandemforactual.ui.generated.resources.sync_section_budget
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.FileText
+import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.Puzzle
@@ -495,6 +496,7 @@ private fun datasetIcon(dataset: String): ImageVector =
         "accounts" -> Lucide.WalletCards
         "rules" -> Lucide.Wand
         "schedules" -> Lucide.CalendarClock
+        "dashboard" -> Lucide.LayoutDashboard
         "zero_budgets", "reflect_budgets", "zero_budget_months" -> Lucide.PiggyBank
         else -> if (dataset.startsWith("planning.") || dataset.startsWith("profile.")) Lucide.Puzzle else Lucide.FileText
     }
