@@ -9,12 +9,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
-import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.DeviceFolderFiles
 import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.MemoryCredentialStore
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.shell.PlanningSyncAccessEffect
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.BackupSecrets
@@ -32,13 +32,11 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.budget.SyncPreferencesScreen
-import app.tandemforactual.ui.newPlanningTestDatabase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import java.io.IOException
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
@@ -76,7 +74,10 @@ class PlanningSyncFolderChoiceTest {
         }
     }
 
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     private val folder = SharedFolder()
@@ -89,7 +90,6 @@ class PlanningSyncFolderChoiceTest {
             }
         }
     private val secrets = BackupSecrets(MemoryCredentialStore(), MemoryCredentialStore("secret"))
-    private val databases = mutableListOf<TandemDatabase>()
     private val state =
         AppState().apply {
             selectedBudgetId = BUDGET
@@ -99,11 +99,8 @@ class PlanningSyncFolderChoiceTest {
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private val house = SavingsGoal("g", "House", 1_000_000, "EUR")
 
-    @AfterTest
-    fun close() = databases.forEach { it.close() }
-
     private fun device(access: PlanningSyncAccess = PlanningSyncAccess(PlanningSyncBackend.GATEWAY)): TandemMobileSession {
-        val database = newPlanningTestDatabase().also { databases += it }
+        val database = databases.open()
         return TandemMobileSession(TandemApiClient(), database, { 1_000L }).apply { planning.syncAccess = access }
     }
 

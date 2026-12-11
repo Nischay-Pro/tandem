@@ -10,18 +10,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.room3.Room
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readScheduleActionQueue
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -31,11 +29,9 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -50,28 +46,21 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CashFlowScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     private val checking = LiveAccountSummary("checking", "Checking", 10_000, AccountKind.BANK, false)
 
     private val opened = mutableListOf<String>()
 
-    private val database =
-        Room
-            .inMemoryDatabaseBuilder<TandemDatabase>()
-            .setDriver(AndroidSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
+    private val database = databases.open()
 
     private val repository = LocalBudgetRepository(database) { 1_000L }
 
     private val state = AppState().apply { selectedBudgetId = BUDGET_ID }
-
-    @AfterTest
-    fun closeDatabase() {
-        database.close()
-    }
 
     private fun navigation() =
         AppNavigation(
