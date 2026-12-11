@@ -107,9 +107,9 @@ class RetirementMaritalStatusTest {
         setUp(listOf(RetirementProfile(Hsa.id, family = true)), null)
         show { RetirementSetupScreen(state, navigation, session, emptyList()) }
 
-        composeTestRule.onNodeWithText("Continue").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Continue").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Continue").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Continue").performClick()
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithText("Tax filing status").performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Single or head of household").performScrollTo().assertExists()
@@ -120,7 +120,7 @@ class RetirementMaritalStatusTest {
         composeTestRule.onNodeWithText("Married filing jointly").assertIsSelected()
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
         composeTestRule.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextReplacement("60")
-        composeTestRule.onNodeWithText("Finish").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Finish").performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
         composeTestRule.waitUntil(5_000) {
