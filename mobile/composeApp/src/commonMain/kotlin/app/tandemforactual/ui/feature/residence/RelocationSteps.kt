@@ -19,6 +19,7 @@ import app.tandemforactual.ui.generated.resources.residence_checklist_detail
 import app.tandemforactual.ui.generated.resources.residence_step_consider
 import app.tandemforactual.ui.generated.resources.residence_step_currency
 import app.tandemforactual.ui.generated.resources.residence_step_currency_detail
+import app.tandemforactual.ui.generated.resources.residence_step_currency_local
 import app.tandemforactual.ui.generated.resources.residence_step_employer_plan
 import app.tandemforactual.ui.generated.resources.residence_step_review
 import app.tandemforactual.ui.generated.resources.residence_step_tax_year
@@ -98,7 +99,8 @@ private fun stepText(
         is RelocationStep.NewCurrency -> {
             StepText(
                 Lucide.Coins,
-                stringResource(Res.string.residence_step_currency, step.currency),
+                step.currency?.let { stringResource(Res.string.residence_step_currency, it) }
+                    ?: stringResource(Res.string.residence_step_currency_local),
                 stringResource(Res.string.residence_step_currency_detail),
             )
         }
