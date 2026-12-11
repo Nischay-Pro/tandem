@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -40,24 +41,18 @@ class DirectBudgetCategorizeTest {
                 coordinator.synchronize(GROUP)
                 val records = client.budget(GROUP).snapshot(TODAY).records
                 val checking = records.first { it.type == "account" && it.body["name"] == JsonPrimitive("Checking") }.id
-                val category =
-                    records
-                        .first {
-                            it.type == "category" &&
-                                it.body["is_income"] == JsonPrimitive(false) &&
-                                it.body["hidden"] == JsonPrimitive(false)
-                        }.id
+                val category = repository.expenseCategory()
                 val id = "tandem:${UUID.randomUUID()}"
                 repository.enqueueWrite(createUncategorized(id, checking))
-                assertEquals(1, coordinator.synchronize(GROUP).writesCommitted)
+                assertEquals(1, coordinator.synchronize(GROUP).writesCommitted, "the uncategorized transaction should be created")
                 val spentBefore = repository.categoryMonth(category, "spent")
                 val balanceBefore = repository.categoryMonth(category, "balance")
 
                 repository.enqueueWrite(categorize(repository, id, category))
 
-                assertEquals(1, coordinator.synchronize(GROUP).writesCommitted)
-                assertEquals(spentBefore - AMOUNT, repository.categoryMonth(category, "spent"))
-                assertEquals(balanceBefore - AMOUNT, repository.categoryMonth(category, "balance"))
+                assertEquals(1, coordinator.synchronize(GROUP).writesCommitted, "the categorize edit should commit")
+                assertEquals(spentBefore - AMOUNT, repository.categoryMonth(category, "spent"), "spent after one sync")
+                assertEquals(balanceBefore - AMOUNT, repository.categoryMonth(category, "balance"), "balance after one sync")
             } finally {
                 cache.closeDatabase()
             }
@@ -122,18 +117,30 @@ class DirectBudgetCategorizeTest {
         )
     }
 
+    private suspend fun LocalBudgetRepository.monthGroups(): List<JsonObject> {
+        val json = checkNotNull(findRecord(GROUP, "budget-month", DATE.take(7))?.remoteJson) { "the cache has no ${DATE.take(7)} month" }
+        return checkNotNull(Json.parseToJsonElement(json).jsonObject["categoryGroups"]).jsonArray.map { it.jsonObject }
+    }
+
+    private fun JsonObject.flag(name: String) = this[name]?.jsonPrimitive?.booleanOrNull == true
+
+    private fun JsonObject.categories() = checkNotNull(this["categories"]).jsonArray.map { it.jsonObject }
+
+    /** A visible category in a visible expense group, so the month lists its spent and balance. */
+    private suspend fun LocalBudgetRepository.expenseCategory(): String =
+        monthGroups()
+            .filter { !it.flag("is_income") && !it.flag("hidden") }
+            .flatMap { it.categories() }
+            .first { !it.flag("hidden") && "spent" in it }
+            .getValue("id")
+            .jsonPrimitive.content
+
     private suspend fun LocalBudgetRepository.categoryMonth(
         category: String,
         field: String,
     ): Long {
-        val month = Json.parseToJsonElement(checkNotNull(findRecord(GROUP, "budget-month", DATE.take(7))?.remoteJson)).jsonObject
-        val row =
-            checkNotNull(month["categoryGroups"])
-                .jsonArray
-                .flatMap { checkNotNull(it.jsonObject["categories"]).jsonArray }
-                .map { it.jsonObject }
-                .first { it["id"]?.jsonPrimitive?.content == category }
-        return row[field]?.jsonPrimitive?.longOrNull ?: 0L
+        val row = monthGroups().flatMap { it.categories() }.first { it["id"]?.jsonPrimitive?.content == category }
+        return checkNotNull(row[field]?.jsonPrimitive?.longOrNull) { "$field of $category is missing from the month: $row" }
     }
 
     private companion object {
