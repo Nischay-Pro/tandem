@@ -27,11 +27,19 @@ import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.ui.FirstSyncRecoveryKeyPrompt
+import app.tandemforactual.ui.core.ui.PlanningStartOverAction
+import app.tandemforactual.ui.core.ui.rememberPlanningStartOver
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.budget.SyncPreferencesScreen
 import app.tandemforactual.ui.feature.settings.PlanningRecoveryKeyRows
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,7 +189,62 @@ class PlanningStartOverTest {
         composeTestRule.onNodeWithText("Start over without the recovery key").assertDoesNotExist()
     }
 
+    @Test
+    fun theFirstSuccessfulSyncAsksOnceToSaveTheRecoveryKey() {
+        val phone = device()
+        show { FirstSyncRecoveryKeyPrompt(state, phone) }
+        runBlocking { phone.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, phone.planning.syncStatus)
+
+        waitForText("Save your recovery key")
+        composeTestRule.onNodeWithText(formatRecoveryKey(phone.planning.keyring.recoveryKey(BUDGET))).assertExists()
+        composeTestRule.onNodeWithText("I’ve saved it").performScrollTo().performClick()
+        assertTrue(phone.planning.keyring.recoveryKeySaved(BUDGET))
+        assertFalse(phone.planning.keyring.takeRecoveryKeyPrompt(BUDGET))
+    }
+
+    @Test
+    fun anEncryptedBudgetIsNeverAskedForARecoveryKey() {
+        state.selectedBudgetEncrypted = true
+        val phone = device()
+        show { FirstSyncRecoveryKeyPrompt(state, phone) }
+        runBlocking { phone.planning.sync(BUDGET) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Save your recovery key").assertDoesNotExist()
+        assertTrue(phone.planning.keyring.takeRecoveryKeyPrompt(BUDGET))
+    }
+
+    @Test
+    fun aServerWithoutResetShowsTheUpdateNoticeInsteadOfStartOver() {
+        val http =
+            HttpClient(
+                MockEngine {
+                    respond(
+                        """{"features":["planning-messages","planning-key"]}""",
+                        HttpStatusCode.OK,
+                        headersOf("Content-Type", "application/json"),
+                    )
+                },
+            )
+        val api = TandemApiClient(http = http)
+        runBlocking {
+            api.restoreStoredSession(SESSION)
+            api.planningTransport(BUDGET)
+        }
+        val phone =
+            TandemMobileSession(api, databases.open(), { 1_000L }).apply {
+                planning.syncAccess =
+                    PlanningSyncAccess(PlanningSyncBackend.GATEWAY)
+            }
+        show { PlanningStartOverAction(rememberPlanningStartOver(phone, BUDGET)) }
+
+        waitForText("Update your Tandem server to start over.")
+        composeTestRule.onNodeWithText("Start over without the recovery key").assertDoesNotExist()
+    }
+
     private companion object {
+        const val SESSION =
+            """{"serverUrl":"https://actual.example","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
         const val BUDGET = "budget-1"
         const val LOCATION = "content://tree/Tandem"
     }

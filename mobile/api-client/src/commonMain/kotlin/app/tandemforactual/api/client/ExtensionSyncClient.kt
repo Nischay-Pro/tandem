@@ -48,11 +48,17 @@ class ExtensionSyncException(
     val code: String? = null,
 ) : IllegalStateException(status?.let { "Extension sync answered HTTP $it" } ?: "Extension sync is unreachable")
 
-/** What a server's extension sync offers; [budgetBytes] is how much it stores per budget, or null when it doesn't say. */
+/**
+ * What a server's extension sync offers; [budgetBytes] is how much it stores per budget, or null when it doesn't say, and
+ * [planningKeyReset] whether it can start planning sync over.
+ */
 data class ExtensionCapabilities(
     val planningMessages: Boolean,
     val budgetBytes: Long?,
+    val planningKeyReset: Boolean,
 )
+
+private val NO_EXTENSION = ExtensionCapabilities(planningMessages = false, budgetBytes = null, planningKeyReset = false)
 
 /** Talks to Tandem's optional extension sync for one budget, authorized by the Actual session token. */
 @OptIn(ExperimentalEncodingApi::class)
@@ -206,11 +212,13 @@ class ExtensionSyncClient(
                     response.status.isSuccess() -> {
                         runCatching {
                             val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+                            val features = body["features"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
                             ExtensionCapabilities(
-                                body["features"]?.jsonArray.orEmpty().any { it.jsonPrimitive.content == "planning-messages" },
+                                "planning-messages" in features,
                                 (body["budgetQuota"] as? JsonObject)?.get("bytes")?.jsonPrimitive?.longOrNull,
+                                "planning-key-reset" in features,
                             )
-                        }.getOrDefault(ExtensionCapabilities(planningMessages = false, budgetBytes = null))
+                        }.getOrDefault(NO_EXTENSION)
                     }
 
                     response.status.value == 408 || response.status.value == 429 || response.status.value >= 500 -> {
@@ -218,7 +226,7 @@ class ExtensionSyncClient(
                     }
 
                     else -> {
-                        ExtensionCapabilities(planningMessages = false, budgetBytes = null)
+                        NO_EXTENSION
                     }
                 }
             } catch (error: CancellationException) {

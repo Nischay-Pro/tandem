@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,9 +19,13 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.platform.rememberTextSharer
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.PlanningStartOver
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -133,6 +138,9 @@ internal class PlanningStartOverState(
         private set
     var showingNewKey by mutableStateOf(false)
 
+    /** True when the extension service is known to be too old to start over, so only an update notice shows. */
+    val needsServerUpdate: Boolean get() = mobileSession.planning.startOverNeedsServerUpdate
+
     fun start() {
         running = true
         outcome = null
@@ -157,33 +165,72 @@ internal fun rememberPlanningStartOver(
 /** Starts planning sync over without the recovery key, behind a confirmation, when no device left can open what synced. */
 @Composable
 internal fun PlanningStartOverAction(startOver: PlanningStartOverState) {
-    val running = startOver.running
-    val outcome = startOver.outcome
     Column(
         Modifier.fillMaxWidth().padding(TandemSpacing.large),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        ConfirmedDestructiveButton(
-            label = stringResource(Res.string.recovery_key_start_over),
-            confirmation =
-                DestructiveConfirmation(
-                    title = stringResource(Res.string.recovery_key_start_over),
-                    message = stringResource(Res.string.recovery_key_start_over_warning),
-                    confirmLabel = stringResource(Res.string.recovery_key_start_over_confirm),
-                    dismissLabel = stringResource(Res.string.setup_cancel),
-                ),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !running,
-            onConfirm = startOver::start,
-        )
-        val problem =
-            when (outcome) {
-                PlanningStartOver.UPDATE_SERVER -> Res.string.recovery_key_start_over_update_server
-                PlanningStartOver.FAILED -> Res.string.recovery_key_start_over_failed
-                else -> null
-            }
-        AnimatedReveal(problem != null) {
-            problem?.let { InlineMessage(stringResource(it), InlineMessageKind.WARNING) }
+        if (startOver.needsServerUpdate) {
+            InlineMessage(stringResource(Res.string.recovery_key_start_over_update_server), InlineMessageKind.INFO)
+        } else {
+            StartOverButton(startOver)
         }
     }
+}
+
+@Composable
+private fun StartOverButton(startOver: PlanningStartOverState) {
+    ConfirmedDestructiveButton(
+        label = stringResource(Res.string.recovery_key_start_over),
+        confirmation =
+            DestructiveConfirmation(
+                title = stringResource(Res.string.recovery_key_start_over),
+                message = stringResource(Res.string.recovery_key_start_over_warning),
+                confirmLabel = stringResource(Res.string.recovery_key_start_over_confirm),
+                dismissLabel = stringResource(Res.string.setup_cancel),
+            ),
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !startOver.running,
+        onConfirm = startOver::start,
+    )
+    val problem =
+        when (startOver.outcome) {
+            PlanningStartOver.UPDATE_SERVER -> Res.string.recovery_key_start_over_update_server
+            PlanningStartOver.FAILED -> Res.string.recovery_key_start_over_failed
+            else -> null
+        }
+    AnimatedReveal(problem != null) {
+        problem?.let { InlineMessage(stringResource(it), InlineMessageKind.WARNING) }
+    }
+}
+
+/**
+ * Asks once to save the recovery key after planning details first sync for a budget without Actual encryption, since
+ * planning sync is on by default and most people never turn it on themselves. Encrypted budgets don't need it.
+ */
+@Composable
+internal fun FirstSyncRecoveryKeyPrompt(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val budgetId = state.selectedBudgetId
+    val keyring = mobileSession.planning.keyring
+    val synced = mobileSession.planning.syncStatus == PlanningSyncStatus.SYNCED
+    val eligible = synced && !state.selectedBudgetEncrypted && budgetId.isNotEmpty() && !isDemoBudgetId(budgetId)
+    var recoveryKey by remember(budgetId) { mutableStateOf<String?>(null) }
+    var showing by remember(budgetId) { mutableStateOf(false) }
+    LaunchedEffect(budgetId, eligible) {
+        if (eligible && !keyring.recoveryKeySaved(budgetId) && keyring.takeRecoveryKeyPrompt(budgetId)) {
+            recoveryKey = formatRecoveryKey(keyring.recoveryKey(budgetId))
+            showing = true
+        }
+    }
+    SaveRecoveryKeySheet(
+        showing,
+        recoveryKey.orEmpty(),
+        onSaved = {
+            keyring.markRecoveryKeySaved(budgetId)
+            showing = false
+        },
+        onDismiss = { showing = false },
+    )
 }

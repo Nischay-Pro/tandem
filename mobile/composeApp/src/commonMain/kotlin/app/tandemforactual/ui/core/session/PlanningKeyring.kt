@@ -100,6 +100,14 @@ internal class PlanningKeyring(
 
     fun markRecoveryKeySaved(budgetId: String) = set("recovery-saved:$budgetId", PlanningKeys.keyId(recoveryKey(budgetId)))
 
+    /** Takes the one chance to ask for the recovery key after planning first syncs: true the first time, never after. */
+    fun takeRecoveryKeyPrompt(budgetId: String): Boolean =
+        locked {
+            val values = read()
+            val name = "recovery-prompted:$budgetId"
+            (name !in values).also { if (it) write(values + (name to "1")) }
+        }
+
     fun forget(budgetId: String) {
         locked {
             val values = read()
@@ -108,7 +116,8 @@ internal class PlanningKeyring(
                     it != budgetId &&
                         it != "recovery:$budgetId" &&
                         it != "previous-recovery:$budgetId" &&
-                        it != "recovery-saved:$budgetId"
+                        it != "recovery-saved:$budgetId" &&
+                        it != "recovery-prompted:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
         }

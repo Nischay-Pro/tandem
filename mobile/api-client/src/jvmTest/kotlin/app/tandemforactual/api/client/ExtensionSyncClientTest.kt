@@ -179,26 +179,26 @@ class ExtensionSyncClientTest {
                 status: HttpStatusCode,
                 body: String,
             ) = HttpClient(MockEngine { respond(body, status, headersOf("Content-Type", "application/json")) })
-            val none = ExtensionCapabilities(planningMessages = false, budgetBytes = null)
+            val none = ExtensionCapabilities(planningMessages = false, budgetBytes = null, planningKeyReset = false)
             assertEquals(
-                ExtensionCapabilities(planningMessages = true, budgetBytes = 2_147_483_648),
+                ExtensionCapabilities(planningMessages = true, budgetBytes = 2_147_483_648, planningKeyReset = true),
                 ExtensionSyncClient.capabilities(
                     server(
                         HttpStatusCode.OK,
-                        """{"apiVersion":1,"features":["planning-messages"],"budgetQuota":{"messages":500000,"bytes":2147483648}}""",
+                        """{"apiVersion":1,"features":["planning-messages","planning-key-reset"],"budgetQuota":{"messages":500000,"bytes":2147483648}}""",
                     ),
                     "https://a",
                 ),
             )
             assertEquals(
-                ExtensionCapabilities(planningMessages = true, budgetBytes = null),
+                ExtensionCapabilities(planningMessages = true, budgetBytes = null, planningKeyReset = false),
                 ExtensionSyncClient.capabilities(
                     server(HttpStatusCode.OK, """{"apiVersion":1,"features":["planning-messages"]}"""),
                     "https://a",
                 ),
             )
             assertEquals(
-                ExtensionCapabilities(planningMessages = true, budgetBytes = null),
+                ExtensionCapabilities(planningMessages = true, budgetBytes = null, planningKeyReset = false),
                 ExtensionSyncClient.capabilities(
                     server(HttpStatusCode.OK, """{"features":["planning-messages"],"budgetQuota":{"bytes":"lots"}}"""),
                     "https://a",

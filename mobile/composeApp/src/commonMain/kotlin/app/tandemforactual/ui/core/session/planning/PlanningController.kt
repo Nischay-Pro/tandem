@@ -401,6 +401,10 @@ internal class PlanningController(
         sync(budgetId)
     }
 
+    /** Whether the chosen extension service is known to be too old to start planning sync over. */
+    val startOverNeedsServerUpdate: Boolean
+        get() = route.access?.backend == PlanningSyncBackend.GATEWAY && apiClient.extensionKeyReset == false
+
     /** Starts planning sync over without the recovery key, keeping this device's records; see [startPlanningOver]. */
     suspend fun startOver(budgetId: String): PlanningStartOver {
         val dao = database()?.planningRecordDao()
@@ -409,7 +413,10 @@ internal class PlanningController(
             planningExchangeLock.withLock {
                 startPlanningOver(route, keyring, budgetId) { PlanningSync(dao, budgetId, it, writeLock = writeLock, now = nowEpochMillis) }
             }
-        if (outcome == PlanningStartOver.DONE) sync(budgetId)
+        if (outcome == PlanningStartOver.DONE) {
+            keyring.takeRecoveryKeyPrompt(budgetId)
+            sync(budgetId)
+        }
         return outcome
     }
 

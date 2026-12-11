@@ -31,7 +31,7 @@ interface PlanningTransport {
     suspend fun resetKey(
         key: WrappedPlanningKey,
         expectedKeyId: String?,
-    ): Boolean = putKey(key, expectedKeyId)
+    ): Boolean
 
     suspend fun messages(after: Long): PlanningMessagePage
 

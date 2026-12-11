@@ -65,6 +65,15 @@ internal class FakeServer {
                 return true
             }
 
+            override suspend fun resetKey(
+                key: WrappedPlanningKey,
+                expectedKeyId: String?,
+            ): Boolean {
+                if (!putKey(key, expectedKeyId)) return false
+                cells.clear()
+                return true
+            }
+
             override suspend fun messages(after: Long): PlanningMessagePage {
                 val all = cells.values.filter { it.seq > after }.sortedBy { it.seq }
                 val page = all.take(pageSize)
