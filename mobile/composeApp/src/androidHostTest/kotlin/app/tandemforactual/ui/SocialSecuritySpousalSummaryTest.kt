@@ -1,6 +1,8 @@
 package app.tandemforactual.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PensionEstimate
@@ -17,6 +19,7 @@ import app.tandemforactual.ui.feature.retirement.PublicPensionsSummary
 import app.tandemforactual.ui.feature.retirement.planMoney
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,18 +74,35 @@ class SocialSecuritySpousalSummaryTest {
     fun withNoOwnBenefitTheSummaryShowsTheSpousalPartFromWhenItStarts() {
         save(PensionEstimate(SocialSecurity.ID, 0, 62), SpouseBenefit(240_000, 1968))
 
-        composeTestRule.onNodeWithText("Social Security").assertExists()
-        composeTestRule.onNodeWithText("From age 65", substring = true).assertExists()
+        composeTestRule.onAllNodesWithText("Social Security").assertCountEquals(1)
+        composeTestRule.onNodeWithText("From age 65, with the spousal part").assertExists()
         composeTestRule.onNodeWithText("${planMoney(100_000, "USD")} a month").assertExists()
     }
 
     @Test
-    fun withYourOwnBenefitTheSummaryShowsItFromYourStartAge() {
+    fun aLaterSpousalPartGetsItsOwnRowWithTheNewTotal() {
         save(PensionEstimate(SocialSecurity.ID, 56_000, 62), SpouseBenefit(240_000, 1968))
+        val later = SocialSecurity.spousal(56_000, 62, 1965, 240_000, 1968)
 
-        composeTestRule.onNodeWithText("From age 62", substring = true).assertExists()
+        composeTestRule.onAllNodesWithText("Social Security").assertCountEquals(2)
+        composeTestRule.onNodeWithText("From age 62").assertExists()
         composeTestRule.onNodeWithText("${planMoney(56_000, "USD")} a month").assertExists()
-        composeTestRule.onNodeWithText("From age 65", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText("From age 65, with the spousal part").assertExists()
+        composeTestRule.onNodeWithText("${planMoney(later.totalMinor, "USD")} a month").assertExists()
+        assertEquals(
+            listOf(PensionEstimate(SocialSecurity.ID, 56_000, 62), PensionEstimate(SocialSecurity.ID, later.topUpMinor, 65)),
+            session.planning.pensionIncomes,
+        )
+    }
+
+    @Test
+    fun withYourOwnBenefitOnlyThereIsOneRow() {
+        save(PensionEstimate(SocialSecurity.ID, 150_000, 67), SpouseBenefit(240_000, 1975))
+
+        composeTestRule.onAllNodesWithText("Social Security").assertCountEquals(1)
+        composeTestRule.onNodeWithText("From age 67").assertExists()
+        composeTestRule.onNodeWithText("${planMoney(150_000, "USD")} a month").assertExists()
+        composeTestRule.onNodeWithText("with the spousal part", substring = true).assertDoesNotExist()
     }
 
     private companion object {

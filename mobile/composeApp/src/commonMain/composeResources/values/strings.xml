@@ -3589,6 +3589,7 @@
     <string name="retirement_pensions_au_use_single">Use the single rate</string>
     <string name="retirement_pensions_find_in">Find it in %1$s.</string>
     <string name="retirement_pensions_from_age">From age %1$d</string>
+    <string name="retirement_pensions_from_age_spousal">From age %1$d, with the spousal part</string>
     <string name="retirement_pensions_intro">Enter the monthly amount from your latest statement. These are income to expect later, so they aren’t added to your savings.</string>
     <string name="retirement_pensions_monthly">Monthly estimate</string>
     <string name="retirement_pensions_monthly_at">Monthly estimate at %1$d</string>

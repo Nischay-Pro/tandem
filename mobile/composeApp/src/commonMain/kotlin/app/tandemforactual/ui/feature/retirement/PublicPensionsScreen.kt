@@ -45,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.retirement_pensions_a_month
 import app.tandemforactual.ui.generated.resources.retirement_pensions_add
 import app.tandemforactual.ui.generated.resources.retirement_pensions_find_in
 import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age
+import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age_spousal
 import app.tandemforactual.ui.generated.resources.retirement_pensions_intro
 import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly
 import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly_at
@@ -193,6 +194,25 @@ private fun needsStartAge(
     age: Int?,
 ): Boolean = age == null && (amount.toLongOrNull() ?: 0L) > 0
 
+private data class PensionRow(
+    val estimate: PensionEstimate,
+    val monthlyMinor: Long,
+    val withSpousal: Boolean,
+)
+
+/** Each pension from its start age, then Social Security again with the spousal part from when that starts later. */
+private fun pensionRows(
+    expected: List<PensionEstimate>,
+    incomes: List<PensionEstimate>,
+): List<PensionRow> {
+    val later =
+        incomes.drop(expected.size).map { top ->
+            PensionRow(top, (expected.firstOrNull { it.pensionId == top.pensionId }?.monthlyMinor ?: 0) + top.monthlyMinor, true)
+        }
+    return (expected.filter { it.monthlyMinor > 0 }.map { PensionRow(it, it.monthlyMinor, false) } + later)
+        .sortedBy { row -> expected.indexOfFirst { it.pensionId == row.estimate.pensionId } }
+}
+
 /** The pensions you've entered on the retirement page, or a prompt to add them. */
 @Composable
 internal fun PublicPensionsSummary(
@@ -201,12 +221,10 @@ internal fun PublicPensionsSummary(
     hideAmounts: Boolean,
     onOpen: () -> Unit,
 ) {
-    val estimates =
-        mobileSession.planning.pensionIncomes
-            .filter { it.monthlyMinor > 0 }
-            .distinctBy { it.pensionId }
-            .mapNotNull { e -> PublicPensions.byId(e.pensionId)?.let { it to e } }
-    if (estimates.isEmpty()) {
+    val rows =
+        pensionRows(mobileSession.planning.expectedPensions, mobileSession.planning.pensionIncomes)
+            .mapNotNull { row -> PublicPensions.byId(row.estimate.pensionId)?.let { it to row } }
+    if (rows.isEmpty()) {
         SurfaceCard {
             ListRow(
                 stringResource(Res.string.route_public_pensions),
@@ -218,14 +236,17 @@ internal fun PublicPensionsSummary(
         return
     }
     SectionCard(stringResource(Res.string.route_public_pensions)) {
-        estimates.forEachIndexed { index, (pension, estimate) ->
+        rows.forEachIndexed { index, (pension, row) ->
             if (index > 0) DividerLine()
             ListRow(
                 pension.displayName,
-                stringResource(Res.string.retirement_pensions_from_age, estimate.startAge),
+                stringResource(
+                    if (row.withSpousal) Res.string.retirement_pensions_from_age_spousal else Res.string.retirement_pensions_from_age,
+                    row.estimate.startAge,
+                ),
                 stringResource(
                     Res.string.retirement_pensions_a_month,
-                    if (hideAmounts) HIDDEN_AMOUNT else planMoney(estimate.monthlyMinor, pension.currencyIn(budgetCurrency)),
+                    if (hideAmounts) HIDDEN_AMOUNT else planMoney(row.monthlyMinor, pension.currencyIn(budgetCurrency)),
                 ),
                 leading = RowLeading.Icon(Lucide.Landmark),
                 onClick = onOpen,
