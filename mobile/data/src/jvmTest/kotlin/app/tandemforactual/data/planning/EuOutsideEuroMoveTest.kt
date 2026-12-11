@@ -3,6 +3,7 @@ package app.tandemforactual.data.planning
 import app.tandemforactual.data.regions.Region
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EuOutsideEuroMoveTest {
@@ -52,6 +53,16 @@ class EuOutsideEuroMoveTest {
         }
         assertTrue(JurisdictionTimeline.review(Region.SE, Region.SE, held).none { it is RelocationStep.EmployerPlanEnds })
         assertTrue(JurisdictionTimeline.review(Region.CA, Region.US, setOf("us-401k")).none { it is RelocationStep.EmployerPlanEnds })
+        listOf(Region.EU, Region.PL).forEach { to ->
+            val fromOutside = JurisdictionTimeline.review(Region.US, to, held)
+            assertTrue(fromOutside.none { it is RelocationStep.EmployerPlanEnds || it is RelocationStep.ReviewContributions })
+        }
+    }
+
+    @Test
+    fun euMembersAreTheEuAndItsCountries() {
+        listOf(Region.EU, Region.DE, Region.NL, Region.PL, Region.SE).forEach { assertTrue(it.isEuMember) }
+        listOf(Region.US, Region.UK, Region.GLOBAL).forEach { assertFalse(it.isEuMember) }
     }
 
     @Test
@@ -64,6 +75,9 @@ class EuOutsideEuroMoveTest {
             )
         assertEquals(listOf(Region.EU), JurisdictionTimeline.planRegionsLivedIn(periods, "2025-06"))
         assertEquals(listOf(Region.DE), JurisdictionTimeline.planRegionsLivedIn(periods, "2022-06"))
+        assertFalse(JurisdictionTimeline.livesOutside(periods, Region.EU, "2025-06"))
+        assertTrue(JurisdictionTimeline.livesOutside(periods, Region.DE, "2025-06"))
+        assertFalse(JurisdictionTimeline.livesOutside(periods, Region.DE, "2019-06"))
         assertEquals(listOf("US", "EU"), JurisdictionTimeline.regionsWith(listOf("US"), Region.PL))
         assertEquals(listOf("EU"), JurisdictionTimeline.regionsWith(listOf("EU"), Region.SE))
         assertEquals(listOf("EU", "DE"), JurisdictionTimeline.regionsWith(listOf("EU"), Region.DE))

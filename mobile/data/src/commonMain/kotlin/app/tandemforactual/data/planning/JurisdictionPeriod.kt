@@ -129,6 +129,13 @@ object JurisdictionTimeline {
         month: String,
     ): List<Region> = regionsIn(periods, PeriodKind.RESIDENCE, month).map { it.planRegion }.distinct()
 
+    /** Whether you live somewhere in [month] that [planRegion]'s plans don't belong to; false when no residence is recorded. */
+    fun livesOutside(
+        periods: List<JurisdictionPeriod>,
+        planRegion: Region,
+        month: String,
+    ): Boolean = planRegionsLivedIn(periods, month).let { it.isNotEmpty() && planRegion !in it }
+
     /** The countries planning covers, by name, once [region] is added; EU members outside the euro add the EU. */
     fun regionsWith(
         regions: List<String>,
@@ -180,7 +187,7 @@ object JurisdictionTimeline {
         setUpPlanIds: Set<String>,
     ): List<RelocationStep> {
         val plansIn = to.planRegion
-        val newEuCountry = from != null && from != to && plansIn == Region.EU
+        val newEuCountry = from != null && from != to && from.isEuMember && plansIn == Region.EU
         val old =
             setUpPlanIds
                 .mapNotNull(RetirementPlans::byId)
