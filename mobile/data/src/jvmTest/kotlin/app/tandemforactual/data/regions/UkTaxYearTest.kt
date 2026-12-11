@@ -94,7 +94,7 @@ class UkTaxYearTest {
             mapOf(
                 "sipp" to
                     listOf(
-                        AccountMovement("2026-05-01", 80_000, otherAccountId = "current"),
+                        AccountMovement("2026-05-01", 80_000, "Transfer"),
                         AccountMovement("2026-06-20", 20_000, "HMRC tax relief"),
                     ),
             )

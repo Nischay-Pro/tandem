@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
@@ -27,7 +28,7 @@ enum class MovementKind { OWN, EMPLOYER, GROWTH, ROLLOVER, WITHDRAWAL, RELIEF }
 /**
  * How an account handles UK relief at source. [GROSS_UP]: a SIPP, where your payments count with their relief added and the
  * later relief credit isn't counted again. [BY_PAYMENT_YEAR]: a workplace pension, whose payroll deposits can mix your money
- * and your employer's, so a relief credit counts when it arrives, in the tax year of the deposit before it.
+ * and your employer's, so a relief credit counts when it arrives, in the tax year of the payment it's for.
  */
 enum class ReliefAtSource { NONE, GROSS_UP, BY_PAYMENT_YEAR }
 
@@ -78,12 +79,18 @@ object RetirementContributions {
         )
     private val reliefWords =
         words("hmrc", "tax relief", "basic[ -]rate (?:tax )?relief", "tax reclaim(?:ed)?", "government top[ -]?ups?")
-    private val notReliefWords = words("no", "not", "non", "without", "excluding", "pending", "awaiting", "expected", "due", "to follow")
-    private val transferWords = words("transfer(?:s|red)?", "rollovers?", "rolled over")
+    private val notReliefWords =
+        words("(?:no|not|without|excluding) (?:hmrc |government |basic[ -]rate |tax )*(?:relief|reclaim|top[ -]?ups?)")
+    private val pensionTransferWords =
+        words("pension transfers?", "transfers? in", "transferred in", "transfer values?", "scheme transfers?", "rollovers?", "rolled over")
     private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
 
     /** Plans that only take tax-free transfers from the same plan; money moved in from another plan uses their room. */
     private val ownTransfersOnly = setOf(Tfsa.id, Fhsa.id, Hsa.id)
+
+    private const val RELIEF_LAG_DAYS = 44
+    private const val RELIEF_LOOKBACK_DAYS = 183
+    private const val RELIEF_TOLERANCE_MINOR = 100
 
     private fun words(vararg forms: String) = Regex("\\b(?:" + forms.joinToString("|") + ")\\b")
 
@@ -93,9 +100,10 @@ object RetirementContributions {
         accountPlans: Set<String>,
     ): ReliefAtSource =
         when {
-            plan != Sipp && plan != UkPension -> ReliefAtSource.NONE
-            Sipp.id in accountPlans -> ReliefAtSource.GROSS_UP
+            plan == Sipp && Sipp.id in accountPlans -> ReliefAtSource.GROSS_UP
+            plan != UkPension -> ReliefAtSource.NONE
             UkPension.id in accountPlans -> ReliefAtSource.BY_PAYMENT_YEAR
+            Sipp.id in accountPlans -> ReliefAtSource.GROSS_UP
             else -> ReliefAtSource.NONE
         }
 
@@ -136,14 +144,15 @@ object RetirementContributions {
     private fun text(movement: AccountMovement) = listOfNotNull(movement.payee, movement.notes).joinToString(" ").lowercase()
 
     /**
-     * [planAccounts] are the other linked accounts and their plans, from [linkedPlans]. With [reliefAtSource], a deposit from
-     * outside the budget that names HMRC or tax relief, and doesn't say it's without or still waiting for it, is a relief credit.
+     * [planAccounts] are the other linked accounts and their plans, from [linkedPlans]. In a UK pension, with [ukPension], a
+     * deposit from outside the budget that names a pension transfer is a rollover, and one that names HMRC or tax relief, but
+     * not right after "no", "not", "without" or "excluding", is a relief credit.
      */
     fun kind(
         movement: AccountMovement,
         plan: RetirementPlan,
         planAccounts: Map<String, Set<String>>,
-        reliefAtSource: Boolean = false,
+        ukPension: Boolean = false,
     ): MovementKind {
         val text = text(movement)
         val otherPlans = movement.otherAccountId?.let(planAccounts::get)
@@ -153,19 +162,36 @@ object RetirementContributions {
             movement.otherAccountId == null && outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
             movement.otherAccountId == null && growthWords.containsMatchIn(text) -> MovementKind.GROWTH
             outgoing -> MovementKind.WITHDRAWAL
-            movement.otherAccountId == null && employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
-            reliefAtSource && movement.otherAccountId == null && isReliefCredit(text) -> MovementKind.RELIEF
+            movement.otherAccountId != null -> MovementKind.OWN
+            ukPension && pensionTransferWords.containsMatchIn(text) -> MovementKind.ROLLOVER
+            employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
+            ukPension && reliefWords.containsMatchIn(text) && !notReliefWords.containsMatchIn(text) -> MovementKind.RELIEF
             else -> MovementKind.OWN
         }
     }
 
-    private fun isReliefCredit(text: String) = reliefWords.containsMatchIn(text) && !notReliefWords.containsMatchIn(text)
+    /**
+     * A relief credit is no more than a quarter of what you paid in over the [RELIEF_LOOKBACK_DAYS] before it, give or take a
+     * pound. HMRC pays a provider's claim on the 21st of the month after the claim, made once a tax month (6th to 5th) is over,
+     * so relief arrives at least [RELIEF_LAG_DAYS] after the payment, and one claim never spans two tax years.
+     */
+    private fun plausibleRelief(
+        relief: AccountMovement,
+        paid: List<AccountMovement>,
+    ): Boolean {
+        val from = ActualDates.addDays(relief.date, -RELIEF_LOOKBACK_DAYS)
+        return relief.amountMinor <= paid.filter { it.date >= from }.sumOf { it.amountMinor } / 4 + RELIEF_TOLERANCE_MINOR
+    }
 
-    /** A payment of yours, not money moved from another plan or a pension transferred in from outside the budget. */
-    private fun paidByYou(
-        movement: AccountMovement,
-        planAccounts: Map<String, Set<String>>,
-    ): Boolean = movement.otherAccountId?.let { it !in planAccounts } ?: !transferWords.containsMatchIn(text(movement))
+    /** The plan year of the last payment made at least [RELIEF_LAG_DAYS] before [relief], or of [relief] without one. */
+    private fun reliefYear(
+        plan: RetirementPlan,
+        relief: AccountMovement,
+        paid: List<AccountMovement>,
+    ): Int {
+        val latest = ActualDates.addDays(relief.date, -RELIEF_LAG_DAYS)
+        return plan.planYear(paid.lastOrNull { it.date <= latest }?.date ?: relief.date)
+    }
 
     private fun transferKind(
         planId: String,
@@ -192,13 +218,15 @@ object RetirementContributions {
         relief: ReliefAtSource = ReliefAtSource.NONE,
     ): Map<Int, YearMovements> {
         val totals = mutableMapOf<Int, YearMovements>()
-        var paidIn: Int? = null
+        val paid = mutableListOf<AccountMovement>()
         movements.sortedBy { it.date }.forEach { movement ->
             val amount = movement.amountMinor
-            val kind = kind(movement, plan, planAccounts, relief != ReliefAtSource.NONE)
-            val year = paidIn.takeIf { kind == MovementKind.RELIEF } ?: plan.planYear(movement.date)
-            if (kind == MovementKind.OWN || kind == MovementKind.EMPLOYER) paidIn = year
-            val gross = relief == ReliefAtSource.GROSS_UP && kind == MovementKind.OWN && paidByYou(movement, planAccounts)
+            val read = kind(movement, plan, planAccounts, relief != ReliefAtSource.NONE)
+            val kind = if (read == MovementKind.RELIEF && !plausibleRelief(movement, paid)) MovementKind.OWN else read
+            val year = if (kind == MovementKind.RELIEF) reliefYear(plan, movement, paid) else plan.planYear(movement.date)
+            val fromPlan = movement.otherAccountId?.let(planAccounts::containsKey) == true
+            val gross = relief == ReliefAtSource.GROSS_UP && kind == MovementKind.OWN && !fromPlan
+            if (kind == MovementKind.OWN) paid += movement
             val total = totals[year] ?: YearMovements()
             totals[year] =
                 when (kind) {
