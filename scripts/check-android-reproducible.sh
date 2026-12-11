@@ -31,12 +31,14 @@ PY
 
 list_r8_inputs() {
   (
-    cd "$1/mobile"
-    find . -path '*/build/*' -not -path '*/build/outputs/*' -not -path '*/intermediates/compressed_assets/*' \( \
-      -name '*.class' -o -name '*.jar' \
-      -o -path '*/intermediates/*proguard*/*' -o -path '*/intermediates/desugar_lib_keep_rules/*' \
-      -o -path '*/intermediates/merged_art_profile/*' -o -path '*/intermediates/merged_startup_profile/*' \
-      -o -path '*/intermediates/library_art_profile/*' \) -type f -print0 | sort -z | xargs -0r sha256sum
+    cd "$1/mobile" || exit 0
+    find . -path '*/build/outputs' -prune -o -path '*/intermediates/compressed_assets' -prune \
+      -o -type d \( -name 'minify*WithR8' -o -name 'l8*' \) -prune -o -path '*/build/*' -type f \( \
+      -name '*.class' -o -name '*.jar' -o -path '*/intermediates/*proguard*/*' \
+      -o -path '*/intermediates/r8_art_profile/*' -o -path '*/intermediates/merged_art_profile/*' \
+      -o -path '*/intermediates/merged_startup_profile/*' -o -path '*/intermediates/linked_resources_proto_format/*' \
+      -o -path '*/intermediates/merged-not-compiled-resources/*' -o -path '*/intermediates/updated_navigation_xml/*' \
+      -o -path '*/intermediates/packaged_manifests/*' \) -print0 | sort -z | xargs -0r sha256sum
   )
 }
 
@@ -59,10 +61,14 @@ for module in "${modules[@]}"; do
 done
 
 if [[ "$status" -ne 0 ]]; then
-  diff <(list_r8_inputs "$repo_root") <(list_r8_inputs "$rebuild") > "$report/r8-inputs.diff" || true
+  list_r8_inputs "$repo_root" > "$report/r8-inputs-first.txt" || true
+  list_r8_inputs "$rebuild" > "$report/r8-inputs-second.txt" || true
+  diff "$report/r8-inputs-first.txt" "$report/r8-inputs-second.txt" > "$report/r8-inputs.diff" || true
   differing="$(sed -n 's/^[<>] [0-9a-f]*  //p' "$report/r8-inputs.diff" | sort -u | wc -l)"
-  if [[ "$differing" -eq 0 ]]; then
-    echo "Compiled classes, keep rules and profiles matched across both builds. Library jars come from the shared ~/.gradle transform cache, so they weren't compared and this doesn't prove R8 is at fault."
+  if [[ ! -s "$report/r8-inputs-first.txt" || ! -s "$report/r8-inputs-second.txt" ]]; then
+    echo "No R8 inputs found in one of the build trees, so they couldn't be compared."
+  elif [[ "$differing" -eq 0 ]]; then
+    echo "Compiled classes, keep rules, profiles and resources matched across both builds. Library jars, AAR consumer keep rules and the desugaring config come from the shared ~/.gradle cache, so they weren't compared and this doesn't prove R8 is at fault."
   else
     echo "$differing R8 input files differ between the builds; see r8-inputs.diff."
   fi
