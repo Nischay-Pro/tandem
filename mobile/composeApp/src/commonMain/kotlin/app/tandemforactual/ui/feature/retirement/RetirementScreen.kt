@@ -36,6 +36,8 @@ import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
+import app.tandemforactual.data.regions.de.retirement.riester.Riester
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
@@ -158,7 +160,8 @@ internal fun RetirementScreen(
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
         val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
-        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation, state.privacyModeEnabled)
+        val status = mobileSession.planning.maritalStatus
+        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation, state.privacyModeEnabled, status)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -194,6 +197,7 @@ private class PlanContext(
     val today: String,
     val navigation: AppNavigation,
     val hideAmounts: Boolean,
+    val status: MaritalStatus?,
 ) {
     val planAccountIds = profiles.mapNotNull { it.accountId }.toSet()
 
@@ -291,7 +295,8 @@ private fun PlanCard(
     val palette = tandemPalette
     val lookup = plan.limitFor(year)
     val custom = year in profile.limitOverrides
-    val result = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(context.today))
+    val result = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(context.today), context.status)
+    val change = profile.limitChange(plan, year, context.status)?.takeUnless { custom || result.carriesForward }
     val yours = result.yoursMinor
     val employer = result.employerMinor
     val label = planYearLabel(plan, year).resolve()
@@ -309,6 +314,7 @@ private fun PlanCard(
                 PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
                 ProgressBar(plan.used(yours, employer).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
             }
+            if (change != null) LimitReasonNote(change, profile.sharePercent)
             Text(
                 when {
                     accountName == null -> stringResource(Res.string.retirement_link_account)
@@ -336,6 +342,10 @@ private fun PlanCard(
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
             RegionPlanNotes(plan, profile, year, result, custom, ::money) { context.navigation.open(AppRoute.RETIREMENT_LIMITS) }
+            spouseNote(plan, context.status)?.let { note ->
+                val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
+                Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption)
+            }
             if (plan == K401) {
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)

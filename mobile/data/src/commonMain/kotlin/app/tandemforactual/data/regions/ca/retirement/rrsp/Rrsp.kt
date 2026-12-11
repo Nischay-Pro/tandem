@@ -11,7 +11,7 @@ object Rrsp : RetirementPlan() {
     override val region = Region.CA
     override val currency = "CAD"
     override val accountKeywords = listOf("RRSP")
-    override val source = "CRA MP, DB, RRSP, DPSP, ALDA, TFSA limits (canada.ca)"
+    override val source = "CRA MP, DB, RRSP, DPSP, ALDA, TFSA limits; CRA guide T4040, spousal or common-law partner RRSPs (canada.ca)"
 
     /** The CRA money purchase limit by year; a year's RRSP dollar limit is the previous year's money purchase limit. */
     val moneyPurchaseLimits =

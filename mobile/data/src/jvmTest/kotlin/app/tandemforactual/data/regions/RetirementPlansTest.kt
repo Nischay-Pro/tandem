@@ -71,7 +71,9 @@ class RetirementPlansTest {
 
     @Test
     fun limitsNotPublishedYetStayMarked() {
-        assertFalse(Tfsa.limitFor(2027).published)
+        assertTrue(Tfsa.limitFor(2027).published)
+        assertEquals(750_000, Tfsa.limitFor(2027).limit.standardMinor)
+        assertFalse(Tfsa.limitFor(2028).published)
         RetirementPlans.forRegion(Region.IN).forEach { assertFalse(it.limitFor(2027).published, it.id) }
         val match = EmployerMatch.simple(5_000, 600)
         assertTrue(K401.match(2027, 35, 10_000_000, 400_000, match).published)

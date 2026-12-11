@@ -2,7 +2,7 @@
 
 **Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, and whether your savings are likely to last. Open it from **Retirement & savings** in the App Menu.
 
-Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
+Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, marital status, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
 
 ## Set up your accounts
 
@@ -15,10 +15,10 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
    - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself; Tandem never uses your location.
 2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual account it's **Tracked in Actual as**. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
    - If the plan isn't in Actual, choose **Not in Actual**. Tandem suggests **Connect it** through [bank sync](../bank-sync/bank-connections.md) so it can read your contributions.
-3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**.
+3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**. Then pick your **Marital status**: **Single**, **Married or in a civil partnership** (assessed jointly where your country has joint assessment) or **Married or in a civil partnership, assessed separately**. If you save in the United States, it asks for your **Tax filing status** instead: **Single or head of household**, **Married filing jointly** or **Married filing separately**. See [Marital status](#marital-status).
 4. Tap **Finish**.
 
-Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
+Your marital status is one setting for all your plans, not one per plan. Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
 
 If you saved an age with an older version of Tandem, the page asks you to **Confirm the year you were born so catch-up limits stay right each year**. Tap it to open setup.
 
@@ -28,14 +28,14 @@ If you saved an age with an older version of Tandem, the page asks you to **Conf
 
 - **401(k)**: employer plan, including 403(b) and 457(b). Catch-up from age 50, and the larger catch-up for ages 60 to 63 from 2025. See [Employer match and vesting](#employer-match-and-vesting).
 - **IRA**: Traditional and Roth IRAs combined under one limit. Catch-up from 50.
-- **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55.
+- **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55. A married couple with family coverage shares one family limit; see [Marital status](#marital-status).
 - **Health FSA**: health flexible spending account through an employer.
-- **Dependent care FSA** (under **Advanced**): per household.
+- **Dependent care FSA** (under **Advanced**): per household, $7,500 from 2026 ($5,000 before). Married filing separately gets half: $3,750 ($2,500 before 2026).
 
 ### Canada
 
 - **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. See [Room from CRA](#room-from-cra).
-- **TFSA**: yearly dollar limit, or room carried forward from CRA's figure.
+- **TFSA**: yearly dollar limit ($7,500 for 2027), or room carried forward from CRA's figure.
 - **Group RRSP** (under **Advanced**): an RRSP through work. It uses your RRSP room.
 - **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit.
 - **FHSA** (under **Advanced**): first home savings account, $8,000 a year up to $40,000 for life.
@@ -54,9 +54,9 @@ Indian plans follow the April to March financial year, shown as **FY 2026–27**
 
 UK plans follow the tax year from April, shown as **FY 2026–27**. Tandem starts each year on April 1, a few days before the tax year's April 6 start.
 
-- **Workplace pension**: the annual allowance, £60,000 a year from 2023–24 (£40,000 from 2016–17 to 2022–23). It counts what you and your employer pay in. See [UK annual allowance](#uk-annual-allowance).
+- **Workplace pension**: the annual allowance, £60,000 a year from 2023–24 through 2027–28 (£40,000 from 2016–17 to 2022–23). It counts what you and your employer pay in. See [UK annual allowance](#uk-annual-allowance).
 - **SIPP**: a self-invested personal pension. It shares the annual allowance with your workplace pension and uses relief at source.
-- **ISA**: £20,000 a tax year across all your ISAs.
+- **ISA**: £20,000 a tax year across all your ISAs, including 2027–28.
 - **Lifetime ISA**: £4,000 a tax year, which counts toward your ISA allowance. You can open one from 18 to 39 and pay in until you're 50. The card shows the 25% government bonus on this year's payments (up to £1,000), and that taking money out before 60, other than for a first home, costs 25% of what you take out. Deposits whose payee or notes say "government bonus" aren't counted as your payments.
 
 Unused annual allowance from the three previous years can be carried forward. Tandem doesn't work this out; enter your higher limit under [Plan limits](#plan-limits-and-allowances).
@@ -72,8 +72,8 @@ Both can be linked to the same super account: your own deposits count as non-con
 
 ### Germany
 
-- **Riester**: up to €2,100 a year can be deducted, your own payments and the state allowances together.
-- **Rürup (Basisrente)**: the most a single person can deduct, €30,826 for 2026. If you're employed, your and your employer's statutory pension contributions use part of it; enter your own limit under [Plan limits](#plan-limits-and-allowances).
+- **Riester**: up to €2,100 a year can be deducted, your own payments and the state allowances together. From 2027 it's €1,800 of your own payments plus the allowance, so Tandem uses €2,340: €1,800 plus the largest basic allowance of €540. Child allowances (up to €300 a child) and the one-off €200 bonus for under-25s add to it; enter your higher limit under [Plan limits](#plan-limits-and-allowances).
+- **Rürup (Basisrente)**: the most a single person can deduct, €30,826 for 2026. It doubles to €61,652 for a married couple or civil partners assessed jointly. If you're employed, your and your employer's statutory pension contributions use part of it; enter your own limit under [Plan limits](#plan-limits-and-allowances).
 
 ### Netherlands
 
@@ -96,7 +96,7 @@ Each plan card shows:
 
 - **Linked to** the Actual account, or **No Actual account linked**.
 - **Room left in 2026**: what you can still put in this year.
-- **Your limit**: the year's limit for you, including any catch-up for your age.
+- **Your limit**: the year's limit for you, including any catch-up for your age and your [marital status](#marital-status). When your marital status changed it, a line under the bar says why, such as **Halved: married filing separately**.
 - A bar showing how much of your limit you've used.
 - **$2,000 put in**, or **$2,000 from you and $500 from your employer**. With no linked account: **Link an Actual account to read contributions.**
 
@@ -121,6 +121,25 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 ### 401(k) room
 
 A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up). Everything that goes in, from you and your employer, also has an overall yearly cap, with catch-up on top. Room left is the smaller of the two. The employer match Tandem counts is held within the overall cap too.
+
+## Marital status
+
+Some limits depend on whether you're married. You answer once in [setup](#set-up-your-accounts), and every plan uses it. Until you answer, Tandem uses the limits for a single person. **Married filing separately** in the US and **assessed separately** elsewhere are the same choice, so a couple taxed separately in both countries picks it once.
+
+- **Dependent care FSA**: married filing separately halves the household limit. The card says **Halved: married filing separately**.
+- **HSA**: when you're married and pick **Family** coverage, you and your spouse share one family limit. Setup asks for **Your share of the family HSA limit, in percent**: half each unless you agree otherwise. Each of you keeps your own catch-up from 55. The card says, for example, **Shared with your spouse: your 50% of the family limit**.
+- **Rürup (Basisrente)**: married and assessed jointly, the maximum doubles. The card says **Doubled: married, assessed jointly**. If you pick **Married or in a civil partnership, assessed separately**, it doesn't double. The 2027 maximum isn't published yet, so 2027 shows 2026's figure.
+
+Other plans get a note instead of a different number:
+
+- **IRA**, married filing jointly: a spouse with little or no earned income can still pay into their own IRA, a spousal IRA, up to the same limit.
+- **Riester**: a spouse who isn't eligible in their own right can still get the state allowance through you by paying at least €60 a year (€120 from 2027) into their own contract. Your deductible maximum then rises by the same amount. This applies whether you're assessed jointly or separately.
+- **RRSP**: paying into a spousal RRSP uses your own deduction room, not your spouse's.
+- **Super (non-concessional)**: money your spouse pays into your super counts against your cap, not theirs.
+
+UK, Indian and the other plans are per person, so marital status doesn't change them. A limit you enter under [Plan limits](#plan-limits-and-allowances) replaces the published one, so no reason is shown for it. **Plan limits** shows the same reason under each field.
+
+Your marital status is kept in this budget's encrypted planning data, never in Actual. It works without the extension sync service and, with it, syncs to your other devices. Change history shows it as **marital status**.
 
 ## Employer match and vesting
 

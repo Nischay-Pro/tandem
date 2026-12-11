@@ -42,6 +42,7 @@ import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.data.planning.foreignTransactionFees
 import app.tandemforactual.data.planning.recentCurrencies
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
@@ -241,6 +242,10 @@ internal class PlanningController(
         if (household == null) store.deleteHousehold() else store.save(household)
         return true
     }
+
+    /** Single or married, set once in retirement setup for every plan; null until answered. */
+    var maritalStatus by mutableStateOf<MaritalStatus?>(null)
+        private set
 
     /** The assumptions behind the retirement simulation. */
     var retirementOutlook by mutableStateOf<RetirementOutlook?>(null)
@@ -455,14 +460,19 @@ internal class PlanningController(
         return true
     }
 
-    /** Saves the wizard's answers in one go: the chosen countries and the plans kept, removing plans no longer picked. */
+    /**
+     * Saves the wizard's answers in one go: the chosen countries, the marital status when answered, and the plans kept,
+     * removing plans no longer picked.
+     */
     suspend fun saveRetirementSetup(
         budgetId: String,
         regions: List<String>,
         profiles: List<RetirementProfile>,
+        status: MaritalStatus?,
     ): Boolean {
         val store = writableStore(budgetId) ?: return false
         store.save(settings.copy(regions = regions))
+        if (status != null && status != maritalStatus) store.save(status)
         retirementProfiles.filter { old -> profiles.none { it.planId == old.planId } }.forEach { store.deleteRetirementProfile(it.planId) }
         profiles.forEach { store.save(it) }
         return true
@@ -655,6 +665,7 @@ internal class PlanningController(
         launch { store.paySchedule().collect { paySchedule = it } }
         launch { store.retirementOutlook().collect { retirementOutlook = it } }
         launch { store.household().collect { household = it } }
+        launch { store.maritalStatus().collect { maritalStatus = it } }
         launch { store.pendingChanges().collect { pendingChanges = it } }
     }
 }

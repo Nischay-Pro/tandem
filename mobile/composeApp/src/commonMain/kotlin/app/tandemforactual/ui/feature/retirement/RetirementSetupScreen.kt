@@ -38,8 +38,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -133,8 +135,7 @@ internal fun RetirementSetupScreen(
             }
         }
     val thisYear = platformTodayIsoDate().take(4).toInt()
-    var birthYear by remember { mutableStateOf(savedBirthYear(existing.values, thisYear)) }
-    var family by remember { mutableStateOf(existing.values.any { it.family }) }
+    val about = remember { AboutYouAnswers(existing, mobileSession.planning.maritalStatus, thisYear) }
     var stepIndex by remember { mutableStateOf(0) }
     val steps = listOf(SetupStep.Countries) + regions.map { SetupStep.Country(it) } + SetupStep.AboutYou
     val step = steps[stepIndex.coerceIn(0, steps.lastIndex)]
@@ -163,13 +164,7 @@ internal fun RetirementSetupScreen(
                         }
 
                         SetupStep.AboutYou -> {
-                            AboutYouStep(
-                                birthYear = birthYear,
-                                onBirthYearChange = { birthYear = it },
-                                family = family,
-                                onFamilyChange = { family = it },
-                                showFamily = needsFamilyCoverage(chosen.keys),
-                            )
+                            AboutYouStep(about, needsFamilyCoverage(chosen.keys), Region.US in regions, Hsa.id in chosen)
                         }
                     }
                 }
@@ -184,9 +179,10 @@ internal fun RetirementSetupScreen(
                 onContinue = { stepIndex++ },
                 onBack = { stepIndex-- },
             ) {
-                val profiles = setupProfiles(chosen, regions, existing, birthYear.toIntOrNull()?.takeIf { it in 1900..thisYear }, family)
+                val profiles = setupProfiles(chosen, regions, existing, about)
                 submit.attempt {
-                    val saved = mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles)
+                    val saved =
+                        mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles, about.status)
                     if (saved) navigation.back()
                 }
             }
@@ -234,20 +230,42 @@ private fun savedRegions(codes: List<String>): List<Region> = codes.mapNotNull {
 private fun needsFamilyCoverage(planIds: Set<String>): Boolean =
     planIds.any { id -> RetirementPlans.byId(id)?.limits?.any { it.familyMinor != null } == true }
 
+/** What the last step asks: birth year, health coverage, marital status and your share of an HSA family limit. */
+private class AboutYouAnswers(
+    existing: Map<String, RetirementProfile>,
+    status: MaritalStatus?,
+    private val thisYear: Int,
+) {
+    var birthYear by mutableStateOf(savedBirthYear(existing.values, thisYear))
+    var family by mutableStateOf(existing.values.any { it.family })
+    var status by mutableStateOf(status)
+    var hsaShare by mutableStateOf((existing[Hsa.id]?.familySharePercent ?: RetirementPlan.EVEN_SHARE).toString())
+
+    val validBirthYear: Int? get() = birthYear.toIntOrNull()?.takeIf { it in 1900..thisYear }
+
+    /** True when a spouse shares the HSA family limit, so the split is asked. */
+    val sharesFamilyLimit: Boolean get() = family && status != null && status != MaritalStatus.SINGLE
+}
+
 private fun setupProfiles(
     chosen: Map<String, String?>,
     regions: List<Region>,
     existing: Map<String, RetirementProfile>,
-    birthYear: Int?,
-    family: Boolean,
+    answers: AboutYouAnswers,
 ): List<RetirementProfile> {
     val inRegions = chosen.filterKeys { id -> RetirementPlans.byId(id)?.region in regions }
     return inRegions.map { (id, accountId) ->
-        (
-            existing[id] ?: RetirementProfile(
-                id,
-            )
-        ).copy(accountId = accountId, birthYear = birthYear, legacyAge = null, legacyAgeYear = null, family = family)
+        val profile = existing[id] ?: RetirementProfile(id)
+        val share =
+            if (id == Hsa.id) parsedShare(answers.hsaShare)?.takeIf { it != RetirementPlan.EVEN_SHARE } else profile.familySharePercent
+        profile.copy(
+            accountId = accountId,
+            birthYear = answers.validBirthYear,
+            legacyAge = null,
+            legacyAgeYear = null,
+            family = answers.family,
+            familySharePercent = share,
+        )
     }
 }
 
@@ -425,22 +443,21 @@ private fun TrackedAccountPicker(
     }
 }
 
-/** Asks for the person's birth year and, when a plan needs it, their health coverage. */
+/** Asks for the person's birth year, marital status and, when a plan needs it, their health coverage. */
 @Composable
 private fun AboutYouStep(
-    birthYear: String,
-    onBirthYearChange: (String) -> Unit,
-    family: Boolean,
-    onFamilyChange: (Boolean) -> Unit,
+    answers: AboutYouAnswers,
     showFamily: Boolean,
+    filingStatus: Boolean,
+    hasHsa: Boolean,
 ) {
     val palette = tandemPalette
     Heading(stringResource(Res.string.retirement_setup_about_you))
     BodyText(stringResource(Res.string.retirement_setup_about_you_detail))
     TextFieldCard(
         stringResource(Res.string.retirement_setup_birth_year),
-        birthYear,
-        { onBirthYearChange(it.filter(Char::isDigit).take(4)) },
+        answers.birthYear,
+        { answers.birthYear = it.filter(Char::isDigit).take(4) },
         TextFieldOptions(
             placeholder = stringResource(Res.string.retirement_optional),
             keyboardOptions =
@@ -456,10 +473,18 @@ private fun AboutYouStep(
                 false to stringResource(Res.string.retirement_setup_just_me),
                 true to stringResource(Res.string.retirement_setup_family),
             ),
-            family,
-            onFamilyChange,
+            answers.family,
+            { answers.family = it },
         )
     }
+    MaritalStatusFields(
+        status = answers.status,
+        onStatusChange = { answers.status = it },
+        filingStatus = filingStatus,
+        showHsaShare = hasHsa && answers.sharesFamilyLimit,
+        hsaShare = answers.hsaShare,
+        onHsaShareChange = { answers.hsaShare = it },
+    )
 }
 
 @Composable

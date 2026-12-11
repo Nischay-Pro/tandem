@@ -166,12 +166,14 @@ internal class ExtensionChangeDescriber(
         val primitive = json as? JsonPrimitive
         val number = primitive?.longOrNull
         val flag = primitive?.booleanOrNull
+        val valueLabel = primitive?.takeIf { it.isString }?.let { extensionValueLabel(field, it.content) }
         return when {
             value == null || value == CrdtValue.Null -> stringResource(Res.string.sync_value_none)
             value is CrdtValue.Number -> yesNo(value.value == 1.0)
             flag != null -> yesNo(flag)
             number != null && field.endsWith("Minor") -> state.maskedCurrency(number)
             number != null && field.endsWith("BasisPoints") -> formatRateBasisPoints(number.toInt())
+            valueLabel != null -> stringResource(valueLabel)
             primitive != null && primitive.isString -> readable(primitive.content)
             primitive != null -> primitive.content
             json is JsonArray && json.all { it is JsonPrimitive } -> json.joinToString(", ") { (it as JsonPrimitive).content }

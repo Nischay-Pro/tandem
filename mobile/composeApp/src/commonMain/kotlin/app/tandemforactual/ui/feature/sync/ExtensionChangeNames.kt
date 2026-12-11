@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.IgnoredCheck
 import app.tandemforactual.data.planning.JurisdictionPeriod
+import app.tandemforactual.data.planning.MaritalStatusRecord
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningSettings
@@ -27,7 +28,10 @@ import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_status_married
+import app.tandemforactual.ui.generated.resources.retirement_status_single
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_amount
 import app.tandemforactual.ui.generated.resources.sync_field_category
@@ -36,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.sync_field_payee
 import app.tandemforactual.ui.generated.resources.sync_history_field_currency
 import app.tandemforactual.ui.generated.resources.sync_history_field_due_day
+import app.tandemforactual.ui.generated.resources.sync_history_field_family_share
 import app.tandemforactual.ui.generated.resources.sync_history_field_fee_split
 import app.tandemforactual.ui.generated.resources.sync_history_field_flat_fee
 import app.tandemforactual.ui.generated.resources.sync_history_field_interest_rate
@@ -59,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_foreign_
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_holding
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_household
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_ignored_check
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_marital_status
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_pay_schedule
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_payment_format
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_pension_estimate
@@ -74,6 +80,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_shared_b
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_target_snooze
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_transaction_template
 import app.tandemforactual.ui.generated.resources.sync_history_noun_item
+import app.tandemforactual.ui.generated.resources.sync_history_value_married_separately
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -102,6 +109,7 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         Household.TYPE -> Res.plurals.sync_history_noun_ext_household
         PlanningSettings.TYPE -> Res.plurals.sync_history_noun_ext_planning_settings
         IgnoredCheck.TYPE -> Res.plurals.sync_history_noun_ext_ignored_check
+        MaritalStatusRecord.TYPE -> Res.plurals.sync_history_noun_ext_marital_status
         CustomPaymentFormat.TYPE -> Res.plurals.sync_history_noun_ext_payment_format
         DeviceName.TYPE -> Res.plurals.sync_history_noun_ext_device_name
         ForeignTransactionFee.TYPE -> Res.plurals.sync_history_noun_ext_foreign_fee
@@ -129,8 +137,22 @@ internal fun extensionFieldLabel(field: String): StringResource? =
         "percentBasisPoints" -> Res.string.sync_history_field_percent
         "flatMinor" -> Res.string.sync_history_field_flat_fee
         "split" -> Res.string.sync_history_field_fee_split
+        "familySharePercent" -> Res.string.sync_history_field_family_share
         "codes" -> Res.string.sync_history_field_recent_currencies
         "month" -> Res.string.sync_history_field_month
+        else -> null
+    }
+
+/** A stored value shown as words, such as a marital status; null to show the value as it is. */
+internal fun extensionValueLabel(
+    field: String,
+    value: String,
+): StringResource? =
+    when {
+        field != MaritalStatusRecord.FIELD -> null
+        value == MaritalStatus.SINGLE.name -> Res.string.retirement_status_single
+        value == MaritalStatus.MARRIED.name -> Res.string.retirement_status_married
+        value == MaritalStatus.MARRIED_SEPARATELY.name -> Res.string.sync_history_value_married_separately
         else -> null
     }
 

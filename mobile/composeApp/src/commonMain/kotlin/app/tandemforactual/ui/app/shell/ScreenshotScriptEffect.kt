@@ -268,6 +268,7 @@ private suspend fun seedDemoRetirementAndBills(
                     RetirementProfile(planId = "us-ira", accountId = brokerageAccount?.id, birthYear = 1991),
                     RetirementProfile(planId = "us-hsa", accountId = savingsAccount?.id, birthYear = 1991, family = true),
                 ),
+            status = null,
         )
     }
 

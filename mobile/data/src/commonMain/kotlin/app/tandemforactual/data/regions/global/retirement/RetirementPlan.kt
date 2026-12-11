@@ -18,6 +18,21 @@ data class AnnualLimit(
 /** Which deposits use up a plan's room: your own, your employer's, or both. */
 enum class CountedMoney { OWN, EMPLOYER, ALL }
 
+/**
+ * Single or married, asked once in retirement setup. In the US it is the tax filing status, where head of household counts
+ * as single; elsewhere [MARRIED_SEPARATELY] is a couple assessed separately, as in Germany.
+ */
+enum class MaritalStatus { SINGLE, MARRIED, MARRIED_SEPARATELY }
+
+/** Why a household's limit differs from one person's published limit. */
+enum class LimitReason { HALVED_MARRIED_SEPARATELY, SHARED_WITH_SPOUSE, DOUBLED_MARRIED }
+
+/** The base limit after marital status is applied, and why it changed. */
+data class LimitChange(
+    val baseMinor: Long,
+    val reason: LimitReason,
+)
+
 /** The limit that applies in a year, and whether it is that year's published figure or the latest one known. */
 data class LimitLookup(
     val limit: AnnualLimit,
@@ -89,18 +104,44 @@ abstract class RetirementPlan {
         return LimitLookup(fallback, false)
     }
 
-    /** How much one person may put in for [year] at [age], including any catch-up. */
+    /** How [status] changes the base limit of [baseMinor]; null when it doesn't. [sharePercent] is your part of a shared limit. */
+    protected open fun maritalChange(
+        baseMinor: Long,
+        family: Boolean,
+        status: MaritalStatus,
+        sharePercent: Int,
+    ): LimitChange? = null
+
+    /** How marital status changes [year]'s base limit, or null when it doesn't or isn't known. */
+    fun limitChange(
+        year: Int,
+        family: Boolean,
+        status: MaritalStatus?,
+        sharePercent: Int = EVEN_SHARE,
+    ): LimitChange? {
+        val base = baseFor(limitFor(year).limit, family)
+        return status?.let { maritalChange(base, family, it, sharePercent.coerceIn(0, 100)) }
+    }
+
+    /** How much one person may put in for [year] at [age], including any catch-up, given their marital [status]. */
     fun allowance(
         year: Int,
         age: Int?,
         family: Boolean = false,
+        status: MaritalStatus? = null,
+        sharePercent: Int = EVEN_SHARE,
     ): Long {
         val limit = limitFor(year).limit
-        val base = if (family) limit.familyMinor ?: limit.standardMinor else limit.standardMinor
+        val base = limitChange(year, family, status, sharePercent)?.baseMinor ?: baseFor(limit, family)
         val superCatchUp = limit.superCatchUpMinor?.takeIf { age != null && superCatchUpAges?.contains(age) == true }
         val catchUp = superCatchUp ?: limit.catchUpMinor.takeIf { age != null && catchUpAge?.let { age >= it } == true } ?: 0
         return base + catchUp
     }
+
+    private fun baseFor(
+        limit: AnnualLimit,
+        family: Boolean,
+    ): Long = if (family) limit.familyMinor ?: limit.standardMinor else limit.standardMinor
 
     /** What's left to contribute this year after [contributedMinor], never below zero. */
     fun room(
@@ -109,4 +150,9 @@ abstract class RetirementPlan {
         contributedMinor: Long,
         family: Boolean = false,
     ): Long = (allowance(year, age, family) - contributedMinor).coerceAtLeast(0)
+
+    companion object {
+        /** A shared limit's default split between spouses: half each. */
+        const val EVEN_SHARE = 50
+    }
 }
