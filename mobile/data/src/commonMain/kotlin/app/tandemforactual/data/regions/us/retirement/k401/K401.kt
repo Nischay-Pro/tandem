@@ -182,28 +182,6 @@ object K401 : RetirementPlan() {
         return minOf(salaryMinor, cap.standardMinor)
     }
 
-    /**
-     * Splits deposits made in [year] into your part and the employer's, by finding the contribution whose match brings the
-     * total to [depositsMinor]. Pay-based tiers are matched per paycheck, so up to [throughDate] only that share of the
-     * year's pay counts; dollar tiers and the cap stay yearly.
-     */
-    fun splitDeposits(
-        year: Int,
-        depositsMinor: Long,
-        salaryMinor: Long,
-        match: EmployerMatch,
-        throughDate: String? = null,
-    ): Pair<Long, Long> {
-        val pay = payThrough(year, matchablePay(year, salaryMinor), throughDate)
-        var low = 0L
-        var high = depositsMinor
-        while (low < high) {
-            val mid = (low + high + 1) / 2
-            if (mid + match.on(mid, pay) <= depositsMinor) low = mid else high = mid - 1
-        }
-        return low to depositsMinor - low
-    }
-
     /** The match on [employeeMinor] contributed this year, capped at the year's limits, and how much more match is available. */
     fun match(
         year: Int,
@@ -215,21 +193,33 @@ object K401 : RetirementPlan() {
         val pay = matchablePay(year, salaryMinor)
         val allowance = allowance(year, age)
         val employee = minOf(employeeMinor, allowance)
-        val employer = withinAdditionsLimit(year, employee, match.on(employee, pay))
+        val employer = withinAdditionsLimit(year, employee, match.on(employee, pay), salaryMinor)
         val fullEmployee = minOf(match.fullMatchAt(pay), allowance)
-        val full = withinAdditionsLimit(year, fullEmployee, match.on(fullEmployee, pay))
+        val full = withinAdditionsLimit(year, fullEmployee, match.on(fullEmployee, pay), salaryMinor)
         return MatchResult(employee, employer, (full - employer).coerceAtLeast(0), limitFor(year).published)
     }
 
-    /** Employer money capped so it and your own non-catch-up deferrals stay within the 415(c) annual additions limit. */
+    /**
+     * The 415(c) limit on everything that goes in for [year], your deferrals and the employer's money: the lesser of the
+     * dollar limit and [compensationMinor], or the dollar limit alone when pay isn't known. Catch-up contributions sit on top.
+     */
+    fun additionsLimit(
+        year: Int,
+        compensationMinor: Long?,
+    ): Long {
+        val dollars = limitFor(year).limit.combinedMinor!!
+        return compensationMinor?.let { minOf(it, dollars) } ?: dollars
+    }
+
+    /** Employer money capped so it and your own non-catch-up deferrals stay within the 415(c) limit. */
     fun withinAdditionsLimit(
         year: Int,
         employeeMinor: Long,
         employerMinor: Long,
+        compensationMinor: Long?,
     ): Long {
-        val limit = limitFor(year).limit
-        val combined = limit.combinedMinor ?: return employerMinor
-        return minOf(employerMinor, (combined - minOf(employeeMinor, limit.standardMinor)).coerceAtLeast(0))
+        val standard = limitFor(year).limit.standardMinor
+        return minOf(employerMinor, (additionsLimit(year, compensationMinor) - minOf(employeeMinor, standard)).coerceAtLeast(0))
     }
 
     /**
@@ -241,26 +231,10 @@ object K401 : RetirementPlan() {
         allowanceMinor: Long,
         employeeMinor: Long,
         employerMinor: Long,
+        compensationMinor: Long?,
     ): Long {
-        val deferral = allowanceMinor - employeeMinor
-        val limit = limitFor(year).limit
-        val combined = limit.combinedMinor ?: return deferral.coerceAtLeast(0)
-        val catchUp = (allowanceMinor - limit.standardMinor).coerceAtLeast(0)
-        return minOf(deferral, combined + catchUp - employeeMinor - employerMinor).coerceAtLeast(0)
+        val catchUp = (allowanceMinor - limitFor(year).limit.standardMinor).coerceAtLeast(0)
+        val additions = additionsLimit(year, compensationMinor) + catchUp - employeeMinor - employerMinor
+        return minOf(allowanceMinor - employeeMinor, additions).coerceAtLeast(0)
     }
-
-    private fun payThrough(
-        year: Int,
-        payMinor: Long,
-        throughDate: String?,
-    ): Long {
-        if (throughDate == null || throughDate.take(4).toInt() != year) return payMinor
-        val month = throughDate.substring(5, 7).toInt()
-        val day = throughDate.substring(8, 10).toInt()
-        val leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-        val dayOfYear = MONTH_STARTS[month - 1] + day + if (leap && month > 2) 1 else 0
-        return payMinor * dayOfYear / if (leap) 366 else 365
-    }
-
-    private val MONTH_STARTS = intArrayOf(0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
 }

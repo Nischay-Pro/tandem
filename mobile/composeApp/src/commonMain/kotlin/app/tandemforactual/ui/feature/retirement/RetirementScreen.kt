@@ -363,7 +363,7 @@ private fun PlanCard(
             }
             if (plan == K401) {
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
-                VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)
+                VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(years, year), ::money)
             }
         }
     }

@@ -36,25 +36,9 @@ object RetirementRoom {
                     a.growthMinor + b.growthMinor,
                     a.rolloverMinor + b.rolloverMinor,
                     a.withdrawnMinor + b.withdrawnMinor,
-                    listOfNotNull(a.lastOwnDate, b.lastOwnDate).maxOrNull(),
                 )
             }
         }
-
-    /** Your part and the employer's in [year]: employer deposits named as such, else a 401(k)'s match worked backwards. */
-    fun split(
-        plan: RetirementPlan,
-        profile: RetirementProfile,
-        year: Int,
-        totals: YearMovements,
-    ): Pair<Long, Long> {
-        val match = profile.match
-        val salary = profile.salaryMinor
-        return when {
-            plan != K401 || totals.employerMinor > 0 || match == null || salary == null -> totals.ownMinor to totals.employerMinor
-            else -> K401.splitDeposits(year, totals.ownMinor, salary, match, totals.lastOwnDate)
-        }
-    }
 
     /**
      * [currentYear] is the plan year today falls in, the only one an RRSP notice of assessment speaks for. [status] is the
@@ -68,7 +52,9 @@ object RetirementRoom {
         currentYear: Int,
         status: MaritalStatus? = null,
     ): PlanYearRoom {
-        val (yours, employer) = split(plan, profile, year, years[year] ?: YearMovements())
+        val totals = years[year] ?: YearMovements()
+        val yours = totals.ownMinor
+        val employer = totals.employerMinor
         val own = years.mapValues { it.value.ownMinor }
         val start = profile.roomStart
         val carried =
@@ -100,7 +86,7 @@ object RetirementRoom {
         val allowance = ownAllowance ?: profile.allowance(plan, year, status)
         val room =
             when {
-                plan == K401 -> K401.roomLeft(year, allowance, yours, employer)
+                plan == K401 -> K401.roomLeft(year, allowance, yours, employer, profile.salaryMinor)
                 plan == Lisa && profile.ageIn(year)?.let(Lisa::canPayIn) == false -> 0
                 else -> allowance - plan.used(yours, employer)
             }
@@ -150,9 +136,7 @@ object RetirementRoom {
 
     /** All employer money put in up to the end of [throughYear], which vesting applies to as a whole. */
     fun employerThrough(
-        plan: RetirementPlan,
-        profile: RetirementProfile,
         years: Map<Int, YearMovements>,
         throughYear: Int,
-    ): Long = years.filterKeys { it <= throughYear }.entries.sumOf { (year, totals) -> split(plan, profile, year, totals).second }
+    ): Long = years.filterKeys { it <= throughYear }.values.sumOf { it.employerMinor }
 }

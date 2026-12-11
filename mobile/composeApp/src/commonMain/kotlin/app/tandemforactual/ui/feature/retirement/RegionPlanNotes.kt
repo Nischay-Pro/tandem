@@ -24,6 +24,7 @@ import app.tandemforactual.data.regions.india.retirement.nps.Nps
 import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -45,9 +46,14 @@ import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_own
 import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_set
 import app.tandemforactual.ui.generated.resources.retirement_uk_net_pay
 import app.tandemforactual.ui.generated.resources.retirement_uk_relief_at_source
+import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap
+import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap_no_salary
 import org.jetbrains.compose.resources.stringResource
 
-/** Country rules a plan card explains: UK allowances and relief, Lifetime ISA bonus, super caps, NPS regime, and limits to enter. */
+/**
+ * Country rules a plan card explains: the 401(k) cap on everything paid in, UK allowances and relief, Lifetime ISA bonus, super
+ * caps, NPS regime, and limits to enter.
+ */
 @Composable
 internal fun RegionPlanNotes(
     plan: RetirementPlan,
@@ -66,6 +72,7 @@ internal fun RegionPlanNotes(
         plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
         plan == Nps -> NoteText(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> NoteText(stringResource(Res.string.retirement_fhsa_closed))
+        plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, profile.salaryMinor, money)
         plan.entersOwnLimits && !custom -> NoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
     }
@@ -73,6 +80,19 @@ internal fun RegionPlanNotes(
 
 @Composable
 private fun bringForward(amount: String): String = stringResource(Res.string.retirement_au_bring_forward, amount)
+
+@Composable
+private fun AdditionsCapNote(
+    year: Int,
+    label: String,
+    salaryMinor: Long?,
+    money: (Long) -> String,
+) {
+    val cap = money(K401.additionsLimit(year, salaryMinor))
+    val note =
+        if (salaryMinor == null) Res.string.retirement_us_401k_additions_cap_no_salary else Res.string.retirement_us_401k_additions_cap
+    NoteText(stringResource(note, label, cap))
+}
 
 @Composable
 private fun UkPensionNotes(

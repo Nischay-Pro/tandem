@@ -26,8 +26,6 @@ data class YearMovements(
     val growthMinor: Long = 0,
     val rolloverMinor: Long = 0,
     val withdrawnMinor: Long = 0,
-    /** The latest date your own money went in, for working out how much of the year's pay has been matched. */
-    val lastOwnDate: String? = null,
 )
 
 /**
@@ -139,7 +137,7 @@ object RetirementContributions {
                 list.fold(YearMovements()) { total, movement ->
                     val amount = movement.amountMinor
                     when (kind(movement, plan, planAccounts)) {
-                        MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + amount, lastOwnDate = movement.date)
+                        MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + amount)
                         MovementKind.EMPLOYER -> total.copy(employerMinor = total.employerMinor + amount)
                         MovementKind.GROWTH -> total.copy(growthMinor = total.growthMinor + amount)
                         MovementKind.ROLLOVER -> total.copy(rolloverMinor = total.rolloverMinor + amount)

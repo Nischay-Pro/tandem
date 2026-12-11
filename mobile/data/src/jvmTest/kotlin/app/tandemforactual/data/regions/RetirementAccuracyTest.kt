@@ -18,8 +18,6 @@ import app.tandemforactual.data.regions.india.retirement.vpf.Vpf
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
-import app.tandemforactual.data.regions.us.retirement.k401.MatchBand
-import app.tandemforactual.data.regions.us.retirement.k401.MatchTier
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,17 +89,7 @@ class RetirementAccuracyTest {
                 ),
                 linked,
             )
-        assertEquals(YearMovements(500_000, 100_000, 2_000, 500_000, 50_000, "2026-06-05"), totals.getValue(2026))
-    }
-
-    @Test
-    fun the401kSplitMatchesPayToDateNotTheWholeYear() {
-        val match = EmployerMatch.simple(10_000, 300)
-        assertEquals(219_600L to 109_800L, K401.splitDeposits(2026, 329_400, 7_300_000, match, "2026-07-02"))
-        assertEquals(164_700L to 164_700L, K401.splitDeposits(2026, 329_400, 7_300_000, match))
-        assertEquals(164_700L to 164_700L, K401.splitDeposits(2025, 329_400, 7_300_000, match, "2026-07-02"))
-        val dollars = EmployerMatch(listOf(MatchTier(10_000, MatchBand.AMOUNT, 100_000)))
-        assertEquals(100_000L to 100_000L, K401.splitDeposits(2026, 200_000, 10_000_000, dollars, "2026-02-01"))
+        assertEquals(YearMovements(500_000, 100_000, 2_000, 500_000, 50_000), totals.getValue(2026))
     }
 
     @Test
@@ -120,16 +108,16 @@ class RetirementAccuracyTest {
 
     @Test
     fun employerMoneyStaysWithin415c() {
-        assertEquals(4_750_000, K401.withinAdditionsLimit(2026, 2_450_000, 9_000_000))
-        assertEquals(4_750_000, K401.withinAdditionsLimit(2026, 3_250_000, 9_000_000))
-        assertEquals(100_000, K401.withinAdditionsLimit(2026, 2_450_000, 100_000))
+        assertEquals(4_750_000, K401.withinAdditionsLimit(2026, 2_450_000, 9_000_000, null))
+        assertEquals(4_750_000, K401.withinAdditionsLimit(2026, 3_250_000, 9_000_000, null))
+        assertEquals(100_000, K401.withinAdditionsLimit(2026, 2_450_000, 100_000, null))
         val generous = EmployerMatch.simple(30_000, 2_000)
         val result = K401.match(2026, 40, 36_000_000, 2_450_000, generous)
         assertEquals(4_750_000, result.employerMinor)
-        assertEquals(1_000_000, K401.roomLeft(2026, 2_450_000, 1_450_000, 0))
-        assertEquals(300_000, K401.roomLeft(2026, 2_450_000, 1_450_000, 5_450_000))
-        assertEquals(1_100_000, K401.roomLeft(2026, 3_250_000, 1_450_000, 5_450_000))
-        assertEquals(0, K401.roomLeft(2026, 2_450_000, 2_450_000, 0))
+        assertEquals(1_000_000, K401.roomLeft(2026, 2_450_000, 1_450_000, 0, null))
+        assertEquals(300_000, K401.roomLeft(2026, 2_450_000, 1_450_000, 5_450_000, null))
+        assertEquals(1_100_000, K401.roomLeft(2026, 3_250_000, 1_450_000, 5_450_000, null))
+        assertEquals(0, K401.roomLeft(2026, 2_450_000, 2_450_000, 0, null))
     }
 
     @Test
@@ -221,13 +209,10 @@ class RetirementAccuracyTest {
     fun planRoomCountsYourMoneyAndCarriesForwardWhereTheRulesDo() {
         val match = EmployerMatch.simple(10_000, 300)
         val k401 = RetirementProfile(K401.id, birthYear = 1990, salaryMinor = 7_300_000, match = match)
-        val split = mapOf(2026 to YearMovements(ownMinor = 329_400, lastOwnDate = "2026-07-02"))
+        val split = mapOf(2026 to YearMovements(ownMinor = 329_400))
         val room = RetirementRoom.forYear(K401, k401, 2026, split, 2026)
-        assertEquals(PlanYearRoom(2_450_000, 219_600, 109_800, 2_230_400), room)
+        assertEquals(PlanYearRoom(2_450_000, 329_400, 0, 2_120_600), room)
         val named = mapOf(2026 to YearMovements(ownMinor = 300_000, employerMinor = 50_000))
-        assertEquals(300_000L to 50_000L, RetirementRoom.split(K401, k401, 2026, named.getValue(2026)))
-        assertEquals(109_800 + 50_000, RetirementRoom.employerThrough(K401, k401, split + (2025 to named.getValue(2026)), 2026))
-        assertEquals(50_000, RetirementRoom.employerThrough(K401, k401, split + (2025 to named.getValue(2026)), 2025))
         val ira = RetirementRoom.forYear(Ira, RetirementProfile(Ira.id), 2026, named, 2026)
         assertEquals(PlanYearRoom(750_000, 300_000, 50_000, 450_000), ira)
         val tfsa = RetirementProfile(Tfsa.id, roomStart = RoomStart(2026, 2_000_000))
@@ -240,6 +225,6 @@ class RetirementAccuracyTest {
         val custom = RetirementProfile(Tfsa.id, roomStart = RoomStart(2026, 2_000_000), limitOverrides = mapOf(2026 to 900_000L))
         assertEquals(400_000, RetirementRoom.forYear(Tfsa, custom, 2026, tfsaYears, 2026).roomMinor)
         val merged = RetirementRoom.merge(listOf(named, split))
-        assertEquals(YearMovements(629_400, 50_000, lastOwnDate = "2026-07-02"), merged.getValue(2026))
+        assertEquals(YearMovements(629_400, 50_000), merged.getValue(2026))
     }
 }

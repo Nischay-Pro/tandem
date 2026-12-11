@@ -157,7 +157,7 @@ object RetirementProgress {
                     val id = profile.accountId!!
                     val year = plan.planYear(today)
                     val totals = RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccounts - id)
-                    RetirementRoom.split(plan, profile, year, totals[year] ?: YearMovements())
+                    (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)
     }
