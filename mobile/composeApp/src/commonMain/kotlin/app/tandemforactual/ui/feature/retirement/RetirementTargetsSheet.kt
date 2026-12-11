@@ -1,0 +1,94 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.retirement
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.data.planning.RetirementTargets
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.ui.amountOptions
+import app.tandemforactual.ui.core.ui.parseRateBasisPoints
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_outlook_private
+import app.tandemforactual.ui.generated.resources.retirement_outlook_save
+import app.tandemforactual.ui.generated.resources.retirement_rate_rule
+import app.tandemforactual.ui.generated.resources.retirement_targets_error
+import app.tandemforactual.ui.generated.resources.retirement_targets_rate
+import app.tandemforactual.ui.generated.resources.retirement_targets_salary
+import app.tandemforactual.ui.generated.resources.retirement_targets_salary_hint
+import app.tandemforactual.ui.generated.resources.retirement_targets_title
+import org.jetbrains.compose.resources.stringResource
+
+/** The saved [targets] with the [rate] and [salary] as typed, or null when either can't be read. A blank salary clears it. */
+internal fun typedTargets(
+    targets: RetirementTargets,
+    rate: String,
+    salary: String,
+    settings: BudgetDisplaySettings?,
+): RetirementTargets? {
+    val basisPoints = parseRateBasisPoints(rate) ?: return null
+    val salaryMinor = if (salary.isBlank()) null else parseAmountMinorUnits(salary, settings)?.takeIf { it > 0 } ?: return null
+    return targets.copy(targetSavingsRateBasisPoints = basisPoints, salaryMinor = salaryMinor)
+}
+
+/** Edits the savings rate target and the salary to measure it against; kept in Tandem's encrypted planning records only. */
+@Composable
+internal fun RetirementTargetsSheet(
+    visible: Boolean,
+    targets: RetirementTargets,
+    settings: BudgetDisplaySettings?,
+    saving: SaveState,
+    onDismiss: () -> Unit,
+    onSave: (RetirementTargets) -> Unit,
+) {
+    var rate by remember(visible) { mutableStateOf(percentText(targets.targetSavingsRateBasisPoints).removeSuffix("%")) }
+    var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.let { formatAmount(it, settings) }.orEmpty()) }
+    var invalid by remember(visible) { mutableStateOf(false) }
+    val decimal = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+        SheetCard(
+            header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = onDismiss) },
+            actions = {
+                TandemActionButton(
+                    stringResource(Res.string.retirement_outlook_save),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = saving.enabled,
+                    loading = saving.running,
+                ) {
+                    val typed = typedTargets(targets, rate, salary, settings)
+                    invalid = typed == null
+                    typed?.let(onSave)
+                }
+            },
+        ) {
+            TextFieldCard(stringResource(Res.string.retirement_targets_rate), rate, { rate = it }, decimal)
+            Text(stringResource(Res.string.retirement_rate_rule), color = tandemPalette.muted, fontSize = TandemTypography.label)
+            TextFieldCard(stringResource(Res.string.retirement_targets_salary), salary, { salary = it }, settings.amountOptions())
+            Text(stringResource(Res.string.retirement_targets_salary_hint), color = tandemPalette.muted, fontSize = TandemTypography.label)
+            if (invalid) InlineMessage(stringResource(Res.string.retirement_targets_error), InlineMessageKind.ERROR)
+            Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
+        }
+    }
+}

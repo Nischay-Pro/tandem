@@ -1,6 +1,6 @@
 # Retirement
 
-**Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, and whether your savings are likely to last. Open it from **Retirement & savings** in the App Menu.
+**Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, whether your savings are likely to last, and how your savings rate and savings compare with common rules of thumb. Open it from **Retirement & savings** in the App Menu.
 
 Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, marital status, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
 
@@ -21,6 +21,45 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
 Your marital status is one setting for all your plans, not one per plan. Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
 
 If you saved an age with an older version of Tandem, the page asks you to **Confirm the year you were born so catch-up limits stay right each year**. Tap it to open setup.
+
+## Progress at a glance
+
+Three cards at the top of the page show how you're doing. They work from data on your device, so they also show offline. When **Hide amounts** is on, percentages and multiples still show but money is hidden.
+
+### At a glance
+
+A ring shows the chance your savings last to your plan-to age, from the same simulation as [Will your money last?](#will-your-money-last), with the percentage in the middle. Next to it, the result in words:
+
+- **On track**: 85% or more.
+- **Close**: 60% to 84%.
+- **Needs attention**: below 60%.
+
+Colour always comes with these words and the percentage, and screen readers hear all three, such as "72% chance your savings last to age 95: Close".
+
+When saving more would help, a line such as **Saving $350 more a month brings this to about 81%.** shows what a little more does. The amount is a tenth of your monthly spending in retirement, rounded up to a multiple of 50. Tandem works it out from two quick runs of 500 paths each on the same market paths, so treat it as a rough guide.
+
+Tap the card to edit your [assumptions](#assumptions). Before they're entered, it says **Enter a few assumptions to see whether your savings are likely to last.** with a **Set up** button. Without a birth year, it says **Add your birth year in retirement setup to see whether you're on track.** and tapping it opens setup.
+
+### Savings rate
+
+**Savings rate** shows what went into your plans this plan year, yours and your employer's together, as a share of your yearly salary, such as **10.5%** **of your salary**. A bar fills toward your target, **Target 15%** by default. Saving about 15% of pay, counting your employer's money, is a common rule of thumb. Below the bar, a line shows the amounts: **$8,000 from you and $2,500 from your employer, of a $100,000 salary**.
+
+Tap the card to open **Savings targets**:
+
+- **Target savings rate (%)**: the rate to aim for.
+- **Yearly salary (optional)**: your salary in your budget's currency. Leave it blank to use the salary from your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
+
+Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
+
+Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year. Only plans in your salary's currency count, and an account linked to two plans counts once. Without a salary, the card says **Add your yearly salary to see your savings rate.**
+
+### Savings by age
+
+**Savings by age** shows the balances of the accounts linked to your plans as a multiple of your yearly salary, such as **2.4× your salary**, with a bar toward a rough rule of thumb for your age: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Between those ages the target rises in a straight line (from nothing at 22), so the card shows, for example, **About 3.0× by age 40**. From 67 on it stays at 10×. Your own needs may differ.
+
+It needs your birth year and a salary, and shows from age 23. Without them, it says **Add your birth year and yearly salary to compare your savings with your age.** Tap that to add what's missing. Balances in another currency are converted with your [exchange rates](currencies.md).
+
+Tap **Hide savings by age** to hide the card, and **Show savings by age** to bring it back.
 
 ## Plans Tandem knows
 
@@ -298,7 +337,7 @@ The simulation doesn't model taxes, plan limits or withdrawal rules, and it uses
 
 ### Reading the result
 
-- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short before your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%.
+- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short before your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%, the same bands as [At a glance](#at-a-glance).
 - **Median at age 95**: the middle path's savings at your plan-to age. Half of paths end with more, half with less.
 - **When they run short, it's usually around age 88**: among the paths that ran short, the middle age they did. Shown only when some paths run short.
 - **The chart** shows savings by age. The line is the **Median**. The darker band, **Half of paths**, holds the middle 50% of paths (25th to 75th percentile). The lighter band, **8 in 10 paths**, holds the middle 80% (10th to 90th percentile).
