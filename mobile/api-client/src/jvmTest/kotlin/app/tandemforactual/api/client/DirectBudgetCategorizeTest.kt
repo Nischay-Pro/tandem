@@ -99,6 +99,7 @@ class DirectBudgetCategorizeTest {
                     put("date", DATE)
                     put("payee", null as String?)
                     put("category", null as String?)
+                    put("notes", null as String?)
                     put("cleared", false)
                 }.toString(),
             optimisticJson =
@@ -118,8 +119,13 @@ class DirectBudgetCategorizeTest {
         id: String,
         category: String,
     ): LocalWriteRequest {
-        val current = checkNotNull(repository.findRecord(GROUP, "transaction", id))
-        val base = Json.parseToJsonElement(checkNotNull(current.remoteJson)).jsonObject
+        val current =
+            checkNotNull(repository.findRecord(GROUP, "transaction", id)) {
+                "the created transaction isn't cached; writes: ${repository.readPendingWrites(
+                    GROUP,
+                ).map { "${it.status}:${it.lastErrorCode}" }}"
+            }
+        val base = Json.parseToJsonElement(checkNotNull(current.remoteJson) { "the created transaction has no synced body" }).jsonObject
         val operationId = UUID.randomUUID().toString()
         return LocalWriteRequest(
             operationId = operationId,
