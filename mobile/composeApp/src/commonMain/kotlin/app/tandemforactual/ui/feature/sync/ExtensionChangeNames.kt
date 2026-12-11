@@ -30,6 +30,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_status_married
@@ -85,6 +86,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_shared_b
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_spouse_benefit
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_target_snooze
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_transaction_template
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_uk_pension_relief
 import app.tandemforactual.ui.generated.resources.sync_history_noun_item
 import app.tandemforactual.ui.generated.resources.sync_history_value_married_separately
 import org.jetbrains.compose.resources.PluralStringResource
@@ -123,6 +125,7 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         ForeignTransactionFee.TYPE -> Res.plurals.sync_history_noun_ext_foreign_fee
         RecentCurrencies.TYPE -> Res.plurals.sync_history_noun_ext_recent_currencies
         TargetSnooze.TYPE -> Res.plurals.sync_history_noun_ext_target_snooze
+        UkReliefSetting.TYPE -> Res.plurals.sync_history_noun_ext_uk_pension_relief
         else -> Res.plurals.sync_history_noun_item
     }
 

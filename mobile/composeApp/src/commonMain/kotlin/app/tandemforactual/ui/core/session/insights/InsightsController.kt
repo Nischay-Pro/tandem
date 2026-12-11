@@ -63,13 +63,20 @@ internal class InsightsController(
         budgetId: String,
         accountIds: List<String>,
         encryptionPassword: String?,
-    ): Map<String, List<AccountMovement>> =
+    ): Map<String, List<AccountMovement>> = tryLoadAccountMovements(budgetId, accountIds, encryptionPassword).orEmpty()
+
+    /** Like [loadAccountMovements], but null when they couldn't be loaded. */
+    suspend fun tryLoadAccountMovements(
+        budgetId: String,
+        accountIds: List<String>,
+        encryptionPassword: String?,
+    ): Map<String, List<AccountMovement>>? =
         try {
             apiClient.budgetAccountMovements(budgetId, accountIds, encryptionPassword)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            emptyMap()
+            null
         }
 
     suspend fun loadTaggedPayments(

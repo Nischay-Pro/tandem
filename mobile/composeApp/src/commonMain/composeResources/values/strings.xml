@@ -3473,15 +3473,26 @@
     <string name="retirement_limits_published">Published: %1$s</string>
     <string name="retirement_limits_save">Save limits</string>
     <string name="retirement_limits_uk_adjusted">Adjusted income for %1$s</string>
+    <string name="retirement_limits_uk_loading_payees">Loading payees…</string>
     <string name="retirement_limits_uk_mpaa">Money purchase annual allowance</string>
     <string name="retirement_limits_uk_mpaa_applies">Applies to me</string>
     <string name="retirement_limits_uk_mpaa_none">Doesn’t apply</string>
     <string name="retirement_limits_uk_net_pay">Net pay</string>
+    <string name="retirement_limits_uk_no_payees">No payees have paid into your linked pension accounts yet. Once relief or a transfer arrives, pick its payee here.</string>
     <string name="retirement_limits_uk_note">The taper applies when threshold income is over %1$s and adjusted income is over %2$s. Once you take pension money flexibly, the MPAA limits money purchase pensions to %3$s a year.</string>
+    <string name="retirement_limits_uk_payee_moved">A payee is either tax relief or a transfer in, so picking it in one list takes it out of the other.</string>
+    <string name="retirement_limits_uk_payees_failed">Couldn’t load the payments into your pension accounts, so the payee lists can’t be changed. Your choices stay as they are.</string>
     <string name="retirement_limits_uk_relief">How your workplace pension gives tax relief</string>
     <string name="retirement_limits_uk_relief_at_source">Relief at source</string>
+    <string name="retirement_limits_uk_relief_payees">Tax relief comes from</string>
+    <string name="retirement_limits_uk_relief_payees_detail">Deposits from these payees are the basic-rate relief your provider claims from HMRC. Tandem picks payees named HMRC or tax relief until you choose.</string>
+    <string name="retirement_limits_uk_relief_timing">Your provider adds tax relief</string>
+    <string name="retirement_limits_uk_relief_timing_hmrc">When HMRC pays it</string>
+    <string name="retirement_limits_uk_relief_timing_now">Straight away</string>
     <string name="retirement_limits_uk_result">Your annual allowance for %1$s: %2$s</string>
     <string name="retirement_limits_uk_threshold">Threshold income for %1$s</string>
+    <string name="retirement_limits_uk_transfer_payees">Transfers in come from</string>
+    <string name="retirement_limits_uk_transfer_payees_detail">Deposits from these payees are pensions moved in from another scheme. They aren’t contributions, so they use no allowance.</string>
     <string name="retirement_limits_unpublished">%1$s limits aren’t published yet; showing %2$s.</string>
     <string name="retirement_link_account">Link an Actual account to read contributions.</string>
     <string name="retirement_linked_to">Linked to %1$s</string>
@@ -3730,6 +3741,7 @@
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
     <string name="retirement_uk_relief_at_source">With relief at source, paying in %1$s fills the rest; your provider claims %2$s in basic-rate relief.</string>
+    <string name="retirement_uk_sipp_relief_at_source">Your SIPP uses relief at source: paying %1$s into it fills the rest; your provider claims %2$s in basic-rate relief.</string>
     <string name="retirement_us_401k_additions_cap">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the salary you entered for your employer match. Catch-up contributions can go on top.</string>
     <string name="retirement_us_401k_additions_cap_no_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s. It can’t be more than your pay either; add your salary under Employer match or Savings rate to include that. Catch-up contributions can go on top.</string>
     <string name="retirement_us_401k_additions_cap_yearly_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the yearly salary you entered for your savings rate. Catch-up contributions can go on top.</string>
@@ -5701,6 +5713,10 @@
     <plurals name="sync_history_noun_ext_transaction_template">
         <item quantity="one">transaction template</item>
         <item quantity="other">transaction templates</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_uk_pension_relief">
+        <item quantity="one">UK pension relief setting</item>
+        <item quantity="other">UK pension relief settings</item>
     </plurals>
     <plurals name="sync_history_noun_item">
         <item quantity="one">item</item>

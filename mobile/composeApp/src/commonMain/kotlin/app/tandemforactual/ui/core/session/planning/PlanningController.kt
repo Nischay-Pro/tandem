@@ -38,6 +38,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.planning.foreignTransactionFees
 import app.tandemforactual.data.planning.laterSpousalTopUps
 import app.tandemforactual.data.planning.recentCurrencies
@@ -270,6 +271,24 @@ internal class PlanningController(
         if (spouse == spouseBenefit) return true
         val store = writableStore(budgetId) ?: return false
         if (spouse == null) store.deleteSpouseBenefit() else store.save(spouse)
+        return true
+    }
+
+    /** Where UK pension relief and transfers in come from and when relief arrives; null until saved. */
+    var ukPensionRelief by mutableStateOf<UkReliefSetting?>(null)
+        private set
+
+    /** The budget [ukPensionRelief] was last read for, so a screen can wait until it has loaded. */
+    var ukPensionReliefBudget by mutableStateOf<String?>(null)
+        private set
+
+    suspend fun saveUkPensionRelief(
+        budgetId: String,
+        relief: UkReliefSetting?,
+    ): Boolean {
+        if (relief == null || relief == ukPensionRelief) return true
+        val store = writableStore(budgetId) ?: return false
+        store.save(relief)
         return true
     }
 
@@ -661,6 +680,12 @@ internal class PlanningController(
         launch { store.retirementOutlook().collect { retirementOutlook = it } }
         launch { store.household().collect { household = it } }
         launch { store.maritalStatus().collect { maritalStatus = it } }
+        launch {
+            store.ukPensionRelief().collect {
+                ukPensionRelief = it
+                ukPensionReliefBudget = budgetId
+            }
+        }
         launch { store.spouseBenefit().collect { spouseBenefit = it } }
         launch { store.pendingChanges().collect { pendingChanges = it } }
     }
