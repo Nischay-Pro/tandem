@@ -128,7 +128,7 @@ internal fun rememberUkPensionPayees(
         movements = loaded
         failed = loaded == null
     }
-    val retry = { attempt++ }
+    val retry: () -> Unit = { attempt++ }
     val found = UkPensionPayees.depositPayees(profiles, movements ?: return UkPayeeLoad(null, failed, retry))
     val chosen = draft.picked() - found.keys
     val named =
