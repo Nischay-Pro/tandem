@@ -85,7 +85,7 @@ Indian plans follow the April to March financial year, shown as **FY 2026–27**
 
 - **EPF**: Employees' Provident Fund. The limit is the ₹2.5 lakh a year of your own contributions whose interest stays tax-free.
 - **PPF**: Public Provident Fund.
-- **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share.
+- **NPS (80CCD(1B))**: the extra NPS deduction beyond section 80C. It's only available under the old tax regime; the default new regime doesn't allow it, and the card says so. Section 80CCD(1B) of the 1961 Act is now section 124(3) of the Income-tax Act, 2025.
 - **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share. Only your employer pays in, so every deposit counts as employer money. The limit is 8.33% of wages up to the wage ceiling: ₹15,000 a year through FY 2025–26 (₹1,250 a month), ₹20,831 for FY 2026–27 as the ceiling rose from ₹15,000 to ₹25,000 a month from September 2026, and ₹24,996 from FY 2027–28 (₹2,083 a month).
 - **VPF** (under **Advanced**): Voluntary Provident Fund. It shares EPF's ₹2.5 lakh limit.
 
