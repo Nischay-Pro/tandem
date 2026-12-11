@@ -65,7 +65,7 @@ Tandem confirms with **Move saved. Canada is now where you live.**
 
 The checklist says **Nothing here closes or changes an account**. It lists:
 
-- **Plans run through your employer** that you hold in another country (401(k), Health FSA, Dependent care FSA, Group RRSP, RPP, EPF, EPS and VPF): "Run through your employer. Contributions usually stop when that job ends; the balance and its history stay."
+- **Plans run through your employer** that you hold in another country (401(k), Health FSA, Dependent care FSA, Group RRSP, RPP, EPF, EPS and VPF): "Run through your employer. Contributions usually stop when that job ends; the balance and its history stay." A move between two EU countries lists the EU occupational pension here too.
 - **Other plans you hold** in another country, such as an IRA, RRSP or PPF: "Still yours. Check whether you can keep paying in while you live in Canada."
 - **Plans offered in the new country** that you haven't set up: "Offered in Canada. Add it if you're eligible." Tap one to open [Retirement accounts](retirement.md#set-up-your-accounts).
 - **The tax year you move**: it usually counts in both countries, whose tax years may start on different dates. Shown when Tandem knows where you're moving from.
