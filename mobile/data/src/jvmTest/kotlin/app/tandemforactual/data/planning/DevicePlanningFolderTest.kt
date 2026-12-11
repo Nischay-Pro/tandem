@@ -42,7 +42,7 @@ private class CloudFiles : DeviceFolderFiles {
 
 class DevicePlanningFolderTest {
     @Test
-    fun readsWritesListsAndDeletesFiles() =
+    fun readsWritesListsAndDeletesFiles(): Unit =
         runBlocking {
             val files = CloudFiles()
             val folder = DevicePlanningFolder(files)
@@ -55,7 +55,7 @@ class DevicePlanningFolderTest {
         }
 
     @Test
-    fun aFileStillInTheCloudStartsDownloadingAndIsNotReadyYet() =
+    fun aFileStillInTheCloudStartsDownloadingAndIsNotReadyYet(): Unit =
         runBlocking {
             val files = CloudFiles().apply { files["a"] = byteArrayOf(1) }
             files.cloudOnly += "a"
@@ -68,7 +68,7 @@ class DevicePlanningFolderTest {
         }
 
     @Test
-    fun aLostPermissionOrAMissingFolderStopsEveryStep() =
+    fun aLostPermissionOrAMissingFolderStopsEveryStep(): Unit =
         runBlocking {
             val files = CloudFiles()
             val folder = DevicePlanningFolder(files)
@@ -82,7 +82,7 @@ class DevicePlanningFolderTest {
         }
 
     @Test
-    fun aBatchStillDownloadingIsReadOnALaterSyncAndAKeyStillDownloadingWaits() =
+    fun aBatchStillDownloadingIsReadOnALaterSyncAndAKeyStillDownloadingWaits(): Unit =
         runBlocking {
             val files = CloudFiles()
             val key = PlanningCipher.newKey()
