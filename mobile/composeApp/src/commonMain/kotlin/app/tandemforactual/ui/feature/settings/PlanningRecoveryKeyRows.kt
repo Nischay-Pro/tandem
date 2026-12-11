@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.ui.PlanningStartOverAction
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeyRow
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
@@ -58,7 +57,7 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         SaveRecoveryKeyRow { showingSave = true }
     }
-    if (planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY && !state.readOnlyMode) {
+    if (startOver.stuck && !state.readOnlyMode) {
         DividerLine()
         PlanningStartOverAction(startOver)
     }

@@ -40,6 +40,12 @@ class PlanningKeyResetTest {
             .map { it.name }
             .sorted()
 
+    /** The id of the shared key [device] fails to unwrap with [secret]. */
+    private suspend fun stuckOn(
+        device: Device,
+        secret: ByteArray,
+    ) = assertFailsWith<PlanningKeyMismatchException> { device.sync.agreeOnKey(PlanningCipher.newKey(), secret) }.keyId
+
     @Test
     fun aDeviceWithoutTheRecoveryKeyStartsOverAndKeepsItsOwnRecords() =
         withDevices { server, phone, fresh ->
@@ -51,18 +57,19 @@ class PlanningKeyResetTest {
             val freshKey = PlanningCipher.newKey()
             val freshStore = PlanningStore(fresh.dao, "b", PlanningCipher(freshKey)) { fresh.time }
             freshStore.save(SavingsGoal("t", "Tablet", 5, "USD"))
-            assertFailsWith<PlanningKeyMismatchException> { fresh.sync.agreeOnKey(freshKey, newSecret) }
+            val stuck = stuckOn(fresh, newSecret)
+            assertEquals(PlanningKeys.keyId(oldKey), stuck)
 
             val newKey = PlanningCipher.newKey()
             var kept: ByteArray? = null
-            assertTrue(fresh.sync.startOver(freshKey, newKey, newSecret) { kept = it })
+            assertTrue(fresh.sync.startOver(freshKey, newKey, newSecret, stuck, listOf(newSecret)) { kept = it })
             assertContentEquals(newKey, kept)
             assertTrue(server.cells.isEmpty())
             assertEquals(PlanningKeys.keyId(newKey), server.key?.keyId)
             assertTrue(fresh.sync.sync(PlanningCipher(newKey)).uploaded > 0)
             assertEquals(listOf("Tablet"), fresh.goalsUnder(newKey))
 
-            assertFailsWith<PlanningKeyMismatchException> { phone.sync.agreeOnKey(oldKey, oldSecret) }
+            assertEquals(PlanningKeys.keyId(newKey), stuckOn(phone, oldSecret))
             val adopted = phone.sync.agreeOnKey(oldKey, newSecret)
             assertContentEquals(newKey, adopted)
             phone.sync.switchKey(oldKey, adopted) {}
@@ -73,38 +80,80 @@ class PlanningKeyResetTest {
         }
 
     @Test
-    fun startingOverWithNoSharedKeySharesTheNewOne() =
-        withDevices { server, _, fresh ->
-            val freshKey = PlanningCipher.newKey()
-            val newKey = PlanningCipher.newKey()
-            assertTrue(fresh.sync.startOver(freshKey, newKey, newSecret) {})
-            assertContentEquals(newKey, PlanningKeys.unwrap(checkNotNull(server.key), newSecret, "b"))
+    fun aDeviceThatFellBehindCantWipeAnotherDevicesStartOver(): Unit =
+        runBlocking {
+            val server = FakeServer()
+            val lost = Device(server, PlanningCipher.newKey(), 1_000)
+            val tablet = Device(server, PlanningCipher.newKey(), 2_000)
+            val laptop = Device(server, PlanningCipher.newKey(), 3_000)
+            try {
+                lost.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+                val tabletStuck = stuckOn(tablet, ByteArray(32) { 7 })
+                val laptopStuck = stuckOn(laptop, ByteArray(32) { 8 })
+
+                val tabletKey = PlanningCipher.newKey()
+                PlanningStore(tablet.dao, "b", PlanningCipher(tabletKey)) { tablet.time }.save(SavingsGoal("t", "Tablet", 5, "USD"))
+                val newKey = PlanningCipher.newKey()
+                assertTrue(tablet.sync.startOver(tabletKey, newKey, newSecret, tabletStuck, emptyList()) {})
+                tablet.sync.sync(PlanningCipher(newKey))
+                val uploaded = server.cells.keys.toSet()
+                assertTrue(uploaded.isNotEmpty())
+
+                var kept = false
+                val laptopKey = PlanningCipher.newKey()
+                assertFalse(laptop.sync.startOver(laptopKey, PlanningCipher.newKey(), newSecret, laptopStuck, emptyList()) { kept = true })
+                assertFalse(kept)
+                assertEquals(PlanningKeys.keyId(newKey), server.key?.keyId)
+                assertEquals(uploaded, server.cells.keys.toSet())
+            } finally {
+                listOf(lost, tablet, laptop).forEach { it.db.closeDatabase() }
+            }
         }
 
     @Test
-    fun anotherDevicesKeyChangeWinsOverStartingOver() =
+    fun aDeviceThatCanOpenTheSharedKeyDoesntStartOver() =
+        withDevices { server, phone, fresh ->
+            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            val keyId = PlanningKeys.keyId(oldKey)
+            val secrets = listOf(newSecret, oldSecret)
+            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, keyId, secrets) {})
+            assertEquals(keyId, server.key?.keyId)
+        }
+
+    @Test
+    fun withNoSharedKeyThereIsNothingToStartOver() =
+        withDevices { server, _, fresh ->
+            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, "gone", emptyList()) {})
+            assertNull(server.key)
+        }
+
+    @Test
+    fun anotherDevicesKeyChangeAtTheLastMomentWins() =
         withDevices { server, phone, fresh ->
             phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
-            server.raceKey = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
-            var kept = false
-            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret) { kept = true })
-            assertFalse(kept)
+            val stuck = stuckOn(fresh, newSecret)
+            val race = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
+            server.raceKey = race
+            assertFalse(fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, stuck, emptyList()) {})
+            assertEquals(race.keyId, server.key?.keyId)
         }
 
     @Test
     fun aReadOnlyBudgetCantStartOver() =
         withDevices(WriteLock { ReadOnlyReason.LOCKED }) { server, _, fresh ->
             assertFailsWith<BudgetReadOnlyException> {
-                fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret) {}
+                fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, "k", emptyList()) {}
             }
             assertNull(server.key)
         }
 
     @Test
-    fun aServerTooOldToStartOverLeavesTheKeyAlone() =
+    fun aServerTooOldToStartOverLeavesTheSharedKeyAlone() =
         runBlocking {
             val server = FakeServer()
             val inner = server.transport()
+            val shared = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
+            server.key = shared
             val old =
                 object : PlanningTransport by inner {
                     override suspend fun resetKey(
@@ -115,12 +164,10 @@ class PlanningKeyResetTest {
             val db = planningDatabase()
             try {
                 val sync = PlanningSync(db.planningRecordDao(), "b", old) { 1L }
-                var kept = false
                 assertFailsWith<PlanningResetUnsupportedException> {
-                    sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret) { kept = true }
+                    sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, shared.keyId, emptyList()) {}
                 }
-                assertFalse(kept)
-                assertNull(server.key)
+                assertEquals(shared, server.key)
             } finally {
                 db.closeDatabase()
             }
@@ -140,7 +187,8 @@ class PlanningKeyResetTest {
                 fresh.store.save(SavingsGoal("t", "Tablet", 5, "USD"))
 
                 val newKey = PlanningCipher.newKey()
-                assertTrue(fresh.sync.startOver(fresh.key, newKey, newSecret) { fresh.key = it })
+                val stuck = PlanningKeys.keyId(phone.key)
+                assertTrue(fresh.sync.startOver(fresh.key, newKey, newSecret, stuck, emptyList()) { fresh.key = it })
                 assertEquals(emptyList<String>(), folder.files.keys.filter { !it.endsWith(".key") })
                 fresh.sync()
                 val tags =

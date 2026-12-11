@@ -12,20 +12,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.platform.rememberSecretCopier
 import app.tandemforactual.ui.core.platform.rememberTextSharer
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.PlanningStartOver
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -51,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.recovery_key_save_title
 import app.tandemforactual.ui.generated.resources.recovery_key_saved
 import app.tandemforactual.ui.generated.resources.recovery_key_share
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over
+import app.tandemforactual.ui.generated.resources.recovery_key_start_over_changed
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_confirm
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_failed
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_update_server
@@ -61,12 +59,10 @@ import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** Shows the planning recovery key with ways to keep it, until the person confirms it's saved. */
-@Suppress("DEPRECATION")
 @Composable
 internal fun SaveRecoveryKeySheet(
     visible: Boolean,
@@ -75,7 +71,7 @@ internal fun SaveRecoveryKeySheet(
     onDismiss: () -> Unit,
 ) {
     val palette = tandemPalette
-    val clipboard = LocalClipboardManager.current
+    val copy = rememberSecretCopier()
     val share = rememberTextSharer()
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}, secure = true) {
         SheetCard(
@@ -94,7 +90,7 @@ internal fun SaveRecoveryKeySheet(
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
                 icon = Lucide.Copy,
-            ) { clipboard.setText(AnnotatedString(recoveryKey)) }
+            ) { copy(recoveryKey) }
             TandemActionButton(
                 stringResource(Res.string.recovery_key_share),
                 TandemActionButtonTone.NEUTRAL,
@@ -124,11 +120,11 @@ internal fun SaveRecoveryKeyRow(onClick: () -> Unit) {
 }
 
 /**
- * Starting planning sync over for one budget. It lives with the screen rather than the button, since the button goes
- * away once planning sync works again, and the new recovery key still has to be shown.
+ * Starting planning sync over for one budget. It runs in the session rather than the screen, so leaving the screen
+ * can't cut it short, and lives with the screen rather than the button, which goes away once planning sync works again
+ * while the new recovery key still has to be shown.
  */
 internal class PlanningStartOverState(
-    private val scope: CoroutineScope,
     private val mobileSession: TandemMobileSession,
     private val budgetId: String,
 ) {
@@ -141,10 +137,13 @@ internal class PlanningStartOverState(
     /** True when the extension service is known to be too old to start over, so only an update notice shows. */
     val needsServerUpdate: Boolean get() = mobileSession.planning.startOverNeedsServerUpdate
 
+    /** True when this device couldn't unwrap the budget's shared key on its last planning sync. */
+    val stuck: Boolean get() = mobileSession.planning.keyStatus.stuckOn(budgetId) != null
+
     fun start() {
         running = true
         outcome = null
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val result = mobileSession.planning.startOver(budgetId)
             outcome = result
             running = false
@@ -157,10 +156,7 @@ internal class PlanningStartOverState(
 internal fun rememberPlanningStartOver(
     mobileSession: TandemMobileSession,
     budgetId: String,
-): PlanningStartOverState {
-    val scope = rememberCoroutineScope()
-    return remember(mobileSession, budgetId) { PlanningStartOverState(scope, mobileSession, budgetId) }
-}
+): PlanningStartOverState = remember(mobileSession, budgetId) { PlanningStartOverState(mobileSession, budgetId) }
 
 /** Starts planning sync over without the recovery key, behind a confirmation, when no device left can open what synced. */
 @Composable
@@ -194,6 +190,7 @@ private fun StartOverButton(startOver: PlanningStartOverState) {
     )
     val problem =
         when (startOver.outcome) {
+            PlanningStartOver.CHANGED_ELSEWHERE -> Res.string.recovery_key_start_over_changed
             PlanningStartOver.UPDATE_SERVER -> Res.string.recovery_key_start_over_update_server
             PlanningStartOver.FAILED -> Res.string.recovery_key_start_over_failed
             else -> null
@@ -204,7 +201,7 @@ private fun StartOverButton(startOver: PlanningStartOverState) {
 }
 
 /**
- * Asks once to save the recovery key after planning details first sync for a budget without Actual encryption, since
+ * Asks once per key to save the recovery key after planning details first sync for a budget without Actual encryption, since
  * planning sync is on by default and most people never turn it on themselves. Encrypted budgets don't need it.
  */
 @Composable
@@ -214,7 +211,7 @@ internal fun FirstSyncRecoveryKeyPrompt(
 ) {
     val budgetId = state.selectedBudgetId
     val keyring = mobileSession.planning.keyring
-    val synced = mobileSession.planning.syncStatus == PlanningSyncStatus.SYNCED
+    val synced = mobileSession.planning.keyStatus.lastSynced == budgetId
     val eligible = synced && !state.selectedBudgetEncrypted && budgetId.isNotEmpty() && !isDemoBudgetId(budgetId)
     var recoveryKey by remember(budgetId) { mutableStateOf<String?>(null) }
     var showing by remember(budgetId) { mutableStateOf(false) }

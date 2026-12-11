@@ -73,8 +73,10 @@ If every device with the recovery key is lost, a new device can start planning
 sync over. The service then drops the wrapped key and every stored change, and
 the device uploads its own records under a new key. The service allows this
 only for an Actual session that can open the budget, the same check as every
-other request, and only when the device names the key it replaces, so two
-devices starting over at once can't both win. Devices still on the old key can't
+other request, and only when the device names the key it replaces. That's the
+key the device failed to unwrap, checked again just before it asks, so a device
+that fell behind can't wipe another device's start over, and two devices
+starting over at once can't both win. Devices still on the old key can't
 unwrap the new one, so they ask for the new recovery key instead of mixing data.
 
 ## What each part can see

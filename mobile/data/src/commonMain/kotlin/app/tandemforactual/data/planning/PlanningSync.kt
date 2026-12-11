@@ -98,23 +98,32 @@ class PlanningSync(
 
     /**
      * Starts the shared planning key over when no device left can unwrap it, as once every holder of the recovery key is
-     * gone: swaps in [to] wrapped under [newSecret], which drops everything the old key sealed, then moves this device's
-     * messages from [from] to [to] and queues them all to go up again. Devices still on the old key can't unwrap the new
-     * one and ask for the new recovery key. Returns false when another device changed the key first.
+     * gone. It goes ahead only while the shared key is still [stuckOn], the one this device failed to unwrap, and none of
+     * [secrets] can unwrap it, so a device that fell behind can't wipe another device's start over. This device's messages
+     * move from [from] to [to] first, then [to] wrapped under [newSecret] replaces the shared key, which drops everything
+     * the old key sealed. Devices still on the old key ask for the new recovery key. Returns false when the shared key
+     * changed or this device can open it after all.
      */
     suspend fun startOver(
         from: ByteArray,
         to: ByteArray,
         newSecret: ByteArray,
+        stuckOn: String,
+        secrets: List<ByteArray>,
         keep: (ByteArray) -> Unit,
     ): Boolean {
         writeLock.requireWritable(budgetId)
-        val current = transport.key()?.keyId
-        if (!transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), current)) return false
+        val shared = transport.key() ?: return false
+        if (shared.keyId != stuckOn || secrets.any { opens(shared, it) }) return false
         switchKey(from, to, keep)
         log.restart()
-        return true
+        return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)
     }
+
+    private fun opens(
+        shared: WrappedPlanningKey,
+        secret: ByteArray,
+    ): Boolean = runCatching { PlanningKeys.unwrap(shared, secret, budgetId) }.isSuccess
 
     /**
      * Re-seals local messages under [to] before [keep] stores it, so a switch cut short never leaves them under a key

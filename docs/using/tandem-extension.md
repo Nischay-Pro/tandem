@@ -79,7 +79,7 @@ How that planning key is shared with your other devices depends on whether your 
 
 2. **For unencrypted Actual budgets**:
    - Because there is no Actual encryption key to wrap with, Tandem generates a dedicated **planning recovery key** so the extension server still stores **only ciphertext**.
-   - Once planning details first sync, and when you turn planning sync on, Tandem shows the recovery key with **Copy key** and **Share key** so you can keep it in a password manager. It asks only once. **Settings** keeps a **Save your recovery key** reminder until you tap **I’ve saved it**.
+   - Once planning details first sync, and when you turn planning sync on, Tandem shows the recovery key with **Copy key** and **Share key** so you can keep it in a password manager. Whichever comes first, it asks once for each recovery key; a new key, such as after you start over, is asked about again. **Copy key** marks the copy as sensitive, so the system hides its preview and keyboards leave it out of their clipboard history; on iPhone and iPad it stays on this device and clears after two minutes. **Settings** keeps a **Save your recovery key** reminder until you tap **I’ve saved it**.
    - To connect a second device, open **Settings** on the first device to view your **planning recovery key**, then enter that recovery key on the new device when prompted.
    - If you lose a device, you can **replace the key in Settings** on a device you still have, as long as it still syncs with the current key: Tandem generates a new planning key and recovery key, re-encrypts every planning record, and uploads them again. The lost device cannot decrypt any future updates, and your remaining devices simply enter the new recovery key.
 
@@ -92,7 +92,7 @@ How that planning key is shared with your other devices depends on whether your 
   - keeps this device's own planning details, encrypts them with the new key, and uploads them again;
   - shows the new recovery key to save.
 
-  Planning details that only the lost devices had are gone. Any other device still on the old key shows **Needs your recovery key** until you enter the new one there. Only someone whose Actual session can open the budget can start over, the same check every other extension request passes. If your Tandem server is too old to start over, **Update your Tandem server to start over.** shows in place of the button.
+  Planning details that only the lost devices had are gone. Any other device still on the old key shows **Needs your recovery key** until you enter the new one there. Only someone whose Actual session can open the budget can start over, the same check every other extension request passes. Tandem starts over only while the shared key is still the one this device failed to open. If another device already started over, **Another device already started over. Enter its recovery key.** shows and nothing is deleted. Tandem keeps the new recovery key before it asks the server, so leaving the screen or losing the connection mid-way can't lose it. Encrypted budgets never offer it, whatever this device has open. If your Tandem server is too old to start over, **Update your Tandem server to start over.** shows in place of the button.
 
 ### Authentication (No Extra Accounts)
 

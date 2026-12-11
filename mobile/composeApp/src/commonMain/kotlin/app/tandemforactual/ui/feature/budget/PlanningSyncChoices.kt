@@ -71,8 +71,8 @@ internal fun PlanningSyncChoices(
         val turningOn = state.planningSyncBackend == PlanningSyncBackend.OFF && backend != PlanningSyncBackend.OFF
         state.planningSyncBackend = backend
         state.planningSyncChoices += 1
-        savingKey = turningOn && !state.selectedBudgetEncrypted && !keyring.recoveryKeySaved(state.selectedBudgetId)
-        if (savingKey) keyring.takeRecoveryKeyPrompt(state.selectedBudgetId)
+        savingKey = turningOn && !state.selectedBudgetEncrypted && !keyring.recoveryKeySaved(state.selectedBudgetId) &&
+            keyring.takeRecoveryKeyPrompt(state.selectedBudgetId)
     }
     val pickFolder =
         if (folders == null) {

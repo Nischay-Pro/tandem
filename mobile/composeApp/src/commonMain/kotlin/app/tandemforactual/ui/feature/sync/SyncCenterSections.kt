@@ -261,7 +261,7 @@ internal fun SyncCenterServices(
                 ),
             onClick = fix,
         )
-        if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY && !state.selectedBudgetEncrypted && !state.readOnlyMode) {
+        if (startOver.stuck && !state.selectedBudgetEncrypted && !state.readOnlyMode) {
             DividerLine()
             PlanningStartOverAction(startOver)
         }
