@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.session.planning.PlanningFolders
 import app.tandemforactual.ui.core.session.planning.PlanningStartOver
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
+import app.tandemforactual.ui.core.session.planning.RecoveryKeyEntry
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -55,6 +56,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -506,7 +508,7 @@ class PlanningStartOverTest {
     }
 
     @Test
-    fun anOldKeyTypedInAfterACutShortStartOverLosesNothing() {
+    fun oldKeysTypedInAfterACutShortStartOverLoseNothing() {
         val phone = syncedPhone()
         val tabletDatabase = databases.open()
         val tabletKeys = MemoryCredentialStore()
@@ -521,18 +523,98 @@ class PlanningStartOverTest {
         val newRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
 
         val restarted = device(tabletDatabase, tabletKeys)
-        assertFalse(runBlocking { restarted.planning.useRecoveryKey(BUDGET, oldRecovery) })
+        assertEquals(RecoveryKeyEntry.UNCHECKED, runBlocking { restarted.planning.useRecoveryKey(BUDGET, oldRecovery) })
         assertContentEquals(newRecovery, restarted.planning.keyring.recoveryKey(BUDGET))
         assertNotNull(restarted.planning.keyring.pendingStartOver(BUDGET))
         folder.unavailable = null
 
-        assertTrue(runBlocking { restarted.planning.useRecoveryKey(BUDGET, oldRecovery) })
-        assertEquals(PlanningSyncStatus.SYNCED, restarted.planning.syncStatus)
+        assertEquals(RecoveryKeyEntry.WRONG, runBlocking { restarted.planning.useRecoveryKey(BUDGET, oldRecovery) })
+        assertEquals(RecoveryKeyEntry.WRONG, runBlocking { restarted.planning.useRecoveryKey(BUDGET, ByteArray(32) { 4 }) })
         assertContentEquals(newRecovery, restarted.planning.keyring.recoveryKey(BUDGET))
         assertNull(restarted.planning.keyring.previousRecoveryKey(BUDGET))
         assertTrue(oldKeyFilesGone())
-        runBlocking { phone.planning.useRecoveryKey(BUDGET, newRecovery) }
+        runBlocking { restarted.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, restarted.planning.syncStatus)
+        assertEquals(RecoveryKeyEntry.USED, runBlocking { phone.planning.useRecoveryKey(BUDGET, newRecovery) })
         assertEquals(listOf("Car", "House"), goals(phone))
+    }
+
+    @Test
+    fun keysTypedInWhileTheyCantBeCheckedChangeNothing() {
+        val phone = syncedPhone()
+        val real = phone.planning.keyring.recoveryKey(BUDGET)
+        folder.unavailable = PlanningFolderProblem.ACCESS_LOST
+        assertEquals(RecoveryKeyEntry.UNCHECKED, runBlocking { phone.planning.useRecoveryKey(BUDGET, ByteArray(32) { 5 }) })
+        assertEquals(RecoveryKeyEntry.UNCHECKED, runBlocking { phone.planning.useRecoveryKey(BUDGET, ByteArray(32) { 6 }) })
+        assertContentEquals(real, phone.planning.keyring.recoveryKey(BUDGET))
+        assertNull(phone.planning.keyring.previousRecoveryKey(BUDGET))
+        folder.unavailable = null
+        runBlocking { phone.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, phone.planning.syncStatus)
+    }
+
+    @Test
+    fun aWrongKeyTypedWhileASyncRunsWaitsAndChangesNothing() {
+        val phone = syncedPhone()
+        val real = phone.planning.keyring.recoveryKey(BUDGET)
+        val reading = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        folder.afterKeyRead = {
+            folder.afterKeyRead = null
+            reading.countDown()
+            release.await()
+        }
+        val entry =
+            runBlocking {
+                val scope = CoroutineScope(Dispatchers.Default)
+                val syncing = scope.launch { phone.planning.sync(BUDGET) }
+                reading.await()
+                val typing = scope.async { phone.planning.useRecoveryKey(BUDGET, ByteArray(32) { 7 }) }
+                release.countDown()
+                syncing.join()
+                typing.await()
+            }
+        assertEquals(RecoveryKeyEntry.WRONG, entry)
+        assertContentEquals(real, phone.planning.keyring.recoveryKey(BUDGET))
+        assertEquals(PlanningSyncStatus.SYNCED, phone.planning.syncStatus)
+    }
+
+    @Test
+    fun replacingTheKeyFailingAfterAWrongKeyKeepsAWorkingOne() {
+        val phone = syncedPhone()
+        val tablet = device()
+        assertEquals(
+            RecoveryKeyEntry.USED,
+            runBlocking { tablet.planning.useRecoveryKey(BUDGET, phone.planning.keyring.recoveryKey(BUDGET)) },
+        )
+        assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
+        assertEquals(RecoveryKeyEntry.WRONG, runBlocking { tablet.planning.useRecoveryKey(BUDGET, ByteArray(32) { 8 }) })
+        folder.afterKeyWrite = {
+            folder.afterKeyWrite = null
+            throw java.io.IOException("timed out")
+        }
+        assertFalse(runBlocking { tablet.planning.replacePlanningKey(BUDGET) })
+        runBlocking { tablet.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
+        assertNull(tablet.planning.keyring.previousRecoveryKey(BUDGET))
+        val working = tablet.planning.keyring.recoveryKey(BUDGET)
+        runBlocking { phone.planning.sync(BUDGET) }
+        assertEquals(RecoveryKeyEntry.USED, runBlocking { phone.planning.useRecoveryKey(BUDGET, working) })
+    }
+
+    @Test
+    fun aKeyFileNotThereYetDoesntDropTheFallback() {
+        val phone = syncedPhone()
+        val fallback = ByteArray(32) { 9 }
+        phone.planning.keyring.setPreviousRecoveryKey(BUDGET, fallback)
+        folder.files.keys
+            .filter { it.endsWith(".key") }
+            .forEach { folder.files.remove(it) }
+        runBlocking { phone.planning.sync(BUDGET) }
+        assertContentEquals(fallback, phone.planning.keyring.previousRecoveryKey(BUDGET))
+        runBlocking { phone.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, phone.planning.syncStatus)
+        assertNull(phone.planning.keyring.previousRecoveryKey(BUDGET))
     }
 
     @Test

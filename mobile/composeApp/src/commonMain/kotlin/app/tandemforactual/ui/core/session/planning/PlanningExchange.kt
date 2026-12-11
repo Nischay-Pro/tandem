@@ -34,8 +34,9 @@ internal suspend fun exchangePlanning(
 }
 
 /**
- * Agrees on the shared key, falling back to the recovery key kept from before, as after an unfinished key replacement or
- * a recovery key typed in that doesn't open it. The one that works stays; the other goes.
+ * Agrees on the shared key, falling back to the recovery key kept from before an unfinished key replacement or start
+ * over. The fallback goes only once the current key is seen to unwrap the shared key, and only if neither key changed
+ * since; a shared key not there yet, as in a folder still syncing, doesn't count.
  */
 private suspend fun agreeOnKey(
     apiClient: TandemApiClient,
@@ -45,9 +46,14 @@ private suspend fun agreeOnKey(
     local: ByteArray,
 ): ByteArray {
     val budgetSecret = apiClient.budgetSecret(budgetId)
+    val secret = budgetSecret ?: keyring.recoveryKey(budgetId)
+    val fallback = keyring.previousRecoveryKey(budgetId).takeIf { budgetSecret == null }
+    val opened = fallback != null && sync.opensSharedKey(secret) == true
     return try {
-        sync.agreeOnKey(local, budgetSecret ?: keyring.recoveryKey(budgetId)).also {
-            if (budgetSecret == null && keyring.previousRecoveryKey(budgetId) != null) keyring.setPreviousRecoveryKey(budgetId, null)
+        sync.agreeOnKey(local, secret).also {
+            val unchanged =
+                keyring.previousRecoveryKey(budgetId).contentEquals(fallback) && keyring.recoveryKey(budgetId).contentEquals(secret)
+            if (opened && unchanged) keyring.setPreviousRecoveryKey(budgetId, null)
         }
     } catch (mismatch: PlanningKeyMismatchException) {
         val previous = keyring.previousRecoveryKey(budgetId)?.takeIf { budgetSecret == null } ?: throw mismatch

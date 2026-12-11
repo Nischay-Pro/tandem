@@ -383,21 +383,23 @@ internal class PlanningController(
         if (apiClient.budgetSecret(budgetId) != null) return false
         var replaced = false
         try {
-            route.run(budgetId) { transport ->
-                replaced =
-                    withContext(Dispatchers.Default) {
-                        val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-                        settleStartOver(keyring, sync, budgetId)
-                        val oldRecovery = keyring.recoveryKey(budgetId)
-                        val newRecovery = PlanningCipher.newKey()
-                        val newKey = PlanningCipher.newKey()
-                        keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
-                        keyring.setRecoveryKey(budgetId, newRecovery)
-                        val done = sync.rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
-                        if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
-                        keyring.setPreviousRecoveryKey(budgetId, null)
-                        done
-                    }
+            planningExchangeLock.withLock {
+                route.run(budgetId) { transport ->
+                    replaced =
+                        withContext(Dispatchers.Default) {
+                            val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                            settleStartOver(keyring, sync, budgetId)
+                            val oldRecovery = keyring.recoveryKey(budgetId)
+                            val newRecovery = PlanningCipher.newKey()
+                            val newKey = PlanningCipher.newKey()
+                            keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
+                            keyring.setRecoveryKey(budgetId, newRecovery)
+                            val done = sync.rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
+                            if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
+                            keyring.setPreviousRecoveryKey(budgetId, null)
+                            done
+                        }
+                }
             }
         } catch (error: CancellationException) {
             throw error
@@ -409,30 +411,39 @@ internal class PlanningController(
     }
 
     /**
-     * Uses the recovery key from another device, then tries planning sync again. The key it replaces stays as the fallback
-     * until sync shows which one opens the shared key, so a mistyped or old key can't lose a working one. A start over
-     * still pending is settled with the server first; false, changing nothing, when the server can't be reached for it.
+     * Uses the recovery key from another device once it's shown to unwrap the shared key as it is now, then tries planning
+     * sync again. A key that doesn't, or that can't be checked, changes nothing. A start over still pending is settled
+     * first, under the same lock as every planning exchange.
      */
     suspend fun useRecoveryKey(
         budgetId: String,
         key: ByteArray,
-    ): Boolean {
-        if (keyring.pendingStartOver(budgetId) != null && !settlePendingStartOver(budgetId)) return false
-        keyring.setPreviousRecoveryKey(budgetId, keyring.recoveryKey(budgetId))
-        keyring.setRecoveryKey(budgetId, key)
-        keyring.markRecoveryKeySaved(budgetId)
-        sync(budgetId)
-        return true
-    }
-
-    private suspend fun settlePendingStartOver(budgetId: String): Boolean =
+    ): RecoveryKeyEntry {
+        var opens: Boolean? = null
         runCatchingExceptCancellation {
             planningExchangeLock.withLock {
                 route.run(budgetId) { transport ->
-                    withContext(Dispatchers.Default) { settleStartOver(keyring, planningSync(budgetId, transport), budgetId) }
+                    withContext(Dispatchers.Default) {
+                        val sync = planningSync(budgetId, transport)
+                        settleStartOver(keyring, sync, budgetId)
+                        opens = sync.opensSharedKey(key)
+                        if (opens == true) {
+                            keyring.setRecoveryKey(budgetId, key)
+                            keyring.markRecoveryKeySaved(budgetId)
+                        }
+                    }
                 }
             }
-        }.isSuccess && keyring.pendingStartOver(budgetId) == null
+        }
+        val entry =
+            when (opens) {
+                true -> RecoveryKeyEntry.USED
+                false -> RecoveryKeyEntry.WRONG
+                null -> RecoveryKeyEntry.UNCHECKED
+            }
+        if (entry == RecoveryKeyEntry.USED) sync(budgetId)
+        return entry
+    }
 
     /** Each budget's shared-key standing from this device's own planning syncs. */
     val keyStatus = PlanningKeyStatus()

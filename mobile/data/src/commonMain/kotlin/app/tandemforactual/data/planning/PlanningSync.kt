@@ -139,6 +139,9 @@ class PlanningSync(
         return true
     }
 
+    /** Whether [secret] unwraps the shared key as it is now; null when there is no shared key to check it against. */
+    suspend fun opensSharedKey(secret: ByteArray): Boolean? = transport.key()?.let { opens(it, secret) }
+
     private fun opens(
         shared: WrappedPlanningKey,
         secret: ByteArray,

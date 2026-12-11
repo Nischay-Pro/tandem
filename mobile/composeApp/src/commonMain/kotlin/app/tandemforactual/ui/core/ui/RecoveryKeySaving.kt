@@ -188,12 +188,12 @@ internal fun FirstSyncRecoveryKeyPrompt(
         synced &&
             !state.selectedBudgetEncrypted &&
             budgetId.isNotEmpty() &&
-            !isDemoBudgetId(budgetId) &&
-            mobileSession.apiClient.budgetSecret(budgetId) == null
+            !isDemoBudgetId(budgetId)
     var recoveryKey by remember(budgetId) { mutableStateOf<String?>(null) }
     var showing by remember(budgetId) { mutableStateOf(false) }
     LaunchedEffect(budgetId, eligible, mobileSession.planning.keyStatus.syncs) {
-        if (eligible && !keyring.recoveryKeySaved(budgetId) && keyring.takeRecoveryKeyPrompt(budgetId)) {
+        val noBudgetSecret = mobileSession.apiClient.budgetSecret(budgetId) == null
+        if (eligible && noBudgetSecret && !keyring.recoveryKeySaved(budgetId) && keyring.takeRecoveryKeyPrompt(budgetId)) {
             recoveryKey = formatRecoveryKey(keyring.recoveryKey(budgetId))
             showing = true
         }

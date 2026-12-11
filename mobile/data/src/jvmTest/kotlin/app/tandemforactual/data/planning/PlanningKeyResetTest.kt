@@ -125,6 +125,15 @@ class PlanningKeyResetTest {
         }
 
     @Test
+    fun aSecretIsCheckedAgainstTheSharedKeyAsItIsNow() =
+        withDevices { _, phone, fresh ->
+            assertNull(fresh.sync.opensSharedKey(oldSecret))
+            phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            assertEquals(true, fresh.sync.opensSharedKey(oldSecret))
+            assertEquals(false, fresh.sync.opensSharedKey(newSecret))
+        }
+
+    @Test
     fun withNoSharedKeyThereIsNothingToStartOver() =
         withDevices { server, _, fresh ->
             val refused = fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, "gone", emptyList()) {}

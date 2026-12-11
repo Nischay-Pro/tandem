@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
+import app.tandemforactual.ui.core.session.planning.RecoveryKeyEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.PlanningStartOverAction
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeyRow
@@ -25,8 +26,9 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
-import app.tandemforactual.ui.generated.resources.recovery_key_start_over_unsettled
 import app.tandemforactual.ui.generated.resources.recovery_key_title
+import app.tandemforactual.ui.generated.resources.recovery_key_unchecked
+import app.tandemforactual.ui.generated.resources.recovery_key_wrong
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
@@ -48,7 +50,7 @@ internal fun PlanningRecoveryKeyRows(
     var showingRecoveryKey by remember { mutableStateOf(false) }
     var showingSave by remember { mutableStateOf(false) }
     var keyVersion by remember { mutableStateOf(0) }
-    var unsettled by remember(budgetId) { mutableStateOf(false) }
+    var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
     val recoveryKey =
         remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
             formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
@@ -64,13 +66,15 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         SaveRecoveryKeyRow { showingSave = true }
     }
-    if (unsettled) {
+    val problem =
+        when (entry) {
+            RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
+            RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
+            else -> null
+        }
+    if (problem != null) {
         DividerLine()
-        InlineMessage(
-            stringResource(Res.string.recovery_key_start_over_unsettled),
-            InlineMessageKind.WARNING,
-            Modifier.padding(TandemSpacing.large),
-        )
+        InlineMessage(stringResource(problem), InlineMessageKind.WARNING, Modifier.padding(TandemSpacing.large))
     }
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
@@ -81,7 +85,7 @@ internal fun PlanningRecoveryKeyRows(
         recoveryKey,
         onUseKey = { key ->
             scope.launch {
-                unsettled = !planning.useRecoveryKey(budgetId, key)
+                entry = planning.useRecoveryKey(budgetId, key)
                 keyVersion++
             }
             showingRecoveryKey = false

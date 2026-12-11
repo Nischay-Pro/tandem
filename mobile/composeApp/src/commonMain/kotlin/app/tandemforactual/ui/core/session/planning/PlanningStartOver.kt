@@ -12,6 +12,13 @@ import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.StartOverMark
 
+/** What became of a recovery key typed in: used, not the key that opens the shared one, or not checked yet. */
+internal enum class RecoveryKeyEntry {
+    USED,
+    WRONG,
+    UNCHECKED,
+}
+
 internal enum class PlanningStartOver {
     DONE,
     CHANGED_ELSEWHERE,

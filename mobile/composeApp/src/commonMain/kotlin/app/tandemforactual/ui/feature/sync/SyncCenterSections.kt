@@ -14,12 +14,12 @@ import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
+import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.state.folderProblem
 import app.tandemforactual.ui.core.ui.PlanningStartOverAction
-import app.tandemforactual.ui.core.ui.PlanningStartOverState
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
