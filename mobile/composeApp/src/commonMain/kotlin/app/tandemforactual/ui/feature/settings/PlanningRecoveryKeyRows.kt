@@ -57,7 +57,7 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         SaveRecoveryKeyRow { showingSave = true }
     }
-    if (startOver.stuck && !state.readOnlyMode) {
+    if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
         PlanningStartOverAction(startOver)
     }

@@ -87,13 +87,21 @@ class FolderPlanningTransport(
         expectedKeyId: String?,
     ): Boolean {
         if (!putKey(key, expectedKeyId)) return false
-        val keyTag = key.keyId.take(8)
+        dropFilesNotUnder(key.keyId)
+        return true
+    }
+
+    override suspend fun dropOtherKeys() {
+        key()?.let { dropFilesNotUnder(it.keyId) }
+    }
+
+    private suspend fun dropFilesNotUnder(keyId: String) {
+        val keyTag = keyId.take(8)
         folder
             .list()
             .mapNotNull(::parse)
             .filter { it.keyTag != keyTag }
             .forEach { folder.delete(it.name) }
-        return true
     }
 
     /**

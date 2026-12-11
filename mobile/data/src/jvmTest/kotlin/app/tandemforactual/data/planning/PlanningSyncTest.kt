@@ -74,6 +74,8 @@ internal class FakeServer {
                 return true
             }
 
+            override suspend fun dropOtherKeys() = Unit
+
             override suspend fun messages(after: Long): PlanningMessagePage {
                 val all = cells.values.filter { it.seq > after }.sortedBy { it.seq }
                 val page = all.take(pageSize)

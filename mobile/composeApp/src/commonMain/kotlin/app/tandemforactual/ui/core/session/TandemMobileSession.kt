@@ -125,9 +125,7 @@ internal class TandemMobileSession(
     override val repository: LocalBudgetRepository? get() = storage?.repository
 
     /** Goals, debts, retirement, reimbursements and the other planning records Actual doesn't hold. */
-    override val planning =
-        PlanningController(apiClient, { storage?.database }, writeLock, nowEpochMillis) { reportReadOnly(it) }
-            .also { it.budgetCatalog = { budgets + cachedBudgets } }
+    override val planning = PlanningController(apiClient, { storage?.database }, writeLock, nowEpochMillis) { reportReadOnly(it) }
 
     override val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
         get() = queuePersistenceOverride ?: storage?.queuePersistence

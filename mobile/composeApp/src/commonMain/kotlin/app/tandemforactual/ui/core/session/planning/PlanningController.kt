@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session.planning
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.database.TandemDatabase
@@ -31,6 +30,7 @@ import app.tandemforactual.data.planning.PlanningKeyMismatchException
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
+import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
@@ -52,12 +52,10 @@ import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -357,6 +355,7 @@ internal class PlanningController(
                             val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
                             withContext(Dispatchers.Default) {
                                 try {
+                                    settleStartOver(keyring, sync, budgetId)
                                     exchangePlanning(apiClient, keyring, sync, budgetId)
                                 } catch (mismatch: PlanningKeyMismatchException) {
                                     keyStatus.couldNotUnwrap(budgetId, mismatch.keyId)
@@ -415,45 +414,17 @@ internal class PlanningController(
         sync(budgetId)
     }
 
-    /** Whether the chosen extension service is known to be too old to start planning sync over. */
-    val startOverNeedsServerUpdate: Boolean
-        get() = route.access?.backend == PlanningSyncBackend.GATEWAY && apiClient.extensionKeyReset == false
-
     /** Each budget's shared-key standing from this device's own planning syncs. */
     val keyStatus = PlanningKeyStatus()
 
-    /**
-     * Starts planning sync over without the recovery key, keeping this device's records; see [startPlanningOver]. Only for
-     * a budget Actual says isn't encrypted and whose shared key this device failed to unwrap. Leaving the screen can't
-     * cut it short once the server has been asked.
-     */
-    suspend fun startOver(budgetId: String): PlanningStartOver {
-        val dao = database()?.planningRecordDao()
-        val stuckOn = keyStatus.stuckOn(budgetId)
-        if (dao == null || stuckOn == null || writableStore(budgetId) == null || !unencrypted(budgetId)) return PlanningStartOver.FAILED
-        val outcome =
-            withContext(NonCancellable) {
-                planningExchangeLock
-                    .withLock {
-                        startPlanningOver(route, keyring, budgetId, stuckOn) {
-                            PlanningSync(dao, budgetId, it, writeLock = writeLock, now = nowEpochMillis)
-                        }
-                    }.also { if (it == PlanningStartOver.DONE) keyring.takeRecoveryKeyPrompt(budgetId) }
-            }
-        if (outcome != PlanningStartOver.UPDATE_SERVER) sync(budgetId)
-        return outcome
-    }
+    val startOver = PlanningStartOverController(apiClient, this)
 
-    /** The budgets the Actual server lists, with whether each is encrypted. */
-    internal var budgetCatalog: () -> List<BudgetCatalogItem> = { emptyList() }
+    internal val hasDatabase: Boolean get() = database() != null
 
-    /** From the budget's encryption on the Actual server, not from whether its key is loaded here; unknown counts as encrypted. */
-    private suspend fun unencrypted(budgetId: String): Boolean {
-        if (apiClient.budgetSecret(budgetId) != null) return false
-        val known = budgetCatalog().firstOrNull { it.budgetId == budgetId }
-        val budget = known ?: runCatchingExceptCancellation { apiClient.listBudgets() }.getOrNull()?.firstOrNull { it.budgetId == budgetId }
-        return budget?.isEncrypted == false
-    }
+    internal fun planningSync(
+        budgetId: String,
+        transport: PlanningTransport,
+    ) = PlanningSync(checkNotNull(database()).planningRecordDao(), budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
 
     suspend fun saveSharedBill(
         budgetId: String,

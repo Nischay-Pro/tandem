@@ -13,6 +13,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.DeviceFolderFiles
 import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.data.planning.PlanningFolderProblem
+import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
@@ -44,14 +45,19 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -71,12 +77,14 @@ class PlanningStartOverTest {
 
         override fun read(name: String) = files[name]?.copyOf()
 
+        var beforeKeyWrite: (() -> Unit)? = null
         var afterKeyWrite: (() -> Unit)? = null
 
         override fun write(
             name: String,
             bytes: ByteArray,
         ) {
+            if (name.endsWith(".key")) beforeKeyWrite?.invoke()
             files[name] = bytes.copyOf()
             if (name.endsWith(".key")) afterKeyWrite?.invoke()
         }
@@ -104,11 +112,46 @@ class PlanningStartOverTest {
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 
+    private var serverOnline = true
+    private var serverEncrypted = false
+    private var serverBudget = BUDGET
+
+    private fun actualServer(): TandemApiClient {
+        val http =
+            HttpClient(
+                MockEngine { request ->
+                    when {
+                        !serverOnline -> {
+                            respond("", HttpStatusCode.ServiceUnavailable)
+                        }
+
+                        request.url.encodedPath.endsWith("/sync/list-user-files") -> {
+                            val encryptKeyId = if (serverEncrypted) "\"key-1\"" else "null"
+                            val file = """{"fileId":"f1","groupId":"$serverBudget","name":"Home","encryptKeyId":$encryptKeyId}"""
+                            respond("""{"status":"ok","data":[$file]}""", HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                        }
+
+                        else -> {
+                            respond("""{"status":"ok","data":{}}""", HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                        }
+                    }
+                },
+            )
+        return TandemApiClient(http = http).also { runBlocking { it.restoreStoredSession(SESSION) } }
+    }
+
     private fun device(): TandemMobileSession =
-        TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }).apply {
+        TandemMobileSession(actualServer(), databases.open(), { 1_000L }).apply {
             planning.syncAccess = PlanningSyncAccess(PlanningSyncBackend.FOLDER, folder = LOCATION, openFolder = folders.open)
-            budgets = listOf(BudgetCatalogItem(BUDGET, "Home", isEncrypted = false))
         }
+
+    private fun sharedKeyId(): String =
+        Json
+            .parseToJsonElement(folder.files.getValue(folder.files.keys.single { it.endsWith(".key") }).decodeToString())
+            .jsonObject
+            .getValue("keyId")
+            .jsonPrimitive
+            .content
 
     private fun stuckDevice(goal: String): TandemMobileSession =
         device().also {
@@ -274,7 +317,7 @@ class PlanningStartOverTest {
         syncedPhone()
         val tablet = stuckDevice("Car")
         val laptop = stuckDevice("Bike")
-        assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver(BUDGET) })
+        assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
         val uploaded = folder.files.keys.toSet()
         show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}) }
 
@@ -282,6 +325,8 @@ class PlanningStartOverTest {
         waitForText("Planning details synced so far are deleted")
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
+        composeTestRule.onNodeWithText("Start over without the recovery key").assertDoesNotExist()
+        assertEquals(PlanningStartOver.FAILED, runBlocking { laptop.planning.startOver.start(BUDGET) })
         assertEquals(uploaded, folder.files.keys.toSet())
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, laptop.planning.syncStatus)
         runBlocking { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
@@ -289,42 +334,109 @@ class PlanningStartOverTest {
     }
 
     @Test
-    fun aTimeoutAfterTheNewKeyIsStoredKeepsTheNewRecoveryKey() {
+    fun anEncryptedBudgetNeverStartsOver() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        val before = folder.files.mapValues { it.value.decodeToString() }
+        serverEncrypted = true
+        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        assertEquals(before, folder.files.mapValues { it.value.decodeToString() })
+    }
+
+    @Test
+    fun startingOverNeedsAFreshAnswerFromTheServer() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        tablet.cachedBudgets = listOf(BudgetCatalogItem(BUDGET, "Home", isEncrypted = false))
+        tablet.budgets = tablet.cachedBudgets
+        val before = folder.files.mapValues { it.value.decodeToString() }
+        serverOnline = false
+        assertEquals(PlanningStartOver.NEEDS_SERVER, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        serverOnline = true
+        serverBudget = "another-budget"
+        assertEquals(PlanningStartOver.NEEDS_SERVER, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        assertEquals(before, folder.files.mapValues { it.value.decodeToString() })
+
+        show { PlanningStartOverAction(rememberPlanningStartOver(tablet, BUDGET)) }
+        composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
+        waitForText("Planning details synced so far are deleted")
+        composeTestRule.onNodeWithText("Start over").performClick()
+        waitForText("Connect to your server to start over.")
+    }
+
+    @Test
+    fun aTimeoutAfterTheServerTookTheNewKeyKeepsItAndAsksToSaveIt() {
         syncedPhone()
         val tablet = stuckDevice("Car")
         val oldRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
+        show { FirstSyncRecoveryKeyPrompt(state, tablet) }
         folder.afterKeyWrite = {
             folder.afterKeyWrite = null
             throw java.io.IOException("timed out")
         }
-        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver(BUDGET) })
+        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
         val newRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
         assertFalse(newRecovery.contentEquals(oldRecovery))
-        runBlocking { tablet.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
-        assertFalse(tablet.planning.keyring.recoveryKeySaved(BUDGET))
+        assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
+        assertNull(tablet.planning.keyring.previousRecoveryKey(BUDGET))
         assertEquals(listOf("Car"), goals(tablet))
+        assertEquals(
+            setOf(sharedKeyId().take(8)),
+            folder.files.keys
+                .filter { !it.endsWith(".key") }
+                .map { it.split('-')[3] }
+                .toSet(),
+        )
+        waitForText("Save your recovery key")
+        composeTestRule.onNodeWithText(formatRecoveryKey(newRecovery)).assertExists()
     }
 
     @Test
-    fun leavingAfterTheServerTookTheNewKeyDoesntLoseIt() {
+    fun aTimeoutBeforeTheServerTookTheNewKeyPutsTheOldOneBack() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        val oldRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
+        val sharedBefore = sharedKeyId()
+        show { FirstSyncRecoveryKeyPrompt(state, tablet) }
+        folder.beforeKeyWrite = {
+            folder.beforeKeyWrite = null
+            throw java.io.IOException("timed out")
+        }
+        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        assertEquals(sharedBefore, sharedKeyId())
+        assertContentEquals(oldRecovery, tablet.planning.keyring.recoveryKey(BUDGET))
+        assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
+        assertNull(tablet.planning.keyring.previousRecoveryKey(BUDGET))
+        assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, tablet.planning.syncStatus)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Save your recovery key").assertDoesNotExist()
+    }
+
+    @Test
+    fun leavingAfterTheRequestIsSentStillFinishesStartingOver() {
         val phone = syncedPhone()
         val tablet = stuckDevice("Car")
-        val committed = CountDownLatch(1)
+        val sent = CountDownLatch(1)
         val release = CountDownLatch(1)
         folder.afterKeyWrite = {
             folder.afterKeyWrite = null
-            committed.countDown()
+            sent.countDown()
             release.await()
         }
         runBlocking {
-            val job = CoroutineScope(Dispatchers.Default).launch { tablet.planning.startOver(BUDGET) }
-            committed.await()
+            val job = CoroutineScope(Dispatchers.Default).launch { tablet.planning.startOver.start(BUDGET) }
+            sent.await()
             job.cancel()
             release.countDown()
             job.join()
         }
-        val newRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
+        val keyring = tablet.planning.keyring
+        assertEquals(sharedKeyId(), PlanningKeys.keyId(keyring.key(BUDGET)))
+        assertNull(keyring.pendingStartOver(BUDGET))
+        assertNull(keyring.previousRecoveryKey(BUDGET))
+        assertFalse(keyring.takeRecoveryKeyPrompt(BUDGET))
+        val newRecovery = keyring.recoveryKey(BUDGET)
         runBlocking { tablet.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
         runBlocking { phone.planning.useRecoveryKey(BUDGET, newRecovery) }

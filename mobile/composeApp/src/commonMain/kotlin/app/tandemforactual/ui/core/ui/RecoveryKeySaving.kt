@@ -51,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.recovery_key_start_over
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_changed
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_confirm
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_failed
+import app.tandemforactual.ui.generated.resources.recovery_key_start_over_needs_server
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_update_server
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_warning
 import app.tandemforactual.ui.generated.resources.setup_cancel
@@ -135,16 +136,19 @@ internal class PlanningStartOverState(
     var showingNewKey by mutableStateOf(false)
 
     /** True when the extension service is known to be too old to start over, so only an update notice shows. */
-    val needsServerUpdate: Boolean get() = mobileSession.planning.startOverNeedsServerUpdate
+    val needsServerUpdate: Boolean get() = mobileSession.planning.startOver.needsServerUpdate
 
-    /** True when this device couldn't unwrap the budget's shared key on its last planning sync. */
-    val stuck: Boolean get() = mobileSession.planning.keyStatus.stuckOn(budgetId) != null
+    /** True when this device couldn't unwrap the budget's shared key and no other device is known to have started over. */
+    val canStart: Boolean get() = mobileSession.planning.keyStatus.canStartOver(budgetId)
+
+    /** Whether to show the action: while it can start, or to say another device already started over. */
+    val offered: Boolean get() = canStart || outcome == PlanningStartOver.CHANGED_ELSEWHERE
 
     fun start() {
         running = true
         outcome = null
         mobileSession.sessionScope.launch {
-            val result = mobileSession.planning.startOver(budgetId)
+            val result = mobileSession.planning.startOver.start(budgetId)
             outcome = result
             running = false
             if (result == PlanningStartOver.DONE) showingNewKey = true
@@ -175,22 +179,25 @@ internal fun PlanningStartOverAction(startOver: PlanningStartOverState) {
 
 @Composable
 private fun StartOverButton(startOver: PlanningStartOverState) {
-    ConfirmedDestructiveButton(
-        label = stringResource(Res.string.recovery_key_start_over),
-        confirmation =
-            DestructiveConfirmation(
-                title = stringResource(Res.string.recovery_key_start_over),
-                message = stringResource(Res.string.recovery_key_start_over_warning),
-                confirmLabel = stringResource(Res.string.recovery_key_start_over_confirm),
-                dismissLabel = stringResource(Res.string.setup_cancel),
-            ),
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !startOver.running,
-        onConfirm = startOver::start,
-    )
+    if (startOver.canStart) {
+        ConfirmedDestructiveButton(
+            label = stringResource(Res.string.recovery_key_start_over),
+            confirmation =
+                DestructiveConfirmation(
+                    title = stringResource(Res.string.recovery_key_start_over),
+                    message = stringResource(Res.string.recovery_key_start_over_warning),
+                    confirmLabel = stringResource(Res.string.recovery_key_start_over_confirm),
+                    dismissLabel = stringResource(Res.string.setup_cancel),
+                ),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !startOver.running,
+            onConfirm = startOver::start,
+        )
+    }
     val problem =
         when (startOver.outcome) {
             PlanningStartOver.CHANGED_ELSEWHERE -> Res.string.recovery_key_start_over_changed
+            PlanningStartOver.NEEDS_SERVER -> Res.string.recovery_key_start_over_needs_server
             PlanningStartOver.UPDATE_SERVER -> Res.string.recovery_key_start_over_update_server
             PlanningStartOver.FAILED -> Res.string.recovery_key_start_over_failed
             else -> null
@@ -215,7 +222,7 @@ internal fun FirstSyncRecoveryKeyPrompt(
     val eligible = synced && !state.selectedBudgetEncrypted && budgetId.isNotEmpty() && !isDemoBudgetId(budgetId)
     var recoveryKey by remember(budgetId) { mutableStateOf<String?>(null) }
     var showing by remember(budgetId) { mutableStateOf(false) }
-    LaunchedEffect(budgetId, eligible) {
+    LaunchedEffect(budgetId, eligible, mobileSession.planning.keyStatus.syncs) {
         if (eligible && !keyring.recoveryKeySaved(budgetId) && keyring.takeRecoveryKeyPrompt(budgetId)) {
             recoveryKey = formatRecoveryKey(keyring.recoveryKey(budgetId))
             showing = true

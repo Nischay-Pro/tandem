@@ -137,6 +137,9 @@ class ExtensionSyncClientTest {
             assertEquals(404, assertFailsWith<ExtensionSyncException> { client.resetKey(key, null) }.status)
             answer = HttpStatusCode.Forbidden to """{"error":{"code":"budget_forbidden","message":"x"}}"""
             assertEquals("budget_forbidden", assertFailsWith<ExtensionSyncException> { client.resetKey(key, null) }.code)
+            val sent = seen.size
+            client.dropOtherKeys()
+            assertEquals(sent, seen.size)
         }
 
     @Test

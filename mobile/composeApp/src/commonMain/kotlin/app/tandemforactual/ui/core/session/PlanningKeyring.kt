@@ -95,6 +95,14 @@ internal class PlanningKeyring(
         key: ByteArray?,
     ) = set("previous-recovery:$budgetId", key?.let(Base64::encode))
 
+    /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
+    fun pendingStartOver(budgetId: String): String? = value("pending-start-over:$budgetId")
+
+    fun setPendingStartOver(
+        budgetId: String,
+        keyId: String?,
+    ) = set("pending-start-over:$budgetId", keyId)
+
     /** Whether the person said they saved the budget's current recovery key; a new key needs saving again. */
     fun recoveryKeySaved(budgetId: String): Boolean = value("recovery-saved:$budgetId") == PlanningKeys.keyId(recoveryKey(budgetId))
 
@@ -119,7 +127,8 @@ internal class PlanningKeyring(
                         it != "recovery:$budgetId" &&
                         it != "previous-recovery:$budgetId" &&
                         it != "recovery-saved:$budgetId" &&
-                        it != "recovery-prompted:$budgetId"
+                        it != "recovery-prompted:$budgetId" &&
+                        it != "pending-start-over:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
         }

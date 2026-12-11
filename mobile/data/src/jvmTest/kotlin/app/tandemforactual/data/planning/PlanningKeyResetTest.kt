@@ -174,6 +174,35 @@ class PlanningKeyResetTest {
         }
 
     @Test
+    fun aStartOverCutShortIsSettledOnTheNextContact() =
+        runBlocking {
+            val folder = MemoryFolder()
+            val phone = FolderDevice(folder, PlanningCipher.newKey(), 1_000)
+            val fresh = FolderDevice(folder, PlanningCipher.newKey(), 2_000)
+            try {
+                phone.sync.agreeOnKey(phone.key, oldSecret)
+                phone.store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
+                phone.sync()
+                val newKey = PlanningCipher.newKey()
+                val shared = FolderPlanningTransport(folder, "b", { newKey }, MemoryFolderState())
+                assertTrue(shared.putKey(PlanningKeys.wrap(newKey, newSecret, "b"), PlanningKeys.keyId(phone.key)))
+                assertTrue(folder.files.keys.any { !it.endsWith(".key") })
+
+                assertFalse(fresh.sync.settleStartOver("never-taken"))
+                assertTrue(folder.files.keys.any { !it.endsWith(".key") })
+                assertTrue(fresh.sync.settleStartOver(PlanningKeys.keyId(newKey)))
+                assertEquals(emptyList<String>(), folder.files.keys.filter { !it.endsWith(".key") })
+
+                val empty = MemoryFolder()
+                FolderPlanningTransport(empty, "b", { newKey }, MemoryFolderState()).dropOtherKeys()
+                assertTrue(empty.files.isEmpty())
+            } finally {
+                phone.db.closeDatabase()
+                fresh.db.closeDatabase()
+            }
+        }
+
+    @Test
     fun startingOverInAFolderDeletesEveryFileTheOldKeySealed() =
         runBlocking {
             val folder = MemoryFolder()

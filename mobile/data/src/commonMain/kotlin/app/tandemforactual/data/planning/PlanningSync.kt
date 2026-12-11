@@ -33,6 +33,9 @@ interface PlanningTransport {
         expectedKeyId: String?,
     ): Boolean
 
+    /** Deletes whatever is still stored under a key other than the shared one, as a start over cut short can leave. */
+    suspend fun dropOtherKeys()
+
     suspend fun messages(after: Long): PlanningMessagePage
 
     /** Stores [messages]; the service keeps only each cell's newest, so sending one again is harmless. */
@@ -118,6 +121,16 @@ class PlanningSync(
         switchKey(from, to, keep)
         log.restart()
         return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)
+    }
+
+    /**
+     * Settles a start over whose outcome this device never heard: true when the shared key is [pendingKeyId], the one it
+     * asked for, after deleting whatever the old key left behind; false when the server never took it.
+     */
+    suspend fun settleStartOver(pendingKeyId: String): Boolean {
+        if (transport.key()?.keyId != pendingKeyId) return false
+        transport.dropOtherKeys()
+        return true
     }
 
     private fun opens(

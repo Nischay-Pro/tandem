@@ -117,6 +117,9 @@ class ExtensionSyncClient(
         return true
     }
 
+    /** Nothing to do: the service drops the old key's messages in the same step that swaps the key. */
+    override suspend fun dropOtherKeys() = Unit
+
     override suspend fun resetKey(
         key: WrappedPlanningKey,
         expectedKeyId: String?,
