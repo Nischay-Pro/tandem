@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.planning.AgeCutoff
 import app.tandemforactual.data.planning.PaySource
 import app.tandemforactual.data.planning.PlanPay
 import app.tandemforactual.data.planning.PlanYearRoom
@@ -36,14 +37,18 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_au_bring_forward
 import app.tandemforactual.ui.generated.resources.retirement_au_carry_add
 import app.tandemforactual.ui.generated.resources.retirement_au_carry_own
+import app.tandemforactual.ui.generated.resources.retirement_au_closed
 import app.tandemforactual.ui.generated.resources.retirement_au_guarantee
 import app.tandemforactual.ui.generated.resources.retirement_au_preservation
 import app.tandemforactual.ui.generated.resources.retirement_fhsa_closed
 import app.tandemforactual.ui.generated.resources.retirement_in_nps_old_regime
+import app.tandemforactual.ui.generated.resources.retirement_lisa_before_18
 import app.tandemforactual.ui.generated.resources.retirement_lisa_bonus
 import app.tandemforactual.ui.generated.resources.retirement_lisa_closed
 import app.tandemforactual.ui.generated.resources.retirement_lisa_penalty
 import app.tandemforactual.ui.generated.resources.retirement_own_limit_add
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_closed
+import app.tandemforactual.ui.generated.resources.retirement_tfsa_before_18
 import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_own
 import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_set
 import app.tandemforactual.ui.generated.resources.retirement_uk_net_pay
@@ -69,9 +74,11 @@ internal fun RegionPlanNotes(
     onOpenLimits: () -> Unit,
 ) {
     val label = planYearLabel(plan, year).resolve()
+    val cutoff = AgeCutoff.of(plan, profile.ageIn(year))
     when {
+        cutoff != null && plan != Lisa -> NoteText(ageCutoffNote(cutoff))
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, money, onOpenLimits)
-        plan == Lisa -> LisaNotes(year, profile.ageIn(year), room.yoursMinor, money)
+        plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
         plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, onOpenLimits)
         plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
         plan == Nps -> NoteText(stringResource(Res.string.retirement_in_nps_old_regime))
@@ -103,6 +110,18 @@ private fun AdditionsCapNote(
 }
 
 @Composable
+private fun ageCutoffNote(cutoff: AgeCutoff): String =
+    stringResource(
+        when (cutoff) {
+            AgeCutoff.TFSA_BEFORE_18 -> Res.string.retirement_tfsa_before_18
+            AgeCutoff.LISA_BEFORE_18 -> Res.string.retirement_lisa_before_18
+            AgeCutoff.LISA_FROM_50 -> Res.string.retirement_lisa_closed
+            AgeCutoff.RRSP_AFTER_71 -> Res.string.retirement_rrsp_closed
+            AgeCutoff.SUPER_AFTER_75 -> Res.string.retirement_au_closed
+        },
+    )
+
+@Composable
 private fun UkPensionNotes(
     plan: RetirementPlan,
     profile: RetirementProfile,
@@ -127,12 +146,12 @@ private fun UkPensionNotes(
 @Composable
 private fun LisaNotes(
     year: Int,
-    age: Int?,
+    cutoff: AgeCutoff?,
     yoursMinor: Long,
     money: (Long) -> String,
 ) {
     if (yoursMinor > 0) NoteText(stringResource(Res.string.retirement_lisa_bonus, money(Lisa.bonus(year, yoursMinor))))
-    if (age != null && !Lisa.canPayIn(age)) NoteText(stringResource(Res.string.retirement_lisa_closed))
+    cutoff?.let { NoteText(ageCutoffNote(it)) }
     NoteText(stringResource(Res.string.retirement_lisa_penalty))
 }
 

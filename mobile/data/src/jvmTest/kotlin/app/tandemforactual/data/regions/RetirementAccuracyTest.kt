@@ -177,13 +177,13 @@ class RetirementAccuracyTest {
         assertEquals(500_000, Tfsa.limitFor(2009).limit.standardMinor)
         assertEquals(550_000, Tfsa.limitFor(2014).limit.standardMinor)
         assertEquals(10_900_000, (2009..2026).sumOf { Tfsa.limitFor(it).limit.standardMinor })
-        assertEquals(1_500_000, Tfsa.roomLeft(2026, 2026, 2_000_000, mapOf(2026 to 500_000), emptyMap()))
+        assertEquals(1_500_000, Tfsa.roomLeft(2026, 2026, 2_000_000, mapOf(2026 to 500_000), emptyMap(), null))
         assertEquals(
             2_550_000,
-            Tfsa.roomLeft(2027, 2026, 2_000_000, mapOf(2026 to 500_000), mapOf(2026 to 300_000)),
+            Tfsa.roomLeft(2027, 2026, 2_000_000, mapOf(2026 to 500_000), mapOf(2026 to 300_000), null),
         )
-        assertEquals(-100_000, Tfsa.roomLeft(2026, 2026, 400_000, mapOf(2026 to 500_000), emptyMap()))
-        assertNull(Tfsa.roomLeft(2025, 2026, 400_000, emptyMap(), emptyMap()))
+        assertEquals(-100_000, Tfsa.roomLeft(2026, 2026, 400_000, mapOf(2026 to 500_000), emptyMap(), null))
+        assertNull(Tfsa.roomLeft(2025, 2026, 400_000, emptyMap(), emptyMap(), null))
         val profile = RetirementProfile(Tfsa.id, roomStart = RoomStart(2026, 2_000_000))
         assertEquals(profile, RetirementProfile.fromJson(Tfsa.id, profile.toJson()))
     }

@@ -79,6 +79,11 @@ Tap **Hide savings by age** to hide the card, and **Show savings by age** to bri
 - **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. A deferred profit sharing plan (DPSP) has a lower limit of its own, so it isn't suggested for this plan.
 - **FHSA** (under **Advanced**): first home savings account, $8,000 a year up to $40,000 for life.
 
+With your birth year entered, age limits apply too:
+
+- **RRSP** and **Group RRSP**: you can pay into your own RRSP until December 31 of the year you turn 71. Later years show no room, and the card says you can still pay into your spouse's RRSP until the year they turn 71.
+- **TFSA**: room starts in the year you turn 18. Earlier years show no room, and the card says **No room yet: TFSA room starts in the year you turn 18.** Room also builds only for years you live in Canada; Tandem assumes you do.
+
 ### India
 
 Indian plans follow the April to March financial year, shown as **FY 2026–27**.
@@ -96,7 +101,7 @@ UK plans follow the tax year from 6 April to 5 April, shown as **FY 2026–27**.
 - **Workplace pension**: the annual allowance, £60,000 a year from 2023–24 through 2027–28 (£40,000 from 2016–17 to 2022–23). It counts what you and your employer pay in. See [UK annual allowance](#uk-annual-allowance).
 - **SIPP**: a self-invested personal pension. It shares the annual allowance with your workplace pension and uses relief at source.
 - **ISA**: £20,000 a tax year across all your ISAs, including 2027–28.
-- **Lifetime ISA**: £4,000 a tax year, which counts toward your ISA allowance. You can open one from 18 to 39 and pay in until you're 50. The card shows the 25% government bonus on this year's payments (up to £1,000), and that taking money out before 60, other than for a first home, costs 25% of what you take out. Deposits whose payee or notes say "government bonus", "LISA bonus", "Lifetime ISA bonus" or "HMRC bonus" aren't counted as your payments. With only your birth year known, Tandem treats the tax year starting in the year you turn 50 as closed and shows no room left on the card. With an ISA set up too, your Lifetime ISA payments (not the bonus) also use up the ISA card's £20,000.
+- **Lifetime ISA**: £4,000 a tax year, which counts toward your ISA allowance. You can open one from 18 to 39 and pay in until you're 50. The card shows the 25% government bonus on this year's payments (up to £1,000), and that taking money out before 60, other than for a first home, costs 25% of what you take out. Deposits whose payee or notes say "government bonus", "LISA bonus", "Lifetime ISA bonus" or "HMRC bonus" aren't counted as your payments. With only your birth year known, Tandem treats the tax year starting in the year you turn 50 as closed and shows no room left on the card. Tax years starting before the year you turn 18 show no room either, and the card says **No room yet: you can open a Lifetime ISA from age 18.** With an ISA set up too, your Lifetime ISA payments (not the bonus) also use up the ISA card's £20,000.
 
 Unused annual allowance from the three previous years can be carried forward. Tandem doesn't work this out; enter your higher limit under [Plan limits](#plan-limits-and-allowances).
 
@@ -105,7 +110,7 @@ Unused annual allowance from the three previous years can be carried forward. Ta
 Australian plans follow the financial year from July, shown as **FY 2026–27**.
 
 - **Super (concessional)**: the concessional cap, $32,500 for 2026–27 ($30,000 for 2024–25 and 2025–26). It counts employer money: the Super Guarantee, salary sacrifice, and deposits named as employer money. Deposits whose payee or notes say "salary sacrifice" or "super guarantee" count as employer money. The card shows the Super Guarantee rate for the year (12% from 2025–26) and, with your birth year, your preservation age: 60 for anyone born from July 1964. To include unused cap carried forward, see [Unused super cap](#unused-super-cap).
-- **Super (non-concessional)** (under **Advanced**): after-tax contributions you pay in yourself, four times the concessional cap ($130,000 for 2026–27). The card says how much you may bring forward over three years if you're under 75; whether you can depends on your total super balance.
+- **Super (non-concessional)** (under **Advanced**): after-tax contributions you pay in yourself, four times the concessional cap ($130,000 for 2026–27). The card says how much you may bring forward over three years if you're under 75; whether you can depends on your total super balance, which Tandem doesn't track. A fund can take these contributions until 28 days after the end of the month you turn 75, with no work test. With only your birth year, Tandem keeps the financial year starting in the year you turn 75 open, and from the next one the card shows no room.
 
 Both can be linked to the same super account: your own deposits count as non-concessional and your employer's as concessional. Personal contributions you claim a deduction for are concessional, so enter a lower non-concessional limit under [Plan limits](#plan-limits-and-allowances) if you claim one.
 
@@ -288,12 +293,12 @@ Government pensions are income to expect later, not money you hold, so they aren
 
 On the Retirement & savings page, tap **Public pensions** (**Add your Social Security, CPP, OAS or EPS estimate**). The list shows the pensions for the countries you picked in setup:
 
-- **Social Security** (United States): start at 62, 67 or 70. Find it in your Social Security Statement at ssa.gov/myaccount.
+- **Social Security** (United States): start at 62, your full retirement age or 70. With your birth year, the middle age is your full retirement age rounded up to a whole year: 65 if born in 1937 or earlier, 66 if born from 1938 to 1954, and 67 if born from 1955. Without one, it's 67. Find it in your Social Security Statement at ssa.gov/myaccount.
 - **CPP** (Canada): start at 60, 65 or 70. Find it in your Statement of Contributions in My Service Canada Account.
 - **QPP** (Canada, for work in Québec): start at 60, 65 or 72. Find it in your Statement of Participation at Retraite Québec.
 - **OAS** (Canada, based on years lived in Canada): start at 65 or 70. Find it in your OAS estimate in My Service Canada Account.
 - **EPS pension** (India, after 10 years of service): start at 50, 58 or 60. Find it in your EPFO passbook and the EPS pension formula at epfindia.gov.in.
-- **State Pension** (United Kingdom): start at 66, 67 or 68. With your birth year, Tandem starts from your State Pension age: 66 if born before 1961, 67 if born from 1961 to 1977, and 68 if born from 1978 (people born in the change-over years reach it some months after that birthday). The card shows the full new State Pension for the tax year, £241.30 a week for 2026–27 and £250.70 for 2027–28, switching on 6 April. Enter your **Qualifying years on your record** to fill in a rough monthly amount: a 35th of the full rate for each year, up to 35, and nothing under 10. Your forecast at gov.uk/check-state-pension is more exact.
+- **State Pension** (United Kingdom): start at 66, 67 or 68. With your birth year, Tandem starts from your State Pension age and only offers that age or later: 66 if born before 1960, 67 if born from 1960 to 1976, and 68 if born from 1977. People born from 6 April 1960 to 5 March 1961 reach it at 66 and some months, and those born from 6 April 1977 to 5 April 1978 at 67 and some months, so for 1960 and 1977 Tandem uses the later age and the card says you may reach it some months sooner. The card shows the full new State Pension for the tax year, £241.30 a week for 2026–27 and £250.70 for 2027–28, switching on 6 April. Enter your **Qualifying years on your record** to fill in a rough monthly amount: a 35th of the full rate for each year, up to 35, and nothing under 10. Your forecast at gov.uk/check-state-pension is more exact.
 - **Age Pension** (Australia): from 67. The card shows the full rate a fortnight with the Pension and Energy Supplements, $1,237.70 single or $933.00 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
 - **Gesetzliche Rente** (Germany): start at 63 or 67. Find it in your Renteninformation from the Deutsche Rentenversicherung.
 - **AOW** (Netherlands): from 67. Find it in Mijn SVB at svb.nl.
@@ -324,7 +329,7 @@ A line under the amounts explains the result:
 - Starting before your full retirement age reduces the spousal part by 25/36 of 1% for each of the first 36 months early and 5/12 of 1% for each month beyond. At 62 with a full retirement age of 67, you get 32.5% of your spouse's benefit instead of 50%.
 - Waiting past your full retirement age raises your own benefit, but not the spousal part.
 
-Your full retirement age comes from the birth year you entered in setup: 66 if born from 1943 to 1954, 66 and 2 to 10 months if born from 1955 to 1959, and 67 if born from 1960. Without a birth year, Tandem uses 67. Whole start ages are used, as in the rest of the page.
+Your full retirement age comes from the birth year you entered in setup: 65 if born in 1937 or earlier, 65 and 2 to 10 months if born from 1938 to 1942, 66 if born from 1943 to 1954, 66 and 2 to 10 months if born from 1955 to 1959, and 67 if born from 1960. Without a birth year, Tandem uses 67. Whole start ages are used, as in the rest of the page.
 
 The spousal part is paid only once your spouse has filed for their own benefit, which they can do from 62. If both birth years are known and your spouse is under 62 when you start, **Expected a month** is your own benefit only. A line then says the year your spouse turns 62, your age then, and about how much the spousal part adds from that year. Because it starts at that later age, it's reduced less, or not at all once you've reached your full retirement age. The [retirement simulation](#will-your-money-last) adds it from that age.
 
