@@ -7,7 +7,8 @@ import app.tandemforactual.data.regions.us.pension.SocialSecurity
 
 /**
  * A government pension a person may draw later: income to expect, not money they hold. Ages are when it can start; null
- * when they differ too much to offer, as for the generic EU state pension, where the person enters their own.
+ * when they differ too much to offer, as for the generic EU state pension, where the person enters their own. That one
+ * also [usesLocalCurrency]: EU members use different currencies, so estimates are in the budget's.
  */
 data class PublicPension(
     val id: String,
@@ -17,7 +18,11 @@ data class PublicPension(
     val earliestAge: Int?,
     val standardAge: Int?,
     val latestAge: Int?,
+    val usesLocalCurrency: Boolean = false,
 ) {
+    /** The currency estimates are in, where [budgetCurrency] is the budget's. */
+    fun currencyIn(budgetCurrency: String): String = if (usesLocalCurrency) budgetCurrency else currency
+
     /** The ages worth comparing: earliest, standard and latest start. */
     val startAges: List<Int> get() = listOfNotNull(earliestAge, standardAge, latestAge).distinct()
 }
@@ -115,6 +120,7 @@ object PublicPensions {
                 null,
                 null,
                 null,
+                usesLocalCurrency = true,
             ),
         )
 

@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -47,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_intro
 import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly
 import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly_at
+import app.tandemforactual.ui.generated.resources.retirement_pensions_needs_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_save
 import app.tandemforactual.ui.generated.resources.retirement_pensions_start_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_start_at
@@ -111,7 +113,9 @@ internal fun PublicPensionsScreen(
             stringResource(Res.string.retirement_pensions_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
-            enabled = !state.readOnlyMode,
+            enabled =
+                !state.readOnlyMode &&
+                    pensions.none { needsStartAge(amounts[it.id].orEmpty(), ages[it.id] ?: defaultStartAge(it, birthYear)) },
             loading = submit.running,
         ) {
             val spouseBenefit = spouse.toBenefit().takeIf { spousal }
@@ -156,6 +160,7 @@ private fun PensionCard(
                     { onAgeChange(it.filter(Char::isDigit).take(2).toIntOrNull()) },
                     TextFieldOptions(keyboardOptions = number),
                 )
+                if (needsStartAge(amount, age)) InlineMessage(stringResource(Res.string.retirement_pensions_needs_age))
             }
             TextFieldCard(
                 if (age == null) {
@@ -180,10 +185,17 @@ private fun PensionCard(
     }
 }
 
+/** An amount with no start age can't be saved, so saving waits for the age. */
+private fun needsStartAge(
+    amount: String,
+    age: Int?,
+): Boolean = age == null && (amount.toLongOrNull() ?: 0L) > 0
+
 /** The pensions you've entered on the retirement page, or a prompt to add them. */
 @Composable
 internal fun PublicPensionsSummary(
     mobileSession: TandemMobileSession,
+    budgetCurrency: String,
     hideAmounts: Boolean,
     onOpen: () -> Unit,
 ) {
@@ -210,7 +222,7 @@ internal fun PublicPensionsSummary(
                 stringResource(Res.string.retirement_pensions_from_age, estimate.startAge),
                 stringResource(
                     Res.string.retirement_pensions_a_month,
-                    if (hideAmounts) HIDDEN_AMOUNT else planMoney(estimate.monthlyMinor, pension.currency),
+                    if (hideAmounts) HIDDEN_AMOUNT else planMoney(estimate.monthlyMinor, pension.currencyIn(budgetCurrency)),
                 ),
                 leading = RowLeading.Icon(Lucide.Landmark),
                 onClick = onOpen,
