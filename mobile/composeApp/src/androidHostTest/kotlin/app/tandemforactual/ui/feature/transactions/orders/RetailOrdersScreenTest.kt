@@ -15,6 +15,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.importRetailOrders
@@ -23,7 +24,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -43,63 +43,62 @@ import org.robolectric.RobolectricTestRunner
 /** Imported orders wait for the person: confident ones confirm in one tap, others after a choice, each with one undo. */
 @RunWith(RobolectricTestRunner::class)
 class RetailOrdersScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     @Test
     fun confirmingSplitsTheTransactionByItemAndTagsItWithTheOrder() {
-        val database = newPlanningTestDatabase()
-        try {
-            val repository = LocalBudgetRepository(database) { 100L }
-            val session = TandemMobileSession(TandemApiClient(), database, { 100L })
-            runBlocking {
-                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
-                assertNotNull(session.importRetailOrders(BUDGET, orders(), "2026-11-10"))
-            }
-            val state = AppState().apply { selectedBudgetId = BUDGET }
-            val model = CategoryPickerModel(emptyList(), emptyList(), emptyList(), emptyList())
-            composeTestRule.setContent {
-                TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                    RetailOrdersScreen(state, session, Unit) { model }
-                }
-            }
-            waitForText("Ready to confirm")
-            waitForText("Choose a transaction")
-            waitForText("Not matched yet")
-
-            composeTestRule.onNodeWithText("Confirm all matches").performScrollTo().performClick()
-            composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
-            val split = runBlocking { queuedPatches(repository) }.getValue("t1")
-            assertEquals("order:A", split.getValue("notes").jsonPrimitive.content)
-            assertEquals(JsonNull, split["category"])
-            assertEquals(listOf(-1_599L, -1_000L), (split.getValue("subtransactions") as JsonArray).map { line -> line.amount() })
-            waitForGone("Ready to confirm")
-
-            runBlocking { checkNotNull(session.transactions.undoNotice?.undo).invoke() }
-            composeTestRule.waitUntil(5_000) { runBlocking { queuedPatches(repository) }.isEmpty() }
-            waitForText("Ready to confirm")
-
-            composeTestRule.onNodeWithText("Cable", substring = true).performScrollTo().performClick()
-            composeTestRule.waitUntil(
-                5_000,
-            ) { composeTestRule.onAllNodes(hasText("Visa", substring = true)).fetchSemanticsNodes().size == 2 }
-            composeTestRule.onAllNodesWithText("Visa", substring = true)[0].performClick()
-            waitForText("Confirm match")
-            composeTestRule.onNodeWithText("Confirm match").performClick()
-            composeTestRule.waitUntil(5_000) { runBlocking { queuedPatches(repository) }.isNotEmpty() }
-            val single = runBlocking { queuedPatches(repository) }.values.single()
-            assertEquals("order:B", single.getValue("notes").jsonPrimitive.content)
-            assertEquals(null, single["subtransactions"])
-            waitForGone("Choose a transaction")
-
-            composeTestRule.onNodeWithContentDescription("Set aside Gift").performScrollTo().performClick()
-            composeTestRule.waitUntil(5_000) { runBlocking { session.retailOrderList(BUDGET).first() }.any { it.dismissed == setOf("C") } }
-            waitForGone("Not matched yet")
-            composeTestRule.onNodeWithContentDescription("Bring back Gift").performScrollTo().performClick()
-            waitForText("Not matched yet")
-        } finally {
-            database.close()
+        val database = databases.open()
+        val repository = LocalBudgetRepository(database) { 100L }
+        val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+        runBlocking {
+            repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
+            assertNotNull(session.importRetailOrders(BUDGET, orders(), "2026-11-10"))
         }
+        val state = AppState().apply { selectedBudgetId = BUDGET }
+        val model = CategoryPickerModel(emptyList(), emptyList(), emptyList(), emptyList())
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                RetailOrdersScreen(state, session, Unit) { model }
+            }
+        }
+        waitForText("Ready to confirm")
+        waitForText("Choose a transaction")
+        waitForText("Not matched yet")
+
+        composeTestRule.onNodeWithText("Confirm all matches").performScrollTo().performClick()
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        val split = runBlocking { queuedPatches(repository) }.getValue("t1")
+        assertEquals("order:A", split.getValue("notes").jsonPrimitive.content)
+        assertEquals(JsonNull, split["category"])
+        assertEquals(listOf(-1_599L, -1_000L), (split.getValue("subtransactions") as JsonArray).map { line -> line.amount() })
+        waitForGone("Ready to confirm")
+
+        runBlocking { checkNotNull(session.transactions.undoNotice?.undo).invoke() }
+        composeTestRule.waitUntil(5_000) { runBlocking { queuedPatches(repository) }.isEmpty() }
+        waitForText("Ready to confirm")
+
+        composeTestRule.onNodeWithText("Cable", substring = true).performScrollTo().performClick()
+        composeTestRule.waitUntil(
+            5_000,
+        ) { composeTestRule.onAllNodes(hasText("Visa", substring = true)).fetchSemanticsNodes().size == 2 }
+        composeTestRule.onAllNodesWithText("Visa", substring = true)[0].performClick()
+        waitForText("Confirm match")
+        composeTestRule.onNodeWithText("Confirm match").performClick()
+        composeTestRule.waitUntil(5_000) { runBlocking { queuedPatches(repository) }.isNotEmpty() }
+        val single = runBlocking { queuedPatches(repository) }.values.single()
+        assertEquals("order:B", single.getValue("notes").jsonPrimitive.content)
+        assertEquals(null, single["subtransactions"])
+        waitForGone("Choose a transaction")
+
+        composeTestRule.onNodeWithContentDescription("Set aside Gift").performScrollTo().performClick()
+        composeTestRule.waitUntil(5_000) { runBlocking { session.retailOrderList(BUDGET).first() }.any { it.dismissed == setOf("C") } }
+        waitForGone("Not matched yet")
+        composeTestRule.onNodeWithContentDescription("Bring back Gift").performScrollTo().performClick()
+        waitForText("Not matched yet")
     }
 
     private fun waitForText(text: String) =

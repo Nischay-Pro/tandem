@@ -63,8 +63,8 @@ class MaritalStatusTest {
         assertEquals(5_305_600, Ruerup.allowance(2023, 40, status = MaritalStatus.MARRIED))
         assertEquals(3_082_600, Ruerup.allowance(2026, 40, status = MaritalStatus.SINGLE))
         assertEquals(3_082_600, Ruerup.allowance(2026, 40, status = MaritalStatus.MARRIED_SEPARATELY))
-        assertEquals(LimitChange(6_165_200, LimitReason.DOUBLED_MARRIED), Ruerup.limitChange(2027, false, MaritalStatus.MARRIED))
-        assertEquals(false, Ruerup.limitFor(2027).published)
+        assertEquals(LimitChange(6_461_600, LimitReason.DOUBLED_MARRIED), Ruerup.limitChange(2028, false, MaritalStatus.MARRIED))
+        assertEquals(false, Ruerup.limitFor(2028).published)
     }
 
     @Test

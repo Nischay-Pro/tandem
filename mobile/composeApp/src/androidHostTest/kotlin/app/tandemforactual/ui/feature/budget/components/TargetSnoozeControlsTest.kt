@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.TargetSnooze
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -21,14 +22,8 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sync.ChangeHistoryScreen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_target_snoozed_notice
-import app.tandemforactual.ui.newPlanningTestDatabase
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -37,21 +32,18 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class TargetSnoozeControlsTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database = newPlanningTestDatabase()
+    private val database = databases.open()
     private var now = 1_000L
     private val session = TandemMobileSession(TandemApiClient(), database, { now }).apply { categoryRecords = listOf(category()) }
-    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val observing = databases.scope()
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private val groceries = LiveCategorySummary("groceries", "Groceries", 40_000, -10_000, 30_000)
-
-    @AfterTest
-    fun close() {
-        observing.cancel()
-        database.close()
-    }
 
     private fun show(content: @Composable () -> Unit) {
         with(session.planning) { observing.observe(BUDGET) }

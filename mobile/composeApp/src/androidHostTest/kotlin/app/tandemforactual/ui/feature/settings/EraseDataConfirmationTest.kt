@@ -7,8 +7,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.room3.Room
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
@@ -17,6 +15,7 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -32,11 +31,9 @@ import app.tandemforactual.ui.generated.resources.session_erase_loss_other
 import app.tandemforactual.ui.generated.resources.session_erase_loss_other_budgets
 import app.tandemforactual.ui.generated.resources.session_erase_loss_saved_reports
 import app.tandemforactual.ui.generated.resources.session_list_and
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Rule
@@ -45,22 +42,17 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class EraseDataConfirmationTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database: TandemDatabase =
-        Room
-            .inMemoryDatabaseBuilder<TandemDatabase>()
-            .setDriver(AndroidSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
+    private val database: TandemDatabase = databases.open()
 
     private var opened: AppRoute? = null
     private val navigation =
         AppNavigation(open = { opened = it }, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
-
-    @AfterTest
-    fun close() = database.close()
 
     private fun show(state: AppState = AppState().apply { selectedBudgetId = "budget-1" }) {
         val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })

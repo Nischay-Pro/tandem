@@ -20,6 +20,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.CryptoHolding
 import app.tandemforactual.data.planning.saveCryptoHolding
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.CryptoMarket
 import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
@@ -30,8 +31,6 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.onboarding.FirstSyncScreen
-import app.tandemforactual.ui.newPlanningTestDatabase
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,10 +42,13 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class CryptoHoldingsScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database = newPlanningTestDatabase()
+    private val database = databases.open()
     private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
     private val opened = mutableListOf<AppRoute>()
     private val navigation =
@@ -56,11 +58,6 @@ class CryptoHoldingsScreenTest {
             selectedBudgetId = BUDGET
             budgetDisplaySettings = BudgetDisplaySettings("USD", "$", 2, "comma-dot", false, null, false)
         }
-
-    @AfterTest
-    fun close() {
-        database.close()
-    }
 
     private class FakeCoinLore(
         private val prices: () -> CryptoPrices = { error("No price request expected") },

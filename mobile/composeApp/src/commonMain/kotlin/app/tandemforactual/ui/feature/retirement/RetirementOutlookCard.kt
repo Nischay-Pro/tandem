@@ -134,7 +134,7 @@ internal fun rememberOutlookMoney(
         val missing = converter.missingRates(linked).toMutableSet()
         val incomes =
             pensions.mapNotNull { estimate ->
-                val currency = PublicPensions.byId(estimate.pensionId)?.currency ?: return@mapNotNull null
+                val currency = PublicPensions.byId(estimate.pensionId)?.currencyIn(converter.budgetCurrency) ?: return@mapNotNull null
                 val monthly =
                     if (currency == converter.budgetCurrency) {
                         estimate.monthlyMinor

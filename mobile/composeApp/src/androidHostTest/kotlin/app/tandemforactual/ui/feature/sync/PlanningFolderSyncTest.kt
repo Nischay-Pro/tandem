@@ -8,8 +8,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
-import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
@@ -21,7 +21,6 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.budget.SyncPreferencesScreen
-import app.tandemforactual.ui.newPlanningTestDatabase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -29,14 +28,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -82,25 +76,21 @@ class PlanningFolderSyncTest {
             }
     }
 
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     private val dav = FakeDav()
-    private val databases = mutableListOf<TandemDatabase>()
-    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val observing = databases.scope()
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private val house = SavingsGoal("g", "House", 1_000_000, "EUR")
 
-    @AfterTest
-    fun close() {
-        observing.cancel()
-        databases.forEach { it.close() }
-    }
-
     private fun device(backend: PlanningSyncBackend = PlanningSyncBackend.WEBDAV): TandemMobileSession {
-        val database = newPlanningTestDatabase().also { databases += it }
+        val database = databases.open()
         return TandemMobileSession(TandemApiClient(), database, { 1_000L }).apply {
             planning.route.connect = dav::connect
             planning.syncAccess = PlanningSyncAccess(backend, "https://cloud.example/dav", "sam", webDavPassword = { "secret" })

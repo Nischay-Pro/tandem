@@ -23,6 +23,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.LocalExchangeRateSource
@@ -39,15 +40,9 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
-import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,12 +52,15 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ForeignTransactionFeeTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database = newPlanningTestDatabase()
+    private val database = databases.open()
     private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
-    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val observing = databases.scope()
     private val saves = mutableListOf<Boolean>()
     private val focusedRate = hasContentDescription("1 EUR in USD") and isFocused()
     private val state =
@@ -77,12 +75,6 @@ class ForeignTransactionFeeTest {
             transactionDate = "2026-11-02"
             transactionNotes = "Dinner"
         }
-
-    @After
-    fun close() {
-        observing.cancel()
-        database.close()
-    }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")

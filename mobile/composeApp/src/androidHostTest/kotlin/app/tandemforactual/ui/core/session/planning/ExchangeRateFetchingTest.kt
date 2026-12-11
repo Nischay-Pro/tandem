@@ -4,15 +4,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
-import androidx.room3.Room
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.ExchangeRateDay
 import app.tandemforactual.api.client.ExchangeRateException
 import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.TandemApiClient
-import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -29,17 +27,12 @@ import app.tandemforactual.ui.generated.resources.session_fx_subject_server
 import app.tandemforactual.ui.generated.resources.session_fx_unknown_currency
 import app.tandemforactual.ui.generated.resources.session_fx_unreachable
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -47,24 +40,16 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ExchangeRateFetchingTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database =
-        Room
-            .inMemoryDatabaseBuilder<TandemDatabase>()
-            .setDriver(AndroidSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
+    private val database = databases.open()
     private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
     private val planning = session.planning
-    private val scope = CoroutineScope(Dispatchers.IO)
-
-    @AfterTest
-    fun close() {
-        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
-        database.close()
-    }
+    private val scope = databases.scope()
 
     private class FakeSource(
         private val latest: ExchangeRateDay? = null,

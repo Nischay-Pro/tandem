@@ -34,14 +34,9 @@ import app.tandemforactual.ui.feature.retirement.PublicPensionsScreen
 import app.tandemforactual.ui.feature.retirement.defaultStartAge
 import app.tandemforactual.ui.feature.retirement.planMoney
 import app.tandemforactual.ui.feature.retirement.planMoneyExact
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -51,22 +46,19 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class RetirementPresetsScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val database = newPlanningTestDatabase()
+    private val database = databases.open()
     private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
-    private val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val observing = databases.scope()
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private var backs = 0
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = { backs++ }, backToList = {})
-
-    @AfterTest
-    fun close() {
-        observing.cancel()
-        database.close()
-    }
 
     private fun show(content: @Composable () -> Unit) {
         composeTestRule.setContent {

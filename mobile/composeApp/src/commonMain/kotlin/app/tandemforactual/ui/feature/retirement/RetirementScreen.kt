@@ -42,8 +42,10 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -164,7 +166,8 @@ internal fun RetirementScreen(
         val periods = mobileSession.planning.jurisdictionPeriods
         val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
         val status = mobileSession.planning.maritalStatus
-        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation, state.privacyModeEnabled, status)
+        val currencies = mobileSession.budgetCurrencyConverter(state)
+        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation, state.privacyModeEnabled, status, currencies)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -172,7 +175,9 @@ internal fun RetirementScreen(
             .forEach { (region, regionProfiles) -> RegionPlans(region, regionProfiles, livingIn, context) }
         RetirementLink(Res.string.retirement_change_accounts, Lucide.Settings2) { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementLink(Res.string.retirement_advanced, Lucide.Settings) { navigation.open(AppRoute.RETIREMENT_LIMITS) }
-        PublicPensionsSummary(mobileSession, state.privacyModeEnabled) { navigation.open(AppRoute.PUBLIC_PENSIONS) }
+        PublicPensionsSummary(mobileSession, currencies.budgetCurrency, state.privacyModeEnabled) {
+            navigation.open(AppRoute.PUBLIC_PENSIONS)
+        }
         RetirementLink(Res.string.route_relocation, Lucide.Plane) { navigation.open(AppRoute.RELOCATION) }
         Text(
             stringResource(Res.string.retirement_limits_note),
@@ -201,11 +206,18 @@ private class PlanContext(
     val navigation: AppNavigation,
     val hideAmounts: Boolean,
     val status: MaritalStatus?,
+    val currencies: BudgetCurrencyConverter,
 ) {
     val planAccountIds = profiles.mapNotNull { it.accountId }.toSet()
 
     /** The plan year to show: today's for the current calendar year, so an April-to-March plan shows its running year. */
     fun yearFor(plan: RetirementPlan): Int = if (year == today.take(4).toInt()) plan.planYear(today) else year
+
+    /** The currency [plan]'s amounts are in: its own, or the linked account's or budget's for a plan without one. */
+    fun currencyOf(
+        plan: RetirementPlan,
+        profile: RetirementProfile,
+    ): String = plan.currencyIn(currencies.accountCurrencies[profile.accountId] ?: currencies.budgetCurrency)
 
     /** Yearly totals across the accounts of [linked], counting an account shared by two plans once. */
     fun totals(
@@ -304,7 +316,7 @@ private fun PlanCard(
     val employer = result.employerMinor
     val label = planYearLabel(plan, year).resolve()
 
-    fun money(minor: Long) = if (context.hideAmounts) HIDDEN_AMOUNT else planMoney(minor, plan.currency)
+    fun money(minor: Long) = if (context.hideAmounts) HIDDEN_AMOUNT else planMoney(minor, context.currencyOf(plan, profile))
     SectionCard(
         plan.displayName,
         accountName?.let { stringResource(Res.string.retirement_linked_to, it) } ?: stringResource(Res.string.retirement_no_account_linked),
