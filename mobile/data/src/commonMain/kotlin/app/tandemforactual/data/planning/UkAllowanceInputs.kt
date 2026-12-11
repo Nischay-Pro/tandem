@@ -1,12 +1,17 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * What the person entered about their UK annual allowance: threshold and adjusted income for the tax year [year], the tax
- * year the money purchase annual allowance began, and whether their workplace pension uses relief at source.
+ * year the money purchase annual allowance began, and whether their workplace pension uses relief at source. [reliefPayeeIds]
+ * are the Actual payees relief-at-source credits come from, null until chosen; [transferPayeeIds] the payees pensions
+ * transferred in come from.
  */
 data class UkAllowanceInputs(
     val year: Int,
@@ -14,6 +19,8 @@ data class UkAllowanceInputs(
     val adjustedIncomeMinor: Long? = null,
     val mpaaFrom: Int? = null,
     val reliefAtSource: Boolean = false,
+    val reliefPayeeIds: List<String>? = null,
+    val transferPayeeIds: List<String> = emptyList(),
 ) {
     /** True when the allowance for [year] differs from the published one because of these figures. */
     fun appliesTo(year: Int): Boolean = (year == this.year && thresholdIncomeMinor != null && adjustedIncomeMinor != null) || mpaaIn(year)
@@ -36,9 +43,18 @@ data class UkAllowanceInputs(
             "adjustedIncomeMinor" to adjustedIncomeMinor.json(),
             "mpaaFrom" to mpaaFrom.json(),
             "reliefAtSource" to JsonPrimitive(reliefAtSource),
+            "reliefPayeeIds" to (reliefPayeeIds?.let(::ids) ?: JsonNull),
+            "transferPayeeIds" to ids(transferPayeeIds),
         )
 
     companion object {
+        private fun ids(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
+
+        private fun ids(
+            body: JsonObject,
+            name: String,
+        ): List<String>? = (body[name] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+
         fun fromJson(body: JsonObject): UkAllowanceInputs? =
             body.int("year")?.let {
                 UkAllowanceInputs(
@@ -47,6 +63,8 @@ data class UkAllowanceInputs(
                     body.long("adjustedIncomeMinor"),
                     body.int("mpaaFrom"),
                     body.text("reliefAtSource") == "true",
+                    ids(body, "reliefPayeeIds"),
+                    ids(body, "transferPayeeIds").orEmpty(),
                 )
             }
     }

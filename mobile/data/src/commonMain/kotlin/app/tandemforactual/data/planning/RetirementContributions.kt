@@ -1,6 +1,5 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
@@ -17,6 +16,7 @@ data class AccountMovement(
     val payee: String? = null,
     val notes: String? = null,
     val otherAccountId: String? = null,
+    val payeeId: String? = null,
 )
 
 /**
@@ -24,13 +24,6 @@ data class AccountMovement(
  * basic-rate relief a UK provider claims from HMRC for relief at source.
  */
 enum class MovementKind { OWN, EMPLOYER, GROWTH, ROLLOVER, WITHDRAWAL, RELIEF }
-
-/**
- * How an account handles UK relief at source. [GROSS_UP]: a SIPP, where your payments count with their relief added and the
- * later relief credit isn't counted again. [BY_PAYMENT_YEAR]: a workplace pension, whose payroll deposits can mix your money
- * and your employer's, so a relief credit counts when it arrives, in the tax year of the payment it's for.
- */
-enum class ReliefAtSource { NONE, GROSS_UP, BY_PAYMENT_YEAR }
 
 /** One plan year's money in and out of a retirement account, split by where it came from. */
 data class YearMovements(
@@ -77,24 +70,17 @@ object RetirementContributions {
             "super guarantee",
             "superannuation guarantee",
         )
-    private val reliefWords =
-        words("hmrc", "tax relief", "basic[ -]rate (?:tax )?relief", "tax reclaim(?:ed)?", "government top[ -]?ups?")
-    private val notReliefWords =
-        words("(?:no|not|without|excluding) (?:hmrc |government |basic[ -]rate |tax )*(?:relief|reclaim|top[ -]?ups?)")
-    private val pensionTransferWords =
-        words("pension transfers?", "transfers? in", "transferred in", "transfer values?", "scheme transfers?", "rollovers?", "rolled over")
     private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
 
     /** Plans that only take tax-free transfers from the same plan; money moved in from another plan uses their room. */
     private val ownTransfersOnly = setOf(Tfsa.id, Fhsa.id, Hsa.id)
 
-    private const val RELIEF_LAG_DAYS = 44
-    private const val RELIEF_LOOKBACK_DAYS = 183
-    private const val RELIEF_TOLERANCE_MINOR = 100
-
     private fun words(vararg forms: String) = Regex("\\b(?:" + forms.joinToString("|") + ")\\b")
 
-    /** How [plan] treats relief at source in an account linked to [accountPlans]. */
+    /**
+     * How [plan] treats relief at source in an account linked to [accountPlans]. A workplace pension's card counts an account
+     * also linked to a SIPP as workplace money, whose payroll deposits aren't grossed up.
+     */
     fun reliefAtSource(
         plan: RetirementPlan,
         accountPlans: Set<String>,
@@ -127,71 +113,51 @@ object RetirementContributions {
 
     /**
      * Yearly totals across [accountIds], each read with [byPlanYear]. A move between two accounts linked to the same plan is a
-     * rollover out of one and into the other, so it adds nothing and uses no room.
+     * rollover out of one and into the other, so it adds nothing and uses no room. [ukPayees] name relief and transfer payees.
      */
     fun acrossAccounts(
         plan: RetirementPlan,
         accountIds: Collection<String>,
         movements: Map<String, List<AccountMovement>>,
         planAccounts: Map<String, Set<String>>,
+        ukPayees: UkPensionPayees,
     ): Map<Int, YearMovements> =
         RetirementRoom.merge(
             accountIds.distinct().map { id ->
-                byPlanYear(plan, movements[id].orEmpty(), planAccounts - id, reliefAtSource(plan, planAccounts[id].orEmpty()))
+                val relief = reliefAtSource(plan, planAccounts[id].orEmpty())
+                byPlanYear(plan, movements[id].orEmpty(), planAccounts - id, relief, ukPayees)
             },
         )
 
-    private fun text(movement: AccountMovement) = listOfNotNull(movement.payee, movement.notes).joinToString(" ").lowercase()
-
     /**
-     * [planAccounts] are the other linked accounts and their plans, from [linkedPlans]. In a UK pension, with [ukPension], a
-     * deposit from outside the budget that names a pension transfer is a rollover, and one that names HMRC or tax relief, but
-     * not right after "no", "not", "without" or "excluding", is a relief credit.
+     * [planAccounts] are the other linked accounts and their plans, from [linkedPlans]. In a UK pension, [ukPayees] names the
+     * payees whose deposits from outside the budget are pensions transferred in or relief-at-source credits.
      */
     fun kind(
         movement: AccountMovement,
         plan: RetirementPlan,
         planAccounts: Map<String, Set<String>>,
-        ukPension: Boolean = false,
+        ukPayees: UkPensionPayees? = null,
     ): MovementKind {
-        val text = text(movement)
+        val text = listOfNotNull(movement.payee, movement.notes).joinToString(" ").lowercase()
         val otherPlans = movement.otherAccountId?.let(planAccounts::get)
         val outgoing = movement.amountMinor < 0
         return when {
             otherPlans != null -> transferKind(plan.id, otherPlans, outgoing)
             movement.otherAccountId == null && outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
+            fromPayee(movement, ukPayees?.transfers) -> MovementKind.ROLLOVER
+            fromPayee(movement, ukPayees?.relief) -> MovementKind.RELIEF
             movement.otherAccountId == null && growthWords.containsMatchIn(text) -> MovementKind.GROWTH
             outgoing -> MovementKind.WITHDRAWAL
-            movement.otherAccountId != null -> MovementKind.OWN
-            ukPension && pensionTransferWords.containsMatchIn(text) -> MovementKind.ROLLOVER
-            employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
-            ukPension && reliefWords.containsMatchIn(text) && !notReliefWords.containsMatchIn(text) -> MovementKind.RELIEF
+            movement.otherAccountId == null && employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
             else -> MovementKind.OWN
         }
     }
 
-    /**
-     * A relief credit is no more than a quarter of what you paid in over the [RELIEF_LOOKBACK_DAYS] before it, give or take a
-     * pound. HMRC pays a provider's claim on the 21st of the month after the claim, made once a tax month (6th to 5th) is over,
-     * so relief arrives at least [RELIEF_LAG_DAYS] after the payment, and one claim never spans two tax years.
-     */
-    private fun plausibleRelief(
-        relief: AccountMovement,
-        paid: List<AccountMovement>,
-    ): Boolean {
-        val from = ActualDates.addDays(relief.date, -RELIEF_LOOKBACK_DAYS)
-        return relief.amountMinor <= paid.filter { it.date >= from }.sumOf { it.amountMinor } / 4 + RELIEF_TOLERANCE_MINOR
-    }
-
-    /** The plan year of the last payment made at least [RELIEF_LAG_DAYS] before [relief], or of [relief] without one. */
-    private fun reliefYear(
-        plan: RetirementPlan,
-        relief: AccountMovement,
-        paid: List<AccountMovement>,
-    ): Int {
-        val latest = ActualDates.addDays(relief.date, -RELIEF_LAG_DAYS)
-        return plan.planYear(paid.lastOrNull { it.date <= latest }?.date ?: relief.date)
-    }
+    private fun fromPayee(
+        movement: AccountMovement,
+        payees: Set<String>?,
+    ): Boolean = movement.amountMinor > 0 && movement.otherAccountId == null && movement.payeeId?.let(payees.orEmpty()::contains) == true
 
     private fun transferKind(
         planId: String,
@@ -209,33 +175,33 @@ object RetirementContributions {
     /**
      * Totals by [plan]'s years, so an April-to-March plan sums its own financial year. [planAccounts] are the other accounts
      * linked to a plan, whose transfers in are rollovers or new contributions depending on the two plans. [relief] is how the
-     * account handles UK relief at source.
+     * account handles UK relief at source, with [ukPayees] naming its relief and transfer payees.
      */
     fun byPlanYear(
         plan: RetirementPlan,
         movements: List<AccountMovement>,
         planAccounts: Map<String, Set<String>>,
         relief: ReliefAtSource = ReliefAtSource.NONE,
+        ukPayees: UkPensionPayees = UkPensionPayees(),
     ): Map<Int, YearMovements> {
+        val payees = ukPayees.takeIf { relief != ReliefAtSource.NONE }
+        val kinds = movements.sortedBy { it.date }.map { it to kind(it, plan, planAccounts, payees) }
+        val payments = kinds.filter { it.second == MovementKind.OWN }.map { it.first }
+        val counter = ReliefCounter(plan, relief, payments) { it.otherAccountId?.let(planAccounts::containsKey) != true }
         val totals = mutableMapOf<Int, YearMovements>()
-        val paid = mutableListOf<AccountMovement>()
-        movements.sortedBy { it.date }.forEach { movement ->
+        kinds.forEach { (movement, kind) ->
             val amount = movement.amountMinor
-            val read = kind(movement, plan, planAccounts, relief != ReliefAtSource.NONE)
-            val kind = if (read == MovementKind.RELIEF && !plausibleRelief(movement, paid)) MovementKind.OWN else read
-            val year = if (kind == MovementKind.RELIEF) reliefYear(plan, movement, paid) else plan.planYear(movement.date)
-            val fromPlan = movement.otherAccountId?.let(planAccounts::containsKey) == true
-            val gross = relief == ReliefAtSource.GROSS_UP && kind == MovementKind.OWN && !fromPlan
-            if (kind == MovementKind.OWN) paid += movement
+            val (year, counted) = if (kind == MovementKind.RELIEF) counter.credit(movement) else plan.planYear(movement.date) to amount
+            if (counted == 0L) return@forEach
             val total = totals[year] ?: YearMovements()
             totals[year] =
                 when (kind) {
-                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + if (gross) UkPension.grossUp(amount) else amount)
+                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + counter.payment(movement))
                     MovementKind.EMPLOYER -> total.copy(employerMinor = total.employerMinor + amount)
                     MovementKind.GROWTH -> total.copy(growthMinor = total.growthMinor + amount)
                     MovementKind.ROLLOVER -> total.copy(rolloverMinor = total.rolloverMinor + amount)
                     MovementKind.WITHDRAWAL -> total.copy(withdrawnMinor = total.withdrawnMinor - amount)
-                    MovementKind.RELIEF -> if (relief == ReliefAtSource.GROSS_UP) total else total.copy(ownMinor = total.ownMinor + amount)
+                    MovementKind.RELIEF -> total.copy(ownMinor = total.ownMinor + counted)
                 }
         }
         return totals

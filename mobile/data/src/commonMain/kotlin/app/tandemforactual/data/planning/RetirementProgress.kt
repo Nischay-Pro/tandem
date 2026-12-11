@@ -139,7 +139,8 @@ object RetirementProgress {
 
     /**
      * Money into the linked plans in the plan year [today] falls in, against [salary]. Only plans in the salary's currency
-     * count, and an account linked to two plans counts once.
+     * count, and an account linked to two plans counts once. A plan that shares another's room is counted with it, as its
+     * card shows.
      */
     fun savingsRate(
         profiles: List<RetirementProfile>,
@@ -148,16 +149,20 @@ object RetirementProgress {
         salary: Salary,
     ): SavingsRate {
         val planAccounts = RetirementContributions.linkedPlans(profiles)
+        val ukPayees = UkPensionPayees.of(profiles, movements)
+        val plans = profiles.mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
+        val setUp = plans.map { it.second.id }.toSet()
         val counted = mutableSetOf<String>()
         val parts =
-            profiles
-                .mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
-                .filter { (_, plan) -> plan.currency == salary.currency }
-                .map { (profile, plan) -> Triple(profile, plan, profile.accountIds.filter(counted::add)) }
-                .filter { it.third.isNotEmpty() }
+            plans
+                .filter { (_, plan) -> plan.currency == salary.currency && plan.sharesRoomWith !in setUp }
+                .map { (profile, plan) ->
+                    val sharing = plans.filter { it.second.sharesRoomWith == plan.id }.map { it.first }
+                    Triple(profile, plan, (listOf(profile) + sharing).flatMap { it.accountIds }.filter(counted::add))
+                }.filter { it.third.isNotEmpty() }
                 .map { (_, plan, ids) ->
                     val year = plan.planYear(today)
-                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts)
+                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts, ukPayees)
                     (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)

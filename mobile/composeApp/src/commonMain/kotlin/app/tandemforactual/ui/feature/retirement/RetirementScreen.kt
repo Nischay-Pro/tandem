@@ -33,6 +33,7 @@ import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.Salary
+import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
@@ -223,6 +224,7 @@ private class PlanContext(
     val yearlySalary: Salary?,
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
+    val ukPayees = UkPensionPayees.of(profiles, movements)
 
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
@@ -237,7 +239,8 @@ private class PlanContext(
     fun totals(
         plan: RetirementPlan,
         linked: List<RetirementProfile>,
-    ): Map<Int, YearMovements> = RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts)
+    ): Map<Int, YearMovements> =
+        RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts, ukPayees)
 }
 
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */

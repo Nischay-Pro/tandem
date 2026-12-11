@@ -61,6 +61,10 @@ internal class AllowanceDrafts(
     var adjusted by mutableStateOf(ukThisYear?.adjustedIncomeMinor.wholeUnits())
     var mpaa by mutableStateOf(ukSaved?.mpaaFrom != null)
     var reliefAtSource by mutableStateOf(ukSaved?.reliefAtSource == true)
+
+    /** The relief payees picked here, or null to keep Tandem's guess until the person changes it. */
+    var reliefPayees by mutableStateOf(ukSaved?.reliefPayeeIds?.toSet())
+    var transferPayees by mutableStateOf(ukSaved?.transferPayeeIds.orEmpty().toSet())
     var carried by mutableStateOf(
         superProfile
             ?.roomStart
@@ -76,6 +80,8 @@ internal class AllowanceDrafts(
             adjusted.minorUnits(),
             if (mpaa) ukSaved?.mpaaFrom ?: ukYear else null,
             reliefAtSource,
+            reliefPayees?.toList(),
+            transferPayees.toList(),
         )
 
     /** [profile] with what's typed here, when it's the profile the figures belong to. */

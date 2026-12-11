@@ -347,7 +347,7 @@ class ActualBudgetReader(
     fun accountMovements(accountId: String): List<AccountMovement> =
         db
             .query(
-                "SELECT t.date, t.amount, t.notes, p.name AS payee, p.transfer_acct AS other FROM v_transactions t " +
+                "SELECT t.date, t.amount, t.notes, t.payee AS payee_id, p.name AS payee, p.transfer_acct AS other FROM v_transactions t " +
                     "LEFT JOIN payees p ON p.id = t.payee WHERE t.account = ? AND t.is_parent = 0 AND t.starting_balance_flag = 0 " +
                     "AND t.amount != 0 ORDER BY t.date",
                 accountId,
@@ -358,6 +358,7 @@ class ActualBudgetReader(
                     (row["payee"] as String?)?.takeIf { it.isNotEmpty() },
                     (row["notes"] as String?)?.takeIf { it.isNotEmpty() },
                     row["other"] as String?,
+                    row["payee_id"] as String?,
                 )
             }
 

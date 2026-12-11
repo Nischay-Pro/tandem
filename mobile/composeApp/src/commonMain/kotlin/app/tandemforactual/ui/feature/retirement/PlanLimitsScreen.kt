@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -86,7 +88,11 @@ internal fun PlanLimitsScreen(
             Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (change != null) LimitReasonNote(change, profile.sharePercent)
         }
-        if (allowances.uk != null) UkAllowanceFields(allowances)
+        if (allowances.uk != null) {
+            UkAllowanceFields(allowances)
+            val ukProfiles = all.filter { it.planId == UkPension.id || it.planId == Sipp.id }
+            UkPensionPayeeFields(allowances, rememberUkPensionPayees(state, mobileSession, ukProfiles, allowances))
+        }
         if (allowances.superProfile != null) SuperCarryForwardField(allowances)
         TandemActionButton(
             stringResource(Res.string.retirement_limits_save),

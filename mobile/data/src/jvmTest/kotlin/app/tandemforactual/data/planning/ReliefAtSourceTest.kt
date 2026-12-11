@@ -1,25 +1,36 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
-import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class ReliefAtSourceTest {
-    private fun kind(
-        payee: String?,
-        notes: String? = null,
+    private val payees = UkPensionPayees(relief = setOf("hmrc"), transfers = setOf("aviva"))
+
+    private fun relief(
+        date: String,
         amountMinor: Long = 2_000,
-    ) = RetirementContributions.kind(AccountMovement("2026-05-01", amountMinor, payee, notes), Sipp, emptyMap(), true)
+    ) = AccountMovement(date, amountMinor, "HMRC", payeeId = "hmrc")
 
-    private fun sipp(vararg movements: AccountMovement) =
-        RetirementContributions.byPlanYear(Sipp, movements.toList(), emptyMap(), ReliefAtSource.GROSS_UP)
+    private fun sipp(
+        vararg movements: AccountMovement,
+        planAccounts: Map<String, Set<String>> = emptyMap(),
+        chosen: UkPensionPayees = payees,
+    ) = RetirementContributions.byPlanYear(Sipp, movements.toList(), planAccounts, ReliefAtSource.GROSS_UP, chosen)
 
-    private fun workplace(vararg movements: AccountMovement) =
-        RetirementContributions.byPlanYear(UkPension, movements.toList(), emptyMap(), ReliefAtSource.BY_PAYMENT_YEAR)
+    private fun workplace(movements: List<AccountMovement>) =
+        RetirementContributions.byPlanYear(UkPension, movements, emptyMap(), ReliefAtSource.BY_PAYMENT_YEAR, payees)
+
+    private fun kind(
+        movement: AccountMovement,
+        chosen: UkPensionPayees? = payees,
+    ) = RetirementContributions.kind(movement, Sipp, emptyMap(), chosen)
 
     @Test
     fun yourNetPaymentGrossesUpByAQuarter() {
@@ -28,41 +39,16 @@ class ReliefAtSourceTest {
     }
 
     @Test
-    fun reliefCreditsReadAsReliefUnlessDirectlyNegated() {
-        val credits =
-            listOf(
-                "HMRC",
-                "Tax relief",
-                "Basic rate tax relief",
-                "Basic-rate relief",
-                "Tax reclaimed",
-                "Government top-up",
-                "HMRC relief - account no. 1234",
-                "Tax relief ref no 123",
-                "Tax relief due 05/2026",
-                "Tax relief (non-taxpayer)",
-            )
-        credits.forEach { assertEquals(MovementKind.RELIEF, kind(it), it) }
-        assertEquals(MovementKind.RELIEF, kind(null, "Tax relief"))
-        listOf("No tax relief", "Not tax relief", "Without tax relief", "Excluding basic rate relief").forEach {
-            assertEquals(MovementKind.OWN, kind("Payroll", it), it)
-        }
-        assertEquals(MovementKind.OWN, kind("Vanguard", "Relief at source"))
-        assertEquals(MovementKind.EMPLOYER, kind("Employer contribution", "No tax relief"))
-        assertEquals(MovementKind.WITHDRAWAL, kind("HMRC", amountMinor = -2_000))
-        val fromCurrent = AccountMovement("2026-05-01", 2_000, notes = "HMRC", otherAccountId = "current")
-        assertEquals(MovementKind.OWN, RetirementContributions.kind(fromCurrent, Sipp, emptyMap(), true))
-        assertEquals(MovementKind.OWN, RetirementContributions.kind(AccountMovement("2026-05-01", 2_000, "HMRC"), Sipp, emptyMap()))
-    }
-
-    @Test
-    fun onlyPensionTransferWordingIsATransferIn() {
-        listOf("Pension transfer from Aviva", "Transfer in", "Transfer value", "Scheme transfer", "Rollover", "Rolled over")
-            .forEach { assertEquals(MovementKind.ROLLOVER, kind(it), it) }
-        assertEquals(MovementKind.OWN, kind("Transfer"))
-        assertEquals(MovementKind.OWN, kind("Bank transfer"))
-        val isaTransfer = AccountMovement("2026-05-01", 2_000, "Pension transfer")
-        assertEquals(MovementKind.OWN, RetirementContributions.kind(isaTransfer, Isa, emptyMap()))
+    fun onlyChosenPayeesMarkReliefAndTransfers() {
+        assertEquals(MovementKind.RELIEF, kind(relief("2026-05-01")))
+        assertEquals(MovementKind.OWN, kind(relief("2026-05-01"), null))
+        assertEquals(MovementKind.OWN, kind(AccountMovement("2026-05-01", 2_000, "Tax relief", payeeId = "other")))
+        assertEquals(MovementKind.OWN, kind(AccountMovement("2026-05-01", 2_000, "HMRC")))
+        assertEquals(MovementKind.WITHDRAWAL, kind(relief("2026-05-01", -2_000)))
+        assertEquals(MovementKind.OWN, kind(relief("2026-05-01").copy(otherAccountId = "current")))
+        assertEquals(MovementKind.ROLLOVER, kind(AccountMovement("2026-05-01", 5_000_000, "Aviva", payeeId = "aviva")))
+        assertEquals(MovementKind.OWN, kind(AccountMovement("2026-05-01", 8_000, "Transfer in from Barclays", payeeId = "barclays")))
+        assertEquals(MovementKind.OWN, kind(AccountMovement("2026-05-01", 8_000, "Pension transfer")))
     }
 
     @Test
@@ -76,70 +62,106 @@ class ReliefAtSourceTest {
     }
 
     @Test
-    fun aSippCountsEightyAsAHundredAndSkipsTheReliefCredit() {
+    fun aSippCountsEightyAsAHundredAndSkipsItsRelief() {
         val years =
             sipp(
-                AccountMovement("2026-05-01", 8_000, otherAccountId = "current"),
+                AccountMovement("2026-05-01", 8_000, "Bank transfer"),
                 AccountMovement("2026-05-02", 5_000, "Employer contribution"),
-                AccountMovement("2026-06-20", 2_000, "HMRC"),
+                relief("2026-06-22"),
             )
         assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000, employerMinor = 5_000)), years)
-        val bank = sipp(AccountMovement("2026-05-01", 8_000, "Bank transfer"), AccountMovement("2026-06-20", 2_000, "HMRC tax relief"))
-        assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000)), bank)
+        val barclays = sipp(AccountMovement("2026-05-01", 8_000, "Transfer in from Barclays"), relief("2026-06-22"))
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000)), barclays)
+        val partly = sipp(AccountMovement("2026-05-01", 8_000), relief("2026-06-22", 3_000))
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 11_000)), partly)
     }
 
     @Test
-    fun aPensionTransferIntoASippIsNotAContribution() {
+    fun sameDayReliefCountsOnceInEitherOrder() {
+        val payment = AccountMovement("2026-05-01", 8_000, "Bank transfer")
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000)), sipp(payment, relief("2026-05-01")))
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000)), sipp(relief("2026-05-01"), payment))
+    }
+
+    @Test
+    fun withoutAReliefPayeeTheCreditIsYourPayment() {
+        val years = sipp(AccountMovement("2026-05-01", 8_000), relief("2026-06-22"), chosen = UkPensionPayees())
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 12_500)), years)
+    }
+
+    @Test
+    fun aPensionTransferFromAChosenPayeeIsNotAContribution() {
         val years =
-            RetirementContributions.byPlanYear(
-                Sipp,
-                listOf(
-                    AccountMovement("2026-05-01", 5_000_000, "Pension transfer from Aviva"),
-                    AccountMovement("2026-05-02", 100_000, otherAccountId = "tfsa"),
-                    AccountMovement("2026-05-03", 8_000, "Monthly contribution"),
-                ),
-                mapOf("tfsa" to setOf(Tfsa.id)),
-                ReliefAtSource.GROSS_UP,
+            sipp(
+                AccountMovement("2026-05-01", 5_000_000, "Aviva", payeeId = "aviva"),
+                AccountMovement("2026-05-02", 100_000, otherAccountId = "tfsa"),
+                AccountMovement("2026-05-03", 8_000, "Monthly contribution"),
+                planAccounts = mapOf("tfsa" to setOf(Tfsa.id)),
             )
         assertEquals(YearMovements(ownMinor = 110_000, rolloverMinor = 5_000_000), years.getValue(2026))
         assertEquals(5_890_000, RetirementRoom.forYear(Sipp, RetirementProfile(Sipp.id), 2026, years, 2026).roomMinor)
     }
 
     @Test
-    fun aCreditTooBigForRecentPaymentsIsYourOwnPayment() {
-        val payment = AccountMovement("2026-05-01", 8_000, "Bank transfer")
-        assertEquals(10_000, sipp(payment, AccountMovement("2026-06-20", 2_100, "HMRC")).getValue(2026).ownMinor)
-        assertEquals(12_626, sipp(payment, AccountMovement("2026-06-20", 2_101, "HMRC")).getValue(2026).ownMinor)
-        val claimedByProvider = AccountMovement("2026-05-01", 8_000, "Contribution, tax relief claimed by provider")
-        assertEquals(10_000, sipp(claimedByProvider).getValue(2026).ownMinor)
-        val late = sipp(AccountMovement("2026-01-01", 8_000, "Bank transfer"), AccountMovement("2026-07-10", 2_000, "HMRC"))
-        assertEquals(mapOf(2025 to YearMovements(ownMinor = 10_000), 2026 to YearMovements(ownMinor = 2_500)), late)
+    fun reliefOnAMoveFromALinkedIsaStillCountsAndIsNotGrossedUp() {
+        val move = AccountMovement("2026-05-01", 800_000, otherAccountId = "isa")
+        val years = sipp(move, relief("2026-06-22", 200_000), planAccounts = mapOf("isa" to setOf(Isa.id)))
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 200_000, rolloverMinor = 800_000)), years)
     }
 
     @Test
-    fun monthlyWorkplaceReliefCountsInTheTaxYearOfItsPayment() {
-        val payroll =
-            listOf("2026-02-25", "2026-03-25", "2026-04-25", "2026-05-25", "2026-06-25").map { AccountMovement(it, 13_000, "Payroll") }
-        val relief =
-            listOf("2026-04-22", "2026-05-22", "2026-06-22", "2026-07-22", "2026-08-21").map { AccountMovement(it, 2_000, "HMRC") }
-        val years = workplace(*(payroll + relief).toTypedArray())
-        assertEquals(mapOf(2025 to YearMovements(ownMinor = 30_000), 2026 to YearMovements(ownMinor = 45_000)), years)
+    fun workplaceReliefFollowsHmrcsClaimCycle() {
+        listOf(1, 6, 7, 8, 25).forEach { day ->
+            listOf(0, 2, 9).forEach { lag ->
+                val payroll = (2..6).map { month -> AccountMovement("2026-0$month-${day.toString().padStart(2, '0')}", 13_000, "Payroll") }
+                val credits =
+                    (2..6).map { month ->
+                        val paidIn = month + if (day <= 5) 1 else 2
+                        relief("2026-${paidIn.toString().padStart(2, '0')}-${21 + lag}")
+                    }
+                val expected =
+                    if (day == 1) {
+                        mapOf(2025 to YearMovements(ownMinor = 45_000), 2026 to YearMovements(ownMinor = 30_000))
+                    } else {
+                        mapOf(2025 to YearMovements(ownMinor = 30_000), 2026 to YearMovements(ownMinor = 45_000))
+                    }
+                assertEquals(expected, workplace(payroll + credits), "payroll on $day, relief $lag days after the 21st")
+            }
+        }
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 2_000)), workplace(listOf(relief("2027-02-10"))))
     }
 
     @Test
-    fun workplaceDepositsCountAsTheyAre() {
+    fun marchReliefAfterAprilPayrollStaysInMarchsYear() {
+        val payroll = listOf(AccountMovement("2026-03-25", 13_000, "Payroll"), AccountMovement("2026-04-25", 13_000, "Payroll"))
+        val years = workplace(payroll + relief("2026-05-21"))
+        assertEquals(mapOf(2025 to YearMovements(ownMinor = 15_000), 2026 to YearMovements(ownMinor = 13_000)), years)
+    }
+
+    @Test
+    fun reliefWithinThreeDaysOfAPaymentCountsInItsYear() {
+        val payroll = listOf(AccountMovement("2026-03-25", 13_000, "Payroll"), AccountMovement("2026-04-25", 13_000, "Payroll"))
+        val sameDay = mapOf(2025 to YearMovements(ownMinor = 13_000), 2026 to YearMovements(ownMinor = 15_000))
+        assertEquals(sameDay, workplace(payroll + relief("2026-04-25")))
+        assertEquals(sameDay, workplace(payroll + relief("2026-04-28")))
+        val later = mapOf(2025 to YearMovements(ownMinor = 15_000), 2026 to YearMovements(ownMinor = 13_000))
+        assertEquals(later, workplace(payroll + relief("2026-04-29")))
+    }
+
+    @Test
+    fun aMixedPayrollDepositCountsAsItIs() {
         val years =
             workplace(
-                AccountMovement("2026-05-01", 13_000, "Payroll"),
-                AccountMovement("2026-05-01", 5_000, "Employer contribution", "No tax relief"),
+                listOf(
+                    AccountMovement("2026-05-01", 13_000, "Payroll"),
+                    AccountMovement("2026-05-01", 5_000, "Employer contribution", "No tax relief"),
+                ),
             )
         assertEquals(mapOf(2026 to YearMovements(ownMinor = 13_000, employerMinor = 5_000)), years)
-        val early = workplace(AccountMovement("2027-03-30", 13_000, "Payroll"), AccountMovement("2027-04-10", 2_000, "HMRC"))
-        assertEquals(mapOf(2026 to YearMovements(ownMinor = 13_000), 2027 to YearMovements(ownMinor = 2_000)), early)
     }
 
     @Test
-    fun sharedAccountsGrossUpOnlyForTheSipp() {
+    fun sharedAccountsFollowTheCardTheyreCountedOn() {
         val profiles =
             listOf(
                 RetirementProfile(Sipp.id, accountIds = listOf("sipp-isa", "both")),
@@ -149,18 +171,86 @@ class ReliefAtSourceTest {
         val movements =
             mapOf(
                 "sipp-isa" to listOf(AccountMovement("2026-05-01", 8_000, otherAccountId = "current")),
-                "both" to listOf(AccountMovement("2026-05-01", 13_000, "Payroll")),
+                "both" to listOf(AccountMovement("2026-05-25", 13_000, "Payroll")),
             )
         val planAccounts = RetirementContributions.linkedPlans(profiles)
+        val sipp = RetirementContributions.acrossAccounts(Sipp, listOf("sipp-isa"), movements, planAccounts, payees)
+        val isa = RetirementContributions.acrossAccounts(Isa, listOf("sipp-isa"), movements, planAccounts, payees)
+        val work = RetirementContributions.acrossAccounts(UkPension, listOf("both"), movements, planAccounts, payees)
+        assertEquals(10_000, sipp.getValue(2026).ownMinor)
+        assertEquals(8_000, isa.getValue(2026).ownMinor)
+        assertEquals(13_000, work.getValue(2026).ownMinor)
+    }
 
-        fun own(
-            plan: RetirementPlan,
-            id: String,
-        ) = RetirementContributions.acrossAccounts(plan, listOf(id), movements, planAccounts).getValue(2026).ownMinor
-        assertEquals(10_000, own(Sipp, "sipp-isa"))
-        assertEquals(8_000, own(Isa, "sipp-isa"))
-        assertEquals(16_250, own(Sipp, "both"))
-        assertEquals(13_000, own(UkPension, "both"))
+    @Test
+    fun theSavingsRateFoldsASippIntoTheWorkplacePension() {
+        val salary = Salary(5_000_000, "GBP")
+        val shared =
+            listOf(RetirementProfile(Sipp.id, accountIds = listOf("both")), RetirementProfile(UkPension.id, accountIds = listOf("both")))
+        val payroll = mapOf("both" to listOf(AccountMovement("2026-05-25", 13_000, "Payroll")))
+        assertEquals(SavingsRate(13_000, 0, 5_000_000, "GBP"), RetirementProgress.savingsRate(shared, payroll, "2026-06-15", salary))
+        val separate =
+            listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp")), RetirementProfile(UkPension.id, accountIds = listOf("work")))
+        val movements =
+            mapOf(
+                "work" to listOf(AccountMovement("2026-05-25", 13_000, "Payroll")),
+                "sipp" to listOf(AccountMovement("2026-05-01", 8_000, "Bank transfer")),
+            )
+        assertEquals(SavingsRate(23_000, 0, 5_000_000, "GBP"), RetirementProgress.savingsRate(separate, movements, "2026-06-15", salary))
+    }
+
+    @Test
+    fun reliefPayeesAreChosenOrGuessedFromPensionDeposits() {
+        val profiles =
+            listOf(
+                RetirementProfile(Sipp.id, accountIds = listOf("sipp")),
+                RetirementProfile(Isa.id, accountIds = listOf("isa")),
+            )
+        val movements =
+            mapOf(
+                "sipp" to
+                    listOf(
+                        AccountMovement("2026-05-01", 8_000, "Bank transfer", payeeId = "bank"),
+                        AccountMovement("2026-06-22", 2_000, "HMRC", payeeId = "hmrc"),
+                        AccountMovement("2026-07-22", 2_000, "Vanguard Tax Relief", payeeId = "vtr"),
+                        AccountMovement("2026-07-23", -100, "Fee", payeeId = "fee"),
+                        AccountMovement("2026-07-24", 100, otherAccountId = "current", payeeId = "moved"),
+                        AccountMovement("2026-07-25", 100, "No id"),
+                        AccountMovement("2026-07-26", 100, payeeId = "unnamed"),
+                    ),
+                "isa" to listOf(AccountMovement("2026-05-01", 100, "HMRC ISA", payeeId = "isa-hmrc")),
+            )
+        val found = UkPensionPayees.depositPayees(profiles, movements)
+        assertEquals(listOf("bank" to "Bank transfer", "hmrc" to "HMRC", "vtr" to "Vanguard Tax Relief"), found.toList())
+        assertEquals(setOf("hmrc", "vtr"), UkPensionPayees.guessRelief(found))
+        assertEquals(UkPensionPayees(setOf("hmrc", "vtr")), UkPensionPayees.of(profiles, movements))
+        val workplaceInputs = UkAllowanceInputs(2026, reliefPayeeIds = listOf("a"), transferPayeeIds = listOf("t1"))
+        val sippInputs = UkAllowanceInputs(2026, transferPayeeIds = listOf("t2"))
+        val chosen =
+            listOf(
+                RetirementProfile(UkPension.id, ukAllowance = workplaceInputs),
+                RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = sippInputs),
+            )
+        assertEquals(UkPensionPayees(setOf("a"), setOf("t1", "t2")), UkPensionPayees.of(chosen, movements))
+        val none = UkAllowanceInputs(2026, reliefPayeeIds = emptyList())
+        val cleared = listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp"), ukAllowance = none))
+        assertEquals(UkPensionPayees(), UkPensionPayees.of(cleared, movements))
+    }
+
+    @Test
+    fun payeeChoicesSaveWithTheAllowance() {
+        val inputs = UkAllowanceInputs(2026, reliefAtSource = true, reliefPayeeIds = listOf("hmrc"), transferPayeeIds = listOf("aviva"))
+        assertEquals(inputs, UkAllowanceInputs.fromJson(inputs.toJson()))
+        assertEquals(UkAllowanceInputs(2026), UkAllowanceInputs.fromJson(UkAllowanceInputs(2026).toJson()))
+        val odd =
+            JsonObject(
+                mapOf(
+                    "year" to JsonPrimitive(2026),
+                    "reliefPayeeIds" to JsonArray(listOf(JsonPrimitive("hmrc"), JsonObject(emptyMap()))),
+                    "transferPayeeIds" to JsonPrimitive("aviva"),
+                ),
+            )
+        assertEquals(UkAllowanceInputs(2026, reliefPayeeIds = listOf("hmrc")), UkAllowanceInputs.fromJson(odd))
     }
 
     @Test
@@ -173,11 +263,10 @@ class ReliefAtSourceTest {
         val movements =
             mapOf(
                 "work" to listOf(AccountMovement("2026-05-01", 13_000, "Payroll")),
-                "sipp" to
-                    listOf(AccountMovement("2026-05-01", 8_000, otherAccountId = "current"), AccountMovement("2026-06-20", 2_000, "HMRC")),
+                "sipp" to listOf(AccountMovement("2026-05-01", 8_000, otherAccountId = "current"), relief("2026-06-22")),
             )
         val planAccounts = RetirementContributions.linkedPlans(profiles)
-        val years = RetirementContributions.acrossAccounts(UkPension, listOf("work", "sipp"), movements, planAccounts)
+        val years = RetirementContributions.acrossAccounts(UkPension, listOf("work", "sipp"), movements, planAccounts, payees)
         val room = RetirementRoom.forYear(UkPension, profiles.first(), 2026, years, 2026)
         assertEquals(23_000, room.yoursMinor)
         assertEquals(5_977_000, room.roomMinor)
