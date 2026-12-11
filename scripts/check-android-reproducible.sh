@@ -29,6 +29,10 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
 PY
 }
 
+list_r8_inputs() {
+  (cd "$1/mobile" && find . -path '*/build/*' \( -name '*.class' -o -name '*.jar' \) -not -path '*/build/outputs/*' -print0 | sort -z | xargs -0r sha256sum)
+}
+
 status=0
 for module in "${modules[@]}"; do
   first="$(ls "$repo_root/mobile/$module/build/outputs/apk/release/"*.apk)"
@@ -42,6 +46,14 @@ for module in "${modules[@]}"; do
   cp "$first" "$report/$module-first.apk"
   cp "$second" "$report/$module-second.apk"
   diff <(list_entries "$first") <(list_entries "$second") | tee "$report/$module.diff" || true
+  for build in first:"$repo_root" second:"$rebuild"; do
+    cp "${build#*:}/mobile/$module/build/outputs/mapping/release/mapping.txt" "$report/$module-${build%%:*}-mapping.txt" || true
+  done
 done
+
+if [[ "$status" -ne 0 ]]; then
+  diff <(list_r8_inputs "$repo_root") <(list_r8_inputs "$rebuild") > "$report/r8-inputs.diff" || true
+  echo "$(grep -c '^<' "$report/r8-inputs.diff" || true) compiled class or jar files differ before R8; see r8-inputs.diff."
+fi
 
 exit "$status"
