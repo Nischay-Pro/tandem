@@ -13,10 +13,10 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.platform.backupsMadeWhenOpen
 import app.tandemforactual.ui.core.platform.rememberBackupFolderPicker
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
-import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.WebDavFolderSetup
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -141,7 +141,7 @@ internal fun AutomaticBackupsSection(
         choosing = null
         update { it.copy(network = network) }
     }
-    WebDavSetup(settingWebDav, settings, secrets, onClose = { settingWebDav = false }, update = update)
+    WebDavFolderSetup(settingWebDav, settings, secrets, removable = true, onClose = { settingWebDav = false }, update = update)
 }
 
 @Composable
@@ -186,38 +186,6 @@ private fun ChoiceSheet(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(header = { TandemModalHeader(title, onClose = onDismiss) }) { choices() }
     }
-}
-
-@Composable
-private fun WebDavSetup(
-    visible: Boolean,
-    settings: AutomaticBackupSettings,
-    secrets: BackupSecrets?,
-    onClose: () -> Unit,
-    update: ((AutomaticBackupSettings) -> AutomaticBackupSettings) -> Unit,
-) {
-    WebDavBackupDialog(
-        visible,
-        settings.webDavUrl,
-        settings.webDavUser,
-        onDismiss = onClose,
-        onSave = { url, user, password ->
-            val saved = secrets?.setWebDavPassword(password) == true
-            if (saved) {
-                onClose()
-                update { it.copy(webDavUrl = url, webDavUser = user) }
-            }
-            saved
-        },
-        onRemove =
-            settings.webDavUrl?.let {
-                {
-                    onClose()
-                    runCatching { secrets?.webDavPassword?.clear() }
-                    update { it.copy(webDavUrl = null, webDavUser = null) }
-                }
-            },
-    )
 }
 
 @Composable

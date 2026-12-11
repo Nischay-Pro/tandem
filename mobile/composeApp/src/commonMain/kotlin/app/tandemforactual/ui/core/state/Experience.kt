@@ -21,7 +21,22 @@ enum class PlanningSyncStatus(
     BUSY(retryable = true),
     STORAGE_FULL(retryable = true),
     NEEDS_RECOVERY_KEY,
+
+    /** The WebDAV server turned down the saved username or password. */
+    FOLDER_REJECTED,
+
+    /** This device lost permission to the chosen folder, so it has to be picked again. */
+    FOLDER_ACCESS_LOST,
+
+    /** The chosen folder is gone, or the WebDAV folder is no longer set up. */
+    FOLDER_MISSING,
 }
+
+/** A planning sync problem the person fixes in Sync preferences, by setting up WebDAV or picking the folder again. */
+internal val PlanningSyncStatus.folderProblem: Boolean
+    get() =
+        this == PlanningSyncStatus.FOLDER_REJECTED || this == PlanningSyncStatus.FOLDER_ACCESS_LOST ||
+            this == PlanningSyncStatus.FOLDER_MISSING
 
 internal enum class FinancialGoal { ORGANIZE, SPENDING, DEBT, SAVINGS, ANALYSIS }
 

@@ -10,6 +10,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
@@ -102,7 +103,7 @@ class PlanningFolderSyncTest {
         val database = newPlanningTestDatabase().also { databases += it }
         return TandemMobileSession(TandemApiClient(), database, { 1_000L }).apply {
             planning.route.connect = dav::connect
-            planning.syncAccess = PlanningSyncAccess(backend, "https://cloud.example/dav", "sam") { "secret" }
+            planning.syncAccess = PlanningSyncAccess(backend, "https://cloud.example/dav", "sam", webDavPassword = { "secret" })
         }
     }
 
@@ -119,10 +120,14 @@ class PlanningFolderSyncTest {
 
     @Test
     fun eachBackendCanBeChosenInSyncPreferences() {
+        state.automaticBackup = AutomaticBackupSettings(webDavUrl = "https://cloud.example/dav", webDavUser = "sam")
         show { SyncPreferencesScreen(state, device(PlanningSyncBackend.GATEWAY), navigation, backgroundSyncSupported = false) }
         assertEquals(PlanningSyncBackend.GATEWAY, state.planningSyncBackend)
 
-        composeTestRule.onNodeWithText("Set up a WebDAV folder in Automatic backups first.").performScrollTo().performClick()
+        composeTestRule
+            .onNodeWithText("Uses the same WebDAV folder and password as Automatic backups. Everything Tandem keeps there is encrypted.")
+            .performScrollTo()
+            .performClick()
         composeTestRule.waitUntil(5_000) { state.planningSyncBackend == PlanningSyncBackend.WEBDAV }
         composeTestRule.onNodeWithText("Planning details stay on this device.").performScrollTo().performClick()
         composeTestRule.waitUntil(5_000) { state.planningSyncBackend == PlanningSyncBackend.OFF }
@@ -140,7 +145,7 @@ class PlanningFolderSyncTest {
         val phone = device()
         with(phone.planning) { observing.observe(BUDGET) }
         runBlocking { phone.planning.saveSavingsGoal(BUDGET, house) }
-        show { SyncCenterServices(phone) {} }
+        show { SyncCenterServices(phone, onRecoveryKey = {}, onSyncPreferences = {}) }
 
         waitForText("Waiting for your WebDAV folder")
         composeTestRule.waitUntil(5_000) { syncCenterWork(state, phone).extensionWaiting.isNotEmpty() }
@@ -172,7 +177,7 @@ class PlanningFolderSyncTest {
             phone.planning.saveSavingsGoal(BUDGET, house)
             phone.planning.sync(BUDGET)
         }
-        show { SyncCenterServices(phone) {} }
+        show { SyncCenterServices(phone, onRecoveryKey = {}, onSyncPreferences = {}) }
 
         assertEquals(PlanningSyncStatus.OFF, phone.planning.syncStatus)
         assertTrue(dav.files.isEmpty())

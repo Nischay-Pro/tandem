@@ -91,7 +91,11 @@ This row shows where the optional extension service stands for this budget's pla
 - **Off on this device**: you turned planning sync off in [Sync preferences](bank-sync/bank-connections.md#planning-details-sync).
 - **Planning details synced**.
 - **Waiting for the extension service**, **Extension service is busy**: they sync on a later try.
-- **Waiting for your WebDAV folder**: planning details sync through a WebDAV folder, which Tandem couldn't reach or sign in to. They sync on a later try.
+- **Waiting for your WebDAV folder**: planning details sync through a WebDAV folder, which Tandem couldn't reach. They sync on a later try.
+- **Waiting for your folder**: a file in the chosen iCloud Drive or device folder isn't on this device yet. They sync on a later try.
+- **WebDAV sign-in rejected**: the WebDAV server turned down the saved username or password. Tap the row and set up WebDAV again.
+- **Can't open the planning folder**: Tandem lost permission to the folder you picked. Tap the row and pick it again.
+- **Planning folder not found**: the folder was moved or deleted, or WebDAV is no longer set up. Tap the row and pick or set up a folder again.
 - **Sign in again to sync planning details**: your Actual sign-in expired.
 - **Extension service can't open this budget**.
 - **Planning storage on your server is full**: new changes stay on this device. Choose a lower receipt photo storage limit, or ask whoever runs the server to raise it.

@@ -12,9 +12,11 @@ import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
+import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
+import app.tandemforactual.ui.core.session.planning.planningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
+import app.tandemforactual.ui.core.state.syncPreferences
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shell_settings_load_failed
@@ -60,13 +62,7 @@ internal fun AppSettingsEffects(
     LaunchedEffect(state.settingsStorageReady, state.automaticBackup, env.onAutomaticBackupSettingsChanged) {
         if (state.settingsStorageReady) env.onAutomaticBackupSettingsChanged?.invoke(state.automaticBackup)
     }
-    val backupSecrets = LocalBackupSecrets.current
-    LaunchedEffect(state.planningSyncBackend, state.automaticBackup.webDavUrl, state.automaticBackup.webDavUser, backupSecrets) {
-        mobileSession.planning.syncAccess =
-            PlanningSyncAccess(state.planningSyncBackend, state.automaticBackup.webDavUrl, state.automaticBackup.webDavUser) {
-                runCatching { backupSecrets?.webDavPassword?.read() }.getOrNull()
-            }
-    }
+    PlanningSyncAccessEffect(state, mobileSession)
     LaunchedEffect(mobileSession.budgetCatalogVersion) {
         if (mobileSession.budgetCatalogVersion > 0) {
             state.cachedBudgetCatalogJson = encodeCachedBudgetCatalog(mobileSession.budgets)
@@ -155,4 +151,34 @@ private suspend fun saveAppSettingsChanges(
                     }
             }
         }
+}
+
+/**
+ * Hands the session this device's planning sync choice once its settings are read, and syncs straight away after the
+ * person changes it. Until then planning details don't sync, so a saved choice of Off always holds.
+ */
+@Composable
+internal fun PlanningSyncAccessEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val backupSecrets = LocalBackupSecrets.current
+    val folders = LocalPlanningFolders.current
+    val backup = state.automaticBackup
+    LaunchedEffect(
+        state.settingsStorageReady,
+        state.planningSyncBackend,
+        state.planningSyncFolder,
+        backup.webDavUrl,
+        backup.webDavUser,
+        backupSecrets,
+        folders,
+    ) {
+        if (!state.settingsStorageReady) return@LaunchedEffect
+        val password = { runCatching { backupSecrets?.webDavPassword?.read() }.getOrNull() }
+        mobileSession.planning.syncAccess = planningSyncAccess(state.syncPreferences(), password, folders?.open)
+    }
+    LaunchedEffect(state.planningSyncChoices) {
+        if (state.planningSyncChoices > 0 && state.selectedBudgetId.isNotEmpty()) mobileSession.planning.sync(state.selectedBudgetId)
+    }
 }

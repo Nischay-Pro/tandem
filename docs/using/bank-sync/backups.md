@@ -87,6 +87,8 @@ To stop, open **Upload to WebDAV** and tap **Stop uploading**. Tandem forgets th
 
 If the check fails, Tandem says what went wrong, such as _The WebDAV username or password was rejected_ or _Couldn't reach the WebDAV server_.
 
+[Planning details sync](bank-connections.md#planning-details-sync) can use the same WebDAV folder and password, and can set it up from Sync preferences without a backup schedule. Changing the folder or password in either place changes it for both. **Stop uploading** also stops planning details from syncing through WebDAV until you set it up again.
+
 ## Preview before restore
 
 Tap **Restore from a backup file** and pick a file. Tandem opens:
