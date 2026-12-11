@@ -11,6 +11,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.accountClosedOverridesFor
 import app.tandemforactual.ui.core.session.budget.accountNameOverridesFor
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithPendingCreates
@@ -25,11 +26,16 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryGroupCreatesFor
+import app.tandemforactual.ui.core.state.PendingActivityOverlay
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
+import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.liveUncategorizedItems
+import app.tandemforactual.ui.core.state.pendingTransactionActivity
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.withPendingActivity
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import kotlinx.coroutines.Dispatchers
@@ -181,7 +187,7 @@ private fun LiveTransactionEffects(
     }
 }
 
-/** Rebuilds the selected month's budget summary with the queued, not yet synced category edits applied. */
+/** Rebuilds the selected month's budget summary with the queued, not yet synced category and transaction edits applied. */
 @Composable
 internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
     val state = ctx.state
@@ -206,6 +212,7 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
             mobileSession,
             state,
         ) { budgetQueue.pendingCategoryCarryoverOverrides(state.selectedBudgetId, state.selectedMonthId) }
+    val activityOverlay = remember(state.selectedBudgetId) { PendingActivityOverlay() }
     LaunchedEffect(
         mobileSession.selectedBudgetMonthRecord,
         mobileSession.categoryRecords,
@@ -222,6 +229,8 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
         categoryBudgetOverrides,
         categoryCarryoverOverrides,
         state.selectedMonthId,
+        mobileSession.pendingWrites,
+        mobileSession.accountRecords,
     ) {
         val monthRecord =
             mobileSession.selectedBudgetMonthRecord?.takeIf {
@@ -229,6 +238,7 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
             }
         val monthCategories = mobileSession.categoryRecords
         val monthCategoryGroups = mobileSession.categoryGroupRecords
+        val activity = activityOverlay.activityFor(mobileSession, state.selectedMonthId, monthRecord)
         ctx.shell.liveBudgetMonth =
             withContext(Dispatchers.Default) {
                 liveBudgetMonthSummary(
@@ -246,9 +256,24 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
                     categoryBudgetOverrides,
                     categoryCarryoverOverrides,
                     pendingBudgetMutations,
-                )
+                )?.withPendingActivity(activity)
             }
     }
+}
+
+/** Category activity from transaction edits the selected month doesn't include yet. */
+private fun PendingActivityOverlay.activityFor(
+    mobileSession: TandemMobileSession,
+    monthId: String,
+    monthRecord: BudgetRecordEntity?,
+): Map<String, Long> {
+    val writes = mobileSession.pendingWrites
+    val offBudgetAccountIds = mobileSession.accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(HashSet()) { it.recordId }
+    return update(
+        pendingTransactionActivity(writes, monthId, offBudgetAccountIds),
+        writes.mapTo(HashSet()) { it.operationId },
+        monthRecord?.let { "${it.recordId}|${it.remoteRevision}" },
+    )
 }
 
 /** Builds every transaction waiting for a category, for Home's count, its review inbox and the review screen. */

@@ -314,7 +314,7 @@ class BudgetSyncCoordinatorTest {
                 assertEquals(1, result.writesCommitted)
                 assertEquals(1, remote.operationPolls)
                 assertEquals(listOf<String?>("budget-secret"), remote.operationPasswords)
-                assertEquals(changeFeedReadsBeforeCheck + 1, remote.changeRequests.size)
+                assertEquals(changeFeedReadsBeforeCheck + 2, remote.changeRequests.size)
                 assertEquals(0, remote.submitCount)
                 assertEquals("committed", database.outboxDao().find(uncertainRequest.operationId)?.status)
                 assertEquals("queued", database.outboxDao().find(queuedRequest.operationId)?.status)

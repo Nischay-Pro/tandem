@@ -15,7 +15,7 @@ object Epf : RetirementPlan() {
     override val currency = "INR"
     override val accountKeywords = listOf("EPF", "Provident")
     override val yearStartMonth = 4
-    override val source = "Income-tax Act section 10(11), Finance Act 2021 (incometaxindia.gov.in)"
+    override val source = "Income-tax Act section 10(12), Finance Act 2021 (incometaxindia.gov.in)"
 
     override val limits = (2021..2026).map { AnnualLimit(it, 25_000_000) }
 }

@@ -1,6 +1,6 @@
 package app.tandemforactual.data.regions.au.pension
 
-/** The Age Pension's maximum basic rate a fortnight, before the means tests, from the date it applies. */
+/** The Age Pension's maximum rate a fortnight with the Pension and Energy Supplements, before the means tests, from the date it applies. */
 data class AgePensionRate(
     val from: String,
     val singleMinor: Long,
@@ -11,7 +11,7 @@ data class AgePensionRate(
 object AuAgePension {
     const val ID = "au-age-pension"
 
-    val rates: List<AgePensionRate> = listOf(AgePensionRate("2026-09-20", 113_540, 85_590))
+    val rates: List<AgePensionRate> = listOf(AgePensionRate("2026-09-20", 123_770, 93_300))
 
     /** The latest rate in force on [isoDate], or the earliest known before that. */
     fun rateOn(isoDate: String): AgePensionRate = rates.lastOrNull { it.from <= isoDate } ?: rates.first()

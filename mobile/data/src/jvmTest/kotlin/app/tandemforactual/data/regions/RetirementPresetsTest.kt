@@ -140,9 +140,9 @@ class RetirementPresetsTest {
 
     @Test
     fun agePensionRatesFillAMonthlyAmount() {
-        assertEquals(AgePensionRate("2026-09-20", 113_540, 85_590), AuAgePension.rateOn("2026-12-10"))
-        assertEquals(113_540, AuAgePension.rateOn("2026-01-01").singleMinor)
-        assertEquals(246_003, AuAgePension.monthly(113_540))
+        assertEquals(AgePensionRate("2026-09-20", 123_770, 93_300), AuAgePension.rateOn("2026-12-10"))
+        assertEquals(123_770, AuAgePension.rateOn("2026-01-01").singleMinor)
+        assertEquals(268_168, AuAgePension.monthly(123_770))
     }
 
     @Test
