@@ -151,7 +151,8 @@ private fun rememberSavingsProgress(
 ): SavingsProgress {
     val converter = mobileSession.budgetCurrencyConverter(state)
     val balance = rememberOutlookMoney(state, mobileSession, liveAccounts, profiles).savingsMinor
-    return remember(profiles, movements, targets, converter, balance, today) {
+    val relief = mobileSession.planning.ukPensionRelief
+    return remember(profiles, movements, targets, converter, balance, today, relief) {
         val salary = RetirementProgress.salary(profiles, targets, converter.budgetCurrency)
         val salaryInBudget =
             salary?.let {
@@ -163,7 +164,7 @@ private fun rememberSavingsProgress(
             }
         val age = profiles.firstNotNullOfOrNull { it.ageIn(today.take(4).toInt()) }
         SavingsProgress(
-            salary?.let { RetirementProgress.savingsRate(profiles, movements, today, it) },
+            salary?.let { RetirementProgress.savingsRate(profiles, movements, today, it, relief) },
             RetirementProgress.milestone(age, balance, salaryInBudget),
             balance,
             age != null,

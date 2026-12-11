@@ -1,6 +1,8 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -139,25 +141,37 @@ object RetirementProgress {
 
     /**
      * Money into the linked plans in the plan year [today] falls in, against [salary]. Only plans in the salary's currency
-     * count, and an account linked to two plans counts once.
+     * count, and an account linked to two plans counts once. A SIPP is counted with the workplace pension, as its card
+     * shows. [ukRelief] is the saved UK relief setting.
      */
     fun savingsRate(
         profiles: List<RetirementProfile>,
         movements: Map<String, List<AccountMovement>>,
         today: String,
         salary: Salary,
+        ukRelief: UkReliefSetting? = null,
     ): SavingsRate {
         val planAccounts = RetirementContributions.linkedPlans(profiles)
+        val ukPayees = UkPensionPayees.of(ukRelief, profiles, movements)
+        val plans = profiles.mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
+        val sipps =
+            plans
+                .filter { it.second == Sipp }
+                .map { it.first }
+                .takeIf { plans.any { it.second == UkPension } }
+                .orEmpty()
         val counted = mutableSetOf<String>()
         val parts =
-            profiles
-                .mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
-                .filter { (_, plan) -> plan.currency == salary.currency }
-                .map { (profile, plan) -> Triple(profile, plan, profile.accountIds.filter(counted::add)) }
-                .filter { it.third.isNotEmpty() }
+            plans
+                .filter { (profile, plan) -> plan.currency == salary.currency && profile !in sipps }
+                .sortedBy { (_, plan) -> plan != UkPension && plan != Sipp }
+                .map { (profile, plan) ->
+                    val folded = if (plan == UkPension) sipps else emptyList()
+                    Triple(profile, plan, (listOf(profile) + folded).flatMap { it.accountIds }.filter(counted::add))
+                }.filter { it.third.isNotEmpty() }
                 .map { (_, plan, ids) ->
                     val year = plan.planYear(today)
-                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts)
+                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts, ukPayees)
                     (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)

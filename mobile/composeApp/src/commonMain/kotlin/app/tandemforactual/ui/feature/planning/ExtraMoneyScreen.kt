@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.ExtraMoneyGuide
 import app.tandemforactual.data.planning.GoalGap
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
@@ -146,7 +147,7 @@ private fun rememberMatchGain(
     val monthsLeft = 13 - today.substring(5, 7).toInt()
     val gains =
         profiles.map { profile ->
-            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts)
+            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts, UkPensionPayees())
             val totals = years[year] ?: YearMovements()
             val gain: (Long) -> Long = { added -> matchGain(profile, year, totals, added) }
             gain
