@@ -5,7 +5,10 @@ import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class CanadaRoomTest {
     @Test
@@ -31,6 +34,8 @@ class CanadaRoomTest {
         assertEquals(0, paid.allowanceMinor)
         assertEquals(0, paid.roomMinor)
         assertEquals(50_000, paid.yoursMinor)
+        assertTrue(paid.closed)
+        assertFalse(RetirementRoom.forYear(Fhsa, RetirementProfile(Fhsa.id), 2025, years, 2026).closed)
         assertEquals(0, RetirementRoom.forYear(Fhsa, profile, 2026, years, 2026).roomMinor)
     }
 
@@ -54,5 +59,28 @@ class CanadaRoomTest {
         val earlier = RetirementRoom.forYear(GroupRrsp, profile, 2025, emptyMap(), 2026)
         assertEquals(GroupRrsp.limitFor(2025).limit.standardMinor, earlier.allowanceMinor)
         assertFalse(earlier.carriesForward)
+    }
+
+    @Test
+    fun fhsaContributionsBeforeAYearCountTowardTheLifetimeLimit() {
+        val history = mapOf(2027 to 1_600_000L)
+        assertEquals(800_000, Fhsa.roomLeft(2028, 2027, history, 2027, 1_600_000))
+        assertEquals(0, Fhsa.roomLeft(2028, 2027, history, 2027, 1_600_000, 2027 to 2_400_000L))
+        val profile = RetirementProfile(Fhsa.id, fhsaContributedBefore = RoomStart(2027, 3_500_000))
+        val room = RetirementRoom.forYear(Fhsa, profile, 2027, emptyMap(), 2027)
+        assertEquals(500_000, room.allowanceMinor)
+        assertEquals(500_000, room.roomMinor)
+        assertFalse(room.closed)
+    }
+
+    @Test
+    fun fhsaFiguresFromCraAreSaved() {
+        val profile = RetirementProfile(Fhsa.id, roomStart = RoomStart(2026, 500_000), fhsaContributedBefore = RoomStart(2026, 1_000_000))
+        val read = RetirementProfile.fromJson(Fhsa.id, profile.toJson())
+        assertEquals(profile.roomStart, read.roomStart)
+        assertEquals(profile.fhsaContributedBefore, read.fhsaContributedBefore)
+        assertNull(RetirementProfile.fromJson(Fhsa.id, RetirementProfile(Fhsa.id).toJson()).fhsaContributedBefore)
+        assertNull(RoomStart.fromJson(JsonObject(mapOf("amountMinor" to JsonPrimitive(1)))))
+        assertNull(RoomStart.fromJson(JsonObject(mapOf("year" to JsonPrimitive(2026)))))
     }
 }

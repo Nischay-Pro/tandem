@@ -41,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.debt_terms_save
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_assessment_note
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_carried_note
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_earned_income
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_contributed
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_intro
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_pension_adjustment
@@ -70,6 +71,7 @@ internal fun RrspRoomScreen(
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspDraft = remember { RrspDraft(rrsp?.rrspInputs) }
     val starts = rememberRoomStarts(carried, year)
+    val fhsaBefore = remember { mutableStateOf(carried.firstOrNull { it.planId == Fhsa.id }?.fhsaContributedBefore.dollarsIn(year)) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (rrsp != null || carried.isEmpty()) RrspFields(year, rrspDraft)
         carried.forEach { profile ->
@@ -83,6 +85,14 @@ internal fun RrspRoomScreen(
                 { field.value = it.filter(Char::isDigit).take(9) },
                 dollars,
             )
+            if (profile.planId == Fhsa.id) {
+                TextFieldCard(
+                    stringResource(Res.string.retirement_rrsp_fhsa_contributed, year.toString()),
+                    fhsaBefore.value,
+                    { fhsaBefore.value = it.filter(Char::isDigit).take(9) },
+                    dollars,
+                )
+            }
         }
         if (carried.isNotEmpty()) {
             Text(
@@ -97,25 +107,39 @@ internal fun RrspRoomScreen(
             val rrspSaved = (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs())
             val changed =
                 listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +
-                    carried.map { profile ->
-                        val amount =
-                            starts
-                                .getValue(profile.planId)
-                                .value
-                                .toLongOrNull()
-                                ?.times(100)
-                        profile.copy(roomStart = amount?.let { RoomStart(year, it) } ?: profile.roomStart?.takeIf { it.year != year })
-                    }
+                    carried.map { withCraFigures(it, year, starts.getValue(it.planId).value, fhsaBefore.value) }
             submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
-        if (rrsp?.rrspInputs != null || carried.any { it.roomStart != null }) {
+        if (rrsp?.rrspInputs != null || carried.any { it.roomStart != null || it.fhsaContributedBefore != null }) {
             UseLimitsButton(enabled && !submit.running) {
-                val cleared = listOfNotNull(rrsp?.copy(rrspInputs = null)) + carried.map { it.copy(roomStart = null) }
+                val cleared =
+                    listOfNotNull(rrsp?.copy(rrspInputs = null)) + carried.map { it.copy(roomStart = null, fhsaContributedBefore = null) }
                 submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, cleared)) navigation.back() }
             }
         }
     }
 }
+
+/** [profile] with CRA's room for [year] as typed, and for an FHSA what went in before [year]; a blank field keeps other years. */
+private fun withCraFigures(
+    profile: RetirementProfile,
+    year: Int,
+    room: String,
+    fhsaBefore: String,
+): RetirementProfile {
+    fun RoomStart?.updated(typed: String) = typed.toLongOrNull()?.let { RoomStart(year, it * 100) } ?: this?.takeIf { it.year != year }
+    return profile.copy(
+        roomStart = profile.roomStart.updated(room),
+        fhsaContributedBefore = profile.fhsaContributedBefore.updated(fhsaBefore).takeIf { profile.planId == Fhsa.id },
+    )
+}
+
+private fun RoomStart?.dollarsIn(year: Int): String =
+    this
+        ?.takeIf { it.year == year }
+        ?.amountMinor
+        ?.let { (it / 100).toString() }
+        .orEmpty()
 
 @Composable
 private fun UseLimitsButton(
@@ -143,14 +167,7 @@ private fun rememberRoomStarts(
 ): Map<String, MutableState<String>> =
     remember {
         carried.associate {
-            it.planId to
-                mutableStateOf(
-                    it.roomStart
-                        ?.takeIf { s -> s.year == year }
-                        ?.amountMinor
-                        ?.let { m -> (m / 100).toString() }
-                        .orEmpty(),
-                )
+            it.planId to mutableStateOf(it.roomStart.dollarsIn(year))
         }
     }
 

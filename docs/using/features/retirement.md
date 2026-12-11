@@ -242,9 +242,11 @@ Enter **TFSA room on January 1, 2026** from CRA My Account. Tandem carries it fo
 
 ### FHSA
 
-Tandem works out FHSA room from the first year your linked account has any transactions, and never from before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Withdrawals don't give room back. The card shows no room after the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71.
+Tandem works out FHSA room from the first year your linked account has any transactions, and never from before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Withdrawals don't give room back. After the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71, the card shows no room and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
 
-If you opened the FHSA in a year before your linked account's first transaction, Tandem can't see that year's room, so enter CRA's figure: **FHSA participation room for 2026** from CRA My Account. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**. A figure below $8,000 means that's all that's left of your $40,000, and Tandem keeps to it in later years. Tandem only knows what you put in from your linked account, so when earlier contributions aren't there, enter CRA's figure again each year.
+If you opened the FHSA in a year before your linked account's first transaction, Tandem can't see that year's room, so enter CRA's figure: **FHSA participation room for 2026** from CRA My Account. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**. A figure below $8,000 means that's all that's left of your $40,000, and Tandem keeps to it in later years.
+
+Tandem only knows what you put in from your linked account. If earlier contributions aren't there, also enter **FHSA contributions and RRSP transfers before 2026**: everything that went into your FHSAs in earlier years, including transfers from an RRSP. Tandem counts it toward the $40,000 lifetime limit, so later years don't show more room than you have left. You can enter it with or without CRA's room figure.
 
 Tap **Use the yearly limits instead** to clear the figures you entered and go back to the yearly limits.
 

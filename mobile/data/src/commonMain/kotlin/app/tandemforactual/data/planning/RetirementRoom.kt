@@ -20,6 +20,8 @@ data class PlanYearRoom(
     val roomMinor: Long,
     /** The allowance comes from the person's own figures, such as unused room carried in from earlier years. */
     val carriesForward: Boolean = false,
+    /** No new room: the plan's participation period is over, such as an FHSA after its 15th anniversary. */
+    val closed: Boolean = false,
 )
 
 /** Works out a plan's room for a year from the person's entries and the linked accounts' movements. */
@@ -85,13 +87,8 @@ object RetirementRoom {
                     )
                 }
 
-                plan == Fhsa && (start != null || years.isNotEmpty()) -> {
-                    val opened = listOfNotNull(years.keys.minOrNull(), start?.year).min()
-                    if (Fhsa.canPayIn(year, opened, profile.ageIn(year))) {
-                        Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor)
-                    } else {
-                        -(own[year] ?: 0)
-                    }
+                plan == Fhsa && (start != null || years.isNotEmpty() || profile.fhsaContributedBefore != null) -> {
+                    return fhsaYear(profile, year, own, yours, employer)
                 }
 
                 else -> {
@@ -108,6 +105,26 @@ object RetirementRoom {
                 else -> allowance - plan.used(yours, employer)
             }
         return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
+    }
+
+    private fun fhsaYear(
+        profile: RetirementProfile,
+        year: Int,
+        own: Map<Int, Long>,
+        yours: Long,
+        employer: Long,
+    ): PlanYearRoom {
+        val start = profile.roomStart
+        val before = profile.fhsaContributedBefore
+        val opened = listOfNotNull(own.keys.minOrNull(), start?.year, before?.year).min()
+        val open = Fhsa.canPayIn(year, opened, profile.ageIn(year))
+        val left =
+            if (open) {
+                Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor, before?.let { it.year to it.amountMinor })
+            } else {
+                -yours
+            }
+        return PlanYearRoom(left + yours, yours, employer, left.coerceAtLeast(0), carriesForward = true, closed = !open)
     }
 
     /**
