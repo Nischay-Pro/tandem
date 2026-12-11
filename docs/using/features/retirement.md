@@ -365,11 +365,11 @@ If an account or pension is in a currency with no exchange rate, it's left out a
 
 ### How the simulation works
 
-For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now to your plan-to age:
+For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now up to the year before your plan-to age. Retiring at 65 when you're 40 gives 25 years of saving, and a plan-to age of 95 means your savings must pay for every year until your 95th birthday. Within each year:
 
-1. **Money in or out.** Before your retire-at age, it adds your yearly savings. From your retire-at age, it takes out your yearly spending. Any public pension that has started is added.
-2. **Running short.** If the balance would fall below zero, that path has run short at that age. The balance stays at zero.
-3. **Growth.** The balance grows (or shrinks) by a random return for that year. Returns are drawn from a bell curve centred on your average return, spread by your yearly swings, then reduced by inflation so everything stays in today's money.
+1. **Money out, at the start of the year.** From your retire-at age, it takes out your yearly spending, less any public pension that has started. If the balance would fall below zero, that path has run short at that age. The balance stays at zero.
+2. **Growth.** The balance grows (or shrinks) by a random return for that year, reduced by inflation so everything stays in today's money. Returns follow a lognormal curve whose average and spread match your average return and yearly swings, so a bad year can't lose more than everything.
+3. **Money in, at the end of the year.** Before your retire-at age, it adds your yearly savings and any public pension that has started. Once you've retired, a pension that pays more than your spending adds the difference. Money added this way starts growing the next year.
 
 Because spending, savings and pensions are in today's money, they effectively rise with inflation. The random draws use a fixed seed, so the same inputs always give the same result.
 
