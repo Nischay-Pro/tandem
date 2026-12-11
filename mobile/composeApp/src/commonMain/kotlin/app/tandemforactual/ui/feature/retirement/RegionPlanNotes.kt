@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.planning.PaySource
+import app.tandemforactual.data.planning.PlanPay
 import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
@@ -48,6 +50,7 @@ import app.tandemforactual.ui.generated.resources.retirement_uk_net_pay
 import app.tandemforactual.ui.generated.resources.retirement_uk_relief_at_source
 import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap
 import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap_no_salary
+import app.tandemforactual.ui.generated.resources.retirement_us_401k_additions_cap_yearly_salary
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -61,6 +64,7 @@ internal fun RegionPlanNotes(
     year: Int,
     room: PlanYearRoom,
     custom: Boolean,
+    pay: PlanPay?,
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
@@ -72,7 +76,7 @@ internal fun RegionPlanNotes(
         plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
         plan == Nps -> NoteText(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> NoteText(stringResource(Res.string.retirement_fhsa_closed))
-        plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, profile.salaryMinor, money)
+        plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, pay, money)
         plan.entersOwnLimits && !custom -> NoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
     }
@@ -85,12 +89,16 @@ private fun bringForward(amount: String): String = stringResource(Res.string.ret
 private fun AdditionsCapNote(
     year: Int,
     label: String,
-    salaryMinor: Long?,
+    pay: PlanPay?,
     money: (Long) -> String,
 ) {
-    val cap = money(K401.additionsLimit(year, salaryMinor))
+    val cap = money(K401.additionsLimit(year, pay?.minor))
     val note =
-        if (salaryMinor == null) Res.string.retirement_us_401k_additions_cap_no_salary else Res.string.retirement_us_401k_additions_cap
+        when (pay?.source) {
+            null -> Res.string.retirement_us_401k_additions_cap_no_salary
+            PaySource.MATCH -> Res.string.retirement_us_401k_additions_cap
+            PaySource.YEARLY -> Res.string.retirement_us_401k_additions_cap_yearly_salary
+        }
     NoteText(stringResource(note, label, cap))
 }
 

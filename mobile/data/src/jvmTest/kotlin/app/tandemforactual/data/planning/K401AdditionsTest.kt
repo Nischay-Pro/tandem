@@ -4,6 +4,7 @@ import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class K401AdditionsTest {
     private val match = EmployerMatch.simple(10_000, 600)
@@ -46,6 +47,21 @@ class K401AdditionsTest {
         assertEquals(750_000, K401.roomLeft(2026, 3_250_000, 2_500_000, 500_000, 3_000_000))
         assertEquals(PlanYearRoom(2_450_000, 2_000_000, 900_000, 100_000), room(3_000_000, 2_000_000, 900_000))
         assertEquals(PlanYearRoom(2_450_000, 2_000_000, 900_000, 450_000), room(null, 2_000_000, 900_000))
+    }
+
+    @Test
+    fun theCapFallsBackToTheYearlySalaryInDollars() {
+        val noSalary = RetirementProfile(K401.id)
+        val dollars = Salary(3_000_000, "USD")
+        val withMatch = RetirementProfile(K401.id, salaryMinor = 5_000_000)
+        assertEquals(PlanPay(5_000_000, PaySource.MATCH), RetirementRoom.k401Pay(withMatch, dollars))
+        assertEquals(PlanPay(3_000_000, PaySource.YEARLY), RetirementRoom.k401Pay(noSalary, dollars))
+        assertNull(RetirementRoom.k401Pay(noSalary, Salary(3_000_000, "CAD")))
+        assertNull(RetirementRoom.k401Pay(noSalary, null))
+        val years = mapOf(2026 to YearMovements(ownMinor = 2_000_000, employerMinor = 900_000))
+        assertEquals(100_000, RetirementRoom.forYear(K401, noSalary, 2026, years, 2026, yearlySalary = dollars).roomMinor)
+        val loonies = Salary(3_000_000, "CAD")
+        assertEquals(450_000, RetirementRoom.forYear(K401, noSalary, 2026, years, 2026, yearlySalary = loonies).roomMinor)
     }
 
     @Test

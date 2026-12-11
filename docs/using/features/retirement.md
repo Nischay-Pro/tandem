@@ -167,7 +167,7 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 
 A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up); employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Room left is the smaller of the two.
 
-Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting) as your pay. Once employer money is in the account, the card shows the overall cap, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and your salary.** Without a salary it uses the dollar limit alone and says so.
+For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate) when your budget is in US dollars. Once employer money is in the account, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
 
 ## Marital status
 

@@ -25,6 +25,15 @@ data class PlanYearRoom(
     val closed: Boolean = false,
 )
 
+/** Which salary a 401(k)'s cap on everything paid in uses: the one entered with the match, or the yearly salary. */
+enum class PaySource { MATCH, YEARLY }
+
+/** Pay of [minor] from [source]. */
+data class PlanPay(
+    val minor: Long,
+    val source: PaySource,
+)
+
 /** Works out a plan's room for a year from the person's entries and the linked accounts' movements. */
 object RetirementRoom {
     /** Adds up several accounts' yearly totals, for plans that share one room. */
@@ -49,7 +58,7 @@ object RetirementRoom {
 
     /**
      * [currentYear] is the plan year today falls in, the only one an RRSP notice of assessment speaks for. [status] is the
-     * marital status set in retirement setup.
+     * marital status set in retirement setup. [yearlySalary] is the yearly salary entered for the savings rate.
      */
     fun forYear(
         plan: RetirementPlan,
@@ -58,6 +67,7 @@ object RetirementRoom {
         years: Map<Int, YearMovements>,
         currentYear: Int,
         status: MaritalStatus? = null,
+        yearlySalary: Salary? = null,
     ): PlanYearRoom {
         val totals = years[year] ?: YearMovements()
         val (yours, employer) = split(plan, totals)
@@ -92,7 +102,7 @@ object RetirementRoom {
         val allowance = ownAllowance ?: profile.allowance(plan, year, status)
         val room =
             when {
-                plan == K401 -> K401.roomLeft(year, allowance, yours, employer, profile.salaryMinor)
+                plan == K401 -> K401.roomLeft(year, allowance, yours, employer, k401Pay(profile, yearlySalary)?.minor)
                 plan == Lisa && profile.ageIn(year)?.let(Lisa::canPayIn) == false -> 0
                 else -> allowance - plan.used(yours, employer)
             }
@@ -139,6 +149,14 @@ object RetirementRoom {
             else -> null
         }
     }
+
+    /** Pay for a 401(k)'s 415(c) cap: the salary entered with the match, else [yearlySalary] when it's in dollars. */
+    fun k401Pay(
+        profile: RetirementProfile,
+        yearlySalary: Salary?,
+    ): PlanPay? =
+        profile.salaryMinor?.let { PlanPay(it, PaySource.MATCH) }
+            ?: yearlySalary?.takeIf { it.currency == K401.currency }?.let { PlanPay(it.minor, PaySource.YEARLY) }
 
     /** All employer money put in up to the end of [throughYear], which vesting applies to as a whole. */
     fun employerThrough(
