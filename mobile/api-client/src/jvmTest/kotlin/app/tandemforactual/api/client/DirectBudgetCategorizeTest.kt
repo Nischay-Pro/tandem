@@ -69,8 +69,8 @@ class DirectBudgetCategorizeTest {
                         "cachedRow=${repository.monthGroups().flatMap { it.categories() }.first { it.str("id") == category }} " +
                         "actualRow=${actualMonth.groups().flatMap { it.categories() }.first { it.str("id") == category }}"
                 assertEquals(
-                    listOf(1, 1, spentBefore - AMOUNT, balanceBefore - AMOUNT),
-                    listOf(created.writesCommitted, categorized.writesCommitted, spentAfter, balanceAfter),
+                    listOf(1L, 1L, spentBefore - AMOUNT, balanceBefore - AMOUNT),
+                    listOf(created.writesCommitted.toLong(), categorized.writesCommitted.toLong(), spentAfter, balanceAfter),
                     details,
                 )
             } finally {
