@@ -2,14 +2,16 @@ package app.tandemforactual.data.regions.us.retirement.hsa
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.CountedMoney
 import app.tandemforactual.data.regions.global.retirement.LimitChange
 import app.tandemforactual.data.regions.global.retirement.LimitReason
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
 /**
- * Health savings account, with self-only and family limits and a catch-up from 55. A married couple with family coverage
- * shares one family limit, split as they agree and evenly otherwise; each spouse's catch-up stays their own.
+ * Health savings account, with self-only and family limits and a catch-up from 55. Employer contributions count toward the
+ * limit. A married couple with family coverage shares one family limit, split as they agree and evenly otherwise; each
+ * spouse's catch-up stays their own.
  */
 object Hsa : RetirementPlan() {
     override val id = "us-hsa"
@@ -18,8 +20,10 @@ object Hsa : RetirementPlan() {
     override val currency = "USD"
     override val accountKeywords = listOf("HSA", "Health savings")
     override val source =
-        "IRS HSA inflation-adjusted amounts, Rev. Proc. 2025-19 and 2026-24; IRS Publication 969, rules for married people (irs.gov)"
+        "IRS HSA inflation-adjusted amounts, Rev. Proc. 2025-19 and 2026-24; IRS Publication 969, employer contributions and " +
+            "rules for married people (irs.gov)"
     override val catchUpAge = 55
+    override val counts = CountedMoney.ALL
 
     override val limits =
         listOf(

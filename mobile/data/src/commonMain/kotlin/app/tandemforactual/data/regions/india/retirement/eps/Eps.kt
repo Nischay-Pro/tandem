@@ -2,9 +2,13 @@ package app.tandemforactual.data.regions.india.retirement.eps
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.CountedMoney
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
-/** Employees' Pension Scheme: 8.33% of the employer's share, on wages up to ₹15,000 a month. */
+/**
+ * Employees' Pension Scheme: 8.33% of wages up to the wage ceiling, paid from the employer's share alone. The ceiling rose
+ * from ₹15,000 to ₹25,000 a month from September 2026, so FY 2026–27 has five months at ₹1,250 and seven at ₹2,083.
+ */
 object Eps : RetirementPlan() {
     override val id = "in-eps"
     override val displayName = "EPS"
@@ -12,8 +16,12 @@ object Eps : RetirementPlan() {
     override val currency = "INR"
     override val accountKeywords = listOf("EPS", "Pension Scheme")
     override val yearStartMonth = 4
-    override val source = "Employees’ Pension Scheme, 1995 (epfindia.gov.in)"
+    override val source =
+        "Employees’ Pension Scheme (epfindia.gov.in); wage ceiling of ₹25,000 a month, Gazette notification S.O. 5109(E) of " +
+            "17 September 2026 (Ministry of Labour and Employment, pib.gov.in)"
     override val advanced = true
+    override val counts = CountedMoney.EMPLOYER
 
-    override val limits = (2015..2026).map { AnnualLimit(it, 1_500_000) }
+    override val limits =
+        (2015..2025).map { AnnualLimit(it, 1_500_000) } + AnnualLimit(2026, 2_083_100) + AnnualLimit(2027, 2_499_600)
 }
