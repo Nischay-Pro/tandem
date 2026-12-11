@@ -72,6 +72,8 @@ internal data class ListRowOptions(
     val showChevron: Boolean = true,
     val badge: RowBadge? = null,
     val selected: Boolean = false,
+    /** A short status pill beside the title, such as Beta. */
+    val titleBadge: String? = null,
 )
 
 /** A small status mark on the corner of the row's icon. */

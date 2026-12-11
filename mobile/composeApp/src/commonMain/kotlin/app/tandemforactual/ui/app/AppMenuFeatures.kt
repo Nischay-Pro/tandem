@@ -31,7 +31,6 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.BetaBadge
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -48,6 +47,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.badge_beta
 import app.tandemforactual.ui.generated.resources.menu_all_features
 import app.tandemforactual.ui.generated.resources.menu_done
 import app.tandemforactual.ui.generated.resources.menu_edit
@@ -191,7 +191,7 @@ internal fun MenuRow(
             null
         }
     val trailing: (@Composable () -> Unit)? =
-        if (item.external || item.beta || onPin != null) {
+        if (item.external || onPin != null) {
             { MenuRowTrailing(item, pinned, onPin) }
         } else {
             null
@@ -200,7 +200,7 @@ internal fun MenuRow(
         item.label.resolve(),
         subtitle = hint,
         leading = RowLeading.Icon(item.icon),
-        options = ListRowOptions(dense = true),
+        options = ListRowOptions(dense = true, titleBadge = stringResource(Res.string.badge_beta).takeIf { item.beta }),
         onClick = item.onClick,
         subtitleContent = alertHint,
         trailingContent = trailing,
@@ -214,7 +214,6 @@ private fun MenuRowTrailing(
     onPin: ((AppMenuItem) -> Unit)?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (item.beta) BetaBadge()
         if (item.external) {
             Icon(Lucide.ExternalLink, null, Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
         }

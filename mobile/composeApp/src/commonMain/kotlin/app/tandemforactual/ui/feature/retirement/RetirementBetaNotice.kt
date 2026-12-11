@@ -11,5 +11,5 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun RetirementBetaNotice() {
-    InlineMessage(stringResource(Res.string.retirement_beta_notice), InlineMessageKind.INFO)
+    InlineMessage(stringResource(Res.string.retirement_beta_notice), InlineMessageKind.WARNING)
 }

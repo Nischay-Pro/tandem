@@ -2,7 +2,7 @@
 
 **Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, whether your savings are likely to last, and how your savings rate and savings compare with common rules of thumb. Open it from **Retirement & savings** in the App Menu.
 
-Retirement & savings is in beta. The App Menu entry and the page title carry a **Beta** badge, and the top of the page says: **Retirement is in beta. Estimates may be wrong, so check them yourself. This isn't financial advice.** Check limits, room and estimates against your plan provider or tax authority before you act on them.
+Retirement & savings is in beta. The App Menu entry and the page title carry a **Beta** badge, and the top of the page and of **Public pensions** say: **Retirement is in beta. Estimates may be wrong, so check them yourself. This isn't financial advice.** Check limits, room and estimates against your plan provider or tax authority before you act on them.
 
 Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, marital status, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
 

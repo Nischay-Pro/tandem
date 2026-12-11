@@ -46,7 +46,7 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
-import app.tandemforactual.ui.design.feedback.BetaBadge
+import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -55,6 +55,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.badge_beta
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.header_actual_budgets
 import app.tandemforactual.ui.generated.resources.header_add_period
@@ -246,7 +247,7 @@ private fun HeaderTitle(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = tandemAlloFamily(),
             )
-            if (beta) BetaBadge(Modifier.align(Alignment.CenterVertically).padding(start = TandemSpacing.extraSmall))
+            if (beta) Box(Modifier.align(Alignment.CenterVertically)) { Badge(stringResource(Res.string.badge_beta)) }
             if (choosesBudget) {
                 Icon(
                     Lucide.ChevronDown,
