@@ -397,7 +397,20 @@ internal class PlanningController(
         key: ByteArray,
     ) {
         keyring.setRecoveryKey(budgetId, key)
+        keyring.markRecoveryKeySaved(budgetId)
         sync(budgetId)
+    }
+
+    /** Starts planning sync over without the recovery key, keeping this device's records; see [startPlanningOver]. */
+    suspend fun startOver(budgetId: String): PlanningStartOver {
+        val dao = database()?.planningRecordDao()
+        if (dao == null || writableStore(budgetId) == null || apiClient.budgetSecret(budgetId) != null) return PlanningStartOver.FAILED
+        val outcome =
+            planningExchangeLock.withLock {
+                startPlanningOver(route, keyring, budgetId) { PlanningSync(dao, budgetId, it, writeLock = writeLock, now = nowEpochMillis) }
+            }
+        if (outcome == PlanningStartOver.DONE) sync(budgetId)
+        return outcome
     }
 
     suspend fun saveSharedBill(

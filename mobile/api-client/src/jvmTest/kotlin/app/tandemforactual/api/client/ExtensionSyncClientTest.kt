@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.planning.PlanningResetUnsupportedException
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import io.ktor.client.HttpClient
@@ -107,6 +108,35 @@ class ExtensionSyncClientTest {
             assertFalse(client.putKey(key, "other"))
             token = null
             assertEquals("sign_in_required", assertFailsWith<TandemApiException> { client.messages(0) }.errorCode)
+        }
+
+    @Test
+    fun startsPlanningOverOrSaysTheServerIsTooOld(): Unit =
+        runBlocking {
+            var answer: Pair<HttpStatusCode, String> = HttpStatusCode.OK to """{"status":"reset"}"""
+            val seen = mutableListOf<String>()
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        seen += "${request.method.value} ${request.url.encodedPath} ${(request.body as? TextContent)?.text}"
+                        respond(answer.second, answer.first, json)
+                    },
+                )
+            val client = ExtensionSyncClient({ http }, "https://a", "b1") { "session" }
+            val key = WrappedPlanningKey("k2", byteArrayOf(1, 2), byteArrayOf(3), byteArrayOf(4))
+            assertTrue(client.resetKey(key, "k1"))
+            assertEquals(
+                """POST /extension/v1/budgets/b1/key/reset {"keyId":"k2","wrappedKey":"AQI=","wrapSalt":"Aw==","keyCheck":"BA==","expectedKeyId":"k1"}""",
+                seen.single(),
+            )
+            answer = HttpStatusCode.Conflict to """{"error":{"code":"key_conflict","message":"x"}}"""
+            assertFalse(client.resetKey(key, "k1"))
+            answer = HttpStatusCode.NotFound to """{"error":{"code":"not_found","message":"x"}}"""
+            assertFailsWith<PlanningResetUnsupportedException> { client.resetKey(key, null) }
+            answer = HttpStatusCode.NotFound to "<html>proxy</html>"
+            assertEquals(404, assertFailsWith<ExtensionSyncException> { client.resetKey(key, null) }.status)
+            answer = HttpStatusCode.Forbidden to """{"error":{"code":"budget_forbidden","message":"x"}}"""
+            assertEquals("budget_forbidden", assertFailsWith<ExtensionSyncException> { client.resetKey(key, null) }.code)
         }
 
     @Test

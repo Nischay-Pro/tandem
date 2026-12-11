@@ -169,6 +169,7 @@ private fun LazyListScope.syncCenterDetailItems(
     }
     item(key = "sync-center-services") {
         SyncCenterServices(
+            state,
             mobileSession,
             onRecoveryKey = { navigation.open(AppRoute.SETTINGS) },
             onSyncPreferences = { navigation.open(AppRoute.SYNC_PREFERENCES) },

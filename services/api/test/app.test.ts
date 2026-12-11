@@ -163,7 +163,7 @@ describe("extension sync", () => {
       version: localBuild().version,
       commit: null,
       buildDate: null,
-      features: ["planning-messages", "planning-key"],
+      features: ["planning-messages", "planning-key", "planning-key-reset"],
       budgetQuota: { messages: 500_000, bytes: 2_147_483_648 },
     });
     const released = await buildApp({
@@ -231,6 +231,17 @@ describe("extension sync", () => {
       ],
       [
         "POST",
+        `/extension/v1/budgets/${budget}/key/reset`,
+        {
+          keyId: "k",
+          wrappedKey: "AA==",
+          wrapSalt: "AA==",
+          keyCheck: "AA==",
+          expectedKeyId: null,
+        },
+      ],
+      [
+        "POST",
         `/extension/v1/budgets/${budget}/messages`,
         { messages: [sealed(1)] },
       ],
@@ -242,6 +253,9 @@ describe("extension sync", () => {
           ).inject({ method, url, payload, headers: auth })
         ).statusCode,
       ).toBe(403);
+      expect(
+        (await (await app()).inject({ method, url, payload })).statusCode,
+      ).toBe(401);
     }
     expect(
       (
@@ -374,6 +388,57 @@ describe("extension sync", () => {
       });
       expect(refused.statusCode).toBe(400);
     }
+  });
+
+  it("starts a budget's planning over only for its members", async () => {
+    const store = new InMemoryExtensionStore();
+    const key = {
+      keyId: "key-1",
+      wrappedKey: "d3JhcHBlZA==",
+      wrapSalt: "c2FsdA==",
+      keyCheck: "Y2hlY2s=",
+    };
+    const scope = `https://actual.example|${budget}`;
+    await store.putKey(scope, key, null);
+    await store.send(scope, [sealed(1)]);
+    const url = `/extension/v1/budgets/${budget}/key/reset`;
+    const payload = { ...key, keyId: "key-2", expectedKeyId: "key-1" };
+    for (const [answer, status] of [
+      ["denied", 403],
+      ["unauthenticated", 401],
+    ] as const) {
+      const refused = await (
+        await app(store, allow(answer))
+      ).inject({ method: "POST", url, headers: auth, payload });
+      expect(refused.statusCode).toBe(status);
+    }
+    expect(await store.key(scope)).toEqual(key);
+    expect((await store.messages(scope, 0, 10)).messages).toHaveLength(1);
+    const server = await app(store);
+    const stale = await server.inject({
+      method: "POST",
+      url,
+      headers: auth,
+      payload: { ...payload, expectedKeyId: "key-0" },
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().error.code).toBe("key_conflict");
+    const reset = await server.inject({
+      method: "POST",
+      url,
+      headers: auth,
+      payload,
+    });
+    expect(reset.json()).toEqual({ status: "reset" });
+    expect(await store.key(scope)).toEqual({ ...key, keyId: "key-2" });
+    expect((await store.messages(scope, 0, 10)).messages).toEqual([]);
+    const invalid = await server.inject({
+      method: "POST",
+      url,
+      headers: auth,
+      payload: { ...payload, wrapSalt: "" },
+    });
+    expect(invalid.statusCode).toBe(400);
   });
 
   it("hides unexpected storage failures from clients and logs them", async () => {

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningKeys
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.sync.Mutex
@@ -94,12 +95,20 @@ internal class PlanningKeyring(
         key: ByteArray?,
     ) = set("previous-recovery:$budgetId", key?.let(Base64::encode))
 
+    /** Whether the person said they saved the budget's current recovery key; a new key needs saving again. */
+    fun recoveryKeySaved(budgetId: String): Boolean = value("recovery-saved:$budgetId") == PlanningKeys.keyId(recoveryKey(budgetId))
+
+    fun markRecoveryKeySaved(budgetId: String) = set("recovery-saved:$budgetId", PlanningKeys.keyId(recoveryKey(budgetId)))
+
     fun forget(budgetId: String) {
         locked {
             val values = read()
             val remaining =
                 values.filterKeys {
-                    it != budgetId && it != "recovery:$budgetId" && it != "previous-recovery:$budgetId"
+                    it != budgetId &&
+                        it != "recovery:$budgetId" &&
+                        it != "previous-recovery:$budgetId" &&
+                        it != "recovery-saved:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
         }

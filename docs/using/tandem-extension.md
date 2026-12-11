@@ -79,8 +79,20 @@ How that planning key is shared with your other devices depends on whether your 
 
 2. **For unencrypted Actual budgets**:
    - Because there is no Actual encryption key to wrap with, Tandem generates a dedicated **planning recovery key** so the extension server still stores **only ciphertext**.
-   - To connect a second device, open **Settings** on the first device to view and save your **planning recovery key**, then enter that recovery key on the new device when prompted.
-   - If you lose a device, you can **replace the key in Settings**: Tandem generates a new planning key and recovery key, re-encrypts every planning record, and uploads them again. The lost device cannot decrypt any future updates, and your remaining devices simply enter the new recovery key.
+   - When you turn planning sync on, Tandem shows the recovery key with **Copy key** and **Share key** so you can keep it in a password manager. **Settings** keeps a **Save your recovery key** reminder until you tap **I’ve saved it**.
+   - To connect a second device, open **Settings** on the first device to view your **planning recovery key**, then enter that recovery key on the new device when prompted.
+   - If you lose a device, you can **replace the key in Settings** on a device you still have, as long as it still syncs with the current key: Tandem generates a new planning key and recovery key, re-encrypts every planning record, and uploads them again. The lost device cannot decrypt any future updates, and your remaining devices simply enter the new recovery key.
+
+#### If you lose every device
+
+- **Encrypted budget**: open the budget on a new device and unlock it with the budget's Actual password. Tandem unwraps the planning key with it, so nothing else is needed.
+- **Unencrypted budget**: enter the recovery key you saved. Without it, nothing can open the planning details synced so far, and the new device shows **Needs your recovery key**. Tap **Start over without the recovery key** in **Settings** or the [Sync Center](sync-center.md#extension-sync) and confirm. Tandem then:
+  - makes a new planning key and recovery key and replaces the shared key with them;
+  - deletes every planning change synced so far, from the extension service or the shared folder;
+  - keeps this device's own planning details, encrypts them with the new key, and uploads them again;
+  - shows the new recovery key to save.
+
+  Planning details that only the lost devices had are gone. Any other device still on the old key shows **Needs your recovery key** until you enter the new one there. Only someone whose Actual session can open the budget can start over, the same check every other extension request passes. If your Tandem server is too old to start over, Tandem says **Update your Tandem server to start over.**
 
 ### Authentication (No Extra Accounts)
 
@@ -134,7 +146,7 @@ Every batch and snapshot is encrypted again as a whole with the planning key, bo
 
 **When it stops working.** Sync preferences and the [Sync Center](sync-center.md#extension-sync) say what went wrong and how to fix it: set up WebDAV again when the server rejects the password, or pick the folder again when Tandem lost permission to it or it was moved or deleted. While the server can't be reached, planning details wait and sync on a later try.
 
-**Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the **planning recovery key** from **Settings** on the first device. If you replace the key, each device moves to new files and deletes its old ones.
+**Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the **planning recovery key** from **Settings** on the first device. If you replace the key, each device moves to new files and deletes its old ones. Replacing the key works only from a device that still syncs with the current key. If you lose every device, the same rules as [above](#if-you-lose-every-device) apply: unlock an encrypted budget with its Actual password, or enter the saved recovery key, or **Start over without the recovery key**, which deletes every device's planning files in the folder and uploads this device's planning details again under a new key.
 
 ### Deployment & Technical References
 

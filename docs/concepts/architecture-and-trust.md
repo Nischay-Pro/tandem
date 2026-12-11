@@ -60,13 +60,22 @@ If the service is down or not installed, the app keeps working: planning records
 wait on the device and sync when it returns. Budget data never passes through it.
 
 To add a device, enter the planning recovery key from a device that already
-syncs. If you lose a device, replace the key from Settings: Tandem makes a new
+syncs. If you lose a device, replace the key from Settings on a device that
+still syncs: Tandem makes a new
 planning key and recovery key, re-encrypts every record with them and uploads
 them again. The lost device can't read anything synced afterwards, and each
 device you still use needs the new recovery key. Records the lost device already
 had stay readable on that device. Encrypted budgets wrap the planning key with
 the budget's own key instead, so for them, change the budget's password in
 Actual.
+
+If every device with the recovery key is lost, a new device can start planning
+sync over. The service then drops the wrapped key and every stored change, and
+the device uploads its own records under a new key. The service allows this
+only for an Actual session that can open the budget, the same check as every
+other request, and only when the device names the key it replaces, so two
+devices starting over at once can't both win. Devices still on the old key can't
+unwrap the new one, so they ask for the new recovery key instead of mixing data.
 
 ## What each part can see
 

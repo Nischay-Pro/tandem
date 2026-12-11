@@ -81,6 +81,21 @@ class FolderPlanningTransport(
         return this.key()?.keyId == key.keyId
     }
 
+    /** Swaps the key file like [putKey], then deletes every device's files sealed under any other key. */
+    override suspend fun resetKey(
+        key: WrappedPlanningKey,
+        expectedKeyId: String?,
+    ): Boolean {
+        if (!putKey(key, expectedKeyId)) return false
+        val keyTag = key.keyId.take(8)
+        folder
+            .list()
+            .mapNotNull(::parse)
+            .filter { it.keyTag != keyTag }
+            .forEach { folder.delete(it.name) }
+        return true
+    }
+
     /**
      * Reads every file other devices added since this device's last read, or the whole folder after a restart or when
      * this device's own newest file went missing. A file that can't be read yet is skipped and read again next time.

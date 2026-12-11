@@ -23,11 +23,23 @@ interface PlanningTransport {
         expectedKeyId: String?,
     ): Boolean
 
+    /**
+     * Starts planning sync over with [key] when no device can unwrap the shared one: swaps it in if the shared key is
+     * still [expectedKeyId] and drops every message stored so far. Throws [PlanningResetUnsupportedException] when the
+     * service is too old to do it.
+     */
+    suspend fun resetKey(
+        key: WrappedPlanningKey,
+        expectedKeyId: String?,
+    ): Boolean = putKey(key, expectedKeyId)
+
     suspend fun messages(after: Long): PlanningMessagePage
 
     /** Stores [messages]; the service keeps only each cell's newest, so sending one again is harmless. */
     suspend fun send(messages: List<SealedPlanningMessage>)
 }
+
+class PlanningResetUnsupportedException : IllegalStateException("This server can't start planning sync over.")
 
 data class PlanningSyncResult(
     val uploaded: Int,
@@ -79,6 +91,26 @@ class PlanningSync(
         writeLock.requireWritable(budgetId)
         download(PlanningCipher(from))
         if (!transport.putKey(PlanningKeys.wrap(to, newSecret, budgetId), PlanningKeys.keyId(from))) return false
+        switchKey(from, to, keep)
+        log.restart()
+        return true
+    }
+
+    /**
+     * Starts the shared planning key over when no device left can unwrap it, as once every holder of the recovery key is
+     * gone: swaps in [to] wrapped under [newSecret], which drops everything the old key sealed, then moves this device's
+     * messages from [from] to [to] and queues them all to go up again. Devices still on the old key can't unwrap the new
+     * one and ask for the new recovery key. Returns false when another device changed the key first.
+     */
+    suspend fun startOver(
+        from: ByteArray,
+        to: ByteArray,
+        newSecret: ByteArray,
+        keep: (ByteArray) -> Unit,
+    ): Boolean {
+        writeLock.requireWritable(budgetId)
+        val current = transport.key()?.keyId
+        if (!transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), current)) return false
         switchKey(from, to, keep)
         log.restart()
         return true

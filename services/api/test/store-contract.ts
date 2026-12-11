@@ -100,6 +100,40 @@ export async function dropsMessagesWithTheKeyThatSealedThem(
   });
 }
 
+/** Starting over needs the current key id, swaps the key and drops every message, even under the same key id. */
+export async function resetsTheKeyAndDropsEveryMessage(
+  store: ExtensionStore,
+  scope: string,
+) {
+  const key = {
+    keyId: "k1",
+    wrappedKey: "dw==",
+    wrapSalt: "cw==",
+    keyCheck: "Yw==",
+  };
+  expect(await store.resetKey(scope, key, null)).toBe(true);
+  await store.send(scope, [message(1, "a")]);
+  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, null)).toBe(
+    false,
+  );
+  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, "k3")).toBe(
+    false,
+  );
+  expect((await store.messages(scope, 0, 10)).messages).toHaveLength(1);
+  expect(await store.resetKey(scope, { ...key, wrapSalt: "c2E=" }, "k1")).toBe(
+    true,
+  );
+  expect(await store.key(scope)).toEqual({ ...key, wrapSalt: "c2E=" });
+  expect(await store.messages(scope, 0, 10)).toMatchObject({
+    messages: [],
+    hash: 0,
+  });
+  await store.send(scope, [message(2, "b")]);
+  expect(await store.resetKey(scope, { ...key, keyId: "k2" }, "k1")).toBe(true);
+  expect(await store.key(scope)).toEqual({ ...key, keyId: "k2" });
+  expect((await store.messages(scope, 0, 10)).messages).toEqual([]);
+}
+
 /** Growth past either limit is refused whole; replacing a cell's message with a smaller one always passes. */
 export async function keepsEachBudgetWithinItsQuota(
   store: ExtensionStore,

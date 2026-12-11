@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.planning.PlanningMessagePage
+import app.tandemforactual.data.planning.PlanningResetUnsupportedException
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
@@ -102,21 +103,47 @@ class ExtensionSyncClient(
             request {
                 put("$base/key") {
                     auth()
-                    contentType(ContentType.Application.Json)
-                    setBody(
-                        buildJsonObject {
-                            put("keyId", key.keyId)
-                            put("wrappedKey", Base64.encode(key.wrappedKey))
-                            put("wrapSalt", Base64.encode(key.wrapSalt))
-                            put("keyCheck", Base64.encode(key.keyCheck))
-                            put("expectedKeyId", expectedKeyId?.let(::JsonPrimitive) ?: JsonNull)
-                        }.toString(),
-                    )
+                    keyChange(key, expectedKeyId)
                 }
             }
         if (response.status == HttpStatusCode.Conflict) return false
         json(response)
         return true
+    }
+
+    override suspend fun resetKey(
+        key: WrappedPlanningKey,
+        expectedKeyId: String?,
+    ): Boolean {
+        val response =
+            request {
+                post("$base/key/reset") {
+                    auth()
+                    keyChange(key, expectedKeyId)
+                }
+            }
+        if (response.status == HttpStatusCode.Conflict) return false
+        if (response.status == HttpStatusCode.NotFound && errorCode(response) == "not_found") {
+            throw PlanningResetUnsupportedException()
+        }
+        json(response)
+        return true
+    }
+
+    private fun HttpRequestBuilder.keyChange(
+        key: WrappedPlanningKey,
+        expectedKeyId: String?,
+    ) {
+        contentType(ContentType.Application.Json)
+        setBody(
+            buildJsonObject {
+                put("keyId", key.keyId)
+                put("wrappedKey", Base64.encode(key.wrappedKey))
+                put("wrapSalt", Base64.encode(key.wrapSalt))
+                put("keyCheck", Base64.encode(key.keyCheck))
+                put("expectedKeyId", expectedKeyId?.let(::JsonPrimitive) ?: JsonNull)
+            }.toString(),
+        )
     }
 
     override suspend fun messages(after: Long): PlanningMessagePage {

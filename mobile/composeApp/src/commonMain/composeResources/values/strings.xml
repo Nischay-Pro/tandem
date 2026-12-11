@@ -3043,6 +3043,7 @@
     <string name="reconciled_edit_confirm">Edit anyway</string>
     <string name="reconciled_edit_message">This transaction was reconciled against a statement. Changing it can make the account stop matching that statement.</string>
     <string name="reconciled_edit_title">Edit a reconciled transaction?</string>
+    <string name="recovery_key_copy">Copy key</string>
     <string name="recovery_key_detail">Planning details like savings goals are encrypted before they sync. To add a device, enter this key there. Keep it somewhere safe.</string>
     <string name="recovery_key_from_other_device">Key from another device</string>
     <string name="recovery_key_incomplete">Enter all 64 characters of the key.</string>
@@ -3051,6 +3052,16 @@
     <string name="recovery_key_replace">Replace the key</string>
     <string name="recovery_key_replace_warning">A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.</string>
     <string name="recovery_key_row_detail">Add another device to your synced planning</string>
+    <string name="recovery_key_save_detail">Planning details like savings goals are encrypted before they sync, and only this key opens them on another device. If you lose every device that has it, planning sync has to start over without the old details. Keep it in a password manager or another safe place.</string>
+    <string name="recovery_key_save_row_detail">Keep it somewhere safe in case you lose this device</string>
+    <string name="recovery_key_save_title">Save your recovery key</string>
+    <string name="recovery_key_saved">I’ve saved it</string>
+    <string name="recovery_key_share">Share key</string>
+    <string name="recovery_key_start_over">Start over without the recovery key</string>
+    <string name="recovery_key_start_over_confirm">Start over</string>
+    <string name="recovery_key_start_over_failed">Couldn’t start over. Check your connection and try again.</string>
+    <string name="recovery_key_start_over_update_server">Update your Tandem server to start over.</string>
+    <string name="recovery_key_start_over_warning">Planning details synced so far are deleted, since nothing can open them without the old key. This device keeps its own planning details and syncs them again under a new recovery key. Other devices need the new key to keep syncing.</string>
     <string name="recovery_key_title">Planning recovery key</string>
     <string name="recovery_key_use">Use this key</string>
     <string name="region_au">Australia</string>
