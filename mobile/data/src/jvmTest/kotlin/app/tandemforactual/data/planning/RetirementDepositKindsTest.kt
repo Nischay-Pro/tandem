@@ -75,7 +75,7 @@ class RetirementDepositKindsTest {
         assertTrue(RetirementContributions.isRollover(Ira.id, K401.id))
         assertTrue(RetirementContributions.isRollover(Rrsp.id, Rpp.id))
         assertTrue(RetirementContributions.isRollover(Sipp.id, UkPension.id))
-        assertTrue(RetirementContributions.isRollover(Isa.id, Lisa.id))
+        assertFalse(RetirementContributions.isRollover(Isa.id, Lisa.id))
         assertTrue(RetirementContributions.isRollover(Tfsa.id, Tfsa.id))
         assertTrue(RetirementContributions.isRollover(Hsa.id, Hsa.id))
         assertTrue(RetirementContributions.isRollover(Fhsa.id, Rrsp.id))

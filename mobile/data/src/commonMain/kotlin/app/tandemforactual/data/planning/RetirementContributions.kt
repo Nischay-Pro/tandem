@@ -1,13 +1,25 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
+import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
+import app.tandemforactual.data.regions.ca.retirement.rpp.Rpp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
-import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
+import app.tandemforactual.data.regions.eu.retirement.occupational.OccupationalPension
+import app.tandemforactual.data.regions.eu.retirement.personal.PrivatePension
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.india.retirement.epf.Epf
+import app.tandemforactual.data.regions.india.retirement.nps.Nps
+import app.tandemforactual.data.regions.india.retirement.vpf.Vpf
+import app.tandemforactual.data.regions.uk.retirement.isa.Isa
+import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
-import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
+import app.tandemforactual.data.regions.us.retirement.gov457b.Governmental457b
+import app.tandemforactual.data.regions.us.retirement.ira.Ira
+import app.tandemforactual.data.regions.us.retirement.k401.K401
 
 /** One transaction in a retirement account. [otherAccountId] is the account on the other side of a transfer. */
 data class AccountMovement(
@@ -70,10 +82,37 @@ object RetirementContributions {
             "super guarantee",
             "superannuation guarantee",
         )
-    private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
+    private val withdrawalWords = words("(?:withdraw(?:s|n|al|als)?|distributions?)(?! fees?\\b)", "redemptions?", "payouts?")
+    private val netOfFee = words("(?:after|less|net of|minus|incl(?:uding)?|excluding)(?:\\W+\\w+){0,3}?\\W+fees?")
 
-    /** Plans that only take tax-free transfers from the same plan; money moved in from another plan uses their room. */
-    private val ownTransfersOnly = setOf(Tfsa.id, Fhsa.id, Hsa.id)
+    private val usPlans = setOf(K401.id, Ira.id, Governmental457b.id)
+    private val ukPensions = setOf(Sipp.id, UkPension.id)
+    private val caPensions = setOf(Rrsp.id, GroupRrsp.id, Rpp.id)
+    private val auSuper = setOf(AuSuper.id, AuSuperNonConcessional.id)
+    private val inProvidentFund = setOf(Epf.id, Vpf.id, Nps.id)
+    private val euPensions = setOf(OccupationalPension.id, PrivatePension.id)
+
+    /** The other plans each plan can move money into without it being new money there; every other move between plans is. */
+    private val rollsInto =
+        mapOf(
+            K401.id to usPlans,
+            Ira.id to usPlans,
+            Governmental457b.id to usPlans,
+            Sipp.id to ukPensions,
+            UkPension.id to ukPensions,
+            Lisa.id to setOf(Isa.id),
+            Rrsp.id to caPensions,
+            GroupRrsp.id to caPensions,
+            Rpp.id to caPensions,
+            Dpsp.id to caPensions,
+            Fhsa.id to setOf(Rrsp.id, GroupRrsp.id),
+            AuSuper.id to auSuper,
+            AuSuperNonConcessional.id to auSuper,
+            Epf.id to inProvidentFund,
+            Vpf.id to inProvidentFund,
+            OccupationalPension.id to euPensions,
+            PrivatePension.id to euPensions,
+        )
 
     private fun words(vararg forms: String) = Regex("\\b(?:" + forms.joinToString("|") + ")\\b")
 
@@ -97,12 +136,7 @@ object RetirementContributions {
     fun isRollover(
         from: String,
         to: String,
-    ): Boolean =
-        when {
-            from == to -> true
-            from == Fhsa.id -> to == Rrsp.id || to == GroupRrsp.id
-            else -> from !in ownTransfersOnly && to !in ownTransfersOnly
-        }
+    ): Boolean = from == to || to in rollsInto[from].orEmpty()
 
     /** The plans each linked account holds, by account id. */
     fun linkedPlans(profiles: List<RetirementProfile>): Map<String, Set<String>> =
@@ -144,7 +178,7 @@ object RetirementContributions {
         val outgoing = movement.amountMinor < 0
         return when {
             otherPlans != null -> transferKind(plan.id, otherPlans, outgoing)
-            movement.otherAccountId == null && outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
+            movement.otherAccountId == null && outgoing && paidOut(text) -> MovementKind.WITHDRAWAL
             fromPayee(movement, ukPayees?.transfers) -> MovementKind.ROLLOVER
             fromPayee(movement, ukPayees?.relief) -> MovementKind.RELIEF
             movement.otherAccountId == null && growthWords.containsMatchIn(text) -> MovementKind.GROWTH
@@ -153,6 +187,9 @@ object RetirementContributions {
             else -> MovementKind.OWN
         }
     }
+
+    /** Money taken out, though it may name a growth word: a withdrawal, or a move out with a fee taken from it. */
+    private fun paidOut(text: String): Boolean = withdrawalWords.containsMatchIn(text) || netOfFee.containsMatchIn(text)
 
     private fun fromPayee(
         movement: AccountMovement,
