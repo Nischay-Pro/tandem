@@ -30,10 +30,10 @@ PY
 }
 
 r8_input_paths="^\\./(androidApp|wearApp)/build/intermediates/(\
-(built_in_kotlinc|javac|compile_and_runtime_r_class_jar|compile_r_class_jar|aapt_proguard_file|generated_proguard_file|\
+(built_in_kotlinc|javac|compile_and_runtime_r_class_jar|aapt_proguard_file|generated_proguard_file|\
 merged_startup_profile|linked_resources_proto_format|merged-not-compiled-resources|updated_navigation_xml|packaged_manifests)/release/|\
-merged_java_res/release/merge[A-Za-z]*JavaResource/|r8_art_profile/release/expand[A-Za-z]*ArtProfileWildcards/|default_proguard_files/global/)\
-|^\\./[^/]+/build/intermediates/(runtime_library_classes_jar|runtime_library_classes_dir|consumer_proguard_dir)/(androidMain|release)/"
+merged_java_res/release/merge[A-Za-z]*JavaResource/base\\.jar$|r8_art_profile/release/expand[A-Za-z]*ArtProfileWildcards/|default_proguard_files/global/)\
+|^\\./[^/]+/build/intermediates/(runtime_library_classes_jar|consumer_proguard_dir)/(androidMain|release)/"
 
 list_build_files() {
   (
@@ -75,19 +75,30 @@ if [[ "$status" -ne 0 ]]; then
   list_build_files "$rebuild" > "$report/build-files-second.txt" || true
   diff "$report/build-files-first.txt" "$report/build-files-second.txt" > "$report/build-files.diff" || true
   sed -n 's/^[<>] \\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files.diff" | sort -u > "$report/build-files-differing.txt"
+  compared=0
+  for module in "${modules[@]}"; do
+    module_paths="^\\./$module/build/"
+    for list in first second; do
+      found="$(sed -n 's/^\\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files-$list.txt" | grep -E "$r8_input_paths" | grep -cE "$module_paths" || true)"
+      [[ "$found" -ne 0 ]] || break
+    done
+    if [[ "$found" -eq 0 ]]; then
+      echo "$module: no R8 inputs found in one of the build trees, so they couldn't be compared."
+      grep -vE "$module_paths" "$report/build-files-differing.txt" > "$report/build-files-kept.txt" || true
+      mv "$report/build-files-kept.txt" "$report/build-files-differing.txt"
+    else
+      compared=1
+    fi
+  done
   differing="$(grep -cE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
-  pre_r8_differing="$(grep -cvE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
-  found_first="$(sed -n 's/^\\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files-first.txt" | grep -cE "$r8_input_paths" || true)"
-  found_second="$(sed -n 's/^\\\{0,1\}[0-9a-f]\{64\}  //p' "$report/build-files-second.txt" | grep -cE "$r8_input_paths" || true)"
-  if [[ "$found_first" -eq 0 || "$found_second" -eq 0 ]]; then
-    echo "No R8 inputs found in one of the build trees, so they couldn't be compared."
-  elif [[ "$differing" -eq 0 ]]; then
-    echo "Compiled classes, keep rules, profiles and resources matched across both builds. Library jars, AAR consumer keep rules and the desugaring config come from the shared ~/.gradle cache, so they weren't compared and this doesn't prove R8 is at fault."
-  else
+  other_differing="$(grep -cvE "$r8_input_paths" "$report/build-files-differing.txt" || true)"
+  if [[ "$compared" -eq 1 && "$differing" -eq 0 ]]; then
+    echo "Compiled classes, keep rules, profiles and resources matched across both builds. Library jars, AAR consumer keep rules and the desugaring config from the shared ~/.gradle cache, and filtered library keep rules under <lib>/build/.transforms, weren't compared, so this doesn't prove R8 is at fault."
+  elif [[ "$compared" -eq 1 ]]; then
     echo "$differing R8 input files differ between the builds; see build-files-differing.txt."
   fi
-  if [[ "$pre_r8_differing" -ne 0 ]]; then
-    echo "$pre_r8_differing other build intermediates that R8 doesn't read also differ; see build-files-differing.txt."
+  if [[ "$other_differing" -ne 0 ]]; then
+    echo "$other_differing other build intermediates that R8 doesn't read also differ; see build-files-differing.txt."
   fi
 fi
 
