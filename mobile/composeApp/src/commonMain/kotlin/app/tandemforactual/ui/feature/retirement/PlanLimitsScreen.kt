@@ -39,6 +39,7 @@ import app.tandemforactual.ui.generated.resources.retirement_limits_last_known
 import app.tandemforactual.ui.generated.resources.retirement_limits_none
 import app.tandemforactual.ui.generated.resources.retirement_limits_published
 import app.tandemforactual.ui.generated.resources.retirement_limits_save
+import app.tandemforactual.ui.generated.resources.retirement_limits_uk_loading_payees
 import org.jetbrains.compose.resources.stringResource
 
 /** Lets the person enter a year's limit themselves when the rules change before Tandem's published figures do. */
@@ -58,7 +59,9 @@ internal fun PlanLimitsScreen(
     var step by remember { mutableStateOf(0) }
     val drafts = remember(step) { mutableStateMapOf<String, String>() }
     val allowances = remember { AllowanceDrafts(profiles, today) }
-    val relief = remember { UkReliefDraft(mobileSession.planning.ukPensionRelief) }
+    val planning = mobileSession.planning
+    val reliefLoaded = planning.ukPensionReliefBudget == state.selectedBudgetId
+    val relief = remember(state.selectedBudgetId) { UkReliefDraft { planning.ukPensionRelief } }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             stringResource(Res.string.retirement_limits_intro),
@@ -92,7 +95,15 @@ internal fun PlanLimitsScreen(
         if (allowances.uk != null) {
             UkAllowanceFields(allowances)
             val ukProfiles = all.filter { it.planId == UkPension.id || it.planId == Sipp.id }
-            UkPensionPayeeFields(relief, rememberUkPensionPayees(state, mobileSession, ukProfiles, relief))
+            if (reliefLoaded) {
+                UkPensionPayeeFields(relief, rememberUkPensionPayees(state, mobileSession, ukProfiles, relief))
+            } else {
+                Text(
+                    stringResource(Res.string.retirement_limits_uk_loading_payees),
+                    color = palette.muted,
+                    fontSize = TandemTypography.label,
+                )
+            }
         }
         if (allowances.superProfile != null) SuperCarryForwardField(allowances)
         TandemActionButton(
@@ -104,7 +115,6 @@ internal fun PlanLimitsScreen(
         ) {
             val changed = profiles.map { allowances.applyTo(withLimitDraft(it, drafts, step, today)) }.filter { it !in profiles }
             submit.attempt {
-                val planning = mobileSession.planning
                 val saved = planning.saveRetirementProfiles(state.selectedBudgetId, changed)
                 if (saved && planning.saveUkPensionRelief(state.selectedBudgetId, relief.settings())) navigation.back()
             }

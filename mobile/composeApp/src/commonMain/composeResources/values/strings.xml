@@ -3478,6 +3478,8 @@
     <string name="retirement_limits_uk_net_pay">Net pay</string>
     <string name="retirement_limits_uk_no_payees">No payees have paid into your linked pension accounts yet. Once relief or a transfer arrives, pick its payee here.</string>
     <string name="retirement_limits_uk_note">The taper applies when threshold income is over %1$s and adjusted income is over %2$s. Once you take pension money flexibly, the MPAA limits money purchase pensions to %3$s a year.</string>
+    <string name="retirement_limits_uk_payee_moved">A payee is either tax relief or a transfer in, so picking it in one list takes it out of the other.</string>
+    <string name="retirement_limits_uk_payees_failed">Couldn’t load the payments into your pension accounts, so the payee lists can’t be changed. Your choices stay as they are.</string>
     <string name="retirement_limits_uk_relief">How your workplace pension gives tax relief</string>
     <string name="retirement_limits_uk_relief_at_source">Relief at source</string>
     <string name="retirement_limits_uk_relief_payees">Tax relief comes from</string>

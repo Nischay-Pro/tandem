@@ -7,9 +7,11 @@ import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import kotlin.math.sign
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -233,7 +235,7 @@ class ReliefAtSourceTest {
 
     @Test
     fun theBudgetsReliefSettingStaysPutAsWorkplacePensionsComeAndGo() {
-        val saved = UkPensionPayees(relief = setOf("hl"), transfers = setOf("aviva"), reliefStraightAway = true)
+        val saved = UkReliefSetting(relief = setOf("hl"), transfers = setOf("aviva"), straightAway = true)
         val sipp = RetirementProfile(Sipp.id, accountIds = listOf("sipp"))
         val work = RetirementProfile(UkPension.id, accountIds = listOf("work"))
         val movements =
@@ -248,10 +250,11 @@ class ReliefAtSourceTest {
             )
         val salary = Salary(5_000_000, "GBP")
         listOf(listOf(sipp), listOf(sipp, work), listOf(work, sipp), listOf(sipp)).forEach { profiles ->
-            assertEquals(saved, UkPensionPayees.of(saved, profiles, movements))
+            val applied = UkPensionPayees.of(saved, profiles, movements)
+            assertEquals(UkPensionPayees(setOf("hl"), setOf("aviva"), true), applied)
             val planAccounts = RetirementContributions.linkedPlans(profiles)
-            val sippYears = RetirementContributions.acrossAccounts(Sipp, listOf("sipp"), movements, planAccounts, saved)
-            assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000)), sippYears)
+            val sippYears = RetirementContributions.acrossAccounts(Sipp, listOf("sipp"), movements, planAccounts, applied)
+            assertEquals(mapOf(2026 to YearMovements(ownMinor = 10_000, rolloverMinor = 5_000_000)), sippYears)
             val expected = if (work in profiles) 23_000L else 10_000L
             assertEquals(
                 SavingsRate(expected, 0, 5_000_000, "GBP"),
@@ -286,32 +289,45 @@ class ReliefAtSourceTest {
         assertEquals(listOf("bank" to "Bank transfer", "hmrc" to "HMRC", "vtr" to "Vanguard Tax Relief"), found.toList())
         assertEquals(setOf("hmrc", "vtr"), UkPensionPayees.guessRelief(found))
         assertEquals(UkPensionPayees(setOf("hmrc", "vtr")), UkPensionPayees.of(null, profiles, movements))
-        assertEquals(UkPensionPayees(), UkPensionPayees.of(UkPensionPayees(), profiles, movements))
+        assertEquals(UkPensionPayees(), UkPensionPayees.of(UkReliefSetting(emptySet()), profiles, movements))
+        assertEquals(
+            UkPensionPayees(setOf("hmrc", "vtr"), reliefStraightAway = true),
+            UkPensionPayees.of(UkReliefSetting(straightAway = true), profiles, movements),
+        )
     }
 
     @Test
     fun theReliefSettingSavesOnceForTheBudget() {
-        val saved = UkPensionPayees(setOf("hmrc", "hl"), setOf("aviva"), true)
+        val saved = UkReliefSetting(setOf("hmrc", "hl"), setOf("aviva"), true)
         assertEquals(
             JsonObject(
                 mapOf(
-                    UkPensionPayees.RELIEF to JsonArray(listOf(JsonPrimitive("hl"), JsonPrimitive("hmrc"))),
-                    UkPensionPayees.TRANSFERS to JsonArray(listOf(JsonPrimitive("aviva"))),
-                    UkPensionPayees.STRAIGHT_AWAY to JsonPrimitive(true),
+                    UkReliefSetting.RELIEF to JsonArray(listOf(JsonPrimitive("hl"), JsonPrimitive("hmrc"))),
+                    UkReliefSetting.TRANSFERS to JsonArray(listOf(JsonPrimitive("aviva"))),
+                    UkReliefSetting.STRAIGHT_AWAY to JsonPrimitive(true),
                 ),
             ),
             saved.toJson(),
         )
-        assertEquals(saved, UkPensionPayees.fromJson(saved.toJson()))
-        assertEquals(UkPensionPayees(), UkPensionPayees.fromJson(UkPensionPayees().toJson()))
+        assertEquals(saved, UkReliefSetting.fromJson(saved.toJson()))
+        assertEquals(UkReliefSetting(), UkReliefSetting.fromJson(UkReliefSetting().toJson()))
         val odd =
             JsonObject(
                 mapOf(
-                    UkPensionPayees.RELIEF to JsonArray(listOf(JsonPrimitive("hmrc"), JsonObject(emptyMap()))),
-                    UkPensionPayees.TRANSFERS to JsonPrimitive("aviva"),
+                    UkReliefSetting.RELIEF to JsonArray(listOf(JsonPrimitive("hmrc"), JsonObject(emptyMap()))),
+                    UkReliefSetting.TRANSFERS to JsonPrimitive("aviva"),
                 ),
             )
-        assertEquals(UkPensionPayees(setOf("hmrc")), UkPensionPayees.fromJson(odd))
+        assertEquals(UkReliefSetting(setOf("hmrc")), UkReliefSetting.fromJson(odd))
+    }
+
+    @Test
+    fun savingChangesOnlyTheEditedFields() {
+        assertNull(UkReliefSetting.edited(UkReliefSetting(setOf("hl")), null, null, null))
+        assertEquals(UkReliefSetting(straightAway = true), UkReliefSetting.edited(null, null, null, true))
+        val synced = UkReliefSetting(setOf("hl"), setOf("aviva", "lg"), true)
+        assertEquals(UkReliefSetting(setOf("hl"), setOf("aviva", "lg"), false), UkReliefSetting.edited(synced, null, null, false))
+        assertEquals(UkReliefSetting(emptySet(), setOf("aviva"), true), UkReliefSetting.edited(synced, emptySet(), setOf("aviva"), null))
     }
 
     @Test
@@ -321,9 +337,10 @@ class ReliefAtSourceTest {
             try {
                 val store = PlanningStore(database.planningRecordDao(), "b", PlanningCipher(PlanningCipher.newKey())) { 1L }
                 assertNull(store.ukPensionRelief().first())
-                store.save(UkPensionPayees(transfers = setOf("aviva")))
-                store.save(UkPensionPayees(setOf("hl"), setOf("aviva"), true))
-                assertEquals(UkPensionPayees(setOf("hl"), setOf("aviva"), true), store.ukPensionRelief().first())
+                store.save(UkReliefSetting(transfers = setOf("aviva")))
+                assertEquals(UkReliefSetting(transfers = setOf("aviva")), store.ukPensionRelief().first())
+                store.save(UkReliefSetting(setOf("hl"), setOf("aviva"), true))
+                assertEquals(UkReliefSetting(setOf("hl"), setOf("aviva"), true), store.ukPensionRelief().first())
             } finally {
                 database.close()
             }
@@ -338,6 +355,21 @@ class ReliefAtSourceTest {
         val profiles = listOf(RetirementProfile(Sipp.id, accountIds = listOf("sipp")))
         val movements = mapOf("sipp" to names.map { AccountMovement("2026-05-01", 100, it, payeeId = it) })
         assertEquals(sorted, UkPensionPayees.depositPayees(profiles, movements).values.toList())
+    }
+
+    @Test
+    fun payeesWithOtherDigitsStillSortConsistently() {
+        val samples = listOf("100", "b", "\uFF11a", "\u0661\u0662", "2", "Provider 10", "Provider \uFF12", "a\u0663", "", "02")
+        samples.forEach { x ->
+            samples.forEach { y ->
+                assertEquals(-naturalCompare(y, x).sign, naturalCompare(x, y).sign, "$x vs $y")
+                samples.forEach { z ->
+                    if (naturalCompare(x, y) <= 0 && naturalCompare(y, z) <= 0) assertTrue(naturalCompare(x, z) <= 0, "$x, $y, $z")
+                }
+            }
+        }
+        val many = (1..40).map { i -> samples[i % samples.size] + i }
+        assertEquals(40, many.sortedWith(::naturalCompare).size)
     }
 
     @Test

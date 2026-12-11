@@ -30,7 +30,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
-import app.tandemforactual.data.planning.UkPensionPayees
+import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_status_married
@@ -125,7 +125,7 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         ForeignTransactionFee.TYPE -> Res.plurals.sync_history_noun_ext_foreign_fee
         RecentCurrencies.TYPE -> Res.plurals.sync_history_noun_ext_recent_currencies
         TargetSnooze.TYPE -> Res.plurals.sync_history_noun_ext_target_snooze
-        UkPensionPayees.TYPE -> Res.plurals.sync_history_noun_ext_uk_pension_relief
+        UkReliefSetting.TYPE -> Res.plurals.sync_history_noun_ext_uk_pension_relief
         else -> Res.plurals.sync_history_noun_item
     }
 

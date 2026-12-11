@@ -16,7 +16,7 @@ private fun compareRuns(
     a: String,
     b: String,
 ): Int {
-    if (!a[0].isDigit() || !b[0].isDigit()) return a.compareTo(b)
+    if (a[0] !in '0'..'9' || b[0] !in '0'..'9') return a.compareTo(b)
     val x = a.trimStart('0')
     val y = b.trimStart('0')
     return if (x.length != y.length) x.length - y.length else x.compareTo(y)

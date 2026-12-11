@@ -33,6 +33,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.Salary
 import app.tandemforactual.data.planning.UkPensionPayees
+import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
@@ -224,7 +225,7 @@ private class PlanContext(
     val status: MaritalStatus?,
     val currencies: BudgetCurrencyConverter,
     val yearlySalary: Salary?,
-    val ukRelief: UkPensionPayees?,
+    val ukRelief: UkReliefSetting?,
 ) {
     val planAccounts = RetirementContributions.linkedPlans(profiles)
     val ukPayees = UkPensionPayees.of(ukRelief, profiles, movements)

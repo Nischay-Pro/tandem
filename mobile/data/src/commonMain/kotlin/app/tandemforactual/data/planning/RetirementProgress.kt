@@ -149,7 +149,7 @@ object RetirementProgress {
         movements: Map<String, List<AccountMovement>>,
         today: String,
         salary: Salary,
-        ukRelief: UkPensionPayees? = null,
+        ukRelief: UkReliefSetting? = null,
     ): SavingsRate {
         val planAccounts = RetirementContributions.linkedPlans(profiles)
         val ukPayees = UkPensionPayees.of(ukRelief, profiles, movements)
