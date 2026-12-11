@@ -71,7 +71,7 @@ Tap **Hide savings by age** to hide the card, and **Show savings by age** to bri
 - **IRA**: Traditional and Roth IRAs combined under one limit. Catch-up from 50.
 - **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55. Your employer's contributions count toward the limit. A married couple with family coverage shares one family limit; see [Marital status](#marital-status).
 - **Health FSA**: health flexible spending account through an employer.
-- **Dependent care FSA** (under **Advanced**): per household, $7,500 from 2026 ($5,000 before). Married filing separately gets half: $3,750 ($2,500 before 2026). What your employer pays in counts toward the limit too.
+- **Dependent care FSA** (under **Advanced**): per household, $7,500 from 2026, $5,000 before, and $10,500 for 2021 only. Married filing separately gets half: $3,750 from 2026, $2,500 before, and $5,250 for 2021. What your employer pays in counts toward the limit too.
 - **457(b)** (under **Advanced**): a state or local government 457(b) plan. Its limit is the same as a 401(k)'s ($24,500 for 2026, $25,500 for 2027) but separate, so you can put the full amount into both. Catch-up from 50, and the larger catch-up for ages 60 to 63. What your employer puts in counts toward the limit; the 401(k)'s overall cap doesn't apply. If you use the special catch-up in the 3 years before your plan's normal retirement age, up to twice the limit, enter your higher limit under [Plan limits](#plan-limits-and-allowances); it can't be combined with the age-50 catch-up in the same year.
 
 ### Canada
