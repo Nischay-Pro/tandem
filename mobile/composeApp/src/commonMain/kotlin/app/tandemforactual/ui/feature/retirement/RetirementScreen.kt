@@ -154,6 +154,9 @@ internal fun RetirementScreen(
             .sortedDescending()
     var year by rememberSaveable { mutableStateOf(currentYear) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
+        val openSetup = { navigation.open(AppRoute.RETIREMENT_SETUP) }
+        RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
+        RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)
         if (years.size > 1) FilterPills(years.map { it to it.toString() }, year, { year = it })
         if (profiles.any { it.needsBirthYear }) BirthYearNotice { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
@@ -257,7 +260,7 @@ private fun RegionPlans(
     val setUp = profiles.map { it.planId }.toSet()
     regionProfiles.filter { RetirementPlans.byId(it.planId)?.sharesRoomWith !in setUp }.forEach { profile ->
         val plan = RetirementPlans.byId(profile.planId)!!
-        val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.sharesRoomWith == plan.id }
+        val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.usesRoomOf(plan.id) == true }
         val accountName = profile.accountId?.let { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
         PlanCard(
             plan,

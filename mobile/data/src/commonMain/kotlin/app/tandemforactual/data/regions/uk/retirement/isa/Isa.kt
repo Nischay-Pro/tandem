@@ -13,6 +13,7 @@ object Isa : RetirementPlan() {
     override val accountKeywords = listOf("ISA", "Stocks and shares")
     override val source = "HMRC Individual Savings Accounts; HMRC Cash ISA limit reduction note, £20,000 overall from April 2027 (gov.uk)"
     override val yearStartMonth = 4
+    override val yearStartDay = 6
 
     override val limits = (2017..2027).map { AnnualLimit(it, 2_000_000) }
 }

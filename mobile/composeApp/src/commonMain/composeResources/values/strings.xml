@@ -3445,6 +3445,15 @@
     <string name="retirement_empty_title">Track your retirement accounts</string>
     <string name="retirement_financial_year">FY %1$s–%2$s</string>
     <string name="retirement_from_you_and_employer">%1$s from you and %2$s from your employer</string>
+    <string name="retirement_glance_chance">Chance your savings last to age %1$d</string>
+    <string name="retirement_glance_close">Close</string>
+    <string name="retirement_glance_description">%1$d% chance your savings last to age %2$d: %3$s</string>
+    <string name="retirement_glance_needs_attention">Needs attention</string>
+    <string name="retirement_glance_needs_birth_year">Add your birth year in retirement setup to see whether you’re on track.</string>
+    <string name="retirement_glance_on_track">On track</string>
+    <string name="retirement_glance_set_up">Enter a few assumptions to see whether your savings are likely to last.</string>
+    <string name="retirement_glance_title">At a glance</string>
+    <string name="retirement_glance_what_if">Saving %1$s more a month brings this to about %2$d%.</string>
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
     <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
@@ -3498,6 +3507,14 @@
     <string name="retirement_match_tiers">Match tiers</string>
     <string name="retirement_match_tiers_detail">Applied in order to what you put in</string>
     <string name="retirement_match_you_put_in">At %1$s you put in %2$s.</string>
+    <string name="retirement_milestone_hide">Hide savings by age</string>
+    <string name="retirement_milestone_multiple">%1$s× your salary</string>
+    <string name="retirement_milestone_needs">Add your birth year and yearly salary to compare your savings with your age.</string>
+    <string name="retirement_milestone_rule">A rough rule of thumb: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Your own needs may differ.</string>
+    <string name="retirement_milestone_saved">%1$s saved in the accounts linked to your plans</string>
+    <string name="retirement_milestone_show">Show savings by age</string>
+    <string name="retirement_milestone_target">About %1$s× by age %2$d</string>
+    <string name="retirement_milestone_title">Savings by age</string>
     <string name="retirement_no_account_linked">No Actual account linked</string>
     <string name="retirement_not_living_here">You don’t live here now. These plans keep their history; check the rules before paying in.</string>
     <string name="retirement_note_au_spouse">Money your spouse pays into your super counts against your non-concessional cap, not theirs.</string>
@@ -3599,6 +3616,13 @@
     <string name="retirement_plan_us_hsa_description">Health savings account with a high-deductible plan</string>
     <string name="retirement_plan_us_ira_description">Traditional and Roth IRAs combined</string>
     <string name="retirement_put_in">%1$s put in</string>
+    <string name="retirement_rate_amounts">%1$s from you and %2$s from your employer, of a %3$s salary</string>
+    <string name="retirement_rate_detail">Put into your plans this year, yours and your employer’s</string>
+    <string name="retirement_rate_needs_salary">Add your yearly salary to see your savings rate.</string>
+    <string name="retirement_rate_of_salary">of your salary</string>
+    <string name="retirement_rate_rule">Saving about 15% of pay for retirement, counting your employer’s money, is a common rule of thumb. Set a target that suits you.</string>
+    <string name="retirement_rate_target">Target %1$s</string>
+    <string name="retirement_rate_title">Savings rate</string>
     <string name="retirement_reason_doubled">Doubled: married, assessed jointly</string>
     <string name="retirement_reason_halved">Halved: married filing separately</string>
     <string name="retirement_reason_shared">Shared with your spouse: your %1$s of the family limit</string>
@@ -3653,12 +3677,35 @@
     <string name="retirement_setup_suggested">SUGGESTED</string>
     <string name="retirement_setup_tracked_as">Tracked in Actual as</string>
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
+    <string name="retirement_spousal_age_months">%1$d and %2$d months</string>
+    <string name="retirement_spousal_expected">Expected a month at %1$d</string>
+    <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included; see ssa.gov for those.</string>
+    <string name="retirement_spousal_intro">As a married person you can get up to half of your spouse’s benefit at their full retirement age. Enter theirs from their statement to see what you can expect.</string>
+    <string name="retirement_spousal_no_credits">Your own benefit is paid first and grows for waiting past your full retirement age of %1$s. The spousal part adds the difference between half your spouse’s benefit (%2$s) and your own full benefit, but doesn’t grow for waiting.</string>
+    <string name="retirement_spousal_own">Your own benefit</string>
+    <string name="retirement_spousal_own_larger">Your own full benefit is at least half your spouse’s (%1$s), so no spousal part is added.</string>
+    <plurals name="retirement_spousal_reduced">
+        <item quantity="one">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own full benefit, reduced for starting %2$d month before your full retirement age of %3$s.</item>
+        <item quantity="other">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own full benefit, reduced for starting %2$d months before your full retirement age of %3$s.</item>
+    </plurals>
+    <string name="retirement_spousal_spouse_birth_year">Spouse’s birth year</string>
+    <string name="retirement_spousal_spouse_full_age">Their full retirement age is %1$s. Enter the amount their statement shows at that age.</string>
+    <string name="retirement_spousal_spouse_monthly">Spouse’s monthly benefit at full retirement age</string>
+    <string name="retirement_spousal_starts_later">Your spouse can file from 62, in %1$d, when you’re %2$d. From then the spousal part adds about %3$s a month, for %4$s in all.</string>
+    <string name="retirement_spousal_title">Spousal benefit</string>
+    <string name="retirement_spousal_top_up">Spousal part</string>
+    <string name="retirement_spousal_unreduced">Your own benefit is paid first. The spousal part adds the difference between half your spouse’s benefit (%1$s) and your own, in full at your full retirement age.</string>
     <string name="retirement_status_married">Married or in a civil partnership</string>
     <string name="retirement_status_married_separately">Married or in a civil partnership, assessed separately</string>
     <string name="retirement_status_single">Single</string>
     <string name="retirement_status_us_joint">Married filing jointly</string>
     <string name="retirement_status_us_separate">Married filing separately</string>
     <string name="retirement_status_us_single">Single or head of household</string>
+    <string name="retirement_targets_error">Enter a target from 0 to 100% and a salary above zero.</string>
+    <string name="retirement_targets_rate">Target savings rate (%)</string>
+    <string name="retirement_targets_salary">Yearly salary (optional)</string>
+    <string name="retirement_targets_salary_hint">Leave it blank to use the salary from your 401(k) employer match.</string>
+    <string name="retirement_targets_title">Savings targets</string>
     <string name="retirement_uk_allowance_own">Your allowance, from the incomes or MPAA you entered</string>
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
@@ -5472,6 +5519,8 @@
     <string name="sync_history_field_percent">Percent</string>
     <string name="sync_history_field_recent_currencies">Currencies</string>
     <string name="sync_history_field_reconciled">Reconciled</string>
+    <string name="sync_history_field_spouse_benefit">Spouse’s benefit at full retirement age</string>
+    <string name="sync_history_field_spouse_birth_year">Spouse’s birth year</string>
     <string name="sync_history_field_target">Target</string>
     <string name="sync_history_field_target_date">Target date</string>
     <string name="sync_history_field_tombstone">Deleted</string>
@@ -5595,6 +5644,10 @@
         <item quantity="one">retirement plan</item>
         <item quantity="other">retirement plans</item>
     </plurals>
+    <plurals name="sync_history_noun_ext_retirement_targets">
+        <item quantity="one">retirement target</item>
+        <item quantity="other">retirement targets</item>
+    </plurals>
     <plurals name="sync_history_noun_ext_saved_search">
         <item quantity="one">saved search</item>
         <item quantity="other">saved searches</item>
@@ -5606,6 +5659,10 @@
     <plurals name="sync_history_noun_ext_shared_bill">
         <item quantity="one">shared bill</item>
         <item quantity="other">shared bills</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_spouse_benefit">
+        <item quantity="one">spouse’s Social Security benefit</item>
+        <item quantity="other">spouse’s Social Security benefits</item>
     </plurals>
     <plurals name="sync_history_noun_ext_target_snooze">
         <item quantity="one">target snooze</item>

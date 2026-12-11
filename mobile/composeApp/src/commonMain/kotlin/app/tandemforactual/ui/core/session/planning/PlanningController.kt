@@ -34,10 +34,13 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
+import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.data.planning.foreignTransactionFees
+import app.tandemforactual.data.planning.laterSpousalTopUps
 import app.tandemforactual.data.planning.recentCurrencies
+import app.tandemforactual.data.planning.withSpousalTopUp
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
@@ -243,6 +246,30 @@ internal class PlanningController(
     /** Single or married, set once in retirement setup for every plan; null until answered. */
     var maritalStatus by mutableStateOf<MaritalStatus?>(null)
         private set
+
+    /** The spouse's Social Security benefit, for the spousal benefit; null until entered. */
+    var spouseBenefit by mutableStateOf<SpouseBenefit?>(null)
+        private set
+
+    /** Pension estimates from their start age, with the Social Security spousal part added when it applies then. */
+    val expectedPensions: List<PensionEstimate>
+        get() = withSpousalTopUp(pensionEstimates, spouseBenefit, maritalStatus, retirementProfiles.firstNotNullOfOrNull { it.birthYear })
+
+    /** [expectedPensions] plus spousal parts that start later, once the spouse turns 62, for the retirement simulation. */
+    val pensionIncomes: List<PensionEstimate>
+        get() =
+            expectedPensions +
+                laterSpousalTopUps(pensionEstimates, spouseBenefit, maritalStatus, retirementProfiles.firstNotNullOfOrNull { it.birthYear })
+
+    suspend fun saveSpouseBenefit(
+        budgetId: String,
+        spouse: SpouseBenefit?,
+    ): Boolean {
+        if (spouse == spouseBenefit) return true
+        val store = writableStore(budgetId) ?: return false
+        if (spouse == null) store.deleteSpouseBenefit() else store.save(spouse)
+        return true
+    }
 
     /** The assumptions behind the retirement simulation. */
     var retirementOutlook by mutableStateOf<RetirementOutlook?>(null)
@@ -631,6 +658,7 @@ internal class PlanningController(
         launch { store.retirementOutlook().collect { retirementOutlook = it } }
         launch { store.household().collect { household = it } }
         launch { store.maritalStatus().collect { maritalStatus = it } }
+        launch { store.spouseBenefit().collect { spouseBenefit = it } }
         launch { store.pendingChanges().collect { pendingChanges = it } }
     }
 }

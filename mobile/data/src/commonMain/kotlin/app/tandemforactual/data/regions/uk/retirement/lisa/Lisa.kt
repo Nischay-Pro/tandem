@@ -3,6 +3,7 @@ package app.tandemforactual.data.regions.uk.retirement.lisa
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 
 /**
  * Lifetime ISA: up to £4,000 a tax year, opened from 18 to 39 and paid into until 50. The government adds a 25% bonus;
@@ -16,6 +17,8 @@ object Lisa : RetirementPlan() {
     override val accountKeywords = listOf("LISA", "Lifetime ISA")
     override val source = "HMRC Lifetime ISA; HMRC ISA reform 2027 factsheet, Lifetime ISA limit unchanged (gov.uk)"
     override val yearStartMonth = 4
+    override val yearStartDay = 6
+    override val countsToward = Isa.id
 
     override val limits = (2017..2027).map { AnnualLimit(it, 400_000) }
 
@@ -33,6 +36,9 @@ object Lisa : RetirementPlan() {
     /** What taking out [withdrawnMinor] costs before 60, other than for a first home or terminal illness. */
     fun withdrawalCharge(withdrawnMinor: Long): Long = withdrawnMinor * WITHDRAWAL_CHARGE_BASIS_POINTS / 10_000
 
-    /** Whether you can still pay in during a year you reach [age]: from 18 until your 50th birthday. */
+    /**
+     * Whether you can still pay in during a tax year that starts in the calendar year you reach [age]: from 18 until the day
+     * before your 50th birthday. With only a birth year known, the year you turn 50 counts as closed.
+     */
     fun canPayIn(age: Int): Boolean = age in FIRST_AGE..LAST_PAYING_IN_AGE
 }
