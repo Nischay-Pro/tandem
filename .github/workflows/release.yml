@@ -283,7 +283,7 @@ jobs:
           subject-path: ${{ runner.temp }}/release/Tandem-*
 
       - name: Attest the SBOM of the Android phone app
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}.apk
           sbom-path: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}-sbom.cdx.json
