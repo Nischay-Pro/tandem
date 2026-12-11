@@ -31,6 +31,7 @@ object ReceiptPhotoReminders {
     /** Removes photos too old or over the limit, and returns the notification to post, or null when none were removed. */
     suspend fun alert(
         database: TandemDatabase,
+        planningDatabase: TandemDatabase,
         planningKeys: DeviceCredentialStore?,
         budgetId: String,
         now: Long,
@@ -38,7 +39,7 @@ object ReceiptPhotoReminders {
         val lock = PreferenceWriteLock(database)
         if (lock.isLocked()) return null
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
-        val store = PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = lock) { now }
+        val store = PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = lock) { now }
         val photos = ReceiptPhotos(store, { now })
         val message = receiptPhotoRemovalMessage(photos.removePast(photos.settings().first(), now))?.load() ?: return null
         return LocalAlert(AlertKind.RECEIPT_PHOTOS, getString(Res.string.session_receipts_removed_title), message)

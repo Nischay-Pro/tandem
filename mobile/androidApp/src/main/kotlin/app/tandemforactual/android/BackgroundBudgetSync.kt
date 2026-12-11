@@ -206,7 +206,7 @@ class BackgroundBudgetSyncWorker(
                 password,
                 AppPreferencesStore(database),
                 flippedAccounts = {
-                    BankSyncSignFlips.read(database, AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE), budgetId)
+                    BankSyncSignFlips.read(budgetDatabase, AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE), budgetId)
                 },
                 onFailure = {
                     if (syncFailureAlertAllowed(preferences)) BudgetSystemNotifications.bankSyncFailed(applicationContext)
@@ -215,11 +215,11 @@ class BackgroundBudgetSyncWorker(
         if (banksSynced) {
             summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         }
-        postAlerts(database, repository, budgetId, preferences, summary, encrypted = password != null)
+        postAlerts(database, budgetDatabase, repository, budgetId, preferences, summary, encrypted = password != null)
         if (NotificationPolicy.read(preferences).quietHours?.contains(LocalTime.now().let { it.hour * 60 + it.minute }) != true) {
             ReadOnlyNotifications.afterSync(applicationContext, database, repository, budgetId)
         }
-        postOtherDeviceChanges(database, sessionClient, budgetId, preferences, password)
+        postOtherDeviceChanges(database, budgetDatabase, sessionClient, budgetId, preferences, password)
         announceToTasker(database, budgetDatabase, budgetId, preferences)
     }
 
@@ -280,6 +280,7 @@ class BackgroundBudgetSyncWorker(
 
     private suspend fun postAlerts(
         database: TandemDatabase,
+        budgetDatabase: TandemDatabase,
         repository: LocalBudgetRepository,
         budgetId: String,
         preferences: Map<String, String>,
@@ -307,10 +308,11 @@ class BackgroundBudgetSyncWorker(
         }
         if (policy.allows(AlertKind.CARD_DUE, minute)) {
             val keys = AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE)
-            CardDueReminders.alert(database, keys, repository, budgetId, today, policy, format)?.let(post)
+            CardDueReminders.alert(database, budgetDatabase, keys, repository, budgetId, today, policy, format)?.let(post)
         }
+        val planningKeys = AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE)
         ReceiptPhotoReminders
-            .alert(database, AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE), budgetId, System.currentTimeMillis())
+            .alert(database, budgetDatabase, planningKeys, budgetId, System.currentTimeMillis())
             ?.takeIf { policy.allows(AlertKind.RECEIPT_PHOTOS, minute) }
             ?.let(post)
         if (policy.allows(AlertKind.LARGE_TRANSACTION, minute)) {
@@ -324,6 +326,7 @@ class BackgroundBudgetSyncWorker(
 
     private suspend fun postOtherDeviceChanges(
         database: TandemDatabase,
+        budgetDatabase: TandemDatabase,
         client: TandemApiClient,
         budgetId: String,
         preferences: Map<String, String>,
@@ -332,7 +335,7 @@ class BackgroundBudgetSyncWorker(
         val policy = NotificationPolicy.read(preferences)
         if (!policy.allows(AlertKind.OTHER_DEVICE_CHANGES, LocalTime.now().let { it.hour * 60 + it.minute })) return
         val keys = AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE)
-        OtherDeviceChangeNotices.alert(database, keys, client, budgetId, password)?.let {
+        OtherDeviceChangeNotices.alert(database, budgetDatabase, keys, client, budgetId, password)?.let {
             BudgetSystemNotifications.post(applicationContext, policy.forBudget(it, password != null))
         }
     }

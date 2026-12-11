@@ -22,16 +22,19 @@ internal suspend fun PlanningController.saveBankSyncSignFlip(
     writableStore(budgetId)?.setBankSyncSignFlip(accountId, flip)
 }
 
-/** The same accounts for background sync, which has no session; none until this device holds the planning key. */
+/**
+ * The same accounts for background sync, which has no session, from [planningDatabase]: the encrypted budget's own one, or
+ * the main one; none until this device holds the planning key.
+ */
 object BankSyncSignFlips {
     suspend fun read(
-        database: TandemDatabase,
+        planningDatabase: TandemDatabase,
         planningKeys: DeviceCredentialStore?,
         budgetId: String,
     ): Set<String> {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return emptySet()
         return runCatchingExceptCancellation {
-            PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }
+            PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }
                 .bankSyncSignFlips()
                 .first()
         }.getOrDefault(emptySet())
