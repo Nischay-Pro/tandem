@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.india.retirement.nps.Nps
@@ -37,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.retirement_au_carry_own
 import app.tandemforactual.ui.generated.resources.retirement_au_closed
 import app.tandemforactual.ui.generated.resources.retirement_au_guarantee
 import app.tandemforactual.ui.generated.resources.retirement_au_preservation
+import app.tandemforactual.ui.generated.resources.retirement_dpsp_payout
 import app.tandemforactual.ui.generated.resources.retirement_fhsa_closed
 import app.tandemforactual.ui.generated.resources.retirement_in_nps_old_regime
 import app.tandemforactual.ui.generated.resources.retirement_lisa_before_18
@@ -71,13 +73,23 @@ internal fun RegionPlanNotes(
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, money, onOpenLimits)
         plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
         plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, onOpenLimits)
-        limitNote != null -> NoteLink(stringResource(limitNote), onOpenLimits)
+        limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
         plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
         plan == Nps -> NoteText(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> NoteText(stringResource(Res.string.retirement_fhsa_closed))
         plan.entersOwnLimits && !custom -> NoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
     }
+}
+
+@Composable
+private fun LimitNotes(
+    plan: RetirementPlan,
+    note: String,
+    onOpenLimits: () -> Unit,
+) {
+    NoteLink(note, onOpenLimits)
+    if (plan == Dpsp) NoteText(stringResource(Res.string.retirement_dpsp_payout))
 }
 
 @Composable
