@@ -18,11 +18,27 @@ object Fhsa : RetirementPlan() {
 
     const val LIFETIME_MINOR = 4_000_000L
     const val CARRY_FORWARD_MINOR = 800_000L
+    const val FIRST_YEAR = 2023
+    const val PARTICIPATION_YEARS = 15
+    const val LAST_AGE = 71
 
     /**
-     * Room left in [year] for an FHSA opened in [openedYear]: the yearly limit plus up to one year's unused room carried
-     * forward, never more than what's left of the lifetime limit. [startRoomMinor], when known, replaces the worked-out
-     * room for [startYear] with the figure CRA shows. Withdrawals don't give room back. Negative means over-contributed.
+     * Whether [year] is inside the participation period of an FHSA opened in [openedYear]: it ends with the year of the 15th
+     * anniversary or the year you turn 71, whichever comes first. [age] is the age reached in [year], when known.
+     */
+    fun canPayIn(
+        year: Int,
+        openedYear: Int,
+        age: Int?,
+    ): Boolean = year <= maxOf(openedYear, FIRST_YEAR) + PARTICIPATION_YEARS && (age == null || age <= LAST_AGE)
+
+    /**
+     * Room left in [year] for an FHSA opened in [openedYear], never before 2023: the yearly limit plus up to one year's
+     * unused room carried forward, never more than what's left of the lifetime limit after earlier contributions.
+     * [startRoomMinor], when known, replaces the worked-out room for [startYear] with the figure CRA shows; a figure below
+     * the yearly limit means the lifetime limit is what's left. [contributedBefore], when known, is a year and what went in
+     * before it, which replaces the linked account's earlier contributions toward the lifetime limit. Withdrawals don't give
+     * room back. Negative means over-contributed.
      */
     fun roomLeft(
         year: Int,
@@ -30,15 +46,22 @@ object Fhsa : RetirementPlan() {
         contributedByYear: Map<Int, Long>,
         startYear: Int? = null,
         startRoomMinor: Long? = null,
+        contributedBefore: Pair<Int, Long>? = null,
     ): Long {
-        if (year < openedYear) return 0
+        val opened = maxOf(openedYear, FIRST_YEAR)
+        if (year < opened) return 0
         var lifetimeUsed = 0L
         var room = 0L
-        for (y in openedYear..year) {
-            val carry = if (y == openedYear) 0 else (room - (contributedByYear[y - 1] ?: 0)).coerceIn(0, CARRY_FORWARD_MINOR)
-            if (y > openedYear) lifetimeUsed += contributedByYear[y - 1] ?: 0
-            room = minOf(limitFor(y).limit.standardMinor + carry, (LIFETIME_MINOR - lifetimeUsed).coerceAtLeast(0))
-            if (y == startYear && startRoomMinor != null) room = startRoomMinor
+        for (y in opened..year) {
+            val carry = if (y == opened) 0 else (room - (contributedByYear[y - 1] ?: 0)).coerceIn(0, CARRY_FORWARD_MINOR)
+            if (y > opened) lifetimeUsed += contributedByYear[y - 1] ?: 0
+            if (contributedBefore != null && y == contributedBefore.first) lifetimeUsed = contributedBefore.second
+            val yearly = limitFor(y).limit.standardMinor
+            room = minOf(yearly + carry, (LIFETIME_MINOR - lifetimeUsed).coerceAtLeast(0))
+            if (y == startYear && startRoomMinor != null) {
+                room = startRoomMinor
+                if (startRoomMinor < yearly) lifetimeUsed = maxOf(lifetimeUsed, LIFETIME_MINOR - startRoomMinor)
+            }
         }
         return room - (contributedByYear[year] ?: 0)
     }

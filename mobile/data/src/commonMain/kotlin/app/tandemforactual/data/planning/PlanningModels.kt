@@ -342,6 +342,8 @@ data class RetirementProfile(
     val rrspInputs: RrspInputs? = null,
     /** Room CRA showed for a year, which TFSA and FHSA room is carried forward from, or unused super cap from myGov. */
     val roomStart: RoomStart? = null,
+    /** What went into FHSAs, RRSP transfers included, before the year given, toward the $40,000 lifetime limit. */
+    val fhsaContributedBefore: RoomStart? = null,
     /** A UK pension's taper, MPAA and relief method. */
     val ukAllowance: UkAllowanceInputs? = null,
     /** An age saved by an older version, before birth years; [legacyAgeYear] is the year it was saved, when known. */
@@ -407,8 +409,8 @@ data class RetirementProfile(
                     JsonObject(limitOverrides.entries.associate { (y, v) -> y.toString() to JsonPrimitive(v) })
                 },
             "rrsp" to (rrspInputs?.toJson() ?: JsonNull),
-            "roomStart" to
-                (roomStart?.let { jsonOf("year" to JsonPrimitive(it.year), "amountMinor" to JsonPrimitive(it.amountMinor)) } ?: JsonNull),
+            "roomStart" to (roomStart?.toJson() ?: JsonNull),
+            "fhsaContributedBefore" to (fhsaContributedBefore?.toJson() ?: JsonNull),
             "ukAllowance" to (ukAllowance?.toJson() ?: JsonNull),
         )
 
@@ -442,10 +444,8 @@ data class RetirementProfile(
                         }?.toMap()
                         .orEmpty(),
                 rrspInputs = (body["rrsp"] as? JsonObject)?.let(RrspInputs::fromJson),
-                roomStart =
-                    (body["roomStart"] as? JsonObject)?.let { start ->
-                        start.int("year")?.let { y -> start.long("amountMinor")?.let { RoomStart(y, it) } }
-                    },
+                roomStart = (body["roomStart"] as? JsonObject)?.let(RoomStart::fromJson),
+                fhsaContributedBefore = (body["fhsaContributedBefore"] as? JsonObject)?.let(RoomStart::fromJson),
                 ukAllowance = (body["ukAllowance"] as? JsonObject)?.let(UkAllowanceInputs::fromJson),
                 legacyAge = legacyAge,
                 legacyAgeYear = (body.int("ageYear") ?: savedYear).takeIf { legacyAge != null },
@@ -458,7 +458,13 @@ data class RetirementProfile(
 data class RoomStart(
     val year: Int,
     val amountMinor: Long,
-)
+) {
+    fun toJson(): JsonObject = jsonOf("year" to JsonPrimitive(year), "amountMinor" to JsonPrimitive(amountMinor))
+
+    companion object {
+        fun fromJson(body: JsonObject): RoomStart? = body.int("year")?.let { y -> body.long("amountMinor")?.let { RoomStart(y, it) } }
+    }
+}
 
 /** The figures from last year's notice of assessment that set this year's RRSP room. */
 data class RrspInputs(
