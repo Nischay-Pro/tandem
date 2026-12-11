@@ -149,7 +149,9 @@ class RetirementPresetsTest {
         assertEquals(210_000, Riester.allowance(2026, 40))
         assertEquals(3_082_600, Ruerup.allowance(2026, 40))
         assertEquals(2_652_800, Ruerup.limitFor(2023).limit.standardMinor)
-        assertEquals(3_563_800, Lijfrente.allowance(2026, 40))
+        assertEquals(3_558_900, Lijfrente.allowance(2026, 40))
+        assertEquals(listOf(3_455_000L, 3_607_700L, 3_579_800L), (2023..2025).map { Lijfrente.limitFor(it).limit.standardMinor })
+        assertTrue((2023..2026).all { Lijfrente.limitFor(it).published })
         listOf(OccupationalPension, PrivatePension).forEach { plan ->
             assertTrue(plan.entersOwnLimits)
             assertFalse(plan.limitFor(2026).published)

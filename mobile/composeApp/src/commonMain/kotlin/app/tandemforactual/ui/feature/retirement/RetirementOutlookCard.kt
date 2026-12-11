@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.RetirementIncome
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementScenario
 import app.tandemforactual.data.planning.RetirementSimulation
 import app.tandemforactual.data.planning.RetirementSimulations
@@ -62,13 +63,12 @@ import app.tandemforactual.ui.generated.resources.retirement_outlook_percent
 import app.tandemforactual.ui.generated.resources.retirement_outlook_running
 import app.tandemforactual.ui.generated.resources.retirement_outlook_runs_short
 import app.tandemforactual.ui.generated.resources.retirement_outlook_title
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /** Savings in the budget's currency, pensions as yearly income, and the currencies that had no rate to convert them. */
-private class OutlookMoney(
+internal class OutlookMoney(
     val savingsMinor: Long,
     val incomes: List<RetirementIncome>,
     val missingRates: List<String>,
@@ -120,7 +120,7 @@ internal fun RetirementOutlookCard(
 }
 
 @Composable
-private fun rememberOutlookMoney(
+internal fun rememberOutlookMoney(
     state: AppState,
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
@@ -129,7 +129,7 @@ private fun rememberOutlookMoney(
     val converter = mobileSession.budgetCurrencyConverter(state)
     val ids = profiles.mapNotNull { it.accountId }.toSet()
     val linked = liveAccounts.filter { it.id in ids }
-    val pensions = mobileSession.planning.pensionEstimates
+    val pensions = mobileSession.planning.pensionIncomes
     return remember(linked, converter, pensions) {
         val missing = converter.missingRates(linked).toMutableSet()
         val incomes =
@@ -211,7 +211,7 @@ private fun OutlookHeadline(
     scrub: Int?,
 ) {
     val palette = tandemPalette
-    val percent = (result.successRate * 100).roundToInt()
+    val percent = RetirementProgress.percent(result)
     val last = result.ages.lastIndex
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         if (scrub == null) {
@@ -219,12 +219,7 @@ private fun OutlookHeadline(
                 Text(
                     stringResource(Res.string.retirement_outlook_percent, percent),
                     Modifier.alignByBaseline(),
-                    color =
-                        when {
-                            percent >= 85 -> palette.positive
-                            percent >= 60 -> palette.warning
-                            else -> palette.negative
-                        },
+                    color = outlookBandColor(RetirementProgress.band(percent)),
                     fontSize = TandemTypography.heroTitle,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = tandemAlloFamily(),

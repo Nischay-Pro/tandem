@@ -1,6 +1,6 @@
 # Retirement
 
-**Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, and whether your savings are likely to last. Open it from **Retirement & savings** in the App Menu.
+**Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, whether your savings are likely to last, and how your savings rate and savings compare with common rules of thumb. Open it from **Retirement & savings** in the App Menu.
 
 Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, marital status, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
 
@@ -21,6 +21,45 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
 Your marital status is one setting for all your plans, not one per plan. Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
 
 If you saved an age with an older version of Tandem, the page asks you to **Confirm the year you were born so catch-up limits stay right each year**. Tap it to open setup.
+
+## Progress at a glance
+
+Three cards at the top of the page show how you're doing. They work from data on your device, so they also show offline. When **Hide amounts** is on, percentages and multiples still show but money is hidden.
+
+### At a glance
+
+A ring shows the chance your savings last to your plan-to age, from the same simulation as [Will your money last?](#will-your-money-last), with the percentage in the middle. Next to it, the result in words:
+
+- **On track**: 85% or more.
+- **Close**: 60% to 84%.
+- **Needs attention**: below 60%.
+
+Colour always comes with these words and the percentage, and screen readers hear all three, such as "72% chance your savings last to age 95: Close".
+
+When saving more would help, a line such as **Saving $350 more a month brings this to about 81%.** shows what a little more does. The amount is a tenth of your monthly spending in retirement, rounded up to a multiple of 50. Tandem works it out from two quick runs of 500 paths each on the same market paths, so treat it as a rough guide.
+
+Tap the card to edit your [assumptions](#assumptions). Before they're entered, it says **Enter a few assumptions to see whether your savings are likely to last.** with a **Set up** button. Without a birth year, it says **Add your birth year in retirement setup to see whether you're on track.** and tapping it opens setup.
+
+### Savings rate
+
+**Savings rate** shows what went into your plans this plan year, yours and your employer's together, as a share of your yearly salary, such as **10.5%** **of your salary**. A bar fills toward your target, **Target 15%** by default. Saving about 15% of pay, counting your employer's money, is a common rule of thumb. Below the bar, a line shows the amounts: **$8,000 from you and $2,500 from your employer, of a $100,000 salary**.
+
+Tap the card to open **Savings targets**:
+
+- **Target savings rate (%)**: the rate to aim for.
+- **Yearly salary (optional)**: your salary in your budget's currency. Leave it blank to use the salary from your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
+
+Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
+
+Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year. Only plans in your salary's currency count, and an account linked to two plans counts once. Without a salary, the card says **Add your yearly salary to see your savings rate.**
+
+### Savings by age
+
+**Savings by age** shows the balances of the accounts linked to your plans as a multiple of your yearly salary, such as **2.4× your salary**, with a bar toward a rough rule of thumb for your age: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Between those ages the target rises in a straight line (from nothing at 22), so the card shows, for example, **About 3.0× by age 40**. From 67 on it stays at 10×. Your own needs may differ.
+
+It needs your birth year and a salary, and shows from age 23. Without them, it says **Add your birth year and yearly salary to compare your savings with your age.** Tap that to add what's missing. Balances in another currency are converted with your [exchange rates](currencies.md).
+
+Tap **Hide savings by age** to hide the card, and **Show savings by age** to bring it back.
 
 ## Plans Tandem knows
 
@@ -77,7 +116,7 @@ Both can be linked to the same super account: your own deposits count as non-con
 
 ### Netherlands
 
-- **Lijfrente (jaarruimte)**: the limit is the highest jaarruimte anyone can have, €35,638 for 2026. Your own jaarruimte is usually lower; work it out with the Belastingdienst's calculator and enter it under [Plan limits](#plan-limits-and-allowances), adding any reserveringsruimte you use.
+- **Lijfrente (jaarruimte)**: the limit is the highest jaarruimte anyone can have, €35,589 for 2026. Your own jaarruimte is usually lower; work it out with the Belastingdienst's calculator and enter it under [Plan limits](#plan-limits-and-allowances), adding any reserveringsruimte you use.
 
 ### Other European Union countries
 
@@ -136,6 +175,8 @@ Other plans get a note instead of a different number:
 - **Riester**: a spouse who isn't eligible in their own right can still get the state allowance through you by paying at least €60 a year (€120 from 2027) into their own contract. Your deductible maximum then rises by the same amount. This applies whether you're assessed jointly or separately.
 - **RRSP**: paying into a spousal RRSP uses your own deduction room, not your spouse's.
 - **Super (non-concessional)**: money your spouse pays into your super counts against your cap, not theirs.
+
+Married people in the US can also add a [Social Security spousal benefit](#social-security-spousal-benefit) under **Public pensions**.
 
 UK, Indian and the other plans are per person, so marital status doesn't change them. A limit you enter under [Plan limits](#plan-limits-and-allowances) replaces the published one, so no reason is shown for it. **Plan limits** shows the same reason under each field.
 
@@ -254,7 +295,30 @@ For each one:
 
 The page then lists each pension with **From age 67** and **$2,100 a month**.
 
-Apart from the UK and Australian helpers above, Tandem never estimates a pension for you. Enter the figure from your own statement.
+Apart from the UK and Australian helpers above and the [spousal benefit](#social-security-spousal-benefit) below, Tandem never estimates a pension for you. Enter the figure from your own statement.
+
+### Social Security spousal benefit
+
+If your [marital status](#marital-status) is **Married filing jointly** or **Married filing separately**, the **Social Security** card also has a **Spousal benefit** section. Enter the **Spouse's monthly benefit at full retirement age** from their Social Security Statement, and optionally the **Spouse's birth year**. With a birth year, the card shows their full retirement age, so you can check you entered the amount for that age.
+
+Tandem then shows what you can expect at the start age you picked, following the SSA's rules:
+
+- **Your own benefit**: the amount you entered. It's always paid first.
+- **Spousal part**: half your spouse's benefit at full retirement age, less your own benefit at your full retirement age. If your own is already at least half of theirs, nothing is added.
+- **Expected a month at 62**: the two added together. This is what the page lists and what the [retirement simulation](#will-your-money-last) uses.
+
+A line under the amounts explains the result:
+
+- Starting before your full retirement age reduces the spousal part by 25/36 of 1% for each of the first 36 months early and 5/12 of 1% for each month beyond. At 62 with a full retirement age of 67, you get 32.5% of your spouse's benefit instead of 50%.
+- Waiting past your full retirement age raises your own benefit, but not the spousal part.
+
+Your full retirement age comes from the birth year you entered in setup: 66 if born from 1943 to 1954, 66 and 2 to 10 months if born from 1955 to 1959, and 67 if born from 1960. Without a birth year, Tandem uses 67. Whole start ages are used, as in the rest of the page.
+
+The spousal part is paid only once your spouse has filed for their own benefit, which they can do from 62. If both birth years are known and your spouse is under 62 when you start, **Expected a month** is your own benefit only. A line then says the year your spouse turns 62, your age then, and about how much the spousal part adds from that year. Because it starts at that later age, it's reduced less, or not at all once you've reached your full retirement age. The [retirement simulation](#will-your-money-last) adds it from that age.
+
+Survivor benefits, divorced-spouse benefits and the earnings test aren't included; see ssa.gov for those.
+
+Your spouse's benefit and birth year are kept in this budget's encrypted planning data, never in Actual. They work without the extension sync service and, with it, sync to your other devices. Change history shows them as **spouse's Social Security benefit**.
 
 ## Will your money last?
 
@@ -298,7 +362,7 @@ The simulation doesn't model taxes, plan limits or withdrawal rules, and it uses
 
 ### Reading the result
 
-- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short before your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%.
+- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short before your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%, the same bands as [At a glance](#at-a-glance).
 - **Median at age 95**: the middle path's savings at your plan-to age. Half of paths end with more, half with less.
 - **When they run short, it's usually around age 88**: among the paths that ran short, the middle age they did. Shown only when some paths run short.
 - **The chart** shows savings by age. The line is the **Median**. The darker band, **Half of paths**, holds the middle 50% of paths (25th to 75th percentile). The lighter band, **8 in 10 paths**, holds the middle 80% (10th to 90th percentile).

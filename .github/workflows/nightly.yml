@@ -538,3 +538,35 @@ jobs:
           printf 'The nightly build workflow failed for source commit %s.\n\nWorkflow run: %s/%s/actions/runs/%s\n\nReview the failed job logs, fix the release gate, then rerun the workflow.\n' \
             "$SOURCE_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$body_file"
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body_file"
+
+  close_nightly_failures:
+    name: Close nightly failure issues after a green build
+    needs:
+      - require_green_main_ci
+      - publish_api_image
+      - nightly_android_and_compose
+      - nightly_ios
+    if: >-
+      always() &&
+      needs.require_green_main_ci.result == 'success' &&
+      needs.publish_api_image.result == 'success' &&
+      needs.nightly_android_and_compose.result == 'success' &&
+      (needs.nightly_ios.result == 'success' || needs.nightly_ios.result == 'skipped')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Close open nightly failure issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.require_green_main_ci.outputs.source_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"Nightly build failed for" in:title' --json number,title \
+            --jq '.[] | select(.title | startswith("Nightly build failed for ")) | .number' |
+            while read -r number; do
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason completed \
+                --comment "The nightly build passed for source commit $SOURCE_SHA: $run_url"
+            done
