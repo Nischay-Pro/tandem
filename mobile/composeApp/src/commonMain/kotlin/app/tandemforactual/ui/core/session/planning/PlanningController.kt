@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session.planning
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.tandemforactual.api.client.ExtensionSyncException
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.database.TandemDatabase
@@ -26,12 +25,9 @@ import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningCipher
-import app.tandemforactual.data.planning.PlanningKeyMismatchException
-import app.tandemforactual.data.planning.PlanningRecordDao
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
-import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
@@ -55,6 +51,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Planning records Actual doesn't hold, kept encrypted on the device and optionally shared through extension sync. */
@@ -316,56 +313,20 @@ internal class PlanningController(
      * it, or a shared folder. It never blocks budget sync: any failure leaves the records on this device to try again.
      */
     suspend fun sync(budgetId: String) {
-        val dao = database()?.planningRecordDao() ?: return
+        val database = database() ?: return
+        val dao = database.planningRecordDao()
         syncStatus =
-            try {
-                val ran =
-                    route.run(budgetId) { transport ->
-                        serverBudgetBytes = budgetBytes()
-                        withContext(Dispatchers.Default) { exchange(dao, budgetId, transport) }
-                    }
-                serverBudgetBytes = budgetBytes()
-                if (ran) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: PlanningKeyMismatchException) {
-                PlanningSyncStatus.NEEDS_RECOVERY_KEY
-            } catch (error: ExtensionSyncException) {
-                extensionFailureStatus(error.status, error.code)
-            } catch (error: Exception) {
-                folderFailureStatus(error) ?: PlanningSyncStatus.WAITING
+            planningSyncOutcome {
+                planningExchangeLock.withLock {
+                    route
+                        .run(budgetId) { transport ->
+                            serverBudgetBytes = budgetBytes()
+                            val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                            withContext(Dispatchers.Default) { exchangePlanning(apiClient, keyring, sync, budgetId) }
+                        }.also { serverBudgetBytes = budgetBytes() }
+                }
             }
-    }
-
-    private suspend fun exchange(
-        dao: PlanningRecordDao,
-        budgetId: String,
-        transport: PlanningTransport,
-    ) {
-        val keyring = keyring
-        val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-        val local = keyring.key(budgetId)
-        val shared = agreeOnKey(sync, budgetId, local)
-        if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
-        sync.sync(PlanningCipher(shared))
-    }
-
-    /** Agrees on the shared key, falling back to the recovery key from before an unfinished key replacement. */
-    private suspend fun agreeOnKey(
-        sync: PlanningSync,
-        budgetId: String,
-        local: ByteArray,
-    ): ByteArray {
-        val budgetSecret = apiClient.budgetSecret(budgetId)
-        return try {
-            sync.agreeOnKey(local, budgetSecret ?: keyring.recoveryKey(budgetId))
-        } catch (mismatch: PlanningKeyMismatchException) {
-            val previous = keyring.previousRecoveryKey(budgetId)?.takeIf { budgetSecret == null } ?: throw mismatch
-            sync.agreeOnKey(local, previous).also {
-                keyring.setRecoveryKey(budgetId, previous)
-                keyring.setPreviousRecoveryKey(budgetId, null)
-            }
-        }
+        LastPlanningSync.save(database, budgetId, syncStatus)
     }
 
     /**
@@ -631,6 +592,10 @@ internal class PlanningController(
     /** Keeps the state above in step with the open budget's planning records. */
     fun CoroutineScope.observe(budgetId: String) {
         val store = planningStore(budgetId) ?: return
+        launch {
+            val problem = database()?.let { LastPlanningSync.problem(it, budgetId) }
+            if (problem != null && syncStatus == PlanningSyncStatus.WAITING) syncStatus = problem
+        }
         launch { store.savingsGoals().collect { savingsGoals = it } }
         launch { store.debtTerms().collect { debtTerms = it } }
         launch { store.depositTerms().collect { depositTerms = it } }

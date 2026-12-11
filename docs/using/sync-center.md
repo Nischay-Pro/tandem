@@ -85,7 +85,7 @@ Each link has a badge: **Linked to a bank**, **Bank sync is behind** when it has
 
 ## Extension sync
 
-This row shows where the optional extension service stands for this budget's planning details:
+This row shows where the optional extension service stands for this budget's planning details. It includes problems [background sync](bank-sync/bank-connections.md#planning-details-sync) ran into while Tandem was closed, until the next sync in the app:
 
 - **Not running on your server**: savings goals and debt details stay on this device. Your budget syncs with Actual as usual.
 - **Off on this device**: you turned planning sync off in [Sync preferences](bank-sync/bank-connections.md#planning-details-sync).

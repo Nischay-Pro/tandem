@@ -33,9 +33,13 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
+import app.tandemforactual.ui.core.session.planning.BackgroundPlanningBudget
+import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
 import app.tandemforactual.ui.core.session.planning.BankSyncSignFlips
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,6 +178,8 @@ private suspend fun syncSelectedBudget(
                 writeLock = PreferenceWriteLock(database),
             ) { Clock.System.now().toEpochMilliseconds() }
         val summary = syncWithBanks(client, database, budgetDatabase, repository, budgetId, password)
+        val planning = BackgroundPlanningBudget(client, budgetDatabase, budgetId, password != null)
+        iosBackgroundPlanningSync().run(planning, preferences, PreferenceWriteLock(database))
         postOtherDeviceChanges(database, budgetDatabase, client, preferences, budgetId, password)
         return postSyncAlerts(database, budgetDatabase, repository, preferences, budgetId, summary, choices)
     } finally {
@@ -192,6 +198,16 @@ private suspend fun applySealedInbox(
         openSealedInbox(budgetDatabase, database, IosInboxFile.forBudget(budgetId), budgetId, password, platformTodayIsoDate())
     }
 }
+
+/** A share of the roughly 30 seconds an app refresh task gets, after budget and bank sync. */
+private fun iosBackgroundPlanningSync() =
+    BackgroundPlanningSync(
+        IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")),
+        webDavPassword = { IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)).read() },
+        openFolder = iosPlanningFolders.open,
+        timeLimit = 10.toDuration(DurationUnit.SECONDS),
+        now = { Clock.System.now().toEpochMilliseconds() },
+    )
 
 private fun skipped() = IosBackgroundSyncAlerts(taskSucceeded = true)
 
