@@ -323,7 +323,7 @@ If your [marital status](#marital-status) is **Married filing jointly** or **Mar
 Tandem then shows what you can expect at the start age you picked, following the SSA's rules:
 
 - **Your own benefit**: the amount you entered. It's always paid first.
-- **Spousal part**: half your spouse's benefit at full retirement age, less your own benefit at your full retirement age. If your own is already at least half of theirs, nothing is added.
+- **Spousal part**: half your spouse's benefit at full retirement age, less your own benefit at your full retirement age, less any delayed credits you earn by starting your own benefit later. If your own is already at least half of theirs, nothing is added.
 - **Expected a month at 62**: the two added together. This is what the page lists and what the [retirement simulation](#will-your-money-last) uses.
 
 A line under the amounts explains the result:
