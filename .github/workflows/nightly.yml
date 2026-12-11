@@ -320,7 +320,7 @@ jobs:
             ${{ runner.temp }}/nightly-release/Tandem-*-sbom.cdx.json
 
       - name: Attest the SBOM of the nightly phone app
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/nightly-release/Tandem-${{ steps.version.outputs.name }}-${{ needs.publish_api_image.outputs.source_sha }}.apk
           sbom-path: ${{ runner.temp }}/nightly-release/Tandem-${{ steps.version.outputs.name }}-${{ needs.publish_api_image.outputs.source_sha }}-sbom.cdx.json
