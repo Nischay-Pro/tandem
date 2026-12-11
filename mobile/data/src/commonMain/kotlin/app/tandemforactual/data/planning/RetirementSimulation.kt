@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -45,9 +46,10 @@ data class RetirementSimulation(
 )
 
 /**
- * A Monte Carlo retirement simulation. Each year's return is drawn from a normal distribution with the scenario's mean and
- * volatility and turned into a real return with its inflation, so everything stays in today's money. The random source
- * is seeded, so the same scenario always gives the same answer.
+ * A Monte Carlo retirement simulation in today's money. Each year, money going out leaves at the start of the
+ * year, the balance then grows by that year's real return, and money coming in arrives at the end of the year. Ages run
+ * from the current age up to the year before the target age, so the last balance is the one at the target age. The
+ * random source is seeded, so the same scenario always gives the same answer.
  */
 object RetirementSimulations {
     const val DEFAULT_TRIALS = 2_000
@@ -62,18 +64,19 @@ object RetirementSimulations {
         val balances = Array(years + 1) { DoubleArray(trials) }
         val depletedAt = mutableListOf<Int>()
         val random = Random(seed)
+        val returns = YearlyReturns(scenario)
         val flows = LongArray(years) { yearlyFlow(scenario, scenario.currentAge + it) }
         repeat(trials) { trial ->
             var balance = scenario.savingsMinor.toDouble()
             var depleted: Int? = null
             balances[0][trial] = balance
             for (year in 0 until years) {
-                balance += flows[year]
+                balance += flows[year].coerceAtMost(0)
                 if (balance < 0) {
                     if (depleted == null) depleted = scenario.currentAge + year
                     balance = 0.0
                 }
-                balance *= 1 + realReturn(scenario, random)
+                balance = balance * returns.next(random) + flows[year].coerceAtLeast(0)
                 balances[year + 1][trial] = balance
             }
             depleted?.let { depletedAt += it }
@@ -101,18 +104,27 @@ object RetirementSimulations {
         return saving + scenario.incomes.filter { age >= it.startAge }.sumOf { it.yearlyMinor }
     }
 
-    private fun realReturn(
-        scenario: RetirementScenario,
-        random: Random,
-    ): Double {
-        val nominal = (scenario.returnBasisPoints + scenario.volatilityBasisPoints * standardNormal(random)) / 10_000.0
-        return (1 + nominal.coerceAtLeast(-1.0)) / (1 + scenario.inflationBasisPoints / 10_000.0) - 1
-    }
-
-    private fun standardNormal(random: Random): Double = sqrt(-2 * ln(1 - random.nextDouble())) * cos(2 * PI * random.nextDouble())
-
     private fun percentile(
         sortedYears: List<DoubleArray>,
         percentile: Int,
     ): List<Long> = sortedYears.map { year -> year[(percentile / 100.0 * (year.size - 1)).roundToInt()].roundToLong() }
+}
+
+/**
+ * Yearly growth factors after inflation. Nominal returns are lognormal, with their arithmetic mean and standard deviation
+ * equal to the scenario's return and volatility, so a year can never lose more than everything.
+ */
+internal class YearlyReturns(
+    scenario: RetirementScenario,
+) {
+    private val mean = 1 + scenario.returnBasisPoints / 10_000.0
+    private val inflation = 1 + scenario.inflationBasisPoints / 10_000.0
+    private val logVariance = ln(1 + (scenario.volatilityBasisPoints / 10_000.0 / mean).let { it * it })
+    private val logMean = ln(mean) - logVariance / 2
+    private val logDeviation = sqrt(logVariance)
+
+    fun next(random: Random): Double =
+        if (logDeviation == 0.0) mean / inflation else exp(logMean + logDeviation * standardNormal(random)) / inflation
+
+    private fun standardNormal(random: Random): Double = sqrt(-2 * ln(1 - random.nextDouble())) * cos(2 * PI * random.nextDouble())
 }
