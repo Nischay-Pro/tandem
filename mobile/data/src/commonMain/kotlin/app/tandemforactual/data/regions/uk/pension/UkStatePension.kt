@@ -23,6 +23,7 @@ object UkStatePension {
             2024 to 22_120L,
             2025 to 23_025L,
             2026 to 24_130L,
+            2027 to 25_070L,
         )
 
     fun fullWeeklyIn(year: Int): Long = (fullWeekly.lastOrNull { it.first <= year } ?: fullWeekly.first()).second

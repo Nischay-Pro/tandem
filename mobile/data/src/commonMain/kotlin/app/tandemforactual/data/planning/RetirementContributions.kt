@@ -45,6 +45,9 @@ object RetirementContributions {
             "fee",
             "reconciliation",
             "government bonus",
+            "lisa bonus",
+            "lifetime isa bonus",
+            "hmrc bonus",
         )
     private val employerWords =
         words(

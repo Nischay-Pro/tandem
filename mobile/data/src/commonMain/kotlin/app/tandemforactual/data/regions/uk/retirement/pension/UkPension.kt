@@ -29,6 +29,7 @@ object UkPension : RetirementPlan() {
     override val source =
         "HMRC Pension schemes rates and allowances (gov.uk); Finance Act 2004 as amended by Finance Act 2023, no change set for 2027-28"
     override val yearStartMonth = 4
+    override val yearStartDay = 6
     override val counts = CountedMoney.ALL
 
     override val limits = (2016..2022).map { AnnualLimit(it, 4_000_000) } + (2023..2027).map { AnnualLimit(it, 6_000_000) }

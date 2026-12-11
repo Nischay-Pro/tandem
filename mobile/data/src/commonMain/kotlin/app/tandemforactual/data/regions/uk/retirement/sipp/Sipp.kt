@@ -14,6 +14,7 @@ object Sipp : RetirementPlan() {
     override val accountKeywords = listOf("SIPP", "Personal pension")
     override val source = UkPension.source
     override val yearStartMonth = 4
+    override val yearStartDay = 6
     override val counts = CountedMoney.ALL
     override val sharesRoomWith = UkPension.id
     override val limits = UkPension.limits
