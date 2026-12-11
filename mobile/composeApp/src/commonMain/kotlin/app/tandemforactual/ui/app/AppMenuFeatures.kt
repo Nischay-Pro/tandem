@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.BetaBadge
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -190,7 +191,7 @@ internal fun MenuRow(
             null
         }
     val trailing: (@Composable () -> Unit)? =
-        if (item.external || onPin != null) {
+        if (item.external || item.beta || onPin != null) {
             { MenuRowTrailing(item, pinned, onPin) }
         } else {
             null
@@ -213,6 +214,7 @@ private fun MenuRowTrailing(
     onPin: ((AppMenuItem) -> Unit)?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        if (item.beta) BetaBadge()
         if (item.external) {
             Icon(Lucide.ExternalLink, null, Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
         }

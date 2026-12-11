@@ -892,6 +892,7 @@
     <string name="backup_webdav_upload_failed">Couldn’t upload the backup.</string>
     <string name="backup_webdav_username">Username</string>
     <string name="backup_wrong_passphrase">That backup passphrase doesn’t open this backup.</string>
+    <string name="badge_beta">Beta</string>
     <string name="bank_badge_linked">Linked to a bank</string>
     <string name="bank_badge_sync_behind">Bank sync is behind</string>
     <string name="bank_badge_sync_failed">Bank sync failed</string>
@@ -3442,6 +3443,7 @@
     <string name="retirement_au_closed">No room: a super fund can only take non-concessional contributions until 28 days after the end of the month you turn 75.</string>
     <string name="retirement_au_guarantee">Super Guarantee: %1$s of your earnings in %2$s</string>
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
+    <string name="retirement_beta_notice">Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice.</string>
     <string name="retirement_birth_year_notice">Confirm the year you were born so catch-up limits stay right each year</string>
     <string name="retirement_change_accounts">Change accounts</string>
     <string name="retirement_dpsp_pay_cap">A DPSP can’t take more than 18% of your pay for the year either; if that’s lower, enter it under Advanced. What goes in lowers next year’s RRSP room, and the room on your notice of assessment already includes it.</string>

@@ -194,6 +194,9 @@ internal enum class AppRoute(
     RETAIL_ORDERS(Res.string.route_retail_orders),
 }
 
+/** Routes whose feature is still in beta, so the header marks them. */
+internal fun AppRoute.isBeta(): Boolean = this == AppRoute.RETIREMENT
+
 internal fun AppRoute.isSetupRoute(): Boolean =
     this in
         setOf(
