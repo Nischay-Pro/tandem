@@ -1,12 +1,15 @@
 package app.tandemforactual.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PensionEstimate
@@ -102,7 +105,13 @@ class SocialSecuritySpousalScreenTest {
         composeTestRule.onNode(hasText(planMoney(120_000, "USD"))).assertExists()
         composeTestRule.onNode(hasText("in full at your full retirement age", substring = true)).assertExists()
 
-        composeTestRule.onNodeWithText("Start at 62").performScrollTo().performClick()
+        composeTestRule
+            .onNodeWithText("Start at 62")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("Start at 62").assertIsSelected()
+        composeTestRule.onNodeWithText("Monthly estimate at 62").performScrollTo().assertExists()
+        composeTestRule.onNode(hasText("Expected a month at 62", substring = true)).performScrollTo().assertExists()
         composeTestRule.onNode(hasText("reduced for starting 60 months before", substring = true)).performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Your spouse is about 59 when you start", substring = true).performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Save estimates").performScrollTo().performClick()
