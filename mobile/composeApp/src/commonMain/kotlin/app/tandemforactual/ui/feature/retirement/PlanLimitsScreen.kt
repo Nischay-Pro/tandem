@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -52,9 +53,8 @@ internal fun PlanLimitsScreen(
     val status = mobileSession.planning.maritalStatus
     val profiles = all.filter { RetirementPlans.byId(it.planId)?.let { plan -> plan.sharesRoomWith !in setUp } == true }
     val today = platformTodayIsoDate()
-    val thisYear = today.take(4).toInt()
-    var year by remember { mutableStateOf(thisYear) }
-    val drafts = remember(year) { mutableStateMapOf<String, String>() }
+    var step by remember { mutableStateOf(0) }
+    val drafts = remember(step) { mutableStateMapOf<String, String>() }
     val allowances = remember { AllowanceDrafts(profiles, today) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
@@ -62,14 +62,15 @@ internal fun PlanLimitsScreen(
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
-        FilterPills(listOf(thisYear to thisYear.toString(), thisYear + 1 to (thisYear + 1).toString()), year, { year = it })
+        FilterPills(listOf(0, 1).map { it to planYearPillLabel(it).resolve() }, step, { step = it })
         profiles.forEach { profile ->
             val plan = RetirementPlans.byId(profile.planId)!!
+            val year = plan.planYear(today) + step
             val lookup = plan.limitFor(year)
             val change = profile.limitChange(plan, year, status)
             val published = planMoney(profile.publishedAllowance(plan, year, status), plan.currency)
             TextFieldCard(
-                stringResource(Res.string.retirement_limits_field, plan.displayName, year.toString()),
+                stringResource(Res.string.retirement_limits_field, plan.displayName, planYearLabel(plan, year).resolve()),
                 drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / 100).toString() }.orEmpty(),
                 { drafts[plan.id] = it.filter(Char::isDigit).take(9) },
                 TextFieldOptions(
@@ -82,6 +83,7 @@ internal fun PlanLimitsScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 ),
             )
+            Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (change != null) LimitReasonNote(change, profile.sharePercent)
         }
         if (allowances.uk != null) UkAllowanceFields(allowances)
@@ -93,19 +95,21 @@ internal fun PlanLimitsScreen(
             enabled = !state.readOnlyMode,
             loading = submit.running,
         ) {
-            val changed = profiles.map { allowances.applyTo(withLimitDraft(it, drafts, year)) }.filter { it !in profiles }
+            val changed = profiles.map { allowances.applyTo(withLimitDraft(it, drafts, step, today)) }.filter { it !in profiles }
             submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
     }
 }
 
-/** [profile] with the limit typed for [year], or without one when the field was cleared. */
+/** [profile] with the limit typed for the plan year [step] years after today's, or without one when the field was cleared. */
 private fun withLimitDraft(
     profile: RetirementProfile,
     drafts: Map<String, String>,
-    year: Int,
+    step: Int,
+    today: String,
 ): RetirementProfile {
     if (profile.planId !in drafts) return profile
+    val year = RetirementPlans.byId(profile.planId)!!.planYear(today) + step
     val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)
     val overrides = if (entered == null) profile.limitOverrides - year else profile.limitOverrides + (year to entered)
     return profile.copy(limitOverrides = overrides)

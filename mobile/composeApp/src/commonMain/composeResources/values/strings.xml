@@ -3618,6 +3618,7 @@
     <string name="retirement_plan_us_health_fsa_description">Health flexible spending account through an employer</string>
     <string name="retirement_plan_us_hsa_description">Health savings account with a high-deductible plan</string>
     <string name="retirement_plan_us_ira_description">Traditional and Roth IRAs combined</string>
+    <string name="retirement_plan_year_dates">%1$s – %2$s</string>
     <string name="retirement_put_in">%1$s put in</string>
     <string name="retirement_rate_amounts">%1$s from you and %2$s from your employer, of a %3$s salary</string>
     <string name="retirement_rate_detail">Put into your plans this year, yours and your employer’s</string>
@@ -3728,6 +3729,13 @@
     <string name="retirement_vesting_schedule">Vesting schedule</string>
     <string name="retirement_vesting_year_joined">Year you joined</string>
     <string name="retirement_vesting_yours_percent">Yours (%)</string>
+    <string name="retirement_year_last">Last year</string>
+    <string name="retirement_year_next">Next year</string>
+    <string name="retirement_year_this">This year</string>
+    <plurals name="retirement_years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
     <string name="retirement_your_limit">Your limit</string>
     <string name="review_all_caught_up">All caught up</string>
     <string name="review_all_done">All done</string>
