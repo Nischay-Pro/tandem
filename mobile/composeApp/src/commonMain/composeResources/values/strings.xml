@@ -1901,6 +1901,39 @@
     <string name="field_hide_secret">Hide %1$s</string>
     <string name="field_selected">Selected</string>
     <string name="field_show_secret">Show %1$s</string>
+    <string name="foreign_fee_amount">Foreign transaction fee in %1$s</string>
+    <string name="foreign_fee_ask_amount">%1$s · %2$s</string>
+    <string name="foreign_fee_ask_included">Include it in the amount</string>
+    <string name="foreign_fee_ask_remember">Remember for this card</string>
+    <string name="foreign_fee_ask_remember_detail">You can change it later in the card’s account options.</string>
+    <string name="foreign_fee_ask_separate">Record it as its own line</string>
+    <string name="foreign_fee_ask_text">Record the foreign transaction fee as its own line or include it in the amount?</string>
+    <string name="foreign_fee_category">Fee category</string>
+    <string name="foreign_fee_category_detail">The fee’s own line goes in this category, so fees add up in reports. Tandem keeps it for this card.</string>
+    <string name="foreign_fee_category_none">There are no spending categories to pick from yet.</string>
+    <string name="foreign_fee_category_title">Category for foreign transaction fees</string>
+    <string name="foreign_fee_category_unset">Not chosen yet</string>
+    <string name="foreign_fee_error_flat">Enter a flat fee of zero or more, such as 0.50.</string>
+    <string name="foreign_fee_error_percent">Enter a percent from 0 to 100, such as 3 or 2.75.</string>
+    <string name="foreign_fee_flat">Flat fee per purchase in %1$s</string>
+    <string name="foreign_fee_intro">What this account charges for each purchase in another currency. When you type an amount in another currency on this account, Tandem adds the fee.</string>
+    <string name="foreign_fee_label">%1$s · %2$s</string>
+    <string name="foreign_fee_label_field">Fee label</string>
+    <string name="foreign_fee_percent">Percent of each purchase</string>
+    <string name="foreign_fee_save">Save fee</string>
+    <string name="foreign_fee_saved">Foreign transaction fee saved</string>
+    <string name="foreign_fee_split">How to record the fee</string>
+    <string name="foreign_fee_split_ask">Ask when saving</string>
+    <string name="foreign_fee_split_included">In the amount</string>
+    <string name="foreign_fee_split_separate">Own line</string>
+    <string name="foreign_fee_split_toggle">Record the fee as its own line</string>
+    <string name="foreign_fee_split_toggle_ask">Not chosen for this card yet. Tandem asks when you save.</string>
+    <string name="foreign_fee_split_toggle_included">For this transaction, the fee is part of the amount.</string>
+    <string name="foreign_fee_split_toggle_separate">For this transaction, the fee gets its own line in the fee category.</string>
+    <string name="foreign_fee_summary_empty">Not set. Add what this account charges for purchases in another currency.</string>
+    <string name="foreign_fee_summary_none">No fee</string>
+    <string name="foreign_fee_terms">Fee and how it’s recorded</string>
+    <string name="foreign_fee_title">Foreign transaction fee</string>
     <string name="full_value_copy">Copy</string>
     <string name="full_value_shorten">Show shorter</string>
     <string name="full_value_show">Show in full</string>
@@ -5406,6 +5439,8 @@
     <string name="sync_history_field_closed">Closed</string>
     <string name="sync_history_field_currency">Currency</string>
     <string name="sync_history_field_due_day">Due day</string>
+    <string name="sync_history_field_fee_split">How the fee is recorded</string>
+    <string name="sync_history_field_flat_fee">Flat fee</string>
     <string name="sync_history_field_goal">Goal</string>
     <string name="sync_history_field_hidden">Hidden</string>
     <string name="sync_history_field_imported_description">Imported payee</string>
@@ -5415,6 +5450,8 @@
     <string name="sync_history_field_month">Month</string>
     <string name="sync_history_field_name">Name</string>
     <string name="sync_history_field_offbudget">Off budget</string>
+    <string name="sync_history_field_percent">Percent</string>
+    <string name="sync_history_field_recent_currencies">Currencies</string>
     <string name="sync_history_field_reconciled">Reconciled</string>
     <string name="sync_history_field_target">Target</string>
     <string name="sync_history_field_target_date">Target date</string>
@@ -5483,6 +5520,10 @@
         <item quantity="one">exchange rate</item>
         <item quantity="other">exchange rates</item>
     </plurals>
+    <plurals name="sync_history_noun_ext_foreign_fee">
+        <item quantity="one">foreign transaction fee setting</item>
+        <item quantity="other">foreign transaction fee settings</item>
+    </plurals>
     <plurals name="sync_history_noun_ext_holding">
         <item quantity="one">holding</item>
         <item quantity="other">holdings</item>
@@ -5510,6 +5551,10 @@
     <plurals name="sync_history_noun_ext_planning_settings">
         <item quantity="one">planning setting</item>
         <item quantity="other">planning settings</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_recent_currencies">
+        <item quantity="one">recent currency list</item>
+        <item quantity="other">recent currency lists</item>
     </plurals>
     <plurals name="sync_history_noun_ext_reimbursement">
         <item quantity="one">reimbursement</item>

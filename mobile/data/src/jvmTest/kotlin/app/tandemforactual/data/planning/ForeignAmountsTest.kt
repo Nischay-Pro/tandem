@@ -116,5 +116,31 @@ class ForeignAmountsTest {
         )
         assertEquals("[FX JPY ••• @ 0.0067 USD]", notesWithForeignAmountHidden("[FX JPY 1500 @ 0.0067 USD]", "•••"))
         assertEquals("Dinner", notesWithForeignAmountHidden("Dinner", "•••"))
+        assertEquals(
+            "Dinner [FX EUR ••• @ 1.08 USD + ••• Foreign transaction fee · 3%]",
+            notesWithForeignAmountHidden("Dinner [FX EUR 42.50 @ 1.08 USD + 1.38 Foreign transaction fee · 3%]", "•••"),
+        )
+        assertEquals("[FX EUR ••• @ 1.08 USD + •••]", notesWithForeignAmountHidden("[FX EUR 42.50 @ 1.08 USD + 1.38]", "•••"))
+    }
+
+    @Test
+    fun keepsTheForeignTransactionFeeAndItsLabelInTheNote() {
+        val note = ForeignAmountNote("EUR", 4_250, "1.08", "USD", 138, "Foreign transaction fee · 3%")
+        assertEquals("[FX EUR 42.50 @ 1.08 USD + 1.38 Foreign transaction fee · 3%]", note.text())
+        assertEquals(note, parseForeignAmountNote("Dinner ${note.text()}"))
+
+        val unnamed = note.copy(feeLabel = "  ")
+        assertEquals("[FX EUR 42.50 @ 1.08 USD + 1.38]", unnamed.text())
+        assertEquals(unnamed.copy(feeLabel = ""), parseForeignAmountNote(unnamed.text()))
+
+        val bracketed = note.copy(feeLabel = "Bank [Visa]\ncharge")
+        assertEquals("[FX EUR 42.50 @ 1.08 USD + 1.38 Bank (Visa) charge]", bracketed.text())
+        assertEquals("Bank (Visa) charge", parseForeignAmountNote(bracketed.text())?.feeLabel)
+
+        assertEquals("[FX EUR 42.50 @ 1.08 USD]", note.copy(feeMinor = 0).text())
+        assertEquals(0L, parseForeignAmountNote("[FX EUR 42.50 @ 1.08 USD]")?.feeMinor)
+        assertEquals("Dinner ${note.text()}", notesWithForeignAmount("Dinner [FX EUR 1.00 @ 1 USD + 0.03 Old]", note))
+        assertNull(parseForeignAmountNote("[FX EUR 42.50 @ 1.08 USD + 1.385 Fee]"))
+        assertNull(parseForeignAmountNote("[FX EUR 42.50 @ 1.08 USD + 99999999999999999999 Fee]"))
     }
 }

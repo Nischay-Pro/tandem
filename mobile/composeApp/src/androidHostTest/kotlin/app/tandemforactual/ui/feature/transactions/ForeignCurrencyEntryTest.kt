@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.core.session.planning.LocalExchangeRateSource
+import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
@@ -55,11 +56,15 @@ import app.tandemforactual.ui.feature.transactions.components.amountTarget
 import app.tandemforactual.ui.feature.transactions.components.choose
 import app.tandemforactual.ui.feature.transactions.components.findRate
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
-import app.tandemforactual.ui.feature.transactions.components.recentCurrencies
 import app.tandemforactual.ui.feature.transactions.components.typeRate
 import app.tandemforactual.ui.feature.transactions.components.useRate
+import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -93,7 +98,6 @@ class ForeignCurrencyEntryTest {
 
         assertEquals(listOf("range EUR [USD] 2026-10-26 2026-11-02"), source.calls)
         assertEquals("Dinner [FX EUR 42.50 @ 1.08 USD]", state.transactionNotes)
-        assertEquals("EUR", state.recentTransactionCurrencies)
         composeTestRule.onNodeWithText("42.50").assertExists()
         composeTestRule.onNodeWithContentDescription("1 EUR in USD").assertTextContains("1.08")
         composeTestRule.onNodeWithText("Market rate · ", substring = true).assertExists()
@@ -151,8 +155,17 @@ class ForeignCurrencyEntryTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun thePickerSearchesByCodeNameAndCountryAndListsTheAccountCurrencyThenRecentOnes() {
-        val state = newTransaction().apply { recentTransactionCurrencies = "JPY,EUR" }
-        showNewTransaction(state, RecordingSource())
+        val database = newPlanningTestDatabase()
+        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+        val observing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        with(session.planning) { observing.observe(BUDGET) }
+        runBlocking {
+            session.planning.useRecentCurrency(BUDGET, "EUR")
+            session.planning.useRecentCurrency(BUDGET, "JPY")
+        }
+        composeTestRule.waitUntil(5_000) { session.planning.recentCurrencies == listOf("JPY", "EUR") }
+        val state = newTransaction().apply { selectedBudgetId = BUDGET }
+        showNewTransaction(state, RecordingSource(), session = session)
 
         composeTestRule.onNodeWithContentDescription("Amount in USD. Change the currency").performClick()
         composeTestRule.waitForIdle()
@@ -183,7 +196,9 @@ class ForeignCurrencyEntryTest {
 
         composeTestRule.onNodeWithContentDescription("Amount in CHF. Change the currency").assertExists()
         composeTestRule.onNodeWithText("Search currencies").assertDoesNotExist()
-        assertEquals("CHF,JPY,EUR", state.recentTransactionCurrencies)
+        composeTestRule.waitUntil(5_000) { session.planning.recentCurrencies == listOf("CHF", "JPY", "EUR") }
+        observing.cancel()
+        database.close()
     }
 
     @Test
@@ -193,7 +208,7 @@ class ForeignCurrencyEntryTest {
         val source = RecordingSource()
         val saves = mutableListOf<Boolean>()
         val state = newTransaction()
-        showNewTransaction(state, source) { _, addAnother -> saves += addAnother }
+        showNewTransaction(state, source, onCreateTransaction = { _, addAnother -> saves += addAnother })
 
         typeOnKeypad(listOf(Key.Four, Key.Two, Key.Period, Key.Five))
         chooseCurrency("USD", "EUR")
@@ -308,8 +323,6 @@ class ForeignCurrencyEntryTest {
         entry.choose("USD", state, account)
         assertEquals("1,234.00", state.transactionAmount)
         assertEquals("Dinner", state.transactionNotes)
-        assertEquals("USD,JPY", state.recentTransactionCurrencies)
-        assertEquals("USD,JPY", AppState().apply { restorePersistentSettings(state.persistentSettings()) }.recentTransactionCurrencies)
     }
 
     @Test
@@ -347,8 +360,6 @@ class ForeignCurrencyEntryTest {
         assertEquals(listOf("latest EUR [USD]"), latest.calls)
         assertEquals(RateOrigin.FETCHED, entry.origin)
         assertEquals("10.50", state.transactionAmount)
-        assertEquals("EUR,USD", recentCurrencies("USD,EUR,", "EUR").let { recentCurrencies(it, "EUR") })
-        assertEquals("A,B,C,D,E", recentCurrencies("B,C,D,E,F", "A"))
     }
 
     private fun newTransaction() =
@@ -367,6 +378,7 @@ class ForeignCurrencyEntryTest {
         state: AppState,
         source: ExchangeRateSource,
         onCreateTransaction: (String?, Boolean) -> Unit = { _, _ -> },
+        session: TandemMobileSession = TandemMobileSession(TandemApiClient(), null, { 0L }),
     ) {
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
@@ -375,7 +387,7 @@ class ForeignCurrencyEntryTest {
                 NewTransactionForm(
                     state,
                     navigation,
-                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    session,
                     emptyList(),
                     TransactionFormPickerState(),
                     receiptCategories = { CategoryPickerModel(emptyList(), emptyList(), emptyList(), emptyList()) },
@@ -440,6 +452,7 @@ class ForeignCurrencyEntryTest {
     }
 
     private companion object {
+        const val BUDGET = "budget-1"
         val USD =
             BudgetDisplaySettings(
                 currencyCode = "USD",

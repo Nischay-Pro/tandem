@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.IgnoredCheck
@@ -17,6 +18,7 @@ import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningSettings
+import app.tandemforactual.data.planning.RecentCurrencies
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
@@ -34,10 +36,14 @@ import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.sync_field_payee
 import app.tandemforactual.ui.generated.resources.sync_history_field_currency
 import app.tandemforactual.ui.generated.resources.sync_history_field_due_day
+import app.tandemforactual.ui.generated.resources.sync_history_field_fee_split
+import app.tandemforactual.ui.generated.resources.sync_history_field_flat_fee
 import app.tandemforactual.ui.generated.resources.sync_history_field_interest_rate
 import app.tandemforactual.ui.generated.resources.sync_history_field_minimum_payment
 import app.tandemforactual.ui.generated.resources.sync_history_field_month
 import app.tandemforactual.ui.generated.resources.sync_history_field_name
+import app.tandemforactual.ui.generated.resources.sync_history_field_percent
+import app.tandemforactual.ui.generated.resources.sync_history_field_recent_currencies
 import app.tandemforactual.ui.generated.resources.sync_history_field_target
 import app.tandemforactual.ui.generated.resources.sync_history_field_target_date
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_currency
@@ -49,6 +55,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_debt_det
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_deposit_details
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_device_name
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_exchange_rate
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_foreign_fee
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_holding
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_household
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_ignored_check
@@ -56,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_pay_sche
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_payment_format
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_pension_estimate
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_planning_settings
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_recent_currencies
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_reimbursement
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_residence_period
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_outlook
@@ -96,6 +104,8 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         IgnoredCheck.TYPE -> Res.plurals.sync_history_noun_ext_ignored_check
         CustomPaymentFormat.TYPE -> Res.plurals.sync_history_noun_ext_payment_format
         DeviceName.TYPE -> Res.plurals.sync_history_noun_ext_device_name
+        ForeignTransactionFee.TYPE -> Res.plurals.sync_history_noun_ext_foreign_fee
+        RecentCurrencies.TYPE -> Res.plurals.sync_history_noun_ext_recent_currencies
         TargetSnooze.TYPE -> Res.plurals.sync_history_noun_ext_target_snooze
         else -> Res.plurals.sync_history_noun_item
     }
@@ -116,6 +126,10 @@ internal fun extensionFieldLabel(field: String): StringResource? =
         "payeeName", "payeeId" -> Res.string.sync_field_payee
         "note", "notes" -> Res.string.sync_field_notes
         "date" -> Res.string.sync_field_date
+        "percentBasisPoints" -> Res.string.sync_history_field_percent
+        "flatMinor" -> Res.string.sync_history_field_flat_fee
+        "split" -> Res.string.sync_history_field_fee_split
+        "codes" -> Res.string.sync_history_field_recent_currencies
         "month" -> Res.string.sync_history_field_month
         else -> null
     }

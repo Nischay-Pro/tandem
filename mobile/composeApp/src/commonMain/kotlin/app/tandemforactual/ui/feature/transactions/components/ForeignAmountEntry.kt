@@ -7,7 +7,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.planning.ForeignAmountNote
+import app.tandemforactual.data.planning.ForeignFeeSplit
+import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.planning.convertAtRate
 import app.tandemforactual.data.planning.currencyMinorDigits
 import app.tandemforactual.data.planning.exchangeRate
@@ -61,6 +62,7 @@ internal class ForeignAmountEntry(
     rateDate: String = "",
     foundRate: String = "",
     foundOrigin: RateOrigin = RateOrigin.NONE,
+    fee: ForeignFeeEntry = ForeignFeeEntry(),
 ) {
     var currency by mutableStateOf(currency)
     var amountMinor by mutableStateOf(amountMinor)
@@ -84,6 +86,25 @@ internal class ForeignAmountEntry(
     var rateRequested by mutableStateOf(false)
     var saveBlocked by mutableStateOf(false)
 
+    /** The foreign transaction fee the card adds, in the hundredths Actual stores, in the account's currency. */
+    var feeMinor by mutableStateOf(fee.minor)
+
+    /** The fee as the person typed it; null shows [feeMinor]. */
+    var feeText by mutableStateOf(fee.text)
+
+    /** The fee's name as the person typed it; null uses [defaultFeeLabel]. */
+    var feeLabel by mutableStateOf(fee.label)
+
+    /** True once the fee was typed or kept from the saved transaction, so the card's terms no longer set it. */
+    var feeFixed by mutableStateOf(fee.fixed)
+
+    /** How this transaction records the fee; [ForeignFeeSplit.UNSET] follows the card. */
+    var splitOverride by mutableStateOf(fee.split)
+
+    /** The card's terms and the fee's usual name, read by the form on each composition. */
+    var cardFee: ForeignTransactionFee? = null
+    var defaultFeeLabel: String = ""
+
     val digits: Int get() = currencyMinorDigits(currency.orEmpty())
 
     fun foreignTo(account: TransactionCurrency): String? = currency?.takeIf { it != account.code }
@@ -101,6 +122,11 @@ internal class ForeignAmountEntry(
                         it.rateDate,
                         it.foundRate,
                         it.foundOrigin.name,
+                        it.feeMinor,
+                        it.feeText,
+                        it.feeLabel,
+                        it.feeFixed,
+                        it.splitOverride.name,
                     )
                 },
                 restore = {
@@ -113,14 +139,23 @@ internal class ForeignAmountEntry(
                         it[5] as String,
                         it[6] as String,
                         RateOrigin.valueOf(it[7] as String),
+                        ForeignFeeEntry(
+                            it[8] as Long,
+                            it[9] as String?,
+                            it[10] as String?,
+                            it[11] as Boolean,
+                            ForeignFeeSplit.valueOf(it[12] as String),
+                        ),
                     )
                 },
             )
 
         /** The entry for a transaction whose notes may already hold an amount in another currency. */
         fun fromNotes(notes: String): ForeignAmountEntry =
-            parseForeignAmountNote(notes)?.let { ForeignAmountEntry(it.currency, it.amountMinor, it.rate, RateOrigin.KEPT) }
-                ?: ForeignAmountEntry()
+            parseForeignAmountNote(notes)?.let { note ->
+                val fee = ForeignFeeEntry(note.feeMinor, label = note.feeLabel.takeIf { it.isNotEmpty() }, fixed = true)
+                ForeignAmountEntry(note.currency, note.amountMinor, note.rate, RateOrigin.KEPT, fee = fee)
+            } ?: ForeignAmountEntry()
     }
 }
 
@@ -147,14 +182,19 @@ internal fun ForeignAmountEntry.applyTo(
         return
     }
     val rate = exchangeRate(rateText)
+    val converted = rate?.let { convertAtRate(amountMinor, digits, it, account.digits) }
+    if (!feeFixed) {
+        feeMinor = cardFeeMinor(converted, account, state.transactionType)
+        feeText = null
+    }
     val hundredths =
-        rate
-            ?.let { convertAtRate(amountMinor, digits, it, account.digits) }
+        converted
             ?.let { storedHundredths(it, account.digits) }
+            ?.let { it + feeMinor }
             ?.takeIf { it <= MAX_TRANSACTION_AMOUNT_MINOR_UNITS }
     state.transactionAmount = state.formatAmount(hundredths ?: 0L)
     val complete = rate != null && hundredths != null && amountMinor > 0
-    val note = rate?.takeIf { complete }?.let { ForeignAmountNote(foreign, amountMinor, it, account.code) }
+    val note = rate?.takeIf { complete }?.let { foreignNote(foreign, it, account) }
     state.transactionNotes = notesWithForeignAmount(state.transactionNotes, note)
 }
 
@@ -178,12 +218,12 @@ internal fun ForeignAmountEntry.typeCharged(
 ) {
     state.transactionAmount = text
     val foreign = foreignTo(account) ?: return
-    val charged = state.parseAmountMinorUnits(text)?.let { convertAtRate(it, STORED_AMOUNT_DIGITS, "1", account.digits) }
+    val charged = state.parseAmountMinorUnits(text)?.let { convertAtRate(it - feeMinor, STORED_AMOUNT_DIGITS, "1", account.digits) }
     val rate = charged?.let { rateFromCharged(amountMinor, digits, it, account.digits) }
     origin = RateOrigin.CHARGED
     lookup = RateLookup.IDLE
     if (rate != null) rateText = rate
-    val note = rate?.let { ForeignAmountNote(foreign, amountMinor, it, account.code) }
+    val note = rate?.let { foreignNote(foreign, it, account) }
     state.transactionNotes = notesWithForeignAmount(state.transactionNotes, note)
 }
 
@@ -223,18 +263,19 @@ internal fun ForeignAmountEntry.forgetFoundRate() {
     rateDate = ""
 }
 
-/** Switches the amount to [code], keeping the number typed so far, and remembers [code] among recent currencies. */
+/** Switches the amount to [code], keeping the number typed so far; the card's foreign transaction fee applies again. */
 internal fun ForeignAmountEntry.choose(
     code: String,
     state: AppState,
     account: TransactionCurrency,
 ) {
     pickerOpen = false
-    state.recentTransactionCurrencies = recentCurrencies(state.recentTransactionCurrencies, code)
     val typed = if (foreignTo(account) != null) amountMinor to digits else domesticAmount(state, account) to account.digits
     val next = code.takeIf { it != account.code }
     if (next == currency) return
     currency = next
+    feeFixed = false
+    feeLabel = null
     amountMinor = rescaled(typed.first, typed.second, digits)
     rateText = ""
     origin = RateOrigin.NONE
@@ -289,12 +330,6 @@ internal fun AppState.formatForeignAmount(
     return "$whole$separator${(minorUnits % scale).toString().padStart(digits, '0')}"
 }
 
-/** [code] first, then the earlier recent currencies, at most five. */
-internal fun recentCurrencies(
-    recent: String,
-    code: String,
-): String = (listOf(code) + recent.split(',').filter { it.isNotBlank() && it != code }).take(MAX_RECENT_CURRENCIES).joinToString(",")
-
 private fun domesticAmount(
     state: AppState,
     account: TransactionCurrency,
@@ -309,4 +344,3 @@ private fun rescaled(
 ): Long = transactionAmountInputMagnitude(convertAtRate(amountMinor, fromDigits, "1", toDigits))
 
 private const val MAX_RATE_LENGTH = 20
-private const val MAX_RECENT_CURRENCIES = 5
