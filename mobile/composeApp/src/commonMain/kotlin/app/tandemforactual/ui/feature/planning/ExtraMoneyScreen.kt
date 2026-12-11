@@ -135,7 +135,7 @@ private fun rememberMatchGain(
     val profiles = session.planning.retirementProfiles.filter { it.planId == K401.id && it.match != null && it.salaryMinor != null }
     var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
     val planAccounts = RetirementContributions.linkedPlans(session.planning.retirementProfiles)
-    val accountIds = profiles.mapNotNull { it.accountId }
+    val accountIds = profiles.flatMap { it.accountIds }
     LaunchedEffect(state.selectedBudgetId, accountIds) {
         movements =
             session.insights.loadAccountMovements(state.selectedBudgetId, accountIds, state.encryptedPassword.takeIf { it.isNotBlank() })
@@ -146,12 +146,7 @@ private fun rememberMatchGain(
     val monthsLeft = 13 - today.substring(5, 7).toInt()
     val gains =
         profiles.map { profile ->
-            val years =
-                RetirementContributions.byPlanYear(
-                    K401,
-                    movements[profile.accountId].orEmpty(),
-                    planAccounts - profile.accountId.orEmpty(),
-                )
+            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts)
             val totals = years[year] ?: YearMovements()
             val gain: (Long) -> Long = { added -> matchGain(profile, year, totals, added) }
             gain

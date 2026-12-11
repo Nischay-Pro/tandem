@@ -143,7 +143,7 @@ internal fun RetirementScreen(
     val today = platformTodayIsoDate()
     val currentYear = today.take(4).toInt()
     var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
-    val accountIds = profiles.mapNotNull { it.accountId }.distinct()
+    val accountIds = profiles.flatMap { it.accountIds }.distinct()
     LaunchedEffect(state.selectedBudgetId, accountIds) {
         movements =
             mobileSession.insights.loadAccountMovements(
@@ -226,22 +226,17 @@ private class PlanContext(
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
 
-    /** The currency [plan]'s amounts are in: its own, or the linked account's or budget's for a plan without one. */
+    /** The currency [plan]'s amounts are in: its own, or the first linked account's or budget's for a plan without one. */
     fun currencyOf(
         plan: RetirementPlan,
         profile: RetirementProfile,
-    ): String = plan.currencyIn(currencies.accountCurrencies[profile.accountId] ?: currencies.budgetCurrency)
+    ): String = plan.currencyIn(currencies.accountCurrencies[profile.accountIds.firstOrNull()] ?: currencies.budgetCurrency)
 
     /** Yearly totals across the accounts of [linked], counting an account shared by two plans once. */
     fun totals(
         plan: RetirementPlan,
         linked: List<RetirementProfile>,
-    ): Map<Int, YearMovements> =
-        RetirementRoom.merge(
-            linked.mapNotNull { it.accountId }.distinct().map { id ->
-                RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccounts - id)
-            },
-        )
+    ): Map<Int, YearMovements> = RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts)
 }
 
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */
@@ -286,7 +281,11 @@ private fun RegionPlans(
     regionProfiles.filter { RetirementPlans.byId(it.planId)?.sharesRoomWith !in setUp }.forEach { profile ->
         val plan = RetirementPlans.byId(profile.planId)!!
         val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.usesRoomOf(plan.id) == true }
-        val accountName = profile.accountId?.let { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
+        val accountName =
+            profile.accountIds
+                .mapNotNull { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
+                .takeIf { it.isNotEmpty() }
+                ?.joinToString(", ")
         PlanCard(
             plan,
             profile,

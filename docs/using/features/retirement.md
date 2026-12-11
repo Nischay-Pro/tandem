@@ -13,7 +13,7 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
    - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada.
    - **Browse 2 more countries** shows the rest; **Hide other countries** folds them away.
    - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself; Tandem never uses your location.
-2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual account it's **Tracked in Actual as**. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
+2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual accounts it's **Tracked in Actual as**. Pick every account that holds the plan, such as two TFSAs at different banks or a 401(k) and an old one you rolled over; tap an account again to unlink it, or tap **Not in Actual** to unlink them all. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
    - If the plan isn't in Actual, choose **Not in Actual**. Tandem suggests **Connect it** through [bank sync](../bank-sync/bank-connections.md) so it can read your contributions.
 3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**. Then pick your **Marital status**: **Single**, **Married or in a civil partnership** (assessed jointly where your country has joint assessment) or **Married or in a civil partnership, assessed separately**. If you save in the United States, it asks for your **Tax filing status** instead: **Single or head of household**, **Married filing jointly** or **Married filing separately**. See [Marital status](#marital-status).
 4. Tap **Finish**.
@@ -140,7 +140,7 @@ The page groups plans under each country, in the order you picked them. If [Wher
 
 Each plan card shows:
 
-- **Linked to** the Actual account, or **No Actual account linked**.
+- **Linked to** the Actual accounts, such as **Linked to TD TFSA, Wealthsimple TFSA**, or **No Actual account linked**.
 - **Room left in 2026**: what you can still put in this year.
 - **Your limit**: the year's limit for you, including any catch-up for your age and your [marital status](#marital-status). When your marital status changed it, a line under the bar says why, such as **Halved: married filing separately**.
 - A bar showing how much of your limit you've used.
@@ -154,12 +154,12 @@ When your linked accounts have deposits from earlier years, year pills at the to
 
 ### What counts as a contribution
 
-Tandem reads every transaction in the linked account and sorts it:
+Tandem reads every transaction in the plan's linked accounts, adds them up for each plan year and sorts them:
 
 - **Your contributions**: anything that goes in and isn't one of the kinds below. These use up room.
 - **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown on the card. They use room only where the law counts them: an HSA, a dependent care FSA, an RRSP, a Group RRSP, an RPP, EPS, a UK workplace pension or SIPP, and concessional super. A 401(k) counts them toward its overall cap; see [401(k) room](#401k-room).
 - **Growth**: entries whose payee or notes mention dividends, interest, capital gains, distributions, reinvestment, gains, market value, valuation, fees or reconciliation. Not counted.
-- **Moves between your own plans**: transfers to or from another account linked to a plan, such as a 401(k) rolled into an IRA or an RRSP moved to an RPP. Not counted. A TFSA, FHSA or HSA only takes these from the same kind of plan: money moved in from another plan is a contribution and uses room, and money moved out of a TFSA is a withdrawal. So a move from a TFSA to an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. A transfer from an FHSA to an RRSP doesn't use RRSP room.
+- **Moves between your own plans**: transfers to or from another account linked to a plan, such as a 401(k) rolled into an IRA or an RRSP moved to an RPP. Not counted. A move between two accounts linked to the same plan, such as from one TFSA to another, isn't a contribution or a withdrawal either. For a TFSA this holds only for a direct transfer between institutions: money you take out and put into another TFSA yourself is a withdrawal and a new contribution, which Tandem can't tell apart from a transfer in Actual. A TFSA, FHSA or HSA only takes these from the same kind of plan: money moved in from another plan is a contribution and uses room, and money moved out of a TFSA is a withdrawal. So a move from a TFSA to an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. A transfer from an FHSA to an RRSP doesn't use RRSP room.
 - **Withdrawals**: money going out, including entries that say "withdrawal", "redemption" or "payout" even when they also mention a fee. Not counted against room, but a TFSA gets it back the next year. A fee taken out on its own counts as growth.
 
 These words match whole words, so a payee such as "Marketing Ltd" or "Matcha Co" isn't read as growth or employer money.
@@ -367,11 +367,11 @@ If an account or pension is in a currency with no exchange rate, it's left out a
 
 ### How the simulation works
 
-For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now to your plan-to age:
+For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now up to the year before your plan-to age. Retiring at 65 when you're 40 gives 25 years of saving, and a plan-to age of 95 means your savings must pay for every year until your 95th birthday. Within each year:
 
-1. **Money in or out.** Before your retire-at age, it adds your yearly savings. From your retire-at age, it takes out your yearly spending. Any public pension that has started is added.
-2. **Running short.** If the balance would fall below zero, that path has run short at that age. The balance stays at zero.
-3. **Growth.** The balance grows (or shrinks) by a random return for that year. Returns are drawn from a bell curve centred on your average return, spread by your yearly swings, then reduced by inflation so everything stays in today's money.
+1. **Money out, at the start of the year.** From your retire-at age, it takes out your yearly spending, less any public pension that has started. If the balance would fall below zero, that path has run short at that age. The balance stays at zero.
+2. **Growth.** The balance grows (or shrinks) by a random return for that year, reduced by inflation so everything stays in today's money. Returns follow a lognormal curve whose average and spread match your average return and yearly swings, so a bad year can't lose more than everything.
+3. **Money in, at the end of the year.** Before your retire-at age, it adds your yearly savings and any public pension that has started. Once you've retired, a pension that pays more than your spending adds the difference. Money added this way starts growing the next year.
 
 Because spending, savings and pensions are in today's money, they effectively rise with inflation. The random draws use a fixed seed, so the same inputs always give the same result.
 

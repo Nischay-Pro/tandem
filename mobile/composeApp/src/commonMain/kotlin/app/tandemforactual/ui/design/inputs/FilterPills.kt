@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -117,12 +120,29 @@ internal fun <T> PillGrid(
 
 private val PILL_GRID_MIN_CELL = 52.dp
 
+/** Pills where several can be on at once, wrapping onto more rows so every choice and its state stays in view. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun <T> ToggleFilterPills(
+    options: List<Pair<T, String>>,
+    selected: Set<T>,
+    onToggle: (T) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+    ) {
+        options.forEach { (value, label) -> FilterPill(label, value in selected, multiple = true) { onToggle(value) } }
+    }
+}
+
 @Composable
 private fun FilterPill(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    multiple: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -138,18 +158,20 @@ private fun FilterPill(
     )
     val interactions = remember { MutableInteractionSource() }
     val haptics = rememberTandemHaptics()
+    val choose = {
+        haptics.perform(HapticEvent.SELECTION)
+        onClick()
+    }
     Box(
         modifier
             .heightIn(min = MIN_TOUCH_TARGET)
-            .selectable(
-                selected = selected,
-                interactionSource = interactions,
-                indication = null,
-                role = Role.RadioButton,
-            ) {
-                haptics.perform(HapticEvent.SELECTION)
-                onClick()
-            },
+            .then(
+                if (multiple) {
+                    Modifier.toggleable(selected, interactions, null, role = Role.Checkbox) { choose() }
+                } else {
+                    Modifier.selectable(selected, interactions, null, role = Role.RadioButton, onClick = choose)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -148,15 +148,16 @@ object RetirementProgress {
         salary: Salary,
     ): SavingsRate {
         val planAccounts = RetirementContributions.linkedPlans(profiles)
+        val counted = mutableSetOf<String>()
         val parts =
             profiles
                 .mapNotNull { profile -> RetirementPlans.byId(profile.planId)?.let { profile to it } }
-                .filter { (profile, plan) -> profile.accountId != null && plan.currency == salary.currency }
-                .distinctBy { it.first.accountId }
-                .map { (profile, plan) ->
-                    val id = profile.accountId!!
+                .filter { (_, plan) -> plan.currency == salary.currency }
+                .map { (profile, plan) -> Triple(profile, plan, profile.accountIds.filter(counted::add)) }
+                .filter { it.third.isNotEmpty() }
+                .map { (_, plan, ids) ->
                     val year = plan.planYear(today)
-                    val totals = RetirementContributions.byPlanYear(plan, movements[id].orEmpty(), planAccounts - id)
+                    val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts)
                     (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)

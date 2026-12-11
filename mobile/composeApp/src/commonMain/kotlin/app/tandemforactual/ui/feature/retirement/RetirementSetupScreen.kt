@@ -56,6 +56,7 @@ import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.ToggleFilterPills
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -95,6 +96,7 @@ import app.tandemforactual.ui.generated.resources.retirement_setup_not_in_actual
 import app.tandemforactual.ui.generated.resources.retirement_setup_step
 import app.tandemforactual.ui.generated.resources.retirement_setup_suggested
 import app.tandemforactual.ui.generated.resources.retirement_setup_tracked_as
+import app.tandemforactual.ui.generated.resources.retirement_setup_tracked_detail
 import app.tandemforactual.ui.generated.resources.setup_continue
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
@@ -128,9 +130,9 @@ internal fun RetirementSetupScreen(
     val regions = remember { mutableStateListOf<Region>().apply { addAll(savedRegions(mobileSession.planning.settings.regions)) } }
     val chosen =
         remember {
-            mutableStateMapOf<String, String?>().apply {
+            mutableStateMapOf<String, List<String>>().apply {
                 existing.forEach { (id, profile) ->
-                    put(id, profile.accountId)
+                    put(id, profile.accountIds)
                 }
             }
         }
@@ -248,18 +250,18 @@ private class AboutYouAnswers(
 }
 
 private fun setupProfiles(
-    chosen: Map<String, String?>,
+    chosen: Map<String, List<String>>,
     regions: List<Region>,
     existing: Map<String, RetirementProfile>,
     answers: AboutYouAnswers,
 ): List<RetirementProfile> {
     val inRegions = chosen.filterKeys { id -> RetirementPlans.byId(id)?.region in regions }
-    return inRegions.map { (id, accountId) ->
+    return inRegions.map { (id, accountIds) ->
         val profile = existing[id] ?: RetirementProfile(id)
         val share =
             if (id == Hsa.id) parsedShare(answers.hsaShare)?.takeIf { it != RetirementPlan.EVEN_SHARE } else profile.familySharePercent
         profile.copy(
-            accountId = accountId,
+            accountIds = accountIds,
             birthYear = answers.validBirthYear,
             legacyAge = null,
             legacyAgeYear = null,
@@ -349,7 +351,7 @@ private fun SetupLabel(text: String) {
 private fun CountryStep(
     region: Region,
     accounts: List<LiveAccountSummary>,
-    chosen: MutableMap<String, String?>,
+    chosen: MutableMap<String, List<String>>,
     navigation: AppNavigation,
 ) {
     Heading(stringResource(Res.string.retirement_setup_country_title, region.displayName()))
@@ -366,7 +368,7 @@ private fun CountryStep(
 private fun PlanChoice(
     plan: RetirementPlan,
     accounts: List<LiveAccountSummary>,
-    chosen: MutableMap<String, String?>,
+    chosen: MutableMap<String, List<String>>,
     navigation: AppNavigation,
 ) {
     val picked = chosen.containsKey(plan.id)
@@ -374,7 +376,7 @@ private fun PlanChoice(
         if (picked) {
             chosen.remove(plan.id)
         } else {
-            chosen[plan.id] = accounts.firstOrNull { plan.matchesAccount(it.name) }?.id
+            chosen[plan.id] = listOfNotNull(accounts.firstOrNull { plan.matchesAccount(it.name) }?.id)
         }
     }
     if (picked) TrackedAccountPicker(plan.id, accounts, chosen, navigation)
@@ -412,12 +414,12 @@ private fun AdvancedToggle(
     }
 }
 
-/** Chooses which Actual account tracks a retirement account, or offers to connect one. */
+/** Chooses the Actual accounts that track a retirement account, such as two TFSAs at different banks, or offers to connect one. */
 @Composable
 private fun TrackedAccountPicker(
     planId: String,
     accounts: List<LiveAccountSummary>,
-    chosen: MutableMap<String, String?>,
+    chosen: MutableMap<String, List<String>>,
     navigation: AppNavigation,
 ) {
     val palette = tandemPalette
@@ -426,13 +428,23 @@ private fun TrackedAccountPicker(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(stringResource(Res.string.retirement_setup_tracked_as), color = palette.muted, fontSize = TandemTypography.label)
-        FilterPills(
+        if (accounts.size > 1) {
+            Text(stringResource(Res.string.retirement_setup_tracked_detail), color = palette.muted, fontSize = TandemTypography.label)
+        }
+        val linked = chosen[planId].orEmpty()
+        ToggleFilterPills(
             listOf<Pair<String?, String>>(null to stringResource(Res.string.retirement_setup_not_in_actual)) +
                 accounts.map { it.id to it.name },
-            chosen[planId],
-            { chosen[planId] = it },
-        )
-        if (chosen[planId] == null) {
+            linked.ifEmpty { listOf(null) }.toSet(),
+        ) { id ->
+            chosen[planId] =
+                when {
+                    id == null -> emptyList()
+                    id in linked -> linked - id
+                    else -> linked + id
+                }
+        }
+        if (linked.isEmpty()) {
             Text(
                 stringResource(Res.string.retirement_setup_connect_bank_sync),
                 color = palette.muted,

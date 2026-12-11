@@ -127,7 +127,7 @@ internal fun rememberOutlookMoney(
     profiles: List<RetirementProfile>,
 ): OutlookMoney {
     val converter = mobileSession.budgetCurrencyConverter(state)
-    val ids = profiles.mapNotNull { it.accountId }.toSet()
+    val ids = profiles.flatMap { it.accountIds }.toSet()
     val linked = liveAccounts.filter { it.id in ids }
     val pensions = mobileSession.planning.pensionIncomes
     return remember(linked, converter, pensions) {

@@ -85,9 +85,21 @@ object RetirementContributions {
     /** The plans each linked account holds, by account id. */
     fun linkedPlans(profiles: List<RetirementProfile>): Map<String, Set<String>> =
         profiles
-            .mapNotNull { profile -> profile.accountId?.let { it to profile.planId } }
+            .flatMap { profile -> profile.accountIds.map { it to profile.planId } }
             .groupBy({ it.first }, { it.second })
             .mapValues { it.value.toSet() }
+
+    /**
+     * Yearly totals across [accountIds], each read with [byPlanYear]. A move between two accounts linked to the same plan is a
+     * rollover out of one and into the other, so it adds nothing and uses no room.
+     */
+    fun acrossAccounts(
+        plan: RetirementPlan,
+        accountIds: Collection<String>,
+        movements: Map<String, List<AccountMovement>>,
+        planAccounts: Map<String, Set<String>>,
+    ): Map<Int, YearMovements> =
+        RetirementRoom.merge(accountIds.distinct().map { id -> byPlanYear(plan, movements[id].orEmpty(), planAccounts - id) })
 
     /** [planAccounts] are the other linked accounts and their plans, from [linkedPlans]. */
     fun kind(

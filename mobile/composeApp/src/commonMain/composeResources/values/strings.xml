@@ -3685,6 +3685,7 @@
     <string name="retirement_setup_step">Step %1$d of %2$d</string>
     <string name="retirement_setup_suggested">SUGGESTED</string>
     <string name="retirement_setup_tracked_as">Tracked in Actual as</string>
+    <string name="retirement_setup_tracked_detail">Pick every account that holds it, such as one at each bank.</string>
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
     <string name="retirement_spousal_age_months">%1$d and %2$d months</string>
     <string name="retirement_spousal_expected">Expected a month at %1$d</string>
