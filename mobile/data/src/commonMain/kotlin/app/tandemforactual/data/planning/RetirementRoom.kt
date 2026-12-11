@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
+import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
@@ -19,6 +20,8 @@ data class PlanYearRoom(
     val roomMinor: Long,
     /** The allowance comes from the person's own figures, such as unused room carried in from earlier years. */
     val carriesForward: Boolean = false,
+    /** No new room: the plan's participation period is over, such as an FHSA after its 15th anniversary. */
+    val closed: Boolean = false,
 )
 
 /** Works out a plan's room for a year from the person's entries and the linked accounts' movements. */
@@ -84,9 +87,8 @@ object RetirementRoom {
                     )
                 }
 
-                plan == Fhsa && (start != null || years.isNotEmpty()) -> {
-                    val opened = listOfNotNull(years.keys.minOrNull(), start?.year).min()
-                    Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor)
+                plan == Fhsa && (start != null || years.isNotEmpty() || profile.fhsaContributedBefore != null) -> {
+                    return fhsaYear(profile, year, own, yours, employer)
                 }
 
                 else -> {
@@ -105,9 +107,30 @@ object RetirementRoom {
         return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
     }
 
+    private fun fhsaYear(
+        profile: RetirementProfile,
+        year: Int,
+        own: Map<Int, Long>,
+        yours: Long,
+        employer: Long,
+    ): PlanYearRoom {
+        val start = profile.roomStart
+        val before = profile.fhsaContributedBefore
+        val opened = listOfNotNull(own.keys.minOrNull(), start?.year, before?.year).min()
+        val open = Fhsa.canPayIn(year, opened, profile.ageIn(year))
+        val left =
+            if (open) {
+                Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor, before?.let { it.year to it.amountMinor })
+            } else {
+                -yours
+            }
+        return PlanYearRoom(left + yours, yours, employer, left.coerceAtLeast(0), carriesForward = true, closed = !open)
+    }
+
     /**
-     * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], a
-     * UK taper or MPAA, or a super cap with unused cap carried forward. Null to use the published limit.
+     * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], for
+     * an RRSP or a Group RRSP set up without one, a UK taper or MPAA, or a super cap with unused cap carried forward. Null
+     * to use the published limit.
      */
     private fun ownAllowance(
         plan: RetirementPlan,
@@ -118,7 +141,7 @@ object RetirementRoom {
         if (year in profile.limitOverrides) return null
         val start = profile.roomStart?.takeIf { it.year == year }
         return when (plan) {
-            Rrsp -> profile.rrspRoom(year)?.takeIf { year == currentYear }
+            Rrsp, GroupRrsp -> profile.rrspRoom(year)?.takeIf { year == currentYear }
             UkPension, Sipp -> profile.ukAllowance?.takeIf { it.appliesTo(year) }?.allowance(year)
             AuSuper -> start?.let { AuSuper.capWithCarryForward(year, it.amountMinor) }
             else -> null
