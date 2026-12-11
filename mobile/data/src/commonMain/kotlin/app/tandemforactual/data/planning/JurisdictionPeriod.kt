@@ -72,9 +72,9 @@ sealed interface RelocationStep {
         val to: Region,
     ) : RelocationStep
 
-    /** Accounts opened in the new country keep their own currency. */
+    /** Accounts opened in the new country keep their own currency; null when the country isn't known, such as another EU country. */
     data class NewCurrency(
-        val currency: String,
+        val currency: String?,
     ) : RelocationStep
 }
 
@@ -97,7 +97,6 @@ object JurisdictionTimeline {
         mapOf(
             Region.US to "USD",
             Region.CA to "CAD",
-            Region.EU to "EUR",
             Region.UK to "GBP",
             Region.BR to "BRL",
             Region.NZ to "NZD",
@@ -167,7 +166,13 @@ object JurisdictionTimeline {
                 .map { if (it.id in employerPlans) RelocationStep.EmployerPlanEnds(it.id) else RelocationStep.ReviewContributions(it.id) }
         val new = RetirementPlans.forRegion(to).filter { it.id !in setUpPlanIds && !it.advanced }.map { RelocationStep.ConsiderPlan(it.id) }
         val tax = if (from != null && from != to) listOf(RelocationStep.SplitTaxYear(from, to)) else emptyList()
-        val currency = currencyOf(to)?.takeIf { from == null || it != currencyOf(from) }?.let { listOf(RelocationStep.NewCurrency(it)) }
-        return old + new + tax + currency.orEmpty()
+        val currency = currencyOf(to)
+        val newCurrency =
+            when {
+                currency == null -> from != to
+                from == null -> true
+                else -> currency != currencyOf(from)
+            }
+        return old + new + tax + if (newCurrency) listOf(RelocationStep.NewCurrency(currency)) else emptyList()
     }
 }

@@ -3363,6 +3363,7 @@
     <string name="residence_step_consider">Offered in %1$s. Add it if you’re eligible.</string>
     <string name="residence_step_currency">Accounts in %1$s</string>
     <string name="residence_step_currency_detail">Set the currency of accounts you open there, so net worth converts them with dated rates.</string>
+    <string name="residence_step_currency_local">Accounts in the local currency</string>
     <string name="residence_step_employer_plan">Run through your employer. Contributions usually stop when that job ends; the balance and its history stay.</string>
     <string name="residence_step_review">Still yours. Check whether you can keep paying in while you live in %1$s.</string>
     <string name="residence_step_tax_year">The tax year you move</string>
