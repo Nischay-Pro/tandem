@@ -118,9 +118,11 @@ internal suspend fun replaceKeysToStartOver(
 }
 
 /**
- * Settles a start over whose outcome this device never heard. When the server holds the key it asked for, the new
- * recovery key stays, still needing saving, the old key's files go, and true comes back. When it holds another key, the
- * previous recovery key returns. With no shared key to tell by, everything stays pending.
+ * Settles a start over whose outcome this device never heard. This device keeps the new key before it asks the server,
+ * so while its own key isn't the pending one the request was never sent and the previous recovery key returns. Otherwise,
+ * when the server holds the key it asked for, the new recovery key stays, still needing saving, the old key's files go,
+ * and true comes back; when it holds another key, the previous recovery key returns; with no shared key to tell by,
+ * everything stays pending, and this sync shares this device's key under the new recovery key.
  */
 internal suspend fun settleStartOver(
     keyring: PlanningKeyring,
@@ -128,7 +130,8 @@ internal suspend fun settleStartOver(
     budgetId: String,
 ): Boolean {
     val pending = keyring.pendingStartOver(budgetId) ?: return false
-    val took = sync.settleStartOver(pending) ?: return false
+    val sent = PlanningKeys.keyId(keyring.key(budgetId)) == pending
+    val took = if (sent) sync.settleStartOver(pending) ?: return false else false
     if (!took) keyring.previousRecoveryKey(budgetId)?.let { keyring.setRecoveryKey(budgetId, it) }
     keyring.setPreviousRecoveryKey(budgetId, null)
     keyring.setStartOverMark(budgetId, null)

@@ -150,7 +150,8 @@ class ExtensionSyncClient(
     private suspend fun currentKeyId(response: HttpResponse): String? =
         runCatching {
             (Json.parseToJsonElement(response.bodyAsText()).jsonObject["currentKeyId"] as? JsonPrimitive)?.contentOrNull
-        }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
 
     private fun HttpRequestBuilder.keyChange(
         key: WrappedPlanningKey,

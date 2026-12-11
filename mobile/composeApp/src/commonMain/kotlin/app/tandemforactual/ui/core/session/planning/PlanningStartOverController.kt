@@ -48,8 +48,9 @@ internal class PlanningStartOverState(
         running = true
         result = null
         scope.launch {
+            val before = controller.syncs
             val outcome = controller.start(budgetId)
-            resultSyncs = controller.syncs
+            resultSyncs = before
             result = outcome
             running = false
             if (outcome == PlanningStartOver.DONE) showingNewKey = true

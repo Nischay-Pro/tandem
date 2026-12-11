@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_start_over_unfinished
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.recovery_key_unchecked
 import app.tandemforactual.ui.generated.resources.recovery_key_wrong
@@ -51,6 +52,7 @@ internal fun PlanningRecoveryKeyRows(
     var showingSave by remember { mutableStateOf(false) }
     var keyVersion by remember { mutableStateOf(0) }
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
+    var startOverUnfinished by remember(budgetId) { mutableStateOf(false) }
     val recoveryKey =
         remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
             formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
@@ -67,9 +69,10 @@ internal fun PlanningRecoveryKeyRows(
         SaveRecoveryKeyRow { showingSave = true }
     }
     val problem =
-        when (entry) {
-            RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
-            RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
+        when {
+            startOverUnfinished -> Res.string.recovery_key_start_over_unfinished
+            entry == RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
+            entry == RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
             else -> null
         }
     if (problem != null) {
@@ -90,7 +93,12 @@ internal fun PlanningRecoveryKeyRows(
             }
             showingRecoveryKey = false
         },
-        onReplaceKey = { scope.launch { if (planning.replacePlanningKey(budgetId)) keyVersion++ } },
+        onReplaceKey = {
+            scope.launch {
+                if (planning.replacePlanningKey(budgetId)) keyVersion++
+                startOverUnfinished = planning.keyring.pendingStartOver(budgetId) != null
+            }
+        },
         canReplace = !state.readOnlyMode,
         onDismiss = { showingRecoveryKey = false },
     )

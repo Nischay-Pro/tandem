@@ -650,10 +650,9 @@ class PlanningStartOverTest {
         val keys = MemoryCredentialStore()
         val keyring = PlanningKeyring(keys)
         val shared = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET)
-        var reachable = true
         val transport =
             object : PlanningTransport {
-                override suspend fun key() = if (reachable) shared else throw java.io.IOException("offline")
+                override suspend fun key() = shared
 
                 override suspend fun putKey(
                     key: WrappedPlanningKey,
@@ -663,10 +662,7 @@ class PlanningStartOverTest {
                 override suspend fun resetKey(
                     key: WrappedPlanningKey,
                     expectedKeyId: String?,
-                ): PlanningStartOverRefused {
-                    reachable = false
-                    return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, null)
-                }
+                ) = PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, null)
 
                 override suspend fun dropOtherKeys() = Unit
 
@@ -714,6 +710,30 @@ class PlanningStartOverTest {
         assertEquals(RecoveryKeyEntry.UNCHECKED, runBlocking { tablet.planning.useRecoveryKey(BUDGET, ByteArray(32) { 3 }) })
         assertEquals(pending, tablet.planning.keyring.pendingStartOver(BUDGET))
         assertContentEquals(newRecovery, tablet.planning.keyring.recoveryKey(BUDGET))
+    }
+
+    @Test
+    fun aStartOverThatNeverSentItsRequestPutsTheOldKeyBackAtOnce() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        val oldRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
+        folder.afterKeyRead = {
+            folder.afterKeyRead = null
+            folder.unavailable = PlanningFolderProblem.ACCESS_LOST
+            throw java.io.IOException("offline")
+        }
+        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        folder.files.keys
+            .filter { it.endsWith(".key") }
+            .forEach { folder.files.remove(it) }
+        folder.unavailable = null
+
+        runBlocking { tablet.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
+        runBlocking { tablet.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
+        assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
+        assertContentEquals(oldRecovery, tablet.planning.keyring.recoveryKey(BUDGET))
     }
 
     private companion object {
