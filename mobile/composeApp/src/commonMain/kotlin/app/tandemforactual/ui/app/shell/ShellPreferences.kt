@@ -10,7 +10,9 @@ import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
+import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.watch.WatchPairing
@@ -57,6 +59,13 @@ internal fun AppSettingsEffects(
     }
     LaunchedEffect(state.settingsStorageReady, state.automaticBackup, env.onAutomaticBackupSettingsChanged) {
         if (state.settingsStorageReady) env.onAutomaticBackupSettingsChanged?.invoke(state.automaticBackup)
+    }
+    val backupSecrets = LocalBackupSecrets.current
+    LaunchedEffect(state.planningSyncBackend, state.automaticBackup.webDavUrl, state.automaticBackup.webDavUser, backupSecrets) {
+        mobileSession.planning.syncAccess =
+            PlanningSyncAccess(state.planningSyncBackend, state.automaticBackup.webDavUrl, state.automaticBackup.webDavUser) {
+                runCatching { backupSecrets?.webDavPassword?.read() }.getOrNull()
+            }
     }
     LaunchedEffect(mobileSession.budgetCatalogVersion) {
         if (mobileSession.budgetCatalogVersion > 0) {

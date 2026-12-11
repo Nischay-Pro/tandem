@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.keptPasswordChanged
+import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -26,6 +27,9 @@ internal interface SyncSettings {
     var automaticBackupResult: AutomaticBackupResult?
     var syncNetwork: SyncNetwork
     var hasCompletedSyncOnboarding: Boolean
+
+    /** Where this device syncs planning details; a device choice that never syncs. */
+    var planningSyncBackend: PlanningSyncBackend
 
     fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
         automaticBackupLastRun = saved[AutomaticBackupSettings.LAST_RUN]?.toLongOrNull()
@@ -49,6 +53,7 @@ internal class SyncSettingsState : SyncSettings {
     override var automaticBackupResult by mutableStateOf<AutomaticBackupResult?>(null)
     override var syncNetwork by mutableStateOf(SyncNetwork.ANY)
     override var hasCompletedSyncOnboarding by mutableStateOf(false)
+    override var planningSyncBackend by mutableStateOf(PlanningSyncBackend.GATEWAY)
 }
 
 internal fun SyncSettings.syncPreferences(): Map<String, String> =
@@ -59,6 +64,7 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
         "encryptedWidgetAmounts" to encryptedWidgetAmounts.toString(),
         "syncNetwork" to syncNetwork.name,
         "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
+        PlanningSyncBackend.KEY to planningSyncBackend.name,
     ) + automaticBackup.toPreferences()
 
 internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
@@ -70,6 +76,7 @@ internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
     restoreAutomaticBackupStatus(saved)
     syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
     hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
+    planningSyncBackend = PlanningSyncBackend.restore(saved[PlanningSyncBackend.KEY]) ?: planningSyncBackend
 }
 
 /** Turns background sync off for a reason the person didn't choose, so Sync settings can say why. */

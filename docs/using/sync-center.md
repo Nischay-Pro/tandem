@@ -88,8 +88,10 @@ Each link has a badge: **Linked to a bank**, **Bank sync is behind** when it has
 This row shows where the optional extension service stands for this budget's planning details:
 
 - **Not running on your server**: savings goals and debt details stay on this device. Your budget syncs with Actual as usual.
+- **Off on this device**: you turned planning sync off in [Sync preferences](bank-sync/bank-connections.md#planning-details-sync).
 - **Planning details synced**.
 - **Waiting for the extension service**, **Extension service is busy**: they sync on a later try.
+- **Waiting for your WebDAV folder**: planning details sync through a WebDAV folder, which Tandem couldn't reach or sign in to. They sync on a later try.
 - **Sign in again to sync planning details**: your Actual sign-in expired.
 - **Extension service can't open this budget**.
 - **Planning storage on your server is full**: new changes stay on this device. Choose a lower receipt photo storage limit, or ask whoever runs the server to raise it.

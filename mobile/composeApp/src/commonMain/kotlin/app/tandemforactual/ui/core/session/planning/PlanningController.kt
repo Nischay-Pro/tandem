@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.ExtensionSyncException
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountCurrency
 import app.tandemforactual.data.planning.AccountIconChoice
@@ -25,9 +26,11 @@ import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeyMismatchException
+import app.tandemforactual.data.planning.PlanningRecordDao
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
+import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
@@ -273,29 +276,39 @@ internal class PlanningController(
         if (syncStatus == PlanningSyncStatus.SIGN_IN_EXPIRED) syncStatus = PlanningSyncStatus.WAITING
     }
 
+    /** Opens the planning sync backend this device chose, one budget at a time. */
+    internal val route =
+        PlanningSyncRoute(apiClient, database, { keyring.key(it) }) { url, user, password ->
+            WebDavClient.connect(url, user, password)
+        }
+
+    /** The backend this device chose, from its settings; turning sync off shows it as off straight away. */
+    internal var syncAccess: PlanningSyncAccess
+        get() = route.access
+        set(value) {
+            if (value.backend != route.access.backend) {
+                syncStatus = if (value.backend == PlanningSyncBackend.OFF) PlanningSyncStatus.OFF else PlanningSyncStatus.WAITING
+            }
+            route.access = value
+        }
+
+    private fun budgetBytes() = apiClient.extensionBudgetBytes.takeIf { route.access.backend == PlanningSyncBackend.GATEWAY }
+
     /**
-     * Shares planning records through extension sync when the server runs it. It never blocks budget sync: any failure
-     * leaves the records on this device to try again next time.
+     * Shares planning records through the backend this device chose: Tandem's extension service when the server runs
+     * it, or a shared folder. It never blocks budget sync: any failure leaves the records on this device to try again.
      */
     suspend fun sync(budgetId: String) {
         val dao = database()?.planningRecordDao() ?: return
         syncStatus =
             try {
-                val transport = apiClient.planningTransport(budgetId)
-                serverBudgetBytes = apiClient.extensionBudgetBytes
-                if (transport == null) {
-                    syncStatus = PlanningSyncStatus.OFF
-                    return
-                }
-                withContext(Dispatchers.Default) {
-                    val keyring = keyring
-                    val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-                    val local = keyring.key(budgetId)
-                    val shared = agreeOnKey(sync, budgetId, local)
-                    if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
-                    sync.sync(PlanningCipher(shared))
-                }
-                PlanningSyncStatus.SYNCED
+                val ran =
+                    route.run(budgetId) { transport ->
+                        serverBudgetBytes = budgetBytes()
+                        withContext(Dispatchers.Default) { exchange(dao, budgetId, transport) }
+                    }
+                serverBudgetBytes = budgetBytes()
+                if (ran) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF
             } catch (error: CancellationException) {
                 throw error
             } catch (_: PlanningKeyMismatchException) {
@@ -305,6 +318,19 @@ internal class PlanningController(
             } catch (_: Exception) {
                 PlanningSyncStatus.WAITING
             }
+    }
+
+    private suspend fun exchange(
+        dao: PlanningRecordDao,
+        budgetId: String,
+        transport: PlanningTransport,
+    ) {
+        val keyring = keyring
+        val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+        val local = keyring.key(budgetId)
+        val shared = agreeOnKey(sync, budgetId, local)
+        if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
+        sync.sync(PlanningCipher(shared))
     }
 
     /** Agrees on the shared key, falling back to the recovery key from before an unfinished key replacement. */
@@ -332,33 +358,30 @@ internal class PlanningController(
     suspend fun replacePlanningKey(budgetId: String): Boolean {
         if (writableStore(budgetId) == null) return false
         val dao = database()?.planningRecordDao() ?: return false
-        val transport =
-            try {
-                apiClient.planningTransport(budgetId)
-            } catch (_: ExtensionSyncException) {
-                null
-            } ?: return false
         if (apiClient.budgetSecret(budgetId) != null) return false
-        val replaced =
-            try {
-                withContext(Dispatchers.Default) {
-                    val oldRecovery = keyring.recoveryKey(budgetId)
-                    val newRecovery = PlanningCipher.newKey()
-                    val newKey = PlanningCipher.newKey()
-                    keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
-                    keyring.setRecoveryKey(budgetId, newRecovery)
-                    val done =
-                        PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-                            .rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
-                    if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
-                    keyring.setPreviousRecoveryKey(budgetId, null)
-                    done
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                false
+        var replaced = false
+        try {
+            route.run(budgetId) { transport ->
+                replaced =
+                    withContext(Dispatchers.Default) {
+                        val oldRecovery = keyring.recoveryKey(budgetId)
+                        val newRecovery = PlanningCipher.newKey()
+                        val newKey = PlanningCipher.newKey()
+                        keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
+                        keyring.setRecoveryKey(budgetId, newRecovery)
+                        val done =
+                            PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                                .rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
+                        if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
+                        keyring.setPreviousRecoveryKey(budgetId, null)
+                        done
+                    }
             }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            replaced = false
+        }
         if (replaced) sync(budgetId)
         return replaced
     }

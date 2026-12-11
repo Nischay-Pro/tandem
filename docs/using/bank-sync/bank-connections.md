@@ -200,6 +200,16 @@ Manual **Sync now** and on-demand bank syncs are always available on any connect
 
 On Android, a sync that runs while Tandem is closed shows a silent progress notification in the **Background sync** channel. Turn that channel off in Android's notification settings to hide it.
 
+### Planning details sync
+
+**Planning details sync** chooses where this device shares savings goals, debt details and other [Tandem extension](../tandem-extension.md) records. Each device chooses for itself, and the choice isn't shared:
+
+- **Off**: planning details stay on this device.
+- **Tandem extension service** (the default): through your server, when it runs Tandem's extension service.
+- **WebDAV folder**: through the folder set up with [Upload to WebDAV](backups.md#webdav-automatic-backup-upload), without the extension service. See [Sync through a WebDAV folder](../tandem-extension.md#5-sync-through-a-webdav-folder).
+
+Planning sync runs with each budget sync, so it follows **Sync over** too.
+
 ### Encrypted budgets
 
 For an end-to-end encrypted budget, the switch is **Schedule background sync** on Android and **Read while locked** on iPhone and iPad. When it's off, the budget syncs only while it's unlocked. Unlock the budget before turning it on.
