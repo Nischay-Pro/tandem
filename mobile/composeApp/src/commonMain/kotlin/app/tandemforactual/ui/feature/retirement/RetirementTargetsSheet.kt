@@ -74,24 +74,36 @@ internal fun salarySettings(
     )
 }
 
-/** The saved [targets] with the [rate] and [salary] as typed, or null when either can't be read. A blank salary clears it. */
+/**
+ * The saved [targets] with the [rate] and [salary] as typed, the salary kept in [currency], or null when either can't be
+ * read. A blank salary clears it.
+ */
 internal fun typedTargets(
     targets: RetirementTargets,
     rate: String,
     salary: String,
     settings: BudgetDisplaySettings?,
+    currency: String,
 ): RetirementTargets? {
     val basisPoints = parseRateBasisPoints(rate) ?: return null
     val salaryMinor = if (salary.isBlank()) null else parseAmountMinorUnits(salary, settings)?.takeIf { it > 0 } ?: return null
-    return targets.copy(targetSavingsRateBasisPoints = basisPoints, salaryMinor = salaryMinor)
+    return targets.copy(
+        targetSavingsRateBasisPoints = basisPoints,
+        salaryMinor = salaryMinor,
+        salaryCurrency = salaryMinor?.let { currency },
+    )
 }
 
-/** Edits the savings rate target and the salary to measure it against; kept in Tandem's encrypted planning records only. */
+/**
+ * Edits the savings rate target and the salary to measure it against, typed in [salaryCurrency] with [settings]; kept in
+ * Tandem's encrypted planning records only.
+ */
 @Composable
 internal fun RetirementTargetsSheet(
     visible: Boolean,
     targets: RetirementTargets,
     settings: BudgetDisplaySettings?,
+    salaryCurrency: String,
     saving: SaveState,
     onDismiss: () -> Unit,
     onSave: (RetirementTargets) -> Unit,
@@ -111,7 +123,7 @@ internal fun RetirementTargetsSheet(
                     enabled = saving.enabled,
                     loading = saving.running,
                 ) {
-                    val typed = typedTargets(targets, rate, salary, settings)
+                    val typed = typedTargets(targets, rate, salary, settings, salaryCurrency)
                     invalid = typed == null
                     typed?.let(onSave)
                 }

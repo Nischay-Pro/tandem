@@ -28,6 +28,7 @@ import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SavingsMilestone
 import app.tandemforactual.data.planning.SavingsRate
+import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.retirementTargets
@@ -79,7 +80,7 @@ internal class SavingsProgress(
     val balanceMinor: Long,
     /** The currency the rate and savings by age are in. */
     val currency: String,
-    /** The currency the salary entered with the targets is typed in. */
+    /** The currency the salary entered with the targets is shown and typed in. */
     val targetsCurrency: String,
     val ageKnown: Boolean,
     val salaryKnown: Boolean,
@@ -137,6 +138,7 @@ internal fun RetirementSavingsCards(
         editing,
         targets,
         salarySettings(mobileSession.budgetDisplaySettings, progress.targetsCurrency, state.budgetCurrencyCode),
+        progress.targetsCurrency,
         SaveState(!state.readOnlyMode, submit.running),
         onDismiss = { editing = false },
         onSave = ::save,
@@ -173,7 +175,7 @@ private fun rememberSavingsProgress(
             RetirementProgress.milestone(age, balance.totalMinor, salary?.minor),
             balance.totalMinor,
             currency,
-            RetirementProgress.targetsCurrency(profiles, budget, accounts),
+            RetirementProgress.targetsSalaryCurrency(targets, profiles, budget, accounts),
             age != null,
             salary != null,
             missing.sorted(),

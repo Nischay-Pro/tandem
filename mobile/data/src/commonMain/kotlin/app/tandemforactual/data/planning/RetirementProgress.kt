@@ -49,19 +49,21 @@ data class SavingsMilestone(
 )
 
 /**
- * The savings rate to aim for, a yearly salary that replaces the plans' own, and whether the milestones card is hidden. The
- * salary is in [RetirementProgress.targetsCurrency]. Kept only in Tandem's planning records.
+ * The savings rate to aim for, a yearly salary that replaces the plans' own, whether the milestones card is hidden, and the
+ * [salaryCurrency] the salary was entered in. Kept only in Tandem's planning records.
  */
 data class RetirementTargets(
     val targetSavingsRateBasisPoints: Int = DEFAULT_SAVINGS_RATE_BASIS_POINTS,
     val salaryMinor: Long? = null,
     val hideMilestones: Boolean = false,
+    val salaryCurrency: String? = null,
 ) {
     fun toJson(): JsonObject =
         jsonOf(
             "targetSavingsRateBasisPoints" to JsonPrimitive(targetSavingsRateBasisPoints),
             "salaryMinor" to salaryMinor.json(),
             "hideMilestones" to JsonPrimitive(hideMilestones),
+            "salaryCurrency" to salaryCurrency.json(),
         )
 
     companion object {
@@ -71,12 +73,15 @@ data class RetirementTargets(
         /** Saving about 15% of pay, your own and your employer's together, is a common rule of thumb. */
         const val DEFAULT_SAVINGS_RATE_BASIS_POINTS = 1_500
 
-        fun fromJson(body: JsonObject): RetirementTargets =
-            RetirementTargets(
+        fun fromJson(body: JsonObject): RetirementTargets {
+            val salary = body.long("salaryMinor")?.takeIf { it > 0 }
+            return RetirementTargets(
                 body.int("targetSavingsRateBasisPoints")?.coerceIn(0, 10_000) ?: DEFAULT_SAVINGS_RATE_BASIS_POINTS,
-                body.long("salaryMinor")?.takeIf { it > 0 },
+                salary,
                 (body["hideMilestones"] as? JsonPrimitive)?.booleanOrNull == true,
+                body.text("salaryCurrency")?.takeIf { salary != null },
             )
+        }
     }
 }
 
@@ -131,18 +136,27 @@ object RetirementProgress {
         return if (gain <= 0 || currentPercent >= 100) null else SavingWhatIf(monthly, (currentPercent + gain).coerceAtMost(100))
     }
 
-    /** The currency the salary entered with the targets is typed and kept in: the one all plans share, else the budget's. */
+    /** The currency a new salary entered with the targets is typed in: the one all plans share, else the budget's. */
     fun targetsCurrency(
         profiles: List<RetirementProfile>,
         budgetCurrency: String,
         accountCurrencies: Map<String, String>,
     ): String = profiles.mapNotNull { planCurrency(it, budgetCurrency, accountCurrencies) }.distinct().singleOrNull() ?: budgetCurrency
 
+    /** The currency the targets' salary is shown and edited in: the one it was saved in, else [targetsCurrency]. */
+    fun targetsSalaryCurrency(
+        targets: RetirementTargets,
+        profiles: List<RetirementProfile>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+    ): String = targets.salaryCurrency ?: targetsCurrency(profiles, budgetCurrency, accountCurrencies)
+
     /**
      * The salary the savings rate is worked out against, in the currency the rate is shown in. A salary entered with the
-     * targets is in [targetsCurrency]. Otherwise it's the largest salary entered for a plan, in that plan's currency:
-     * salaries in other currencies are compared at the latest rate into the first salaried plan's, and one without a rate is
-     * left out and named. Neither needs a rate when every plan shares a currency.
+     * targets stays in [targetsSalaryCurrency], and plans in other currencies are converted into it. Otherwise it's the
+     * largest salary entered for a plan, in that plan's currency: salaries in other currencies are compared at the latest rate
+     * into the first salaried plan's, and one without a rate is left out and named. Neither needs a rate when every plan
+     * shares a currency.
      */
     fun salary(
         profiles: List<RetirementProfile>,
@@ -152,7 +166,7 @@ object RetirementProgress {
         rates: List<ExchangeRate>,
     ): SalaryLookup {
         targets.salaryMinor?.let { minor ->
-            return SalaryLookup(Salary(minor, targetsCurrency(profiles, budgetCurrency, accountCurrencies)), emptySet())
+            return SalaryLookup(Salary(minor, targetsSalaryCurrency(targets, profiles, budgetCurrency, accountCurrencies)), emptySet())
         }
         val plans = profiles.mapNotNull { profile -> planCurrency(profile, budgetCurrency, accountCurrencies)?.let { profile to it } }
         val salaries = plans.mapNotNull { (profile, currency) -> profile.salaryMinor?.takeIf { it > 0 }?.let { Salary(it, currency) } }
@@ -179,7 +193,7 @@ object RetirementProgress {
         rates: List<ExchangeRate>,
     ): Salary? {
         val minor = targets.salaryMinor ?: return null
-        val entered = Salary(minor, targetsCurrency(profiles, budgetCurrency, accountCurrencies))
+        val entered = Salary(minor, targetsSalaryCurrency(targets, profiles, budgetCurrency, accountCurrencies))
         return salaryIn(entered, currency, rates)?.let { Salary(it, currency) }
     }
 

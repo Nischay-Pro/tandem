@@ -49,13 +49,13 @@ Tap the card to edit your [assumptions](#assumptions). Before they're entered, i
 Tap the card to open **Savings targets**:
 
 - **Target savings rate (%)**: the rate to aim for.
-- **Yearly salary (optional)**: your salary, in the currency your plans share, or your budget's when they use different ones. Leave it blank to use the largest salary entered for a plan, such as your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
+- **Yearly salary (optional)**: your salary. A new one is typed in the currency your plans share, or your budget's when they use different ones, and it stays in that currency even if you later link plans in another. Leave it blank to use the largest salary entered for a plan, such as your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
 
 Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
 
 The card works in one currency, chosen this way:
 
-- With a salary entered here, it's the currency all your plans share, such as Canadian dollars when all your plans are Canadian, whatever your budget's currency. When your plans use different currencies, it's your budget's.
+- With a salary entered here, it's the currency the salary was entered in, such as Canadian dollars when all your plans were Canadian, whatever your budget's currency. Plans you link later in another currency are converted into it.
 - Otherwise it's the currency of the plan whose salary is used, such as US dollars for a 401(k). When plans in different currencies have salaries, they're compared at your latest [exchange rate](currencies.md) and the largest is used. A salary with no rate is never counted one for one: it's left out, and the card says which currency needs a rate.
 
 When all your plans share a currency and no linked account has another currency set, no rate is ever needed.

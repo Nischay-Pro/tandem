@@ -109,6 +109,7 @@ class RetirementProgressCardsTest {
                 visible = true,
                 targets = RetirementTargets(hideMilestones = true),
                 settings = null,
+                salaryCurrency = "USD",
                 saving = SaveState(enabled = true, running = false),
                 onDismiss = {},
                 onSave = { saved = it },
@@ -124,15 +125,15 @@ class RetirementProgressCardsTest {
         composeTestRule.onNodeWithContentDescription("Yearly salary (optional)").performTextReplacement("80000")
         composeTestRule.onNodeWithText("Save").performClick()
         composeTestRule.waitUntil(5_000) { saved != null }
-        assertEquals(RetirementTargets(1_250, 8_000_000, hideMilestones = true), saved)
+        assertEquals(RetirementTargets(1_250, 8_000_000, hideMilestones = true, salaryCurrency = "USD"), saved)
     }
 
     @Test
     fun typedTargetsNeedAReadableRateAndAPositiveSalary() {
         val targets = RetirementTargets(salaryMinor = 5_000_000)
-        assertEquals(RetirementTargets(2_000, null), typedTargets(targets, "20", " ", null))
-        assertNull(typedTargets(targets, "", "", null))
-        assertNull(typedTargets(targets, "15", "0", null))
+        assertEquals(RetirementTargets(2_000, null), typedTargets(targets, "20", " ", null, "USD"))
+        assertNull(typedTargets(targets, "", "", null, "USD"))
+        assertNull(typedTargets(targets, "15", "0", null, "USD"))
         assertEquals("15%", percentText(1_500))
         assertEquals("10.5%", percentText(1_050))
         assertEquals("2.5", multipleText(245))
