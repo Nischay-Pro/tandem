@@ -1,5 +1,7 @@
 # Sync status
 
+![Sync Center with the pending changes and needs review counts](../images/screenshots/pages/page-sync-center-light.webp)
+
 These labels show whether a change has reached your Actual server through
 direct sync and whether you need to make a choice. (If you also run the optional
 Tandem Extension Sync service, it syncs encrypted planning records separately

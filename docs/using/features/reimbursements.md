@@ -1,5 +1,7 @@
 # Reimbursements
 
+![Reimbursements with the amount still owed, pending claims and money received](../../images/screenshots/pages/page-reimbursements-light.webp)
+
 **Reimbursements** tracks purchases someone will pay you back for, such as work expenses, money a friend owes you, or FSA and HSA claims. Open it from **Reimbursements** in the App Menu. While anything is owed, the menu entry shows the total, for example "$120.00 owed".
 
 A reimbursement is linked to one purchase in your budget. It is kept in this budget's encrypted planning data, not in Actual, so nothing about it changes the transaction.

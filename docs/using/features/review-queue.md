@@ -1,5 +1,7 @@
 # Review queue
 
+![Review transactions showing a purchase that needs a category, with Skip for now and Categorize](../../images/screenshots/pages/page-review-transactions-light.webp)
+
 **Review transactions** shows your uncategorized transactions as a stack of cards, one at a time, so you can give each a category quickly.
 
 ## Open it

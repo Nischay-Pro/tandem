@@ -1,5 +1,7 @@
 # Bank sync & backups
 
+![Sync preferences with when to sync, which connections to sync over and planning details sync](../../images/screenshots/pages/page-sync-preferences-light.webp)
+
 For anyone connecting bank accounts, importing bank statements, scanning paper receipts, or protecting their budget with automatic backups in Tandem.
 
 - [Bank sync](bank-connections.md): link accounts through your Actual server's bank sync.

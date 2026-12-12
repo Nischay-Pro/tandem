@@ -1,5 +1,7 @@
 # Goal timeline
 
+![Goal timeline with the date every goal is reached and a bar for each goal](../../images/screenshots/pages/page-goal-timeline-light.webp)
+
 Savings goals are targets you're saving toward, such as an emergency fund or a trip. The **Goal timeline** shows when each goal is reached for an amount you set aside each month, filling them one at a time or all at once. Nothing here changes your budget.
 
 Open it from the App Menu: **Goal timeline**. Your goals also appear on Home in the **Savings goals** card.

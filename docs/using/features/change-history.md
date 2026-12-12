@@ -1,5 +1,7 @@
 # Change history
 
+![Change history listing recent edits with the time and the device that made them](../../images/screenshots/pages/page-change-history-light.webp)
+
 **Change history** lists recent edits to the open budget, newest first, from this device and from others. Open it from **Change history** in the App Menu. When you undo a deleted transaction that has already synced, the notice also points here.
 
 Tandem reads the history from Actual, so open the budget while connected. If it can't, it shows **Couldn't read the change history**. Pull down to refresh.

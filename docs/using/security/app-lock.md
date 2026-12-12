@@ -1,5 +1,7 @@
 # App lock
 
+![Security and privacy settings with Biometric unlock, Lock editing and the privacy switches](../../images/screenshots/pages/page-security-light.webp)
+
 Lock Tandem behind biometrics, block edits on this device, and see how encrypted budgets lock and unlock. The settings on this page are in **Settings → Security and privacy → App access** unless it says otherwise.
 
 ## Biometric unlock (Android and iOS)

@@ -90,7 +90,7 @@ for mode in light dark; do
       --es TANDEM_SCREENSHOT_SCREEN "$screen" \
       ${select:+--es TANDEM_SCREENSHOT_SELECT "'$select'"} >/dev/null
     sleep "$wait"
-    wait=14
+    wait=22
     clean_status_bar
     sleep 2
     adb exec-out screencap -p > "$out/feature-$mode-$id.png"

@@ -665,7 +665,7 @@ pages:
   using/features/paychecks.md:
     screens: paycheck-planner
   using/features/payees.md:
-    screens: payees
+    images: features/rules-schedules-payees-{mode}
   using/features/planning.md:
     images: features/planning-goals-debt-{mode}, features/retirement-life-{mode}
   using/features/reconcile.md:

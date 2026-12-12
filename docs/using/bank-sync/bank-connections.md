@@ -1,5 +1,7 @@
 # Bank sync
 
+![Bank connections with linked accounts, automatic syncing and the SimpleFIN provider](../../images/screenshots/pages/page-bank-connections-light.webp)
+
 Tandem uses your Actual Budget server's built-in bank sync. Your bank credentials and tokens stay with your own Actual server and the provider you choose, never with Tandem's developer. Tandem links accounts, starts syncs and shows how each link is doing.
 
 ## Open Bank connections

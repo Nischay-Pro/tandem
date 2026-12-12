@@ -1,5 +1,7 @@
 # Currencies
 
+![Currencies screen listing each account's currency](../../images/screenshots/pages/page-currencies-light.webp)
+
 Actual keeps each budget in one currency. In Tandem you can mark accounts that hold another currency and add exchange rates. Tandem then shows those balances in their own currency and an approximate total in the budget's currency. Actual's balances never change, and converted values are estimates.
 
 ## Open Currencies

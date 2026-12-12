@@ -1,5 +1,7 @@
 # What if
 
+![What if screen with earning and spending changes and the debt-free date they lead to](../../images/screenshots/pages/page-what-if-light.webp)
+
 **What if** shows how earning or spending a different amount each month would move your debt-free date and your savings goals. Nothing here changes your budget.
 
 Open it from the App Menu: **What if**.

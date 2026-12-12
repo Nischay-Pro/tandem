@@ -1,5 +1,7 @@
 # Order matching
 
+![Order matching with Import order history and the order history list](../../images/screenshots/pages/page-retail-orders-light.webp)
+
 Import the order history a store lets you download, and Tandem matches each order to the bank transaction that paid for it. Confirm a match and the transaction is split by item, each item in its own category. Everything happens on this device: Tandem never signs in to a store or sends your orders anywhere.
 
 ## The order matching screen

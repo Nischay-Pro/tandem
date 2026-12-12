@@ -1,5 +1,7 @@
 # Debt payoff
 
+![Debt payoff plan with the debt-free date, payoff chart and extra payment choices](../../images/screenshots/pages/page-debt-payoff-light.webp)
+
 **Debt payoff** plans paying off every debt and compares two ways to do it: highest interest first (the avalanche method) and smallest balance first (the snowball method). It shows when you'd be debt-free, the interest you'd pay, and how much paying extra saves.
 
 Open it from the App Menu: **Debt payoff**.

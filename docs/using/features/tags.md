@@ -1,5 +1,7 @@
 # Tags
 
+![Tags screen listing #gift, #reimbursable and #vacation with their transaction counts](../../images/screenshots/pages/page-tags-light.webp)
+
 Tags are words that start with `#` in a transaction's notes, such as `#vacation`. They are Actual's tags, so they sync with your budget.
 
 ## Add tags to a transaction

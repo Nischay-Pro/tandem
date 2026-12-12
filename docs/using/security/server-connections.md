@@ -1,5 +1,7 @@
 # Server connections
 
+![Server and device screen with the connection check, local address and custom headers](../../images/screenshots/pages/page-server-device-light.webp)
+
 How Tandem signs in to your Actual server and reaches it through access proxies, local networks and self-signed certificates.
 
 ## Password vs. OpenID sign-in

@@ -1,5 +1,7 @@
 # Settings reference
 
+![Settings with search and the General group: appearance, language, notifications and more](../../images/screenshots/pages/page-settings-light.webp)
+
 Every section of **Settings**, in the order the app shows them, and where each one is explained. In Minimal mode, Settings is a tab. In Advanced mode, open it from the App Menu.
 
 On a tablet, an iPad or an unfolded foldable, the page you open shows beside the list, and its row stays marked.

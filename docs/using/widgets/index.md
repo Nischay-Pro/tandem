@@ -1,5 +1,7 @@
 # Widgets & watches
 
+![Watch settings for quick add, the summary after unlock and what the glance shows](../../images/screenshots/pages/page-watch-light.webp)
+
 For anyone checking budget balances from their Home Screen, Lock Screen, cover display, or wrist, and logging quick expenses without opening the full app.
 
 - [Android widgets](android.md)
