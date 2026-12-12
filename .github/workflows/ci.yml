@@ -28,7 +28,6 @@ jobs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
       ios: ${{ steps.scope.outputs.ios }}
       mobile: ${{ steps.scope.outputs.mobile }}
-      api_spec: ${{ steps.scope.outputs.api_spec }}
       swift: ${{ steps.scope.outputs.swift }}
     steps:
       - name: Check out source and history
@@ -56,7 +55,6 @@ jobs:
             echo "docs_only=$(bash scripts/ci-docs-only.sh "$BASE_SHA" "$BUILD_SHA")"
             echo "ios=$(bash scripts/ci-ios-needed.sh "$BASE_SHA" "$BUILD_SHA")"
             echo "mobile=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" mobile/)"
-            echo "api_spec=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" docs/api/openapi-v1.json)"
             echo "swift=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" '*.swift' .swiftlint.yml .github/workflows/ci.yml)"
           } >> "$GITHUB_OUTPUT"
 
@@ -82,13 +80,8 @@ jobs:
       - name: Check shell scripts with ShellCheck
         run: |
           set -euo pipefail
-          if bash scripts/shell-scripts.sh | xargs -0 grep -nE '^[[:space:]]*#[[:space:]]*shellcheck[[:space:]]+disable='; then
-            echo "Fix the ShellCheck finding instead of disabling it." >&2
-            echo "After 'gradle wrapper', run scripts/strip-gradlew-shellcheck-disables.sh to drop the comments it adds." >&2
-            exit 1
-          fi
-          bash scripts/shell-scripts.sh | xargs -0 docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
-            koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 -f gcc
+          bash scripts/check-shellcheck-directives.sh
+          bash scripts/shell-scripts.sh | xargs -0 bash scripts/shellcheck.sh
 
       - name: Check Swift style with SwiftLint
         if: needs.changes.outputs.swift == 'true'
@@ -107,8 +100,10 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p 'test_conventional_title.py'
           bash scripts/test-release-notes.sh
 
-      - name: Test the gradlew ShellCheck comment cleanup
-        run: bash scripts/test-strip-gradlew-shellcheck-disables.sh
+      - name: Test the ShellCheck guard and the gradlew comment cleanup
+        run: |
+          bash scripts/test-check-shellcheck-directives.sh
+          bash scripts/test-strip-gradlew-shellcheck-disables.sh
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -344,7 +339,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
 
       - name: Compile and test API client Android and JVM targets
@@ -392,7 +387,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
 
       - name: Compile and test data Android and JVM targets
@@ -441,7 +436,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_node: "true"
           setup_android: "true"
 
@@ -470,7 +465,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_node: "true"
           setup_android: "true"
 
@@ -547,7 +542,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_node: "true"
           setup_android: "true"
 
@@ -576,7 +571,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           gradle_cache_key: android-release
           setup_node: "true"
           setup_android: "true"
@@ -611,7 +606,8 @@ jobs:
           aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)"
           for check in androidApp:tandem_phone wearApp:tandem_watch; do
             apk="$(ls mobile/${check%%:*}/build/outputs/apk/release/*.apk)"
-            if ! "$aapt2" dump resources "$apk" | grep -A2 "array/android_wear_capabilities" | grep -q "${check#*:}"; then
+            capabilities="$("$aapt2" dump resources "$apk" | grep -A2 "array/android_wear_capabilities" || true)"
+            if ! grep -q "${check#*:}" <<<"$capabilities"; then
               echo "$apk lost android_wear_capabilities, so the phone and watch can't find each other." >&2
               exit 1
             fi
@@ -646,7 +642,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           gradle_cache_key: ios
           cache_kotlin_native: "true"
 
@@ -831,27 +827,6 @@ jobs:
 
       - name: Run formatting, lint, typecheck, integration tests, and coverage
         run: docker compose -f docker-compose.dev.yml --profile test run --build --rm integration-tests
-
-      - name: Check the API spec for breaking changes
-        if: >-
-          needs.changes.outputs.api_spec == 'true'
-          && github.event_name == 'pull_request'
-          && !contains(github.event.pull_request.labels.*.name, 'api-breaking-reviewed')
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          specs="$RUNNER_TEMP/oasdiff"
-          mkdir -p "$specs"
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          if ! git show FETCH_HEAD:docs/api/openapi-v1.json > "$specs/base.json"; then
-            echo "The base commit has no API spec to compare with."
-            exit 0
-          fi
-          cp docs/api/openapi-v1.json "$specs/revision.json"
-          docker run --rm -v "$specs:/specs:ro" \
-            tufin/oasdiff:v1.43.0@sha256:ffd1d130c021f7bbde609ae96a2e037a2dba9ca765027aeb4b42a721f3ff4214 \
-            breaking /specs/base.json /specs/revision.json --fail-on ERR
 
       - name: Audit production dependency advisories
         run: docker run --rm --network bridge tandem-for-actual-integration-tests pnpm audit --prod --audit-level high

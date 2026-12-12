@@ -45,9 +45,7 @@ test -x "$work/gradlew"
 bash "$script" "$work/gradlew" > /dev/null
 cmp "$work/gradlew" "$work/expected"
 
-if command -v shellcheck > /dev/null; then
-  shellcheck "$work/gradlew"
-fi
+bash "$root/scripts/shellcheck.sh" "$work/gradlew" "$root/mobile/gradlew"
 
 if grep -n 'shellcheck disable=' "$root/mobile/gradlew"; then
   echo "mobile/gradlew still has ShellCheck disable comments; run scripts/strip-gradlew-shellcheck-disables.sh." >&2

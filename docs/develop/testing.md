@@ -67,11 +67,20 @@ limit, turning a rule off, adding a baseline or excluding a file.
 - **Gradle wrapper:** the wrapper JAR must match a published Gradle release.
 - **ShellCheck:** every tracked shell script, found by its `.sh` name or a
   `sh` or `bash` shebang, so the Git hooks and `mobile/gradlew` are included.
-  A `shellcheck disable` comment fails the check. `gradle wrapper` writes
-  three of them into `gradlew`, so after a manual wrapper upgrade run
+  `scripts/shellcheck.sh` runs the pinned ShellCheck image that CI, actionlint
+  and the tests use, so run it locally rather than another ShellCheck version,
+  which can disagree. `scripts/check-shellcheck-directives.sh` fails on any
+  `shellcheck` directive that disables a check, a `.shellcheckrc` that turns
+  checks off, and `SHELLCHECK_OPTS` in workflows or scripts.
+- **gradlew:** `gradle wrapper` writes three `shellcheck disable` comments into
+  `gradlew`, so after a manual wrapper upgrade run
   `scripts/strip-gradlew-shellcheck-disables.sh`. For Dependabot's wrapper
   updates, the `Maintenance: Strip gradlew ShellCheck comments` workflow runs it
-  and commits the result to the Dependabot branch.
+  and commits the result to the Dependabot branch. Dependabot then stops
+  rebasing that pull request; comment `@dependabot recreate` to rebuild it, and
+  the workflow runs again. CI runs on `dependabot/` branches, including ones a
+  workflow starts, never use the Gradle cache encryption key and only read the
+  Gradle cache, as on Dependabot's own runs.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
   changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
   default limits stay. The only exceptions are the two `@Guide` descriptions
@@ -89,11 +98,13 @@ limit, turning a rule off, adding a baseline or excluding a file.
   version. A pre-release Tandem really needs goes in the script's `ALLOWED`
   list with the reason.
 
-When a pull request changes `docs/api/openapi-v1.json`, the API quality gate
-also compares it with the spec on `main` using oasdiff and fails on a breaking
-change, such as a removed path or a new required field. If the break is
-intended, add the `api-breaking-reviewed` label. The quality gate already fails
-when the committed spec doesn't match the API (`pnpm api:openapi:check`).
+When a pull request changes `docs/api/openapi-v1.json`, the `API breaking
+changes` workflow compares it with the spec on `main` using oasdiff and fails on
+a breaking change, such as a removed path or a new required field. If the break
+is intended, add the `api-breaking-reviewed` label: the workflow runs again
+when labels change and reads them at run time, so the check passes straight
+away. The quality gate already fails when the committed spec doesn't match the
+API (`pnpm api:openapi:check`).
 
 ## Test APK for pull requests
 

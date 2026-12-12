@@ -1,0 +1,53 @@
+name: API breaking changes
+
+# Runs again when labels change, and reads the labels live, so adding `api-breaking-reviewed` takes effect at once.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - docs/api/openapi-v1.json
+
+permissions: {}
+
+concurrency:
+  group: api-breaking-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  oasdiff:
+    name: Check the API spec for breaking changes
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the API spec with the base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          labels="$(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name')"
+          if grep -qx 'api-breaking-reviewed' <<<"$labels"; then
+            echo "The api-breaking-reviewed label is set, so breaking changes are allowed."
+            exit 0
+          fi
+          specs="$RUNNER_TEMP/oasdiff"
+          mkdir -p "$specs"
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if ! git show FETCH_HEAD:docs/api/openapi-v1.json > "$specs/base.json"; then
+            echo "The base commit has no API spec to compare with."
+            exit 0
+          fi
+          cp docs/api/openapi-v1.json "$specs/revision.json"
+          docker run --rm -v "$specs:/specs:ro" \
+            tufin/oasdiff:v1.43.0@sha256:ffd1d130c021f7bbde609ae96a2e037a2dba9ca765027aeb4b42a721f3ff4214 \
+            breaking /specs/base.json /specs/revision.json --fail-on ERR

@@ -4,6 +4,7 @@ name: "Maintenance: Strip gradlew ShellCheck comments"
 # This removes them and commits the result to the Dependabot branch. Only Dependabot's own same-repository Gradle
 # branches run it. It runs the cleanup script from the base branch, never the pull request's code, and only edits
 # mobile/gradlew. A push made with the workflow token starts no workflow, so the commit never triggers another run.
+# The CI run it starts gets no secrets, because CI withholds them from every dependabot/ branch.
 on:
   pull_request:
     types: [opened, reopened, synchronize]
@@ -44,15 +45,14 @@ jobs:
         with:
           ref: ${{ github.head_ref }}
           path: branch
-          persist-credentials: true # zizmor: ignore[artipacked] this job pushes and uploads nothing
+          persist-credentials: false
 
-      - name: Commit gradlew without the comments, then run CI on it
+      - name: Commit gradlew without the comments
+        id: commit
         working-directory: branch
         env:
-          GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.head_ref }}
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
@@ -73,6 +73,19 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qam "build: drop the ShellCheck comments from gradlew"
-          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push the commit, then run CI on it
+        if: steps.commit.outputs.committed == 'true'
+        working-directory: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$BRANCH"
           # Pushes made with the workflow token start no pull_request run, so start CI for the new commit directly.
           gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"

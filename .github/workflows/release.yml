@@ -73,7 +73,7 @@ jobs:
             echo "No main commit has passed CI yet." >&2
             exit 1
           fi
-          if git tag --points-at "$sha" | grep -qE '^[0-9]{4}\.[0-9]+\.[0-9]+$'; then
+          if grep -qE '^[0-9]{4}\.[0-9]+\.[0-9]+$' <<<"$(git tag --points-at "$sha")"; then
             echo "$sha is already released; nothing new this week."
             {
               echo "build=false"
