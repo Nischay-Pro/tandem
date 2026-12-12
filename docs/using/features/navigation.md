@@ -1,4 +1,4 @@
-# Navigation & layouts
+# Navigation and layouts
 
 How Tandem's modes, Home, menu and layouts adapt to you and your device.
 

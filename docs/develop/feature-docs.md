@@ -37,7 +37,8 @@ surfaces:
 
 - **`docs`** is a page under `docs/`, with an optional `#anchor` as the docs
   site builds it: lowercase, punctuation dropped and every space turned into a
-  dash, so `Appearance & alerts` becomes `#appearance--alerts`.
+  dash, so `Local / LAN server address fallback` becomes
+  `#local--lan-server-address-fallback`.
 - **`label`** is optional. The check looks for the surface's label on the page,
   ignoring case. Set `label` to the words the page uses only when the source
   has no label or the screen title is a sample, such as an account name.

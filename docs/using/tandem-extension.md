@@ -21,27 +21,27 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 
 ## 2. Direct Actual Sync vs. Tandem Extension Sync
 
-| Data / Feature                                         | Syncs directly with Actual? | Syncs via Tandem Extension? | Notes                                                                    |
-| ------------------------------------------------------ | --------------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| Accounts & balances                                    | **Yes**                     | No                          | Stored in Actual's ledger and synced via `/sync/sync`.                   |
-| Transactions, splits & transfers                       | **Yes**                     | No                          | Offline edits queue locally and sync directly to Actual.                 |
-| Categories & monthly budget amounts                    | **Yes**                     | No                          | Calculations match Actual's own budget engine.                           |
-| Payees, rules & schedules                              | **Yes**                     | No                          | Managed directly with your Actual server.                                |
-| Savings goals & timelines                              | No                          | **Yes**                     | Tandem-only planning record (`planning.*`), sealed E2EE.                 |
-| Debt payoff plans & terms (APR, min payment)           | No                          | **Yes**                     | Attached to your Actual debt accounts without modifying Actual's ledger. |
-| Retirement profiles & contribution room                | No                          | **Yes**                     | Tracks limits, targets, and contributions across devices.                |
-| Relocation / residence history & pension estimates     | No                          | **Yes**                     | Multi-jurisdiction residence periods and pension projections.            |
-| Shared bills & reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
-| Transaction templates, custom reports & saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
-| Snoozed budget targets                                 | No                          | **Yes**                     | Targets set aside for this month; Actual's notes are left unchanged.     |
-| Multi-currency account settings & exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
-| Foreign transaction fees & recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
-| Custom payment message formats                         | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |
-| Household / planning settings & ignored checkups       | No                          | **Yes**                     | Checkup dismissals, preferences, device names and who owns accounts.     |
+| Data / Feature                                           | Syncs directly with Actual? | Syncs via Tandem Extension? | Notes                                                                    |
+| -------------------------------------------------------- | --------------------------- | --------------------------- | ------------------------------------------------------------------------ |
+| Accounts and balances                                    | **Yes**                     | No                          | Stored in Actual's ledger and synced via `/sync/sync`.                   |
+| Transactions, splits and transfers                       | **Yes**                     | No                          | Offline edits queue locally and sync directly to Actual.                 |
+| Categories and monthly budget amounts                    | **Yes**                     | No                          | Calculations match Actual's own budget engine.                           |
+| Payees, rules and schedules                              | **Yes**                     | No                          | Managed directly with your Actual server.                                |
+| Savings goals and timelines                              | No                          | **Yes**                     | Tandem-only planning record (`planning.*`), sealed E2EE.                 |
+| Debt payoff plans and terms (APR, min payment)           | No                          | **Yes**                     | Attached to your Actual debt accounts without modifying Actual's ledger. |
+| Retirement profiles and contribution room                | No                          | **Yes**                     | Tracks limits, targets, and contributions across devices.                |
+| Relocation / residence history and pension estimates     | No                          | **Yes**                     | Multi-jurisdiction residence periods and pension projections.            |
+| Shared bills and reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
+| Transaction templates, custom reports and saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
+| Snoozed budget targets                                   | No                          | **Yes**                     | Targets set aside for this month; Actual's notes are left unchanged.     |
+| Multi-currency account settings and exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
+| Foreign transaction fees and recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
+| Custom payment message formats                           | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |
+| Household / planning settings and ignored checkups       | No                          | **Yes**                     | Checkup dismissals, preferences, device names and who owns accounts.     |
 
 ---
 
-## 3. Architecture & End-to-End Encryption
+## 3. Architecture and End-to-End Encryption
 
 Tandem keeps your **Actual budget sync** and **Tandem Extension planning sync** completely separate. Budget data never passes through the extension service, and the extension service never sees plaintext planning data.
 
@@ -114,7 +114,7 @@ For full threat-model details on what each component can see, read [Architecture
 
 ---
 
-## 4. How to Deploy & Connect
+## 4. How to Deploy and Connect
 
 The fastest way to run the Tandem Extension Sync Service is with Docker Compose alongside your existing Actual server:
 
@@ -163,7 +163,7 @@ Every batch and snapshot is encrypted again as a whole with the planning key, bo
 
 **Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the recovery key from **Settings** > [Planning recovery key](security/app-lock.md#planning-recovery-key) on the first device: scan it with **Scan QR code** from **Show as QR**, or enter it. If you replace the key, each device moves to new files and deletes its old ones. Replacing the key works only from a device that still syncs with the current key. If you lose every device, the same rules as [above](#if-you-lose-every-device) apply: unlock an encrypted budget with its Actual password, or enter the saved recovery key, or **Start over without the recovery key**, which deletes every device's planning files in the folder and uploads this device's planning details again under a new key. If Tandem closes before it finishes deleting, the next sync deletes the files left under the old key. A folder can't refuse a write the way the extension service does, so if two devices start over in the same folder at the same moment, both may think they won. The one whose key didn't stay in the folder then shows **Needs your recovery key**; enter the other device's recovery key there.
 
-### Deployment & Technical References
+### Deployment and Technical References
 
 - [Install extension sync](../deploy/install.md) — step-by-step Docker Compose setup
 - [Configuration reference](../deploy/configuration.md) — environment variables and ports

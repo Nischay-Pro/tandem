@@ -6,7 +6,7 @@ Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants
 
 ## Android widget catalog
 
-| Widget                       | Sizes & surfaces                                                         | What it shows                                                                                                             |
+| Widget                       | Sizes and surfaces                                                       | What it shows                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.                                    |
 | **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories.                              |

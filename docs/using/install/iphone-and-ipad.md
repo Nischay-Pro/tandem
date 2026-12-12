@@ -1,4 +1,4 @@
-# iPhone & iPad
+# iPhone and iPad
 
 The weekly beta for iPhone, iPad, and Apple Watch comes through Apple's TestFlight app.
 

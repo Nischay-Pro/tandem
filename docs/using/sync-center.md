@@ -66,7 +66,7 @@ Changes that need a decision are listed under **Needs review**, each with what c
 When something failed or needs a decision, **Fix sync problems** appears with a count on each row:
 
 - **Try again**: sends unconfirmed edits again and retries bank links and planning sync.
-- **Resolve conflicts**: choose which version to keep. See [Offline & conflicts](offline-sync-and-conflicts.md).
+- **Resolve conflicts**: choose which version to keep. See [Offline and conflicts](offline-sync-and-conflicts.md).
 
 ## Other budgets
 

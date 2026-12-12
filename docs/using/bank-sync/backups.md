@@ -1,4 +1,4 @@
-# Backups & export
+# Backups and export
 
 ![Export and backup screen with Back up now, automatic backups, encryption and restore](../../images/screenshots/pages/page-export-light.webp)
 

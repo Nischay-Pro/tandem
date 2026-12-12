@@ -20,7 +20,7 @@ Gestures and shaking are off by default. All four settings apply to this device 
 While **Hide budget amounts** is on:
 
 - Automation apps, Siri and assistants can't read balances. See [Automations](../automations/index.md#security-gates).
-- Widgets and watches show a prompt to open Tandem instead of numbers. See [Widgets & watches](../widgets/index.md#privacy-and-encrypted-budgets).
+- Widgets and watches show a prompt to open Tandem instead of numbers. See [Widgets and watches](../widgets/index.md#privacy-and-encrypted-budgets).
 - Notifications leave amounts out.
 
 ## App-switcher and screenshot protection
