@@ -174,6 +174,14 @@ class RetirementRolloverAllowlistTest {
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Distribution reinvestment"))
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Custody fees excluding trading fees"))
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Fees including platform fee"))
+        listOf(
+            "Market value change net of fees",
+            "Dividend reinvestment net of fees",
+            "Reinvested distribution after fees",
+            "Interest less fees",
+            "Management fee, after fee waiver",
+            "Fee refund after fee review",
+        ).forEach { assertEquals(MovementKind.GROWTH, outgoing(Tfsa, it), it) }
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Vanguard", "Account service fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Ira, "Distribution fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Platform fees"))

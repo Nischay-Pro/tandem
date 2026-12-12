@@ -178,7 +178,7 @@ Tandem reads every transaction in the plan's linked accounts, adds them up for e
 
   Until the relief lands, the current tax year shows a little less used than it will. A scheme that claims relief once a year, after the year ends, has it paid months later; that relief counts in the tax year the claim cycle gives, which can be a year late.
 
-- **Withdrawals**: money going out, including entries that say "withdrawal", "redemption" or "payout", and money taken out with a fee deducted from it, such as "after a $5 fee", "less fee" or "net of fees". Not counted against room, but a TFSA gets it back the next year. A fee taken out on its own, such as "Account fee" or "Withdrawal fee", counts as growth, since a fee paid from inside a TFSA doesn't give room back.
+- **Withdrawals**: money going out, including entries that say "withdrawal", "redemption" or "payout", and money taken out with a fee deducted from it, such as "Cash after a $5 fee", "less fee" or "net of fees". Not counted against room, but a TFSA gets it back the next year. Tandem checks the withdrawal words first, then the growth words other than fees, then a fee deducted, then fees: so "Market value change net of fees" or "Interest less fees" is growth, and so is a fee taken out on its own, such as "Account fee", "Withdrawal fee" or "Management fee, after fee waiver", since a fee paid from inside a TFSA doesn't give room back.
 
 These words match whole words, so a payee such as "Marketing Ltd" or "Matcha Co" isn't read as growth or employer money.
 

@@ -63,7 +63,6 @@ object RetirementContributions {
             "market",
             "valuation",
             "revaluation",
-            "fees?",
             "reconciliation",
             "government bonus",
             "lisa bonus",
@@ -83,6 +82,7 @@ object RetirementContributions {
             "superannuation guarantee",
         )
     private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
+    private val feeWords = words("fees?")
     private val netOfFee = words("(?:after|less|net of)(?:\\W+\\w+){0,3}?\\W+fees?")
 
     private val usPlans = setOf(K401.id, Ira.id, Governmental457b.id)
@@ -178,18 +178,20 @@ object RetirementContributions {
         val outgoing = movement.amountMinor < 0
         return when {
             otherPlans != null -> transferKind(plan.id, otherPlans, outgoing)
-            movement.otherAccountId == null && outgoing && paidOut(text) -> MovementKind.WITHDRAWAL
+            movement.otherAccountId == null && outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
             fromPayee(movement, ukPayees?.transfers) -> MovementKind.ROLLOVER
             fromPayee(movement, ukPayees?.relief) -> MovementKind.RELIEF
             movement.otherAccountId == null && growthWords.containsMatchIn(text) -> MovementKind.GROWTH
+            movement.otherAccountId == null && outgoing && feeTakenOut(text) -> MovementKind.WITHDRAWAL
+            movement.otherAccountId == null && feeWords.containsMatchIn(text) -> MovementKind.GROWTH
             outgoing -> MovementKind.WITHDRAWAL
             movement.otherAccountId == null && employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
             else -> MovementKind.OWN
         }
     }
 
-    /** Money taken out, though it may name a growth word: a withdrawal, or a move out with a fee taken from it. */
-    private fun paidOut(text: String): Boolean = withdrawalWords.containsMatchIn(text) || netOfFee.containsMatchIn(text)
+    /** Money taken out with a fee deducted from it, such as "after a 5 dollar fee": a line naming a fee anywhere else is a fee. */
+    private fun feeTakenOut(text: String): Boolean = netOfFee.containsMatchIn(text) && feeWords.findAll(text).count() == 1
 
     private fun fromPayee(
         movement: AccountMovement,
