@@ -128,7 +128,7 @@ jobs:
     needs: icon_pack
     runs-on: xcode-27
     timeout-minutes: 180
-    environment: release
+    environment: app-store
     permissions:
       contents: read
     outputs:
@@ -228,7 +228,7 @@ jobs:
 
       - name: Skip the App Store build without an Apple team
         if: env.APPLE_TEAM_ID == ''
-        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so no App Store build was made."
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the app-store environment, so no App Store build was made."
 
       - name: Keep the App Store iOS app
         if: steps.appstore.outputs.built == 'true'

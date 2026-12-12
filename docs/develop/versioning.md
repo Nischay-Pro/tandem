@@ -84,17 +84,15 @@ and the TestFlight public beta. Promotion moves it to production a week later
 Run the workflow by hand for a hotfix release, or with `republish` to upload
 an existing release to Google Play again.
 
-- **Signing:** the key lives only in the `release` environment, which only
-  `main` can use, as `ANDROID_RELEASE_KEYSTORE_BASE64`,
-  `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS` and
-  `ANDROID_RELEASE_KEY_PASSWORD`. Nightly builds use their own key and the
-  `app.tandemforactual.android.nightly` id, kept in the `nightly` environment,
-  which only `main` can use. The nightly APKs, SBOM and `.ipa` carry the same
+- **Signing:** the key lives only in the `android-release` environment (see
+  [Release secrets](#release-secrets)). Nightly builds use their own key and
+  the `app.tandemforactual.android.nightly` id, kept in the `nightly`
+  environment. The nightly APKs, SBOM and `.ipa` carry the same
   attestations as a release.
-- **Google Play:** set the `PLAY_UPLOAD` variable to `true` and the
-  `PLAY_SERVICE_ACCOUNT_JSON` secret in the `release` environment to also
-  upload both bundles to the beta tracks.
-- **TestFlight:** when the `release` environment has `APPLE_TEAM_ID`, the
+- **Google Play:** set the `PLAY_UPLOAD` repository variable to `true` and
+  the `PLAY_SERVICE_ACCOUNT_JSON` secret in the `google-play` environment to
+  also upload both bundles to the beta tracks.
+- **TestFlight:** when the `app-store` environment has `APPLE_TEAM_ID`, the
   release archives the iOS app, signs it with Xcode's cloud-managed App Store
   certificate and uploads it after the GitHub release. It needs
   `ASC_KEY_P8_BASE64` (the base64 of an Admin App Store Connect API key),
@@ -126,9 +124,31 @@ an existing release to Google Play again.
   redirects, so the APKs can't stay on GitHub releases. The newest full release
   is the suggested version, so betas reach only clients with unstable updates
   on. Each release and promotion rebuilds the site. The index key lives in the
-  `release` environment as `FDROID_REPO_KEYSTORE_BASE64` and
-  `FDROID_REPO_KEYSTORE_PASSWORD`; a new key makes every user add the
-  repository again.
+  `fdroid` environment; a new key makes every user add the repository again.
+
+### Release secrets
+
+Each job uses the one environment that holds exactly the secrets it needs, so
+no job can read a key it doesn't use. Every environment can be used only from
+`main`.
+
+| Environment        | Secrets                                                                                                                                                      | Jobs                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `android-release`  | `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`, `GRADLE_ENCRYPTION_KEY` | Android build in `release.yml`                                              |
+| `google-play`      | `PLAY_SERVICE_ACCOUNT_JSON`; variable `PLAY_WEAR_TRACK`                                                                                                      | Play uploads and listing in `release.yml`; Play production in `promote.yml` |
+| `app-store`        | `ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID`, `GRADLE_ENCRYPTION_KEY`                                                                 | iOS build (`ios-testflight.yml`), TestFlight jobs, App Store submission     |
+| `ios-device-build` | The four App Store secrets, `IOS_DEVICE_BUILD_RECIPIENT`, `IOS_DEVICE_UDID`, `GRADLE_ENCRYPTION_KEY`                                                         | `ios-device-build.yml`                                                      |
+| `fdroid`           | `FDROID_REPO_KEYSTORE_BASE64`, `FDROID_REPO_KEYSTORE_PASSWORD`                                                                                               | F-Droid repository in `docs-site.yml`                                       |
+| `release`          | The App Store secrets, `APP_REVIEW_*`; variables `APP_REVIEW_FIRST_NAME`, `APP_REVIEW_LAST_NAME`                                                             | `app-store-listing.yml`                                                     |
+| `nightly`          | Nightly signing and upload keys                                                                                                                              | `nightly.yml`                                                               |
+
+The switches `PLAY_UPLOAD`, `PLAY_PRODUCTION`, `APP_STORE_SUBMIT` and
+`RELEASE_HOLD` are repository variables, read by gate jobs that have no
+environment. Jobs without secrets get no environment. A job that would need
+two environments is split, with artifacts passed between the parts.
+
+The phone app's Play track comes from the optional `PLAY_TRACK` variable and
+defaults to `alpha` when it is unset.
 
 ## Promotion to stable
 
@@ -137,8 +157,8 @@ and newer than the current stable release. A newer prerelease from a manual
 run (a hotfix) blocks older ones until it has had its own week; newer Sunday
 prereleases don't. Promotion marks the GitHub release as a full release and
 latest, points the extension sync image's `stable` and `latest` tags at the
-release's image without rebuilding it. Two switches in the `release`
-environment also move it to the stores; both are off until set to `true`:
+release's image without rebuilding it. Two repository variables also move
+it to the stores; both are off until set to `true`:
 
 - **`PLAY_PRODUCTION`:** moves the phone and Wear OS releases from their
   testing tracks to `production` and `wear:production`, keeping the bundles and

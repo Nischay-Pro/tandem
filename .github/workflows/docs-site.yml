@@ -33,7 +33,7 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    environment: release
+    environment: fdroid
     permissions:
       contents: read
     steps:
