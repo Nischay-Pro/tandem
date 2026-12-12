@@ -83,8 +83,9 @@ internal class PlanningLog(
                 (if (keepPrivate) diff(local, fields) else emptyList()).map { false to it }
         if (changes.isEmpty() && local.isEmpty()) return
         val (clock, saved) = clock()
+        val at = now()
         for ((isShared, field) in changes) {
-            val timestamp = clock.send(now()).toString()
+            val timestamp = clock.send(at).toString()
             val change = PlanningChange(recordType, recordId, field.first, field.second)
             val before = (if (isShared) shared else local)[field.first] ?: CrdtValue.Null
             store(cipher, timestamp, change, isShared)

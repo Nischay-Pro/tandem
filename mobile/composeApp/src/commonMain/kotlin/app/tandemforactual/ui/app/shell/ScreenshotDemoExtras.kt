@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.PayFrequency
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.cryptoHoldings
 import app.tandemforactual.data.planning.saveCryptoHolding
+import app.tandemforactual.data.store.observeAccountBalanceThrough
 import app.tandemforactual.ui.core.session.planning.importRetailOrders
 import app.tandemforactual.ui.core.session.planning.retailOrderList
 import kotlinx.coroutines.flow.first
@@ -25,10 +26,9 @@ internal suspend fun seedDemoHoldingsAndOrders(
     val today = session.currentDateIso()
     val brokerage = ctx.shell.liveAccounts.firstOrNull { it.name.contains("brokerage", ignoreCase = true) }
     if (planning.holdings.isEmpty() && brokerage != null) {
-        listOf(
-            Holding("demo-holding-total", brokerage.id, "Total market index fund", "62.5", 1_480_000L, 26_120L, pricedOn = today),
-            Holding("demo-holding-bonds", brokerage.id, "Bond index fund", "75", 540_000L, 7_315L, pricedOn = today),
-        ).forEach { planning.saveHolding(budgetId, it) }
+        val balance =
+            session.repository?.observeAccountBalanceThrough(budgetId, brokerage.id, today)?.first() ?: brokerage.balanceMinor ?: 0L
+        demoHoldings(brokerage.id, balance, today).forEach { planning.saveHolding(budgetId, it) }
     }
     if (store.cryptoHoldings().first().isEmpty()) {
         store.saveCryptoHolding(CryptoHolding("demo-coin-btc", "", "BTC", "Bitcoin", "0.042", null, 395_000L, null, null))
@@ -44,3 +44,39 @@ internal suspend fun seedDemoHoldingsAndOrders(
         session.importRetailOrders(budgetId, listOf(order), today)
     }
 }
+
+/** Two funds splitting [balanceMinor] about 75/25, priced so their market value adds up to the balance to the cent. */
+private fun demoHoldings(
+    accountId: String,
+    balanceMinor: Long,
+    today: String,
+): List<Holding> {
+    val stockTenths = balanceMinor * 3 / 4 / (STOCK_PRICE / 10)
+    val stockValue = stockTenths * (STOCK_PRICE / 10)
+    val bondValue = balanceMinor - stockValue
+    val bondUnits = (bondValue * UNIT_SCALE + BOND_PRICE / 2) / BOND_PRICE
+    return listOf(
+        Holding(
+            "demo-holding-total",
+            accountId,
+            "Total market index fund",
+            "${stockTenths / 10}.${stockTenths % 10}",
+            stockValue * 92 / 100,
+            STOCK_PRICE,
+            pricedOn = today,
+        ),
+        Holding(
+            "demo-holding-bonds",
+            accountId,
+            "Bond index fund",
+            "${bondUnits / UNIT_SCALE}.${(bondUnits % UNIT_SCALE).toString().padStart(4, '0')}",
+            bondValue * 98 / 100,
+            BOND_PRICE,
+            pricedOn = today,
+        ),
+    )
+}
+
+private const val STOCK_PRICE = 26_120L
+private const val BOND_PRICE = 7_315L
+private const val UNIT_SCALE = 10_000L
