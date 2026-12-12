@@ -37,5 +37,11 @@ class LisaWithinIsaAllowanceTest {
         val room = PlanYearRoom(400_000, 100_000, 0, 300_000)
         assertEquals(room, RetirementRoom.within(room, null))
         assertEquals(room.copy(roomMinor = 50_000), RetirementRoom.within(room, PlanYearRoom(2_000_000, 1_950_000, 0, 50_000)))
+        assertEquals(room.copy(roomMinor = 0), RetirementRoom.within(room, PlanYearRoom(2_000_000, 2_200_000, 0, -200_000)))
+    }
+
+    @Test
+    fun anOversubscribedIsaLeavesTheLifetimeIsaAtZero() {
+        assertEquals(0, lisaRoom(2_100_000, 100_000))
     }
 }

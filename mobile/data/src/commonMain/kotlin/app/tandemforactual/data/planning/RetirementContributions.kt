@@ -7,12 +7,16 @@ import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rpp.Rpp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
+import app.tandemforactual.data.regions.de.retirement.riester.Riester
+import app.tandemforactual.data.regions.de.retirement.ruerup.Ruerup
 import app.tandemforactual.data.regions.eu.retirement.occupational.OccupationalPension
 import app.tandemforactual.data.regions.eu.retirement.personal.PrivatePension
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.india.retirement.epf.Epf
+import app.tandemforactual.data.regions.india.retirement.eps.Eps
 import app.tandemforactual.data.regions.india.retirement.nps.Nps
 import app.tandemforactual.data.regions.india.retirement.vpf.Vpf
+import app.tandemforactual.data.regions.nl.retirement.lijfrente.Lijfrente
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
 import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
@@ -95,6 +99,11 @@ object RetirementContributions {
     private val inProvidentFund = setOf(Epf.id, Vpf.id, Nps.id)
     private val euPensions = setOf(OccupationalPension.id, PrivatePension.id)
 
+    /** Pensions anywhere: money moved from one into a UK pension is a transfer, not a contribution, so it gets no relief. */
+    private val pensions =
+        usPlans + ukPensions + caPensions + auSuper + inProvidentFund + euPensions +
+            setOf(Dpsp.id, Eps.id, Riester.id, Ruerup.id, Lijfrente.id)
+
     /** The other plans each plan can move money into without it being new money there; every other move between plans is. */
     private val rollsInto =
         mapOf(
@@ -139,7 +148,7 @@ object RetirementContributions {
     fun isRollover(
         from: String,
         to: String,
-    ): Boolean = from == to || to in rollsInto[from].orEmpty()
+    ): Boolean = from == to || to in rollsInto[from].orEmpty() || (to in ukPensions && from in pensions)
 
     /** The plans each linked account holds, by account id. */
     fun linkedPlans(profiles: List<RetirementProfile>): Map<String, Set<String>> =

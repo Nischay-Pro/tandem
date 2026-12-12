@@ -25,6 +25,13 @@ class FhsaExcessAndAgeTest {
     }
 
     @Test
+    fun anExcessIsAddedBackToTheLifetimeLimitLeft() {
+        val history = mapOf(2023 to 800_000L, 2024 to 400_000L, 2025 to 200_000L, 2026 to 1_600_000L, 2027 to 900_000L)
+        assertEquals(-100_000, Fhsa.roomLeft(2027, 2023, history))
+        assertEquals(200_000, Fhsa.roomLeft(2028, 2023, history))
+    }
+
+    @Test
     fun anFhsaCantBeOpenedBefore18() {
         assertEquals(AgeCutoff.FHSA_BEFORE_18, AgeCutoff.of(Fhsa, 17))
         assertNull(AgeCutoff.of(Fhsa, 18))

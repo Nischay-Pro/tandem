@@ -37,7 +37,8 @@ object Fhsa : RetirementPlan() {
     /**
      * Room left in [year] for an FHSA opened in [openedYear], never before 2023: the yearly limit plus up to one year's
      * unused room carried forward, never more than what's left of the lifetime limit after earlier contributions. An excess
-     * at the end of a year takes room away from the next, as in CRA's participation room formula.
+     * at the end of a year takes room away from the next and, as in CRA's participation room formula, is added back to what's
+     * left of the lifetime limit, since it's already counted in the contributions.
      * [startRoomMinor], when known, replaces the worked-out room for [startYear] with the figure CRA shows; a figure below
      * the yearly limit means the lifetime limit is what's left. [contributedBefore], when known, is a year and what went in
      * before it, which replaces the linked account's earlier contributions toward the lifetime limit. Withdrawals don't give
@@ -54,15 +55,20 @@ object Fhsa : RetirementPlan() {
         val opened = maxOf(openedYear, FIRST_YEAR)
         if (year < opened) return 0
         var lifetimeUsed = 0L
+        var yearlyRoom = 0L
         var room = 0L
         for (y in opened..year) {
-            val carry = if (y == opened) 0 else (room - (contributedByYear[y - 1] ?: 0)).coerceAtMost(CARRY_FORWARD_MINOR)
-            if (y > opened) lifetimeUsed += contributedByYear[y - 1] ?: 0
+            val paid = if (y == opened) 0L else contributedByYear[y - 1] ?: 0L
+            val carry = (yearlyRoom - paid).coerceAtMost(CARRY_FORWARD_MINOR)
+            val excess = (paid - yearlyRoom).coerceAtLeast(0)
+            lifetimeUsed += paid
             if (contributedBefore != null && y == contributedBefore.first) lifetimeUsed = contributedBefore.second
             val yearly = limitFor(y).limit.standardMinor
-            room = minOf(yearly + carry, (LIFETIME_MINOR - lifetimeUsed).coerceAtLeast(0))
+            yearlyRoom = yearly + carry
+            room = minOf(yearlyRoom, (LIFETIME_MINOR - lifetimeUsed + excess).coerceAtLeast(0))
             if (y == startYear && startRoomMinor != null) {
                 room = startRoomMinor
+                yearlyRoom = startRoomMinor
                 if (startRoomMinor < yearly) lifetimeUsed = maxOf(lifetimeUsed, LIFETIME_MINOR - startRoomMinor)
             }
         }
