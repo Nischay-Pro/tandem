@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.signInWithPassword
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -124,6 +125,11 @@ private suspend fun showScriptedScreen(
                 state.selectedAccountId = it.id
                 navigation.open(AppRoute.ACCOUNT_DETAIL)
             }
+        }
+
+        "planning-recovery-key" -> {
+            ctx.mobileSession.planning.syncStatus = PlanningSyncStatus.SYNCED
+            navigation.open(AppRoute.PLANNING_RECOVERY_KEY)
         }
 
         else -> {

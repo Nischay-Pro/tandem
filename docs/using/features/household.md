@@ -19,7 +19,7 @@ Actual decides who can open a budget. Everyone who can sees the same accounts an
 3. **Give them this budget**: under User access for the budget, add them.
 4. **They sign in with Tandem**: they enter your server address and sign in. The budget then shows up in their list.
 5. **Share the budget encryption password**: only for encrypted budgets. Tell them in person, never in the invite.
-6. **Share planning details**: only when planning sync is on. Shared goals and debt details reach their device once it has the planning recovery key from Settings. See [Extension Sync](../tandem-extension.md).
+6. **Share planning details**: only when planning sync is on. Shared goals and debt details reach their device once it has the recovery key from **Settings** > [Planning recovery key](../security/app-lock.md#planning-recovery-key). See [Extension Sync](../tandem-extension.md).
 
 Tap **Share an invite** to send a message with the budget's name and your server address. It never includes a password or key.
 

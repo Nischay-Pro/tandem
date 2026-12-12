@@ -47,6 +47,13 @@ private fun startOverMarkWritten(budgetId: String) {
     startOverMarkWrites[budgetId] = (startOverMarkWrites[budgetId] ?: 0) + 1
 }
 
+/** Bumped whenever any keyring in this process writes a budget's recovery key or marks it saved, so a screen reads it again. */
+private val recoveryKeyWrites = mutableStateMapOf<String, Int>()
+
+private fun recoveryKeyWritten(budgetId: String) {
+    recoveryKeyWrites[budgetId] = (recoveryKeyWrites[budgetId] ?: 0) + 1
+}
+
 /**
  * Each budget's random planning key, kept in the Keystore or Keychain-backed [store]. Without a store, keys last only as
  * long as the process, which is what tests want.
@@ -109,7 +116,13 @@ internal class PlanningKeyring(
     fun setRecoveryKey(
         budgetId: String,
         key: ByteArray,
-    ) = set("recovery:$budgetId", Base64.encode(key))
+    ) {
+        set("recovery:$budgetId", Base64.encode(key))
+        recoveryKeyWritten(budgetId)
+    }
+
+    /** Changes whenever any keyring in this process writes [budgetId]'s recovery key or marks it saved. */
+    fun recoveryKeyVersion(budgetId: String): Int = recoveryKeyWrites[budgetId] ?: 0
 
     /** The recovery key in use before a key replacement, kept until the replacement reaches the server. */
     fun previousRecoveryKey(budgetId: String): ByteArray? = value("previous-recovery:$budgetId")?.let(Base64::decode)
@@ -150,7 +163,10 @@ internal class PlanningKeyring(
     /** Whether the person said they saved the budget's current recovery key; a new key needs saving again. */
     fun recoveryKeySaved(budgetId: String): Boolean = value("recovery-saved:$budgetId") == PlanningKeys.keyId(recoveryKey(budgetId))
 
-    fun markRecoveryKeySaved(budgetId: String) = set("recovery-saved:$budgetId", PlanningKeys.keyId(recoveryKey(budgetId)))
+    fun markRecoveryKeySaved(budgetId: String) {
+        set("recovery-saved:$budgetId", PlanningKeys.keyId(recoveryKey(budgetId)))
+        recoveryKeyWritten(budgetId)
+    }
 
     /** Takes the one chance to ask to save the budget's current recovery key: true the first time for each key, never after. */
     fun takeRecoveryKeyPrompt(budgetId: String): Boolean {
@@ -176,12 +192,14 @@ internal class PlanningKeyring(
                 }
             if (remaining.size != values.size) write(remaining)
             startOverMarkWritten(budgetId)
+            recoveryKeyWritten(budgetId)
         }
     }
 
     fun forgetAll() {
         if (store == null) memory = emptyMap() else store.clear()
         startOverMarkWrites.keys.toList().forEach(::startOverMarkWritten)
+        recoveryKeyWrites.keys.toList().forEach(::recoveryKeyWritten)
     }
 }
 
