@@ -1,7 +1,11 @@
 package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.WebDavException
+import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningFolderException
+import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.PlanningKeyWrapping
 import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.planning.PlanningMessagePage
@@ -20,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -33,6 +38,7 @@ class PlanningKeyReplacementTest {
     val databases = TestDatabases()
 
     private var sharedKey: WrappedPlanningKey? = null
+    private var keyFromAnotherDevice: WrappedPlanningKey? = null
     private val keyring = PlanningKeyring(MemoryCredentialStore())
 
     private val transport =
@@ -42,7 +48,10 @@ class PlanningKeyReplacementTest {
             override suspend fun putKey(
                 key: WrappedPlanningKey,
                 expectedKeyId: String?,
-            ): Boolean = (sharedKey?.keyId == expectedKeyId).also { if (it) sharedKey = key }
+            ): Boolean {
+                keyFromAnotherDevice?.let { sharedKey = it }
+                return (sharedKey?.keyId == expectedKeyId).also { if (it) sharedKey = key }
+            }
 
             override suspend fun resetKey(
                 key: WrappedPlanningKey,
@@ -105,10 +114,36 @@ class PlanningKeyReplacementTest {
     }
 
     @Test
-    fun aKeyChangedMeanwhileKeepsTheRecoveryKey() {
+    fun noSharedKeyYetChangesNothing() {
+        val key = keyring.key(BUDGET)
         val recovery = keyring.recoveryKey(BUDGET)
-        assertEquals(PlanningKeyReplacement.KEY_CHANGED, replace())
+        assertEquals(PlanningKeyReplacement.NOT_SHARED_YET, replace())
+        assertNull(sharedKey)
+        assertContentEquals(key, keyring.key(BUDGET))
         assertContentEquals(recovery, keyring.recoveryKey(BUDGET))
+    }
+
+    @Test
+    fun aKeyChangedAfterTheCheckKeepsTheRecoveryKey() {
+        val key = keyring.key(BUDGET)
+        val recovery = keyring.recoveryKey(BUDGET)
+        share(key)
+        val otherKey = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET, PlanningKeyWrapping.RECOVERY_KEY)
+        keyFromAnotherDevice = otherKey
+        assertEquals(PlanningKeyReplacement.KEY_CHANGED, replace())
+        assertEquals(otherKey, sharedKey)
+        assertContentEquals(key, keyring.key(BUDGET))
+        assertContentEquals(recovery, keyring.recoveryKey(BUDGET))
+        assertNull(keyring.previousRecoveryKey(BUDGET))
+    }
+
+    @Test
+    fun onlyAFolderToFixAsksForTheFolder() {
+        assertEquals(PlanningKeyReplacement.FOLDER_PROBLEM, replacementFailure(PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)))
+        assertEquals(PlanningKeyReplacement.FOLDER_PROBLEM, replacementFailure(PlanningFolderException(PlanningFolderProblem.MISSING)))
+        assertEquals(PlanningKeyReplacement.FOLDER_PROBLEM, replacementFailure(WebDavException(401, WebDavProblem.SIGN_IN_REJECTED)))
+        assertEquals(PlanningKeyReplacement.FAILED, replacementFailure(WebDavException(null, WebDavProblem.UNREACHABLE)))
+        assertEquals(PlanningKeyReplacement.FAILED, replacementFailure(IllegalStateException("timed out")))
     }
 
     @Test
@@ -133,10 +168,10 @@ class PlanningKeyReplacementTest {
         assertEquals(PlanningKeyReplacement.SYNC_OFF, runBlocking { syncOff.replacePlanningKey(BUDGET) })
 
         val noFolder = controller().apply { syncAccess = PlanningSyncAccess(PlanningSyncBackend.FOLDER) }
-        assertEquals(PlanningKeyReplacement.FAILED, runBlocking { noFolder.replacePlanningKey(BUDGET) })
+        assertEquals(PlanningKeyReplacement.FOLDER_PROBLEM, runBlocking { noFolder.replacePlanningKey(BUDGET) })
 
         val noDatabase = PlanningController(TandemApiClient(), { null }, WriteLock { null }, { 1_000L }) {}
-        assertEquals(PlanningKeyReplacement.FAILED, runBlocking { noDatabase.replacePlanningKey(BUDGET) })
+        assertEquals(PlanningKeyReplacement.BUDGET_NOT_OPEN, runBlocking { noDatabase.replacePlanningKey(BUDGET) })
     }
 
     private companion object {

@@ -398,7 +398,7 @@ internal class PlanningController(
      * keep syncing; the lost one can't read anything synced afterwards.
      */
     suspend fun replacePlanningKey(budgetId: String): PlanningKeyReplacement {
-        val dao = database()?.planningRecordDao() ?: return PlanningKeyReplacement.FAILED
+        val dao = database()?.planningRecordDao() ?: return PlanningKeyReplacement.BUDGET_NOT_OPEN
         if (writableStore(budgetId) == null) return PlanningKeyReplacement.READ_ONLY
         if (keyFollowsActual(budgetId)) return PlanningKeyReplacement.FOLLOWS_ACTUAL_KEY
         var outcome = PlanningKeyReplacement.SYNC_OFF
@@ -414,8 +414,8 @@ internal class PlanningController(
             }
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Exception) {
-            outcome = PlanningKeyReplacement.FAILED
+        } catch (error: Exception) {
+            outcome = replacementFailure(error)
         }
         if (outcome == PlanningKeyReplacement.REPLACED) sync(budgetId)
         return outcome
