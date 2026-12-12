@@ -39,16 +39,21 @@ internal fun extensionSyncAlreadyWorks(
 ): Boolean = offered && status == PlanningSyncStatus.SYNCED
 
 /**
- * The offer as a notice above the app. Since planning details sync through the service by default, the one step left
- * to set up is the recovery key another device made, so it shows once a sync asked for that key, while a budget is
- * open and unlocked, and never in read-only mode, where planning details don't sync.
+ * The notice above the app that asks for another device's recovery key. Since planning details sync through the
+ * service by default, it shows whenever a sync asked for that key, however the first offer was answered, while a
+ * budget that uses a recovery key is open and unlocked. It never shows in read-only mode, where planning details don't
+ * sync, for an encrypted budget, which opens planning details with its own key, or once put off with Not now.
  */
-internal fun showsExtensionSyncNotice(
-    offered: Boolean,
+internal fun showsRecoveryKeyNotice(
     status: PlanningSyncStatus,
+    backend: PlanningSyncBackend,
     budgetOpen: Boolean,
+    encrypted: Boolean,
     readOnly: Boolean,
-): Boolean = offered && status == PlanningSyncStatus.NEEDS_RECOVERY_KEY && budgetOpen && !readOnly
+    putOff: Boolean,
+): Boolean =
+    status == PlanningSyncStatus.NEEDS_RECOVERY_KEY && backend == PlanningSyncBackend.GATEWAY && budgetOpen && !encrypted &&
+        !readOnly && !putOff
 
 /** An open budget from the server whose data this device can read: not a sample, and unlocked when encrypted. */
 internal fun extensionSyncBudgetOpen(

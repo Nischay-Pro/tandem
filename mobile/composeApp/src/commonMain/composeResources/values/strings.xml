@@ -22,6 +22,7 @@
     </plurals>
     <string name="about_library_androidx_activity">App lock and screens on Android</string>
     <string name="about_library_bouncy_castle">Post-quantum sealing for automation on Android</string>
+    <string name="about_library_camerax">Camera for scanning QR codes on Android</string>
     <string name="about_library_compose">Interface on Android and iOS</string>
     <string name="about_library_compose_icons">Icon components</string>
     <string name="about_library_coroutines">Background work</string>
@@ -31,6 +32,7 @@
     <string name="about_library_litert">Runs receipt scanning on the device</string>
     <string name="about_library_lucide">Icon artwork</string>
     <string name="about_library_paddleocr">Receipt text detection and recognition models</string>
+    <string name="about_library_qrcode_kotlin">Shows the recovery key as a QR code</string>
     <string name="about_library_room">On-device database</string>
     <string name="about_library_serialization">Reading and writing JSON</string>
     <string name="about_library_splashscreen">Startup on Android</string>
@@ -38,6 +40,7 @@
     <string name="about_library_thesvg">Merchant icon catalog, at build time</string>
     <string name="about_library_windowmanager">Foldable and tablet layouts</string>
     <string name="about_library_workmanager">Background sync on Android</string>
+    <string name="about_library_zxing">Reads QR codes on Android</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_detail">Libraries, models and icons</string>
     <string name="about_licenses_search">Library, icon, license or source</string>
@@ -1897,9 +1900,8 @@
     <string name="export_range_all">Everything</string>
     <string name="export_range_year">This year</string>
     <string name="export_section">Export</string>
-    <string name="extension_sync_found_detail">Another device already syncs planning details through it. Enter that device’s recovery key to sync them here too.</string>
+    <string name="extension_sync_found_detail">Another device already syncs planning details through it. Scan the QR code it shows for its recovery key, or enter the key, to sync them here too.</string>
     <string name="extension_sync_found_enter_key">Enter recovery key</string>
-    <string name="extension_sync_found_not_now">Not now</string>
     <string name="extension_sync_found_setup_detail">Sync planning details, such as savings goals and debt plans, across your devices? If you skip, they stay on this device.</string>
     <string name="extension_sync_found_skip">Skip</string>
     <string name="extension_sync_found_title">Tandem Extension Sync found on your server</string>
@@ -3056,9 +3058,19 @@
     <string name="recovery_key_from_other_device">Key from another device</string>
     <string name="recovery_key_incomplete">Enter all 64 characters of the key.</string>
     <string name="recovery_key_lost_device">Lost a device? Replace this key</string>
+    <string name="recovery_key_needed">Another device already shares planning details for this budget. Scan the QR code it shows, or enter its recovery key.</string>
     <string name="recovery_key_not_needed">This budget doesn’t use a planning recovery key. Encrypted budgets open planning details with their Actual password, and with planning sync off, planning details stay on this device.</string>
     <string name="recovery_key_not_saved">Not saved yet. Keep it somewhere safe in case you lose this device</string>
     <string name="recovery_key_placeholder">8 groups of 8 characters</string>
+    <string name="recovery_key_qr_hint">On the new device, tap Scan QR code where Tandem asks for the recovery key, then point its camera at this code.</string>
+    <string name="recovery_key_qr_image">QR code of your planning recovery key</string>
+    <string name="recovery_key_qr_manual">Or enter the key manually</string>
+    <string name="recovery_key_qr_reveal">Show QR code</string>
+    <string name="recovery_key_qr_show">Show as QR</string>
+    <string name="recovery_key_qr_show_detail">Let a new device scan your recovery key</string>
+    <string name="recovery_key_qr_title">Add a device with a QR code</string>
+    <string name="recovery_key_qr_unlock_reason">Show your planning recovery key</string>
+    <string name="recovery_key_qr_warning">Anyone who sees this code can open your planning details. Show it only to your own devices, somewhere private.</string>
     <string name="recovery_key_replace">Replace the key</string>
     <string name="recovery_key_replace_warning">A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.</string>
     <string name="recovery_key_row_detail">Add another device to your synced planning</string>
@@ -3066,6 +3078,18 @@
     <string name="recovery_key_save_row_detail">Keep it somewhere safe in case you lose this device</string>
     <string name="recovery_key_save_title">Save your recovery key</string>
     <string name="recovery_key_saved">I’ve saved it</string>
+    <string name="recovery_key_scan">Scan QR code</string>
+    <string name="recovery_key_scan_allow_camera">Allow camera</string>
+    <string name="recovery_key_scan_camera_denied">Camera access is off for Tandem. Turn it on in system settings, or enter the recovery key instead.</string>
+    <string name="recovery_key_scan_camera_reason">Tandem uses the camera only to read the QR code. Nothing is recorded or kept.</string>
+    <string name="recovery_key_scan_enter_instead">Enter recovery key instead</string>
+    <string name="recovery_key_scan_hint">On your other device, open Settings, then Privacy and security, then Planning recovery key, and tap Show as QR. Point this camera at the code.</string>
+    <string name="recovery_key_scan_newer">This QR code comes from a newer version of Tandem. Update Tandem on this device, then try again.</string>
+    <string name="recovery_key_scan_no_camera">This device has no camera Tandem can use. Enter the recovery key instead.</string>
+    <string name="recovery_key_scan_not_key">This isn’t a Tandem recovery key QR code. Scan the code under Show as QR on your other device.</string>
+    <string name="recovery_key_scan_open_settings">Open settings</string>
+    <string name="recovery_key_scan_other_budget">This QR code is for another budget. On your other device, open this budget, then show its QR code again.</string>
+    <string name="recovery_key_scan_title">Scan the recovery key</string>
     <string name="recovery_key_section">Your recovery key</string>
     <string name="recovery_key_share">Share key</string>
     <string name="recovery_key_start_over">Start over without the recovery key</string>
@@ -3081,6 +3105,7 @@
     <string name="recovery_key_title">Planning recovery key</string>
     <string name="recovery_key_unchecked">Couldn’t check this key. Connect to your server or shared folder, then try again.</string>
     <string name="recovery_key_use">Use this key</string>
+    <string name="recovery_key_used">Recovery key added. Planning details sync on this device now.</string>
     <string name="recovery_key_wrong">That key doesn’t open this budget’s planning details. Nothing changed.</string>
     <string name="region_au">Australia</string>
     <string name="region_br">Brazil</string>
@@ -5024,7 +5049,7 @@
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
     <string name="settings_search_keywords_permissions">allow access battery background refresh local network notifications</string>
-    <string name="settings_search_keywords_recovery_key">planning sync encryption save backup add device lost device replace start over</string>
+    <string name="settings_search_keywords_recovery_key">planning sync encryption save backup add device lost device replace start over qr code scan camera</string>
     <string name="settings_search_keywords_security">biometric fingerprint face lock passcode lock after timeout immediately minutes hide amounts privacy lock editing read-only encryption</string>
     <string name="settings_search_keywords_server">Actual server address url sign out device custom headers local address connection password</string>
     <string name="settings_search_keywords_start">start page default account new transaction month start reports payday</string>

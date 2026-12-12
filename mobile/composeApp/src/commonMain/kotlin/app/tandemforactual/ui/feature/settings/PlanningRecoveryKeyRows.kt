@@ -4,21 +4,28 @@ package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.session.planning.RecoveryKeyEntry
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.RecoveryKeyRequest
 import app.tandemforactual.ui.core.ui.PlanningStartOverAction
+import app.tandemforactual.ui.core.ui.RecoveryKeyEntryActions
+import app.tandemforactual.ui.core.ui.RecoveryKeyQrSheet
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeyRow
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
+import app.tandemforactual.ui.core.ui.ScanRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.rememberPlanningStartOver
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -27,19 +34,28 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.recovery_key_needed
+import app.tandemforactual.ui.generated.resources.recovery_key_qr_show
+import app.tandemforactual.ui.generated.resources.recovery_key_qr_show_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_unfinished
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.recovery_key_unchecked
+import app.tandemforactual.ui.generated.resources.recovery_key_used
 import app.tandemforactual.ui.generated.resources.recovery_key_wrong
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.QrCode
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** Which of the page's sheets is open; one at a time. */
+private enum class RecoveryKeySheetShown { KEY, SAVE, QR, SCAN }
+
 /**
- * The planning recovery key for a budget without Actual encryption: the key itself, a reminder until it's saved, and a
- * way to start over when planning sync needs a key no device has any more.
+ * The planning recovery key for a budget without Actual encryption: the key itself, as text or a QR code, a reminder
+ * until it's saved, ways to take another device's key by scanning or typing, and a way to start over when planning sync
+ * needs a key no device has any more.
  */
 @Composable
 internal fun PlanningRecoveryKeyRows(
@@ -50,29 +66,40 @@ internal fun PlanningRecoveryKeyRows(
     val planning = mobileSession.planning
     val scope = rememberCoroutineScope()
     val startOver = rememberPlanningStartOver(mobileSession, budgetId)
-    var showingRecoveryKey by remember { mutableStateOf(false) }
-    var showingSave by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<RecoveryKeySheetShown?>(null) }
     var keyVersion by remember { mutableStateOf(0) }
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
     var unfinished by remember(budgetId) { mutableStateOf(false) }
-    val recoveryKey =
-        remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
-            formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
+    val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
+    LaunchedEffect(state.recoveryKeyRequest) {
+        state.recoveryKeyRequest?.let { request ->
+            sheet = if (request == RecoveryKeyRequest.SCAN) RecoveryKeySheetShown.SCAN else RecoveryKeySheetShown.KEY
         }
+        state.recoveryKeyRequest = null
+    }
+    val recoveryKey =
+        remember(budgetId, sheet, startOver.showingNewKey, keyVersion) { formatRecoveryKey(planning.keyring.recoveryKey(budgetId)) }
     val saved =
         remember(budgetId, startOver.showingNewKey, keyVersion, planning.keyring.recoveryKeyVersion(budgetId)) {
             planning.keyring.recoveryKeySaved(budgetId)
         }
-    ListRow(
-        stringResource(Res.string.recovery_key_title),
-        stringResource(Res.string.recovery_key_row_detail),
-        leading = RowLeading.Icon(Lucide.KeyRound),
-        onClick = { showingRecoveryKey = true },
-    )
-    if (!saved) {
-        DividerLine()
-        SaveRecoveryKeyRow { showingSave = true }
+    val useKey: (ByteArray) -> Unit = { key ->
+        sheet = null
+        scope.launch {
+            entry = planning.useRecoveryKey(budgetId, key)
+            unfinished = false
+            keyVersion++
+        }
     }
+    if (needsKey) {
+        RecoveryKeyEntryActions(
+            stringResource(Res.string.recovery_key_needed),
+            onScan = { sheet = RecoveryKeySheetShown.SCAN },
+            onEnter = { sheet = RecoveryKeySheetShown.KEY },
+        )
+        DividerLine()
+    }
+    RecoveryKeyListRows(needsKey, saved) { sheet = it }
     val stillPending =
         remember(budgetId, unfinished, planning.keyring.startOverMarkVersion(budgetId)) {
             unfinished && planning.keyring.pendingStartOver(budgetId) != null
@@ -86,18 +113,12 @@ internal fun PlanningRecoveryKeyRows(
         PlanningStartOverAction(startOver)
     }
     RecoveryKeySheet(
-        showingRecoveryKey,
+        sheet == RecoveryKeySheetShown.KEY,
         recoveryKey,
-        onUseKey = { key ->
-            scope.launch {
-                entry = planning.useRecoveryKey(budgetId, key)
-                unfinished = false
-                keyVersion++
-            }
-            showingRecoveryKey = false
-        },
+        onUseKey = useKey,
+        onScan = { sheet = RecoveryKeySheetShown.SCAN },
         onReplaceKey = {
-            showingRecoveryKey = false
+            sheet = null
             scope.launch {
                 if (planning.replacePlanningKey(budgetId)) keyVersion++
                 entry = null
@@ -105,11 +126,66 @@ internal fun PlanningRecoveryKeyRows(
             }
         },
         canReplace = !state.readOnlyMode,
-        onDismiss = { showingRecoveryKey = false },
+        onDismiss = { sheet = null },
     )
-    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, showingSave) {
+    PairingSheets(sheet, budgetId, planning.keyring, state.biometricLockEnabled, useKey) { sheet = it }
+    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE) {
         keyVersion++
-        showingSave = false
+        sheet = null
+    }
+}
+
+/** The QR code for adding another device, and the scanner that reads one from another device. */
+@Composable
+private fun PairingSheets(
+    sheet: RecoveryKeySheetShown?,
+    budgetId: String,
+    keyring: PlanningKeyring,
+    appLockOn: Boolean,
+    onKey: (ByteArray) -> Unit,
+    onSheet: (RecoveryKeySheetShown?) -> Unit,
+) {
+    RecoveryKeyQrSheet(
+        sheet == RecoveryKeySheetShown.QR,
+        budgetId,
+        keyring,
+        appLockOn = appLockOn && LocalDeviceAuthenticator.current != null,
+        onDismiss = { onSheet(null) },
+    )
+    ScanRecoveryKeySheet(
+        sheet == RecoveryKeySheetShown.SCAN,
+        budgetId,
+        onKey = onKey,
+        onEnterInstead = { onSheet(RecoveryKeySheetShown.KEY) },
+        onDismiss = { onSheet(null) },
+    )
+}
+
+/** The key itself, a way to show it as a QR code once this device holds the shared key, and the reminder to save it. */
+@Composable
+private fun RecoveryKeyListRows(
+    needsKey: Boolean,
+    saved: Boolean,
+    onOpen: (RecoveryKeySheetShown) -> Unit,
+) {
+    ListRow(
+        stringResource(Res.string.recovery_key_title),
+        stringResource(Res.string.recovery_key_row_detail),
+        leading = RowLeading.Icon(Lucide.KeyRound),
+        onClick = { onOpen(RecoveryKeySheetShown.KEY) },
+    )
+    if (!needsKey) {
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.recovery_key_qr_show),
+            stringResource(Res.string.recovery_key_qr_show_detail),
+            leading = RowLeading.Icon(Lucide.QrCode),
+            onClick = { onOpen(RecoveryKeySheetShown.QR) },
+        )
+    }
+    if (!saved) {
+        DividerLine()
+        SaveRecoveryKeyRow { onOpen(RecoveryKeySheetShown.SAVE) }
     }
 }
 
@@ -122,13 +198,19 @@ private fun RecoveryKeyProblem(
     val problem =
         when {
             unfinished -> Res.string.recovery_key_start_over_unfinished
+            entry == RecoveryKeyEntry.USED -> Res.string.recovery_key_used
             entry == RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
             entry == RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
             else -> null
         }
     if (problem != null) {
         DividerLine()
-        InlineMessage(stringResource(problem), InlineMessageKind.WARNING, Modifier.padding(TandemSpacing.large), onDismiss = onDismiss)
+        InlineMessage(
+            stringResource(problem),
+            if (problem == Res.string.recovery_key_used) InlineMessageKind.SUCCESS else InlineMessageKind.WARNING,
+            Modifier.padding(TandemSpacing.large),
+            onDismiss = onDismiss,
+        )
     }
 }
 

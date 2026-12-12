@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.about_library_androidx_activity
 import app.tandemforactual.ui.generated.resources.about_library_bouncy_castle
+import app.tandemforactual.ui.generated.resources.about_library_camerax
 import app.tandemforactual.ui.generated.resources.about_library_compose
 import app.tandemforactual.ui.generated.resources.about_library_compose_icons
 import app.tandemforactual.ui.generated.resources.about_library_coroutines
@@ -15,6 +16,7 @@ import app.tandemforactual.ui.generated.resources.about_library_ktor
 import app.tandemforactual.ui.generated.resources.about_library_litert
 import app.tandemforactual.ui.generated.resources.about_library_lucide
 import app.tandemforactual.ui.generated.resources.about_library_paddleocr
+import app.tandemforactual.ui.generated.resources.about_library_qrcode_kotlin
 import app.tandemforactual.ui.generated.resources.about_library_room
 import app.tandemforactual.ui.generated.resources.about_library_serialization
 import app.tandemforactual.ui.generated.resources.about_library_splashscreen
@@ -22,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.about_library_sqlcipher
 import app.tandemforactual.ui.generated.resources.about_library_thesvg
 import app.tandemforactual.ui.generated.resources.about_library_windowmanager
 import app.tandemforactual.ui.generated.resources.about_library_workmanager
+import app.tandemforactual.ui.generated.resources.about_library_zxing
 import org.jetbrains.compose.resources.StringResource
 
 internal data class OpenSourceLibrary(
@@ -47,6 +50,9 @@ internal val OPEN_SOURCE_LIBRARIES =
         OpenSourceLibrary("AndroidX SplashScreen and ProfileInstaller", Res.string.about_library_splashscreen, "Apache-2.0"),
         OpenSourceLibrary("LiteRT", Res.string.about_library_litert, "Apache-2.0"),
         OpenSourceLibrary("PaddleOCR PP-OCRv6", Res.string.about_library_paddleocr, "Apache-2.0"),
+        OpenSourceLibrary("QRCode-Kotlin", Res.string.about_library_qrcode_kotlin, "MIT"),
+        OpenSourceLibrary("ZXing", Res.string.about_library_zxing, "Apache-2.0"),
+        OpenSourceLibrary("AndroidX CameraX", Res.string.about_library_camerax, "Apache-2.0"),
         OpenSourceLibrary("Compose Icons", Res.string.about_library_compose_icons, "MIT"),
         OpenSourceLibrary("Lucide", Res.string.about_library_lucide, "ISC"),
         OpenSourceLibrary("TheSVG", Res.string.about_library_thesvg, "MIT"),

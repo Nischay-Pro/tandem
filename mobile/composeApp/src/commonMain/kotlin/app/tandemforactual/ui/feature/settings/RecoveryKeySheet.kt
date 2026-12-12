@@ -36,9 +36,12 @@ import app.tandemforactual.ui.generated.resources.recovery_key_lost_device
 import app.tandemforactual.ui.generated.resources.recovery_key_placeholder
 import app.tandemforactual.ui.generated.resources.recovery_key_replace
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_warning
+import app.tandemforactual.ui.generated.resources.recovery_key_scan
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.recovery_key_use
 import app.tandemforactual.ui.generated.resources.setup_cancel
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.ScanQrCode
 import org.jetbrains.compose.resources.stringResource
 
 /** Shows this device's planning recovery key, or takes the one from a device that already shares planning records. */
@@ -47,6 +50,7 @@ internal fun RecoveryKeySheet(
     visible: Boolean,
     recoveryKey: String,
     onUseKey: (ByteArray) -> Unit,
+    onScan: () -> Unit,
     onReplaceKey: () -> Unit,
     canReplace: Boolean,
     onDismiss: () -> Unit,
@@ -96,6 +100,13 @@ internal fun RecoveryKeySheet(
                 val key = parseRecoveryKey(entered)
                 if (key == null) error = incompleteKey else onUseKey(key)
             }
+            TandemActionButton(
+                stringResource(Res.string.recovery_key_scan),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.ScanQrCode,
+                onClick = onScan,
+            )
             if (canReplace) {
                 ConfirmedDestructiveButton(
                     label = stringResource(Res.string.recovery_key_lost_device),

@@ -41,7 +41,7 @@ internal actual fun rememberDeviceAccess(homeNetwork: Boolean): DeviceAccessStat
 
 internal actual val backgroundAccessReason: StringResource = Res.string.permissions_background_reason_ios
 
-private fun openAppSettings() {
+internal fun openAppSettings() {
     val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return
     UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any>(), completionHandler = null)
 }

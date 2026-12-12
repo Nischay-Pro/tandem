@@ -65,12 +65,24 @@ class ExtensionSyncOfferTest {
     @Test
     fun theNoticeAsksForTheRecoveryKeyOnAnOpenWritableBudget() {
         val needsKey = PlanningSyncStatus.NEEDS_RECOVERY_KEY
-        assertTrue(showsExtensionSyncNotice(true, needsKey, budgetOpen = true, readOnly = false))
-        assertFalse(showsExtensionSyncNotice(true, needsKey, budgetOpen = true, readOnly = true))
-        assertFalse(showsExtensionSyncNotice(true, needsKey, budgetOpen = false, readOnly = false))
-        assertFalse(showsExtensionSyncNotice(false, needsKey, budgetOpen = true, readOnly = false))
+        val gateway = PlanningSyncBackend.GATEWAY
+        assertTrue(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = false, readOnly = false, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = false, readOnly = true, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = false, encrypted = false, readOnly = false, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = true, readOnly = false, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = false, readOnly = false, putOff = true))
         for (status in PlanningSyncStatus.entries - needsKey) {
-            assertFalse(showsExtensionSyncNotice(true, status, budgetOpen = true, readOnly = false), status.name)
+            assertFalse(showsRecoveryKeyNotice(status, gateway, true, encrypted = false, readOnly = false, putOff = false), status.name)
+        }
+    }
+
+    @Test
+    fun theNoticeIgnoresTheFirstOfferAnswerButNotAnotherWayToSync() {
+        val needsKey = PlanningSyncStatus.NEEDS_RECOVERY_KEY
+        assertFalse(offers(answered = setOf(extensionSyncServerKey(SERVER))))
+        assertTrue(showsRecoveryKeyNotice(needsKey, PlanningSyncBackend.GATEWAY, true, encrypted = false, readOnly = false, putOff = false))
+        for (backend in PlanningSyncBackend.entries - PlanningSyncBackend.GATEWAY) {
+            assertFalse(showsRecoveryKeyNotice(needsKey, backend, true, encrypted = false, readOnly = false, putOff = false), backend.name)
         }
     }
 

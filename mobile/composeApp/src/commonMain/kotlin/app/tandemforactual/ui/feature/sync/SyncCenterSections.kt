@@ -18,8 +18,10 @@ import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.RecoveryKeyRequest
 import app.tandemforactual.ui.core.state.folderProblem
 import app.tandemforactual.ui.core.ui.PlanningStartOverAction
+import app.tandemforactual.ui.core.ui.RecoveryKeyEntryActions
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
@@ -210,14 +212,15 @@ internal fun SyncCenterBankLinks(
 internal fun SyncCenterServices(
     state: AppState,
     mobileSession: TandemMobileSession,
-    onRecoveryKey: () -> Unit,
+    onRecoveryKey: (RecoveryKeyRequest?) -> Unit,
     onSyncPreferences: () -> Unit,
 ) {
     val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
     val startOver = rememberPlanningStartOver(mobileSession, state.selectedBudgetId)
     val backend = mobileSession.planning.syncAccess.backend
-    val fix = if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) onRecoveryKey else onSyncPreferences.takeIf { status.folderProblem }
+    val needsKey = status == PlanningSyncStatus.NEEDS_RECOVERY_KEY
+    val fix = if (needsKey) ({ onRecoveryKey(null) }) else onSyncPreferences.takeIf { status.folderProblem }
     SectionCard(stringResource(Res.string.sync_center_extension), stringResource(Res.string.sync_center_extension_detail)) {
         ListRow(
             stringResource(
@@ -261,6 +264,14 @@ internal fun SyncCenterServices(
                 ),
             onClick = fix,
         )
+        if (needsKey && !state.selectedBudgetEncrypted && !state.readOnlyMode) {
+            DividerLine()
+            RecoveryKeyEntryActions(
+                null,
+                onScan = { onRecoveryKey(RecoveryKeyRequest.SCAN) },
+                onEnter = { onRecoveryKey(RecoveryKeyRequest.ENTER) },
+            )
+        }
         if (startOver.offered && !state.selectedBudgetEncrypted && !state.readOnlyMode) {
             DividerLine()
             PlanningStartOverAction(startOver)
