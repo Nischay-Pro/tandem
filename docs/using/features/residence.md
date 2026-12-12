@@ -1,5 +1,7 @@
 # Where you've lived
 
+![Where you've lived listing the United States now and Canada before it, with I'm moving](../../images/screenshots/pages/page-residence-light.webp)
+
 **Where you’ve lived** keeps the countries you've lived in, worked in, and been a tax resident of, each with its own dates. Retirement plans keep the country they belong to, so moving never rewrites their history. **I’m moving** walks you through a move. Open it from **Where you’ve lived** in the App Menu.
 
 These periods are kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md).

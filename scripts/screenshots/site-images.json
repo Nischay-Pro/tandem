@@ -7,6 +7,7 @@
     "foldable": { "height": 760, "margin": 38, "gap": 0, "radius": 40 },
     "feature-strip": { "height": 820, "margin": 40, "gap": 40, "radius": 26 },
     "accent": { "height": 840, "margin": 36, "gap": 0, "radius": 30 },
+    "page": { "height": 760, "margin": 38, "gap": 0, "radius": 26 },
     "apple-watch": { "height": 440, "margin": 36, "gap": 40, "radius": 88 },
     "wear-os": { "height": 420, "margin": 36, "gap": 36, "round": true }
   },

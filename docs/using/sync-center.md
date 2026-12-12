@@ -1,5 +1,7 @@
 # Sync Center
 
+![Sync Center showing the budget up to date, with pending changes, items to review and Sync now](../images/screenshots/pages/page-sync-center-light.webp)
+
 Sync Center shows whether this device is in step with your Actual server, and helps when it isn't.
 
 Open it from the sync status in the header, from **Sync Center** in the App Menu or the Accounts menu, or from **Settings → Sync preferences**. The settings icon in its header, **Sync settings**, opens [Sync preferences](bank-sync/bank-connections.md#configurable-sync-intervals).

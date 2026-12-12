@@ -1,5 +1,7 @@
 # Schedules
 
+![Upcoming bills listing each schedule with its next date, account and amount](../../images/screenshots/pages/page-schedules-light.webp)
+
 Schedules are Actual's scheduled transactions: bills, subscriptions, pay and other money that comes and goes on a pattern. Tandem shows them as **Upcoming bills**, and lets you post, skip, add, edit and delete them.
 
 ## Upcoming bills

@@ -1,5 +1,7 @@
 # Extra money
 
+![Extra money comparing where $200 a month could go, such as employer match and highest-interest debt](../../images/screenshots/pages/page-extra-money-light.webp)
+
 **Extra money** compares what an extra amount each month would do in each place it could go. Nothing here moves money.
 
 Open it from the App Menu: **Extra money**.

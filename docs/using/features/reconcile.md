@@ -1,5 +1,7 @@
 # Reconcile
 
+![Everyday checking account with the Reconcile button beside Add, Import and Balance](../../images/screenshots/pages/page-account-detail-everyday-checking-light.webp)
+
 Reconciling checks an account against a bank statement. You tick the transactions that appear on the statement until Tandem's cleared balance matches the statement's balance, then mark them reconciled. It works like Actual's reconcile.
 
 ## Reconcile an account

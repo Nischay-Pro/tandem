@@ -1,5 +1,7 @@
 # Gemini & Google Assistant
 
+![Automation settings, whose switches also govern Gemini and Google Assistant](../../images/screenshots/pages/page-automation-light.webp)
+
 On Android, assistants reach Tandem through AppFunctions, App Actions, deep links, and a Quick Settings tile.
 
 ## Android 16+ AppFunctions (`TandemAppFunctionService`)

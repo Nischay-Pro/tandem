@@ -419,7 +419,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        batch: [batch-1, batch-2, batch-accents]
+        batch:
+          - pages-1-of-4
+          - pages-2-of-4
+          - pages-3-of-4
+          - pages-4-of-4
+          - batch-accents
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -463,7 +468,7 @@ jobs:
           profile: pixel_7
           emulator-boot-timeout: 300
           disable-linux-hw-accel: false
-          script: bash scripts/screenshots/capture-android-features.sh "${{ runner.temp }}/apk/androidApp-debug.apk" "${{ runner.temp }}/screenshots" ${{ matrix.batch }} http://10.0.2.2:5006
+          script: bash scripts/screenshots/capture-android-features.sh "${{ runner.temp }}/apk/androidApp-debug.apk" "${{ runner.temp }}/screenshots" ${{ matrix.batch }} http://localhost:5006
 
       - name: Upload feature screenshots
         if: always()
@@ -542,6 +547,10 @@ jobs:
 
       - name: Build the website screenshots
         run: node scripts/screenshots/site-assets.mjs "$RUNNER_TEMP/captures" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check every docs page has its screenshots
+        continue-on-error: true
+        run: python3 scripts/check-feature-docs.py
 
       - name: Upload the store listing
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

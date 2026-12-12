@@ -41,7 +41,9 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
   if (match) {
     const stem = match[1];
     const mode = colorMode === "dark" ? "dark" : "light";
-    if (FEATURE_SCREENSHOTS.has(stem)) {
+    if (stem.startsWith("page-")) {
+      resolvedSrc = `${baseUrl}pages/${stem}-${mode}.webp`;
+    } else if (FEATURE_SCREENSHOTS.has(stem)) {
       resolvedSrc = `${baseUrl}features/${stem}-${mode}.webp`;
     } else if (ROOT_SCREENSHOTS.has(stem)) {
       resolvedSrc = `${baseUrl}${stem}-${mode}.webp`;

@@ -1,5 +1,7 @@
 # Accounts
 
+![Accounts grouped into bank, savings, credit card, cash and investment accounts with their balances](../../images/screenshots/pages/page-accounts-light.webp)
+
 Track every kind of account Actual supports, from everyday accounts and loans to term deposits, holdings, and other currencies.
 
 More on specific tasks and account kinds:

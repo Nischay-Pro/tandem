@@ -1,5 +1,7 @@
 # Credit cards
 
+![Rewards credit card account scrolled to payment readiness, estimated interest and Pay this card](../../images/screenshots/pages/page-account-detail-rewards-credit-card-end-light.webp)
+
 Set an account's **Type** to **Credit card** in [Account options](accounts.md#account-options) to get the card features below. Tandem also treats an account as a card when its terms say **Credit card**.
 
 ## Card terms

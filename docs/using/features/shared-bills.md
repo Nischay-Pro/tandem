@@ -1,5 +1,7 @@
 # Shared bills
 
+![Shared bills for a family phone plan and home internet with each person's share and payment status](../../images/screenshots/pages/page-shared-bills-light.webp)
+
 **Shared bills** is for a bill you pay in full each month while others pay you back their part, like a family phone plan. Tandem finds each person's payment in your accounts by its tags and shows who has paid. Open it from **Shared bills** in the App Menu.
 
 The bill and its people are a Tandem planning record. The tags on payments and the tagging rules live in Actual.

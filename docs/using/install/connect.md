@@ -1,5 +1,7 @@
 # Connect to your budget
 
+![Welcome screen with Connect to Actual and Try with sample data](../../images/screenshots/pages/page-welcome-light.webp)
+
 After installing Tandem on any device, connect it to your Actual server. Setup has four numbered steps, **Server**, **Sign in**, **Budget** and **First sync**, shown at the top of each screen. Two optional screens follow: permissions and personalizing Tandem.
 
 The language button at the top of the welcome and setup screens changes the app's language.

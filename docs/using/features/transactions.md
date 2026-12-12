@@ -1,5 +1,7 @@
 # Transactions
 
+![Add transaction form with the amount keypad, payee, category and account](../../images/screenshots/pages/page-add-light.webp)
+
 Add, edit, split and delete transactions. Every change is saved on this device first and sent to Actual on the next sync.
 
 ## Adding, editing, and protecting transactions

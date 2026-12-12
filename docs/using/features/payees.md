@@ -1,5 +1,7 @@
 # Payees
 
+![Tandem Budget Rules, Upcoming Bills, Manage payees, and Bill Calendar screens](../../images/screenshots/features/rules-schedules-payees-light.webp)
+
 Rename payees, merge duplicates, give a payee a default category, and clear out payees you no longer use. Changes go straight to your Actual budget.
 
 ## Open your payees

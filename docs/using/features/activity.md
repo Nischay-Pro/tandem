@@ -1,5 +1,7 @@
 # Activity
 
+![Activity list of recent transactions grouped by day, with search and sort](../../images/screenshots/pages/page-activity-light.webp)
+
 The **Activity** tab lists every transaction in your budget. Search it, filter it, sort it, and change many transactions at once.
 
 ## The Activity list

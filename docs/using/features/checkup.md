@@ -1,5 +1,7 @@
 # Budget checkup
 
+![Budget checkup with uncategorized, uncleared and unreconciled findings](../../images/screenshots/pages/page-budget-checkup-light.webp)
+
 Budget checkup looks through the open budget for bookkeeping problems worth a look, such as uncategorized transactions, possible duplicates and rules that don't work. Checking changes nothing. You decide what to fix.
 
 ## Open Budget checkup

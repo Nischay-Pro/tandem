@@ -1,9 +1,11 @@
 // Builds the documentation site's screenshots in docs/images/screenshots/ from the screenshot workflow's captures.
 // Usage: node scripts/screenshots/site-assets.mjs <captures-dir> [output-dir]
-// site-images.json maps each site image to its captures; an image whose captures are missing is left as it is.
+// site-images.json maps each site image to its captures, and page-captures.py adds one image per docs page screen
+// declared in docs/features.yml; an image whose captures are missing is left as it is.
 import encodeWebp, { init as initWebp } from "@jsquash/webp/encode.js";
 import { Resvg } from "@resvg/resvg-js";
 import { Buffer } from "node:buffer";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve, sep } from "node:path";
@@ -19,9 +21,19 @@ if (!captures) {
   );
   process.exit(1);
 }
-const { layouts, images } = JSON.parse(
+const { layouts, images: galleryImages } = JSON.parse(
   readFileSync(join(root, "scripts/screenshots/site-images.json"), "utf8"),
 );
+const images = {
+  ...galleryImages,
+  ...JSON.parse(
+    execFileSync(
+      "python3",
+      [join(root, "scripts/screenshots/page-captures.py"), "site-images"],
+      { encoding: "utf8" },
+    ),
+  ),
+};
 const SHADOW = { offset: 10, blur: 14, opacity: 0.3 };
 const WEBP = { quality: 85, alpha_quality: 90, method: 6 };
 

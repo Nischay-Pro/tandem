@@ -1,5 +1,7 @@
 # Security & connections
 
+![Security and privacy settings for app access and privacy](../../images/screenshots/pages/page-security-light.webp)
+
 For anyone protecting sensitive budget figures on this device, using encrypted Actual budgets, or connecting Tandem through reverse proxies, local networks, or self-signed TLS certificates.
 
 - [Privacy mode](privacy-mode.md): hide amounts, screenshots, and lock-screen details.

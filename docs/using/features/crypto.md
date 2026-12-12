@@ -1,5 +1,7 @@
 # Crypto
 
+![Crypto holdings with Bitcoin and Ether values entered by hand and their total](../../images/screenshots/pages/page-crypto-holdings-light.webp)
+
 Track the coins you hold and what they're worth. Open it from the menu: **Crypto**. Holdings stay in Tandem's encrypted planning details and sync between your devices through the extension server when you use one. Actual sees only the balance updates you choose to make.
 
 ## Add a coin

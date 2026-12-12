@@ -1,5 +1,7 @@
 # Receipt scanning
 
+![Add transaction form with the scan button next to Split transaction](../../images/screenshots/pages/page-add-light.webp)
+
 Scan a paper receipt to fill in a new transaction. Tandem reads the photo on this device; nothing is sent over the network to read it.
 
 ## Scan a receipt

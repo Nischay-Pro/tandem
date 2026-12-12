@@ -1,5 +1,7 @@
 # Household
 
+![Household screen explaining who can open the budget, who paid what and how to share it](../../images/screenshots/pages/page-household-light.webp)
+
 **Household** helps you share a budget with the people you live with. Open it from **Household** in the App Menu.
 
 Actual decides who can open a budget. Everyone who can sees the same accounts and transactions, and their changes sync to you. Tandem explains the steps, names the devices that make changes, splits this month's spending by whose account paid it, and keeps chosen goals and debts private.

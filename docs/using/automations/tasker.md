@@ -1,5 +1,7 @@
 # Tasker
 
+![Automation settings with Add transactions, Read balances, Set up in Tasker and Apps with access](../../images/screenshots/pages/page-automation-light.webp)
+
 Tandem includes a native Tasker plugin with **2 Actions**, **3 Events**, and **1 State**. In Tasker, choose **Plugin → Tandem** and pick the action, event, or state you need.
 
 Saving a Tandem action, event, or state gives the automation app its own key; only Tasker, MacroDroid, Automate, and Locale get one. **Settings → Automation → Apps with access** lists the apps holding a key, and removing one stops everything that app saved until you save it again. While app lock is on, Tandem's setup screens ask you to unlock first.

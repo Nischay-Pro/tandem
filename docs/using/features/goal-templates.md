@@ -1,5 +1,7 @@
 # Goal templates
 
+![Groceries category with what's available, insights and this month's assigned amount](../../images/screenshots/pages/page-category-groceries-light.webp)
+
 Goal templates budget a category for you. Each template is a `#template` or `#goal` line in the category's note, in Actual's own format. Tandem works them out exactly as **Apply budget templates** does in Actual, so both apps give the same amounts. Templates you write in Actual show and apply in Tandem, and templates you add in Tandem work in Actual.
 
 ## Add a template

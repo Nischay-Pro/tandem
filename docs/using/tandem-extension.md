@@ -1,5 +1,9 @@
 # Extension Sync
 
+![Sync Center with the Extension sync card below the sync status](../images/screenshots/pages/page-sync-center-light.webp)
+
+![Sync preferences with Planning details sync and the Tandem extension service option](../images/screenshots/pages/page-sync-preferences-light.webp)
+
 Tandem talks directly to your **Actual Budget** server — the exact same way Actual's own web and desktop apps do. You do **not** need any extra server to use Tandem for day-to-day budgeting.
 
 The **Tandem Extension Sync Service** is an **optional** self-hosted service you can run alongside Actual if you want **Tandem-only planning records** (such as savings goals, debt payoff plans, retirement room, shared bills, and transaction templates) to sync across multiple devices with end-to-end encryption.

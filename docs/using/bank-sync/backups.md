@@ -1,5 +1,7 @@
 # Backups & export
 
+![Export & backup screen with Back up now, automatic backups, encryption and restore](../../images/screenshots/pages/page-export-light.webp)
+
 Open **Settings → Export & backup** to back up your budget and Tandem extras, restore a backup, or export your transactions. The screen has five parts: the last backup and **Back up now**, **Automatic backups**, **Encryption**, **Restore**, and **Export**.
 
 ## Full budget + Tandem extras backup

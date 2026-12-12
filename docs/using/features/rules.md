@@ -1,5 +1,7 @@
 # Rules
 
+![Budget rules list with each rule's conditions and linked schedule](../../images/screenshots/pages/page-rules-light.webp)
+
 Rules are Actual's budget rules. They change transactions that match their conditions, for example to set a category or rename a payee. Tandem lets you find, add, edit and delete them. The rules live in your Actual budget, so Actual and every other device use the same ones.
 
 ## Open your rules

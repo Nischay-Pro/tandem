@@ -1,5 +1,7 @@
 # Server and device
 
+![Server and device screen with the server URL, local address, connection security and custom headers](../../images/screenshots/pages/page-server-device-light.webp)
+
 Open **Settings → Server and device** to see which server Tandem uses, change the headers it sends, see how this device is signed in, and sign out.
 
 ## Server

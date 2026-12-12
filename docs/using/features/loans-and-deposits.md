@@ -1,5 +1,7 @@
 # Loans and deposits
 
+![Car loan account scrolled to its month-by-month payoff schedule](../../images/screenshots/pages/page-account-detail-car-loan-end-light.webp)
+
 Loans and mortgages can show their payoff and record a payment split into principal, interest and escrow. Savings accounts can be set up as term deposits to see what they will hold at maturity.
 
 ## Loan terms

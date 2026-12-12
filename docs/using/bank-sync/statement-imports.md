@@ -1,5 +1,7 @@
 # Statement imports
 
+![Everyday checking account with the Import button beside Add, Reconcile and Balance](../../images/screenshots/pages/page-account-detail-everyday-checking-light.webp)
+
 If you prefer not to link a bank, or your bank is not covered by a sync provider, you can import bank statements directly into Tandem. Reading the file, mapping its columns and comparing it with the account all happen **on this device**, against its copy of your budget.
 
 ## Supported file formats

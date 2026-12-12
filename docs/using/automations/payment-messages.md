@@ -1,5 +1,7 @@
 # Payment messages
 
+![Automation settings with Add transactions, Review before adding, Read balances and payment notifications](../../images/screenshots/pages/page-automation-light.webp)
+
 When you share a bank SMS, email snippet or payment alert into Tandem (through the Android share sheet or the iOS Share Extension), Tandem opens a new transaction and fills in what it can read: the amount, whether money went in or out, the payee, the account, the date and the bank's reference.
 
 ## How Tandem reads a shared message

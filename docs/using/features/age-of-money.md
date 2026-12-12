@@ -1,5 +1,7 @@
 # Age of Money
 
+![Reports scrolled to the Age of Money card with its value in days and monthly chart](../../images/screenshots/pages/page-reports-end-light.webp)
+
 **Age of Money** says how long your money sits before you spend it. A higher number means you are spending income you received longer ago, so you have more of a buffer between getting paid and paying bills.
 
 It's a card on the Reports screen, after the built-in reports. Tap its title, **Age of Money**, to read a short explanation. Tap it again to hide it.
