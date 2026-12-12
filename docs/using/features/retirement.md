@@ -165,7 +165,7 @@ The preset also covers Czechia, Denmark, Hungary, Poland, Romania and Sweden: li
 - **Occupational pension**: a pension through work.
 - **Private pension**: a private pension or PEPP.
 
-EU countries don't all use the euro, so these plans have no currency of their own: amounts show in the linked account's currency, or your budget's, such as **PLN 3,000** for a budget kept in złoty.
+EU countries don't all use the euro, so these plans have no currency of their own: amounts show in the linked account's currency, or your budget's, such as **PLN 3,000** for a budget kept in złoty. A linked account with no currency set is taken to be in your budget's currency, so with a euro account and a złoty one linked, the złoty money is converted into euros with your [exchange rates](currencies.md), or left out until there's a rate.
 
 Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans, £, € and A$, and ₹ with lakh grouping for Indian plans.
 
@@ -375,7 +375,7 @@ On the Retirement & savings page, tap **Public pensions** (**Add your Social Sec
 - **Age Pension** (Australia): from 67. The card shows the full rate a fortnight with the Pension and Energy Supplements, $1,237.70 single or $933.00 each for a couple from September 20, 2026. Tap **Use the single rate** or **Use the couple rate** to fill in the monthly amount. Your own rate depends on the income and assets tests; find it in your Centrelink online account through myGov.
 - **Gesetzliche Rente** (Germany): start at 63 or 67. Find it in your Renteninformation from the Deutsche Rentenversicherung.
 - **AOW** (Netherlands): from 67. Find it in Mijn SVB at svb.nl.
-- **State pension** (other European Union countries): enter the age it **Starts at age**, then the monthly amount from your national pension agency's latest statement, in your budget's currency. Until you enter the age, **Enter the age it starts at to save this estimate.** shows and **Save estimates** stays off.
+- **State pension** (other European Union countries): enter the age it **Starts at age**, then the monthly amount from your national pension agency's latest statement, in your budget's currency. Until you enter the age, **Enter the age it starts at to save this estimate.** shows and **Save estimates** stays off. The age must be from 55 to 80, the range EU state pensions can start in, from early retirement after a long career to the latest deferral; otherwise **Enter a start age from 55 to 80.** shows and the estimate can't be saved.
 
 For each one:
 

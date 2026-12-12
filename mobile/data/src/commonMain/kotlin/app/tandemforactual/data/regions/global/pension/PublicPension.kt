@@ -44,6 +44,20 @@ data class PublicPension(
         val earliest = if (id == UkStatePension.ID && birthYear != null) standard else earliestAge
         return listOfNotNull(earliest, standard, latestAge).distinct()
     }
+
+    /**
+     * Whether [age] can be saved as the start: any for a pension that offers [startAges], else an entered age from
+     * [MIN_ENTERED_START_AGE] to [MAX_ENTERED_START_AGE].
+     */
+    fun acceptsStartAge(age: Int): Boolean = startAges.isNotEmpty() || age in MIN_ENTERED_START_AGE..MAX_ENTERED_START_AGE
+
+    companion object {
+        /** The earliest early retirement in an EU state: Slovakia for strenuous work, Luxembourg (57) after 40 years. */
+        const val MIN_ENTERED_START_AGE = 55
+
+        /** Denmark lets the state pension be deferred up to 10 years, past a pension age rising to 70 by 2040. */
+        const val MAX_ENTERED_START_AGE = 80
+    }
 }
 
 /** Every public pension Tandem knows. Register new ones here. */

@@ -58,6 +58,16 @@ abstract class RetirementPlan {
     /** The currency its amounts are in, where [localCurrency] is the linked account's or the budget's. */
     fun currencyIn(localCurrency: String): String = if (usesLocalCurrency) localCurrency else currency
 
+    /**
+     * Each of [accountIds]' currency: its own when set in [accountCurrencies], else [budgetCurrency] for a plan without a
+     * currency of its own, or this plan's [currency].
+     */
+    fun accountCurrencies(
+        accountIds: List<String>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+    ): Map<String, String> = accountIds.associateWith { accountCurrencies[it] ?: currencyIn(budgetCurrency) }
+
     /** Where the limits come from, so they can be checked each year. */
     abstract val source: String
     abstract val limits: List<AnnualLimit>

@@ -213,8 +213,8 @@ object RetirementProgress {
 
     /**
      * The linked accounts' movements in [currency], the savings rate's. An account without a currency set in
-     * [accountCurrencies] is in its plan's, so plans in [currency] need no rate. An account in another currency is converted,
-     * or left out and named when there is no rate.
+     * [accountCurrencies] is in its plan's, or the budget's for a plan without one, so plans in [currency] need no rate. An
+     * account in another currency is converted, or left out and named when there is no rate.
      */
     fun countedMovements(
         profiles: List<RetirementProfile>,
@@ -229,8 +229,8 @@ object RetirementProgress {
     }
 
     /**
-     * The linked accounts' [balances] in [currency], for savings by age. Each account is in its own currency, else its plan's,
-     * so plans in [currency] need no rate; one in a currency without a rate is left out and named.
+     * The linked accounts' [balances] in [currency], for savings by age. Each account is in its own currency, else as in
+     * [countedMovements]; one in a currency without a rate is left out and named.
      */
     fun balanceIn(
         currency: String,
@@ -244,7 +244,7 @@ object RetirementProgress {
         return convertedTotal(linked.mapNotNull { (id, from) -> balances[id]?.let { it to from } }, currency, rates)
     }
 
-    /** Each linked account's currency: its own when set, else its plan's. */
+    /** Each linked account's currency: its own when set, else the budget's for a plan without one, or its plan's. */
     private fun linkedCurrencies(
         profiles: List<RetirementProfile>,
         budgetCurrency: String,
@@ -252,8 +252,8 @@ object RetirementProgress {
     ): Map<String, String> =
         profiles
             .flatMap { profile ->
-                val plan = planCurrency(profile, budgetCurrency, accountCurrencies) ?: return@flatMap emptyList()
-                profile.accountIds.map { it to (accountCurrencies[it] ?: plan) }
+                val plan = RetirementPlans.byId(profile.planId) ?: return@flatMap emptyList()
+                plan.accountCurrencies(profile.accountIds, budgetCurrency, accountCurrencies).toList()
             }.toMap()
 
     /**

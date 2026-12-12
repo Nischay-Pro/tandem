@@ -291,7 +291,7 @@ private class PlanContext(
             movementsIn(
                 currencyOf(plan, profile),
                 movements.filterKeys { it in ids },
-                currencies.accountCurrencies,
+                plan.accountCurrencies(ids, currencies.budgetCurrency, currencies.accountCurrencies),
                 currencies.rates,
             )
         val years = RetirementContributions.acrossAccounts(plan, ids, converted.movements, planAccounts, ukPayees)
