@@ -46,7 +46,7 @@ class WidgetRowsTest {
 
     @Test
     fun anAmountThatFitsKeepsItsSize() {
-        val amount = fitAmount(usual, "$84.00", 24f, 90f)
+        val amount = fitAmount(usual, "$84.00", 24f, 100f)
 
         assertEquals(24f, amount.sp)
         assertEquals("$84.00", amount.text)
@@ -69,8 +69,8 @@ class WidgetRowsTest {
 
     @Test
     fun aLargeFontShrinksAnAmountThatFitsAtTheUsualSize() {
-        assertEquals(24f, fitAmount(usual, "$12,345.67", 24f, 150f).sp)
-        assertFits(large, fitAmount(large, "$12,345.67", 24f, 150f), 24f, 150f)
+        assertEquals(24f, fitAmount(usual, "$12,345.67", 24f, 160f).sp)
+        assertFits(large, fitAmount(large, "$12,345.67", 24f, 160f), 24f, 160f)
     }
 
     @Test

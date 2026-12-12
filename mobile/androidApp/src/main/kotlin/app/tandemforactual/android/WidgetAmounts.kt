@@ -113,7 +113,7 @@ internal const val AMOUNT_FLOOR = 0.6f
 /** The least share of a row's width the name keeps beside its amount; below it, the amount goes under the name. */
 private const val NAME_SHARE = 0.4f
 private const val SP_STEP = 0.5f
-private const val FIT_MARGIN_DP = 2f
+private const val FIT_MARGIN_DP = WRAP_SLACK_DP + 2f
 private const val ROW_END_DP = 6f
 private const val AMOUNT_GAP_DP = 12f
 private const val ROW_PADDING_DP = 6f

@@ -155,7 +155,7 @@ private fun widgetPaint(
     }
 
 /** Wraps a little narrower than the TextView, so a line that only just fits on screen counts as wrapping. */
-private const val WRAP_SLACK_DP = 4f
+internal const val WRAP_SLACK_DP = 4f
 
 /** The text size of every widget title. */
 internal const val TITLE_SP = 13f
