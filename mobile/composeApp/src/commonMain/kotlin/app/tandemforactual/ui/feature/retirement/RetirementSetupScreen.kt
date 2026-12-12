@@ -44,6 +44,7 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.displayName
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.regionNames
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -57,6 +58,7 @@ import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.ToggleFilterPills
+import app.tandemforactual.ui.design.rows.FlagTile
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -101,6 +103,7 @@ import app.tandemforactual.ui.generated.resources.setup_continue
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
+import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings2
@@ -324,6 +327,7 @@ private fun CountryCard(
         region.displayName(),
         RetirementPlans.forRegion(region).filterNot { it.advanced }.joinToString(", ") { it.displayName },
         picked,
+        leading = { FlagTile(region.flagCode, Lucide.Globe) },
     ) {
         toggle(region)
     }
@@ -349,7 +353,7 @@ private fun CountryStep(
     chosen: MutableMap<String, List<String>>,
     navigation: AppNavigation,
 ) {
-    Heading(stringResource(Res.string.retirement_setup_country_title, region.displayName()))
+    Flagged(region, TandemTypography.pageTitle) { Heading(stringResource(Res.string.retirement_setup_country_title, region.displayName())) }
     BodyText(stringResource(Res.string.retirement_setup_country_detail))
     val (advanced, common) = RetirementPlans.forRegion(region).partition { it.advanced }
     common.forEach { PlanChoice(it, accounts, chosen, navigation) }
@@ -499,6 +503,7 @@ private fun CheckCard(
     title: String,
     detail: String,
     checked: Boolean,
+    leading: (@Composable () -> Unit)? = null,
     onToggle: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -515,6 +520,7 @@ private fun CheckCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
+        leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(title, color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.SemiBold)
             Text(detail, color = palette.muted, fontSize = TandemTypography.compactBody)

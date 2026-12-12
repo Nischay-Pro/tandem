@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.planning.currencyInfo
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.formatFirstWeekday
 import app.tandemforactual.ui.core.format.platformCurrencyCode
 import app.tandemforactual.ui.core.format.resolve
@@ -62,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.budget_sync_stopped
 import app.tandemforactual.ui.generated.resources.menu_sync_center
 import app.tandemforactual.ui.generated.resources.setup_about_every_six_hours_even
 import com.composables.icons.lucide.CloudSync
+import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,6 +96,7 @@ internal fun BudgetPreferencesScreen(
                     },
                 ),
                 currencyCode,
+                leading = RowLeading.Flag(currencyInfo(currencyCode).flagCode, Lucide.Coins),
             )
             DividerLine()
             ListRow(

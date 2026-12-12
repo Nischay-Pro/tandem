@@ -125,6 +125,8 @@ internal object TandemLayout {
     val compactListRowIconSize = 24.dp
     val listRowLogoSize = 32.dp
     val compactListRowLogoSize = 28.dp
+    val listRowFlagSize = 26.dp
+    val compactListRowFlagSize = 22.dp
     val dashboardContentWidth = 1_360.dp
     val dashboardMinColumnWidth = 320.dp
 }

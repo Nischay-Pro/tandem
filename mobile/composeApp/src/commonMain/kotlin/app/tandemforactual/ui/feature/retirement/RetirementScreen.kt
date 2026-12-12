@@ -313,7 +313,9 @@ private fun RegionPlans(
     context: PlanContext,
 ) {
     val palette = tandemPalette
-    Text(region.displayName().uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
+    Flagged(region, TandemTypography.body) {
+        Text(region.displayName().uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
+    }
     if (livesOutside) {
         Text(
             stringResource(Res.string.retirement_not_living_here),
