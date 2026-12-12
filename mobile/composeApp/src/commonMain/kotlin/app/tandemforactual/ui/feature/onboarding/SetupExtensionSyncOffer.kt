@@ -15,11 +15,11 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.RecoveryKeyRequest
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
 import app.tandemforactual.ui.design.feedback.FeedbackMessageView
 import app.tandemforactual.ui.design.feedback.FeedbackPresentation
-import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.extension_sync_found_enter_key
@@ -27,7 +27,8 @@ import app.tandemforactual.ui.generated.resources.extension_sync_found_setup_det
 import app.tandemforactual.ui.generated.resources.extension_sync_found_skip
 import app.tandemforactual.ui.generated.resources.extension_sync_found_title
 import app.tandemforactual.ui.generated.resources.extension_sync_found_turn_on
-import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_needed
+import app.tandemforactual.ui.generated.resources.recovery_key_scan
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -58,9 +59,11 @@ internal fun SetupExtensionSyncOffer(
     val needsKey =
         turnedOn && state.planningSyncBackend == PlanningSyncBackend.GATEWAY &&
             mobileSession.planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
-    SetupRecoveryKeyMessage(needsKey) {
+    SetupRecoveryKeyMessage(needsKey) { request ->
         state.pendingBudgetSelectionOrigin = null
+        state.recoveryKeyRequest = request
         navigation.selectTab(AppRoute.SETTINGS)
+        navigation.open(AppRoute.PLANNING_RECOVERY_KEY)
     }
 }
 
@@ -68,14 +71,19 @@ internal fun SetupExtensionSyncOffer(
 @Composable
 internal fun SetupRecoveryKeyMessage(
     visible: Boolean,
-    onEnterKey: () -> Unit,
+    onRecoveryKey: (RecoveryKeyRequest) -> Unit,
 ) {
     AnimatedReveal(visible = visible) {
-        InlineMessage(
-            stringResource(Res.string.planning_sync_recovery_key_detail),
-            InlineMessageKind.WARNING,
-            actionLabel = stringResource(Res.string.extension_sync_found_enter_key),
-            onAction = onEnterKey,
+        FeedbackMessageView(
+            FeedbackMessage(
+                text = stringResource(Res.string.recovery_key_needed),
+                kind = InlineMessageKind.WARNING,
+                actionLabel = stringResource(Res.string.recovery_key_scan),
+                onAction = { onRecoveryKey(RecoveryKeyRequest.SCAN) },
+                secondaryActionLabel = stringResource(Res.string.extension_sync_found_enter_key),
+                onSecondaryAction = { onRecoveryKey(RecoveryKeyRequest.ENTER) },
+            ),
+            FeedbackPresentation.BANNER,
         )
     }
 }

@@ -42,6 +42,9 @@ internal enum class FinancialGoal { ORGANIZE, SPENDING, DEBT, SAVINGS, ANALYSIS 
 
 internal enum class InterfaceMode { MINIMAL, ADVANCED }
 
+/** How the person chose to give this device another device's planning recovery key. */
+internal enum class RecoveryKeyRequest { SCAN, ENTER }
+
 /** What a person wants help with in one budget. Kept on this device so one person's priorities never reach a shared budget. */
 internal data class ExperienceSettings(
     val selectedGoals: Set<FinancialGoal> = emptySet(),

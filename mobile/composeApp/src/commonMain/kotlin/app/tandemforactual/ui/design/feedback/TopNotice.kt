@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
@@ -35,13 +34,13 @@ internal fun TopNoticeHost(
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         AnimatedReveal(visible = notice != null) {
             shown?.let {
-                SurfaceCard(
+                FeedbackMessageView(
+                    it.message,
+                    FeedbackPresentation.BANNER,
                     Modifier
                         .widthIn(max = TandemLayout.readableContentWidth)
                         .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
-                ) {
-                    FeedbackMessageView(it.message, FeedbackPresentation.BANNER)
-                }
+                )
             }
         }
     }
