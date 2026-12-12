@@ -1,4 +1,4 @@
-# Gemini & Google Assistant
+# Gemini and Google Assistant
 
 ![Automation settings, whose switches also govern Gemini and Google Assistant](../../images/screenshots/pages/page-automation-light.webp)
 
@@ -42,7 +42,7 @@ On any Android version with Google Assistant, you can open Tandem directly to fo
 | `budget-checkup`  | _"Open budget checkup in Tandem"_, _"Open budget health in Tandem"_                                                                |
 | `accounts`        | _"Open accounts in Tandem"_, _"Open account balances in Tandem"_                                                                   |
 
-## Deep Links (`app.tandemforactual://`) & Android Quick Settings Tile
+## Deep Links (`app.tandemforactual://`) and Android Quick Settings Tile
 
 Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tandem directly via URI:
 

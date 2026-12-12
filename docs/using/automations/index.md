@@ -49,7 +49,7 @@ On Android, saving a Tandem action, event or state gives that automation app its
 
 To revoke one, tap the app, then **Remove access**. Everything that app saved from Tandem stops working until you save it again in that app.
 
-### Core Safeguards & Behaviors
+### Core Safeguards and Behaviors
 
 - **30-day repeat check (`externalId` / `external_id`)**: pass a stable repeat-check ID, such as an Apple Pay card and time, an SMS notification key or a bank reference. If Tandem receives the same ID again within **30 days**, it adds nothing and returns the original `transactionId` with `repeated = true`.
 - **Undo notifications on every write**: every automated transaction or transfer posts a notification with a one-tap **Undo** action. On Android these use the **Added by automation apps** notification channel.
@@ -97,7 +97,7 @@ flowchart TD
 
 - [Apple Shortcuts](apple-shortcuts.md): Siri, Spotlight, controls, the Share Extension and tap to pay on iPhone and iPad.
 - [Tasker](tasker.md): the native Tasker plugin on Android.
-- [Gemini & Google Assistant](gemini.md): AppFunctions, App Actions, deep links and the Quick Settings tile.
+- [Gemini and Google Assistant](gemini.md): AppFunctions, App Actions, deep links and the Quick Settings tile.
 - [Payment messages](payment-messages.md): teach Tandem your bank's alert format under **Payment message formats**.
 - [Encrypted budgets](encrypted-budgets.md): automations while an encrypted budget is locked.
 - [Error codes](error-codes.md): what each automation error means and how to fix it.

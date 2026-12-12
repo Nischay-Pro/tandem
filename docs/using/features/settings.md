@@ -21,13 +21,13 @@ The **Budget and sync** section and **Receipt photos** don't show for the sample
 
 ## General
 
-- **Appearance**: theme, accent color, background, motion and budget layout. The row shows your theme and accent. See [Appearance & alerts](appearance.md#themes-and-accent-palettes).
-- **Language**: see [Appearance & alerts](appearance.md#in-app-language-picker).
-- **Notifications**: see [Appearance & alerts](appearance.md#granular-notifications-and-quiet-hours).
-- **Permissions**: see [Appearance & alerts](appearance.md#permissions).
+- **Appearance**: theme, accent color, background, motion and budget layout. The row shows your theme and accent. See [Appearance and alerts](appearance.md#themes-and-accent-palettes).
+- **Language**: see [Appearance and alerts](appearance.md#in-app-language-picker).
+- **Notifications**: see [Appearance and alerts](appearance.md#granular-notifications-and-quiet-hours).
+- **Permissions**: see [Appearance and alerts](appearance.md#permissions).
 - **Personalize Home**: sections, order and goals. See [Home](home.md#personalize-home).
-- **Advanced**: switch between Minimal and Advanced mode. See [Navigation & layouts](navigation.md#minimal-mode-vs-advanced-mode).
-- **Balance after saving**: on by default. See [Navigation & layouts](navigation.md#balance-after-save-toast).
+- **Advanced**: switch between Minimal and Advanced mode. See [Navigation and layouts](navigation.md#minimal-mode-vs-advanced-mode).
+- **Balance after saving**: on by default. See [Navigation and layouts](navigation.md#balance-after-save-toast).
 - **Keep my category over rules**: on by default. When it's off, Actual's rules can change the category you picked when you add a transaction.
 - **Reset personalization**: shows once you've personalized this budget. See [Home](home.md#reset-personalization).
 
@@ -72,7 +72,7 @@ Under Planning, a note explains rollover. For an envelope budget: "Unused money 
 
 ## Your data
 
-- **Export and backup**: backups, restore and exports. See [Backups & export](../bank-sync/backups.md).
+- **Export and backup**: backups, restore and exports. See [Backups and export](../bank-sync/backups.md).
 - **Local data and storage**: see [below](#local-data-and-storage).
 - **Receipt photos**: shows for your own budgets. The row sums up what Tandem keeps, such as **Greyscale · Deleted after 12 months**, then how many photos the budget has and the space they take. With photos off it reads **Photos aren’t kept**. Tap it to open the **Receipt photos** page. See [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
 
@@ -106,7 +106,7 @@ Other devices can no longer sync the budget, though copies already saved on them
 
 - **Automation**: see [Automations](../automations/index.md).
 - **Connected services**: see [below](#connected-services).
-- **Watch**: shows only when a watch is paired. See [Widgets & watches](../widgets/index.md#watch-settings).
+- **Watch**: shows only when a watch is paired. See [Widgets and watches](../widgets/index.md#watch-settings).
 
 ### Connected services
 

@@ -28,7 +28,7 @@ const sidebars: SidebarsConfig = {
             {
               type: "doc",
               id: "using/install/iphone-and-ipad",
-              label: "iPhone & iPad",
+              label: "iPhone and iPad",
             },
             {
               type: "doc",
@@ -50,7 +50,7 @@ const sidebars: SidebarsConfig = {
             {
               type: "doc",
               id: "using/features/navigation",
-              label: "Navigation & layouts",
+              label: "Navigation and layouts",
             },
             { type: "doc", id: "using/features/home", label: "Home" },
             {
@@ -122,7 +122,7 @@ const sidebars: SidebarsConfig = {
             },
             {
               type: "category",
-              label: "Schedules & rules",
+              label: "Schedules and rules",
               link: { type: "doc", id: "using/features/schedules-and-rules" },
               items: [
                 {
@@ -136,7 +136,7 @@ const sidebars: SidebarsConfig = {
             },
             {
               type: "category",
-              label: "Reports & dashboards",
+              label: "Reports and dashboards",
               link: { type: "doc", id: "using/features/reports" },
               items: [
                 {
@@ -212,7 +212,7 @@ const sidebars: SidebarsConfig = {
             {
               type: "doc",
               id: "using/features/appearance",
-              label: "Appearance & alerts",
+              label: "Appearance and alerts",
             },
             {
               type: "doc",
@@ -241,7 +241,7 @@ const sidebars: SidebarsConfig = {
             {
               type: "doc",
               id: "using/automations/gemini",
-              label: "Gemini & Google Assistant",
+              label: "Gemini and Google Assistant",
             },
             {
               type: "doc",
@@ -262,7 +262,7 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: "category",
-          label: "Bank sync & backups",
+          label: "Bank sync and backups",
           link: { type: "doc", id: "using/bank-sync/index" },
           items: [
             {
@@ -288,13 +288,13 @@ const sidebars: SidebarsConfig = {
             {
               type: "doc",
               id: "using/bank-sync/backups",
-              label: "Backups & export",
+              label: "Backups and export",
             },
           ],
         },
         {
           type: "category",
-          label: "Widgets & watches",
+          label: "Widgets and watches",
           link: { type: "doc", id: "using/widgets/index" },
           items: [
             {
@@ -313,7 +313,7 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: "category",
-          label: "Security & connections",
+          label: "Security and connections",
           link: { type: "doc", id: "using/security/index" },
           items: [
             {
@@ -337,7 +337,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "using/offline-sync-and-conflicts",
-          label: "Offline & conflicts",
+          label: "Offline and conflicts",
         },
         { type: "doc", id: "using/sync-center", label: "Sync Center" },
         { type: "doc", id: "using/sync-status", label: "Sync status" },
@@ -356,10 +356,10 @@ const sidebars: SidebarsConfig = {
         {
           type: "doc",
           id: "deploy/backup-restore",
-          label: "Back up & restore",
+          label: "Back up and restore",
         },
         { type: "doc", id: "deploy/troubleshooting", label: "Troubleshooting" },
-        { type: "doc", id: "deploy/trust", label: "Trust & security" },
+        { type: "doc", id: "deploy/trust", label: "Trust and security" },
       ],
     },
     {
@@ -403,7 +403,11 @@ const sidebars: SidebarsConfig = {
           id: "develop/actual-compatibility-tests",
           label: "Compatibility tests",
         },
-        { type: "doc", id: "develop/ui-writing", label: "UI theme & writing" },
+        {
+          type: "doc",
+          id: "develop/ui-writing",
+          label: "UI theme and writing",
+        },
       ],
     },
   ],

@@ -34,9 +34,9 @@ For privacy, Spotlight indexing is **automatically cleared and disabled** whenev
 - **App lock** or **Hide budget amounts** is turned on, or
 - the open budget is **end-to-end encrypted** (encrypted budget names are never sent to Spotlight).
 
-## iOS 18 Controls, Quick Actions & Share Extension
+## iOS 18 Controls, Quick Actions and Share Extension
 
-- **Control Center, Lock Screen & Action Button (iOS 18+)**: Add Tandem's **Add transaction** or **Scan receipt** control to Control Center, the Lock Screen bottom corners, or the iPhone Action Button.
+- **Control Center, Lock Screen and Action Button (iOS 18+)**: Add Tandem's **Add transaction** or **Scan receipt** control to Control Center, the Lock Screen bottom corners, or the iPhone Action Button.
 - **Home Screen Quick Actions**: Touch and hold the Tandem app icon to jump straight to **Add transaction**.
 - **iOS Share Extension**: From Messages, Mail, or any banking app, tap **Share → Tandem** on a payment alert, receipt text, order confirmation, or PDF receipt. Tandem queues up to **100,000 characters** (kept for **1 hour** and automatically cleared after use) and opens the New Transaction screen prefilled using your [custom payment message formats](payment-messages.md) or built-in bank parsers.
 

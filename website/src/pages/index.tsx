@@ -115,35 +115,35 @@ const FEATURES: FeatureItem[] = [
   },
   {
     badge: "Automations",
-    title: "Shortcuts, Tasker & Gemini",
+    title: "Shortcuts, Tasker and Gemini",
     description:
       "Log purchases automatically with iOS App Intents, the native Android Tasker plugin, Android 16+ AppFunctions for Gemini, Google Assistant, and custom bank alert regexes.",
     to: "/docs/using/automations",
     linkLabel: "Build automations →",
   },
   {
-    badge: "Banking & OCR",
-    title: "Bank Sync & On-Device Receipts",
+    badge: "Banking and OCR",
+    title: "Bank Sync and On-Device Receipts",
     description:
       "Connect SimpleFIN, GoCardless, Enable Banking, Pluggy.ai, or Akahu. Import CSV, TSV, OFX, QFX, and QIF statements on-device and scan receipts with bundled local OCR.",
     to: "/docs/using/bank-sync",
-    linkLabel: "Imports & bank sync →",
+    linkLabel: "Imports and bank sync →",
   },
   {
     badge: "Every Screen",
-    title: "Widgets, Wear OS & Apple Watch",
+    title: "Widgets, Wear OS and Apple Watch",
     description:
-      "Check left-to-spend, upcoming bills, net worth, and account balances from Android, Samsung Cover, iOS Home & Lock Screen widgets, Wear OS tiles, and Apple Watch complications.",
+      "Check left-to-spend, upcoming bills, net worth, and account balances from Android, Samsung Cover, iOS Home and Lock Screen widgets, Wear OS tiles, and Apple Watch complications.",
     to: "/docs/using/widgets",
-    linkLabel: "Widgets & watch apps →",
+    linkLabel: "Widgets and watch apps →",
   },
   {
     badge: "Zero-Knowledge",
-    title: "Encrypted Budgets & Privacy Mode",
+    title: "Encrypted Budgets and Privacy Mode",
     description:
       "Biometric unlock on Android and iOS, two-finger double tap to hide amounts, optional name masking, custom proxy headers, LAN fallback, and self-signed certificate trust.",
     to: "/docs/using/security",
-    linkLabel: "Security & connectivity →",
+    linkLabel: "Security and connectivity →",
   },
 ];
 
@@ -284,7 +284,7 @@ interface CapabilityGroup {
 const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
     id: "budgeting",
-    label: "Budgeting & Control",
+    label: "Budgeting and Control",
     heading: "Budget by the same rules as Actual",
     summary:
       "Envelope or tracking budgets, rules, schedules, and payee cleanup, all editable from your phone with the full change history a tap away.",
@@ -292,24 +292,24 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
     darkSrc: "screenshots/features/rules-schedules-payees-dark.webp",
     alt: "Tandem Budget Rules, Upcoming Bills Schedules, Payees, and Bill Calendar screens",
     caption:
-      "Budget Rules · Upcoming Bills & Schedules · Payees · Bill Calendar",
+      "Budget Rules · Upcoming Bills and Schedules · Payees · Bill Calendar",
     items: [
       {
-        name: "Envelope & Tracking Budgets",
+        name: "Envelope and Tracking Budgets",
         detail:
           "Assign every dollar or track spending with rollover, Move Money, and Hold for Next Month.",
       },
       {
-        name: "Budget Rules & Diagnostics",
+        name: "Budget Rules and Diagnostics",
         detail: "Create, edit, and test Actual rules right from your device.",
       },
       {
-        name: "Schedules & Bill Discovery",
+        name: "Schedules and Bill Discovery",
         detail:
           "Create, post, and skip recurring bills — plus automatic schedule detection.",
       },
       {
-        name: "Payees & Cleanup",
+        name: "Payees and Cleanup",
         detail:
           "Merge, rename, and remove unused payees to keep your ledger tidy.",
       },
@@ -319,7 +319,7 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
           "Find uncategorized transactions, overspent categories, and data issues in one place.",
       },
       {
-        name: "Templates, Splits & OCR",
+        name: "Templates, Splits and OCR",
         detail:
           "One-tap transaction templates, multi-line splits, and on-device receipt scanning.",
       },
@@ -342,7 +342,7 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
   },
   {
     id: "reports",
-    label: "Reports & Insights",
+    label: "Reports and Insights",
     heading: "See where the money went",
     summary:
       "Reports, dashboards, forecasts, and monthly reviews are calculated on your device, so they work even when you are offline.",
@@ -435,7 +435,7 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
           "Plan 401(k), IRA, HSA, RRSP room, employer match, plan limits, and public pensions.",
       },
       {
-        name: "Where You’ve Lived & Relocation",
+        name: "Where You’ve Lived and Relocation",
         detail:
           "Track residence history and model moving between countries or cities.",
       },
@@ -458,7 +458,7 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
   },
   {
     id: "platforms",
-    label: "Sync, Privacy & Platforms",
+    label: "Sync, Privacy and Platforms",
     heading: "Private by default",
     summary:
       "Bank sync, statement imports, encrypted backups, and biometric lock, with sign-in that works behind your own proxy.",
@@ -479,22 +479,22 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
           "Import CSV, TSV, OFX, QFX, and QIF files with local duplicate matching.",
       },
       {
-        name: "Encrypted & WebDAV Backups",
+        name: "Encrypted and WebDAV Backups",
         detail:
           "Manual or scheduled full backups with optional passphrase encryption and WebDAV upload.",
       },
       {
-        name: "OpenID & Access Proxies",
+        name: "OpenID and Access Proxies",
         detail:
           "Password or OpenID sign-in, custom HTTP headers, LAN fallback, and self-signed TLS trust.",
       },
       {
-        name: "Biometrics & Privacy Mode",
+        name: "Biometrics and Privacy Mode",
         detail:
-          "Android & iOS biometric lock, two-finger double tap to hide amounts, and name masking.",
+          "Android and iOS biometric lock, two-finger double tap to hide amounts, and name masking.",
       },
       {
-        name: "Widgets & Watch Apps",
+        name: "Widgets and Watch Apps",
         detail:
           "Android, Samsung Cover, and iOS widgets plus Wear OS and Apple Watch apps.",
       },
@@ -544,8 +544,8 @@ Action:  Plugin → Tandem → Add transaction
   },
   {
     id: "gemini",
-    label: "Gemini & Assistant",
-    title: "Android 16+ AppFunctions & voice queries",
+    label: "Gemini and Assistant",
+    title: "Android 16+ AppFunctions and voice queries",
     summary:
       "Ask Gemini to log expenses, transfer money, or check your left-to-spend balance directly through TandemAppFunctionService.",
     snippet: `"Log $18.50 at Corner Cafe on Everyday checking in Tandem"
@@ -1110,7 +1110,7 @@ function HomeContent(): ReactNode {
               </li>
               <li>
                 <CheckIcon />
-                Envelope &amp; Tracking budgets, schedules, and rules
+                Envelope and Tracking budgets, schedules, and rules
               </li>
               <li>
                 <CheckIcon />
@@ -1118,11 +1118,11 @@ function HomeContent(): ReactNode {
               </li>
               <li>
                 <CheckIcon />
-                Bank sync, statement imports, widgets, watches &amp; automations
+                Bank sync, statement imports, widgets, watches and automations
               </li>
             </ul>
             <Link className={styles.textLink} to="/docs/using/install">
-              Install &amp; connect to Actual →
+              Install and connect to Actual →
             </Link>
           </div>
           <div

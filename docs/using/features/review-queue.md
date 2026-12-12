@@ -7,8 +7,8 @@
 ## Open it
 
 - Tap the **Review inbox** card on [Home](home.md). It shows the first few transactions waiting.
-- Tap a **New transactions to categorize** notification. On iPhone and iPad its **Categorize** action opens the queue. See [Appearance & alerts](appearance.md#granular-notifications-and-quiet-hours).
-- Use the **Review transactions** shortcut or link. See [Apple Shortcuts](../automations/apple-shortcuts.md) and [Gemini & Google Assistant](../automations/gemini.md).
+- Tap a **New transactions to categorize** notification. On iPhone and iPad its **Categorize** action opens the queue. See [Appearance and alerts](appearance.md#granular-notifications-and-quiet-hours).
+- Use the **Review transactions** shortcut or link. See [Apple Shortcuts](../automations/apple-shortcuts.md) and [Gemini and Google Assistant](../automations/gemini.md).
 
 On iPhone and iPad, turn on **Count on the app icon** under **Settings → Notifications** to see how many transactions need a category or approval on the app icon.
 
