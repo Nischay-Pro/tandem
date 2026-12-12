@@ -440,6 +440,17 @@ class PlanningStartOverTest {
     }
 
     @Test
+    fun anUnfinishedStartOverMessageGoesWhenASyncPutsTheOldKeyBack() {
+        val tablet = deviceWithUnfinishedStartOver(sent = false)
+        folder.unavailable = null
+        runBlocking { tablet.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, tablet.planning.syncStatus)
+        assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
+    }
+
+    @Test
     fun anUnfinishedStartOverMessageCanBeDismissed() {
         deviceWithUnfinishedStartOver()
         composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
@@ -447,10 +458,18 @@ class PlanningStartOverTest {
         composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
     }
 
-    private fun deviceWithUnfinishedStartOver(): TandemMobileSession {
+    private fun deviceWithUnfinishedStartOver(sent: Boolean = true): TandemMobileSession {
         syncedPhone()
         val tablet = stuckDevice("Car")
-        timeOutAfterNextKeyWrite()
+        if (sent) {
+            timeOutAfterNextKeyWrite()
+        } else {
+            folder.afterKeyRead = {
+                folder.afterKeyRead = null
+                folder.unavailable = PlanningFolderProblem.ACCESS_LOST
+                throw java.io.IOException("offline")
+            }
+        }
         assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
         show { Column { PlanningRecoveryKeyRows(state, tablet) } }
         composeTestRule.onNodeWithText("Planning recovery key").performClick()
