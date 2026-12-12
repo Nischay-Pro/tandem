@@ -47,8 +47,9 @@ internal fun categoryViews(
 ): RemoteViews {
     val size = CategoryWidgetSize.of(sizeDp.width, sizeDp.height)
     val views = RemoteViews(context.packageName, R.layout.widget_category)
-    views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, 1))
-    views.setViewVisibility(R.id.widget_add, if (size == CategoryWidgetSize.COMPACT) View.GONE else View.VISIBLE)
+    val compact = size == CategoryWidgetSize.COMPACT
+    views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, ADD_REQUEST))
+    views.setViewVisibility(R.id.widget_add, if (compact) View.GONE else View.VISIBLE)
     val categories = summary?.categories.orEmpty()
     val needsSetup = summary != null && !summary.amountsHidden && categories.isEmpty()
     val message =
@@ -59,65 +60,64 @@ internal fun categoryViews(
             needsSetup -> R.string.widget_choose_categories
             else -> null
         }
-    views.setOnClickPendingIntent(android.R.id.background, if (needsSetup) widgetSetup(context, id) else openApp(context, null, 0))
+    val tap =
+        when {
+            needsSetup -> widgetSetup(context, id)
+            compact && message == null -> openApp(context, ACTION_ADD_TRANSACTION, ADD_REQUEST)
+            else -> openApp(context, null, 0)
+        }
+    views.setOnClickPendingIntent(android.R.id.background, tap)
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     val single = message == null && (size.rows == 1 || categories.size == 1)
     views.setViewVisibility(R.id.widget_single, if (single) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null && !single) View.VISIBLE else View.GONE)
     val settings = summary?.displaySettings
+    val header = categoryHeaderDp(context, sizeDp.width, compact)
     if (single) {
-        showSingle(context, views, categories.first(), settings)
+        showSingle(context, views, categories.first(), settings, sizeDp, header)
     } else if (message == null) {
-        views.removeAllViews(R.id.widget_rows)
-        val height = sizeDp.height - WIDGET_ENDS_DP - categoryHeaderDp(context, sizeDp.width)
-        rowsThatFit(context, categories.take(size.rows), sizeDp.width, height, minimum = 1) { it.name to rowAmount(context, it, settings) }
-            .forEach { views.addView(R.id.widget_rows, categoryRow(context, it, settings)) }
+        val height = sizeDp.height - WIDGET_ENDS_DP - header
+        val rows = rowsThatFit(context, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
+        val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
+        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count) { amountRow(context, it.plan, it.item.balanceMinor < 0) }
     }
     return views
 }
 
+/** One category as a large amount over its name; the title steps aside when all three would not fit. */
 private fun showSingle(
     context: Context,
     views: RemoteViews,
     category: WidgetCategory,
     settings: BudgetDisplaySettings?,
+    sizeDp: SizeF,
+    headerDp: Float,
 ) {
+    val textWidth = sizeDp.width - WIDGET_SIDES_DP
+    val amount = fitAmount(context, formatBudgetCurrency(category.balanceMinor, settings), SINGLE_AMOUNT_SP, textWidth)
     val overspent = category.balanceMinor < 0
-    val amount = formatBudgetCurrency(category.balanceMinor, settings)
-    views.setTextViewText(R.id.widget_single_amount, amount)
-    views.setTextViewText(R.id.widget_single_amount_negative, amount)
-    views.setViewVisibility(R.id.widget_single_amount, if (overspent) View.GONE else View.VISIBLE)
-    views.setViewVisibility(R.id.widget_single_amount_negative, if (overspent) View.VISIBLE else View.GONE)
-    views.setTextViewText(
-        R.id.widget_single_caption,
-        if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name,
-    )
+    if (overspent) {
+        views.showAmount(R.id.widget_single_amount_negative, R.id.widget_single_amount, amount)
+    } else {
+        views.showAmount(R.id.widget_single_amount, R.id.widget_single_amount_negative, amount)
+    }
+    val caption = if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name
+    views.setTextViewText(R.id.widget_single_caption, caption)
+    val body = amount.heightDp + wrappedHeightDp(context, caption, CAPTION_SP, bold = false, widthDp = textWidth)
+    val fits = headerDp + body <= sizeDp.height - WIDGET_ENDS_DP
+    views.setViewVisibility(R.id.widget_title, if (fits) View.VISIBLE else View.GONE)
 }
 
-private fun categoryRow(
-    context: Context,
-    category: WidgetCategory,
-    settings: BudgetDisplaySettings?,
-): RemoteViews {
-    val row = RemoteViews(context.packageName, R.layout.widget_category_row)
-    val overspent = category.balanceMinor < 0
-    val amount = rowAmount(context, category, settings)
-    row.setTextViewText(R.id.widget_row_name, category.name)
-    row.setTextViewText(R.id.widget_row_amount, amount)
-    row.setTextViewText(R.id.widget_row_amount_negative, amount)
-    row.setViewVisibility(R.id.widget_row_amount, if (overspent) View.GONE else View.VISIBLE)
-    row.setViewVisibility(R.id.widget_row_amount_negative, if (overspent) View.VISIBLE else View.GONE)
-    return row
-}
-
-/** The header's height: the add button's, or the title's once it wraps beside the button. */
+/** The header's height: the add button's, or the title's once it wraps beside the button, or alone when [compact]. */
 private fun categoryHeaderDp(
     context: Context,
     widthDp: Float,
+    compact: Boolean,
 ): Float {
     val title = context.getString(R.string.widget_category_title)
-    return maxOf(ADD_BUTTON_DP, wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP - ADD_BUTTON_DP))
+    val button = if (compact) 0f else ADD_BUTTON_DP
+    return maxOf(button, wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP - button))
 }
 
 private fun rowAmount(
@@ -146,3 +146,6 @@ internal fun widgetSetup(
 
 private const val WIDGET_SETUP_REQUEST_BASE = 10_000
 private const val ADD_BUTTON_DP = 40f
+private const val ADD_REQUEST = 1
+private const val SINGLE_AMOUNT_SP = 24f
+private const val CAPTION_SP = 12f

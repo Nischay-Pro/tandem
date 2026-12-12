@@ -1,6 +1,8 @@
 package app.tandemforactual.android
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import app.tandemforactual.data.store.NetWorthWidgetSummary
@@ -9,11 +11,21 @@ import app.tandemforactual.ui.core.format.formatBudgetCurrency
 /** The net worth widget: the total in large type, with what the accounts hold and owe under it. */
 internal fun netWorthWidgetViews(
     context: Context,
+    manager: AppWidgetManager,
+    id: Int,
     summary: NetWorthWidgetSummary?,
+): RemoteViews = sizedWidgetViews(manager, id, SizeF(180f, 110f)) { netWorthViews(context, summary, it) }
+
+/** The widget at one size: the total sized to fit, and the assets and debts line only when there is room for it. */
+internal fun netWorthViews(
+    context: Context,
+    summary: NetWorthWidgetSummary?,
+    sizeDp: SizeF,
 ): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_net_worth)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, NET_WORTH_REQUEST))
-    views.setTextViewText(R.id.widget_budget_name, netWorthTitle(context, summary))
+    val title = netWorthTitle(context, summary)
+    views.setTextViewText(R.id.widget_budget_name, title)
     val hidden = summary == null || summary.amountsHidden
     views.setViewVisibility(R.id.widget_locked, if (hidden) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_amounts, if (hidden) View.GONE else View.VISIBLE)
@@ -29,13 +41,19 @@ internal fun netWorthWidgetViews(
     )
     if (summary != null && !hidden) {
         val total = summary.netWorthMinor
-        val text = total?.let { formatBudgetCurrency(it, summary.displaySettings) } ?: "—"
-        val negative = total != null && total < 0
-        views.setTextViewText(R.id.widget_net_worth, text)
-        views.setTextViewText(R.id.widget_net_worth_negative, text)
-        views.setViewVisibility(R.id.widget_net_worth, if (negative) View.GONE else View.VISIBLE)
-        views.setViewVisibility(R.id.widget_net_worth_negative, if (negative) View.VISIBLE else View.GONE)
-        views.setTextViewText(R.id.widget_net_worth_detail, netWorthDetail(context, summary))
+        val textWidth = sizeDp.width - NET_WORTH_SIDES_DP
+        val amount = fitAmount(context, total?.let { formatBudgetCurrency(it, summary.displaySettings) } ?: "—", TOTAL_SP, textWidth)
+        if (total != null && total < 0) {
+            views.showAmount(R.id.widget_net_worth_negative, R.id.widget_net_worth, amount)
+        } else {
+            views.showAmount(R.id.widget_net_worth, R.id.widget_net_worth_negative, amount)
+        }
+        val detail = netWorthDetail(context, summary)
+        views.setTextViewText(R.id.widget_net_worth_detail, detail)
+        val used = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = textWidth) + amount.heightDp
+        val room = sizeDp.height - NET_WORTH_ENDS_DP - used
+        val fits = wrappedHeightDp(context, detail, DETAIL_SP, bold = false, widthDp = textWidth) <= room
+        views.setViewVisibility(R.id.widget_net_worth_detail, if (fits) View.VISIBLE else View.GONE)
     }
     return views
 }
@@ -60,3 +78,7 @@ internal fun netWorthDetail(
 }
 
 private const val NET_WORTH_REQUEST = 7
+private const val NET_WORTH_SIDES_DP = 36f
+private const val NET_WORTH_ENDS_DP = 30f
+private const val TOTAL_SP = 24f
+private const val DETAIL_SP = 12f

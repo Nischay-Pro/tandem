@@ -116,7 +116,11 @@ private struct LeftToSpendView: View {
             content { single(categories[0]) }
         } else {
             content {
-                FittingRows(items: Array(categories.prefix(rows)), spacing: family == .accessoryRectangular ? 0 : 6) { row($0) }
+                FittingRows(
+                    items: Array(categories.prefix(rows)),
+                    spacing: family == .accessoryRectangular ? 0 : 6,
+                    summary: WidgetCount.text(categories.count, "category", "categories")
+                ) { row($0) }
             }
         }
     }

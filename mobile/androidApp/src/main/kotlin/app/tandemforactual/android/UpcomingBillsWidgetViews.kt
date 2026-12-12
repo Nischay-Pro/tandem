@@ -37,20 +37,18 @@ internal fun upcomingBillsViews(
     views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     if (message == null && summary != null) {
-        views.removeAllViews(R.id.widget_rows)
         val title = context.getString(R.string.widget_bills_label)
         val height = sizeDp.height - WIDGET_ENDS_DP - titleHeightDp(context, title, sizeDp.width) - TITLE_GAP_DP
         val amount = { bill: DueSchedule ->
             bill.amountMinor?.let { formatBudgetCurrency(kotlin.math.abs(it), summary.displaySettings) } ?: ""
         }
-        rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height, minimum = 1) { billLabel(it) to amount(it) }
-            .forEachIndexed { index, bill ->
-                val row = RemoteViews(context.packageName, R.layout.widget_category_row)
-                row.setOnClickPendingIntent(R.id.widget_row, openBill(context, bill, BILL_ROW_REQUEST_BASE + index))
-                row.setTextViewText(R.id.widget_row_name, billLabel(bill))
-                row.setTextViewText(R.id.widget_row_amount, amount(bill))
-                views.addView(R.id.widget_rows, row)
+        val rows = rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height) { billLabel(it) to amount(it) }
+        val count = context.resources.getQuantityString(R.plurals.widget_summary_bills, summary.bills.size, summary.bills.size)
+        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count) { row ->
+            amountRow(context, row.plan, negative = false).apply {
+                setOnClickPendingIntent(R.id.widget_row, openBill(context, row.item, BILL_ROW_REQUEST_BASE + rows.indexOf(row)))
             }
+        }
     }
     return views
 }

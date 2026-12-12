@@ -1,6 +1,8 @@
 package app.tandemforactual.android
 
 import android.app.Activity
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.util.SizeF
 import android.view.Gravity
@@ -34,6 +36,7 @@ class WidgetPreviewActivity : Activity() {
         when (intent.getStringExtra(EXTRA_PAGE)) {
             "more" -> more(board)
             "cover" -> cover(board)
+            "long" -> long(board)
             else -> home(board)
         }
         setContentView(board)
@@ -52,7 +55,7 @@ class WidgetPreviewActivity : Activity() {
     }
 
     private fun more(board: LinearLayout) {
-        board.addView(widget(netWorthWidgetViews(this, netWorth), 340, 120))
+        board.addView(widget(netWorthViews(this, netWorth, SizeF(340f, 120f)), 340, 120))
         board.addView(widget(accountBalancesViews(this, 0, accounts, SizeF(340f, 160f)), 340, 160))
         board.addView(widget(upcomingBillsViews(this, bills, SizeF(340f, 210f)), 340, 210))
         board.addView(widget(monthlySpendingViews(this, spending, SizeF(340f, 220f)), 340, 220))
@@ -63,15 +66,52 @@ class WidgetPreviewActivity : Activity() {
         board.addView(widget(categoryViews(this, 0, categories, SizeF(352f, 339f)), 352, 339))
     }
 
+    /** Not on the docs pages: long names and amounts, some at a large font size, to check nothing is cut. */
+    private fun long(board: LinearLayout) {
+        val large = createConfigurationContext(Configuration(resources.configuration).apply { fontScale = LARGE_FONT })
+        val huge = -123_456_789L
+        val oneCategory = categories.copy(categories = listOf(WidgetCategory("rent", "Rent and household bills", "Bills", huge)))
+        val longAccounts =
+            accounts.copy(
+                accounts =
+                    listOf(
+                        WidgetAccountBalance("checking", "Joint everyday checking account", 1_234_567),
+                        WidgetAccountBalance("loan", "Mortgage", huge),
+                    ),
+            )
+        val bigBudget = budget.copy(readyToAssignMinor = huge, spentMinor = 98_765_432)
+        board.addView(
+            row(
+                widget(categoryViews(this, 0, oneCategory, SizeF(110f, 110f)), 110, 110),
+                widget(categoryViews(large, 0, oneCategory, SizeF(120f, 120f)), 120, 120, large),
+                widget(accountBalancesViews(this, 0, longAccounts, SizeF(110f, 180f)), 110, 180),
+            ),
+        )
+        board.addView(
+            row(
+                widget(budgetViews(this, bigBudget, BudgetWidgetSize.SMALL), 180, 120),
+                widget(netWorthViews(large, netWorth.copy(netWorthMinor = huge), SizeF(180f, 110f)), 180, 110, large),
+            ),
+        )
+        board.addView(widget(budgetViews(this, bigBudget, BudgetWidgetSize.MEDIUM), 250, 120))
+        board.addView(
+            row(
+                widget(accountBalancesViews(large, 0, longAccounts, SizeF(180f, 110f)), 180, 110, large),
+                widget(monthlySpendingViews(large, spending.copy(spentMinor = huge), SizeF(180f, 180f)), 180, 180, large),
+            ),
+        )
+    }
+
     private fun quickAdd(): RemoteViews = QuickAddWidget.quickAddViews(this, 0)
 
     private fun widget(
         views: RemoteViews,
         widthDp: Int,
         heightDp: Int,
+        context: Context = this,
     ): View {
         val host = FrameLayout(this)
-        host.addView(views.apply(this, host))
+        host.addView(views.apply(context, host))
         host.layoutParams = LinearLayout.LayoutParams(dp(widthDp), dp(heightDp)).apply { setMargins(dp(GAP), dp(GAP), dp(GAP), dp(GAP)) }
         return host
     }
@@ -156,5 +196,6 @@ class WidgetPreviewActivity : Activity() {
     private companion object {
         const val EXTRA_PAGE = "page"
         const val GAP = 8
+        const val LARGE_FONT = 1.3f
     }
 }

@@ -141,10 +141,12 @@ struct WidgetHeader: View {
 }
 
 /// As many of the items as fit the height offered, so a row that wraps pushes the last rows out instead of being cut.
+/// When not even the first row fits, it shows `summary` instead, or nothing without one.
 struct FittingRows<Item, Row: View>: View {
     let items: [Item]
     var spacing: CGFloat = 6
     var alignment: Alignment = .bottomLeading
+    var summary: String?
     @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
@@ -153,6 +155,14 @@ struct FittingRows<Item, Row: View>: View {
                 VStack(spacing: spacing) {
                     ForEach(0..<count, id: \.self) { row(items[$0]) }
                 }
+            }
+            if let summary {
+                Text(summary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Color.clear.frame(width: 0, height: 0)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
@@ -199,6 +209,13 @@ struct AmountRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// "1 account" or "3 accounts": what a list widget shows when not even its first row fits.
+enum WidgetCount {
+    static func text(_ count: Int, _ one: String, _ other: String) -> String {
+        "\(count) \(count == 1 ? one : other)"
     }
 }
 
@@ -363,7 +380,8 @@ private struct UpcomingBillsView: View {
                 Spacer(minLength: 0)
                 Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
             } else {
-                FittingRows(items: bills, alignment: .topLeading) { bill in
+                let count = WidgetCount.text(entry.snapshot?.bills?.count ?? 0, "bill due", "bills due")
+                FittingRows(items: bills, alignment: .topLeading, summary: count) { bill in
                     Link(destination: BillLink.url(bill.id)) {
                         BillRow(bill: bill)
                     }
@@ -564,7 +582,8 @@ private struct AccountBalancesView: View {
                 Spacer(minLength: 0)
                 Text("Touch and hold to choose accounts.").font(.footnote).foregroundStyle(.secondary)
             } else {
-                FittingRows(items: accounts, alignment: .topLeading) { account in
+                let chosen = entry.snapshot?.accounts(withIds: entry.accountIds).count ?? 0
+                FittingRows(items: accounts, alignment: .topLeading, summary: WidgetCount.text(chosen, "account", "accounts")) { account in
                     AmountRow(
                         name: account.name,
                         amount: WidgetAmounts.shown(account.balance),

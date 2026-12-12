@@ -73,7 +73,7 @@ case "$batch" in
     for mode in light dark; do
       if [ "$mode" = dark ]; then adb shell cmd uimode night yes >/dev/null; else adb shell cmd uimode night no >/dev/null; fi
       clean_status_bar
-      for page in home more cover; do
+      for page in home more cover long; do
         adb shell am force-stop "$package"
         adb shell input keyevent KEYCODE_WAKEUP
         adb shell wm dismiss-keyguard

@@ -9,6 +9,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.SizeF
 import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 
 /** The sizes, in dp, widgets lay out for on Android 12+; the launcher shows the largest that fits, so text never measures too wide. */
@@ -51,34 +52,52 @@ internal fun titleHeightDp(
 ): Float = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP)
 
 /** The width, in dp, [text] takes on one line at [sp]. */
-private fun lineWidthDp(
+internal fun lineWidthDp(
     context: Context,
     text: String,
     sp: Float,
     bold: Boolean,
 ): Float = widgetPaint(context, sp, bold).measureText(text) / context.resources.displayMetrics.density
 
+/** A row that fits, with the [plan] it lays out by. */
+internal class FittedRow<T>(
+    val item: T,
+    val plan: RowPlan,
+)
+
 /**
- * The first rows that fit in [heightDp] once each name wraps beside its amount: a long name leaves rows out instead of
- * being cut. At least [minimum] rows stay, so a list widget whose first name alone is too tall still shows it.
+ * The first rows that fit in [heightDp], each planned for a widget [widthDp] wide: a long name or amount leaves rows out
+ * instead of being cut. Empty when not even the first row fits, so the widget can show a summary instead.
  */
 internal fun <T> rowsThatFit(
     context: Context,
     items: List<T>,
     widthDp: Float,
     heightDp: Float,
-    minimum: Int,
     text: (T) -> Pair<String, String>,
-): List<T> {
+): List<FittedRow<T>> {
     var used = 0f
-    val fitting =
-        items.takeWhile { item ->
-            val (name, amount) = text(item)
-            val nameWidth = widthDp - ROW_SIDES_DP - lineWidthDp(context, amount, ROW_SP, bold = true)
-            used += wrappedHeightDp(context, name, ROW_SP, bold = false, widthDp = nameWidth) + ROW_PADDING_DP
+    return items
+        .map { item -> text(item).let { (name, amount) -> FittedRow(item, planRow(context, name, amount, widthDp)) } }
+        .takeWhile { row ->
+            used += row.plan.heightDp
             used <= heightDp
         }
-    return if (fitting.size >= minimum) fitting else items.take(minimum)
+}
+
+/** Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits. */
+internal fun <T> RemoteViews.showRows(
+    rows: List<FittedRow<T>>,
+    rowsId: Int,
+    messageId: Int,
+    summary: String,
+    row: (FittedRow<T>) -> RemoteViews,
+) {
+    removeAllViews(rowsId)
+    rows.forEach { addView(rowsId, row(it)) }
+    setViewVisibility(rowsId, if (rows.isEmpty()) View.GONE else View.VISIBLE)
+    setViewVisibility(messageId, if (rows.isEmpty()) View.VISIBLE else View.GONE)
+    if (rows.isEmpty()) setTextViewText(messageId, summary)
 }
 
 private fun widgetPaint(
@@ -90,11 +109,6 @@ private fun widgetPaint(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, context.resources.displayMetrics)
         typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
-
-/** The widget's side padding, the row's end padding and the gap before the amount, from widget_category_row. */
-private const val ROW_SIDES_DP = 18f + 12f + 6f + 12f
-private const val ROW_PADDING_DP = 6f
-private const val ROW_SP = 14f
 
 /** The text size of every widget title. */
 internal const val TITLE_SP = 13f

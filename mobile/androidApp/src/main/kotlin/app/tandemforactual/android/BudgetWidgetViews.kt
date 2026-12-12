@@ -17,10 +17,13 @@ internal enum class BudgetWidgetSize(
     val minWidthDp: Float,
     val minHeightDp: Float,
     val layout: Int,
+    val readySp: Float,
+    val spentSp: Float,
+    val columns: Int,
 ) {
-    SMALL(180f, 110f, R.layout.widget_budget_small),
-    MEDIUM(250f, 110f, R.layout.widget_budget),
-    LARGE(250f, 200f, R.layout.widget_budget_large),
+    SMALL(180f, 110f, R.layout.widget_budget_small, 24f, 0f, 1),
+    MEDIUM(250f, 110f, R.layout.widget_budget, 24f, 18f, 2),
+    LARGE(250f, 200f, R.layout.widget_budget_large, 34f, 20f, 1),
     ;
 
     companion object {
@@ -74,17 +77,20 @@ internal fun budgetViews(
     if (!locked) {
         val ready = summary.readyToAssignMinor
         val negative = ready != null && ready < 0
-        val readyText = formatAmount(ready, summary.displaySettings)
+        val columnWidth = (size.minWidthDp - BUDGET_SIDES_DP) / size.columns
+        val readyText = fitAmount(context, formatAmount(ready, summary.displaySettings), size.readySp, columnWidth)
         views.setTextViewText(
             R.id.widget_ready_label,
             context.getString(if (summary.tracking) R.string.widget_saved_this_month else R.string.widget_ready_to_assign),
         )
-        views.setTextViewText(R.id.widget_ready, readyText)
-        views.setTextViewText(R.id.widget_ready_negative, readyText)
-        views.setViewVisibility(R.id.widget_ready, if (negative) View.GONE else View.VISIBLE)
-        views.setViewVisibility(R.id.widget_ready_negative, if (negative) View.VISIBLE else View.GONE)
+        if (negative) {
+            views.showAmount(R.id.widget_ready_negative, R.id.widget_ready, readyText)
+        } else {
+            views.showAmount(R.id.widget_ready, R.id.widget_ready_negative, readyText)
+        }
         if (size != BudgetWidgetSize.SMALL) {
-            views.setTextViewText(R.id.widget_spent, formatAmount(summary.spentMinor, summary.displaySettings))
+            val spent = formatAmount(summary.spentMinor, summary.displaySettings)
+            views.setAmount(R.id.widget_spent, fitAmount(context, spent, size.spentSp, columnWidth))
         }
     }
     return views
@@ -114,3 +120,5 @@ private fun formatAmount(
     minor: Long?,
     settings: BudgetDisplaySettings?,
 ): String = minor?.let { formatBudgetCurrency(it, settings) } ?: "—"
+
+private const val BUDGET_SIDES_DP = 30f

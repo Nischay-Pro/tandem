@@ -42,23 +42,19 @@ internal fun monthlySpendingViews(
     )
     if (summary != null && !hidden) {
         val settings = summary.displaySettings
-        val spent = summary.spentMinor?.let { formatBudgetCurrency(it, settings) } ?: "—"
-        views.setTextViewText(R.id.widget_spent, spent)
+        val textWidth = sizeDp.width - WIDGET_SIDES_DP
+        val spent = fitAmount(context, summary.spentMinor?.let { formatBudgetCurrency(it, settings) } ?: "—", SPENT_SP, textWidth)
+        views.setAmount(R.id.widget_spent, spent)
         val compared = spendingComparison(context, summary.spentMinor, summary.lastMonthSpentMinor, settings)
         views.setTextViewText(R.id.widget_spent_compared, compared)
-        views.removeAllViews(R.id.widget_rows)
-        val textWidth = sizeDp.width - WIDGET_SIDES_DP
         val title = titleHeightDp(context, context.getString(R.string.widget_spending_label), sizeDp.width)
-        val total = SPENT_GAP_DP + wrappedHeightDp(context, spent, SPENT_SP, bold = true, widthDp = textWidth)
+        val above = sizeDp.height - WIDGET_ENDS_DP - title - SPENT_GAP_DP - spent.heightDp
         val comparison = wrappedHeightDp(context, compared, COMPARED_SP, bold = false, widthDp = textWidth) + TITLE_GAP_DP
-        val height = sizeDp.height - WIDGET_ENDS_DP - title - total - comparison
+        views.setViewVisibility(R.id.widget_spent_compared, if (comparison <= above) View.VISIBLE else View.GONE)
         val amount = { category: SpendingCategory -> formatBudgetCurrency(category.spentMinor, settings) }
-        rowsThatFit(context, summary.topCategories, sizeDp.width, height, minimum = 0) { it.name to amount(it) }.forEach { category ->
-            val row = RemoteViews(context.packageName, R.layout.widget_category_row)
-            row.setTextViewText(R.id.widget_row_name, category.name)
-            row.setTextViewText(R.id.widget_row_amount, amount(category))
-            views.addView(R.id.widget_rows, row)
-        }
+        views.removeAllViews(R.id.widget_rows)
+        rowsThatFit(context, summary.topCategories, sizeDp.width, above - comparison) { it.name to amount(it) }
+            .forEach { views.addView(R.id.widget_rows, amountRow(context, it.plan, negative = false)) }
     }
     return views
 }
