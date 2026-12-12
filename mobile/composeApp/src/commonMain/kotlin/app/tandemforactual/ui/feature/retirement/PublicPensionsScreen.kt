@@ -170,8 +170,11 @@ private fun PensionCard(
                     TextFieldOptions(keyboardOptions = number),
                 )
                 when {
-                    needsStartAge(amount, age) -> InlineMessage(stringResource(Res.string.retirement_pensions_needs_age))
-                    age != null && !pension.acceptsStartAge(age) ->
+                    needsStartAge(amount, age) -> {
+                        InlineMessage(stringResource(Res.string.retirement_pensions_needs_age))
+                    }
+
+                    age != null && !pension.acceptsStartAge(age) -> {
                         InlineMessage(
                             stringResource(
                                 Res.string.retirement_pensions_age_range,
@@ -179,6 +182,7 @@ private fun PensionCard(
                                 PublicPension.MAX_ENTERED_START_AGE,
                             ),
                         )
+                    }
                 }
             }
             TextFieldCard(
