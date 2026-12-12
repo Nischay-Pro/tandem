@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -95,7 +96,7 @@ class PlanningRecoveryKeyPageTest {
         state.selectedBudgetEncrypted = true
         show(AppRoute.SETTINGS)
 
-        composeTestRule.onNodeWithText("Security and privacy").performScrollTo()
+        composeTestRule.onAllNodesWithText("Privacy and security").onFirst().performScrollTo()
         composeTestRule.onAllNodesWithText("Planning recovery key").assertCountEquals(0)
         composeTestRule.runOnIdle {
             state.selectedBudgetEncrypted = false

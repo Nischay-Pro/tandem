@@ -1,6 +1,6 @@
 package app.tandemforactual.data.store
 
-/** What Settings › Automation & connections › Watch decides about the paired watch. */
+/** What Settings › Automation and connections › Watch decides about the paired watch. */
 data class WatchSettings(
     val pinnedCategoryIds: List<String> = emptyList(),
     val quickAddEnabled: Boolean = true,

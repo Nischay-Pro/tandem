@@ -22,7 +22,7 @@ Filter the list:
 - **All**, including planning changes.
 - **Transactions**.
 - **Budget**: assigned amounts, categories and category groups.
-- **Payees & rules**: payees, rules and schedules.
+- **Payees and rules**: payees, rules and schedules.
 - **Other devices**: changes not made on this device, including planning changes.
 
 Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Up to six records show; the rest are counted as **and N more**.
