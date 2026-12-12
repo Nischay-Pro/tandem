@@ -1,4 +1,4 @@
-# Appearance & alerts
+# Appearance and alerts
 
 ![Tandem Household, Currencies, and Appearance screens](../../images/screenshots/features/household-currencies-light.webp)
 

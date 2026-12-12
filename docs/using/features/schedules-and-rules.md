@@ -1,4 +1,4 @@
-# Schedules & rules
+# Schedules and rules
 
 ![Tandem Budget Rules, Upcoming Bills Schedules, Payees, and Bill Calendar screens](../../images/screenshots/features/rules-schedules-payees-light.webp)
 

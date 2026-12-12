@@ -31,7 +31,7 @@ surfaces:
   connection:connections_exchange_rates:
     docs: using/features/currencies.md#fetch-rates-automatically
   deep-link:*:
-    docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
+    docs: using/automations/gemini.md#deep-links-apptandemforactual-and-android-quick-settings-tile
   goal-template:AVERAGE:
     docs: using/features/goal-templates.md#average-spending
   goal-template:BY_DATE:
@@ -96,7 +96,7 @@ surfaces:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
     label: Sync reminders
   ios-quick-action:app.tandemforactual.add-transaction:
-    docs: using/automations/apple-shortcuts.md#ios-18-controls-quick-actions--share-extension
+    docs: using/automations/apple-shortcuts.md#ios-18-controls-quick-actions-and-share-extension
   ios-widget:*:
     docs: using/widgets/ios.md#ios-widget-catalog
   keyboard-shortcut:*:
@@ -546,16 +546,16 @@ surfaces:
     docs: using/bank-sync/statement-imports.md#how-to-import-a-statement
     label: iOS Files, Mail
   share-target:ios-share-extension:
-    docs: using/automations/apple-shortcuts.md#ios-18-controls-quick-actions--share-extension
+    docs: using/automations/apple-shortcuts.md#ios-18-controls-quick-actions-and-share-extension
     label: iOS Share Extension
   tasker-plugin:*:
     docs: using/automations/tasker.md
   theme:*:
     docs: using/features/appearance.md#themes-and-accent-palettes
   url-scheme:app.tandemforactual:
-    docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
+    docs: using/automations/gemini.md#deep-links-apptandemforactual-and-android-quick-settings-tile
   url-scheme:app.tandemforactual://open:
-    docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
+    docs: using/automations/gemini.md#deep-links-apptandemforactual-and-android-quick-settings-tile
   url-scheme:app.tandemforactual://signin/complete:
     internal: OpenID sign-in returns to the app here; not for people to open.
   watch-complication:*:

@@ -123,7 +123,7 @@ At the bottom:
 
 - **Edit transaction**, or **Edit split** for a split.
 - **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today. Not shown for transfers.
-- **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules & rules](schedules-and-rules.md).
+- **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules and rules](schedules-and-rules.md).
 
 ## Edit or delete a transaction
 

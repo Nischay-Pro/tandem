@@ -1,4 +1,4 @@
-# Reports & dashboards
+# Reports and dashboards
 
 ![Tandem Dashboards, Custom Reports, and Subscriptions screens](../../images/screenshots/features/dashboards-subscriptions-light.webp)
 
@@ -13,7 +13,7 @@ This page covers the built-in reports, Money flow, custom reports and the dashbo
 - In **Advanced** mode, tap the **Reports** tab.
 - In **Minimal** mode, open the App Menu and tap **Reports**.
 
-If no budget is open, Reports asks you to **Choose budget** first. See [Navigation & layouts](navigation.md#minimal-mode-vs-advanced-mode) for the two modes.
+If no budget is open, Reports asks you to **Choose budget** first. See [Navigation and layouts](navigation.md#minimal-mode-vs-advanced-mode) for the two modes.
 
 The Reports screen shows, from the top:
 

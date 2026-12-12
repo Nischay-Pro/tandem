@@ -26,20 +26,20 @@ Actual remains the source of truth.
   server over HTTPS using password or OpenID sign-in, optional custom HTTP
   headers for access proxies, local LAN fallback, and self-signed certificate
   trust.
-- **Full budgeting & planning**: Envelope and Tracking budget modes, goal
+- **Full budgeting and planning**: Envelope and Tracking budget modes, goal
   templates, splits, one-tap transaction templates, schedules, rules, custom
   reports and dashboards, Budget Checkup, and a financial planning suite.
-- **Bank sync & on-device imports**: Supports SimpleFIN, GoCardless, Enable
+- **Bank sync and on-device imports**: Supports SimpleFIN, GoCardless, Enable
   Banking, Pluggy.ai, and Akahu, plus 100% on-device CSV/TSV/OFX/QFX/QIF
   statement imports and bundled local receipt OCR scanning.
 - **Automations**: Native Apple Shortcuts & Siri App Intents, native Android
   Tasker plugin (actions, events, states), Android 16+ AppFunctions for Gemini,
   Google Assistant App Actions, custom bank alert regex formats, and a sealed
   inbox for locked encrypted budgets.
-- **Widgets & watches**: Android, Samsung Cover, and iOS Home & Lock Screen
+- **Widgets and watches**: Android, Samsung Cover, and iOS Home & Lock Screen
   widgets, iOS 18 Control Center controls, Android Quick Settings tile, plus
   Wear OS and Apple Watch apps, tiles, and complications.
-- **Privacy & encryption**: End-to-end encrypted Actual budgets with biometric
+- **Privacy and encryption**: End-to-end encrypted Actual budgets with biometric
   unlock on both Android and iOS, two-finger double tap to hide amounts,
   optional name masking, and encrypted/WebDAV automatic backups.
 - **Optional Tandem Extension Sync**: Run the lightweight
@@ -130,9 +130,9 @@ documentation site locally from `website/`:
 - [Features](docs/using/features/index.md)
 - [Tandem Extension Sync](docs/using/tandem-extension.md)
 - [Automations](docs/using/automations/index.md)
-- [Bank sync & backups](docs/using/bank-sync/index.md)
-- [Widgets & watches](docs/using/widgets/index.md)
-- [Security & connections](docs/using/security/index.md)
+- [Bank sync and backups](docs/using/bank-sync/index.md)
+- [Widgets and watches](docs/using/widgets/index.md)
+- [Security and connections](docs/using/security/index.md)
 
 ## Build from source
 
