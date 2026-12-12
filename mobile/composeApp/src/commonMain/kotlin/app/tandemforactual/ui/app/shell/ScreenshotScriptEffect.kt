@@ -119,11 +119,21 @@ private suspend fun showScriptedScreen(
             }
         }
 
+        "account-detail" -> {
+            ctx.shell.liveAccounts.firstOrNull { it.name == select }?.let {
+                state.selectedAccountId = it.id
+                navigation.open(AppRoute.ACCOUNT_DETAIL)
+            }
+        }
+
         else -> {
-            SCRIPTED_OPEN_ROUTES[screenshotScript.screen]?.let { navigation.open(it) }
+            scriptedRoute(screenshotScript.screen)?.let { navigation.open(it) }
         }
     }
 }
+
+private fun scriptedRoute(screen: String): AppRoute? =
+    SCRIPTED_OPEN_ROUTES[screen] ?: AppRoute.entries.firstOrNull { it.name == screen.uppercase().replace('-', '_') }
 
 private val SCRIPTED_OPEN_ROUTES: Map<String, AppRoute> =
     mapOf(

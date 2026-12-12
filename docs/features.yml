@@ -1,4 +1,5 @@
-# Maps every app surface listed by scripts/feature-surfaces.py to its docs. See docs/develop/feature-docs.md.
+# Maps every app surface listed by scripts/feature-surfaces.py to its docs, and every docs page to its
+# screenshots. See docs/develop/feature-docs.md.
 version: 1
 surfaces:
   android-shortcut:*:
@@ -590,3 +591,156 @@ surfaces:
     label: queued through Tandem
   wear-tile:*:
     docs: using/widgets/wear-os.md#wear-os-tiles
+pages:
+  using/automations/apple-shortcuts.md:
+    exempt: Runs in Apple's Shortcuts app; Tandem shows no screen for it.
+  using/automations/encrypted-budgets.md:
+    exempt: Explains background handling of encrypted budgets; there is no screen.
+  using/automations/error-codes.md:
+    exempt: Reference table of error codes.
+  using/automations/gemini.md:
+    exempt: Runs in Gemini and Google Assistant; Tandem shows no screen for it.
+  using/automations/index.md:
+    images: features/automations-banking-security-{mode}
+  using/automations/payment-messages.md:
+    screens: automation
+  using/automations/tasker.md:
+    exempt: Runs in Tasker; Tandem shows no screen for it.
+  using/bank-sync/backups.md:
+    screens: export
+  using/bank-sync/bank-connections.md:
+    screens: bank-connections
+  using/bank-sync/index.md:
+    screens: sync-preferences
+  using/bank-sync/order-matching.md:
+    screens: retail-orders
+  using/bank-sync/receipt-scanning.md:
+    screens: add
+  using/bank-sync/statement-imports.md:
+    screens: account-detail:Everyday checking
+  using/features/accounts.md:
+    screens: accounts
+  using/features/activity.md:
+    screens: activity
+  using/features/age-of-money.md:
+    screens: reports
+  using/features/appearance.md:
+    images: features/household-currencies-{mode}
+  using/features/budgeting.md:
+    images: tablet-budget-{mode}
+  using/features/categories.md:
+    images: category-insights-{mode}
+  using/features/change-history.md:
+    screens: change-history
+  using/features/checkup.md:
+    screens: budget-checkup
+  using/features/credit-cards.md:
+    screens: account-detail:Rewards credit card
+  using/features/crypto.md:
+    screens: crypto-holdings
+  using/features/currencies.md:
+    screens: currencies
+  using/features/debt-payoff.md:
+    screens: debt-payoff
+  using/features/extra-money.md:
+    screens: extra-money
+  using/features/goal-templates.md:
+    screens: category:Groceries
+  using/features/goal-timeline.md:
+    screens: goal-timeline
+  using/features/holdings.md:
+    screens: account-detail:Brokerage
+  using/features/home.md:
+    images: features/budgeting-control-{mode}
+  using/features/household.md:
+    screens: household
+  using/features/index.md:
+    images: hero-{mode}
+  using/features/insights.md:
+    images: features/insights-reports-{mode}
+  using/features/loans-and-deposits.md:
+    screens: account-detail:Car loan
+  using/features/navigation.md:
+    images: foldable-two-pane-{mode}, ipad-accounts-{mode}
+  using/features/paychecks.md:
+    screens: paycheck-planner
+  using/features/payees.md:
+    screens: payees
+  using/features/planning.md:
+    images: features/planning-goals-debt-{mode}, features/retirement-life-{mode}
+  using/features/reconcile.md:
+    screens: account-detail:Everyday checking
+  using/features/reimbursements.md:
+    screens: reimbursements
+  using/features/reports.md:
+    images: features/dashboards-subscriptions-{mode}, ipad-reports-{mode}
+  using/features/residence.md:
+    screens: residence
+  using/features/retirement.md:
+    screens: retirement
+  using/features/review-queue.md:
+    screens: review-transactions
+  using/features/rules.md:
+    screens: rules
+  using/features/schedules-and-rules.md:
+    images: features/rules-schedules-payees-{mode}
+  using/features/schedules.md:
+    screens: schedules
+  using/features/settings.md:
+    screens: settings
+  using/features/shared-bills.md:
+    screens: shared-bills
+  using/features/tags.md:
+    screens: tags
+  using/features/transactions.md:
+    screens: activity:Corner Market
+  using/features/what-if.md:
+    screens: what-if
+  using/install/android-nightly.md:
+    exempt: Install steps outside the app.
+  using/install/connect.md:
+    screens: welcome
+  using/install/f-droid.md:
+    exempt: Install steps outside the app.
+  using/install/google-play.md:
+    exempt: Install steps outside the app.
+  using/install/index.md:
+    exempt: Install steps outside the app.
+  using/install/ios-nightly.md:
+    exempt: Install steps outside the app.
+  using/install/iphone-and-ipad.md:
+    exempt: Install steps outside the app.
+  using/install/obtainium.md:
+    exempt: Install steps outside the app.
+  using/install/wear-os.md:
+    exempt: Install steps outside the app.
+  using/offline-sync-and-conflicts.md:
+    screens: pending-changes
+  using/privacy.md:
+    exempt: Privacy policy text.
+  using/security/app-lock.md:
+    screens: security
+  using/security/index.md:
+    screens: security
+  using/security/privacy-mode.md:
+    screens: security
+  using/security/server-and-device.md:
+    screens: server-device
+  using/security/server-connections.md:
+    screens: server-device
+  using/sync-center.md:
+    screens: sync-center
+  using/sync-status.md:
+    screens: sync-center
+  using/tandem-extension.md:
+    exempt: Describes the optional self-hosted service, which has no app screen.
+  using/widgets/android.md:
+    exempt: Home screen widgets live outside the app, where the screenshot script can't reach.
+  using/widgets/apple-watch.md:
+    images: apple-watch-showcase
+  using/widgets/index.md:
+    screens: watch
+  using/widgets/ios.md:
+    exempt: Home Screen widgets live outside the app, where the screenshot script can't reach.
+  using/widgets/wear-os.md:
+    images: wear-os-showcase

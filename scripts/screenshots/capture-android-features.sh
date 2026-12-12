@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Captures Tandem feature-gallery screenshots on the running Android phone emulator.
-# Usage: capture-android-features.sh <apk> <output dir> <batch-1|batch-2> [server url]
+# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|batch-accents> [server url]
+# The pages batches capture every screen scripts/screenshots/page-captures.py lists from docs/features.yml.
 set -euo pipefail
 apk="$1"
 out="$2"
@@ -22,44 +23,12 @@ clean_status_bar() {
   demo notifications -e visible false
 }
 
+screens=()
 case "$batch" in
-  batch-1)
-    screens=(
-      home
-      home-layout
-      rules
-      schedules
-      payees
-      spending-trends
-      spending-forecast
-      monthly-review
-      custom-reports
-      dashboards
-      subscriptions
-      bill-calendar
-      cash-flow
-      budget-checkup
-      change-history
-    )
-    ;;
-  batch-2)
-    screens=(
-      what-if
-      extra-money
-      goal-timeline
-      debt-payoff
-      retirement
-      reimbursements
-      shared-bills
-      residence
-      household
-      currencies
-      automation
-      bank-connections
-      security
-      export
-      appearance
-    )
+  pages-*-of-*)
+    shard="${batch#pages-}"
+    mapfile -t screens < <(python3 "$(dirname "$0")/page-captures.py" list --shard "${shard%-of-*}" --of "${shard#*-of-}")
+    [ "${#screens[@]}" -gt 0 ] || { echo "No screens for $batch" >&2; exit 2; }
     ;;
   batch-accents)
     accents=(
@@ -109,7 +78,8 @@ sleep 5
 for mode in light dark; do
   if [ "$mode" = dark ]; then adb shell cmd uimode night yes >/dev/null; else adb shell cmd uimode night no >/dev/null; fi
   clean_status_bar
-  for screen in "${screens[@]}"; do
+  for line in "${screens[@]}"; do
+    IFS=$'\t' read -r id screen select <<<"$line"
     adb shell am force-stop "$package"
     adb shell input keyevent KEYCODE_WAKEUP
     adb shell wm dismiss-keyguard
@@ -117,13 +87,14 @@ for mode in light dark; do
       --es TANDEM_SCREENSHOT_SERVER "$server" \
       --es TANDEM_SCREENSHOT_PASSWORD demo-password \
       --es TANDEM_SCREENSHOT_BUDGET "'Demo household'" \
-      --es TANDEM_SCREENSHOT_SCREEN "$screen" >/dev/null
+      --es TANDEM_SCREENSHOT_SCREEN "$screen" \
+      ${select:+--es TANDEM_SCREENSHOT_SELECT "'$select'"} >/dev/null
     sleep "$wait"
     wait=14
     clean_status_bar
     sleep 2
-    adb exec-out screencap -p > "$out/feature-$mode-$screen.png"
-    echo "captured feature-$mode-$screen"
+    adb exec-out screencap -p > "$out/feature-$mode-$id.png"
+    echo "captured feature-$mode-$id"
   done
 done
 adb shell cmd uimode night no >/dev/null

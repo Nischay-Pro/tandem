@@ -319,12 +319,13 @@ class CheckTests(unittest.TestCase):
             root = Path(directory)
             write_tree(root, {"docs/using/widgets.md": PAGE})
             (root / "docs/features.yml").write_text(manifest, encoding="utf-8")
-            original = CHECK.SURFACES.extract
+            original, original_pages = CHECK.SURFACES.extract, CHECK.check_pages
             CHECK.SURFACES.extract = lambda _: (self.SURFACES if surfaces is None else surfaces, [])
+            CHECK.check_pages = lambda *_: None
             try:
                 return CHECK.check(root)
             finally:
-                CHECK.SURFACES.extract = original
+                CHECK.SURFACES.extract, CHECK.check_pages = original, original_pages
 
     VALID = textwrap.dedent(
         """\
@@ -407,6 +408,153 @@ class CheckTests(unittest.TestCase):
             finally:
                 CHECK.SURFACES.extract = original
         self.assertEqual(errors, ["surface extractor: mobile/App.kt: missing", "docs/features.yml is missing."])
+
+
+SCRIPT = """\
+    when (screenshotScript.screen) {
+        "budget" -> {
+        "account-detail" -> {
+    }
+    mapOf(
+        "rules" to AppRoute.BUDGET_RULES,
+    )
+"""
+
+ROUTES = """\
+enum class AppRoute(
+    val title: StringResource,
+) {
+    BUDGET(Res.string.route_budget),
+    SYNC_CENTER(Res.string.route_sync_center),
+}
+"""
+
+SITE_IMAGES = """\
+{
+  "layouts": {},
+  "images": {
+    "hero-{mode}": { "layout": "hero", "shots": [] },
+    "watch-showcase": { "layout": "apple-watch", "shots": [] },
+    "plain": { "layout": "phone", "shots": [] }
+  }
+}
+"""
+
+SHOT = "../images/screenshots/pages/page-{}-light.webp"
+
+
+class PageTests(unittest.TestCase):
+    def check(self, pages: str, files: dict[str, str], images: list[str]) -> list[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tree = {
+                CHECK.SCRIPT_SOURCE: SCRIPT,
+                CHECK.ROUTE_SOURCE: ROUTES,
+                CHECK.SITE_IMAGES: SITE_IMAGES,
+                "docs/features.yml": "version: 1\nsurfaces:\npages:\n" + textwrap.indent(textwrap.dedent(pages), "  "),
+                **files,
+            }
+            write_tree(root, tree)
+            for image in images:
+                (root / CHECK.SCREENSHOTS / image).parent.mkdir(parents=True, exist_ok=True)
+                (root / CHECK.SCREENSHOTS / image).write_bytes(b"")
+            original = CHECK.SURFACES.extract
+            CHECK.SURFACES.extract = lambda _: ([], [])
+            try:
+                return CHECK.check(root)
+            finally:
+                CHECK.SURFACES.extract = original
+
+    PAGES = """\
+          using/sync.md:
+            screens: sync-center, account-detail:Everyday checking
+          using/budget.md:
+            images: hero-{mode}, watch-showcase
+          using/privacy.md:
+            exempt: Policy text.
+        """
+    FILES = {
+        "docs/using/sync.md": "# Sync\n\n![The Sync Center]("
+        + SHOT.format("sync-center")
+        + ")\n\n![An account](<"
+        + SHOT.format("account-detail-everyday-checking")
+        + ">)\n",
+        "docs/using/budget.md": "# Budget\n\n![Budget](../images/screenshots/hero-light.webp)\n"
+        "![Watch](../images/screenshots/watch-showcase.webp)\n",
+        "docs/using/privacy.md": "# Privacy\n",
+    }
+    IMAGES = [
+        "pages/page-sync-center-light.webp",
+        "pages/page-sync-center-dark.webp",
+        "pages/page-account-detail-everyday-checking-light.webp",
+        "pages/page-account-detail-everyday-checking-dark.webp",
+        "hero-light.webp",
+        "hero-dark.webp",
+        "watch-showcase.webp",
+    ]
+
+    def test_accepts_pages_that_show_their_screens(self) -> None:
+        self.assertEqual(self.check(self.PAGES, self.FILES, self.IMAGES), [])
+
+    def test_every_page_needs_an_entry(self) -> None:
+        files = {**self.FILES, "docs/using/new.md": "# New\n"}
+        errors = self.check(self.PAGES, files, self.IMAGES)
+        self.assertEqual(errors, ["docs/using/new.md: add its screenshots under 'pages:' in docs/features.yml, or 'exempt: <reason>'"])
+
+    def test_declared_images_must_exist_in_both_modes(self) -> None:
+        errors = self.check(self.PAGES, self.FILES, [i for i in self.IMAGES if not i.endswith("sync-center-dark.webp")])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("docs/images/screenshots/pages/page-sync-center-dark.webp is missing", errors[0])
+
+    def test_the_page_must_show_each_image_with_alt_text(self) -> None:
+        files = {**self.FILES, "docs/using/sync.md": "# Sync\n\n![](" + SHOT.format("sync-center") + ")\n"}
+        errors = self.check(self.PAGES, files, self.IMAGES)
+        self.assertEqual(
+            errors,
+            [
+                "docs/features.yml:4 using/sync.md: docs/using/sync.md shows pages/page-sync-center-light.webp without alt text",
+                "docs/features.yml:4 using/sync.md: docs/using/sync.md doesn't show "
+                "docs/images/screenshots/pages/page-account-detail-everyday-checking-light.webp",
+            ],
+        )
+
+    def test_rejects_unknown_screens_images_and_bad_entries(self) -> None:
+        pages = """\
+          using/sync.md:
+            screens: nowhere
+          using/budget.md:
+            images: missing-{mode}, plain
+          using/privacy.md:
+            exempt:
+          using/gone.md:
+            exempt: Removed.
+          using/empty.md:
+            note: x
+        """
+        files = {**self.FILES, "docs/using/empty.md": "# Empty\n"}
+        errors = self.check(pages, files, self.IMAGES)
+        self.assertIn(
+            f"docs/features.yml:4 using/sync.md: the screenshot script can't open screen 'nowhere'; see {CHECK.SCRIPT_SOURCE}",
+            errors,
+        )
+        self.assertIn(f"docs/features.yml:6 using/budget.md: image 'missing-{{mode}}' isn't in {CHECK.SITE_IMAGES}", errors)
+        self.assertIn(
+            "docs/features.yml:6 using/budget.md: image 'plain' needs light and dark versions ('{mode}' in its name)", errors
+        )
+        self.assertIn("docs/features.yml:8 using/privacy.md: 'exempt' needs a reason", errors)
+        self.assertIn("docs/features.yml:10 using/gone.md: not a page under docs/using", errors)
+        self.assertIn("docs/features.yml:13: unknown key 'note' (use exempt, images or screens)", errors)
+        self.assertIn("docs/features.yml:12 using/empty.md: declare 'screens' or 'images', or 'exempt: <reason>'", errors)
+
+    def test_routes_and_script_names_are_screens(self) -> None:
+        errors: list[str] = []
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_tree(root, {CHECK.SCRIPT_SOURCE: SCRIPT, CHECK.ROUTE_SOURCE: ROUTES})
+            screens = CHECK.scripted_screens(root, errors)
+            self.assertEqual(CHECK.scripted_screens(root / "missing", errors), set())
+        self.assertEqual(screens, {"budget", "account-detail", "rules", "sync-center"})
+        self.assertEqual(len(errors), 1)
 
 
 if __name__ == "__main__":
