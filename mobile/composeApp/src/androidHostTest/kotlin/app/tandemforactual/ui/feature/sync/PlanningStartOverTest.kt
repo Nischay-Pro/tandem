@@ -25,6 +25,7 @@ import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
+import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.BackupSecrets
@@ -33,6 +34,8 @@ import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.StartOverMark
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
+import app.tandemforactual.ui.core.session.planning.BackgroundPlanningBudget
+import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.PlanningFolderKind
 import app.tandemforactual.ui.core.session.planning.PlanningFolders
@@ -66,6 +69,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -197,8 +203,12 @@ class PlanningStartOverTest {
             .jsonPrimitive
             .content
 
-    private fun stuckDevice(goal: String): TandemMobileSession =
-        device().also {
+    private fun stuckDevice(
+        goal: String,
+        database: TandemDatabase = databases.open(),
+        keys: MemoryCredentialStore? = null,
+    ): TandemMobileSession =
+        device(database, keys).also {
             runBlocking {
                 it.planning.saveSavingsGoal(BUDGET, SavingsGoal(goal, goal, 1_000, "EUR"))
                 it.planning.sync(BUDGET)
@@ -451,6 +461,40 @@ class PlanningStartOverTest {
     }
 
     @Test
+    fun anUnfinishedStartOverMessageGoesWhenBackgroundSyncSettlesIt() {
+        val keys = MemoryCredentialStore()
+        val database = databases.open()
+        deviceWithUnfinishedStartOver(sent = false, database, keys)
+        folder.unavailable = null
+        val background = BackgroundPlanningSync(keys, { null }, folders.open, 30.toDuration(DurationUnit.SECONDS), { 1_000L })
+        val choice = mapOf(PlanningSyncBackend.KEY to "FOLDER", PlanningSyncBackend.FOLDER_KEY to LOCATION)
+        runBlocking {
+            background.run(
+                BackgroundPlanningBudget(TandemApiClient(), database, BUDGET, encrypted = false),
+                choice,
+                UnlockedWriteLock,
+            )
+        }
+        assertNull(PlanningKeyring(keys).pendingStartOver(BUDGET))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnfinishedStartOverMessageGoesWhenASyncIsCancelledAfterSettlingIt() {
+        val tablet = deviceWithUnfinishedStartOver(sent = false)
+        folder.unavailable = null
+        folder.afterKeyRead = {
+            folder.afterKeyRead = null
+            throw CancellationException("gone")
+        }
+        assertTrue(runCatching { runBlocking { tablet.planning.sync(BUDGET) } }.exceptionOrNull() is CancellationException)
+        assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
+    }
+
+    @Test
     fun anUnfinishedStartOverMessageCanBeDismissed() {
         deviceWithUnfinishedStartOver()
         composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
@@ -458,9 +502,13 @@ class PlanningStartOverTest {
         composeTestRule.onNodeWithText(UNFINISHED).assertDoesNotExist()
     }
 
-    private fun deviceWithUnfinishedStartOver(sent: Boolean = true): TandemMobileSession {
+    private fun deviceWithUnfinishedStartOver(
+        sent: Boolean = true,
+        database: TandemDatabase = databases.open(),
+        keys: MemoryCredentialStore? = null,
+    ): TandemMobileSession {
         syncedPhone()
-        val tablet = stuckDevice("Car")
+        val tablet = stuckDevice("Car", database, keys)
         if (sent) {
             timeOutAfterNextKeyWrite()
         } else {

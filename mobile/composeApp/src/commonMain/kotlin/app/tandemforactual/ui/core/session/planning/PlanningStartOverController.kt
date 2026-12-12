@@ -28,9 +28,11 @@ internal class PlanningStartOverState(
         private set
 
     private var result by mutableStateOf<PlanningStartOver?>(null)
+    private var resultStuckOn by mutableStateOf<String?>(null)
 
-    /** How the last start over went, until the person dismisses it; another device's start over also clears once this budget syncs. */
-    val outcome: PlanningStartOver? get() = result
+    /** How the last start over went, until the person dismisses it; another device's start over also goes once this device is no longer stuck on that key. */
+    val outcome: PlanningStartOver?
+        get() = result.takeUnless { it == PlanningStartOver.CHANGED_ELSEWHERE && controller.stuckOn(budgetId) != resultStuckOn }
     var showingNewKey by mutableStateOf(false)
 
     /** True when the extension service is known to be too old to start over, so only an update notice shows. */
@@ -48,6 +50,7 @@ internal class PlanningStartOverState(
         result = null
         scope.launch {
             val outcome = controller.start(budgetId)
+            resultStuckOn = controller.stuckOn(budgetId)
             result = outcome
             running = false
             if (outcome == PlanningStartOver.DONE) showingNewKey = true
@@ -56,10 +59,6 @@ internal class PlanningStartOverState(
 
     fun dismiss() {
         result = null
-    }
-
-    fun synced() {
-        if (result == PlanningStartOver.CHANGED_ELSEWHERE) result = null
     }
 }
 
@@ -80,9 +79,7 @@ internal class PlanningStartOverController(
 
     fun canStart(budgetId: String): Boolean = planning.keyStatus.canStartOver(budgetId, planning.keyring)
 
-    fun synced(budgetId: String) {
-        states[budgetId]?.synced()
-    }
+    fun stuckOn(budgetId: String): String? = planning.keyStatus.stuckOn(budgetId)
 
     /** Whether the chosen extension service is known to be too old to start planning sync over. */
     val needsServerUpdate: Boolean

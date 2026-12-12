@@ -387,11 +387,7 @@ internal class PlanningController(
                         }.also { serverBudgetBytes = budgetBytes() }
                 }
             }
-        if (syncStatus == PlanningSyncStatus.SYNCED) {
-            keyStatus.synced(budgetId)
-            startOver.synced(budgetId)
-        }
-        keyStatus.attempted(budgetId)
+        if (syncStatus == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
         LastPlanningSync.save(database, budgetId, syncStatus)
     }
 

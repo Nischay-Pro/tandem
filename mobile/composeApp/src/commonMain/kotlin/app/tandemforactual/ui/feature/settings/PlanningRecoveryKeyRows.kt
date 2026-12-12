@@ -70,10 +70,7 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         SaveRecoveryKeyRow { showingSave = true }
     }
-    val stillPending =
-        remember(budgetId, unfinished, planning.keyStatus.attempts(budgetId)) {
-            unfinished && planning.keyring.pendingStartOver(budgetId) != null
-        }
+    val stillPending = unfinished && planning.keyring.observedPendingStartOver(budgetId) != null
     RecoveryKeyProblem(entry, stillPending) {
         entry = null
         unfinished = false

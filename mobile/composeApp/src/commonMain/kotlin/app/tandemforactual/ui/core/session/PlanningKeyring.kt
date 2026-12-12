@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.compose.runtime.mutableStateMapOf
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeys
 import kotlin.io.encoding.Base64
@@ -37,6 +38,13 @@ private inline fun <T> locked(block: () -> T): T {
     } finally {
         keyringLock.unlock()
     }
+}
+
+/** Bumped whenever any keyring in this process writes a budget's start-over mark, so a screen reads it again. */
+private val startOverMarkWrites = mutableStateMapOf<String, Int>()
+
+private fun startOverMarkWritten(budgetId: String) {
+    startOverMarkWrites[budgetId] = (startOverMarkWrites[budgetId] ?: 0) + 1
 }
 
 /**
@@ -121,14 +129,20 @@ internal class PlanningKeyring(
     fun setStartOverMark(
         budgetId: String,
         mark: StartOverMark?,
-    ) = set(
-        "start-over:$budgetId",
-        when (mark) {
-            is StartOverMark.Pending -> PENDING + mark.keyId
-            is StartOverMark.Refused -> REFUSED + mark.keyId.orEmpty()
-            null -> null
-        },
-    )
+    ) {
+        set(
+            "start-over:$budgetId",
+            when (mark) {
+                is StartOverMark.Pending -> PENDING + mark.keyId
+                is StartOverMark.Refused -> REFUSED + mark.keyId.orEmpty()
+                null -> null
+            },
+        )
+        startOverMarkWritten(budgetId)
+    }
+
+    /** [pendingStartOver], read so a screen updates whenever any keyring in this process changes the mark. */
+    fun observedPendingStartOver(budgetId: String): String? = pendingStartOver(budgetId).takeIf { startOverMarkWrites[budgetId] != -1 }
 
     /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
     fun pendingStartOver(budgetId: String): String? = (startOverMark(budgetId) as? StartOverMark.Pending)?.keyId
@@ -161,6 +175,7 @@ internal class PlanningKeyring(
                         it != "start-over:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
+            startOverMarkWritten(budgetId)
         }
     }
 

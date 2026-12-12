@@ -33,7 +33,6 @@ internal enum class PlanningStartOver {
 /** What this device learned about each budget's shared planning key from its own planning syncs this session. */
 internal class PlanningKeyStatus {
     private val stuck = mutableStateMapOf<String, String>()
-    private val attempts = mutableStateMapOf<String, Int>()
 
     /** The budget whose planning details last synced here. */
     var lastSynced by mutableStateOf<String?>(null)
@@ -42,13 +41,6 @@ internal class PlanningKeyStatus {
     /** Counts this device's successful planning syncs, so a prompt can look again after each one. */
     var syncs by mutableIntStateOf(0)
         private set
-
-    /** Counts this device's planning syncs of [budgetId], whatever their result, so state they may settle is read again. */
-    fun attempts(budgetId: String): Int = attempts[budgetId] ?: 0
-
-    fun attempted(budgetId: String) {
-        attempts[budgetId] = attempts(budgetId) + 1
-    }
 
     /** The id of the shared key this device couldn't unwrap for [budgetId], or null when it isn't stuck. */
     fun stuckOn(budgetId: String): String? = stuck[budgetId]
