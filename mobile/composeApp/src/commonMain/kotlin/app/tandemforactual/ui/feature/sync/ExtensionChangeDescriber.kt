@@ -229,7 +229,7 @@ internal class ExtensionChangeDescriber(
     private fun visible(row: RowChange) = row.fields.filter { it.column !in HIDDEN_FIELDS }
 
     private companion object {
-        val NAME_FIELDS = listOf("name", "payeeName", "label", "title")
+        val NAME_FIELDS = listOf("name", "payeeName", "label", "title", "retailer")
         val HIDDEN_FIELDS = setOf("tombstone", PRIVATE)
         val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
     }

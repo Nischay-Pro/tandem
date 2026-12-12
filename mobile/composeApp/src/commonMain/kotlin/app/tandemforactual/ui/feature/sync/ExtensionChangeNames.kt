@@ -1,9 +1,13 @@
 package app.tandemforactual.ui.feature.sync
 
+import app.tandemforactual.data.orders.ITEM_CATEGORIES_TYPE
+import app.tandemforactual.data.orders.OrderColumnMapping
+import app.tandemforactual.data.orders.RetailOrder
 import app.tandemforactual.data.planning.AccountCurrency
 import app.tandemforactual.data.planning.AccountIconChoice
 import app.tandemforactual.data.planning.AccountKindChoice
 import app.tandemforactual.data.planning.BankSyncSignFlip
+import app.tandemforactual.data.planning.CryptoHolding
 import app.tandemforactual.data.planning.CustomPaymentFormat
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.DebtTerms
@@ -60,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_icon
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_kind
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_bank_sync_sign
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_crypto_holding
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_custom_report
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_debt_details
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_deposit_details
@@ -77,6 +82,9 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_planning
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_recent_currencies
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_reimbursement
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_residence_period
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retail_item_categories
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retail_order
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retail_order_format
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_outlook
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_plan
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_retirement_targets
@@ -99,6 +107,10 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
         DebtTerms.TYPE -> Res.plurals.sync_history_noun_ext_debt_details
         DepositTerms.TYPE -> Res.plurals.sync_history_noun_ext_deposit_details
         Holding.TYPE -> Res.plurals.sync_history_noun_ext_holding
+        CryptoHolding.TYPE -> Res.plurals.sync_history_noun_ext_crypto_holding
+        RetailOrder.TYPE -> Res.plurals.sync_history_noun_ext_retail_order
+        OrderColumnMapping.TYPE -> Res.plurals.sync_history_noun_ext_retail_order_format
+        ITEM_CATEGORIES_TYPE -> Res.plurals.sync_history_noun_ext_retail_item_categories
         RetirementProfile.TYPE -> Res.plurals.sync_history_noun_ext_retirement_plan
         RetirementOutlook.TYPE -> Res.plurals.sync_history_noun_ext_retirement_outlook
         RetirementTargets.TYPE -> Res.plurals.sync_history_noun_ext_retirement_targets
