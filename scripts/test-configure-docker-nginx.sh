@@ -135,8 +135,7 @@ route = text.find("location ^~ /extension/v1/ {")
 if not health or route < 0 or health.start() > route:
     raise SystemExit("The managed routes do not hide the health checks with a 404.")
 PY
-# shellcheck disable=SC2016 # matches the literal Nginx variable text
-grep -Fq 'limit_req_zone $binary_remote_addr zone=tandem_setup_api:10m rate=600r/m;' "$tls_root/nginx.conf"
+grep -Fq "limit_req_zone \$binary_remote_addr zone=tandem_setup_api:10m rate=600r/m;" "$tls_root/nginx.conf"
 grep -Fxq 'TRUST_PROXY=172.30.0.0/16' "$tls_root/install/.env"
 ! grep -Fq 'tandem_setup_auth' "$tls_root/nginx.conf" || exit 1
 grep -Fq 'proxy_http_version 1.1;' "$tls_root/nginx.conf"
@@ -329,8 +328,7 @@ grep -Fq 'location ^~ /extension/v1/health/ {' "$host_root/nginx.conf"
 grep -Fq 'proxy_pass http://127.0.0.1:19753;' "$host_root/nginx.conf"
 ! grep -Fq 'resolver 127.0.0.11' "$host_root/nginx.conf" || exit 1
 grep -Fq 'TRUST_PROXY=127.0.0.1/32,172.30.0.1/32' "$host_root/install/.env"
-# shellcheck disable=SC2016 # matches the literal Compose variable text
-grep -Fq '127.0.0.1:${TANDEM_API_HOST_PORT:-19753}:19753' "$host_root/install/docker-compose.yml"
+grep -Fq "127.0.0.1:\${TANDEM_API_HOST_PORT:-19753}:19753" "$host_root/install/docker-compose.yml"
 test -L "$host_root/sites-enabled-budget.conf"
 test ! -e "$host_root/network-attached"
 test ! -e "$host_root/nginx.conf.tandem-setup-"*.bak

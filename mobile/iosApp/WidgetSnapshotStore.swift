@@ -145,7 +145,9 @@ enum WidgetSnapshotStore {
     }
 
     private static func decode(_ data: Data) -> WidgetSnapshot? {
-        guard let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data), snapshot.version == 1 else { return nil }
+        guard let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data), snapshot.version == 1 else {
+            return nil
+        }
         return snapshot
     }
 }

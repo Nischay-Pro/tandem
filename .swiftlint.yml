@@ -46,21 +46,5 @@ opt_in_rules:
   - vertical_whitespace_opening_braces
   - yoda_condition
 
-line_length:
-  warning: 140
-  ignores_urls: true
-  # A line holding only a string literal can't wrap without changing the text App Intents and the language model read.
-  excluded_lines_patterns:
-    - '^\s*"[^"]*"\)?,?$'
-
-file_length:
-  warning: 600
-
-nesting:
-  ignore_coding_keys: true
-
 trailing_comma:
   mandatory_comma: true
-
-function_body_length:
-  warning: 80

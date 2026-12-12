@@ -61,13 +61,18 @@ Markdown-only commit never hides code that failed or was never tested.
 ## Static checks
 
 The documentation job also runs these on every change. Each must report
-nothing; fix the finding instead of adding an exception.
+nothing. Linters keep their default limits: fix the code instead of raising a
+limit, turning a rule off, adding a baseline or excluding a file.
 
 - **Gradle wrapper:** the wrapper JAR must match a published Gradle release.
-- **ShellCheck:** every tracked `.sh` file. A `# shellcheck disable=SCxxxx`
-  needs a reason on the same line.
-- **SwiftLint:** the Swift sources, with the rules in `.swiftlint.yml`, when a
-  Swift file or that file changes. It runs in the SwiftLint Docker image:
+- **ShellCheck:** every tracked `.sh` file, with no `shellcheck disable`
+  comments.
+- **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
+  changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
+  default limits stay. The only exceptions are the two `@Guide` descriptions
+  the on-device model reads, which are single string literals passed to a
+  macro, so they keep a `swiftlint:disable:next line_length` line. It runs in
+  the SwiftLint Docker image:
 
   ```sh
   docker run --rm -v "$PWD:/work:ro" -w /work ghcr.io/realm/swiftlint:0.65.1 lint --quiet

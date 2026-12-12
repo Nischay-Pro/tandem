@@ -13,7 +13,9 @@ final class ShareViewController: UIViewController {
         view.backgroundColor = UIColor.black.withAlphaComponent(0.25)
         layoutCard()
         loadSharedText { [weak self] text in
-            let saved = text.map { SharedTextInbox.save($0, to: UserDefaults(suiteName: SharedTextInbox.appGroup)) } ?? false
+            let saved = text.map {
+                SharedTextInbox.save($0, to: UserDefaults(suiteName: SharedTextInbox.appGroup))
+            } ?? false
             self?.show(saved: saved)
         }
     }
@@ -22,7 +24,8 @@ final class ShareViewController: UIViewController {
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) }) {
             provider.loadItem(forTypeIdentifier: UTType.pdf.identifier) { item, _ in
-                let document = (item as? URL).flatMap(PDFDocument.init(url:)) ?? (item as? Data).flatMap(PDFDocument.init(data:))
+                let document = (item as? URL).flatMap(PDFDocument.init(url:))
+                    ?? (item as? Data).flatMap(PDFDocument.init(data:))
                 DispatchQueue.main.async { completion(document?.string) }
             }
             return
@@ -30,13 +33,16 @@ final class ShareViewController: UIViewController {
         let type = [UTType.html, UTType.plainText].first { type in
             providers.contains { $0.hasItemConformingToTypeIdentifier(type.identifier) }
         }
-        guard let type, let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(type.identifier) }) else {
+        guard let type,
+              let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(type.identifier) }) else {
             completion(nil)
             return
         }
         provider.loadItem(forTypeIdentifier: type.identifier) { item, _ in
             let data = (item as? Data) ?? (item as? URL).flatMap { try? Data(contentsOf: $0) }
-            let text = (item as? String) ?? (item as? NSAttributedString)?.string ?? data.flatMap { String(data: $0, encoding: .utf8) }
+            let text = (item as? String)
+                ?? (item as? NSAttributedString)?.string
+                ?? data.flatMap { String(data: $0, encoding: .utf8) }
             DispatchQueue.main.async { completion(text.map(SharedTextInbox.withoutHiddenMarkup)) }
         }
     }

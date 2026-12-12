@@ -8,7 +8,10 @@ import XCTest
 @MainActor
 final class WidgetPreviewTests: XCTestCase {
     func testRenderEveryWidget() throws {
-        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["TANDEM_WIDGET_PREVIEWS"], "Set TEST_RUNNER_TANDEM_WIDGET_PREVIEWS")
+        let path = try XCTUnwrap(
+            ProcessInfo.processInfo.environment["TANDEM_WIDGET_PREVIEWS"],
+            "Set TEST_RUNNER_TANDEM_WIDGET_PREVIEWS"
+        )
         let folder = URL(fileURLWithPath: path, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (mode, scheme) in [("light", ColorScheme.light), ("dark", ColorScheme.dark)] {
@@ -212,7 +215,12 @@ private enum Demo {
         categories: [
             category("groceries", "Groceries", "$181.70"),
             WidgetSnapshot.Category(
-                id: "dining", name: "Dining out", group: "Everyday", amount: "-$24.50", text: "$24.50 over", overspent: true
+                id: "dining",
+                name: "Dining out",
+                group: "Everyday",
+                amount: "-$24.50",
+                text: "$24.50 over",
+                overspent: true
             ),
             category("fuel", "Fuel", "$84.00"),
             category("fun", "Fun money", "$65.00"),
@@ -221,7 +229,12 @@ private enum Demo {
             category("clothing", "Clothing", "$120.00"),
             category("gifts", "Gifts", "$40.00"),
         ],
-        netWorth: WidgetSnapshot.NetWorth(total: "$48,126.40", negative: false, assets: "$52,360.40", debts: "$4,234.00"),
+        netWorth: WidgetSnapshot.NetWorth(
+            total: "$48,126.40",
+            negative: false,
+            assets: "$52,360.40",
+            debts: "$4,234.00"
+        ),
         bills: [
             bill("internet", "Internet", 2, "$60.00"),
             bill("phone", "Phone", 5, "$45.00"),
@@ -271,14 +284,24 @@ private enum Demo {
             ),
             category("groceries", "Weekly groceries and household supplies", "$12,345.67"),
         ],
-        netWorth: WidgetSnapshot.NetWorth(total: "-$1,234,567.89", negative: true, assets: "$9,876,543.21", debts: "$11,111,111.10"),
+        netWorth: WidgetSnapshot.NetWorth(
+            total: "-$1,234,567.89",
+            negative: true,
+            assets: "$9,876,543.21",
+            debts: "$11,111,111.10"
+        ),
         spending: WidgetSnapshot.Spending(
             spent: "$987,654.32",
             compared: "$123,456.78 more than last month",
             top: [WidgetSnapshot.SpendingCategory(name: "Rent and household bills", amount: "$654,321.00")]
         ),
         accounts: [
-            WidgetSnapshot.Account(id: "checking", name: "Joint everyday checking account", balance: "$12,345.67", negative: false),
+            WidgetSnapshot.Account(
+                id: "checking",
+                name: "Joint everyday checking account",
+                balance: "$12,345.67",
+                negative: false
+            ),
             WidgetSnapshot.Account(id: "loan", name: "Mortgage", balance: "-$1,234,567.89", negative: true),
         ]
     )

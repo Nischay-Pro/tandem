@@ -12,7 +12,9 @@ final class AutomationIntentTests: XCTestCase {
     }
 
     func testDatesAreSentAsLocalYearMonthDay() throws {
-        let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 23, minute: 30)))
+        let date = try XCTUnwrap(
+            Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 23, minute: 30))
+        )
         XCTAssertEqual(AutomationDateText.make(date), "2026-03-07")
 
         var buddhist = Calendar(identifier: .buddhist)
@@ -35,9 +37,15 @@ final class AutomationIntentTests: XCTestCase {
     }
 
     func testHeldAddsSayTheyWaitForApproval() {
-        XCTAssertEqual(AutomationNotificationText.body(sealed: false, held: false), "Added by Shortcuts. Undo removes it.")
+        XCTAssertEqual(
+            AutomationNotificationText.body(sealed: false, held: false),
+            "Added by Shortcuts. Undo removes it."
+        )
         XCTAssertTrue(AutomationNotificationText.body(sealed: false, held: true).contains("To approve"))
-        XCTAssertEqual(AutomationNotificationText.body(sealed: true, held: true), "From Shortcuts. Added when you open Tandem.")
+        XCTAssertEqual(
+            AutomationNotificationText.body(sealed: true, held: true),
+            "From Shortcuts. Added when you open Tandem."
+        )
     }
 
     func testTypedNamesStayAvailableForOtherBudgets() {
@@ -103,7 +111,10 @@ final class AutomationIntentTests: XCTestCase {
 
     func testUndoNeedsBothTheBudgetAndTheTransaction() {
         let info = AutomationUndoInfo.make(budgetId: "budget-1", transactionId: "tandem:1")
-        XCTAssertEqual(AutomationUndoInfo.read(info), AutomationUndoInfo(budgetId: "budget-1", transactionId: "tandem:1"))
+        XCTAssertEqual(
+            AutomationUndoInfo.read(info),
+            AutomationUndoInfo(budgetId: "budget-1", transactionId: "tandem:1")
+        )
         XCTAssertNil(AutomationUndoInfo.read(["budget": "budget-1"]))
         XCTAssertNil(AutomationUndoInfo.read(["budget": "", "transaction": "tandem:1"]))
     }

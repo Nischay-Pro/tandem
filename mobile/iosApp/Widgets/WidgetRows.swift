@@ -27,7 +27,9 @@ struct FittingRows<Item, Row: View>: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(spoken.isEmpty ? summary : "\(summary): \(WidgetCount.list(spoken, amounts: amounts))")
+                    .accessibilityLabel(
+                        spoken.isEmpty ? summary : "\(summary): \(WidgetCount.list(spoken, amounts: amounts))"
+                    )
             } else {
                 more(spoken).frame(width: spoken.isEmpty ? 0 : 1, height: spoken.isEmpty ? 0 : 1)
             }
@@ -102,7 +104,9 @@ enum WidgetCount {
 
     /// "Phone, $45.00; Coffee, $18.50", or only the names when `amounts` is false.
     static func list(_ rows: [SpokenRow], amounts: Bool) -> String {
-        rows.map { [$0.name, amounts ? $0.amount : ""].filter { !$0.isEmpty }.joined(separator: ", ") }.joined(separator: "; ")
+        rows
+            .map { [$0.name, amounts ? $0.amount : ""].filter { !$0.isEmpty }.joined(separator: ", ") }
+            .joined(separator: "; ")
     }
 
     /// "and 2 more: Phone, $45.00; Coffee, $18.50" for rows a widget had no room to show, or nothing when none.

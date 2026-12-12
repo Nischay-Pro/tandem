@@ -92,8 +92,7 @@ grep -Fq 'POSTGRES_PASSWORD=' "$install_directory/.env"
 test "$(grep -c '^ACTUAL_SERVER_URL=' "$install_directory/.env")" -eq 1
 grep -Fqx 'ACTUAL_SERVER_URL=http://actual:5006' "$install_directory/.env"
 ! grep -Fq 'AUTH_TOKEN_ENCRYPTION_KEY=' "$install_directory/.env" || exit 1
-# shellcheck disable=SC2016 # matches the literal Compose variable text
-grep -Fq 'image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-beta}' \
+grep -Fq "image: ghcr.io/nischay-pro/tandem-api:\${TANDEM_API_TAG:-beta}" \
   "$install_directory/docker-compose.yml"
 test "$(find "$install_directory" -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2
 ! grep -Eq 'tandem-api@sha256|DATABASE_URL_FILE|(PASSWORD|SECRET|KEY|TOKEN)_FILE=' \
