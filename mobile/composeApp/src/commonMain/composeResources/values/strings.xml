@@ -2967,6 +2967,7 @@
     <string name="planning_sync_backend_webdav">WebDAV folder</string>
     <string name="planning_sync_backend_webdav_detail">Uses the same WebDAV folder and password as Automatic backups. Everything Tandem keeps there is encrypted.</string>
     <string name="planning_sync_backend_webdav_set_up">Set up a WebDAV folder. Automatic backups use the same folder and password.</string>
+    <string name="planning_sync_budget_password_detail">This device doesn’t have the budget’s current encryption password, such as after it changed in Actual. Download the budget again in Sync Center and unlock it with the current password.</string>
     <string name="planning_sync_busy_detail">Tandem’s extension service is busy. They’ll sync on the next try.</string>
     <string name="planning_sync_change_folder">Change folder</string>
     <string name="planning_sync_change_webdav">Change WebDAV folder</string>
@@ -2974,6 +2975,7 @@
     <string name="planning_sync_folder_missing_detail">Tandem can’t find the folder. It may have been moved or deleted. Pick or set up a folder again.</string>
     <string name="planning_sync_folder_rejected_detail">The WebDAV username or password was rejected. Set up WebDAV again to keep syncing planning details.</string>
     <string name="planning_sync_folder_waiting_detail">They’ll sync when your folder is ready on this device. Your budget syncs as usual.</string>
+    <string name="planning_sync_key_move_detail">Planning details are still locked with an older budget password. A device that already syncs them moves them to the current password when it opens this budget. If no such device is left, start over in Sync Center.</string>
     <string name="planning_sync_no_access_detail">The extension service says your Actual sign-in can’t open this budget. They’ll sync once it can.</string>
     <string name="planning_sync_pick_folder_again">Pick folder again</string>
     <string name="planning_sync_recovery_key_detail">Another device already shares planning details for this budget. Enter its recovery key in Settings.</string>
@@ -3073,6 +3075,8 @@
     <string name="recovery_key_qr_warning">Anyone who sees this code can open your planning details. Show it only to your own devices, somewhere private.</string>
     <string name="recovery_key_replace">Replace the key</string>
     <string name="recovery_key_replace_warning">A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.</string>
+    <string name="recovery_key_reveal">Show recovery key</string>
+    <string name="recovery_key_reveal_warning">Anyone who sees this key can open your planning details. Show it only somewhere private.</string>
     <string name="recovery_key_row_detail">Add another device to your synced planning</string>
     <string name="recovery_key_save_detail">Planning details like savings goals are encrypted before they sync, and only this key opens them on another device. If you lose every device that has it, planning sync has to start over without the old details. Keep it in a password manager or another safe place.</string>
     <string name="recovery_key_save_row_detail">Keep it somewhere safe in case you lose this device</string>
@@ -5443,6 +5447,8 @@
     <string name="sync_center_extension">Extension sync</string>
     <string name="sync_center_extension_busy">Extension service is busy</string>
     <string name="sync_center_extension_detail">Optional, for planning details</string>
+    <string name="sync_center_extension_needs_budget_password">Needs the current budget password</string>
+    <string name="sync_center_extension_needs_key_move">Planning details use an older budget password</string>
     <string name="sync_center_extension_needs_recovery_key">Needs your recovery key</string>
     <string name="sync_center_extension_no_access">Extension service can’t open this budget</string>
     <string name="sync_center_extension_off">Not running on your server</string>

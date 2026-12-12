@@ -76,6 +76,7 @@ class ActualDirectBudget private constructor(
     key: ActualBudgetKey?,
 ) {
     internal val keySecret: ByteArray? = key?.secret
+    internal val keyId: String? = key?.keyId
 
     /** While locked, syncs only download and every edit is refused, so nothing reaches Actual from this device. */
     internal var writeLock: WriteLock = UnlockedWriteLock

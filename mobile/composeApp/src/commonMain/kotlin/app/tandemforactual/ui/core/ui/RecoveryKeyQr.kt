@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -41,6 +41,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.theme.TandemQrColors
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -52,6 +53,9 @@ import app.tandemforactual.ui.generated.resources.recovery_key_qr_reveal
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_title
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_unlock_reason
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_warning
+import app.tandemforactual.ui.generated.resources.recovery_key_reveal
+import app.tandemforactual.ui.generated.resources.recovery_key_reveal_warning
+import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.QrCode
 import kotlin.math.floor
@@ -83,7 +87,12 @@ internal fun RecoveryKeyQrSheet(
         SheetCard(header = { TandemModalHeader(stringResource(Res.string.recovery_key_qr_title), onClose = onDismiss) }) {
             val shown = revealed
             if (shown == null) {
-                RecoveryKeyQrGate(appLockOn) {
+                RecoveryKeyGate(
+                    appLockOn,
+                    stringResource(Res.string.recovery_key_qr_warning),
+                    stringResource(Res.string.recovery_key_qr_reveal),
+                    Lucide.QrCode,
+                ) {
                     val key = keyring.recoveryKey(budgetId)
                     revealed = RevealedRecoveryKey(recoveryKeyQrText(budgetId, key), formatRecoveryKey(key))
                 }
@@ -99,35 +108,64 @@ internal fun RecoveryKeyQrSheet(
     }
 }
 
-/** Says who can use the code, then shows it after the app lock check when the app lock is on, or after a tap otherwise. */
+/**
+ * Says who can use the key, then shows it after the app lock check when the app lock is on, or after a tap otherwise.
+ * With the app lock on, the key never shows without a passed check; when none can run, it says why instead.
+ */
 @Composable
-private fun RecoveryKeyQrGate(
+internal fun RecoveryKeyGate(
     appLockOn: Boolean,
+    warning: String,
+    label: String,
+    icon: ImageVector,
     onConfirmed: () -> Unit,
 ) {
     val authenticator = LocalDeviceAuthenticator.current
     val reason = stringResource(Res.string.recovery_key_qr_unlock_reason)
     var failure by remember { mutableStateOf<StringResource?>(null) }
-    Text(stringResource(Res.string.recovery_key_qr_warning), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+    Text(warning, color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
     failure?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
-    TandemActionButton(
-        stringResource(Res.string.recovery_key_qr_reveal),
-        TandemActionButtonTone.PRIMARY,
-        Modifier.fillMaxWidth(),
-        icon = Lucide.QrCode,
-    ) {
+    TandemActionButton(label, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), icon = icon) {
         failure = null
-        if (appLockOn && authenticator != null && authenticator.isAvailable()) {
-            authenticator.authenticate(reason) { result ->
-                if (result == DeviceAuthResult.SUCCESS) onConfirmed() else failure = result.failureMessage()
+        when {
+            !appLockOn -> {
+                onConfirmed()
             }
-        } else {
-            onConfirmed()
+
+            authenticator == null -> {
+                failure = DeviceAuthResult.UNAVAILABLE.failureMessage()
+            }
+
+            else -> {
+                authenticator.authenticate(reason) { result ->
+                    if (result == DeviceAuthResult.SUCCESS) onConfirmed() else failure = result.failureMessage()
+                }
+            }
         }
     }
 }
 
-/** Black modules on white with a four-module quiet zone, snapped to whole pixels so no seams show between modules. */
+/** The recovery key as text with what [content] offers for it, behind the app lock check while the app lock is on. */
+@Composable
+internal fun LockedRecoveryKey(
+    appLockOn: Boolean,
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    var revealed by remember(visible) { mutableStateOf(false) }
+    if (appLockOn && !revealed) {
+        RecoveryKeyGate(
+            appLockOn = true,
+            warning = stringResource(Res.string.recovery_key_reveal_warning),
+            label = stringResource(Res.string.recovery_key_reveal),
+            icon = Lucide.KeyRound,
+        ) { revealed = true }
+    } else {
+        content()
+    }
+}
+
+/** Dark modules on a light ground with a four-module quiet zone, snapped to whole pixels so no seams show between modules. */
 @Composable
 internal fun QrCodeImage(
     text: String,
@@ -140,7 +178,7 @@ internal fun QrCodeImage(
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(TandemShapes.medium))
-            .background(Color.White)
+            .background(TandemQrColors.background)
             .semantics {
                 contentDescription = description
                 role = Role.Image
@@ -151,7 +189,7 @@ internal fun QrCodeImage(
         val origin = floor((size.minDimension - cell * count) / 2) + cell * QUIET_ZONE
         modules.forEachIndexed { y, row ->
             row.forEachIndexed { x, dark ->
-                if (dark) drawRect(Color.Black, Offset(origin + x * cell, origin + y * cell), Size(cell, cell))
+                if (dark) drawRect(TandemQrColors.modules, Offset(origin + x * cell, origin + y * cell), Size(cell, cell))
             }
         }
     }

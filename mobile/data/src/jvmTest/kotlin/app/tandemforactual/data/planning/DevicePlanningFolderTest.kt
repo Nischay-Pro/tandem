@@ -101,9 +101,15 @@ class DevicePlanningFolderTest {
                 assertEquals(listOf("c"), tabletTransport.messages(0).messages.map { it.cell })
 
                 assertNull(phone.key())
-                assertTrue(phone.putKey(PlanningKeys.wrap(key, ByteArray(32) { 1 }, "b"), null))
+                assertTrue(phone.putKey(PlanningKeys.wrap(key, ByteArray(32) { 1 }, "b", PlanningKeyWrapping.RECOVERY_KEY), null))
                 files.cloudOnly += files.files.keys.single { it.endsWith(".key") }
-                assertFailsWith<PlanningFileNotReadyException> { sync.agreeOnKey(key, ByteArray(32) { 1 }) }
+                assertFailsWith<PlanningFileNotReadyException> {
+                    sync.agreeOnKey(
+                        key,
+                        ByteArray(32) { 1 },
+                        PlanningKeyWrapping.RECOVERY_KEY,
+                    )
+                }
             } finally {
                 db.closeDatabase()
             }

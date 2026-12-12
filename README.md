@@ -32,11 +32,11 @@ Actual remains the source of truth.
 - **Bank sync and on-device imports**: Supports SimpleFIN, GoCardless, Enable
   Banking, Pluggy.ai, and Akahu, plus 100% on-device CSV/TSV/OFX/QFX/QIF
   statement imports and bundled local receipt OCR scanning.
-- **Automations**: Native Apple Shortcuts & Siri App Intents, native Android
+- **Automations**: Native Apple Shortcuts and Siri App Intents, native Android
   Tasker plugin (actions, events, states), Android 16+ AppFunctions for Gemini,
   Google Assistant App Actions, custom bank alert regex formats, and a sealed
   inbox for locked encrypted budgets.
-- **Widgets and watches**: Android, Samsung Cover, and iOS Home & Lock Screen
+- **Widgets and watches**: Android, Samsung Cover, and iOS Home and Lock Screen
   widgets, iOS 18 Control Center controls, Android Quick Settings tile, plus
   Wear OS and Apple Watch apps, tiles, and complications.
 - **Privacy and encryption**: End-to-end encrypted Actual budgets with biometric

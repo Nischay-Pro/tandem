@@ -44,12 +44,14 @@ class PlanningKeyResetTest {
     private suspend fun stuckOn(
         device: Device,
         secret: ByteArray,
-    ) = assertFailsWith<PlanningKeyMismatchException> { device.sync.agreeOnKey(PlanningCipher.newKey(), secret) }.keyId
+    ) = assertFailsWith<PlanningKeyMismatchException> {
+        device.sync.agreeOnKey(PlanningCipher.newKey(), secret, PlanningKeyWrapping.RECOVERY_KEY)
+    }.keyId
 
     @Test
     fun aDeviceWithoutTheRecoveryKeyStartsOverAndKeepsItsOwnRecords() =
         withDevices { server, phone, fresh ->
-            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
             PlanningStore(phone.dao, "b", PlanningCipher(oldKey)) { phone.time }.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
             phone.sync.sync(PlanningCipher(oldKey))
             assertTrue(server.cells.isNotEmpty())
@@ -70,7 +72,7 @@ class PlanningKeyResetTest {
             assertEquals(listOf("Tablet"), fresh.goalsUnder(newKey))
 
             assertEquals(PlanningKeys.keyId(newKey), stuckOn(phone, oldSecret))
-            val adopted = phone.sync.agreeOnKey(oldKey, newSecret)
+            val adopted = phone.sync.agreeOnKey(oldKey, newSecret, PlanningKeyWrapping.RECOVERY_KEY)
             assertContentEquals(newKey, adopted)
             phone.sync.switchKey(oldKey, adopted) {}
             phone.sync.sync(PlanningCipher(adopted))
@@ -87,7 +89,7 @@ class PlanningKeyResetTest {
             val tablet = Device(server, PlanningCipher.newKey(), 2_000)
             val laptop = Device(server, PlanningCipher.newKey(), 3_000)
             try {
-                lost.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+                lost.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
                 val tabletStuck = stuckOn(tablet, ByteArray(32) { 7 })
                 val laptopStuck = stuckOn(laptop, ByteArray(32) { 8 })
 
@@ -115,7 +117,7 @@ class PlanningKeyResetTest {
     @Test
     fun aDeviceThatCanOpenTheSharedKeyDoesntStartOver() =
         withDevices { server, phone, fresh ->
-            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
             val keyId = PlanningKeys.keyId(oldKey)
             val secrets = listOf(newSecret, oldSecret)
             val refused = fresh.sync.startOver(PlanningCipher.newKey(), PlanningCipher.newKey(), newSecret, keyId, secrets) {}
@@ -128,7 +130,7 @@ class PlanningKeyResetTest {
     fun aSecretIsCheckedAgainstTheSharedKeyAsItIsNow() =
         withDevices { _, phone, fresh ->
             assertNull(fresh.sync.opensSharedKey(oldSecret))
-            phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
             assertEquals(true, fresh.sync.opensSharedKey(oldSecret))
             assertEquals(false, fresh.sync.opensSharedKey(newSecret))
         }
@@ -145,9 +147,9 @@ class PlanningKeyResetTest {
     @Test
     fun anotherDevicesKeyChangeAtTheLastMomentWins() =
         withDevices { server, phone, fresh ->
-            phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
             val stuck = stuckOn(fresh, newSecret)
-            val race = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
+            val race = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b", PlanningKeyWrapping.RECOVERY_KEY)
             server.raceKey = race
             assertEquals(
                 race.keyId,
@@ -172,7 +174,7 @@ class PlanningKeyResetTest {
         runBlocking {
             val server = FakeServer()
             val inner = server.transport()
-            val shared = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
+            val shared = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b", PlanningKeyWrapping.RECOVERY_KEY)
             server.key = shared
             val old =
                 object : PlanningTransport by inner {
@@ -200,12 +202,17 @@ class PlanningKeyResetTest {
             val phone = FolderDevice(folder, PlanningCipher.newKey(), 1_000)
             val fresh = FolderDevice(folder, PlanningCipher.newKey(), 2_000)
             try {
-                phone.sync.agreeOnKey(phone.key, oldSecret)
+                phone.sync.agreeOnKey(phone.key, oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
                 phone.store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
                 phone.sync()
                 val newKey = PlanningCipher.newKey()
                 val shared = FolderPlanningTransport(folder, "b", { newKey }, MemoryFolderState())
-                assertTrue(shared.putKey(PlanningKeys.wrap(newKey, newSecret, "b"), PlanningKeys.keyId(phone.key)))
+                assertTrue(
+                    shared.putKey(
+                        PlanningKeys.wrap(newKey, newSecret, "b", PlanningKeyWrapping.RECOVERY_KEY),
+                        PlanningKeys.keyId(phone.key),
+                    ),
+                )
                 assertTrue(folder.files.keys.any { !it.endsWith(".key") })
 
                 assertEquals(false, fresh.sync.settleStartOver("never-taken"))
@@ -235,7 +242,7 @@ class PlanningKeyResetTest {
             val phone = FolderDevice(folder, PlanningCipher.newKey(), 1_000)
             val fresh = FolderDevice(folder, PlanningCipher.newKey(), 2_000)
             try {
-                phone.sync.agreeOnKey(phone.key, oldSecret)
+                phone.sync.agreeOnKey(phone.key, oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
                 phone.store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
                 phone.sync()
                 assertTrue(folder.files.keys.any { !it.endsWith(".key") })
@@ -255,7 +262,11 @@ class PlanningKeyResetTest {
                 assertEquals(listOf("Tablet"), fresh.goals().map { it.name })
 
                 val stale = FolderPlanningTransport(folder, "b", { newKey }, MemoryFolderState())
-                val refused = stale.resetKey(PlanningKeys.wrap(PlanningCipher.newKey(), newSecret, "b"), "elsewhere")
+                val refused =
+                    stale.resetKey(
+                        PlanningKeys.wrap(PlanningCipher.newKey(), newSecret, "b", PlanningKeyWrapping.RECOVERY_KEY),
+                        "elsewhere",
+                    )
                 assertEquals(PlanningKeys.keyId(newKey), refused?.sharedKeyId)
             } finally {
                 phone.db.closeDatabase()

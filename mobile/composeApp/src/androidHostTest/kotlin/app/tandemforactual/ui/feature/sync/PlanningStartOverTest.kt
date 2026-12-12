@@ -16,6 +16,7 @@ import app.tandemforactual.data.planning.DeviceFolderFiles
 import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningFolderProblem
+import app.tandemforactual.data.planning.PlanningKeyWrapping
 import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.planning.PlanningMessagePage
 import app.tandemforactual.data.planning.PlanningStartOverRefusal
@@ -28,6 +29,9 @@ import app.tandemforactual.data.planning.WrappedPlanningKey
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.core.security.DeviceAuthResult
+import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.PlanningKeyring
@@ -224,12 +228,45 @@ class PlanningStartOverTest {
             }
         }
 
-    private fun show(content: @Composable () -> Unit) {
-        composeTestRule.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                CompositionLocalProvider(LocalPlanningFolders provides folders, LocalBackupSecrets provides secrets) { content() }
+    private var authPrompts = 0
+
+    private val authenticator =
+        object : DeviceAuthenticator {
+            override fun isAvailable() = true
+
+            override fun authenticate(
+                title: String,
+                onResult: (DeviceAuthResult) -> Unit,
+            ) {
+                authPrompts++
+                onResult(DeviceAuthResult.SUCCESS)
             }
         }
+
+    private fun show(
+        deviceAuthenticator: DeviceAuthenticator? = authenticator,
+        content: @Composable () -> Unit,
+    ) {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                CompositionLocalProvider(
+                    LocalPlanningFolders provides folders,
+                    LocalBackupSecrets provides secrets,
+                    LocalDeviceAuthenticator provides deviceAuthenticator,
+                ) { content() }
+            }
+        }
+    }
+
+    private fun revealBehindTheAppLock(key: String) {
+        composeTestRule.onNodeWithText(key).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Copy key").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Share key").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show recovery key").performScrollTo().performClick()
+        assertEquals(1, authPrompts)
+        composeTestRule.onNodeWithText(key).assertExists()
+        composeTestRule.onNodeWithText("Copy key").assertExists()
+        composeTestRule.onNodeWithText("Share key").assertExists()
     }
 
     private fun waitForText(text: String) =
@@ -260,7 +297,7 @@ class PlanningStartOverTest {
             tablet.planning.sync(BUDGET)
         }
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, tablet.planning.syncStatus)
-        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -334,6 +371,55 @@ class PlanningStartOverTest {
     }
 
     @Test
+    fun theFirstSyncPromptShowsTheKeyOnlyAfterTheAppLockCheck() {
+        state.biometricLockEnabled = true
+        val phone = device()
+        show { FirstSyncRecoveryKeyPrompt(state, phone) }
+        runBlocking { phone.planning.sync(BUDGET) }
+
+        waitForText("Save your recovery key")
+        revealBehindTheAppLock(formatRecoveryKey(phone.planning.keyring.recoveryKey(BUDGET)))
+    }
+
+    @Test
+    fun withTheAppLockOnButNoCheckPossibleTheKeyNeverShows() {
+        state.biometricLockEnabled = true
+        val phone = device()
+        show(deviceAuthenticator = null) { FirstSyncRecoveryKeyPrompt(state, phone) }
+        runBlocking { phone.planning.sync(BUDGET) }
+
+        waitForText("Save your recovery key")
+        composeTestRule.onNodeWithText("Show recovery key").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Biometric unlock isn’t available right now", substring = true).assertExists()
+        composeTestRule.onNodeWithText(formatRecoveryKey(phone.planning.keyring.recoveryKey(BUDGET))).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Copy key").assertDoesNotExist()
+    }
+
+    @Test
+    fun theNewKeyAfterStartingOverShowsOnlyAfterTheAppLockCheck() {
+        state.biometricLockEnabled = true
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
+
+        composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
+        waitForText("Planning details synced so far are deleted")
+        composeTestRule.onNodeWithText("Start over").performClick()
+        waitForText("Save your recovery key")
+        revealBehindTheAppLock(formatRecoveryKey(tablet.planning.keyring.recoveryKey(BUDGET)))
+    }
+
+    @Test
+    fun syncCenterOffersStartingOverAnEncryptedBudgetStuckOnItsKey() {
+        state.selectedBudgetEncrypted = true
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
+
+        composeTestRule.onNodeWithText("Start over without the recovery key").assertExists()
+    }
+
+    @Test
     fun anEncryptedBudgetIsNeverAskedForARecoveryKey() {
         state.selectedBudgetEncrypted = true
         val phone = device()
@@ -379,7 +465,7 @@ class PlanningStartOverTest {
         val laptop = stuckDevice("Bike")
         assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
         val uploaded = folder.files.keys.toSet()
-        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -401,7 +487,7 @@ class PlanningStartOverTest {
         val tablet = stuckDevice("Car")
         val laptop = stuckDevice("Bike")
         assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
-        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -440,7 +526,7 @@ class PlanningStartOverTest {
         val tablet = stuckDevice("Car")
         tablet.planning.keyring.setRecoveryKey(BUDGET, phone.planning.keyring.recoveryKey(BUDGET))
         val before = folder.files.keys.toSet()
-        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -814,7 +900,7 @@ class PlanningStartOverTest {
     fun aRefusalThatDoesntNameTheKeyBlocksStartingOverEvenAfterARestart() {
         val keys = MemoryCredentialStore()
         val keyring = PlanningKeyring(keys)
-        val shared = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET)
+        val shared = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET, PlanningKeyWrapping.RECOVERY_KEY)
         val transport =
             object : PlanningTransport {
                 override suspend fun key() = shared
