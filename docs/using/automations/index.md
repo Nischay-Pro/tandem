@@ -6,13 +6,13 @@ Everything runs on this device against your local copy of the open budget and sy
 
 ## Security gates
 
-![Tandem Automation, Bank Connections, Security & Privacy, and Export & Backup screens](../../images/screenshots/features/automations-banking-security-light.webp)
+![Tandem Automation, Bank Connections, Privacy and Security, and Export and Backup screens](../../images/screenshots/features/automations-banking-security-light.webp)
 
 Before any automation app or assistant can touch your budget, turn on the access you want in **Settings → Automation**. The page opens by naming who can use it on this device: Shortcuts and Siri on iOS, Tasker and any other automation app on Android, and assistants too from Android 16. Both switches start **off**.
 
 ### Add transactions
 
-**Add transactions** (**Log new transactions from other apps**) lets apps add transactions and transfers and mark transactions cleared. Nothing can be edited or deleted. It's refused while **Lock editing** (read-only mode in **Settings → Security and privacy**) is on, or when no budget is open.
+**Add transactions** (**Log new transactions from other apps**) lets apps add transactions and transfers and mark transactions cleared. Nothing can be edited or deleted. It's refused while **Lock editing** (read-only mode in **Settings → Privacy and security**) is on, or when no budget is open.
 
 **Review before adding** sits under it and only works while **Add transactions** is on. It's off by default. When on, added transactions wait under **To approve** on their account until you approve them.
 

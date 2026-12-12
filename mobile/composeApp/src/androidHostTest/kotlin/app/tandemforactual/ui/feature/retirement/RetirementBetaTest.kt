@@ -153,7 +153,7 @@ class RetirementBetaTest {
     fun theRetirementTitleCarriesTheBetaBadge() {
         showHeader(AppRoute.RETIREMENT)
 
-        composeTestRule.onNodeWithText("Retirement & savings", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText("Retirement and savings", useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText("Beta", useUnmergedTree = true).assertExists()
     }
 
@@ -169,7 +169,7 @@ class RetirementBetaTest {
     fun thePinnedMenuEntryKeepsItsChevronBesideTheBadge() {
         showMenu()
 
-        composeTestRule.onNodeWithText("Retirement & savings", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText("Retirement and savings", useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText("Beta", useUnmergedTree = true).assertExists()
         assertChevronShows()
     }

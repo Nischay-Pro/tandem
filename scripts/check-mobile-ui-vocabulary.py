@@ -69,6 +69,7 @@ RULES = (
     ("avoid ‘conflict’ or ‘uncertain’ in user-facing text", re.compile(r"\b(?:conflict|uncertain)\b", re.IGNORECASE)),
     ('say what is kept in the Actual-version action', re.compile(r"^Keep last synced$", re.IGNORECASE)),
 )
+AMPERSAND_ALLOWED = {"budget_group_placeholder"}
 PREFERRED_TERMS = (
     "Saved on this device",
     "Try again",
@@ -177,6 +178,16 @@ def resource_failures(source: str, relative_path: str) -> list[str]:
         for message, pattern in RULES:
             if pattern.search(value):
                 failures.append(f"{relative_path}:{line}: {message}")
+    return failures
+
+
+def ampersand_failures(source: str, relative_path: str) -> list[str]:
+    failures: list[str] = []
+    for match in re.finditer(r'<string\b[^>]*\bname="([^"]+)"[^>]*>([\s\S]*?)</string>', source):
+        if match.group(1) in AMPERSAND_ALLOWED or "&amp;" not in match.group(2):
+            continue
+        line = source.count("\n", 0, match.start()) + 1
+        failures.append(f'{relative_path}:{line}: use "and" instead of "&" in labels')
     return failures
 
 
@@ -295,6 +306,8 @@ def main() -> int:
             failures.extend(
                 resource_failures(content, relative_path) if resource else source_failures(content, relative_path)
             )
+            if resource and path.parent.name == "values":
+                failures.extend(ampersand_failures(content, relative_path))
             failures.extend(old_product_name_failures(content, relative_path))
 
     if not source_count:

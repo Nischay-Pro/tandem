@@ -2,7 +2,7 @@
 
 ![Privacy switches: Hide budget amounts, Two-finger double tap, Shake to hide amounts and Hide names too](../../images/screenshots/pages/page-security-light.webp)
 
-Open **Settings → Security and privacy** to control what appears on screen when other people are nearby or when you are sharing your screen. The switches are under **Privacy**.
+Open **Settings → Privacy and security** to control what appears on screen when other people are nearby or when you are sharing your screen. The switches are under **Privacy**.
 
 ## Hide budget amounts
 
