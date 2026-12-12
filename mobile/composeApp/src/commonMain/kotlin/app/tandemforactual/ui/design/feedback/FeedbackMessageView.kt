@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -169,6 +171,7 @@ private fun BannerFeedback(
 }
 
 /** Title, message, detail and action column of a feedback banner. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RowScope.BannerFeedbackText(
     message: FeedbackMessage,
@@ -196,27 +199,46 @@ private fun RowScope.BannerFeedbackText(
             Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.caption)
         }
         if (hasAction) {
-            val actionInteractions = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .heightIn(min = MIN_TOUCH_TARGET)
-                    .clickable(actionInteractions, indication = null, role = Role.Button, onClick = message.onAction!!),
-                contentAlignment = Alignment.CenterStart,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
             ) {
-                Text(
-                    message.actionLabel!!,
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(TandemShapes.capsule))
-                            .background(tone.copy(alpha = 0.16f))
-                            .indication(actionInteractions, LocalIndication.current)
-                            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
-                    color = palette.text,
-                    fontSize = TandemTypography.compactBody,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                BannerAction(message.actionLabel!!, tone.copy(alpha = 0.16f), message.onAction!!)
+                val secondary = message.onSecondaryAction
+                if (message.secondaryActionLabel != null && secondary != null) {
+                    BannerAction(message.secondaryActionLabel, Color.Transparent, secondary)
+                }
             }
         }
+    }
+}
+
+/** A capsule button in a banner; the primary one is tinted. */
+@Composable
+private fun BannerAction(
+    label: String,
+    fill: Color,
+    onClick: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            label,
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(TandemShapes.capsule))
+                    .background(fill)
+                    .indication(interactions, LocalIndication.current)
+                    .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

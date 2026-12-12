@@ -113,7 +113,7 @@ Each one has a status: **Sent**, **Waiting**, **Sending**, **Unconfirmed**, **Ne
 
 Notices at the top say when part of your server should be updated:
 
-- **Tandem gateway … update available**: this app is newer than the Tandem gateway on your server.
+- **Tandem Extension Sync … update available**: this app is newer than Tandem Extension Sync on your server.
 - **Actual server … is older than Tandem supports**: Tandem supports the three latest Actual releases. On an older server the budget is read-only until you update Actual, then editing unlocks by itself.
 - **Support for Actual … ends soon**: your server runs the oldest supported release. The next Tandem update that adds a newer Actual release drops it.
 

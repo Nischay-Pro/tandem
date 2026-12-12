@@ -125,6 +125,15 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 3. **Verify readiness**: on the server, `curl http://127.0.0.1:19753/extension/v1/health/ready` should return `{"status":"ok"}`. The reverse proxy keeps the health checks private.
 4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
 
+### When Tandem finds the service
+
+Tandem checks your Actual server for the extension service with the version check it already makes after you sign in and each time the app comes to the foreground. It asks only your own server, and a check that fails counts as no service.
+
+- **During setup**, **You're all set.** shows **Tandem Extension Sync found on your server**. **Turn on** syncs planning details through it; **Skip** keeps them on this device. See [Finish setup](install/connect.md#finish-setup).
+- **Later**, such as when you add the service to a server you already use, a notice appears at the top of the main screens: **Tandem Extension Sync found on your server. Set it up to sync planning details across your devices.** **Set up** opens **Settings → Sync preferences** with **Tandem extension service** chosen under **Planning details sync**; **Not now** closes it.
+
+Either way Tandem asks once per server: any answer is remembered on this device. It doesn't ask when you already chose **Off**, a WebDAV folder or a folder on this device, while the budget is read-only or still locked, or for sample data. If the service stops answering while Actual still does, the notice goes away.
+
 ---
 
 ## 5. Sync Through a Shared Folder

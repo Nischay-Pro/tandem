@@ -122,14 +122,26 @@ internal fun serverUpdateNotices(
 internal fun actualUnsupported(versions: ServerVersions?): Boolean =
     serverUpdateNotices(versions, null).any { it is ServerUpdateNotice.Actual }
 
-/** Reads the server's versions, keeping the last known ones while the server can't say. */
+/** Reads the server's versions, keeping the last known ones from the same server while it can't say. */
 internal suspend fun TandemMobileSession.refreshServerVersions() {
+    val server = apiClient.currentServerUrl
     val latest = apiClient.readServerVersions() ?: return
-    val known = serverVersions
-    serverVersions =
-        ServerVersions(
-            latest.actual ?: known?.actual,
-            latest.gateway ?: known?.gateway,
-            latest.gatewayBuildDate ?: known?.gatewayBuildDate.takeIf { latest.gateway == null },
-        )
+    serverVersions = mergeServerVersions(serverVersions.takeIf { serverVersionsServer == server }, latest)
+    serverVersionsServer = server
+}
+
+/**
+ * The latest versions, filling gaps from [known] while the server doesn't answer at all. When Actual answers but the
+ * Tandem gateway doesn't, the gateway is treated as gone.
+ */
+internal fun mergeServerVersions(
+    known: ServerVersions?,
+    latest: ServerVersions,
+): ServerVersions {
+    val silent = latest.actual == null && latest.gateway == null
+    return ServerVersions(
+        latest.actual ?: known?.actual,
+        latest.gateway ?: known?.gateway.takeIf { silent },
+        latest.gatewayBuildDate ?: known?.gatewayBuildDate.takeIf { silent },
+    )
 }

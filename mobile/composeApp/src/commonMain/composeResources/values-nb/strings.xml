@@ -294,7 +294,6 @@
     <string name="setup_not_set">Ikke angitt</string>
     <string name="setup_on_this_server">På denne serveren</string>
     <string name="setup_open">Åpne</string>
-    <string name="setup_open_api_gateway_setup_guide">Se hvordan Tandem fungerer</string>
     <string name="setup_open_budget">Åpne budsjett</string>
     <string name="setup_open_saved_copy">Åpne lagret kopi</string>
     <string name="setup_opening_sign_in">Åpner innlogging</string>
@@ -307,6 +306,7 @@
     <string name="setup_saved_on_this_device">Lagret på denne enheten</string>
     <string name="setup_saving_your_budget_for_offline">Lagrer budsjettet for bruk uten nett.</string>
     <string name="setup_secure_connection">Sikker tilkobling</string>
+    <string name="setup_see_how_tandem_works">Se hvordan Tandem fungerer</string>
     <string name="setup_select_the_actual_budget_to">Velg hvilket Actual-budsjett du vil bruke på denne enheten.</string>
     <string name="setup_select_the_budget_saved_on">Velg budsjettet som er lagret på denne enheten.</string>
     <string name="setup_server_is_reachable">Fikk kontakt med serveren</string>

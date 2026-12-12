@@ -81,6 +81,8 @@ internal data class FeedbackMessage(
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
     val onDismiss: (() -> Unit)? = null,
+    val secondaryActionLabel: String? = null,
+    val onSecondaryAction: (() -> Unit)? = null,
 )
 
 internal enum class FeedbackPresentation {
