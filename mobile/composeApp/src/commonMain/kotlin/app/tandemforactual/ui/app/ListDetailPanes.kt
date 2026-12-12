@@ -8,10 +8,7 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -28,9 +25,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
@@ -63,7 +62,7 @@ data class WindowHinge(
 
 internal val LocalWindowHinge = staticCompositionLocalOf<WindowHinge?> { null }
 
-private const val MIN_PANE_WIDTH_DP = 280f
+internal const val MIN_PANE_WIDTH_DP = 280f
 
 /**
  * The list pane's width and the gap to leave, in dp, so the panes meet at the hinge; null when the hinge isn't usable.
@@ -189,28 +188,63 @@ internal fun ListDetailPanes(
             return@BoxWithConstraints
         }
         CompositionLocalProvider(LocalBottomBarSpace provides null) {
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(split?.first?.dp ?: listPaneWidth(width)).fillMaxHeight()) { list(true) }
-                if (split != null) {
-                    Box(Modifier.width(split.second.dp).fillMaxHeight())
-                } else {
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(tandemPalette.border))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    key(detailKey) {
-                        FadeThroughIn {
-                            if (detailKey == null) {
-                                EmptyState(emptyTitle, emptyMessage)
-                            } else {
-                                CompositionLocalProvider(
-                                    LocalRouteScrollState provides rememberScrollState(),
-                                    LocalRouteLazyListState provides rememberLazyListState(),
-                                ) { detail() }
-                            }
+            SideBySidePanes(width, split, list = { list(true) }) {
+                key(detailKey) {
+                    FadeThroughIn {
+                        if (detailKey == null) {
+                            EmptyState(emptyTitle, emptyMessage)
+                        } else {
+                            CompositionLocalProvider(
+                                LocalRouteScrollState provides rememberScrollState(),
+                                LocalRouteLazyListState provides rememberLazyListState(),
+                            ) { detail() }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** The list at its width, then the hinge gap or a draggable divider, then the detail in the rest. */
+@Composable
+private fun SideBySidePanes(
+    containerWidthDp: Float,
+    split: Pair<Float, Float>?,
+    list: @Composable () -> Unit,
+    detail: @Composable () -> Unit,
+) {
+    val saved = LocalListPaneFraction.current ?: remember { mutableStateOf<Float?>(null) }
+    val dragging = remember { mutableStateOf<Float?>(null) }
+    val settled = split?.first ?: resizedListPaneWidth(saved.value, containerWidthDp)
+    val currentSettled = rememberUpdatedState(settled)
+    val gapDp = split?.second ?: 1f
+    val border = tandemPalette.border
+    Layout(
+        content = {
+            Box { list() }
+            Box(if (split == null) Modifier.background(border) else Modifier)
+            Box { detail() }
+            if (split == null) {
+                PaneDivider(settled, containerWidthDp, onDrag = { dragging.value = it }) { width ->
+                    saved.value = listPaneFraction(width, containerWidthDp)
+                    dragging.value = null
+                }
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val listPx = (dragging.value ?: currentSettled.value).dp.roundToPx().coerceIn(0, width)
+        val gapPx = gapDp.dp.roundToPx()
+        val handlePx = PANE_HANDLE_WIDTH.roundToPx()
+        val placeables =
+            listOf(listPx, gapPx, (width - listPx - gapPx).coerceAtLeast(0), handlePx)
+                .zip(measurables) { paneWidth, measurable -> measurable.measure(Constraints.fixed(paneWidth, height)) }
+        val starts = listOf(0, listPx, listPx + gapPx, listPx + gapPx / 2 - handlePx / 2)
+        layout(width, height) {
+            placeables.forEachIndexed { index, placeable -> placeable.placeRelative(starts[index], 0) }
         }
     }
 }

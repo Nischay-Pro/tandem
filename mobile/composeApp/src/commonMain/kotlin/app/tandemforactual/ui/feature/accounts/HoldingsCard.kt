@@ -64,11 +64,15 @@ import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile
 import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile_detail
 import app.tandemforactual.ui.generated.resources.accounts_holdings_set_up
 import app.tandemforactual.ui.generated.resources.accounts_holdings_set_up_detail
+import com.composables.icons.lucide.ChartCandlestick
+import com.composables.icons.lucide.ChartLine
 import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Scale
+import com.composables.icons.lucide.TrendingDown
+import com.composables.icons.lucide.TrendingUp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -163,6 +167,7 @@ private fun HoldingsTotals(
         mobileSession.approximateInBudgetCurrency(state, account.id, summary.totalMinor).takeUnless { state.privacyModeEnabled },
         trailing = money(summary.totalMinor),
         options = ListRowOptions(showChevron = false),
+        leading = RowLeading.Icon(Lucide.ChartLine),
     )
     val gain = summary.gainMinor
     val percent = summary.gainBasisPoints?.let { " (${if (it < 0) "−" else "+"}${wholePercent(it)})" }.orEmpty()
@@ -170,6 +175,7 @@ private fun HoldingsTotals(
         stringResource(if (gain < 0) Res.string.accounts_holdings_loss else Res.string.accounts_holdings_gain),
         stringResource(Res.string.accounts_holdings_paid, money(summary.costMinor)),
         trailing = signed(gain, money) + percent,
+        leading = RowLeading.Icon(if (gain < 0) Lucide.TrendingDown else Lucide.TrendingUp),
         options =
             ListRowOptions(
                 showChevron = false,
@@ -208,6 +214,7 @@ private fun HoldingRow(
         trailing = value.valueMinor?.let(money) ?: stringResource(Res.string.accounts_holdings_no_rate),
         options = ListRowOptions(showChevron = !state.readOnlyMode, muted = value.valueMinor == null),
         onClick = onEdit.takeUnless { state.readOnlyMode },
+        leading = RowLeading.Icon(Lucide.ChartCandlestick),
     )
 }
 

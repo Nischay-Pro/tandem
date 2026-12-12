@@ -44,6 +44,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -83,6 +84,7 @@ import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.StepForward
 import com.composables.icons.lucide.TriangleAlert
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -116,7 +118,7 @@ internal fun ConflictChoiceSaved(
         val nextTitle =
             conflictPayeeTitle(nextConflict, liveTransactions, mobileSession) ?: stringResource(Res.string.sync_transaction_fallback)
         SurfaceCard {
-            ListRow(stringResource(Res.string.sync_conflict_next_up), nextTitle, onClick = {
+            ListRow(stringResource(Res.string.sync_conflict_next_up), nextTitle, leading = RowLeading.Icon(Lucide.StepForward), onClick = {
                 state.selectedConflictOperationId =
                     nextConflict.operationId
             })

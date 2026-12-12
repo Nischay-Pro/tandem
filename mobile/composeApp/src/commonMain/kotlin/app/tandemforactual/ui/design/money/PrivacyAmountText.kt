@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -108,6 +109,7 @@ private fun PlainAmountText(
                         fontSize = fontSize,
                         fontWeight = fontWeight,
                         textAlign = textAlign ?: TextAlign.Unspecified,
+                        fontFeatureSettings = TABULAR_NUMERALS,
                     ),
                 ),
             maxLines = 1,
@@ -122,6 +124,7 @@ private fun PlainAmountText(
             fontSize = if (wrap) fontSize * AMOUNT_MIN_SCALE else fontSize,
             fontWeight = fontWeight,
             textAlign = textAlign,
+            style = tabularTextStyle,
         )
     }
 }
@@ -217,6 +220,7 @@ private fun MaskedAmountText(
         fontSize = fontSize,
         fontWeight = fontWeight,
         textAlign = textAlign,
+        style = tabularTextStyle,
     )
 }
 

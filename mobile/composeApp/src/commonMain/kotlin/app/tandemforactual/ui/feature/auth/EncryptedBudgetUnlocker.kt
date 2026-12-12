@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.auth
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.UiText
@@ -39,6 +40,7 @@ internal class EncryptedBudgetUnlockForm(
     var usePassword by mutableStateOf(!hasStoredPassword)
     var password by mutableStateOf("")
     var error by mutableStateOf(error)
+    var rejections by mutableIntStateOf(0)
 }
 
 /** The system prompt titles for reading, re-saving and first saving a budget's password behind biometrics. */
@@ -133,6 +135,7 @@ internal class EncryptedBudgetUnlocker(
             return
         }
         if (result.rejectsPassword()) rejectStoredPassword(fromBiometrics)
+        if (result.rejectsPassword() || result == EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS) form.rejections++
         form.error = vaultUnlockError(result, fromBiometrics)
     }
 
@@ -160,6 +163,7 @@ internal class EncryptedBudgetUnlocker(
                 return
             }
             rejectStoredPassword(fromBiometrics)
+            form.rejections++
             form.error = uiText(Res.string.unlock_budget_password_rejected)
             return
         }

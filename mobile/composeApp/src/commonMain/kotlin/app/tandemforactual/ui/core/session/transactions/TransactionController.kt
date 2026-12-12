@@ -60,6 +60,18 @@ internal class TransactionController(
         undoNotice = readOnlyNotice(undoNoticeCount, reason)
     }
 
+    /** Takes back the notice's change, unless the budget is read-only: the central guard refuses it with its own notice. */
+    suspend fun runUndo(notice: UndoNotice) {
+        if (host.refuseWriteInReadOnlyMode()) return
+        val undo = notice.undo
+        if (undo == null) {
+            undoTransactionDeletes(notice)
+        } else {
+            dismissUndoNotice(notice.id)
+            undo()
+        }
+    }
+
     fun dismissUndoNotice(id: Long) {
         if (undoNotice?.id == id) undoNotice = null
     }

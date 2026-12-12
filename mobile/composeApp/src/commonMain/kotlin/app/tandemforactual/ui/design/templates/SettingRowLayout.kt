@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -39,6 +41,7 @@ internal fun SettingRowLayout(
     enabled: Boolean,
     compactTitle: Boolean = false,
     semiboldTitle: Boolean = false,
+    subtitleIsAmount: Boolean = false,
     leadingIcon: ImageVector? = null,
     interactionModifier: Modifier = Modifier,
     control: @Composable RowScope.() -> Unit,
@@ -88,6 +91,7 @@ internal fun SettingRowLayout(
                         amountAnnotatedString(subtitle),
                         color = palette.muted,
                         fontSize = TandemTypography.caption,
+                        style = if (subtitleIsAmount) tabularTextStyle else LocalTextStyle.current,
                     )
                 }
             }

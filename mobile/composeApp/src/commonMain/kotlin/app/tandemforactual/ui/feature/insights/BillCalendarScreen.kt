@@ -48,6 +48,7 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -141,6 +142,7 @@ private fun MonthTotals(
         stringResource(Res.string.insights_bill_month_totals, state.maskedCurrency(out), state.maskedCurrency(incoming)),
         color = tandemPalette.muted,
         fontSize = TandemTypography.compactBody,
+        style = tabularTextStyle,
     )
 }
 

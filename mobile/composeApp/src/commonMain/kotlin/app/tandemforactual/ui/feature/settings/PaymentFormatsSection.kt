@@ -16,6 +16,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.generated.resources.Res
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.payment_formats_detail
 import app.tandemforactual.ui.generated.resources.payment_formats_title
 import app.tandemforactual.ui.generated.resources.payment_formats_untitled
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MessageSquareText
 import com.composables.icons.lucide.Plus
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.stringResource
@@ -44,6 +46,7 @@ internal fun PaymentFormatsSection(
             ListRow(
                 format.name.ifBlank { stringResource(Res.string.payment_formats_untitled) },
                 subtitle = format.sample.take(SAMPLE_PREVIEW),
+                leading = RowLeading.Icon(Lucide.MessageSquareText),
                 onClick = { editing = format },
             )
             DividerLine()

@@ -51,6 +51,7 @@ import app.tandemforactual.ui.core.ui.AccountIconTile
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -184,6 +185,7 @@ private fun ReviewCardFace(
             color = if (item.amountMinorUnits > 0) palette.positive else palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.Bold,
+            style = tabularTextStyle,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             rememberMerchantArtwork(item.merchantIcon)?.let { logo ->

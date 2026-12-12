@@ -42,6 +42,7 @@ internal fun ChoiceRow(
     trailing: (@Composable () -> Unit)? = null,
     contentDescription: String = listOfNotNull(title, subtitle).joinToString(", "),
     embedded: Boolean = false,
+    subtitleIsAmount: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -63,6 +64,7 @@ internal fun ChoiceRow(
             subtitle = subtitle,
             enabled = true,
             semiboldTitle = !embedded,
+            subtitleIsAmount = subtitleIsAmount,
         ) {
             trailing?.invoke()
             Box(

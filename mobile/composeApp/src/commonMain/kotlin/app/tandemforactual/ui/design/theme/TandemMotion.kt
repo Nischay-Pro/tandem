@@ -62,6 +62,7 @@ internal object TandemMotion {
     const val PRESSED_SCALE = 0.97f
     const val BACK_PREVIEW_SCALE = 0.9f
     const val BACK_PREVIEW_ALPHA = 0.85f
+    const val REJECT_SHAKE_MILLIS = 360
 
     val enterEasing = LinearOutSlowInEasing
     val exitEasing = FastOutLinearInEasing

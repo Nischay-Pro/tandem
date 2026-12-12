@@ -49,6 +49,9 @@ internal class TandemHaptics(
         if (enabled) feedback.performHapticFeedback(event.feedbackType)
     }
 
+    /** Plays [event] even while motion is reduced, where the haptic stands in for motion the screen leaves out. */
+    fun performEvenWhenReduced(event: HapticEvent) = feedback.performHapticFeedback(event.feedbackType)
+
     /** Confirms a save, assignment or move that went through, or rejects one that didn't. */
     fun performResult(succeeded: Boolean) = perform(if (succeeded) HapticEvent.CONFIRM else HapticEvent.REJECT)
 }

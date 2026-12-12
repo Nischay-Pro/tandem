@@ -39,12 +39,14 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.amountFractionTransformation
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -158,7 +160,12 @@ private fun SplitLineRow(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Box(Modifier.weight(1f)) {
-            TransactionPickerRow(line.categoryName, stringResource(Res.string.route_choose_category), Lucide.Tags, onChooseCategory)
+            TransactionPickerRow(
+                line.categoryName,
+                stringResource(Res.string.route_choose_category),
+                Lucide.Tags,
+                onClick = onChooseCategory,
+            )
         }
         SplitAmountField(state, line.amountText, line.categoryName) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
@@ -219,6 +226,7 @@ private fun SplitAmountField(
                     lineHeight = TandemTypography.bodyLineHeight,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.End,
+                    fontFeatureSettings = TABULAR_NUMERALS,
                 ),
             cursorBrush = SolidColor(palette.accent),
             modifier =
@@ -235,6 +243,7 @@ private fun SplitAmountField(
                             color = palette.muted,
                             fontSize = TandemTypography.body,
                             lineHeight = TandemTypography.bodyLineHeight,
+                            style = tabularTextStyle,
                         )
                     }
                     inner()

@@ -63,9 +63,12 @@ import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import app.tandemforactual.ui.generated.resources.budget_sync_stopped
 import app.tandemforactual.ui.generated.resources.menu_sync_center
 import app.tandemforactual.ui.generated.resources.setup_about_every_six_hours_even
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Repeat
+import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -103,6 +106,7 @@ internal fun BudgetPreferencesScreen(
                 stringResource(Res.string.budget_pref_start_of_week),
                 stringResource(Res.string.budget_pref_follows_device_locale),
                 formatFirstWeekday(),
+                leading = RowLeading.Icon(Lucide.CalendarDays),
             )
         }
         if (state.selectedBudgetId.isNotBlank()) BudgetTypeSection(state, mobileSession)
@@ -112,12 +116,14 @@ internal fun BudgetPreferencesScreen(
                     if (isTrackingBudget) Res.string.budget_pref_remaining_amounts else Res.string.budget_pref_available_amounts,
                 ),
                 stringResource(Res.string.budget_pref_from_actual),
+                leading = RowLeading.Icon(Lucide.WalletCards),
             )
             DividerLine()
             ListRow(
                 stringResource(if (isTrackingBudget) Res.string.budget_rollover_balance else Res.string.budget_rollover_overspending),
                 stringResource(Res.string.budget_pref_rollover_detail),
                 stringResource(Res.string.budget_pref_per_category),
+                leading = RowLeading.Icon(Lucide.Repeat),
             )
         }
         InlineMessage(

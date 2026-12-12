@@ -50,6 +50,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -113,6 +114,7 @@ internal fun BudgetGridEditor(
                 lineHeight = TandemTypography.tightLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.End,
+                fontFeatureSettings = TABULAR_NUMERALS,
             ),
         cursorBrush = SolidColor(palette.accent),
     )

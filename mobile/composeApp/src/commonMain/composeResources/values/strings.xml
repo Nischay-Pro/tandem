@@ -1828,7 +1828,9 @@
     <string name="currency_your_server">your server</string>
     <string name="date_field_clear">Clear %1$s</string>
     <string name="date_picker_choose_date">Choose date</string>
+    <string name="date_picker_next_day">Next day</string>
     <string name="date_picker_next_month">Next month</string>
+    <string name="date_picker_previous_day">Previous day</string>
     <string name="date_picker_previous_month">Previous month</string>
     <string name="date_picker_today">Today</string>
     <string name="debt_overview_add_terms">Add the APR and minimum payment to estimate payoff</string>
@@ -2683,6 +2685,7 @@
     <string name="notifications_sync_reminders">Sync reminders</string>
     <string name="notifications_sync_reminders_detail">When background sync fails</string>
     <string name="notifications_turn_on">Turn on</string>
+    <string name="pane_resize">Resize panes</string>
     <string name="panes_account_details">Its balance and activity appear here.</string>
     <string name="panes_choose_account">Choose an account</string>
     <string name="panes_choose_payee">Choose a payee</string>
@@ -3024,6 +3027,13 @@
     <string name="privacy_amount_hidden">Amount hidden</string>
     <string name="privacy_amount_hidden_state">Hidden. Tap to reveal briefly.</string>
     <string name="privacy_amount_visible_state">Visible temporarily.</string>
+    <string name="quick_jump_kind_account">Account</string>
+    <string name="quick_jump_kind_category">Category</string>
+    <string name="quick_jump_kind_command">Command</string>
+    <string name="quick_jump_kind_screen">Screen</string>
+    <string name="quick_jump_no_results">Nothing matches your search</string>
+    <string name="quick_jump_search">Search screens, accounts, categories and commands</string>
+    <string name="quick_jump_title">Quick jump</string>
     <plurals name="read_only_alert_held">
         <item quantity="one">%1$d change is waiting on this device and goes up once read-only is off.</item>
         <item quantity="other">%1$d changes are waiting on this device and go up once read-only is off.</item>

@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -338,6 +339,7 @@ private fun RrspFields(
             color = palette.text,
             fontSize = TandemTypography.cardTitle,
             fontWeight = FontWeight.SemiBold,
+            style = tabularTextStyle,
         )
     }
     Text(
@@ -358,5 +360,6 @@ private fun RrspFields(
         },
         color = palette.muted,
         fontSize = TandemTypography.label,
+        style = tabularTextStyle,
     )
 }

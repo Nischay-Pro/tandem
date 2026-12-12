@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +50,7 @@ import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -66,6 +68,7 @@ internal fun <T> FilterPills(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    amountLabels: Boolean = false,
 ) {
     val scroll = rememberScrollState()
     val offsets = remember { mutableStateMapOf<Int, Int>() }
@@ -82,7 +85,7 @@ internal fun <T> FilterPills(
     ) {
         options.forEachIndexed { i, (value, label) ->
             Box(Modifier.onGloballyPositioned { offsets[i] = it.positionInParent().x.toInt() }) {
-                FilterPill(label, value == selected) { onSelect(value) }
+                FilterPill(label, value == selected, amount = amountLabels) { onSelect(value) }
             }
         }
     }
@@ -156,6 +159,7 @@ private fun FilterPill(
     compact: Boolean = false,
     multiple: Boolean = false,
     flag: String? = null,
+    amount: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -205,6 +209,7 @@ private fun FilterPill(
                 textAlign = TextAlign.Center,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = weight,
+                style = if (amount) tabularTextStyle else LocalTextStyle.current,
             )
         } else {
             Row(

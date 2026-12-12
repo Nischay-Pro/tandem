@@ -73,6 +73,9 @@ internal data class ListRowOptions(
     val badge: RowBadge? = null,
     val selected: Boolean = false,
     val titleBadge: String? = null,
+    /** The title or subtitle is an amount on its own, drawn with figures of equal width. */
+    val titleIsAmount: Boolean = false,
+    val subtitleIsAmount: Boolean = false,
 )
 
 /** A small status mark on the corner of the row's icon. */
@@ -153,8 +156,6 @@ internal fun ListSectionHeader(text: String) {
 }
 
 internal sealed interface RowLeading {
-    data object Automatic : RowLeading
-
     data object None : RowLeading
 
     /** A symbol on the row's tile; with [tint], the symbol takes that colour on a soft wash of it. */
@@ -183,6 +184,12 @@ internal sealed interface RowLeading {
     data class Payee(
         val name: String?,
         val fallback: ImageVector? = null,
+    ) : RowLeading
+
+    /** The category's icon as the Budget screen shows it: the user's pick, brand marks included, in the category's colour. */
+    data class Category(
+        val id: String,
+        val name: String,
     ) : RowLeading
 
     /** The account's photo or picked icon, else its bank or brokerage logo when one is known, otherwise [fallback]. */

@@ -15,7 +15,9 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.CheckBoxRow
@@ -112,6 +114,7 @@ internal fun ForeignFeeDialogs(save: ForeignFeeSave) {
                 stringResource(Res.string.foreign_fee_ask_amount, amount, form.entry.feeLabel ?: form.entry.defaultFeeLabel),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
+                style = tabularTextStyle,
             )
             CheckBoxRow(
                 stringResource(Res.string.foreign_fee_ask_remember),
@@ -146,7 +149,13 @@ private fun ForeignFeeCategoryDialog(save: ForeignFeeSave) {
                     fontSize = TandemTypography.compactBody,
                 )
             }
-            categories.forEach { category -> ListRow(category.name, onClick = { save.pickCategory(category.id) }) }
+            categories.forEach { category ->
+                ListRow(
+                    category.name,
+                    leading = RowLeading.Category(category.id, category.name),
+                    onClick = { save.pickCategory(category.id) },
+                )
+            }
         }
     }
 }

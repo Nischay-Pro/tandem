@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -102,6 +103,12 @@ private fun SharedBillSummary(
                         subtitle = stringResource(Res.string.shared_bills_share_amount, state.maskedCurrency(entry.member.shareMinor)),
                         trailingContent = { ShareStateBadge(entry) { state.maskedCurrency(it) } },
                         onClick = onOpen,
+                        leading =
+                            RowLeading.Letter(
+                                entry.member.name
+                                    .take(1)
+                                    .uppercase(),
+                            ),
                     )
                 }
             }

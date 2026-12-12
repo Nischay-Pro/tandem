@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -234,6 +235,7 @@ private fun ToBudgetLeft(
         color = if (leftMinor < 0L) palette.negative else palette.muted,
         fontSize = TandemTypography.caption,
         fontWeight = FontWeight.SemiBold,
+        style = tabularTextStyle,
     )
 }
 

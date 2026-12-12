@@ -271,7 +271,19 @@ private fun AccountCurrenciesSection(
                 account.balanceMinor?.let { state.maskedAccountMoney(it, code) },
                 code ?: stringResource(Res.string.currency_budget_suffix, budgetCurrency),
                 leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
-                options = ListRowOptions(dense = true, trailingColor = if (code == null) palette.muted else palette.text),
+                options =
+                    ListRowOptions(
+                        dense = true,
+                        trailingColor =
+                            if (code ==
+                                null
+                            ) {
+                                palette.muted
+                            } else {
+                                palette.text
+                            },
+                        subtitleIsAmount = true,
+                    ),
                 onClick = { onPick(account) }.takeIf { !state.readOnlyMode },
             )
         }

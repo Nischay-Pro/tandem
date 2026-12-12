@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.badgeSurface
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.DisplayHeadline
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -77,6 +78,7 @@ internal fun AmountTransitionLine(change: BudgetAmountChange) {
                 change.before,
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.caption,
+                style = tabularTextStyle,
             )
             Text("→", color = tandemPalette.accent, fontSize = TandemTypography.caption, fontWeight = FontWeight.Bold)
             Text(
@@ -84,6 +86,7 @@ internal fun AmountTransitionLine(change: BudgetAmountChange) {
                 color = tandemPalette.text,
                 fontSize = TandemTypography.caption,
                 fontWeight = FontWeight.SemiBold,
+                style = tabularTextStyle,
             )
         }
     }

@@ -57,6 +57,7 @@ internal fun ShellContext.runShortcut(
         ShortcutAction.SETTINGS -> navigation.selectTab(AppRoute.SETTINGS)
         ShortcutAction.TAB -> navigation.selectTab(shortcut.tab?.let { tabs.getOrNull(it) } ?: return false)
         ShortcutAction.SHORTCUTS -> shell.showShortcuts = true
+        ShortcutAction.QUICK_JUMP -> shell.showQuickJump = true
         else -> return runMenuCommand(shortcut)
     }
     return true

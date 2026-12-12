@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -45,7 +46,9 @@ import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
+import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DatePickerDialog
+import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.TagNotesField
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -281,10 +284,33 @@ internal fun TransactionFormDetailsCard(
             }
         }
         DividerLine()
-        val chooseDate = stringResource(Res.string.date_picker_choose_date)
-        TransactionPickerRow(displayTransactionDate(state.transactionDate), chooseDate, Lucide.CalendarDays) {
+        TransactionDateRow(state) {
             onDismissKeypad()
             pickers.showDatePicker = true
+        }
+    }
+}
+
+/** The date row; its day steppers sit beside the date, or beneath it when the row is too narrow for both. */
+@Composable
+private fun TransactionDateRow(
+    state: AppState,
+    onClick: () -> Unit,
+) {
+    BoxWithConstraints {
+        val inline = maxWidth >= DAY_STEPPERS_INLINE_WIDTH
+        val steppers: @Composable RowScope.() -> Unit = { DayStepButtons(state.transactionDate) { state.transactionDate = it } }
+        Column {
+            TransactionPickerRow(
+                displayTransactionDate(state.transactionDate),
+                stringResource(Res.string.date_picker_choose_date),
+                Lucide.CalendarDays,
+                trailing = if (inline) steppers else null,
+                onClick = onClick,
+            )
+            if (!inline) {
+                Row(Modifier.align(Alignment.End).padding(end = TandemSpacing.large, bottom = TandemSpacing.small), content = steppers)
+            }
         }
     }
 }
