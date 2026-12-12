@@ -299,6 +299,8 @@ surfaces:
     docs: using/install/connect.md#permissions
   route:PERSONALIZE:
     docs: using/features/home.md#personalize-tandem
+  route:PLANNING_RECOVERY_KEY:
+    docs: using/security/app-lock.md#planning-recovery-key
   route:PUBLIC_PENSIONS:
     docs: using/features/retirement.md#public-pensions
   route:REIMBURSEMENTS:
@@ -719,7 +721,7 @@ pages:
   using/privacy.md:
     exempt: Privacy policy text.
   using/security/app-lock.md:
-    screens: security
+    screens: security, planning-recovery-key
   using/security/index.md:
     screens: security
   using/security/privacy-mode.md:

@@ -13,6 +13,7 @@ import app.tandemforactual.ui.feature.settings.ConnectedServicesScreen
 import app.tandemforactual.ui.feature.settings.LocalServerAddressScreen
 import app.tandemforactual.ui.feature.settings.NotificationsScreen
 import app.tandemforactual.ui.feature.settings.PermissionsScreen
+import app.tandemforactual.ui.feature.settings.PlanningRecoveryKeyScreen
 import app.tandemforactual.ui.feature.settings.SecurityScreen
 import app.tandemforactual.ui.feature.settings.ServerDeviceScreen
 import app.tandemforactual.ui.feature.settings.SettingsScreen
@@ -32,6 +33,7 @@ private val settingsPaneRoutes =
         AppRoute.NOTIFICATIONS,
         AppRoute.APP_PERMISSIONS,
         AppRoute.SECURITY_PRIVACY,
+        AppRoute.PLANNING_RECOVERY_KEY,
         AppRoute.LOCAL_DATA,
         AppRoute.AUTOMATION,
         AppRoute.CONNECTED_SERVICES,
@@ -88,6 +90,10 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                 with(ctx) {
                     SecurityScreen(state, mobileSession)
                 }
+            },
+        AppRoute.PLANNING_RECOVERY_KEY to
+            @Composable { ctx ->
+                PlanningRecoveryKeyScreen(ctx.state, ctx.mobileSession)
             },
         AppRoute.NOTIFICATIONS to
             @Composable { ctx ->

@@ -59,7 +59,10 @@ internal fun PlanningRecoveryKeyRows(
         remember(budgetId, showingRecoveryKey, startOver.showingNewKey, keyVersion) {
             formatRecoveryKey(planning.keyring.recoveryKey(budgetId))
         }
-    val saved = remember(budgetId, startOver.showingNewKey, keyVersion) { planning.keyring.recoveryKeySaved(budgetId) }
+    val saved =
+        remember(budgetId, startOver.showingNewKey, keyVersion, planning.keyring.recoveryKeyVersion(budgetId)) {
+            planning.keyring.recoveryKeySaved(budgetId)
+        }
     ListRow(
         stringResource(Res.string.recovery_key_title),
         stringResource(Res.string.recovery_key_row_detail),
