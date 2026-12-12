@@ -85,14 +85,7 @@ internal fun snapshotKey(
 
 internal fun JsonObject.displayString(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it != JsonNull }?.contentOrNull
 
-private fun JsonObject.displayBooleanOrNull(name: String): Boolean? =
-    (this[name] as? JsonPrimitive)?.let { value ->
-        value.booleanOrNull ?: when (value.contentOrNull?.lowercase()) {
-            "true" -> true
-            "false" -> false
-            else -> null
-        }
-    }
+private fun JsonObject.displayBooleanOrNull(name: String): Boolean? = (this[name] as? JsonPrimitive)?.booleanOrNull
 
 internal fun JsonObject.displayInt(name: String): Int? = (this[name] as? JsonPrimitive)?.longOrNull?.takeIf { it in 0..6 }?.toInt()
 
