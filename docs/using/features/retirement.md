@@ -78,10 +78,10 @@ Tap **Hide savings by age** to hide the card, and **Show savings by age** to bri
 
 ### Canada
 
-- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. Anything your employer pays in uses your room too. See [Room from CRA](#room-from-cra).
-- **TFSA**: yearly dollar limit ($7,500 for 2027), or room carried forward from CRA's figure.
+- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. Anything your employer pays in uses your room too. Deposits in the first 60 days of a year, from you or your employer, count toward the year before while that year's room lasts, as CRA lets you deduct them on that year's return. The rest count toward the year you made them. For example, if your 2026 room is used up by December and payroll adds $2,500 in January and February 2027, the 2026 card stays at 100% and the 2027 card counts the $2,500. The deadline is the 60th day of the year, moved to the Monday when it falls on a weekend: March 2 in 2026 and March 1 in 2027. The year before's room comes from the figures you entered under [Room from CRA](#room-from-cra) for that year, or a limit you set for it under [Plan limits](#plan-limits-and-allowances). Without either, Tandem can't tell how much room that year had left, so the deposits stay in the year you made them rather than risk showing more room than you have. Nothing counts back into the year you turn 71, since you can't pay into your own RRSP after December 31 of that year. Group RRSP deposits follow the same rule. See [Room from CRA](#room-from-cra).
+- **TFSA**: yearly dollar limit ($7,500 for 2027), or room carried forward from CRA's figure. What an employer pays into a group TFSA is a taxable benefit paid into your own TFSA, so it uses your room like your own deposits.
 - **Group RRSP** (under **Advanced**): an RRSP through work. What you and your employer put in uses your RRSP room.
-- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. A deferred profit sharing plan (DPSP) has a lower limit of its own; set it up as its own plan.
+- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. In a money purchase RPP that total also can't be more than 18% of your pay for the year. Tandem doesn't ask for your pay, so the card says so; if 18% of your pay is lower, enter it under [Plan limits](#plan-limits-and-allowances). What goes in lowers next year's RRSP room through a pension adjustment, which the room on your notice of assessment already includes. RPP contributions count in the calendar year, with no 60-day window. A deferred profit sharing plan (DPSP) has a lower limit of its own; set it up as its own plan.
 - **DPSP** (under **Advanced**): a deferred profit sharing plan. Only your employer pays in, so every deposit counts as employer money. The limit is half the money purchase limit: $16,905 for 2025, $17,695 for 2026 and $18,195 for 2027. It's also capped at 18% of your pay for the year; if that's lower, enter it under [Plan limits](#plan-limits-and-allowances). What goes in lowers next year's RRSP room through a pension adjustment, which the room on your notice of assessment already includes. The card also reminds you that a DPSP must pay out your vested money by the end of the year you turn 71.
 - **FHSA** (under **Advanced**): first home savings account, $8,000 a year up to $40,000 for life.
 
@@ -89,6 +89,7 @@ With your birth year entered, age limits apply too:
 
 - **RRSP** and **Group RRSP**: you can pay into your own RRSP until December 31 of the year you turn 71. Later years show no room, and the card says you can still pay into your spouse's RRSP until the year they turn 71.
 - **TFSA**: room starts in the year you turn 18. Earlier years show no room, and the card says **No room yet: TFSA room starts in the year you turn 18.** Room also builds only for years you live in Canada; Tandem assumes you do.
+- **FHSA**: the participation period ends with the year you turn 71. From the year you turn 72 the card shows no room, even with no history or CRA figures entered, and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
 
 ### India
 
@@ -165,7 +166,7 @@ When your linked accounts have deposits from earlier years, year pills at the to
 Tandem reads every transaction in the plan's linked accounts, adds them up for each plan year and sorts them:
 
 - **Your contributions**: anything that goes in and isn't one of the kinds below. These use up room.
-- **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown on the card. They use room only where the law counts them: an HSA, a dependent care FSA, an RRSP, a Group RRSP, an RPP, EPS, a UK workplace pension or SIPP, and concessional super. A 401(k) counts them toward its overall cap; see [401(k) room](#401k-room).
+- **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown on the card. They use room only where the law counts them: an HSA, a dependent care FSA, an RRSP, a Group RRSP, an RPP, a group TFSA, EPS, a UK workplace pension or SIPP, and concessional super. A 401(k) counts them toward its overall cap; see [401(k) room](#401k-room).
 - **Growth**: entries whose payee or notes mention dividends, interest, capital gains, distributions, reinvestment, gains, market value, valuation, fees or reconciliation. Not counted.
 - **Moves between your own plans**: transfers to or from another account linked to a plan count only when the tax rules treat the move as new money in the plan it goes to. These are rollovers or transfers, which aren't counted: within one plan (such as from one TFSA, IRA or SIPP to another, including a Roth conversion); a 401(k), governmental 457(b) or IRA into any of those; a SIPP or workplace pension into either; a Lifetime ISA into an ISA (HMRC treats this as a Lifetime ISA withdrawal, so before 60 the 25% government withdrawal charge applies); an RRSP, group RRSP or RPP into any of those; a DPSP into an RRSP, group RRSP or RPP; an FHSA into an RRSP or group RRSP; between super funds; EPF or VPF into either or into NPS; and between an occupational and a private pension in the EU. Any other move is a withdrawal from one plan and a contribution to the other. So money moved from an ISA into a SIPP or workplace pension is your payment and uses the annual allowance, and money moved from an ISA into a Lifetime ISA uses the Lifetime ISA's £4,000 limit but, being already in an ISA, not the ISA allowance again. An IRA moved into an HSA uses HSA room, a TFSA moved into an RRSP gives the TFSA room back next year and uses RRSP room, and an RRSP transfer into an FHSA uses FHSA room. For a TFSA a move between two TFSAs holds only for a direct transfer between institutions: money you take out and put into another TFSA yourself is a withdrawal and a new contribution, which Tandem can't tell apart from a transfer in Actual.
 - **Relief at source**: your provider claims 20% basic-rate relief from HMRC for what you pay in, and it arrives later as its own deposit. In a SIPP or workplace pension, a deposit is relief only when it comes from a payee picked under **Tax relief comes from** (see [UK annual allowance](#uk-annual-allowance)) and isn't a transfer from another account in your budget. With no payee picked, no deposit is relief.
@@ -257,7 +258,7 @@ For Canadian plans, Tandem can use your own room instead of the yearly dollar li
 
 ### RRSP
 
-Your RRSP room is 18% of last year's earned income, up to the yearly limit, less any pension adjustment from a workplace plan, plus unused room from earlier years. Enter, from your notice of assessment:
+Your RRSP room is 18% of last year's earned income, up to the yearly limit, less any pension adjustment from a workplace plan, plus unused room from earlier years. First pick the year: **RRSP room for 2026** (this year, picked to start with) or **RRSP room for 2025** (last year). Then enter, from the notice of assessment for the year before it:
 
 - **Earned income in 2025**
 - **Pension adjustment (T4 box 52)**
@@ -265,9 +266,11 @@ Your RRSP room is 18% of last year's earned income, up to the yearly limit, less
 
 Tandem shows the result as **RRSP room for 2026**. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. With only a Group RRSP set up, these figures go on the Group RRSP card instead. Tap **Save**.
 
-This room applies to the current year only. Earlier years use the yearly dollar limit. The RRSP or Group RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
+Tandem keeps each year's figures separately, and saving changes only the year picked; saving TFSA or FHSA room on the same screen leaves them alone. Each year's room uses its own figures, and early deposits in the next year are measured against them, as described under **RRSP** above. Years without figures use the yearly dollar limit. In January, before your new notice arrives, this year's card shows the yearly limit and **Work out your own room from your notice of assessment**, while last year's figures still apply to last year. The RRSP or Group RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
 
 Tandem never works out your pension adjustment. Enter it from your T4.
+
+The screen also says to enter each year's figures from the notice for the year before, and that deposits in the first 60 days of a year count toward last year's room from its figures while it lasts, and the rest toward this year's. Enter the figures as they are on the notice: each deposit is counted once, against one year.
 
 ### TFSA
 
@@ -275,9 +278,9 @@ Enter **TFSA room on January 1, 2026** from CRA My Account. Tandem carries it fo
 
 ### FHSA
 
-Tandem works out FHSA room from the first year your linked account has any transactions, and never from before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Withdrawals don't give room back. After the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71, the card shows no room and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
+FHSA room starts only in the year you open your first FHSA. Enter **Year you opened your first FHSA**, so a year you opened it without paying in still counts. Without it, Tandem works out FHSA room from the first year your linked account has any transactions or you entered a CRA figure, whichever is earlier; an opening year you enter that's later than those is ignored. Years before the account was opened show no room, and room never starts before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Withdrawals don't give room back. After the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71, the card shows no room and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
 
-If you opened the FHSA in a year before your linked account's first transaction, Tandem can't see that year's room, so enter CRA's figure: **FHSA participation room for 2026** from CRA My Account. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**. A figure below $8,000 means that's all that's left of your $40,000, and Tandem keeps to it in later years.
+You can also enter CRA's figure: **FHSA participation room for 2026** from CRA My Account. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**. A figure below $8,000 means that's all that's left of your $40,000, and Tandem keeps to it in later years.
 
 Tandem only knows what you put in from your linked account. If earlier contributions aren't there, also enter **FHSA contributions and RRSP transfers before 2026**: everything that went into your FHSAs in earlier years, including transfers from an RRSP. Tandem counts it toward the $40,000 lifetime limit, so later years don't show more room than you have left. You can enter it with or without CRA's room figure.
 

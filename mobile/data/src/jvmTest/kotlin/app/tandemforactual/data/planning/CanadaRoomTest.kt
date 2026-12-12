@@ -50,7 +50,7 @@ class CanadaRoomTest {
 
     @Test
     fun groupRrspOnItsOwnUsesRoomFromTheNoticeOfAssessment() {
-        val profile = RetirementProfile(GroupRrsp.id, rrspInputs = RrspInputs(10_000_000, 600_000, 100_000))
+        val profile = RetirementProfile(GroupRrsp.id, rrspInputs = mapOf(2026 to RrspInputs(10_000_000, 600_000, 100_000)))
         val years = mapOf(2026 to YearMovements(ownMinor = 300_000))
         val room = RetirementRoom.forYear(GroupRrsp, profile, 2026, years, 2026)
         assertEquals(1_300_000, room.allowanceMinor)

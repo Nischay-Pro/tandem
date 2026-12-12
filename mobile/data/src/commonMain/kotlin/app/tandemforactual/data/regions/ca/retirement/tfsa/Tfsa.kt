@@ -2,16 +2,22 @@ package app.tandemforactual.data.regions.ca.retirement.tfsa
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
+import app.tandemforactual.data.regions.global.retirement.CountedMoney
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
-/** The yearly TFSA dollar limit; unused room carries forward. */
+/**
+ * The yearly TFSA dollar limit; unused room carries forward. What an employer pays into a group TFSA is a taxable benefit
+ * paid into your own TFSA, so it uses your room like your own deposits.
+ */
 object Tfsa : RetirementPlan() {
     override val id = "ca-tfsa"
     override val displayName = "TFSA"
     override val region = Region.CA
     override val currency = "CAD"
     override val accountKeywords = listOf("TFSA")
-    override val source = "CRA TFSA dollar limit; CRA TFSA contribution room (canada.ca)"
+    override val source =
+        "CRA TFSA dollar limit; CRA TFSA contribution room; CRA guide T4130, employer contributions to TFSAs (canada.ca)"
+    override val counts = CountedMoney.ALL
 
     override val limits =
         listOf(
