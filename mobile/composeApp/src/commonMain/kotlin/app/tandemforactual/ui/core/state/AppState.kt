@@ -61,6 +61,8 @@ internal class AppState :
     var accountsRequestedAction by mutableStateOf<String?>(null)
     var menuOpen by mutableStateOf(false)
     var receiptScanRequested by mutableStateOf(false)
+    var recoveryKeyRequest by mutableStateOf<RecoveryKeyRequest?>(null)
+    var recoveryKeyNoticeSnoozed by mutableStateOf(emptySet<String>())
     var pendingReceiptPhoto by mutableStateOf<String?>(null)
     var pendingOrderText by mutableStateOf<String?>(null)
     var pendingStatementFile by mutableStateOf<PickedStatementFile?>(null)

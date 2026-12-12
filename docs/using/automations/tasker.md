@@ -14,7 +14,7 @@ Saving a Tandem action, event, or state gives the automation app its own key; on
 
 Requires **Add transactions** enabled in **Settings → Automation**.
 
-| Input field   | Required? | Format & Notes                                                                                                                                                                                               |
+| Input field   | Required? | Format and Notes                                                                                                                                                                                             |
 | ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `amount`      | Yes       | Must start with `-` for money out or `+` for money in, formatted for your budget (e.g. `-12.40` or `+250.00`). If `transfer_to` is set and the sign is omitted, Tandem treats it as money leaving `account`. |
 | `account`     | Yes       | Existing open account name (case-insensitive) or account ID.                                                                                                                                                 |
@@ -34,7 +34,7 @@ Requires **Add transactions** enabled in **Settings → Automation**.
 
 Requires **Read balances** enabled in **Settings → Automation** (and **App lock** / **Hide budget amounts** off). Reads this device's local budget copy only — no network request is made.
 
-| Input field | Required? | Format & Notes                                                                                         |
+| Input field | Required? | Format and Notes                                                                                       |
 | ----------- | --------- | ------------------------------------------------------------------------------------------------------ |
 | `category`  | No        | Category name or ID. When omitted, left-to-spend, budgeted, and spent reflect the entire budget month. |
 | `account`   | No        | Account name or ID. When provided, populates `%tandem_account_balance`.                                |
@@ -48,7 +48,7 @@ Requires **Read balances** enabled in **Settings → Automation** (and **App loc
 | `%tandem_account_balance` | Balance of the chosen `account`, including unsynced local edits (blank if `account` was omitted). |
 | `%tandem_to_budget`       | Ready to assign amount for the month.                                                             |
 
-## Tasker Events & State
+## Tasker Events and State
 
 Budget events are evaluated **after background sync**. To protect your financial data from other apps listening to Android broadcasts, Tandem's wake-up broadcast carries **only an opaque event ID** — never category names, schedule names, or amounts. Tasker's plugin runner then reads the details directly from Tandem's database only if **Read balances** is enabled (events are retained for 1 hour, up to 50 recent events).
 

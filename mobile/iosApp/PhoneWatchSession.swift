@@ -43,7 +43,9 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
     }
 
     private func updatePaired(_ session: WCSession) {
-        IosWatch.shared.updatePaired(paired: session.activationState == .activated && session.isPaired && session.isWatchAppInstalled)
+        IosWatch.shared.updatePaired(
+            paired: session.activationState == .activated && session.isPaired && session.isWatchAppInstalled
+        )
     }
 
     private func add(_ payload: [String: Any], reply: @escaping (WatchAdditionReply) -> Void) {
@@ -64,7 +66,11 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
         }
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
         updatePaired(session)
         refreshSummary()
     }
@@ -86,7 +92,11 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
         }
     }
 
-    func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+    func session(
+        _ session: WCSession,
+        didReceiveMessage message: [String: Any],
+        replyHandler: @escaping ([String: Any]) -> Void
+    ) {
         guard WatchAddition(payload: message) != nil else {
             replyHandler([:])
             return

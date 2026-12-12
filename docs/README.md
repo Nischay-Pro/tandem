@@ -10,9 +10,9 @@ Choose a page by what you need to do.
 | [Features](using/features/index.md)                               | Exploring budgeting, accounts, receipts, reports, dashboards, and planning tools.     |
 | [Tandem Extension Sync](using/tandem-extension.md)                | Understanding direct Actual sync vs. optional encrypted planning sync across devices. |
 | [Automations](using/automations/index.md)                         | Setting up Apple Shortcuts, Android Tasker, Gemini AppFunctions, and sealed inbox.    |
-| [Bank sync & backups](using/bank-sync/index.md)                   | Connecting banks, importing CSV/TSV/OFX/QFX/QIF statements, OCR, and backups.         |
-| [Widgets & watches](using/widgets/index.md)                       | Configuring Android, Samsung Cover, and iOS widgets, Wear OS, and Apple Watch.        |
-| [Security & connections](using/security/index.md)                 | Privacy mode, biometric lock, OpenID, custom proxy headers, LAN, and TLS trust.       |
+| [Bank sync and backups](using/bank-sync/index.md)                 | Connecting banks, importing CSV/TSV/OFX/QFX/QIF statements, OCR, and backups.         |
+| [Widgets and watches](using/widgets/index.md)                     | Configuring Android, Samsung Cover, and iOS widgets, Wear OS, and Apple Watch.        |
+| [Security and connections](using/security/index.md)               | Privacy mode, biometric lock, OpenID, custom proxy headers, LAN, and TLS trust.       |
 | [Offline sync and conflicts](using/offline-sync-and-conflicts.md) | Using Tandem offline or reviewing pending edits.                                      |
 | [Sync Center](using/sync-center.md)                               | Checking sync, fixing sync problems, and starting over.                               |
 | [Sync status names](using/sync-status.md)                         | Interpreting Pending Changes and transaction statuses.                                |
@@ -25,13 +25,13 @@ Choose a page by what you need to do.
 - [Obtainium](using/install/obtainium.md)
 - [Android nightly](using/install/android-nightly.md)
 - [Wear OS](using/install/wear-os.md)
-- [iPhone & iPad](using/install/iphone-and-ipad.md)
+- [iPhone and iPad](using/install/iphone-and-ipad.md)
 - [iOS nightly](using/install/ios-nightly.md)
 - [Connect to your budget](using/install/connect.md)
 
 ### Features
 
-- [Navigation & layouts](using/features/navigation.md)
+- [Navigation and layouts](using/features/navigation.md)
 - [Home](using/features/home.md)
 - [Budgeting](using/features/budgeting.md)
 - [Categories](using/features/categories.md)
@@ -47,11 +47,11 @@ Choose a page by what you need to do.
 - [Activity](using/features/activity.md)
 - [Review queue](using/features/review-queue.md)
 - [Tags](using/features/tags.md)
-- [Schedules & rules](using/features/schedules-and-rules.md)
+- [Schedules and rules](using/features/schedules-and-rules.md)
 - [Schedules](using/features/schedules.md)
 - [Rules](using/features/rules.md)
 - [Payees](using/features/payees.md)
-- [Reports & dashboards](using/features/reports.md)
+- [Reports and dashboards](using/features/reports.md)
 - [Age of Money](using/features/age-of-money.md)
 - [Insights](using/features/insights.md)
 - [Budget checkup](using/features/checkup.md)
@@ -66,7 +66,7 @@ Choose a page by what you need to do.
 - [Shared bills](using/features/shared-bills.md)
 - [Reimbursements](using/features/reimbursements.md)
 - [Household](using/features/household.md)
-- [Appearance & alerts](using/features/appearance.md)
+- [Appearance and alerts](using/features/appearance.md)
 - [Change history](using/features/change-history.md)
 - [Settings reference](using/features/settings.md)
 
@@ -74,27 +74,27 @@ Choose a page by what you need to do.
 
 - [Apple Shortcuts](using/automations/apple-shortcuts.md)
 - [Tasker](using/automations/tasker.md)
-- [Gemini & Google Assistant](using/automations/gemini.md)
+- [Gemini and Google Assistant](using/automations/gemini.md)
 - [Payment messages](using/automations/payment-messages.md)
 - [Encrypted budgets](using/automations/encrypted-budgets.md)
 - [Error codes](using/automations/error-codes.md)
 
-### Bank sync & backups
+### Bank sync and backups
 
 - [Bank sync](using/bank-sync/bank-connections.md)
 - [Statement imports](using/bank-sync/statement-imports.md)
 - [Receipt scanning](using/bank-sync/receipt-scanning.md)
 - [Order matching](using/bank-sync/order-matching.md)
-- [Backups & export](using/bank-sync/backups.md)
+- [Backups and export](using/bank-sync/backups.md)
 
-### Widgets & watches
+### Widgets and watches
 
 - [Android widgets](using/widgets/android.md)
 - [iOS widgets](using/widgets/ios.md)
 - [Wear OS app](using/widgets/wear-os.md)
 - [Apple Watch app](using/widgets/apple-watch.md)
 
-### Security & connections
+### Security and connections
 
 - [Privacy mode](using/security/privacy-mode.md)
 - [App lock](using/security/app-lock.md)

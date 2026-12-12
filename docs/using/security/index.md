@@ -1,4 +1,4 @@
-# Security & connections
+# Security and connections
 
 ![Privacy and security settings for app access and privacy](../../images/screenshots/pages/page-security-light.webp)
 

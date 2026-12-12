@@ -168,4 +168,4 @@ Amounts are the latest charge. The monthly total spreads weekly, quarterly and y
 
 If nothing qualifies, it says **No subscriptions found**.
 
-You can get a notification when a subscription's price goes up. See [Appearance & alerts](appearance.md).
+You can get a notification when a subscription's price goes up. See [Appearance and alerts](appearance.md).

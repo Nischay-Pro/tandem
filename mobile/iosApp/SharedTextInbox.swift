@@ -25,7 +25,8 @@ enum SharedTextInbox {
         )
     }
 
-    /// Returns the waiting text once and clears it; text older than an hour is dropped rather than surprising someone later.
+    /// Returns the waiting text once and clears it; text older than an hour is dropped rather than surprising someone
+    /// later.
     static func take(from defaults: UserDefaults?, now: Date = Date()) -> String? {
         guard let defaults, let text = defaults.string(forKey: textKey) else { return nil }
         let savedAt = defaults.double(forKey: savedAtKey)

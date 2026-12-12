@@ -84,6 +84,9 @@ class PlanningSync(
 ) {
     private val log = PlanningLog(dao, budgetId, now = now)
 
+    /** The shared key as [agreeOnKey] last found or stored it, so checking how it's wrapped costs no second request. */
+    private var agreed: WrappedPlanningKey? = null
+
     /** Agrees on one planning key: shares this device's key if none exists yet, else adopts the shared one. */
     suspend fun agreeOnKey(
         localKey: ByteArray,
@@ -92,11 +95,44 @@ class PlanningSync(
         val shared = transport.key()
         if (shared == null) {
             if (writeLock.isLocked()) return localKey
-            if (transport.putKey(PlanningKeys.wrap(localKey, secret, budgetId), null)) return localKey
-            return PlanningKeys.unwrap(checkNotNull(transport.key()), secret, budgetId)
+            val wrapped = PlanningKeys.wrap(localKey, secret, budgetId)
+            if (transport.putKey(wrapped, null)) return localKey.also { agreed = wrapped }
+            val stored = checkNotNull(transport.key())
+            return PlanningKeys.unwrap(stored, secret, budgetId).also { agreed = stored }
         }
+        agreed = shared
         return PlanningKeys.unwrap(shared, secret, budgetId)
     }
+
+    /** Whether [secret] unwraps the shared key as [agreeOnKey] last saw it; false before it ran. */
+    fun opensAgreedKey(secret: ByteArray): Boolean = agreed?.let { opens(it, secret) } == true
+
+    /** Whether [key] is the shared key [agreeOnKey] last saw, by its check, however that one is wrapped. */
+    fun holdsAgreedKey(key: ByteArray): Boolean = agreed?.let { holds(it, key) } == true
+
+    /**
+     * Wraps the shared key under [secret] when this device holds it as [planningKey] but [secret] doesn't open it yet. The
+     * planning key stays the same, so devices doing this at once each leave a key that unwraps to it. Nothing goes up
+     * unless [planningKey] matches the shared key's check and the new wrap opens with [secret], or while [writeLock] is
+     * locked; the next sync tries again. Returns whether [secret] opens the shared key now.
+     */
+    suspend fun rewrapSharedKey(
+        planningKey: ByteArray,
+        secret: ByteArray,
+    ): Boolean {
+        val shared = agreed ?: transport.key() ?: return false
+        if (opens(shared, secret)) return true
+        if (writeLock.isLocked() || !holds(shared, planningKey)) return false
+        val rewrapped = PlanningKeys.wrap(planningKey, secret, budgetId)
+        if (!opens(rewrapped, secret) || !transport.putKey(rewrapped, shared.keyId)) return false
+        agreed = rewrapped
+        return true
+    }
+
+    private fun holds(
+        shared: WrappedPlanningKey,
+        key: ByteArray,
+    ): Boolean = shared.keyId == PlanningKeys.keyId(key) && shared.keyCheck.contentEquals(PlanningKeys.check(key))
 
     /**
      * Replaces the shared planning key, as after losing a device: takes in other devices' changes, swaps the wrapped key

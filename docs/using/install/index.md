@@ -11,7 +11,7 @@ app, so you can keep both.
 | Android                   | [Obtainium](obtainium.md)             | You want releases straight from GitHub.        |
 | Android                   | [Android nightly](android-nightly.md) | You want to test the newest changes.           |
 | Wear OS watch             | [Wear OS](wear-os.md)                 | Tandem is already on your phone.               |
-| iPhone, iPad, Apple Watch | [iPhone & iPad](iphone-and-ipad.md)   | You want the weekly beta through TestFlight.   |
+| iPhone, iPad, Apple Watch | [iPhone and iPad](iphone-and-ipad.md) | You want the weekly beta through TestFlight.   |
 | iPhone, iPad, Apple Watch | [iOS nightly](ios-nightly.md)         | You sideload unsigned builds with your own ID. |
 
 After installing, [connect to your budget](connect.md).

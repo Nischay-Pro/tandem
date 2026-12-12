@@ -1,4 +1,4 @@
-# Widgets & watches
+# Widgets and watches
 
 ![Watch settings for quick add, the summary after unlock and what the glance shows](../../images/screenshots/pages/page-watch-light.webp)
 

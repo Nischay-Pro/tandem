@@ -45,4 +45,4 @@ confirms them. If this device goes offline, keep the item and reconnect before
 trying again. Do not clear app data, uninstall, or sign out while changes are
 pending, need review, or have an unknown status.
 
-See [Offline & conflicts](offline-sync-and-conflicts.md) for the full flow.
+See [Offline and conflicts](offline-sync-and-conflicts.md) for the full flow.
