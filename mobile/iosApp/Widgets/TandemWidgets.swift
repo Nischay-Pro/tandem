@@ -302,7 +302,9 @@ private struct UpcomingBillsView: View {
                 Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 let count = WidgetCount.text(entry.snapshot?.bills?.count ?? 0, "bill due", "bills due")
-                let spoken = bills.map { WidgetCount.row("\(BillDate.label($0.date)) · \($0.name)", $0.amount.map(WidgetAmounts.shown) ?? "") }
+                let spoken = (entry.snapshot?.bills ?? []).map {
+                    WidgetCount.row("\(BillDate.label($0.date)) · \($0.name)", $0.amount.map(WidgetAmounts.shown) ?? "")
+                }
                 FittingRows(items: bills, alignment: .topLeading, summary: count, spoken: spoken) { bill in
                     Link(destination: BillLink.url(bill.id)) {
                         BillRow(bill: bill)
@@ -362,6 +364,7 @@ struct MonthlySpendingWidget: Widget {
 
 private struct MonthlySpendingView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.redactionReasons) private var redaction
     let entry: SnapshotEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
@@ -383,7 +386,7 @@ private struct MonthlySpendingView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .privacySensitive()
-                    .accessibilityValue(family == .systemSmall ? WidgetCount.more(spoken) : "")
+                    .accessibilityValue(family == .systemSmall ? WidgetCount.more(spoken, amounts: !redaction.contains(.privacy)) : "")
                 if family != .systemSmall {
                     FittingRows(items: spending.top, alignment: .topLeading, spoken: spoken) { category in
                         AmountRow(name: category.name, amount: WidgetAmounts.shown(category.amount))
@@ -507,7 +510,9 @@ private struct AccountBalancesView: View {
                 Text("Touch and hold to choose accounts.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 let chosen = entry.snapshot?.accounts(withIds: entry.accountIds).count ?? 0
-                let spoken = accounts.map { WidgetCount.row($0.name, WidgetAmounts.shown($0.balance)) }
+                let spoken = (entry.snapshot?.accounts(withIds: entry.accountIds) ?? []).map {
+                    WidgetCount.row($0.name, WidgetAmounts.shown($0.balance))
+                }
                 FittingRows(
                     items: accounts,
                     alignment: .topLeading,

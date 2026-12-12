@@ -75,11 +75,12 @@ internal fun categoryViews(
     val settings = summary?.displaySettings
     val measure = PaintMeasure(context)
     val header = categoryHeaderDp(measure, context.getString(R.string.widget_category_title), sizeDp.width, compact)
+    val items = categories.map { it.name to rowAmount(context, it, settings) }
     if (single) {
-        showSingle(context, views, categories.first(), settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - header)
+        val more = moreSpoken(items.drop(1)) { moreLead(context, it) }
+        showSingle(context, views, categories.first(), more, settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - header)
     } else if (message == null) {
         val height = sizeDp.height - WIDGET_ENDS_DP - header
-        val items = categories.map { it.name to rowAmount(context, it, settings) }
         val rows = rowsThatFit(measure, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
         views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
@@ -89,11 +90,15 @@ internal fun categoryViews(
     return views
 }
 
-/** One category as a large amount under the title, with its name below when there is room. */
+/**
+ * One category as a large amount under the title, with its name below when there is room. TalkBack reads the name in
+ * full even when it is shortened or left out, then [more], the categories after it that the widget has no room for.
+ */
 private fun showSingle(
     context: Context,
     views: RemoteViews,
     category: WidgetCategory,
+    more: String?,
     settings: BudgetDisplaySettings?,
     widthDp: Float,
     roomDp: Float,
@@ -104,8 +109,9 @@ private fun showSingle(
     val plan = planSingle(PaintMeasure(context), formatBudgetCurrency(category.balanceMinor, settings), captions, widthDp, roomDp)
     val shown = if (overspent) R.id.widget_single_amount_negative else R.id.widget_single_amount
     views.showAmount(shown, if (overspent) R.id.widget_single_amount else R.id.widget_single_amount_negative, plan.amount)
-    views.setContentDescription(shown, spokenWith(plan.amount.spoken, listOf(full).filter { it != plan.caption }))
+    views.setContentDescription(shown, spokenWith(plan.amount.spoken, listOfNotNull(full.takeIf { plan.caption == null }, more)))
     views.setTextViewText(R.id.widget_single_caption, plan.caption.orEmpty())
+    views.setContentDescription(R.id.widget_single_caption, full)
     views.setViewVisibility(R.id.widget_single_caption, if (plan.caption != null) View.VISIBLE else View.GONE)
 }
 

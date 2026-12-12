@@ -1,41 +1,50 @@
 import SwiftUI
 
 /// As many of the items as fit the height offered, so a row that wraps pushes the last rows out instead of being cut.
-/// When not even the first row fits, it shows `summary` instead, or nothing without one. `spoken` is every row's text,
-/// so VoiceOver still hears the rows left out.
+/// When not even the first row fits, it shows `summary` instead, or nothing without one. `spoken` is every row, so
+/// VoiceOver still hears the rows left out, without their amounts where the system hides private content.
 struct FittingRows<Item, Row: View>: View {
+    @Environment(\.redactionReasons) private var redaction
     let items: [Item]
     var spacing: CGFloat = 6
     var alignment: Alignment = .bottomLeading
     var summary: String?
-    var spoken: [String] = []
+    var spoken: [SpokenRow] = []
     @ViewBuilder let row: (Item) -> Row
+
+    private var amounts: Bool { !redaction.contains(.privacy) }
 
     var body: some View {
         ViewThatFits(in: .vertical) {
             ForEach(Array(stride(from: items.count, through: 1, by: -1)), id: \.self) { count in
                 VStack(spacing: spacing) {
-                    ForEach(0..<count, id: \.self) { index in
-                        row(items[index]).accessibilityValue(index == count - 1 ? WidgetCount.more(Array(spoken.dropFirst(count))) : "")
-                    }
+                    ForEach(0..<count, id: \.self) { row(items[$0]) }
                 }
+                .overlay(alignment: .bottom) { more(Array(spoken.dropFirst(count))).frame(height: 1) }
             }
             if let summary {
                 Text(summary)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(spoken.isEmpty ? summary : "\(summary): \(spoken.joined(separator: "; "))")
-            } else if spoken.isEmpty {
-                Color.clear.frame(width: 0, height: 0)
+                    .accessibilityLabel(spoken.isEmpty ? summary : "\(summary): \(WidgetCount.list(spoken, amounts: amounts))")
             } else {
-                Color.clear.frame(width: 1, height: 1)
-                    .accessibilityElement()
-                    .accessibilityLabel(WidgetCount.more(spoken))
+                more(spoken).frame(width: spoken.isEmpty ? 0 : 1, height: spoken.isEmpty ? 0 : 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         .layoutPriority(1)
+    }
+
+    /// A blank element of its own, apart from any row's link, that reads out the `hidden` rows.
+    @ViewBuilder private func more(_ hidden: [SpokenRow]) -> some View {
+        if hidden.isEmpty {
+            Color.clear
+        } else {
+            Color.clear
+                .accessibilityElement()
+                .accessibilityLabel(WidgetCount.more(hidden, amounts: amounts))
+        }
     }
 }
 
@@ -87,12 +96,23 @@ enum WidgetCount {
         "\(count) \(count == 1 ? one : other)"
     }
 
-    static func row(_ name: String, _ amount: String) -> String {
-        [name, amount].filter { !$0.isEmpty }.joined(separator: ", ")
+    static func row(_ name: String, _ amount: String) -> SpokenRow {
+        SpokenRow(name: name, amount: amount)
+    }
+
+    /// "Phone, $45.00; Coffee, $18.50", or only the names when `amounts` is false.
+    static func list(_ rows: [SpokenRow], amounts: Bool) -> String {
+        rows.map { [$0.name, amounts ? $0.amount : ""].filter { !$0.isEmpty }.joined(separator: ", ") }.joined(separator: "; ")
     }
 
     /// "and 2 more: Phone, $45.00; Coffee, $18.50" for rows a widget had no room to show, or nothing when none.
-    static func more(_ hidden: [String]) -> String {
-        hidden.isEmpty ? "" : "and \(hidden.count) more: \(hidden.joined(separator: "; "))"
+    static func more(_ hidden: [SpokenRow], amounts: Bool) -> String {
+        hidden.isEmpty ? "" : "and \(hidden.count) more: \(list(hidden, amounts: amounts))"
     }
+}
+
+/// A row's name and amount, as VoiceOver reads a row the widget had no room to show.
+struct SpokenRow {
+    let name: String
+    let amount: String
 }
