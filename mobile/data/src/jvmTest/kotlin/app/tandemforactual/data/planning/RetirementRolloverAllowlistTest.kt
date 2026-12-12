@@ -182,6 +182,14 @@ class RetirementRolloverAllowlistTest {
             "Management fee, after fee waiver",
             "Fee refund after fee review",
         ).forEach { assertEquals(MovementKind.GROWTH, outgoing(Tfsa, it), it) }
+        listOf(
+            "Wire out net of fees, fee $25",
+            "Transfer to chequing net of fees (wire fee $15)",
+            "EFT out net of fee - fee 1.50",
+            "Transfer out less fee of $10, fee charged by bank",
+            "Transfer to bank after fees and FX fee",
+            "Transfer out after fees: fee waived",
+        ).forEach { assertEquals(MovementKind.WITHDRAWAL, outgoing(Tfsa, it), it) }
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Vanguard", "Account service fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Ira, "Distribution fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Platform fees"))

@@ -190,8 +190,9 @@ object RetirementContributions {
         }
     }
 
-    /** Money taken out with a fee deducted from it, such as "after a 5 dollar fee": a line naming a fee anywhere else is a fee. */
-    private fun feeTakenOut(text: String): Boolean = netOfFee.containsMatchIn(text) && feeWords.findAll(text).count() == 1
+    /** Money taken out with a fee deducted from it, such as "after a 5 dollar fee", unless the line names a fee before that. */
+    private fun feeTakenOut(text: String): Boolean =
+        netOfFee.find(text)?.let { phrase -> feeWords.find(text.substring(0, phrase.range.first)) == null } == true
 
     private fun fromPayee(
         movement: AccountMovement,
