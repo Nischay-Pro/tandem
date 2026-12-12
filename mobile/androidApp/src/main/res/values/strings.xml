@@ -109,4 +109,20 @@
   <string name="widget_spent_less">%1$s less than last month</string>
   <string name="widget_spent_more">%1$s more than last month</string>
   <string name="widget_spent_this_month">Spent this month</string>
+  <plurals name="widget_spoken_more">
+    <item quantity="one">and %1$d more</item>
+    <item quantity="other">and %1$d more</item>
+  </plurals>
+  <plurals name="widget_summary_accounts">
+    <item quantity="one">%1$d account</item>
+    <item quantity="other">%1$d accounts</item>
+  </plurals>
+  <plurals name="widget_summary_bills">
+    <item quantity="one">%1$d bill due</item>
+    <item quantity="other">%1$d bills due</item>
+  </plurals>
+  <plurals name="widget_summary_categories">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+  </plurals>
 </resources>

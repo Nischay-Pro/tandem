@@ -92,6 +92,7 @@ private struct ReadyToAssignView: View {
                     Text(WidgetAmounts.shown(entry.snapshot?.spent ?? "—"))
                         .font(.headline)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .privacySensitive()
                     Text("Spent this month").font(.caption).foregroundStyle(.secondary)
                 }

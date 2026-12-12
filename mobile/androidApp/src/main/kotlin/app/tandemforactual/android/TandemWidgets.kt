@@ -109,10 +109,10 @@ internal object TandemWidgets {
         val data = runCatching { readWidgetData(context, wanted, choices, accountChoices) }.getOrNull()
         budgetIds.forEach { manager.updateAppWidget(it, budgetWidgetViews(context, manager, it, data?.budget)) }
         categoryIds.forEach { manager.updateAppWidget(it, categoryWidgetViews(context, manager, it, data?.categories?.get(it))) }
-        netWorthIds.forEach { manager.updateAppWidget(it, netWorthWidgetViews(context, data?.netWorth)) }
-        billsIds.forEach { manager.updateAppWidget(it, upcomingBillsWidgetViews(context, data?.bills)) }
-        spendingIds.forEach { manager.updateAppWidget(it, monthlySpendingWidgetViews(context, data?.spending)) }
-        accountsIds.forEach { manager.updateAppWidget(it, accountBalancesWidgetViews(context, it, data?.accounts?.get(it))) }
+        netWorthIds.forEach { manager.updateAppWidget(it, netWorthWidgetViews(context, manager, it, data?.netWorth)) }
+        billsIds.forEach { manager.updateAppWidget(it, upcomingBillsWidgetViews(context, manager, it, data?.bills)) }
+        spendingIds.forEach { manager.updateAppWidget(it, monthlySpendingWidgetViews(context, manager, it, data?.spending)) }
+        accountsIds.forEach { manager.updateAppWidget(it, accountBalancesWidgetViews(context, manager, it, data?.accounts?.get(it))) }
         scheduleMonthChange(context)
     }
 

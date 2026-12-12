@@ -116,9 +116,12 @@ private struct LeftToSpendView: View {
             content { single(categories[0]) }
         } else {
             content {
-                VStack(spacing: family == .accessoryRectangular ? 0 : 6) {
-                    ForEach(categories.prefix(rows)) { row($0) }
-                }
+                FittingRows(
+                    items: Array(categories.prefix(rows)),
+                    spacing: family == .accessoryRectangular ? 0 : 6,
+                    summary: WidgetCount.text(categories.count, "category", "categories"),
+                    spoken: categories.map { WidgetCount.row($0.name, WidgetAmounts.shown($0.text)) }
+                ) { row($0) }
             }
         }
     }
@@ -150,21 +153,17 @@ private struct LeftToSpendView: View {
             Text(category.overspent ? "\(category.name) · overspent" : category.name)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func row(_ category: WidgetSnapshot.Category) -> some View {
-        HStack {
-            Text(category.name)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            Text(WidgetAmounts.shown(category.text))
-                .fontWeight(.semibold)
-                .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
-                .lineLimit(1)
-                .privacySensitive()
-        }
-        .font(family == .accessoryRectangular ? .caption : .subheadline)
+        AmountRow(
+            name: category.name,
+            amount: WidgetAmounts.shown(category.text),
+            amountColor: category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary,
+            stacked: family == .systemSmall,
+            font: family == .accessoryRectangular ? .caption : .subheadline
+        )
     }
 }

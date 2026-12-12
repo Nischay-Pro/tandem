@@ -25,6 +25,10 @@ final class WidgetPreviewTests: XCTestCase {
         let snapshot = SnapshotEntry(date: Date(), snapshot: Demo.snapshot)
         let categories = LeftToSpendEntry(date: Date(), snapshot: Demo.snapshot, categoryIds: Demo.categoryIds)
         let accounts = AccountBalancesEntry(date: Date(), snapshot: Demo.snapshot, accountIds: Demo.accountIds)
+        let long = SnapshotEntry(date: Date(), snapshot: Demo.long)
+        let longCategory = LeftToSpendEntry(date: Date(), snapshot: Demo.long, categoryIds: ["rent"])
+        let longCategories = LeftToSpendEntry(date: Date(), snapshot: Demo.long, categoryIds: ["rent", "groceries"])
+        let longAccounts = AccountBalancesEntry(date: Date(), snapshot: Demo.long, accountIds: ["checking", "loan"])
         return [
             AnyView(VStack(spacing: Layout.gap) {
                 HStack(spacing: Layout.gap) {
@@ -69,6 +73,21 @@ final class WidgetPreviewTests: XCTestCase {
                             .frame(width: Layout.size(.accessoryRectangular).width, alignment: .leading)
                     }
                 }
+            }),
+            AnyView(VStack(spacing: Layout.gap) {
+                HStack(spacing: Layout.gap) {
+                    Tile(family: .systemSmall) { LeftToSpendView(entry: longCategory) }
+                    Tile(family: .systemSmall) { LeftToSpendView(entry: longCategories) }
+                }
+                HStack(spacing: Layout.gap) {
+                    Tile(family: .systemSmall) { AccountBalancesView(entry: longAccounts) }
+                    Tile(family: .systemSmall) { NetWorthView(entry: long) }
+                }
+                HStack(spacing: Layout.gap) {
+                    Tile(family: .systemSmall) { ReadyToAssignView(entry: long) }
+                    Tile(family: .systemSmall) { MonthlySpendingView(entry: long) }
+                }
+                Tile(family: .systemMedium) { AccountBalancesView(entry: longAccounts) }
             }),
         ]
     }
@@ -227,6 +246,34 @@ private enum Demo {
             WidgetSnapshot.Account(id: "car-loan", name: "Car loan", balance: "-$3,810.60", negative: true),
             WidgetSnapshot.Account(id: "cash", name: "Cash", balance: "$140.00", negative: false),
             WidgetSnapshot.Account(id: "holiday", name: "Holiday savings", balance: "$1,520.00", negative: false),
+        ]
+    )
+
+    /// Not on the docs pages: long names and amounts, to check nothing is cut.
+    static let long = WidgetSnapshot(
+        version: 1,
+        month: WidgetSnapshotStore.monthId(for: Date()),
+        state: "ready",
+        budgetName: "Shared household budget for the whole family",
+        readyToAssign: "-$1,234,567.89",
+        readyToAssignNegative: true,
+        spent: "$987,654.32",
+        categories: [
+            WidgetSnapshot.Category(
+                id: "rent", name: "Rent and household bills", group: "Bills", amount: "-$1,234,567.89",
+                text: "$1,234,567.89 over", overspent: true
+            ),
+            category("groceries", "Weekly groceries and household supplies", "$12,345.67"),
+        ],
+        netWorth: WidgetSnapshot.NetWorth(total: "-$1,234,567.89", negative: true, assets: "$9,876,543.21", debts: "$11,111,111.10"),
+        spending: WidgetSnapshot.Spending(
+            spent: "$987,654.32",
+            compared: "$123,456.78 more than last month",
+            top: [WidgetSnapshot.SpendingCategory(name: "Rent and household bills", amount: "$654,321.00")]
+        ),
+        accounts: [
+            WidgetSnapshot.Account(id: "checking", name: "Joint everyday checking account", balance: "$12,345.67", negative: false),
+            WidgetSnapshot.Account(id: "loan", name: "Mortgage", balance: "-$1,234,567.89", negative: true),
         ]
     )
 

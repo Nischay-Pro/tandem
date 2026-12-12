@@ -30,6 +30,7 @@
 		A10000000000000000000022 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* WidgetSnapshotStore.swift */; };
 		A10000000000000000000023 /* TandemWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* TandemWidgets.swift */; };
 		A10000000000000000000024 /* LeftToSpendWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000029 /* LeftToSpendWidget.swift */; };
+		A10000000000000000000034 /* WidgetRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000041 /* WidgetRows.swift */; };
 		A10000000000000000000025 /* ReadyToAssignWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000030 /* ReadyToAssignWidget.swift */; };
 		A10000000000000000000026 /* TandemWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A20000000000000000000033 /* TandemWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000027 /* WidgetSnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000034 /* WidgetSnapshotStoreTests.swift */; };
@@ -85,6 +86,7 @@
 		A20000000000000000000027 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		A20000000000000000000028 /* TandemWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemWidgets.swift; sourceTree = "<group>"; };
 		A20000000000000000000029 /* LeftToSpendWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeftToSpendWidget.swift; sourceTree = "<group>"; };
+		A20000000000000000000041 /* WidgetRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetRows.swift; sourceTree = "<group>"; };
 		A20000000000000000000030 /* ReadyToAssignWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadyToAssignWidget.swift; sourceTree = "<group>"; };
 		A20000000000000000000031 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000032 /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
@@ -283,6 +285,7 @@
 				A20000000000000000000028 /* TandemWidgets.swift */,
 				A20000000000000000000029 /* LeftToSpendWidget.swift */,
 				A20000000000000000000030 /* ReadyToAssignWidget.swift */,
+				A20000000000000000000041 /* WidgetRows.swift */,
 				A20000000000000000000031 /* Info.plist */,
 				A20000000000000000000032 /* Widgets.entitlements */,
 				A20000000000000000000038 /* PrivacyInfo.xcprivacy */,
@@ -615,6 +618,7 @@
 				A10000000000000000000023 /* TandemWidgets.swift in Sources */,
 				A10000000000000000000024 /* LeftToSpendWidget.swift in Sources */,
 				A10000000000000000000025 /* ReadyToAssignWidget.swift in Sources */,
+				A10000000000000000000034 /* WidgetRows.swift in Sources */,
 				A10000000000000000000022 /* WidgetSnapshotStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

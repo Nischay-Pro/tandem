@@ -1,9 +1,11 @@
 package app.tandemforactual.android
 
 import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
@@ -17,7 +19,16 @@ import java.time.format.DateTimeFormatter
 /** The bills due soon, one row each with its date and amount, or why there's nothing to show. */
 internal fun upcomingBillsWidgetViews(
     context: Context,
+    manager: AppWidgetManager,
+    id: Int,
     summary: UpcomingBillsWidgetSummary?,
+): RemoteViews = sizedWidgetViews(manager, id, SizeF(250f, 180f)) { upcomingBillsViews(context, summary, it) }
+
+/** The widget at one size: as many bills as fit once their names wrap. */
+internal fun upcomingBillsViews(
+    context: Context,
+    summary: UpcomingBillsWidgetSummary?,
+    sizeDp: SizeF,
 ): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_bills)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, BILLS_REQUEST))
@@ -26,16 +37,18 @@ internal fun upcomingBillsWidgetViews(
     views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     if (message == null && summary != null) {
-        views.removeAllViews(R.id.widget_rows)
-        summary.bills.take(MAX_BILL_ROWS).forEachIndexed { index, bill ->
-            val row = RemoteViews(context.packageName, R.layout.widget_category_row)
-            row.setOnClickPendingIntent(R.id.widget_row, openBill(context, bill, BILL_ROW_REQUEST_BASE + index))
-            row.setTextViewText(R.id.widget_row_name, billLabel(bill))
-            row.setTextViewText(
-                R.id.widget_row_amount,
-                bill.amountMinor?.let { formatBudgetCurrency(kotlin.math.abs(it), summary.displaySettings) } ?: "",
-            )
-            views.addView(R.id.widget_rows, row)
+        val title = context.getString(R.string.widget_bills_label)
+        val height = sizeDp.height - WIDGET_ENDS_DP - titleHeightDp(context, title, sizeDp.width) - TITLE_GAP_DP
+        val amount = { bill: DueSchedule ->
+            bill.amountMinor?.let { formatBudgetCurrency(kotlin.math.abs(it), summary.displaySettings) } ?: ""
+        }
+        val rows = rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height) { billLabel(it) to amount(it) }
+        val count = context.resources.getQuantityString(R.plurals.widget_summary_bills, summary.bills.size, summary.bills.size)
+        val items = summary.bills.map { billLabel(it) to amount(it) }
+        views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+            amountRow(context, row.plan, negative = false, more).apply {
+                setOnClickPendingIntent(R.id.widget_row, openBill(context, row.item, BILL_ROW_REQUEST_BASE + rows.indexOf(row)))
+            }
         }
     }
     return views
