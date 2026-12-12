@@ -57,7 +57,7 @@ jobs:
             echo "ios=$(bash scripts/ci-ios-needed.sh "$BASE_SHA" "$BUILD_SHA")"
             echo "mobile=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" mobile/)"
             echo "api_spec=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" docs/api/openapi-v1.json)"
-            echo "swift=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" '*.swift' .swiftlint.yml)"
+            echo "swift=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" '*.swift' .swiftlint.yml .github/workflows/ci.yml)"
           } >> "$GITHUB_OUTPUT"
 
   docs:
@@ -81,7 +81,12 @@ jobs:
 
       - name: Check shell scripts with ShellCheck
         run: |
-          git ls-files -z -- '*.sh' | xargs -0 docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+          set -euo pipefail
+          if bash scripts/shell-scripts.sh | xargs -0 grep -n 'shellcheck disable'; then
+            echo "Fix the ShellCheck finding instead of disabling it." >&2
+            exit 1
+          fi
+          bash scripts/shell-scripts.sh | xargs -0 docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 -f gcc
 
       - name: Check Swift style with SwiftLint
@@ -97,7 +102,9 @@ jobs:
         run: python3 scripts/check-prerelease-dependencies.py
 
       - name: Test the PR type labels and release notes cleanup
-        run: python3 -m unittest discover -s scripts/tests -p 'test_conventional_title.py'
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_conventional_title.py'
+          bash scripts/test-release-notes.sh
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

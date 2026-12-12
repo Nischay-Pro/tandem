@@ -65,8 +65,9 @@ nothing. Linters keep their default limits: fix the code instead of raising a
 limit, turning a rule off, adding a baseline or excluding a file.
 
 - **Gradle wrapper:** the wrapper JAR must match a published Gradle release.
-- **ShellCheck:** every tracked `.sh` file, with no `shellcheck disable`
-  comments.
+- **ShellCheck:** every tracked shell script, found by its `.sh` name or a
+  `sh` or `bash` shebang, so the Git hooks and `mobile/gradlew` are included.
+  A `shellcheck disable` comment fails the check.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
   changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
   default limits stay. The only exceptions are the two `@Guide` descriptions

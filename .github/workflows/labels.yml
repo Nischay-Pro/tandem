@@ -2,7 +2,7 @@ name: "Maintenance: Pull request labels"
 
 # Labels each pull request by the areas it changes and the type in its title; the release notes group PRs by type.
 # pull_request_target lets fork PRs be labelled too. No job checks out or runs the pull request's code: the labeler
-# reads the changed file list from the API, and the title job runs the script from the base branch.
+# reads the changed file list from the API, and the title step runs the script from the base branch.
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] labels only; never checks out or runs PR code
     types: [opened, edited, synchronize, reopened]
@@ -15,14 +15,17 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: labels-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+# One job sets both kinds of label, one run at a time per pull request, because the labeler replaces the whole label
+# set. Runs never cancel a run in progress; a newer event only replaces a run still waiting. Every run reads the live
+# title and file list, so the last run always leaves labels for the latest title and files.
 
 jobs:
   create:
     name: Create the pull request labels
     if: github.event_name != 'pull_request_target'
+    concurrency:
+      group: labels-create-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -39,9 +42,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/github-labels.sh "$GITHUB_REPOSITORY"
 
-  areas:
-    name: Label the areas a pull request changes
-    if: github.event_name == 'pull_request_target' && github.event.action != 'edited'
+  label:
+    name: Label the pull request's areas and type
+    if: github.event_name == 'pull_request_target'
+    concurrency:
+      group: labels-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -53,15 +59,6 @@ jobs:
         with:
           sync-labels: true
 
-  type:
-    name: Label the pull request type from its title
-    if: github.event_name == 'pull_request_target' && github.event.action != 'synchronize'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
       - name: Check out the base branch's scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,10 +70,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
-          label="$(python3 scripts/conventional-title.py label "$PR_TITLE")"
+          title="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title)"
+          label="$(python3 scripts/conventional-title.py label "$title")"
           current="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name')"
           while IFS= read -r stale; do
             if [[ "$stale" != "$label" ]] && grep -Fxq "$stale" <<<"$current"; then

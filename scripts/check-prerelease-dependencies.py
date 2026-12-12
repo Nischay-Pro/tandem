@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a declared dependency is a snapshot, alpha, beta, release candidate, dev or milestone version."""
+"""Fail when a declared dependency (version catalog, Gradle scripts, npm or pip) is a snapshot, alpha, beta, release candidate, dev or milestone version."""
 
 from __future__ import annotations
 
@@ -64,12 +64,20 @@ def requirement_versions(text: str) -> list[tuple[str, str]]:
     return re.findall(r"(?m)^([A-Za-z0-9_.\-\[\]]+)==([^\s\\;]+)", text)
 
 
+def gradle_script_versions(text: str) -> list[tuple[str, str]]:
+    found = re.findall(r'"([A-Za-z0-9_.\-]+:[A-Za-z0-9_.\-]+):([^":@\s]+)(?:@\w+)?"', text)
+    found += re.findall(r'id\(\s*"([^"]+)"\s*\)\s*version\s*\(?\s*"([^"]+)"', text)
+    return found
+
+
 def wrapper_versions(text: str) -> list[tuple[str, str]]:
     return re.findall(r"distributionUrl=.*/(gradle)-(.+)-(?:bin|all)\.zip", text)
 
 
 def violations(root: Path = ROOT) -> list[str]:
     readers = [(VERSION_CATALOG, catalog_versions), (GRADLE_WRAPPER, wrapper_versions)]
+    readers += [(str(path.relative_to(root)), gradle_script_versions) for path in sorted(root.glob("mobile/**/*.gradle.kts"))
+                if "build" not in path.relative_to(root).parts[:-1]]
     readers += [(path, package_versions) for path in PACKAGE_JSONS]
     readers += [(path, requirement_versions) for path in REQUIREMENTS]
     found = []

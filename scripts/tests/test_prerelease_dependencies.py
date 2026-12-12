@@ -97,6 +97,27 @@ class PrereleaseFileTests(unittest.TestCase):
             ],
         )
 
+    def test_reads_versions_written_in_gradle_scripts(self) -> None:
+        root = self.tree(
+            {
+                "mobile/composeApp/build.gradle.kts": (
+                    'implementation("org.jetbrains.compose.ui:ui:1.13.0-beta01")\n'
+                    'implementation("org.jetbrains.compose.runtime:runtime:1.12.2")\n'
+                    'implementation(project(":data"))\n'
+                    'implementation(libs.composeAnimation)\n'
+                ),
+                "mobile/settings.gradle.kts": 'plugins { id("org.example.resolver") version "2.0-rc1" }\n',
+                "mobile/data/build/generated/build.gradle.kts": 'implementation("a:b:1.0-SNAPSHOT")\n',
+            }
+        )
+        self.assertEqual(
+            CHECK.violations(root),
+            [
+                "mobile/composeApp/build.gradle.kts: org.jetbrains.compose.ui:ui 1.13.0-beta01",
+                "mobile/settings.gradle.kts: org.example.resolver 2.0-rc1",
+            ],
+        )
+
     def test_allowlist_skips_listed_entries(self) -> None:
         root = self.tree({"package.json": '{"dependencies": {"next-thing": "1.0.0-rc.1"}}'})
         original = CHECK.ALLOWED
