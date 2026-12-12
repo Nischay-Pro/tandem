@@ -39,4 +39,29 @@ class CountryChoiceTest {
         assertEquals(listOf(Region.EU), searchRegions(eu, "seland", name))
         assertEquals(emptyList(), searchRegions(eu, "deland", name))
     }
+
+    @Test
+    fun matchesEuMemberCodesExactlyAndTheirNamesByWordPrefix() {
+        val names =
+            mapOf(
+                Region.US to "United States",
+                Region.DE to "Germany",
+                Region.EU to "European Union",
+                Region.CZ to "Czechia",
+                Region.DK to "Denmark",
+                Region.HU to "Hungary",
+                Region.PL to "Poland",
+                Region.RO to "Romania",
+                Region.SE to "Sweden",
+            )
+        val name: (Region) -> String = { names[it] ?: it.name }
+        val eu = listOf(Region.DE, Region.EU)
+        assertEquals(listOf(Region.DE), searchRegions(eu, "de", name))
+        assertEquals(listOf(Region.EU), searchRegions(eu, "pl", name))
+        assertEquals(listOf(Region.EU), searchRegions(eu, "pol", name))
+        assertEquals(listOf(Region.EU), searchRegions(eu, "swe", name))
+        assertEquals(listOf(Region.EU), searchRegions(eu, "den", name))
+        assertEquals(emptyList(), searchRegions(eu, "land", name))
+        assertEquals(listOf(Region.US, Region.DE), searchRegions(listOf(Region.US) + eu, "de", name))
+    }
 }

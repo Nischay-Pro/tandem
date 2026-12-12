@@ -27,7 +27,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
-import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
+import app.tandemforactual.ui.design.feedback.badgeSurface
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -95,8 +95,7 @@ internal fun TransactionSyncChip(status: String) {
     Text(
         stringResource(transactionSyncShortLabel(status)),
         Modifier
-            .clip(RoundedCornerShape(TandemShapes.capsule))
-            .background(color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
+            .badgeSurface(color, RoundedCornerShape(TandemShapes.capsule))
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
         color = color,
         fontSize = TandemTypography.micro,

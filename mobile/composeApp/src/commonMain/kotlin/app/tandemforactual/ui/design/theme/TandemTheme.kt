@@ -19,6 +19,8 @@ internal enum class ThemeMode {
 }
 
 internal const val TANDEM_STATUS_CHIP_TINT_ALPHA = 0.08f
+internal const val TANDEM_BADGE_TINT_ALPHA = 0.03f
+internal val TANDEM_BADGE_OUTLINE_WIDTH = 1.dp
 
 internal enum class AccentChoice(
     val lightColor: Color,

@@ -1,7 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.insights
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,11 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.TrendDirection
 import app.tandemforactual.ui.core.format.wholePercent
+import app.tandemforactual.ui.design.feedback.badgeSurface
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -58,8 +57,7 @@ internal fun TrendBadge(
         }
     Row(
         modifier
-            .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(tint.copy(alpha = 0.14f))
+            .badgeSurface(tint, RoundedCornerShape(TandemShapes.pill))
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {

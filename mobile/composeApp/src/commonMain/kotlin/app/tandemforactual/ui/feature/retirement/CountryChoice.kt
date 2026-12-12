@@ -34,7 +34,7 @@ internal fun suggestedRegions(
         .filter { it in available && it !in picked }
         .take(MAX_SUGGESTED)
 
-/** Matches a country by name, short code or one of its accounts, so "rrsp" finds Canada and "poland" the European Union. */
+/** Matches a country by name, short code or one of its accounts, so "rrsp" finds Canada and "pol" or "pl" the European Union. */
 internal fun searchRegions(
     available: List<Region>,
     query: String,
@@ -42,12 +42,25 @@ internal fun searchRegions(
 ): List<Region> {
     val words = query.split(' ').map(::squash).filter { it.isNotEmpty() }
     if (words.isEmpty()) return emptyList()
+    val codes = Region.entries.map { it.name.lowercase() }.toSet()
     return available.filter { region ->
-        val countries = Region.entries.filter { it.planRegion == region }.joinToString("") { name(it) + it.name }
-        val text = squash(countries + RetirementPlans.forRegion(region).joinToString("") { it.displayName })
-        words.all { it in text }
+        val text = squash(name(region) + region.name + RetirementPlans.forRegion(region).joinToString("") { it.displayName })
+        val members = Region.entries.filter { it != region && it.planRegion == region }
+        words.all { word -> word in text || members.any { matchesMember(it, word, word in codes, name) } }
     }
 }
+
+private fun matchesMember(
+    country: Region,
+    word: String,
+    isCode: Boolean,
+    name: (Region) -> String,
+): Boolean =
+    if (isCode) {
+        country.name.equals(word, ignoreCase = true)
+    } else {
+        name(country).split(' ', '-').any { squash(it).startsWith(word) }
+    }
 
 private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
 
