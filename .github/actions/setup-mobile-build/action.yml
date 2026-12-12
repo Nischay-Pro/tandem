@@ -45,7 +45,7 @@ runs:
 
     - name: Select the runner's Java 25 installation
       shell: bash
-      run: |
+      run: | # zizmor: ignore[github-env] paths come from the runner image
         set -euo pipefail
         if [[ "$RUNNER_OS" == "macOS" ]]; then
           TANDEM_JAVA_HOME="${JAVA_HOME_25_arm64:-}"
@@ -63,10 +63,12 @@ runs:
     - name: Use a shared Gradle cache key
       if: ${{ inputs.gradle_cache_key != '' }}
       shell: bash
-      run: echo "GRADLE_BUILD_ACTION_CACHE_KEY_JOB=${{ inputs.gradle_cache_key }}" >> "$GITHUB_ENV"
+      env:
+        GRADLE_CACHE_KEY: ${{ inputs.gradle_cache_key }}
+      run: echo "GRADLE_BUILD_ACTION_CACHE_KEY_JOB=$GRADLE_CACHE_KEY" >> "$GITHUB_ENV" # zizmor: ignore[github-env] callers pass literal keys
 
     - name: Set up Gradle caching
-      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
         cache-provider: enhanced
         cache-encryption-key: ${{ inputs.gradle_cache_encryption_key }}
@@ -126,7 +128,7 @@ runs:
     - name: Add Android Build Tools to PATH
       if: ${{ inputs.setup_android == 'true' }}
       shell: bash
-      run: |
+      run: | # zizmor: ignore[github-env] paths come from the runner image
         set -euo pipefail
         android_sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
         if [[ -z "$android_sdk_root" ]]; then
