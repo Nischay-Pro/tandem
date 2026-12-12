@@ -170,6 +170,24 @@ class AuSuperCapsTest {
     }
 
     @Test
+    fun theNonConcessionalCardCountsOnlyItsOwnAccounts() {
+        val unrecognisedEmployer = AccountMovement("2026-08-01", 2_600_000, payee = "SG contribution")
+        val profiles =
+            listOf(
+                RetirementProfile(AuSuper.id, accountIds = listOf("a")),
+                RetirementProfile(AuSuperNonConcessional.id, accountIds = listOf("b")),
+            )
+        val movements = mapOf("a" to listOf(unrecognisedEmployer), "b" to listOf(personalInB))
+        val superYear = SuperYear(null, SuperYear.personal(2026, profiles, movements), SuperYear.claim(2026, profiles))
+        assertEquals(4_600_000, superYear.personalMinor)
+        val inB = RetirementContributions.byPlanYear(AuSuperNonConcessional, listOf(personalInB), emptyMap())
+
+        fun room(year: SuperYear) = RetirementRoom.forYear(AuSuperNonConcessional, profiles[1], 2026, inB, 2026, superYear = year)
+        assertEquals(PlanYearRoom(13_000_000, 2_000_000, 0, 11_000_000), room(superYear))
+        assertEquals(PlanYearRoom(13_000_000, 0, 0, 13_000_000), room(superYear.copy(claimMinor = 3_000_000)))
+    }
+
+    @Test
     fun personalContributionsCoverEverySuperAccountOnce() {
         val inA = AccountMovement("2026-08-01", 500_000, payee = "Top up")
         val profiles =
@@ -187,7 +205,6 @@ class AuSuperCapsTest {
         val superYear = SuperYear(null, SuperYear.personal(2026, profiles, movements), SuperYear.claim(2026, profiles))
         assertEquals(SuperYear(null, 2_500_000, 2_000_000), superYear)
         assertEquals(2_000_000, superYear.claimedMinor)
-        assertEquals(500_000, superYear.nonConcessionalMinor)
         assertEquals(0, SuperYear.personal(2025, profiles, movements))
         assertNull(SuperYear.claim(2025, profiles))
         assertNull(SuperYear.claim(2026, profiles.takeLast(1)))

@@ -60,9 +60,7 @@ internal fun SuperNotes(
             PlanNote(stringResource(Res.string.retirement_au_history_failed))
         }
 
-        figures == null -> {
-            Unit
-        }
+        figures == null -> {}
 
         balance != null && !AuSuper.canCarryForward(balance.minor) -> {
             val limit = planMoney(AuSuper.CARRY_FORWARD_BALANCE_LIMIT, AuSuper.currency)
@@ -134,9 +132,9 @@ private fun YearFigureNotes(
         PlanNoteLink(stringResource(Res.string.retirement_au_deduction_add, label), onOpenLimits)
     }
     val balance = figures.balance
-    when {
-        balance == null -> PlanNoteLink(stringResource(Res.string.retirement_au_balance_missing, year), onOpenLimits)
-        balance.entered -> PlanNote(stringResource(Res.string.retirement_au_balance_entered, year))
-        else -> Unit
+    if (balance == null) {
+        PlanNoteLink(stringResource(Res.string.retirement_au_balance_missing, year), onOpenLimits)
+    } else if (balance.entered) {
+        PlanNote(stringResource(Res.string.retirement_au_balance_entered, year))
     }
 }

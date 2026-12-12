@@ -88,9 +88,6 @@ data class SuperYear(
     /** The claim, up to what you paid in yourself: the part of your personal contributions that is concessional. */
     val claimedMinor: Long get() = (claimMinor ?: 0L).coerceIn(0L, personalMinor.coerceAtLeast(0L))
 
-    /** Your personal contributions that stay non-concessional. */
-    val nonConcessionalMinor: Long get() = (personalMinor - claimedMinor).coerceAtLeast(0L)
-
     companion object {
         /** The deduction claimed for financial [year] in any super plan, or null when none is entered. */
         fun claim(
