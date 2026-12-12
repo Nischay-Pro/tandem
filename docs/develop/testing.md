@@ -130,8 +130,8 @@ request update each other. Uninstall another pull request's test app first.
 The pre-commit hook and CI block secrets and personal details before they
 reach GitHub:
 
-- **gitleaks** scans staged changes on commit, and every commit plus the
-  checked-out tree in CI. Install it from the
+- **gitleaks** scans staged changes on commit, and the commits of each pull
+  request and push in CI through the official gitleaks action. Install it from the
   [gitleaks releases](https://github.com/gitleaks/gitleaks/releases) or your
   package manager (`brew install gitleaks`). Without it, the hook prints a
   notice and skips the scan; CI still runs it.
