@@ -82,8 +82,8 @@ object RetirementContributions {
             "super guarantee",
             "superannuation guarantee",
         )
-    private val withdrawalWords = words("(?:withdraw(?:s|n|al|als)?|distributions?)(?! fees?\\b)", "redemptions?", "payouts?")
-    private val netOfFee = words("(?:after|less|net of|minus|incl(?:uding)?|excluding)(?:\\W+\\w+){0,3}?\\W+fees?")
+    private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
+    private val netOfFee = words("(?:after|less|net of)(?:\\W+\\w+){0,3}?\\W+fees?")
 
     private val usPlans = setOf(K401.id, Ira.id, Governmental457b.id)
     private val ukPensions = setOf(Sipp.id, UkPension.id)

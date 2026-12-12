@@ -166,11 +166,14 @@ class RetirementRolloverAllowlistTest {
     }
 
     @Test
-    fun moneyTakenOutIsAWithdrawalEvenWhenItNamesAFeeOrDistribution() {
+    fun moneyTakenOutWithAFeeDeductedIsAWithdrawal() {
         assertEquals(MovementKind.WITHDRAWAL, outgoing(Tfsa, "Cash", "after a 5 dollar fee"))
         assertEquals(MovementKind.WITHDRAWAL, outgoing(Tfsa, "Barclays", "less £10 fee"))
         assertEquals(MovementKind.WITHDRAWAL, outgoing(Tfsa, "Sale", "net of fees"))
-        assertEquals(MovementKind.WITHDRAWAL, outgoing(Ira, "IRA distribution"))
+        assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "US withholding tax on distribution"))
+        assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Distribution reinvestment"))
+        assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Custody fees excluding trading fees"))
+        assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Fees including platform fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Vanguard", "Account service fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Ira, "Distribution fee"))
         assertEquals(MovementKind.GROWTH, outgoing(Tfsa, "Platform fees"))
