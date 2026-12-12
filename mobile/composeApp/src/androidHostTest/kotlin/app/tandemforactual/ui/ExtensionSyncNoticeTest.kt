@@ -97,15 +97,12 @@ class ExtensionSyncNoticeTest {
     }
 
     @Test
-    fun theNeedsKeyNoticeStaysOffForEncryptedBudgetsAndOtherWaysToSync() {
+    fun anEncryptedBudgetStillAsksWhileItsSharedKeyNeedsTheRecoveryKey() {
         state.selectedBudgetEncrypted = true
         state.encryptedPassword = "secret"
         showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
-        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
-        composeTestRule.runOnIdle {
-            state.selectedBudgetEncrypted = false
-            state.planningSyncBackend = PlanningSyncBackend.WEBDAV
-        }
+        composeTestRule.onNodeWithText("Scan QR code").assertExists()
+        composeTestRule.runOnIdle { state.planningSyncBackend = PlanningSyncBackend.WEBDAV }
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
     }
 

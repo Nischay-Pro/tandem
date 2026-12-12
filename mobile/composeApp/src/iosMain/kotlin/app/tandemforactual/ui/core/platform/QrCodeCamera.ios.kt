@@ -39,20 +39,12 @@ import platform.darwin.dispatch_queue_create
 internal actual fun rememberCameraAccess(): CameraAccess {
     var status by remember { mutableStateOf(cameraStatus()) }
     return CameraAccess(status) {
-        when (status) {
-            CameraAccessStatus.ASK -> {
-                AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { _ ->
-                    dispatch_async(dispatch_get_main_queue()) { status = cameraStatus() }
-                }
+        if (status == CameraAccessStatus.ASK) {
+            AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { _ ->
+                dispatch_async(dispatch_get_main_queue()) { status = cameraStatus() }
             }
-
-            CameraAccessStatus.DENIED -> {
-                openAppSettings()
-            }
-
-            CameraAccessStatus.ALLOWED, CameraAccessStatus.UNAVAILABLE -> {
-                Unit
-            }
+        } else if (status == CameraAccessStatus.DENIED) {
+            openAppSettings()
         }
     }
 }

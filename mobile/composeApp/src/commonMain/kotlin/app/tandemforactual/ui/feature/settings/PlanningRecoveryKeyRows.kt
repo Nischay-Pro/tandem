@@ -183,7 +183,7 @@ private fun RecoveryKeyListRows(
             onClick = { onOpen(RecoveryKeySheetShown.QR) },
         )
     }
-    if (!saved) {
+    if (!saved && !needsKey) {
         DividerLine()
         SaveRecoveryKeyRow { onOpen(RecoveryKeySheetShown.SAVE) }
     }

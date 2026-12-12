@@ -111,6 +111,20 @@ class RecoveryKeyPairingPageTest {
     }
 
     @Test
+    fun anEncryptedBudgetOffersTheKeyOnlyWhileItsSharedKeyNeedsOne() {
+        state.selectedBudgetEncrypted = true
+        show(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+
+        composeTestRule.onNodeWithText("Scan QR code").assertExists()
+        composeTestRule.onNodeWithText("Enter recovery key").assertExists()
+        composeTestRule.onNodeWithText("Save your recovery key").assertDoesNotExist()
+
+        composeTestRule.runOnIdle { session.planning.syncStatus = PlanningSyncStatus.SYNCED }
+        composeTestRule.onNodeWithText("Scan QR code").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show as QR").assertDoesNotExist()
+    }
+
+    @Test
     fun aRequestFromANoticeOpensItsSheetOnce() {
         state.recoveryKeyRequest = RecoveryKeyRequest.ENTER
         show(PlanningSyncStatus.NEEDS_RECOVERY_KEY)

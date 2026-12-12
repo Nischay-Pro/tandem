@@ -264,7 +264,7 @@ internal fun SyncCenterServices(
                 ),
             onClick = fix,
         )
-        if (needsKey && !state.selectedBudgetEncrypted && !state.readOnlyMode) {
+        if (needsKey && !state.readOnlyMode) {
             DividerLine()
             RecoveryKeyEntryActions(
                 null,

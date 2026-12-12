@@ -84,7 +84,6 @@ internal fun ExtensionSyncTopNotice(
                 status,
                 state.planningSyncBackend,
                 budgetOpen,
-                state.selectedBudgetEncrypted,
                 state.readOnlyMode,
                 putOff = budgetId in state.recoveryKeyNoticeSnoozed,
             )

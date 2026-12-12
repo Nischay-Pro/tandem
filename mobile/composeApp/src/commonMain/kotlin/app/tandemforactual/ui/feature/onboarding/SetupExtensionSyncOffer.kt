@@ -59,7 +59,7 @@ internal fun SetupExtensionSyncOffer(
     val needsKey =
         turnedOn && state.planningSyncBackend == PlanningSyncBackend.GATEWAY &&
             mobileSession.planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
-    SetupRecoveryKeyMessage(needsKey && !state.selectedBudgetEncrypted) { request ->
+    SetupRecoveryKeyMessage(needsKey) { request ->
         state.pendingBudgetSelectionOrigin = null
         state.recoveryKeyRequest = request
         navigation.selectTab(AppRoute.SETTINGS)

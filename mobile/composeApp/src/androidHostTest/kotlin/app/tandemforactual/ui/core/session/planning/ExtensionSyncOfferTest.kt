@@ -66,13 +66,12 @@ class ExtensionSyncOfferTest {
     fun theNoticeAsksForTheRecoveryKeyOnAnOpenWritableBudget() {
         val needsKey = PlanningSyncStatus.NEEDS_RECOVERY_KEY
         val gateway = PlanningSyncBackend.GATEWAY
-        assertTrue(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = false, readOnly = false, putOff = false))
-        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = false, readOnly = true, putOff = false))
-        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = false, encrypted = false, readOnly = false, putOff = false))
-        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = true, readOnly = false, putOff = false))
-        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, encrypted = false, readOnly = false, putOff = true))
+        assertTrue(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, readOnly = false, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, readOnly = true, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = false, readOnly = false, putOff = false))
+        assertFalse(showsRecoveryKeyNotice(needsKey, gateway, budgetOpen = true, readOnly = false, putOff = true))
         for (status in PlanningSyncStatus.entries - needsKey) {
-            assertFalse(showsRecoveryKeyNotice(status, gateway, true, encrypted = false, readOnly = false, putOff = false), status.name)
+            assertFalse(showsRecoveryKeyNotice(status, gateway, true, readOnly = false, putOff = false), status.name)
         }
     }
 
@@ -80,19 +79,19 @@ class ExtensionSyncOfferTest {
     fun theNoticeIgnoresTheFirstOfferAnswerButNotAnotherWayToSync() {
         val needsKey = PlanningSyncStatus.NEEDS_RECOVERY_KEY
         assertFalse(offers(answered = setOf(extensionSyncServerKey(SERVER))))
-        assertTrue(showsRecoveryKeyNotice(needsKey, PlanningSyncBackend.GATEWAY, true, encrypted = false, readOnly = false, putOff = false))
+        assertTrue(showsRecoveryKeyNotice(needsKey, PlanningSyncBackend.GATEWAY, true, readOnly = false, putOff = false))
         for (backend in PlanningSyncBackend.entries - PlanningSyncBackend.GATEWAY) {
-            assertFalse(showsRecoveryKeyNotice(needsKey, backend, true, encrypted = false, readOnly = false, putOff = false), backend.name)
+            assertFalse(showsRecoveryKeyNotice(needsKey, backend, true, readOnly = false, putOff = false), backend.name)
         }
     }
 
     @Test
     fun anEncryptedBudgetCountsOnceUnlocked() {
-        assertTrue(extensionSyncBudgetOpen("budget-1", encrypted = false, unlocked = false))
+        assertTrue(extensionSyncBudgetOpen("budget-1", unlocked = false))
         assertTrue(extensionSyncBudgetOpen("budget-1", encrypted = true, unlocked = true))
         assertFalse(extensionSyncBudgetOpen("budget-1", encrypted = true, unlocked = false))
-        assertFalse(extensionSyncBudgetOpen("", encrypted = false, unlocked = true))
-        assertFalse(extensionSyncBudgetOpen("demo-1", encrypted = false, unlocked = true))
+        assertFalse(extensionSyncBudgetOpen("", unlocked = true))
+        assertFalse(extensionSyncBudgetOpen("demo-1", unlocked = true))
     }
 
     @Test
