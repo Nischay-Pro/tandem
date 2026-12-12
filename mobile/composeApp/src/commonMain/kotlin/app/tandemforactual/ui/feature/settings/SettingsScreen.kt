@@ -143,6 +143,7 @@ internal fun SettingsScreen(
                     watchPaired(),
                     includeBudget = !sample,
                     includeRecoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+                    includeReceipts = receiptPhotosAvailable(state.selectedBudgetId),
                     navigation = navigation,
                 ) { query = "" }
             }.takeIf { searching },
@@ -165,7 +166,7 @@ private fun settingsCards(
         DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
         DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
         DashboardCard("settings-data") {
-            YourDataSection(state, navigation, mobileSession, showReceipts = !sample && state.selectedBudgetId.isNotBlank())
+            YourDataSection(state, navigation, mobileSession, showReceipts = receiptPhotosAvailable(state.selectedBudgetId))
         },
         DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
         DashboardCard("settings-support") { SupportSection(navigation) },

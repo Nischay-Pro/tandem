@@ -5013,6 +5013,8 @@
         <item quantity="other">%1$s photos, %2$s</item>
     </plurals>
     <string name="settings_receipts_title">Receipt photos</string>
+    <string name="settings_receipts_unavailable_detail">Receipt photos are kept for each of your own Actual budgets. Open one to change these settings.</string>
+    <string name="settings_receipts_unavailable_title">Open your own budget</string>
     <plurals name="settings_receipts_usage">
         <item quantity="one">%1$s photo · %2$s · about %3$s per 100 receipts</item>
         <item quantity="other">%1$s photos · %2$s · about %3$s per 100 receipts</item>

@@ -133,6 +133,36 @@ class ReceiptPhotosPageTest {
 
     @Test
     @Config(qualifiers = WindowPresets.PHONE)
+    fun searchWithNoBudgetOpenLeavesReceiptPhotosOut() {
+        state.selectedBudgetId = ""
+        show(AppRoute.SETTINGS)
+
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("greyscale")
+        composeTestRule.onAllNodesWithText("Receipt photos").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = WindowPresets.PHONE)
+    fun thePageAsksForYourOwnBudgetOnTheSample() {
+        state.selectedBudgetId = "demo-household"
+        show(AppRoute.RECEIPT_PHOTOS)
+
+        composeTestRule.onNodeWithText("Open your own budget").assertExists()
+        composeTestRule.onAllNodesWithText("Keep receipt photos").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = WindowPresets.PHONE)
+    fun thePageAsksForYourOwnBudgetWhenNoneIsOpen() {
+        state.selectedBudgetId = ""
+        show(AppRoute.RECEIPT_PHOTOS)
+
+        composeTestRule.onNodeWithText("Open your own budget").assertExists()
+        composeTestRule.onAllNodesWithText("Keep receipt photos").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = WindowPresets.PHONE)
     fun thePageShowsEveryReceiptPhotoSetting() {
         show(AppRoute.RECEIPT_PHOTOS, keptPhotos())
 

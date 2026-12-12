@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.core.session.planning.receiptPhotoUsage
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -67,6 +69,8 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_row_age
 import app.tandemforactual.ui.generated.resources.settings_receipts_row_age_never
 import app.tandemforactual.ui.generated.resources.settings_receipts_row_off
 import app.tandemforactual.ui.generated.resources.settings_receipts_row_usage
+import app.tandemforactual.ui.generated.resources.settings_receipts_unavailable_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_unavailable_title
 import app.tandemforactual.ui.generated.resources.settings_receipts_usage
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import com.composables.icons.lucide.Archive
@@ -104,13 +108,25 @@ internal fun receiptPhotoEstimate(
     quality: ReceiptPhotoQuality,
 ): Long = 100 * if (usage.count > 0) usage.bytes / usage.count else receiptPhotoTargetBytes(quality).toLong()
 
+/** Receipt photos belong to one of your own budgets: never the sample, and not while no budget is open. */
+internal fun receiptPhotosAvailable(budgetId: String): Boolean = budgetId.isNotBlank() && !isDemoBudgetId(budgetId)
+
 /** The receipt photos page: whether photos are kept, how large, for how long and where they go, and the space they use. */
 @Composable
 internal fun ReceiptPhotosScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    PageColumn { ReceiptPhotosSection(state, mobileSession) }
+    PageColumn {
+        if (receiptPhotosAvailable(state.selectedBudgetId)) {
+            ReceiptPhotosSection(state, mobileSession)
+        } else {
+            EmptyStateCard(
+                stringResource(Res.string.settings_receipts_unavailable_title),
+                stringResource(Res.string.settings_receipts_unavailable_detail),
+            )
+        }
+    }
 }
 
 /** What the Settings row says: whether photos are kept, their colour and age limit, and what they take now. */

@@ -61,7 +61,7 @@ Photos are encrypted with your planning details. They travel only through the op
 
 ![Receipt photos page with Keep receipt photos on and the size, colour, age, storage limit and backup choices](../../images/screenshots/pages/page-receipt-photos-light.webp)
 
-Open **Settings → Receipt photos**, under **Your data**, to choose what Tandem keeps. The row shows only when a real budget is open, not the sample budget. Settings search finds the page too, for words like `greyscale` or `storage limit`. On the page, **What Tandem keeps** shows how many photos this budget has, the space they take, and about how much 100 more receipts would take, based on your photos so far or the chosen size.
+Open **Settings → Receipt photos**, under **Your data**, to choose what Tandem keeps. The row shows only when one of your own budgets is open, not the sample budget. Settings search finds the page too, for words like `greyscale` or `storage limit`, under the same rule. Opened from a link with the sample or no budget, the page says **Open your own budget** instead. On the page, **What Tandem keeps** shows how many photos this budget has, the space they take, and about how much 100 more receipts would take, based on your photos so far or the chosen size.
 
 - **Keep receipt photos**: save the photo with its transaction. Off by default. When it's off, a scanned receipt is read and the photo is dropped.
 - **Photo size**: **Small, about 60 KB**, **Standard, about 100 KB** (the default) or **High, about 250 KB**.

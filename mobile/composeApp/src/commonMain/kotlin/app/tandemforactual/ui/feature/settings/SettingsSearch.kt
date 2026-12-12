@@ -114,9 +114,10 @@ internal fun settingsIndex(
     includeWatch: Boolean,
     includeBudget: Boolean = true,
     includeRecoveryKey: Boolean = false,
+    includeReceipts: Boolean = includeBudget,
 ): List<SettingsEntry> =
     generalEntries() +
-        receiptPhotoEntries().takeIf { includeBudget }.orEmpty() +
+        receiptPhotoEntries().takeIf { includeReceipts }.orEmpty() +
         budgetEntries().takeIf { includeBudget }.orEmpty() +
         privacyAndDataEntries(includeRecoveryKey) +
         connectionAndSupportEntries(includeWatch)
@@ -288,11 +289,12 @@ internal fun SettingsSearchResults(
     includeWatch: Boolean,
     includeBudget: Boolean,
     includeRecoveryKey: Boolean,
+    includeReceipts: Boolean,
     navigation: AppNavigation,
     onClear: () -> Unit,
 ) {
     val resolved =
-        settingsIndex(includeWatch, includeBudget, includeRecoveryKey).map { entry ->
+        settingsIndex(includeWatch, includeBudget, includeRecoveryKey, includeReceipts).map { entry ->
             ResolvedSettingsEntry(
                 entry,
                 stringResource(entry.title),
