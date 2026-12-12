@@ -117,6 +117,7 @@ internal fun ShellScaffold(
                 .then(rememberShellFileDrop(ctx)),
         ) {
             ShellTopChrome(chrome, layout)
+            ShellTopNotice(chrome, layout)
             ShellRouteArea(chrome, layout)
         }
     }

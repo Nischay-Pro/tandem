@@ -125,6 +125,15 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 3. **Verify readiness**: on the server, `curl http://127.0.0.1:19753/extension/v1/health/ready` should return `{"status":"ok"}`. The reverse proxy keeps the health checks private.
 4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
 
+### When Tandem finds the service
+
+Tandem checks your Actual server for the extension service with the version check it already makes after you sign in and each time the app comes to the foreground. It asks only your own server. Tandem forgets a service it found only when the server answers that it isn't there; a timeout or a busy server keeps what Tandem last knew.
+
+- **During setup**, **You're all set.** shows **Tandem Extension Sync found on your server**. **Turn on** syncs planning details through it; **Skip** keeps them on this device. If another device already shares this budget's planning details, Tandem then asks for that device's recovery key, with **Enter recovery key**. See [Finish setup](install/connect.md#finish-setup).
+- **Later**, planning details sync through the service on their own unless you chose another way, so most devices are never asked. When a device needs another device's recovery key first, a notice appears at the top of the main screens: **Tandem Extension Sync found on your server. Another device already syncs planning details through it. Enter that device's recovery key to sync them here too.** **Enter recovery key** opens **Settings**; **Not now** closes it.
+
+Tandem asks once per server, however you typed its address: any answer, or planning details syncing through the service, is remembered on this device. It doesn't ask when you chose **Off**, a WebDAV folder or a folder on this device, while the budget is read-only or still locked, or for sample data. Encrypted budgets never need a recovery key, so the notice doesn't appear for them.
+
 ---
 
 ## 5. Sync Through a Shared Folder

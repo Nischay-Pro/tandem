@@ -93,7 +93,7 @@
     <string name="settings_sync_preferences">సింక్ సెట్టింగ్‌లు</string>
     <string name="settings_sync_preferences_detail">ఎప్పుడు, ఏ నెట్‌వర్క్‌లో సింక్ చేయాలి</string>
     <string name="setup_connect_to_your_server">మీ సర్వర్‌కు కనెక్ట్ అవ్వండి.</string>
-    <string name="setup_open_api_gateway_setup_guide">Tandem ఎలా పనిచేస్తుందో చూడండి</string>
+    <string name="setup_see_how_tandem_works">Tandem ఎలా పనిచేస్తుందో చూడండి</string>
     <string name="sync_conflict_comparison_collapsed">వివరాలు దాచబడ్డాయి</string>
     <string name="sync_conflict_comparison_expanded">వివరాలు చూపబడుతున్నాయి</string>
     <string name="sync_conflict_comparison_hide">వివరాల పోలికను దాచు</string>

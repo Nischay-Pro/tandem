@@ -160,6 +160,10 @@ internal class TandemMobileSession(
     var serverVersions by mutableStateOf<ServerVersions?>(null)
         internal set
 
+    /** The server [serverVersions] came from. */
+    var serverVersionsServer by mutableStateOf<String?>(null)
+        internal set
+
     override fun missingServerFeature(kind: BudgetReorderKind): String? = missingServerFeature(kind, serverCapabilities)
 
     var localServerError by mutableStateOf<UiText?>(null)

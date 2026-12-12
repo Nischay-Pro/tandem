@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -43,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SetupCompleteScreen(
     state: AppState,
     navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
 ) {
     val palette = tandemPalette
     OnboardingLayout(
@@ -70,6 +72,7 @@ internal fun SetupCompleteScreen(
                 color = palette.muted,
                 fontSize = TandemTypography.body,
             )
+            SetupExtensionSyncOffer(state, mobileSession, navigation)
         },
         actions = {
             SetupPrimaryButton(stringResource(Res.string.setup_open_budget), modifier = Modifier.fillMaxWidth()) {
