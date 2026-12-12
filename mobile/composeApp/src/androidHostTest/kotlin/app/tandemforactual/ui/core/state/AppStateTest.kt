@@ -447,6 +447,22 @@ class AppStateTest {
     }
 
     @Test
+    fun unknownPreferencesAreNotRestoredOrSaved() {
+        val restored =
+            AppState().apply {
+                restorePersistentSettings(
+                    mapOf(
+                        "faceUnlock" to "true",
+                        "confirmBeforeDelete" to "false",
+                    ),
+                )
+            }
+
+        assertFalse("faceUnlock" in restored.persistentSettings())
+        assertFalse("confirmBeforeDelete" in restored.persistentSettings())
+    }
+
+    @Test
     fun onlyTheEditorWithChangesAsksBeforeBack() {
         val state = AppState()
 

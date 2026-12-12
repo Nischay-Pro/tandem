@@ -16,7 +16,6 @@ import app.tandemforactual.ui.core.state.AppState
 
 internal const val HISTORY_MONTHS = 6
 
-
 /** The last [HISTORY_MONTHS] months, oldest first, as yyyy-MM. */
 internal fun recentMonths(today: String = platformTodayIsoDate()): List<String> =
     (HISTORY_MONTHS - 1 downTo 0).map { back -> SpendingInsights.shiftMonth(today.take(7), -back) }
