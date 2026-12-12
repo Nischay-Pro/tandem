@@ -112,7 +112,7 @@ internal fun CountryStep(
                     if (index > 0) DividerLine()
                     ListRow(
                         name,
-                        leading = RowLeading.Icon(Lucide.MapPin),
+                        leading = RowLeading.Flag(code, Lucide.MapPin),
                         options = ListRowOptions(dense = true),
                         onClick = { onPick(code) },
                     )

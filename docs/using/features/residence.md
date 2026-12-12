@@ -14,7 +14,7 @@ With no periods yet, the page shows **Add where you’ve lived**. Once you add s
 - **Where you’ve worked**: the countries you worked in.
 - **Tax residence**: the countries you've claimed tax residence in. Tandem never works this out for you.
 
-Each row shows the country and its dates, such as **Jan 2018 to Jun 2023** or **Since Jul 2023**. A period that's still going has a **Now** badge. Tap a row to change it.
+Each row shows the country's flag, its name and dates, such as **Jan 2018 to Jun 2023** or **Since Jul 2023**. A period that's still going has a **Now** badge. Tap a row to change it.
 
 Living somewhere, working there and being taxed there are kept apart. One never changes another for you.
 

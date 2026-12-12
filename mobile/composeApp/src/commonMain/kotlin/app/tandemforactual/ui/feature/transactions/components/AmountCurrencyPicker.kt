@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CurrencyChoices
 import app.tandemforactual.data.planning.CurrencyInfo
 import app.tandemforactual.data.planning.currencyChoices
-import app.tandemforactual.ui.core.format.flagEmoji
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.platformCountryName
 import app.tandemforactual.ui.core.format.platformCurrencyName
 import app.tandemforactual.ui.core.state.AppState
@@ -165,19 +165,14 @@ private fun CurrencyChoiceRow(
     onClick: () -> Unit,
 ) {
     val title = stringResource(Res.string.transactions_fx_currency_row, info.code, names.currency ?: info.name)
-    val shortSymbol = info.symbol.takeIf { it.isNotEmpty() && it.length <= SHORT_SYMBOL_LENGTH }
-    val flags = info.countryCodes.joinToString(" ") { flagEmoji(it) }.trim()
-    val subtitle = listOfNotNull(info.symbol.takeIf { shortSymbol == null && it.isNotEmpty() }, flags.ifEmpty { null }).joinToString("  ")
     val countries = names.countries.joinToString(", ")
     val description = if (countries.isEmpty()) title else stringResource(Res.string.transactions_fx_currency_choice, title, countries)
     ListRow(
         title,
-        subtitle = subtitle.ifEmpty { null },
-        leading = shortSymbol?.let { RowLeading.Letter(it) } ?: RowLeading.Icon(Lucide.Coins),
+        subtitle = info.symbol.ifEmpty { null },
+        leading = RowLeading.Flag(info.flagCode, Lucide.Coins),
         options = ListRowOptions(dense = true, showChevron = false, selected = selected),
         modifier = Modifier.semantics { contentDescription = description },
         onClick = onClick,
     )
 }
-
-private const val SHORT_SYMBOL_LENGTH = 2
