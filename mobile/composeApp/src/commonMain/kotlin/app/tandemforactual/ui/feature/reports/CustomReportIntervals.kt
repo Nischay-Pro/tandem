@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.charts.SparkBars
 import app.tandemforactual.ui.design.charts.sparkBarRange
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
@@ -119,6 +121,7 @@ internal fun CustomReportTrend(
                 color = if (values[shown] < 0) palette.negative else palette.text,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
+                style = tabularTextStyle,
             )
         }
         AreaChart(
@@ -169,6 +172,7 @@ internal fun CustomReportIntervalTrend(
                             color = if (amount < 0) palette.negative else palette.text,
                             fontSize = TandemTypography.compactBody,
                             fontWeight = if (scrub == null) FontWeight.Normal else FontWeight.SemiBold,
+                            style = tabularTextStyle,
                         )
                     }
                     SparkBars(
@@ -277,9 +281,9 @@ private fun IntervalTableRow(
         ) {
             cells.forEachIndexed { index, cell ->
                 val zero = zeros.getOrElse(index) { false }
-                IntervalCell(cell, if (zero) palette.muted else color, size, weight)
+                IntervalCell(cell, if (zero) palette.muted else color, size, weight, amount = !header)
             }
-            IntervalCell(total, if (header) palette.muted else palette.text, size, FontWeight.SemiBold)
+            IntervalCell(total, if (header) palette.muted else palette.text, size, FontWeight.SemiBold, amount = !header)
         }
     }
 }
@@ -290,6 +294,7 @@ private fun IntervalCell(
     color: Color,
     size: TextUnit,
     weight: FontWeight,
+    amount: Boolean,
 ) {
     Text(
         text,
@@ -298,6 +303,7 @@ private fun IntervalCell(
         fontSize = size,
         fontWeight = weight,
         textAlign = TextAlign.End,
+        style = if (amount) tabularTextStyle else LocalTextStyle.current,
     )
 }
 

@@ -161,6 +161,8 @@ internal data class TandemPalette(
     /** Turning one down, such as swiping a transaction in review to skip it. */
     val decline: Color,
     val declineContent: Color,
+    /** The dimmed backdrop behind sheets and dialogs, drawn at its own alpha. */
+    val scrim: Color,
     val categories: List<Color>,
 )
 
@@ -265,6 +267,7 @@ internal fun tandemPaletteFor(
         approveContent = readableContentOn(status.approve),
         decline = status.decline,
         declineContent = readableContentOn(status.decline),
+        scrim = Color.Black,
         categories = if (dark) darkCategoryColors else lightCategoryColors,
     )
 }

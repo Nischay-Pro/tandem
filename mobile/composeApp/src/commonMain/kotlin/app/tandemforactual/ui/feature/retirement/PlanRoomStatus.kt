@@ -20,6 +20,7 @@ import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.RoomStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.ui.design.feedback.ProgressBar
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -130,6 +131,7 @@ private fun PlanRoomHeader(
                     color = if (over) palette.negative else palette.text,
                     fontSize = TandemTypography.cardTitle,
                     fontWeight = FontWeight.SemiBold,
+                    style = tabularTextStyle,
                 )
             }
         }
@@ -140,6 +142,7 @@ private fun PlanRoomHeader(
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
+                style = tabularTextStyle,
             )
         }
     }

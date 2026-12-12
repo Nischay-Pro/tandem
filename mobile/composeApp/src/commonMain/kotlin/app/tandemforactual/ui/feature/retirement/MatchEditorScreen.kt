@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -301,12 +302,14 @@ private fun MatchPreviewCard(
                 ),
                 color = palette.text,
                 fontSize = TandemTypography.body,
+                style = tabularTextStyle,
             )
             Text(
                 stringResource(Res.string.retirement_match_employer_adds, planMoney(result.employerMinor, "USD")),
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.SemiBold,
+                style = tabularTextStyle,
             )
             Text(
                 if (result.missedMinor > 0) {
@@ -316,6 +319,7 @@ private fun MatchPreviewCard(
                 },
                 color = if (result.missedMinor > 0) palette.warning else palette.positive,
                 fontSize = TandemTypography.compactBody,
+                style = tabularTextStyle,
             )
         }
     }

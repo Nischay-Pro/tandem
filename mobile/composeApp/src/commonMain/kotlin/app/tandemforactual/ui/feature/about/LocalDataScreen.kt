@@ -79,7 +79,9 @@ import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -172,9 +174,14 @@ private fun LocalDataDeviceSection(
         ListRow(
             stringResource(Res.string.sync_history_filter_transactions),
             trailing = formatInteger(mobileSession.cachedTransactionCount),
+            leading = RowLeading.Icon(Lucide.Receipt),
         )
         DividerLine()
-        ListRow(stringResource(Res.string.nav_accounts), trailing = formatInteger(mobileSession.accountRecords.size))
+        ListRow(
+            stringResource(Res.string.nav_accounts),
+            trailing = formatInteger(mobileSession.accountRecords.size),
+            leading = RowLeading.Icon(Lucide.WalletCards),
+        )
         DividerLine()
         ListRow(
             stringResource(Res.string.sync_summary_pending),
@@ -195,6 +202,7 @@ private fun LocalDataDeviceSection(
                     stringResource(Res.string.local_data_other_attention),
                     stringResource(Res.string.local_data_other_attention_detail),
                     formatInteger(attentionCount),
+                    leading = RowLeading.Icon(Lucide.CloudSync),
                 )
             }
         }

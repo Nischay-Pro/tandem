@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.DialogProperties
 import app.tandemforactual.ui.core.platform.isScreenCaptured
@@ -37,8 +38,13 @@ internal actual fun edgeToEdgeDialogProperties(
 ) = DialogProperties(
     dismissOnBackPress = dismissOnBackPress,
     usePlatformDefaultWidth = false,
+    usePlatformInsets = false,
     useSoftwareKeyboardInset = !keyboardFloating(),
+    scrimColor = Color.Transparent,
 )
+
+@Composable
+internal actual fun NoPlatformDialogDim() = Unit
 
 /** iOS can't keep a view out of recordings or mirroring, so a secure sheet is covered for as long as the screen is captured. */
 @Composable

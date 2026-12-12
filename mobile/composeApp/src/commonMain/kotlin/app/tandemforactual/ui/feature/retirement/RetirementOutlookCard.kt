@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.charts.BandChart
 import app.tandemforactual.ui.design.charts.BandChartLegend
 import app.tandemforactual.ui.design.charts.ChartBand
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -251,6 +252,7 @@ private fun OutlookHeadline(
                 fontSize = TandemTypography.heroTitle,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = tandemAlloFamily(),
+                style = tabularTextStyle,
             )
             OutlookText(
                 stringResource(

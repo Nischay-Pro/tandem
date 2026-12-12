@@ -32,7 +32,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.iconChoiceText
-import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.ListRow
@@ -65,6 +65,7 @@ import app.tandemforactual.ui.generated.resources.budget_this_month
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
 import app.tandemforactual.ui.generated.resources.budget_word_expected
 import app.tandemforactual.ui.generated.resources.budget_word_remaining
+import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -137,12 +138,14 @@ internal fun CategoryThisMonthSection(
                     stringResource(Res.string.budget_word_remaining),
                     stringResource(Res.string.budget_remaining_detail),
                     state.maskedCurrency(category.balanceMinor),
+                    leading = RowLeading.Icon(Lucide.Gauge),
                 )
             } else {
                 ListRow(
                     stringResource(Res.string.budget_equation_available),
                     stringResource(Res.string.budget_available_detail),
                     state.maskedCurrency(category.balanceMinor),
+                    leading = RowLeading.Icon(Lucide.WalletCards),
                 )
             }
         }
@@ -238,11 +241,10 @@ private fun AssignedAmountRow(
         LabelAndValue(
             Modifier.weight(1f),
             value = {
-                Text(
-                    amountAnnotatedString(
-                        state.maskedCurrency(category.assignedMinor),
-                        state.currencyFractionDigitsForDisplay,
-                    ),
+                PrivacyAmountText(
+                    state.maskedCurrency(category.assignedMinor),
+                    privacyModeEnabled = false,
+                    fractionDigits = state.currencyFractionDigitsForDisplay,
                     color = tandemPalette.text,
                     fontSize = TandemTypography.compactBody,
                 )

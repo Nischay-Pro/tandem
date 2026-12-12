@@ -166,12 +166,14 @@ private fun ReimbursementTotals(
             state.maskedCurrency(pending.sumOf { it.amountMinor }),
             pluralStringResource(Res.plurals.reimbursement_pending_count, pending.size, pending.size),
             Modifier.weight(1f),
+            amount = true,
         )
         StatTile(
             stringResource(Res.string.reimbursement_paid_back),
             state.maskedCurrency(received.sumOf { it.amountMinor }),
             pluralStringResource(Res.plurals.reimbursement_received_count, received.size, received.size),
             Modifier.weight(1f),
+            amount = true,
         )
     }
 }

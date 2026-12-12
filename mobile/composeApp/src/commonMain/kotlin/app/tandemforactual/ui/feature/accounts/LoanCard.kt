@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -41,6 +42,10 @@ import app.tandemforactual.ui.generated.resources.accounts_loan_row_split
 import app.tandemforactual.ui.generated.resources.loan_payment_finish
 import app.tandemforactual.ui.generated.resources.loan_payment_finish_detail
 import app.tandemforactual.ui.generated.resources.planning_debt_extra_each_month
+import com.composables.icons.lucide.CalendarCheck
+import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.HandCoins
+import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,6 +84,7 @@ internal fun LoanCard(
                 ListRow(
                     stringResource(Res.string.loan_payment_finish),
                     stringResource(Res.string.loan_payment_finish_detail),
+                    leading = RowLeading.Icon(Lucide.HandCoins),
                     onClick = { paying = true },
                 )
             }
@@ -100,12 +106,14 @@ internal fun LoanCard(
             stringResource(Res.string.accounts_loan_paid_off_in, reportMonthLabel(payoffMonth(today, base.size))),
             pluralStringResource(Res.plurals.accounts_loan_more_payments, base.size, base.size),
             trailing = stringResource(Res.string.accounts_deposit_interest, money(base.sumOf { it.interestMinor })),
+            leading = RowLeading.Icon(Lucide.CalendarCheck),
             options = ListRowOptions(showChevron = false),
         )
         if (!state.readOnlyMode) {
             ListRow(
                 stringResource(Res.string.accounts_loan_record_payment),
                 stringResource(Res.string.accounts_loan_record_payment_detail),
+                leading = RowLeading.Icon(Lucide.HandCoins),
                 onClick = { paying = true },
             )
         }
@@ -126,6 +134,7 @@ internal fun LoanCard(
                 reportMonthLabel(payoffMonth(today, row.month)),
                 stringResource(Res.string.accounts_loan_row_split, money(row.interestMinor), money(row.principalMinor)),
                 trailing = money(row.balanceMinor),
+                leading = RowLeading.Icon(Lucide.CalendarDays),
                 options = ListRowOptions(showChevron = false),
             )
         }

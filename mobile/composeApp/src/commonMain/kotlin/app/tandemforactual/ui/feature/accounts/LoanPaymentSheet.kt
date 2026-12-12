@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -39,6 +40,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -58,6 +60,11 @@ import app.tandemforactual.ui.generated.resources.loan_payment_note_escrow
 import app.tandemforactual.ui.generated.resources.loan_payment_note_interest
 import app.tandemforactual.ui.generated.resources.loan_payment_note_transfer
 import app.tandemforactual.ui.generated.resources.loan_payment_partly_recorded
+import com.composables.icons.lucide.Landmark
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Percent
+import com.composables.icons.lucide.ShieldCheck
+import com.composables.icons.lucide.Wallet
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -234,10 +241,11 @@ internal fun LoanPaymentSheet(
                 PaymentRow(
                     stringResource(Res.string.accounts_loan_paid_from),
                     sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
+                    Lucide.Wallet,
                 )
             }
-            PaymentRow(stringResource(Res.string.accounts_loan_principal), state.maskedCurrency(payment.principalMinor))
-            PaymentRow(stringResource(Res.string.accounts_loan_interest), state.maskedCurrency(payment.interestMinor))
+            PaymentRow(stringResource(Res.string.accounts_loan_principal), state.maskedCurrency(payment.principalMinor), Lucide.Landmark)
+            PaymentRow(stringResource(Res.string.accounts_loan_interest), state.maskedCurrency(payment.interestMinor), Lucide.Percent)
             if (started == null) {
                 MoneyAmountInput(
                     stringResource(Res.string.accounts_loan_escrow_optional),
@@ -246,7 +254,7 @@ internal fun LoanPaymentSheet(
                     { escrowText = it },
                 )
             } else {
-                PaymentRow(stringResource(Res.string.accounts_loan_escrow), state.maskedCurrency(payment.escrowMinor))
+                PaymentRow(stringResource(Res.string.accounts_loan_escrow), state.maskedCurrency(payment.escrowMinor), Lucide.ShieldCheck)
             }
             BodyText(stringResource(Res.string.accounts_loan_payment_explainer, loan.name))
             if (started != null) {
@@ -321,8 +329,9 @@ private suspend fun writeLoanPaymentStep(
 private fun PaymentRow(
     title: String,
     amount: String,
+    icon: ImageVector,
 ) {
-    ListRow(title, trailing = amount, options = ListRowOptions(showChevron = false))
+    ListRow(title, trailing = amount, leading = RowLeading.Icon(icon), options = ListRowOptions(showChevron = false))
 }
 
 @Composable
@@ -334,7 +343,12 @@ private fun SourcePicker(
     var expanded by remember { mutableStateOf(false) }
     Box {
         val name = sources.firstOrNull { it.first == selected }?.second ?: stringResource(Res.string.accounts_loan_choose_account)
-        ListRow(stringResource(Res.string.accounts_loan_paid_from), trailing = name, onClick = { expanded = true })
+        ListRow(
+            stringResource(Res.string.accounts_loan_paid_from),
+            trailing = name,
+            leading = RowLeading.Icon(Lucide.Wallet),
+            onClick = { expanded = true },
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             sources.forEach { (id, name) ->
                 DropdownMenuItem(onClick = {

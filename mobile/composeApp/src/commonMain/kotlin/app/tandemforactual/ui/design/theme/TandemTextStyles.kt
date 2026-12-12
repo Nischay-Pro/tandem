@@ -6,6 +6,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 
+/** Figures of equal width, so amounts line up in columns and don't shift as they change. */
+internal const val TABULAR_NUMERALS = "tnum"
+
+internal val TABULAR_NUMERALS_STYLE = TextStyle(fontFeatureSettings = TABULAR_NUMERALS)
+
 /** Text roles: the size, weight and line height that go together, laid over the inherited font. */
 internal object TandemTextStyles {
     val pageTitle: TextStyle

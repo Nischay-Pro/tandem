@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -37,6 +39,7 @@ internal fun AnimatedStatusText(
     animateSizeChanges: Boolean = false,
     fractionDigits: Int = 0,
     textAlign: TextAlign? = null,
+    tabularFigures: Boolean = false,
 ) {
     val reduceMotion = tandemReduceMotion
     AnimatedContent(
@@ -72,6 +75,7 @@ internal fun AnimatedStatusText(
             lineHeight = lineHeight,
             fontWeight = fontWeight,
             textAlign = textAlign,
+            style = if (tabularFigures) tabularTextStyle else LocalTextStyle.current,
         )
     }
 }

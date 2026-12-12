@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -33,6 +34,7 @@ import app.tandemforactual.ui.generated.resources.review_no_matching_categories
 import app.tandemforactual.ui.generated.resources.review_search
 import app.tandemforactual.ui.generated.resources.review_search_placeholder
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.Tags
 import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
@@ -92,9 +94,14 @@ internal fun ReviewCategoryPicker(
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 shown.forEachIndexed { index, (id, name) ->
                     if (index > 0) DividerLine()
-                    ListRow(name, onClick = { onPick(id) })
+                    ListRow(name, leading = RowLeading.Category(id, name), onClick = { onPick(id) })
                 }
-                if (shown.isEmpty()) ListRow(stringResource(Res.string.review_no_matching_categories))
+                if (shown.isEmpty()) {
+                    ListRow(
+                        stringResource(Res.string.review_no_matching_categories),
+                        leading = RowLeading.Icon(Lucide.SearchX),
+                    )
+                }
             }
         }
     }

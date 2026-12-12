@@ -42,7 +42,9 @@ import app.tandemforactual.ui.design.icons.LabelMemo
 import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -273,9 +275,10 @@ internal fun SettingRow(
     title: String,
     subtitle: String? = null,
     value: String? = null,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
-    ListRow(title, subtitle, value, onClick = onClick)
+    ListRow(title, subtitle, value, leading = RowLeading.Icon(icon), onClick = onClick)
 }
 
 @Composable
@@ -306,7 +309,7 @@ internal fun AmountHero(
                 fontWeight = FontWeight.Bold,
             )
             supporting?.let {
-                Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.label)
+                Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.label, style = tabularTextStyle)
             }
         }
     }

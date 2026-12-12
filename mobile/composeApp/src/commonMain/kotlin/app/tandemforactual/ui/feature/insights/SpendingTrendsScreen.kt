@@ -30,6 +30,7 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -37,7 +38,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -161,6 +161,7 @@ private fun SpendingTrendsHeadline(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         if (report.baselineMonths > 0) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
@@ -169,6 +170,7 @@ private fun SpendingTrendsHeadline(
                     changeSentence(state, report.total.changeMinor, report.total.direction, comparedWith),
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
+                    style = tabularTextStyle,
                 )
             }
         }
@@ -203,7 +205,7 @@ private fun CategoryTrendsSection(
             ListRow(
                 name,
                 stringResource(baselineAmount, state.maskedCurrency(trend.baselineMinor)),
-                leading = RowLeading.Icon(financeIcon(name)),
+                leading = RowLeading.Category(trend.categoryId, name),
                 onClick = { onOpenCategoryActivity(trend.categoryId, name) },
                 trailingContent = {
                     Column(
@@ -215,6 +217,7 @@ private fun CategoryTrendsSection(
                             color = palette.text,
                             fontSize = TandemTypography.body,
                             fontWeight = FontWeight.Medium,
+                            style = tabularTextStyle,
                         )
                         TrendBadge(trend.direction, trend.changeBasisPoints)
                     }

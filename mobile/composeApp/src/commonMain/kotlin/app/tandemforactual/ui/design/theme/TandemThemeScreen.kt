@@ -138,6 +138,7 @@ internal fun TandemPalette.lerpTo(
         approveContent = mix(approveContent, target.approveContent),
         decline = mix(decline, target.decline),
         declineContent = mix(declineContent, target.declineContent),
+        scrim = mix(scrim, target.scrim),
         categories = target.categories,
     )
 }

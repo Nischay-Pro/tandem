@@ -62,6 +62,7 @@ import app.tandemforactual.ui.design.charts.chartScrubbing
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -482,6 +483,7 @@ private fun ReportCallout(
     ) {
         Text(
             amountAnnotatedString(callout, fractionDigits),
+            style = tabularTextStyle,
             color = tandemPalette.text,
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.SemiBold,

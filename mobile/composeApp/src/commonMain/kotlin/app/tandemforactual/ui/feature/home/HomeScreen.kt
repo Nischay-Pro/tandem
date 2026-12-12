@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.planHome
 import app.tandemforactual.ui.core.state.trackingMonthFigures
@@ -481,9 +482,19 @@ private fun RecentActivityCard(
     ) {
         transactions.asSequence().filterNot(TransactionItem::isSplitParent).take(4).forEachIndexed { index, item ->
             if (index > 0) DividerLine()
-            ListRow(item.payee, item.dateLabel, trailingContent = {
-                money(item.amountMinorUnits)
-            }, onClick = { openTransaction(state, navigation, item, isLive = true) })
+            ListRow(
+                item.payee,
+                item.dateLabel,
+                trailingContent = {
+                    money(item.amountMinorUnits)
+                },
+                onClick = { openTransaction(state, navigation, item, isLive = true) },
+                leading =
+                    RowLeading.Payee(
+                        item.payee,
+                        state.categoryIconFor(item),
+                    ),
+            )
         }
     }
 }

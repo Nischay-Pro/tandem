@@ -29,6 +29,16 @@ internal fun previousIsoDate(value: String): String? {
     }
 }
 
+/** The calendar day after an ISO date, or null when [value] isn't one. */
+internal fun nextIsoDate(value: String): String? {
+    val (year, month, day) = parseIsoDate(value) ?: return null
+    return when {
+        day < daysInMonth(year, month) -> transactionIsoDate(year, month, day + 1)
+        month < 12 -> transactionIsoDate(year, month + 1, 1)
+        else -> transactionIsoDate(year + 1, 1, 1)
+    }
+}
+
 internal fun daysInMonth(
     year: Int,
     month: Int,

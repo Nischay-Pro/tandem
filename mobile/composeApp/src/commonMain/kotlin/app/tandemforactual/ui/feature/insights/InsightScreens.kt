@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
@@ -64,6 +65,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.ListRow
@@ -203,11 +205,13 @@ private fun CashFlowHeadline(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             pluralStringResource(Res.plurals.insights_cash_flow_today, accountCount, state.maskedCurrency(start), accountCount),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
 }
@@ -307,12 +311,14 @@ private fun MonthlyReviewContent(
                     state.maskedCurrency(income),
                     pluralStringResource(Res.plurals.insights_deposits, deposits, deposits),
                     Modifier.weight(1f),
+                    amount = true,
                 )
                 StatTile(
                     stringResource(Res.string.insights_money_out),
                     state.maskedCurrency(spent),
                     pluralStringResource(Res.plurals.insights_purchases, purchases, purchases),
                     Modifier.weight(1f),
+                    amount = true,
                 )
             }
             if (overspent.isNotEmpty()) {
@@ -340,6 +346,7 @@ private fun MonthlyReviewContent(
                             "${item.category} · ${item.dateLabel}",
                             state.maskedCurrency(item.amountMinorUnits),
                             options = ListRowOptions(showChevron = false),
+                            leading = RowLeading.Payee(item.payee, state.categoryIconFor(item)),
                         )
                     }
                 }
@@ -381,6 +388,7 @@ private fun MonthReviewHeadline(
             lineHeight = TandemTypography.headingLineHeight * 1.2f,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
     }
 }
@@ -415,6 +423,7 @@ private fun WhereItWentSection(
                                 color = palette.text,
                                 fontSize = TandemTypography.body,
                                 fontWeight = FontWeight.Medium,
+                                style = tabularTextStyle,
                             )
                         },
                     ) {
@@ -452,6 +461,7 @@ private fun WhereItWentSection(
                     },
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
+                    style = tabularTextStyle,
                 )
             }
         }

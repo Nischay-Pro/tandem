@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_card_billing_cycle
@@ -29,6 +30,9 @@ import app.tandemforactual.ui.generated.resources.accounts_card_paid
 import app.tandemforactual.ui.generated.resources.accounts_card_statement_due
 import app.tandemforactual.ui.generated.resources.accounts_card_statement_summary
 import app.tandemforactual.ui.generated.resources.accounts_card_unpaid
+import com.composables.icons.lucide.CalendarRange
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.ReceiptText
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -219,6 +223,7 @@ internal fun CardStatementsCard(
                     money(statement.paymentsMinor),
                 ),
                 trailing = money(statement.owedMinor.coerceAtLeast(0)),
+                leading = RowLeading.Icon(Lucide.ReceiptText),
                 onClick = { openAccountActivity(state, navigation, account.id, account.name, statement.openedOn to statement.closedOn) },
             )
         }
@@ -230,7 +235,7 @@ private fun CycleRow(
     title: String,
     value: String,
 ) {
-    ListRow(title, trailing = value, options = ListRowOptions(showChevron = false))
+    ListRow(title, trailing = value, leading = RowLeading.Icon(Lucide.CalendarRange), options = ListRowOptions(showChevron = false))
 }
 
 private const val STATEMENTS_SHOWN = 6

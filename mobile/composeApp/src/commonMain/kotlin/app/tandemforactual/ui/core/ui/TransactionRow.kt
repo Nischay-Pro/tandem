@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowDivider
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -226,7 +227,7 @@ private fun TransactionRowTrailing(
             )
         }
         extras.runningBalance?.takeUnless { privacyModeEnabled }?.let {
-            Text(it, color = tandemPalette.muted, fontSize = TandemTypography.micro)
+            Text(it, color = tandemPalette.muted, fontSize = TandemTypography.micro, style = tabularTextStyle)
         }
         extras.syncStatus?.let { TransactionSyncChip(it) }
     }

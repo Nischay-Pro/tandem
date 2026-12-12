@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.ProgressBar
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -245,6 +246,7 @@ private fun SavingsRateBody(
         stringResource(Res.string.retirement_rate_amounts, money(rate.ownMinor), money(rate.employerMinor), money(rate.salaryMinor)),
         color = palette.muted,
         fontSize = TandemTypography.caption,
+        style = tabularTextStyle,
     )
     Text(stringResource(Res.string.retirement_rate_rule), color = palette.muted, fontSize = TandemTypography.caption)
 }
@@ -288,6 +290,7 @@ internal fun MilestoneCard(
                 ),
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
+                style = tabularTextStyle,
             )
             Text(stringResource(Res.string.retirement_milestone_rule), color = palette.muted, fontSize = TandemTypography.caption)
             TextLink(stringResource(Res.string.retirement_milestone_hide), onHide)

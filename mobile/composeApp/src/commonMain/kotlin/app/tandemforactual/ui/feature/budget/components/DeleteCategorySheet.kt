@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.SelectedIcon
+import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.core.usage.isChecking
@@ -61,7 +62,7 @@ import app.tandemforactual.ui.generated.resources.budget_move_transactions_to
 import app.tandemforactual.ui.generated.resources.budget_selected
 import app.tandemforactual.ui.generated.resources.budget_unassigned
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.CircleDot
+import com.composables.icons.lucide.CircleSlash
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
@@ -181,9 +182,9 @@ private fun DeleteDestinationTile(
         ) {
             SelectedIcon(
                 destinationId?.let(state::categoryIconChoice),
-                destinationId?.let { state.categoryIconFor(it, destinationName) } ?: Lucide.CircleDot,
+                destinationId?.let { state.categoryIconFor(it, destinationName) } ?: Lucide.CircleSlash,
                 Modifier.size(21.dp),
-                tandemPalette.accent,
+                destinationId?.let { tandemPalette.colorFor(it) } ?: tandemPalette.muted,
                 tandemPalette.surface,
             )
             Text(

@@ -46,6 +46,8 @@ import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.module_recent_activity
 import app.tandemforactual.ui.generated.resources.route_account_options
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.SlidersHorizontal
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -147,6 +149,7 @@ private fun AccountDetailFooter(
     SettingRow(
         stringResource(Res.string.route_account_options),
         stringResource(Res.string.accounts_close_account),
+        icon = Lucide.SlidersHorizontal,
         onClick = { navigation.open(AppRoute.ACCOUNT_OPTIONS) },
     )
 }
