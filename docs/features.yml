@@ -301,6 +301,8 @@ surfaces:
     docs: using/features/home.md#personalize-tandem
   route:PUBLIC_PENSIONS:
     docs: using/features/retirement.md#public-pensions
+  route:RECEIPT_PHOTOS:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
   route:REIMBURSEMENTS:
     docs: using/features/reimbursements.md#the-reimbursements-screen
   route:RELOCATION:
@@ -517,6 +519,8 @@ surfaces:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   settings-entry:settings_permissions:
     docs: using/features/appearance.md#permissions
+  settings-entry:settings_receipts_title:
+    docs: using/features/settings.md#your-data
   settings-entry:settings_search_start:
     docs: using/features/settings.md#start-and-new-transactions
     label: Start and new transactions
@@ -615,7 +619,7 @@ pages:
   using/bank-sync/order-matching.md:
     screens: retail-orders
   using/bank-sync/receipt-scanning.md:
-    screens: add
+    screens: add, receipt-photos
   using/bank-sync/statement-imports.md:
     screens: account-detail:Everyday checking
   using/features/accounts.md:

@@ -57,6 +57,7 @@ Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tan
 | `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet; `from`, `to` (category IDs) and `amount` prefill it         |
 | `app.tandemforactual://open/subscriptions`       | _(none)_                         | Subscriptions screen (subscription price-rise alerts open it)                 |
 | `app.tandemforactual://open/read-only`           | _(none)_                         | **Security and privacy**, where **Lock editing** turns read-only off          |
+| `app.tandemforactual://open/receipt-photos`      | _(none)_                         | **Receipt photos** settings (receipt photo clean-up alerts open it)           |
 
 **Prefilling `add-transaction` via query parameters:**
 

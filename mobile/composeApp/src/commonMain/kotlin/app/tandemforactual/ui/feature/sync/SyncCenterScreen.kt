@@ -173,6 +173,7 @@ private fun LazyListScope.syncCenterDetailItems(
             mobileSession,
             onRecoveryKey = { navigation.open(AppRoute.SETTINGS) },
             onSyncPreferences = { navigation.open(AppRoute.SYNC_PREFERENCES) },
+            onReceiptPhotos = { navigation.open(AppRoute.RECEIPT_PHOTOS) },
         )
     }
     item(key = "sync-center-history") { DeviceWriteHistory(state, mobileSession) }

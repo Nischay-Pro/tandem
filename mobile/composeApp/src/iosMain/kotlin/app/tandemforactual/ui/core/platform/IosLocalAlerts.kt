@@ -26,6 +26,7 @@ internal fun postIosLocalAlert(alert: LocalAlert) {
     if (alert.urgent) content.setValue(TIME_SENSITIVE_LEVEL, forKey = "interruptionLevel")
     if (alert.kind == AlertKind.UNCATEGORIZED) content.setCategoryIdentifier(UNCATEGORIZED_ALERT_CATEGORY)
     if (alert.kind == AlertKind.PRICE_RISE) content.setUserInfo(mapOf<Any?, Any?>("link" to "${APP_LINK_PREFIX}subscriptions"))
+    if (alert.kind == AlertKind.RECEIPT_PHOTOS) content.setUserInfo(mapOf<Any?, Any?>("link" to "${APP_LINK_PREFIX}receipt-photos"))
     val request =
         UNNotificationRequest.requestWithIdentifier(
             "tandem-${alert.kind.name.lowercase()}",

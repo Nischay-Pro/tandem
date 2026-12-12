@@ -76,7 +76,7 @@ Under Planning, a note explains rollover. For an envelope budget: "Unused money 
 
 - **Export & backup**: backups, restore and exports. See [Backups & export](../bank-sync/backups.md).
 - **Local data and storage**: see [below](#local-data-and-storage).
-- **Receipt photos**: shows for your own budgets. See [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
+- **Receipt photos**: shows for your own budgets. The row sums up what Tandem keeps, such as **Greyscale · Deleted after 12 months**, then how many photos the budget has and the space they take. With photos off it reads **Photos aren’t kept**. Tap it to open the **Receipt photos** page. See [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
 
 ### Local data and storage
 
