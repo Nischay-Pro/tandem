@@ -3569,6 +3569,7 @@
     <string name="retirement_no_account_linked">No Actual account linked</string>
     <string name="retirement_not_living_here">You don’t live here now. These plans keep their history; check the rules before paying in.</string>
     <string name="retirement_note_au_spouse">Money your spouse pays into your super counts against your non-concessional cap, not theirs.</string>
+    <string name="retirement_note_ira_separate">Married filing separately and lived together at any time in the year? Roth IRA room phases out between $0 and $10,000 of income, so most Roth contributions aren’t allowed.</string>
     <string name="retirement_note_riester_spouse">A spouse who isn’t eligible in their own right can still get the allowance through you by paying at least %1$s a year into their own Riester contract. Your deductible maximum then rises by %1$s.</string>
     <string name="retirement_note_spousal_ira">Filing jointly, a spouse with little or no earned income can still pay into their own IRA, a spousal IRA, up to the same limit.</string>
     <string name="retirement_note_spousal_rrsp">Paying into a spousal RRSP uses your own deduction room, not your spouse’s.</string>

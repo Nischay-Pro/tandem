@@ -236,6 +236,7 @@ Some limits depend on whether you're married. You answer once in [setup](#set-up
 Other plans get a note instead of a different number:
 
 - **IRA**, married filing jointly: a spouse with little or no earned income can still pay into their own IRA, a spousal IRA, up to the same limit.
+- **IRA**, married filing separately: if you lived with your spouse at any time in the year, Roth IRA room phases out between $0 and $10,000 of income, so most Roth contributions aren't allowed. Tandem doesn't track income, so it shows this as a note and keeps the full limit.
 - **Riester**: a spouse who isn't eligible in their own right can still get the state allowance through you by paying at least €60 a year (€120 from 2027) into their own contract. Your deductible maximum then rises by the same amount. This applies whether you're assessed jointly or separately.
 - **RRSP**: paying into a spousal RRSP uses your own deduction room, not your spouse's.
 - **Super (non-concessional)**: money your spouse pays into your super counts against your cap, not theirs.
