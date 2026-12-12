@@ -87,15 +87,19 @@ class PlanningSync(
     /** The shared key as [agreeOnKey] last found or stored it, so checking how it's wrapped costs no second request. */
     private var agreed: WrappedPlanningKey? = null
 
-    /** Agrees on one planning key: shares this device's key if none exists yet, else adopts the shared one. */
+    /**
+     * Agrees on one planning key: shares this device's key wrapped under [secret], which is a [wrapping], if none exists
+     * yet, else adopts the shared one.
+     */
     suspend fun agreeOnKey(
         localKey: ByteArray,
         secret: ByteArray,
+        wrapping: PlanningKeyWrapping,
     ): ByteArray {
         val shared = transport.key()
         if (shared == null) {
             if (writeLock.isLocked()) return localKey
-            val wrapped = PlanningKeys.wrap(localKey, secret, budgetId)
+            val wrapped = PlanningKeys.wrap(localKey, secret, budgetId, wrapping)
             if (transport.putKey(wrapped, null)) return localKey.also { agreed = wrapped }
             val stored = checkNotNull(transport.key())
             return PlanningKeys.unwrap(stored, secret, budgetId).also { agreed = stored }
@@ -119,11 +123,12 @@ class PlanningSync(
     suspend fun rewrapSharedKey(
         planningKey: ByteArray,
         secret: ByteArray,
+        wrapping: PlanningKeyWrapping,
     ): Boolean {
         val shared = agreed ?: transport.key() ?: return false
         if (opens(shared, secret)) return true
         if (writeLock.isLocked() || !holds(shared, planningKey)) return false
-        val rewrapped = PlanningKeys.wrap(planningKey, secret, budgetId)
+        val rewrapped = PlanningKeys.wrap(planningKey, secret, budgetId, wrapping)
         if (!opens(rewrapped, secret) || !transport.putKey(rewrapped, shared.keyId)) return false
         agreed = rewrapped
         return true
@@ -148,7 +153,8 @@ class PlanningSync(
     ): Boolean {
         writeLock.requireWritable(budgetId)
         download(PlanningCipher(from))
-        if (!transport.putKey(PlanningKeys.wrap(to, newSecret, budgetId), PlanningKeys.keyId(from))) return false
+        val wrapped = PlanningKeys.wrap(to, newSecret, budgetId, PlanningKeyWrapping.RECOVERY_KEY)
+        if (!transport.putKey(wrapped, PlanningKeys.keyId(from))) return false
         switchKey(from, to, keep)
         log.restart()
         return true
@@ -176,7 +182,7 @@ class PlanningSync(
         if (secrets.any { opens(shared, it) }) return PlanningStartOverRefused(PlanningStartOverRefusal.OPENS, shared.keyId)
         switchKey(from, to, keep)
         log.restart()
-        return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)
+        return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId, PlanningKeyWrapping.RECOVERY_KEY), stuckOn)
     }
 
     /**

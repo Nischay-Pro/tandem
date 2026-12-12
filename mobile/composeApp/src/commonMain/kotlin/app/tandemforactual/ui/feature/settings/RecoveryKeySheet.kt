@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.session.parseRecoveryKey
+import app.tandemforactual.ui.core.ui.LockedRecoveryKey
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -53,6 +54,7 @@ internal fun RecoveryKeySheet(
     onScan: () -> Unit,
     onReplaceKey: () -> Unit,
     canReplace: Boolean,
+    appLockOn: Boolean,
     onDismiss: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -70,13 +72,15 @@ internal fun RecoveryKeySheet(
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
-            Text(
-                recoveryKey,
-                color = palette.text,
-                fontSize = TandemTypography.body,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Medium,
-            )
+            LockedRecoveryKey(appLockOn, visible) {
+                Text(
+                    recoveryKey,
+                    color = palette.text,
+                    fontSize = TandemTypography.body,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
             TextFieldCard(
                 stringResource(Res.string.recovery_key_from_other_device),
                 entered,

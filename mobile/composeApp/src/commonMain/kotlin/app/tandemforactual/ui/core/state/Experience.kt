@@ -22,6 +22,9 @@ enum class PlanningSyncStatus(
     STORAGE_FULL(retryable = true),
     NEEDS_RECOVERY_KEY,
 
+    /** The shared planning key is under a budget encryption key this device doesn't have, as after a password change. */
+    NEEDS_BUDGET_PASSWORD,
+
     /** The WebDAV server turned down the saved username or password. */
     FOLDER_REJECTED,
 

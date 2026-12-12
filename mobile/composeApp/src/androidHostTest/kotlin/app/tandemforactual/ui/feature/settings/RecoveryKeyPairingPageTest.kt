@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.state.RecoveryKeyRequest
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.sync.SyncCenterServices
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Rule
@@ -94,6 +95,77 @@ class RecoveryKeyPairingPageTest {
         authResult = DeviceAuthResult.SUCCESS
         composeTestRule.onNodeWithText("Show QR code").performClick()
         qrCode().assertExists()
+    }
+
+    @Test
+    fun theAppLockGuardsTheKeyAsText() {
+        state.biometricLockEnabled = true
+        authResult = DeviceAuthResult.NOT_RECOGNIZED
+        show(PlanningSyncStatus.SYNCED)
+        val key = formatRecoveryKey(session.planning.keyring.recoveryKey(BUDGET))
+
+        composeTestRule.onNode(hasText("Planning recovery key") and hasClickAction()).performClick()
+        composeTestRule.onNodeWithText("Key from another device").assertExists()
+        composeTestRule.onNodeWithText(key).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show recovery key").performClick()
+        assertEquals(1, authPrompts)
+        composeTestRule.onNodeWithText(key).assertDoesNotExist()
+
+        authResult = DeviceAuthResult.SUCCESS
+        composeTestRule.onNodeWithText("Show recovery key").performClick()
+        composeTestRule.onNodeWithText(key).assertExists()
+    }
+
+    @Test
+    fun theAppLockGuardsCopyingAndSharingTheKey() {
+        state.biometricLockEnabled = true
+        show(PlanningSyncStatus.SYNCED)
+
+        composeTestRule.onNode(hasText("Save your recovery key") and hasClickAction()).performClick()
+        composeTestRule.onNodeWithText("Copy key").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Share key").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show recovery key").performClick()
+        assertEquals(1, authPrompts)
+        composeTestRule.onNodeWithText("Copy key").assertExists()
+        composeTestRule.onNodeWithText("Share key").assertExists()
+    }
+
+    @Test
+    fun withoutTheAppLockTheKeyShowsStraightAway() {
+        show(PlanningSyncStatus.SYNCED)
+        val key = formatRecoveryKey(session.planning.keyring.recoveryKey(BUDGET))
+
+        composeTestRule.onNode(hasText("Planning recovery key") and hasClickAction()).performClick()
+        composeTestRule.onNodeWithText(key).assertExists()
+        composeTestRule.onNodeWithText("Show recovery key").assertDoesNotExist()
+        assertEquals(0, authPrompts)
+    }
+
+    @Test
+    fun aKeyUnderAnotherBudgetPasswordOffersNoRecoveryKey() {
+        state.selectedBudgetEncrypted = true
+        show(PlanningSyncStatus.NEEDS_BUDGET_PASSWORD)
+
+        composeTestRule.onNodeWithText("Scan QR code").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
+        composeTestRule.onNodeWithText("This budget doesn’t use a planning recovery key", substring = true).assertExists()
+    }
+
+    @Test
+    fun syncCenterAsksForTheBudgetPasswordInstead() {
+        state.selectedBudgetEncrypted = true
+        session.planning.syncStatus = PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
+        var asked = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SyncCenterServices(state, session, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) { asked++ }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Scan QR code").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Needs the current budget password").performClick()
+        assertEquals(1, asked)
     }
 
     @Test

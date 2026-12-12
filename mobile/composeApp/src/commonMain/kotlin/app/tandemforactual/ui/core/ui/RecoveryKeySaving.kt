@@ -70,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SaveRecoveryKeySheet(
     visible: Boolean,
     recoveryKey: String,
+    appLockOn: Boolean,
     onSaved: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -81,25 +82,27 @@ internal fun SaveRecoveryKeySheet(
             header = { TandemModalHeader(stringResource(Res.string.recovery_key_save_title), onClose = onDismiss) },
         ) {
             Text(stringResource(Res.string.recovery_key_save_detail), color = palette.muted, fontSize = TandemTypography.compactBody)
-            Text(
-                recoveryKey,
-                color = palette.text,
-                fontSize = TandemTypography.body,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Medium,
-            )
-            TandemActionButton(
-                stringResource(Res.string.recovery_key_copy),
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth(),
-                icon = Lucide.Copy,
-            ) { copy(recoveryKey) }
-            TandemActionButton(
-                stringResource(Res.string.recovery_key_share),
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth(),
-                icon = Lucide.Share2,
-            ) { share(recoveryKey) }
+            LockedRecoveryKey(appLockOn, visible) {
+                Text(
+                    recoveryKey,
+                    color = palette.text,
+                    fontSize = TandemTypography.body,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                )
+                TandemActionButton(
+                    stringResource(Res.string.recovery_key_copy),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    icon = Lucide.Copy,
+                ) { copy(recoveryKey) }
+                TandemActionButton(
+                    stringResource(Res.string.recovery_key_share),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    icon = Lucide.Share2,
+                ) { share(recoveryKey) }
+            }
             TandemActionButton(stringResource(Res.string.recovery_key_saved), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                 onSaved()
             }
@@ -205,6 +208,7 @@ internal fun FirstSyncRecoveryKeyPrompt(
     SaveRecoveryKeySheet(
         showing,
         recoveryKey.orEmpty(),
+        recoveryKeyLocked(state.biometricLockEnabled),
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)
             showing = false

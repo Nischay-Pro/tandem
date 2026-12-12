@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.core.ui.planningSyncDetail
+import app.tandemforactual.ui.core.ui.recoveryKeyLocked
 import app.tandemforactual.ui.core.ui.rememberPlanningStartOver
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -48,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.sync_center_budgets_count
 import app.tandemforactual.ui.generated.resources.sync_center_extension
 import app.tandemforactual.ui.generated.resources.sync_center_extension_busy
 import app.tandemforactual.ui.generated.resources.sync_center_extension_detail
+import app.tandemforactual.ui.generated.resources.sync_center_extension_needs_budget_password
 import app.tandemforactual.ui.generated.resources.sync_center_extension_needs_recovery_key
 import app.tandemforactual.ui.generated.resources.sync_center_extension_no_access
 import app.tandemforactual.ui.generated.resources.sync_center_extension_off
@@ -215,6 +217,7 @@ internal fun SyncCenterServices(
     onRecoveryKey: (RecoveryKeyRequest?) -> Unit,
     onSyncPreferences: () -> Unit,
     onReceiptPhotos: () -> Unit,
+    onBudgetPassword: () -> Unit,
 ) {
     val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
@@ -224,6 +227,7 @@ internal fun SyncCenterServices(
     val fix =
         when {
             needsKey -> ({ onRecoveryKey(null) })
+            status == PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> onBudgetPassword.takeIf { !state.readOnlyMode }
             status == PlanningSyncStatus.STORAGE_FULL -> onReceiptPhotos
             else -> onSyncPreferences.takeIf { status.folderProblem }
         }
@@ -239,13 +243,23 @@ internal fun SyncCenterServices(
                     PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
                     PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
                     PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
+                    PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
                     PlanningSyncStatus.FOLDER_REJECTED -> Res.string.sync_center_folder_rejected
                     PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.sync_center_folder_access_lost
                     PlanningSyncStatus.FOLDER_MISSING -> Res.string.sync_center_folder_missing
                 },
             ),
             planningSyncRowDetail(status, backend)?.let { stringResource(it) },
-            leading = RowLeading.Icon(if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) Lucide.KeyRound else Lucide.Puzzle),
+            leading =
+                RowLeading.Icon(
+                    if (needsKey ||
+                        status == PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
+                    ) {
+                        Lucide.KeyRound
+                    } else {
+                        Lucide.Puzzle
+                    },
+                ),
             options =
                 ListRowOptions(
                     showChevron = fix != null,
@@ -299,6 +313,7 @@ private fun NewRecoveryKeySheet(
     SaveRecoveryKeySheet(
         startOver.showingNewKey,
         remember(budgetId, encrypted, startOver.showingNewKey) { if (encrypted) "" else formatRecoveryKey(keyring.recoveryKey(budgetId)) },
+        recoveryKeyLocked(state.biometricLockEnabled),
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)
             startOver.showingNewKey = false

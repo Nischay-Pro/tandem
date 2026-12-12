@@ -260,7 +260,7 @@ class PlanningStartOverTest {
             tablet.planning.sync(BUDGET)
         }
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, tablet.planning.syncStatus)
-        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -379,7 +379,7 @@ class PlanningStartOverTest {
         val laptop = stuckDevice("Bike")
         assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
         val uploaded = folder.files.keys.toSet()
-        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -401,7 +401,7 @@ class PlanningStartOverTest {
         val tablet = stuckDevice("Car")
         val laptop = stuckDevice("Bike")
         assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
-        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -440,7 +440,7 @@ class PlanningStartOverTest {
         val tablet = stuckDevice("Car")
         tablet.planning.keyring.setRecoveryKey(BUDGET, phone.planning.keyring.recoveryKey(BUDGET))
         val before = folder.files.keys.toSet()
-        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) }
+        show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
@@ -814,7 +814,7 @@ class PlanningStartOverTest {
     fun aRefusalThatDoesntNameTheKeyBlocksStartingOverEvenAfterARestart() {
         val keys = MemoryCredentialStore()
         val keyring = PlanningKeyring(keys)
-        val shared = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET)
+        val shared = PlanningKeys.wrap(PlanningCipher.newKey(), PlanningCipher.newKey(), BUDGET, PlanningKeyWrapping.RECOVERY_KEY)
         val transport =
             object : PlanningTransport {
                 override suspend fun key() = shared

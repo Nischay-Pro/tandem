@@ -193,7 +193,14 @@ class ReceiptPhotosPageTest {
         var receipts = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                SyncCenterServices(state, session, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = { receipts += 1 })
+                SyncCenterServices(
+                    state,
+                    session,
+                    onRecoveryKey = {},
+                    onSyncPreferences = {},
+                    onReceiptPhotos = { receipts += 1 },
+                    onBudgetPassword = {},
+                )
             }
         }
 

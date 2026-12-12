@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
@@ -26,6 +25,7 @@ import app.tandemforactual.ui.core.ui.RecoveryKeyQrSheet
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeyRow
 import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.ScanRecoveryKeySheet
+import app.tandemforactual.ui.core.ui.recoveryKeyLocked
 import app.tandemforactual.ui.core.ui.rememberPlanningStartOver
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -71,6 +71,7 @@ internal fun PlanningRecoveryKeyRows(
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
     var unfinished by remember(budgetId) { mutableStateOf(false) }
     val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
+    val appLockOn = recoveryKeyLocked(state.biometricLockEnabled)
     LaunchedEffect(state.recoveryKeyRequest) {
         state.recoveryKeyRequest?.let { request ->
             sheet = if (request == RecoveryKeyRequest.SCAN) RecoveryKeySheetShown.SCAN else RecoveryKeySheetShown.KEY
@@ -126,10 +127,11 @@ internal fun PlanningRecoveryKeyRows(
             }
         },
         canReplace = !state.readOnlyMode,
+        appLockOn = appLockOn,
         onDismiss = { sheet = null },
     )
-    PairingSheets(sheet, budgetId, planning.keyring, state.biometricLockEnabled, useKey) { sheet = it }
-    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE) {
+    PairingSheets(sheet, budgetId, planning.keyring, appLockOn, useKey) { sheet = it }
+    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE, appLockOn) {
         keyVersion++
         sheet = null
     }
@@ -149,7 +151,7 @@ private fun PairingSheets(
         sheet == RecoveryKeySheetShown.QR,
         budgetId,
         keyring,
-        appLockOn = appLockOn && LocalDeviceAuthenticator.current != null,
+        appLockOn = appLockOn,
         onDismiss = { onSheet(null) },
     )
     ScanRecoveryKeySheet(
@@ -221,11 +223,13 @@ private fun SaveKeySheet(
     recoveryKey: String,
     startOver: PlanningStartOverState,
     showingSave: Boolean,
+    appLockOn: Boolean,
     onClosed: () -> Unit,
 ) {
     SaveRecoveryKeySheet(
         showingSave || startOver.showingNewKey,
         recoveryKey,
+        appLockOn,
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)
             onClosed()
