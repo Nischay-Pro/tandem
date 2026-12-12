@@ -25,6 +25,12 @@ enum class PlanningSyncStatus(
     /** The shared planning key is under a budget encryption key this device doesn't have, as after a password change. */
     NEEDS_BUDGET_PASSWORD,
 
+    /**
+     * The shared planning key is under an older budget key, while this device has the current one: a device holding the
+     * planning key moves it, or, with none left, this device starts over.
+     */
+    NEEDS_KEY_MOVE(retryable = true),
+
     /** The WebDAV server turned down the saved username or password. */
     FOLDER_REJECTED,
 

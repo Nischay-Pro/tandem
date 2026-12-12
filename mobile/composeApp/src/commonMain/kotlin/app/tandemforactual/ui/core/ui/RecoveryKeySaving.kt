@@ -208,7 +208,7 @@ internal fun FirstSyncRecoveryKeyPrompt(
     SaveRecoveryKeySheet(
         showing,
         recoveryKey.orEmpty(),
-        recoveryKeyLocked(state.biometricLockEnabled),
+        state.biometricLockEnabled,
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)
             showing = false

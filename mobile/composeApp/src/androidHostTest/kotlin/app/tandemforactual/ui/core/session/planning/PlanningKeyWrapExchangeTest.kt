@@ -48,7 +48,11 @@ class PlanningKeyWrapExchangeTest {
             override suspend fun resetKey(
                 key: WrappedPlanningKey,
                 expectedKeyId: String?,
-            ): PlanningStartOverRefused? = error("not used")
+            ): PlanningStartOverRefused? {
+                check(sharedKey?.keyId == expectedKeyId)
+                sharedKey = key
+                return null
+            }
 
             override suspend fun dropOtherKeys() = Unit
 
@@ -203,7 +207,7 @@ class PlanningKeyWrapExchangeTest {
         val newKey = ByteArray(32) { 9 }
         val newcomer = PlanningKeyring(null)
 
-        assertFailsWith<SharedKeyMovePendingException> { exchange(newcomer, newKey) }
+        assertFailsWith<OlderBudgetKeyException> { exchange(newcomer, newKey) }
         exchange(phone, newKey)
         assertContentEquals(phone.key(BUDGET), wrappedUnder(newKey))
 
@@ -212,6 +216,38 @@ class PlanningKeyWrapExchangeTest {
         assertEquals(PlanningKeyWrapping.BUDGET_KEY, stale.wrapping)
         exchange(newcomer, newKey)
         assertContentEquals(phone.key(BUDGET), newcomer.key(BUDGET))
+    }
+
+    @Test
+    fun withNoDeviceLeftHoldingThePlanningKeyAPasswordChangeEndsInAWorkingStartOver() {
+        exchange(phone, actualKey)
+        val newKey = ByteArray(32) { 9 }
+        val newcomer = PlanningKeyring(null)
+        val status = PlanningKeyStatus()
+
+        val stuck = assertFailsWith<OlderBudgetKeyException> { exchange(newcomer, newKey) }
+        status.couldNotUnwrap(BUDGET, stuck.keyId)
+        assertTrue(status.canStartOver(BUDGET, newcomer))
+        assertNull(startOverRefusal(ServerBudgetEncryption.THIS_KEY, openWithBudgetKey = true))
+
+        runBlocking {
+            val sync = PlanningSync(databases.open().planningRecordDao(), BUDGET, transport, WriteLock { readOnly }) { 1_000L }
+            assertEquals(PlanningStartOver.DONE, replaceKeysToStartOver(newcomer, sync, BUDGET, checkNotNull(status.stuckOn(BUDGET))))
+        }
+        exchange(newcomer, newKey)
+        assertContentEquals(newcomer.key(BUDGET), wrappedUnder(newKey))
+
+        val another = PlanningKeyring(null)
+        exchange(another, newKey)
+        assertContentEquals(newcomer.key(BUDGET), another.key(BUDGET))
+    }
+
+    @Test
+    fun startingOverWaitsForTheServerAndNeverRunsUnderAnotherActualKey() {
+        assertEquals(PlanningStartOver.NEEDS_SERVER, startOverRefusal(null, openWithBudgetKey = false))
+        assertEquals(PlanningStartOver.FAILED, startOverRefusal(ServerBudgetEncryption.OTHER_KEY, openWithBudgetKey = true))
+        assertEquals(PlanningStartOver.FAILED, startOverRefusal(ServerBudgetEncryption.OFF, openWithBudgetKey = true))
+        assertNull(startOverRefusal(ServerBudgetEncryption.OFF, openWithBudgetKey = false))
     }
 
     @Test
@@ -256,7 +292,7 @@ class PlanningKeyWrapExchangeTest {
                 planningSyncOutcome { throw PlanningKeyMismatchException("k", PlanningKeyWrapping.RECOVERY_KEY) },
             )
             assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, planningSyncOutcome { throw PlanningKeyMismatchException("k", null) })
-            assertEquals(PlanningSyncStatus.WAITING, planningSyncOutcome { throw SharedKeyMovePendingException() })
+            assertEquals(PlanningSyncStatus.NEEDS_KEY_MOVE, planningSyncOutcome { throw OlderBudgetKeyException("k") })
         }
 
     private companion object {

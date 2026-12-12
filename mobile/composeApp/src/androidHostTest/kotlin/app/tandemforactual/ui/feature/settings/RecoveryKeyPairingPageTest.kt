@@ -22,6 +22,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sync.SyncCenterServices
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -154,11 +155,12 @@ class RecoveryKeyPairingPageTest {
     @Test
     fun syncCenterAsksForTheBudgetPasswordInstead() {
         state.selectedBudgetEncrypted = true
-        session.planning.syncStatus = PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
+        val signedIn = TandemMobileSession(TandemApiClient().also { runBlocking { it.restoreStoredSession(SESSION) } }, null, { 0L })
+        signedIn.planning.syncStatus = PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
         var asked = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                SyncCenterServices(state, session, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) { asked++ }
+                SyncCenterServices(state, signedIn, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}) { asked++ }
             }
         }
 
@@ -166,6 +168,24 @@ class RecoveryKeyPairingPageTest {
         composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
         composeTestRule.onNodeWithText("Needs the current budget password").performClick()
         assertEquals(1, asked)
+        state.lockEditing = true
+        composeTestRule.onNodeWithText("Needs the current budget password").performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun aKeyUnderAnOlderBudgetPasswordSaysHowToGetPastIt() {
+        state.selectedBudgetEncrypted = true
+        session.planning.syncStatus = PlanningSyncStatus.NEEDS_KEY_MOVE
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SyncCenterServices(state, session, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {})
+            }
+        }
+
+        composeTestRule.onNodeWithText("Planning details use an older budget password").assertExists()
+        composeTestRule.onNodeWithText("If no such device is left, start over in Sync Center", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
     }
 
     @Test
@@ -216,6 +236,8 @@ class RecoveryKeyPairingPageTest {
 
     private companion object {
         const val BUDGET = "budget-1"
+        const val SESSION =
+            """{"serverUrl":"https://actual.example","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
         const val QR_DESCRIPTION = "QR code of your planning recovery key"
     }
 }

@@ -28,6 +28,7 @@ class ExtensionFailureStatusTest {
                 PlanningSyncStatus.NO_ACCESS,
                 PlanningSyncStatus.BUSY,
                 PlanningSyncStatus.STORAGE_FULL,
+                PlanningSyncStatus.NEEDS_KEY_MOVE,
             ),
             PlanningSyncStatus.entries.filter { it.retryable }.toSet(),
         )

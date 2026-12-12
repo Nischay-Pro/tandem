@@ -2975,6 +2975,7 @@
     <string name="planning_sync_folder_missing_detail">Tandem can’t find the folder. It may have been moved or deleted. Pick or set up a folder again.</string>
     <string name="planning_sync_folder_rejected_detail">The WebDAV username or password was rejected. Set up WebDAV again to keep syncing planning details.</string>
     <string name="planning_sync_folder_waiting_detail">They’ll sync when your folder is ready on this device. Your budget syncs as usual.</string>
+    <string name="planning_sync_key_move_detail">Planning details are still locked with an older budget password. A device that already syncs them moves them to the current password when it opens this budget. If no such device is left, start over in Sync Center.</string>
     <string name="planning_sync_no_access_detail">The extension service says your Actual sign-in can’t open this budget. They’ll sync once it can.</string>
     <string name="planning_sync_pick_folder_again">Pick folder again</string>
     <string name="planning_sync_recovery_key_detail">Another device already shares planning details for this budget. Enter its recovery key in Settings.</string>
@@ -5447,6 +5448,7 @@
     <string name="sync_center_extension_busy">Extension service is busy</string>
     <string name="sync_center_extension_detail">Optional, for planning details</string>
     <string name="sync_center_extension_needs_budget_password">Needs the current budget password</string>
+    <string name="sync_center_extension_needs_key_move">Planning details use an older budget password</string>
     <string name="sync_center_extension_needs_recovery_key">Needs your recovery key</string>
     <string name="sync_center_extension_no_access">Extension service can’t open this budget</string>
     <string name="sync_center_extension_off">Not running on your server</string>

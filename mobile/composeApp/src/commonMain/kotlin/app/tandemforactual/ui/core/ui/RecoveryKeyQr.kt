@@ -108,11 +108,10 @@ internal fun RecoveryKeyQrSheet(
     }
 }
 
-/** Whether showing the recovery key takes the app lock check: the app lock is on and this device can check it. */
-@Composable
-internal fun recoveryKeyLocked(appLockEnabled: Boolean): Boolean = appLockEnabled && LocalDeviceAuthenticator.current != null
-
-/** Says who can use the key, then shows it after the app lock check when the app lock is on, or after a tap otherwise. */
+/**
+ * Says who can use the key, then shows it after the app lock check when the app lock is on, or after a tap otherwise.
+ * With the app lock on, the key never shows without a passed check; when none can run, it says why instead.
+ */
 @Composable
 internal fun RecoveryKeyGate(
     appLockOn: Boolean,
@@ -128,12 +127,20 @@ internal fun RecoveryKeyGate(
     failure?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
     TandemActionButton(label, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), icon = icon) {
         failure = null
-        if (appLockOn && authenticator != null && authenticator.isAvailable()) {
-            authenticator.authenticate(reason) { result ->
-                if (result == DeviceAuthResult.SUCCESS) onConfirmed() else failure = result.failureMessage()
+        when {
+            !appLockOn -> {
+                onConfirmed()
             }
-        } else {
-            onConfirmed()
+
+            authenticator == null -> {
+                failure = DeviceAuthResult.UNAVAILABLE.failureMessage()
+            }
+
+            else -> {
+                authenticator.authenticate(reason) { result ->
+                    if (result == DeviceAuthResult.SUCCESS) onConfirmed() else failure = result.failureMessage()
+                }
+            }
         }
     }
 }

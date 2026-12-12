@@ -72,8 +72,13 @@ private class ServerAnswer(
     }
 }
 
-/** The shared key is under an older budget key, which a device holding the planning key moves under the current one. */
-internal class SharedKeyMovePendingException : IllegalStateException("The shared planning key waits to move under the current budget key.")
+/**
+ * The shared key is under an older budget key, though this device has the budget open with the current one. A device
+ * holding the planning key moves it on its next sync; with none left, starting over is the way out.
+ */
+internal class OlderBudgetKeyException(
+    keyId: String,
+) : PlanningKeyMismatchException(keyId, PlanningKeyWrapping.BUDGET_KEY)
 
 /**
  * Agrees on the shared key, falling back to the recovery key kept from before an unfinished key replacement or start
@@ -141,7 +146,7 @@ private suspend fun agreeOnRecoveryKey(
 /**
  * What a key this device can't open means. One under a budget key asks for the budget's current password, unless Actual
  * no longer encrypts the budget, when the recovery key it moves under next is what helps, or this device already has the
- * budget open with the server's key, when it waits for a device holding the planning key to move it.
+ * budget open with the server's key, when a device holding the planning key can move it, or this device can start over.
  */
 private suspend fun reported(
     mismatch: PlanningKeyMismatchException,
@@ -150,7 +155,7 @@ private suspend fun reported(
     if (mismatch.wrapping != PlanningKeyWrapping.BUDGET_KEY) return mismatch
     return when (server.get()) {
         ServerBudgetEncryption.OFF -> PlanningKeyMismatchException(mismatch.keyId, null)
-        ServerBudgetEncryption.THIS_KEY -> SharedKeyMovePendingException()
+        ServerBudgetEncryption.THIS_KEY -> OlderBudgetKeyException(mismatch.keyId)
         else -> mismatch
     }
 }
@@ -195,10 +200,10 @@ internal suspend fun planningSyncOutcome(attempt: suspend () -> Boolean): Planni
     } catch (error: CancellationException) {
         throw error
     } catch (mismatch: PlanningKeyMismatchException) {
-        if (mismatch.wrapping == PlanningKeyWrapping.BUDGET_KEY) {
-            PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
-        } else {
-            PlanningSyncStatus.NEEDS_RECOVERY_KEY
+        when {
+            mismatch is OlderBudgetKeyException -> PlanningSyncStatus.NEEDS_KEY_MOVE
+            mismatch.wrapping == PlanningKeyWrapping.BUDGET_KEY -> PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
+            else -> PlanningSyncStatus.NEEDS_RECOVERY_KEY
         }
     } catch (error: ExtensionSyncException) {
         extensionFailureStatus(error.status, error.code)

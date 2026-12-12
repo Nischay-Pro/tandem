@@ -35,7 +35,7 @@ data class WrappedPlanningKey(
 }
 
 /** This device's secret can't unwrap the shared planning key whose id is [keyId], wrapped under [wrapping] when known. */
-class PlanningKeyMismatchException(
+open class PlanningKeyMismatchException(
     val keyId: String,
     val wrapping: PlanningKeyWrapping?,
 ) : IllegalStateException("This device's key can't unwrap the budget's planning key.")
