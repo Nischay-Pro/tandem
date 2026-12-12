@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
+import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
@@ -55,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_con
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_dismiss
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_message
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_title
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_year_choice
 import org.jetbrains.compose.resources.stringResource
 
 private val dollars = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -72,13 +74,14 @@ internal fun RrspRoomScreen(
     val year = platformTodayIsoDate().take(4).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
-    val rrspDraft = remember { RrspDraft(rrsp?.rrspInputs) }
+    var rrspYear by remember { mutableStateOf(year) }
+    val rrspDraft = remember(rrspYear) { RrspDraft(rrsp?.rrspInputs?.get(rrspYear)) }
     val starts = rememberRoomStarts(carried, year)
     val fhsa = carried.firstOrNull { it.planId == Fhsa.id }
     val fhsaBefore = remember { mutableStateOf(fhsa?.fhsaContributedBefore.dollarsIn(year)) }
     val fhsaOpened = remember { mutableStateOf(fhsa?.fhsaOpenedYear?.toString().orEmpty()) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        if (rrsp != null || carried.isEmpty()) RrspFields(year, rrspDraft)
+        if (rrsp != null || carried.isEmpty()) RrspFields(listOf(year, year - 1), rrspYear, { rrspYear = it }, rrspDraft)
         carried.forEach { profile ->
             val field = starts.getValue(profile.planId)
             TextFieldCard(
@@ -115,7 +118,8 @@ internal fun RrspRoomScreen(
         val save = stringResource(Res.string.debt_terms_save)
         val enabled = !state.readOnlyMode
         TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = enabled, loading = submit.running) {
-            val rrspSaved = (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs()?.copy(year = year))
+            val rrspBase = rrsp ?: RetirementProfile(Rrsp.id)
+            val rrspSaved = rrspBase.copy(rrspInputs = rrspBase.rrspInputs.withYear(rrspYear, rrspDraft.inputs()))
             val fhsaTyped = FhsaTyped(fhsaBefore.value, fhsaOpened.value)
             val changed =
                 listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +
@@ -123,16 +127,22 @@ internal fun RrspRoomScreen(
             submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
         val craFigures = carried.any { it.roomStart != null || it.fhsaContributedBefore != null || it.fhsaOpenedYear != null }
-        if (rrsp?.rrspInputs != null || craFigures) {
+        if (rrsp?.rrspInputs?.isNotEmpty() == true || craFigures) {
             UseLimitsButton(enabled && !submit.running) {
                 val cleared =
-                    listOfNotNull(rrsp?.copy(rrspInputs = null)) +
+                    listOfNotNull(rrsp?.copy(rrspInputs = emptyMap())) +
                         carried.map { it.copy(roomStart = null, fhsaContributedBefore = null, fhsaOpenedYear = null) }
                 submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, cleared)) navigation.back() }
             }
         }
     }
 }
+
+/** These notice figures with [year]'s replaced by [inputs], or removed when the fields are blank; other years stay as they are. */
+internal fun Map<Int, RrspInputs>.withYear(
+    year: Int,
+    inputs: RrspInputs?,
+): Map<Int, RrspInputs> = if (inputs == null) this - year else this + (year to inputs)
 
 /** An FHSA's figures as typed: what went in before this year, and the year the first FHSA was opened. */
 private data class FhsaTyped(
@@ -220,9 +230,12 @@ private class RrspDraft(
         income.toLongOrNull()?.let { RrspInputs(it * 100, (adjustment.toLongOrNull() ?: 0) * 100, (carried.toLongOrNull() ?: 0) * 100) }
 }
 
+/** The notice figures for [year], one of [years] the person can pick from. */
 @Composable
 private fun RrspFields(
+    years: List<Int>,
     year: Int,
+    onYear: (Int) -> Unit,
     draft: RrspDraft,
 ) {
     val palette = tandemPalette
@@ -231,6 +244,9 @@ private fun RrspFields(
         color = palette.muted,
         fontSize = TandemTypography.compactBody,
     )
+    SegmentedSelector(years.map { stringResource(Res.string.retirement_rrsp_year_choice, it.toString()) to (it == year) }) {
+        onYear(years[it])
+    }
     TextFieldCard(
         stringResource(Res.string.retirement_rrsp_earned_income, (year - 1).toString()),
         draft.income,

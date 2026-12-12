@@ -3685,7 +3685,7 @@
     <string name="retirement_rrsp_fhsa_contributed">FHSA contributions and RRSP transfers before %1$s</string>
     <string name="retirement_rrsp_fhsa_opened">Year you opened your first FHSA</string>
     <string name="retirement_rrsp_fhsa_room">FHSA participation room for %1$s</string>
-    <string name="retirement_rrsp_first_days">Deposits in the first 60 days of a year count toward last year’s room from these figures while it lasts, and the rest toward this year’s. If you didn’t deduct those deposits for last year, take them off the unused room you enter.</string>
+    <string name="retirement_rrsp_first_days">Enter each year’s figures from the notice of assessment for the year before. Deposits in the first 60 days of a year count toward last year’s room from its figures while it lasts, and the rest toward this year’s.</string>
     <string name="retirement_rrsp_intro">Your RRSP room is 18% of last year’s earned income up to the yearly limit, less any pension adjustment from a workplace plan, plus room you didn’t use before.</string>
     <string name="retirement_rrsp_pension_adjustment">Pension adjustment (T4 box 52)</string>
     <string name="retirement_rrsp_room_for">RRSP room for %1$s: %2$s</string>
@@ -3696,6 +3696,7 @@
     <string name="retirement_rrsp_use_limits_dismiss">Keep my figures</string>
     <string name="retirement_rrsp_use_limits_message">This clears the figures you entered for RRSP, TFSA and FHSA room. Tandem works out your room from the yearly limits again.</string>
     <string name="retirement_rrsp_use_limits_title">Use the yearly limits?</string>
+    <string name="retirement_rrsp_year_choice">RRSP room for %1$s</string>
     <string name="retirement_setup_about_you">A little about you</string>
     <string name="retirement_setup_about_you_detail">The year you were born sets catch-up limits as you get older. It stays in this budget’s encrypted planning data.</string>
     <string name="retirement_setup_birth_year">Year you were born</string>

@@ -61,7 +61,7 @@ object RetirementRoom {
         if (plan == Eps || plan == Dpsp) 0L to totals.ownMinor + totals.employerMinor else totals.ownMinor to totals.employerMinor
 
     /**
-     * [currentYear] is the plan year today falls in, which RRSP notice figures speak for unless they name their own year.
+     * [currentYear] is the plan year today falls in; RRSP notice figures for a later year are ignored.
      * [status] is the marital status set in retirement setup. [yearlySalary] is the yearly salary entered for the savings rate.
      * RRSP deposits in a year's first 60 days count toward the year before while its room lasts; without notice figures or a
      * limit entered for that year, its room isn't known and they stay in the year they were made.
@@ -184,7 +184,7 @@ object RetirementRoom {
         if (year in profile.limitOverrides) return null
         val start = profile.roomStart?.takeIf { it.year == year }
         return when (plan) {
-            Rrsp, GroupRrsp -> profile.rrspRoom(year)?.takeIf { year == (profile.rrspInputs?.year ?: currentYear) }
+            Rrsp, GroupRrsp -> profile.rrspRoom(year)?.takeIf { year <= currentYear }
             UkPension, Sipp -> profile.ukAllowance?.takeIf { it.appliesTo(year) }?.allowance(year)
             AuSuper -> start?.let { AuSuper.capWithCarryForward(year, it.amountMinor) }
             else -> null

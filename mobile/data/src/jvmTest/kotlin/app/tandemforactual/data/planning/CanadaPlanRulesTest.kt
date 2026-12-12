@@ -11,6 +11,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class CanadaPlanRulesTest {
     @Test
@@ -122,13 +124,47 @@ class CanadaPlanRulesTest {
     @Test
     fun earlyDepositsAreMeasuredAgainstLastYearsRoomFromTheNotice() {
         val years = RetirementContributions.byPlanYear(GroupRrsp, fullBy2026December, emptyMap())
-        val profile = RetirementProfile(GroupRrsp.id, rrspInputs = RrspInputs(10_000_000, year = 2026))
+        val profile = RetirementProfile(GroupRrsp.id, rrspInputs = mapOf(2026 to RrspInputs(10_000_000)))
         assertEquals(PlanYearRoom(1_800_000, 1_800_000, 0, 0, true), RetirementRoom.forYear(GroupRrsp, profile, 2026, years, 2027))
         val now = RetirementRoom.forYear(GroupRrsp, profile, 2027, years, 2027)
         assertEquals(PlanYearRoom(3_539_000, 150_000, 100_000, 3_289_000), now)
-        val read = RrspInputs.fromJson(RrspInputs(10_000_000, year = 2026).toJson())
-        assertEquals(2026, read?.year)
-        assertNull(RrspInputs.fromJson(RrspInputs(10_000_000).toJson())?.year)
+    }
+
+    @Test
+    fun eachYearKeepsItsOwnNoticeSoEarlyDepositsCountOnce() {
+        val movements = listOf(AccountMovement("2026-06-30", 1_550_000), AccountMovement("2027-02-10", 250_000))
+        val years = RetirementContributions.byPlanYear(Rrsp, movements, emptyMap())
+        val notices = mapOf(2026 to RrspInputs(10_000_000), 2027 to RrspInputs(10_000_000))
+        val profile = RetirementProfile(Rrsp.id, rrspInputs = notices)
+        assertEquals(PlanYearRoom(1_800_000, 1_800_000, 0, 0, true), RetirementRoom.forYear(Rrsp, profile, 2026, years, 2027))
+        assertEquals(PlanYearRoom(1_800_000, 0, 0, 1_800_000, true), RetirementRoom.forYear(Rrsp, profile, 2027, years, 2027))
+        assertEquals(profile, RetirementProfile.fromJson(Rrsp.id, profile.toJson()))
+    }
+
+    @Test
+    fun noticeFiguresForALaterYearAreIgnored() {
+        val profile = RetirementProfile(Rrsp.id, rrspInputs = mapOf(2027 to RrspInputs(10_000_000)))
+        assertEquals(PlanYearRoom(3_539_000, 0, 0, 3_539_000), RetirementRoom.forYear(Rrsp, profile, 2027, emptyMap(), 2026))
+    }
+
+    @Test
+    fun noticeFiguresWithoutAYearAreDropped() {
+        val body =
+            JsonObject(
+                mapOf(
+                    "rrsp" to
+                        JsonObject(
+                            mapOf(
+                                "earnedIncomeMinor" to JsonPrimitive(5),
+                                "2025" to JsonPrimitive(5),
+                                "2026" to JsonObject(emptyMap()),
+                                "2027" to JsonObject(mapOf("earnedIncomeMinor" to JsonPrimitive(5))),
+                            ),
+                        ),
+                ),
+            )
+        assertEquals(mapOf(2027 to RrspInputs(5)), RetirementProfile.fromJson(Rrsp.id, body).rrspInputs)
+        assertTrue(RetirementProfile.fromJson(Rrsp.id, RetirementProfile(Rrsp.id).toJson()).rrspInputs.isEmpty())
     }
 
     @Test

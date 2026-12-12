@@ -71,7 +71,7 @@ class PlanningFormSavesTest {
     @Test
     fun readOnlyModeDisablesRetirementSaves() {
         state.lockEditing = true
-        session.planning.retirementProfiles = listOf(RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(5_000_000)))
+        session.planning.retirementProfiles = listOf(RetirementProfile(Rrsp.id, rrspInputs = mapOf(2026 to RrspInputs(5_000_000))))
         show {
             PublicPensionsScreen(state, navigation, session)
             PlanLimitsScreen(state, navigation, session)
@@ -87,7 +87,7 @@ class PlanningFormSavesTest {
 
     @Test
     fun usingTheYearlyLimitsAsksFirst() {
-        val profile = RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(5_000_000))
+        val profile = RetirementProfile(Rrsp.id, rrspInputs = mapOf(2026 to RrspInputs(5_000_000)))
         session.planning.retirementProfiles = listOf(profile)
         show { RrspRoomScreen(state, navigation, session) }
 

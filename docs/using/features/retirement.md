@@ -254,7 +254,7 @@ For Canadian plans, Tandem can use your own room instead of the yearly dollar li
 
 ### RRSP
 
-Your RRSP room is 18% of last year's earned income, up to the yearly limit, less any pension adjustment from a workplace plan, plus unused room from earlier years. Enter, from your notice of assessment:
+Your RRSP room is 18% of last year's earned income, up to the yearly limit, less any pension adjustment from a workplace plan, plus unused room from earlier years. First pick the year: **RRSP room for 2026** (this year, picked to start with) or **RRSP room for 2025** (last year). Then enter, from the notice of assessment for the year before it:
 
 - **Earned income in 2025**
 - **Pension adjustment (T4 box 52)**
@@ -262,11 +262,11 @@ Your RRSP room is 18% of last year's earned income, up to the yearly limit, less
 
 Tandem shows the result as **RRSP room for 2026**. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. With only a Group RRSP set up, these figures go on the Group RRSP card instead. Tap **Save**.
 
-This room applies to the year you saved the figures in. Other years use the yearly dollar limit, except that early deposits in the next year are measured against it, as described under **RRSP** above. The RRSP or Group RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
+Tandem keeps each year's figures separately, and saving changes only the year picked; saving TFSA or FHSA room on the same screen leaves them alone. Each year's room uses its own figures, and early deposits in the next year are measured against them, as described under **RRSP** above. Years without figures use the yearly dollar limit. In January, before your new notice arrives, this year's card shows the yearly limit and **Work out your own room from your notice of assessment**, while last year's figures still apply to last year. The RRSP or Group RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
 
 Tandem never works out your pension adjustment. Enter it from your T4.
 
-The screen also says that deposits in the first 60 days of a year count toward last year's room from these figures while it lasts, and the rest toward this year's. If you didn't deduct those deposits for last year, your notice of assessment lists them as unused contributions; take them off the unused room you enter.
+The screen also says to enter each year's figures from the notice for the year before, and that deposits in the first 60 days of a year count toward last year's room from its figures while it lasts, and the rest toward this year's. Enter the figures as they are on the notice: each deposit is counted once, against one year.
 
 ### TFSA
 
