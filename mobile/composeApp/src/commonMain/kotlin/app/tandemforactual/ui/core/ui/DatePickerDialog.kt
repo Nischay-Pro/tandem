@@ -148,6 +148,9 @@ internal fun DayStepButtons(
     }
 }
 
+/** Narrower than this, a date field's day steppers sit under it so the date keeps room to show in full. */
+internal val DAY_STEPPERS_INLINE_WIDTH = 300.dp
+
 /** The day before or after [date]; a date that isn't an ISO date steps from [today]. */
 internal fun stepIsoDate(
     date: String,
@@ -259,17 +262,31 @@ internal fun DateField(
     onDateChange: (String?) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    FieldFrame(label, onClickLabel = stringResource(Res.string.field_choose, label), onClick = { picking = true }) {
-        Text(
-            date?.let(::formatLiveDate) ?: emptyLabel,
-            Modifier.weight(1f),
-            color = if (date == null) tandemPalette.muted else tandemPalette.text,
-            fontSize = TandemTypography.action,
-        )
-        if (date != null) {
-            TandemIconButton(Lucide.X, stringResource(Res.string.date_field_clear, label), onClick = { onDateChange(null) })
-        } else {
-            Icon(Lucide.Calendar, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
+    BoxWithConstraints {
+        val inline = maxWidth >= DAY_STEPPERS_INLINE_WIDTH
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            FieldFrame(label, onClickLabel = stringResource(Res.string.field_choose, label), onClick = { picking = true }) {
+                Text(
+                    date?.let(::formatLiveDate) ?: emptyLabel,
+                    Modifier.weight(1f),
+                    color = if (date == null) tandemPalette.muted else tandemPalette.text,
+                    fontSize = TandemTypography.action,
+                )
+                if (date != null) {
+                    if (inline) DayStepButtons(date) { onDateChange(it) }
+                    TandemIconButton(Lucide.X, stringResource(Res.string.date_field_clear, label), onClick = { onDateChange(null) })
+                } else {
+                    Icon(
+                        Lucide.Calendar,
+                        contentDescription = null,
+                        modifier = Modifier.size(TandemIconSize.medium),
+                        tint = tandemPalette.muted,
+                    )
+                }
+            }
+            if (date != null && !inline) {
+                Row(Modifier.align(Alignment.End)) { DayStepButtons(date) { onDateChange(it) } }
+            }
         }
     }
     DatePickerDialog(

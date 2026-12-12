@@ -63,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import app.tandemforactual.ui.generated.resources.budget_sync_stopped
 import app.tandemforactual.ui.generated.resources.menu_sync_center
 import app.tandemforactual.ui.generated.resources.setup_about_every_six_hours_even
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
@@ -105,6 +106,7 @@ internal fun BudgetPreferencesScreen(
                 stringResource(Res.string.budget_pref_start_of_week),
                 stringResource(Res.string.budget_pref_follows_device_locale),
                 formatFirstWeekday(),
+                leading = RowLeading.Icon(Lucide.CalendarDays),
             )
         }
         if (state.selectedBudgetId.isNotBlank()) BudgetTypeSection(state, mobileSession)

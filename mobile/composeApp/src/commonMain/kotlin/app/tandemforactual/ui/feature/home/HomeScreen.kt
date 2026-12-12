@@ -72,6 +72,7 @@ import app.tandemforactual.ui.generated.resources.sync_open_label
 import app.tandemforactual.ui.generated.resources.sync_review
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Receipt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -481,9 +482,19 @@ private fun RecentActivityCard(
     ) {
         transactions.asSequence().filterNot(TransactionItem::isSplitParent).take(4).forEachIndexed { index, item ->
             if (index > 0) DividerLine()
-            ListRow(item.payee, item.dateLabel, trailingContent = {
-                money(item.amountMinorUnits)
-            }, onClick = { openTransaction(state, navigation, item, isLive = true) })
+            ListRow(
+                item.payee,
+                item.dateLabel,
+                trailingContent = {
+                    money(item.amountMinorUnits)
+                },
+                onClick = { openTransaction(state, navigation, item, isLive = true) },
+                leading =
+                    RowLeading.Payee(
+                        item.payee,
+                        item.categoryIcon ?: Lucide.Receipt,
+                    ),
+            )
         }
     }
 }

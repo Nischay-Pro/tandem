@@ -23,6 +23,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -131,6 +132,7 @@ internal fun AppLockGate(
     val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
     var prompting by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
+    var rejections by remember { mutableIntStateOf(0) }
     val promptTitle = stringResource(Res.string.auth_unlock_tandem)
     val unlockApp: () -> Unit = {
         if (authenticator != null && !prompting) {
@@ -139,6 +141,7 @@ internal fun AppLockGate(
             authenticator.authenticate(promptTitle) { result ->
                 prompting = false
                 if (result == DeviceAuthResult.SUCCESS) lockState.unlock() else failure = result.failureMessage()
+                if (result.rejectsUnlock()) rejections++
             }
         }
     }
@@ -151,7 +154,7 @@ internal fun AppLockGate(
             Lucide.LockKeyhole,
             stringResource(Res.string.auth_tandem_locked),
             stringResource(Res.string.lock_unlock_with, biometricName),
-            rejected = failure != null,
+            rejections = rejections,
         ) {
             FieldErrorMessage(failure?.let { stringResource(it) })
             PrimaryButton(stringResource(Res.string.auth_unlock), onClick = unlockApp)
@@ -239,7 +242,7 @@ private fun EncryptedBudgetUnlock(
         } else {
             stringResource(Res.string.lock_budget_use_biometrics, state.selectedBudget, biometric)
         },
-        rejected = form.error != null,
+        rejections = form.rejections,
     ) {
         if (form.usePassword) {
             PasswordUnlockForm(form, progress.checking, canUseBiometrics, waitSeconds) {
@@ -361,7 +364,7 @@ private fun LockScaffold(
     icon: ImageVector,
     title: String,
     detail: String,
-    rejected: Boolean,
+    rejections: Int,
     content: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
@@ -377,7 +380,7 @@ private fun LockScaffold(
             Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
-                .shakeOnReject(rejected)
+                .shakeOnReject(rejections)
                 .verticalScroll(rememberScrollState())
                 .padding(TandemSpacing.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -390,3 +393,6 @@ private fun LockScaffold(
         }
     }
 }
+
+/** Whether the device turned the unlock down, as opposed to it being cancelled or biometrics being unavailable. */
+internal fun DeviceAuthResult.rejectsUnlock(): Boolean = this == DeviceAuthResult.NOT_RECOGNIZED || this == DeviceAuthResult.LOCKED_OUT

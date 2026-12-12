@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowBadge
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -40,6 +41,7 @@ class OverdueMarkTest {
                 ListRow(
                     schedule.name,
                     scheduleRowSubtitle(schedule, ENGLISH_TRANSACTION_DATE_LABELS),
+                    leading = RowLeading.Icon(null),
                     options = ListRowOptions(badge = badge),
                 )
             }

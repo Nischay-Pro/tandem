@@ -62,6 +62,7 @@ import app.tandemforactual.ui.generated.resources.about_version
 import app.tandemforactual.ui.generated.resources.setup_tandem
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Trash2
@@ -110,9 +111,10 @@ internal fun AboutScreen(
                 stringResource(Res.string.about_supported_server),
                 stringResource(Res.string.about_supported_server_detail),
                 SUPPORTED_ACTUAL_SERVER_VERSION,
+                leading = RowLeading.Icon(Lucide.Server),
             )
             DividerLine()
-            ListRow(stringResource(Res.string.about_project_license), "GNU AGPL-3.0-or-later")
+            ListRow(stringResource(Res.string.about_project_license), "GNU AGPL-3.0-or-later", leading = RowLeading.Icon(Lucide.Info))
         }
         ConnectedServicesSection()
         CrashReportsSection()

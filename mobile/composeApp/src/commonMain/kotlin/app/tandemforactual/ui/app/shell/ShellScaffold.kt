@@ -209,7 +209,7 @@ private fun ShellRailContent(
                 state.workspace = state.workspace.place(tab, focusedPane, workspacePanes)
                 ctx.navigator.selectTabRoot(tab)
             } else if (layout.workspaceActive) {
-                ctx.navigator.selectTabRoot(tab)
+                ctx.navigator.tapTabRoot(tab)
             } else {
                 ctx.navigation.selectTab(tab)
             }

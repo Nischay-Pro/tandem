@@ -41,7 +41,7 @@ An encrypted budget opens on **Unlock your budget.** instead:
 - Without one, enter the **Budget encryption password** and tap **Unlock**. Tick **Use biometrics to unlock this budget** to save it behind your biometrics for next time. If a password is already saved, **Use biometrics instead** goes back to it.
 - Tap **Choose another budget** to leave this one locked and open a different budget.
 
-When an unlock fails, on either screen, the lock screen gives a short shake and your phone a short buzz. With **Reduce motion** on, only the buzz plays.
+When your face, fingerprint, passcode or budget password isn't accepted, the lock screen gives a short shake and your phone a short buzz, each time you try. A cancelled prompt, biometrics that aren't available or a missing connection don't shake. With **Reduce motion** on, only the buzz plays.
 
 When you pick an encrypted budget from the budget list, Tandem asks for its **Budget encryption password** the same way and opens it with **Unlock budget**. **Don't have this password?** explains that whoever turned on encryption in Actual chose it, and neither Tandem nor your server can reset it.
 

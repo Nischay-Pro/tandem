@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -20,6 +18,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DatePickerDialog
+import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -28,7 +27,6 @@ import app.tandemforactual.ui.design.templates.FieldFrame
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -72,7 +70,6 @@ import app.tandemforactual.ui.generated.resources.schedules_weekend_before
 import app.tandemforactual.ui.generated.resources.schedules_weekend_move_to
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import app.tandemforactual.ui.generated.resources.sync_field_date
-import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
@@ -137,6 +134,10 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
         stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
         stringResource(Res.string.date_picker_choose_date),
         draft.dateDraft,
+        onStep = {
+            draft.dateDraft = it
+            draft.clearEditError("startDate")
+        },
     ) {
         draft.datePickerTarget = "start"
     }
@@ -257,6 +258,10 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
             stringResource(Res.string.schedules_end_date),
             stringResource(Res.string.schedules_choose_end_date),
             draft.endDateDraft,
+            onStep = {
+                draft.endDateDraft = it
+                draft.clearEditError("endDate")
+            },
         ) { draft.datePickerTarget = "end" }
         ScheduleFieldError(draft, "endDate")
     }
@@ -283,11 +288,12 @@ private fun ScheduleDateField(
     label: String,
     onClickLabel: String,
     date: String,
+    onStep: (String) -> Unit,
     onClick: () -> Unit,
 ) {
     FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
         Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
-        Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
+        DayStepButtons(date, onStep)
     }
 }
 

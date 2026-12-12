@@ -274,10 +274,10 @@ internal fun SettingRow(
     title: String,
     subtitle: String? = null,
     value: String? = null,
-    icon: ImageVector? = null,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
-    ListRow(title, subtitle, value, leading = icon?.let { RowLeading.Icon(it) } ?: RowLeading.Automatic, onClick = onClick)
+    ListRow(title, subtitle, value, leading = RowLeading.Icon(icon), onClick = onClick)
 }
 
 @Composable

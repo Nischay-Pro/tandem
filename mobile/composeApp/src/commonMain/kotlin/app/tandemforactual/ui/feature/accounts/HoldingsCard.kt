@@ -64,6 +64,8 @@ import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile
 import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile_detail
 import app.tandemforactual.ui.generated.resources.accounts_holdings_set_up
 import app.tandemforactual.ui.generated.resources.accounts_holdings_set_up_detail
+import com.composables.icons.lucide.ChartCandlestick
+import com.composables.icons.lucide.ChartLine
 import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -165,6 +167,7 @@ private fun HoldingsTotals(
         mobileSession.approximateInBudgetCurrency(state, account.id, summary.totalMinor).takeUnless { state.privacyModeEnabled },
         trailing = money(summary.totalMinor),
         options = ListRowOptions(showChevron = false),
+        leading = RowLeading.Icon(Lucide.ChartLine),
     )
     val gain = summary.gainMinor
     val percent = summary.gainBasisPoints?.let { " (${if (it < 0) "−" else "+"}${wholePercent(it)})" }.orEmpty()
@@ -211,6 +214,7 @@ private fun HoldingRow(
         trailing = value.valueMinor?.let(money) ?: stringResource(Res.string.accounts_holdings_no_rate),
         options = ListRowOptions(showChevron = !state.readOnlyMode, muted = value.valueMinor == null),
         onClick = onEdit.takeUnless { state.readOnlyMode },
+        leading = RowLeading.Icon(Lucide.ChartCandlestick),
     )
 }
 

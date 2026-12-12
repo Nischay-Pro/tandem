@@ -50,6 +50,7 @@ import app.tandemforactual.ui.generated.resources.reports_spending_amount
 import app.tandemforactual.ui.generated.resources.reports_spent_amount
 import app.tandemforactual.ui.generated.resources.reports_view_category_activity
 import app.tandemforactual.ui.generated.resources.reports_view_month_transactions
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
@@ -79,7 +80,9 @@ internal fun ReportDataTable(
             ReportKind.SPENDING_OVER_TIME -> {
                 monthlyPoints(kind, data).forEachIndexed { index, point ->
                     if (index > 0) DividerLine()
-                    ListRow(point.month, trailing = data.money(point.spendingMinor), onClick = { openMonth(point) })
+                    ListRow(point.month, trailing = data.money(point.spendingMinor), onClick = {
+                        openMonth(point)
+                    }, leading = RowLeading.Icon(Lucide.CalendarDays))
                 }
             }
 

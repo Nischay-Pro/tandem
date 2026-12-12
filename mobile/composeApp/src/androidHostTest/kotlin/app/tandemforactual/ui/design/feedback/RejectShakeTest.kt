@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -40,12 +40,12 @@ class RejectShakeTest {
         reduceMotion: Boolean,
         recording: RecordingHaptics,
         shake: RejectShake,
-        rejected: () -> Boolean,
+        rejections: () -> Int,
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = reduceMotion) {
                 CompositionLocalProvider(LocalHapticFeedback provides recording) {
-                    Box(Modifier.size(40.dp).shakeOnReject(rejected(), shake))
+                    Box(Modifier.size(40.dp).shakeOnReject(rejections(), shake))
                 }
             }
         }
@@ -55,12 +55,12 @@ class RejectShakeTest {
     fun aFailedUnlockShakesAndRejects() {
         val recording = RecordingHaptics()
         val shake = RejectShake()
-        var rejected by mutableStateOf(false)
-        showShake(reduceMotion = false, recording, shake) { rejected }
+        var rejections by mutableIntStateOf(0)
+        showShake(reduceMotion = false, recording, shake) { rejections }
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.autoAdvance = false
 
-        rejected = true
+        rejections++
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeBy(TandemMotion.REJECT_SHAKE_MILLIS / 3L)
 
@@ -76,12 +76,12 @@ class RejectShakeTest {
     fun reducedMotionOnlyRejects() {
         val recording = RecordingHaptics()
         val shake = RejectShake()
-        var rejected by mutableStateOf(false)
-        showShake(reduceMotion = true, recording, shake) { rejected }
+        var rejections by mutableIntStateOf(0)
+        showShake(reduceMotion = true, recording, shake) { rejections }
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.autoAdvance = false
 
-        rejected = true
+        rejections++
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeBy(TandemMotion.REJECT_SHAKE_MILLIS / 3L)
 
@@ -93,11 +93,33 @@ class RejectShakeTest {
     fun anErrorAlreadyShownOnOpenStaysStill() {
         val recording = RecordingHaptics()
         val shake = RejectShake()
-        showShake(reduceMotion = false, recording, shake) { true }
+        showShake(reduceMotion = false, recording, shake) { 2 }
         composeTestRule.waitForIdle()
 
         assertEquals(emptyList<HapticFeedbackType>(), recording.played)
         assertEquals(1f, shake.progress.value)
+    }
+
+    @Test
+    fun aSecondRejectionInARowShakesAgain() {
+        val recording = RecordingHaptics()
+        val shake = RejectShake()
+        var rejections by mutableIntStateOf(0)
+        showShake(reduceMotion = false, recording, shake) { rejections }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
+
+        rejections++
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeBy(TandemMotion.REJECT_SHAKE_MILLIS * 2L)
+        assertEquals(1f, shake.progress.value)
+
+        rejections++
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeBy(TandemMotion.REJECT_SHAKE_MILLIS / 3L)
+
+        assertEquals(listOf(HapticFeedbackType.Reject, HapticFeedbackType.Reject), recording.played)
+        assertTrue(shake.progress.value in 0.05f..0.95f)
     }
 
     @Test

@@ -51,7 +51,7 @@ A spending or income transaction in an on-budget account needs a category before
 
 ### Account and date
 
-**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar; **Today** and **Yesterday** under it pick those days in one tap. The arrows beside the date, **Previous day** and **Next day**, move it one day without opening the calendar.
+**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar; **Today** and **Yesterday** under it pick those days in one tap. The arrows beside the date, **Previous day** and **Next day**, move it one day without opening the calendar. Other date fields in Tandem, such as schedule dates and claim deadlines, have the same arrows once a date is set; in a narrow field they sit under it.
 
 ## Enter the amount
 

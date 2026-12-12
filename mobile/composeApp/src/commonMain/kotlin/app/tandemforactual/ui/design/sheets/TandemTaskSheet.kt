@@ -4,6 +4,7 @@ package app.tandemforactual.ui.design.sheets
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,6 +74,7 @@ internal fun TandemTaskSheet(
     dismissOnBackPress: Boolean = true,
     secure: Boolean = false,
     inWindow: Boolean = false,
+    drag: SheetDragState = remember { SheetDragState() },
     content: @Composable () -> Unit,
 ) {
     val visibleState = remember { MutableTransitionState(false) }
@@ -92,8 +94,9 @@ internal fun TandemTaskSheet(
     }
     val floats = fullScreen && currentWindowSizeInfo().floatsEditors
     if (!visibleState.currentState && !visibleState.targetState) return
-    val drag = remember { SheetDragState() }
     LaunchedEffect(visible) { if (visible) drag.reset() }
+    val scrim = rememberSheetScrim(visibleState.targetState, if (floats) TandemMotion.REVEAL_MILLIS else TandemMotion.SHEET_MILLIS)
+    val scrimAlpha = { sheetScrimAlpha(scrim.value, drag.fraction) }
     val sheet: @Composable () -> Unit = {
         FormShortcutHost(
             onEscape = onDismissRequest.takeIf { dismissOnBackPress && escapeClosesSheetsInCompose },
@@ -115,35 +118,45 @@ internal fun TandemTaskSheet(
         }
     }
     if (inWindow && !secure && taskSheetsDrawInWindow) {
-        WindowSheetLayer(
-            shown = visibleState.targetState,
-            scrimMillis = if (floats) TandemMotion.REVEAL_MILLIS else TandemMotion.SHEET_MILLIS,
-            onBack = onDismissRequest.takeIf { dismissOnBackPress },
-            dragFraction = { drag.fraction },
-            sheet = sheet,
-        )
+        WindowSheetLayer(onBack = onDismissRequest.takeIf { dismissOnBackPress }, scrimAlpha = scrimAlpha, sheet = sheet)
     } else {
-        Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) { sheet() }
+        Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) {
+            NoPlatformDialogDim()
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = scrimAlpha()) }) { sheet() }
+        }
     }
 }
+
+/** The backdrop's fade in and out with the sheet, drawn by the app so it can also follow a drag. */
+@Composable
+private fun rememberSheetScrim(
+    shown: Boolean,
+    millis: Int,
+): Animatable<Float, AnimationVector1D> {
+    val reduceMotion = tandemReduceMotion
+    val scrim = remember { Animatable(0f) }
+    LaunchedEffect(shown) { scrim.animateTo(if (shown) 1f else 0f, tandemMotionSpec(reduceMotion, millis)) }
+    return scrim
+}
+
+/** How dark the backdrop is: full while [shown] is `1f`, lightening as the sheet is pulled down by [dragFraction] of its height. */
+internal fun sheetScrimAlpha(
+    shown: Float,
+    dragFraction: Float,
+): Float = SHEET_SCRIM_ALPHA * shown.coerceIn(0f, 1f) * (1f - dragFraction.coerceIn(0f, 1f))
 
 /** A dialog window's dimmed backdrop, back handling and touch blocking, drawn in the app's own window. */
 @Composable
 private fun WindowSheetLayer(
-    shown: Boolean,
-    scrimMillis: Int,
     onBack: (() -> Unit)?,
-    dragFraction: () -> Float,
+    scrimAlpha: () -> Float,
     sheet: @Composable () -> Unit,
 ) {
     TandemBackHandler(enabled = true, onBack = { onBack?.invoke() }, onBackProgress = { _, _ -> })
-    val reduceMotion = tandemReduceMotion
-    val scrim = remember { Animatable(0f) }
-    LaunchedEffect(shown) { scrim.animateTo(if (shown) 1f else 0f, tandemMotionSpec(reduceMotion, scrimMillis)) }
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = WINDOW_SCRIM_ALPHA * scrim.value * (1f - dragFraction())) }
+            .drawBehind { drawRect(Color.Black, alpha = scrimAlpha()) }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .semantics { dialog() },
     ) {
@@ -159,7 +172,7 @@ internal fun Modifier.coveredBySheet(covered: Boolean): Modifier {
         .focusGroup()
 }
 
-private const val WINDOW_SCRIM_ALPHA = 0.6f
+internal const val SHEET_SCRIM_ALPHA = 0.6f
 
 @Composable
 private fun TaskSheetFrame(
@@ -245,6 +258,10 @@ private fun FloatingSheet(
         }
     }
 }
+
+/** Turns off the dialog window's own dim, since the sheet draws a backdrop that can fade with a drag. */
+@Composable
+internal expect fun NoPlatformDialogDim()
 
 /** Whether an `inWindow` sheet is drawn in the app's window: on Android, where each dialog window costs frames and GPU memory. */
 internal expect val taskSheetsDrawInWindow: Boolean

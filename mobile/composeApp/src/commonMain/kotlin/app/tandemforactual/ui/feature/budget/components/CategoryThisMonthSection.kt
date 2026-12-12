@@ -145,6 +145,7 @@ internal fun CategoryThisMonthSection(
                     stringResource(Res.string.budget_equation_available),
                     stringResource(Res.string.budget_available_detail),
                     state.maskedCurrency(category.balanceMinor),
+                    leading = RowLeading.Icon(Lucide.WalletCards),
                 )
             }
         }

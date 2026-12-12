@@ -33,7 +33,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.rows.categoryPickerLeading
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -67,6 +66,7 @@ import app.tandemforactual.ui.generated.resources.savings_goal_track_category
 import app.tandemforactual.ui.generated.resources.sync_value_none
 import com.composables.icons.lucide.CircleSlash
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Tags
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
@@ -136,6 +136,7 @@ internal fun SavingsGoalSheet(
                 stringResource(Res.string.savings_goal_track_category),
                 categories.firstOrNull { it.id == categoryId }?.name ?: stringResource(Res.string.sync_value_none),
                 onClick = { choosingCategory = true },
+                leading = RowLeading.Icon(Lucide.Tags),
             )
             ToggleRow(
                 stringResource(Res.string.planning_keep_private),
@@ -203,7 +204,7 @@ internal fun CategoryChoiceDialog(
                 )
                 categories.forEach { category ->
                     DividerLine()
-                    ListRow(category.name, leading = categoryPickerLeading(category.name), onClick = { onPick(category.id) })
+                    ListRow(category.name, leading = RowLeading.Category(category.id, category.name), onClick = { onPick(category.id) })
                 }
             }
         }

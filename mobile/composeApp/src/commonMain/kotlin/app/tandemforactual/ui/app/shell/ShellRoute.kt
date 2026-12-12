@@ -47,6 +47,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
+import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.decodeAppTabBackStacks
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.routeContentStateKey
@@ -215,6 +216,7 @@ private fun ShellRouteContent(
                 chosenIcon = { iconsByName[it] },
                 chosenArtwork = { iconArtworksByName[it] },
                 photo = { photosByName[it] },
+                categoryIcon = { id, name -> ctx.state.categoryIconFor(id, name) },
             )
         }
     val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {

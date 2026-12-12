@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.AutoAssignChange
 import app.tandemforactual.ui.core.state.AutoAssignRule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -38,7 +39,7 @@ import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.categoryPickerLeading
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -118,7 +119,7 @@ internal fun AutoAssignSheet(
             )
             FilterPills(AutoAssignRule.entries.map { it to stringResource(it.label) }, rule, { rule = it })
             Text(stringResource(rule.detail), color = tandemPalette.muted, fontSize = TandemTypography.label)
-            AutoAssignPreview(state, changes.map { it.name to it.addedMinor })
+            AutoAssignPreview(state, changes)
             budgetActionFeedbackMessage(mobileSession)
         }
     }
@@ -128,19 +129,19 @@ internal fun AutoAssignSheet(
 @Composable
 private fun AutoAssignPreview(
     state: AppState,
-    lines: List<Pair<String, Long>>,
+    lines: List<AutoAssignChange>,
 ) {
     if (lines.isEmpty()) {
         Text(stringResource(Res.string.auto_assign_nothing), color = tandemPalette.muted, fontSize = TandemTypography.body)
         return
     }
     Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-        lines.forEachIndexed { index, (name, added) ->
+        lines.forEachIndexed { index, line ->
             if (index > 0) DividerLine()
             ListRow(
-                name,
-                leading = categoryPickerLeading(name),
-                trailing = state.maskAmount("+${state.formatCurrency(added)}"),
+                line.name,
+                leading = RowLeading.Category(line.categoryId, line.name),
+                trailing = state.maskAmount("+${state.formatCurrency(line.addedMinor)}"),
                 options = ListRowOptions(showChevron = false, dense = true),
             )
         }

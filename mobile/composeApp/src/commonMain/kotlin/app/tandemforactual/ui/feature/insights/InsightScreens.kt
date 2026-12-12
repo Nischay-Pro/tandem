@@ -110,6 +110,7 @@ import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Receipt
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -340,6 +341,7 @@ private fun MonthlyReviewContent(
                             "${item.category} · ${item.dateLabel}",
                             state.maskedCurrency(item.amountMinorUnits),
                             options = ListRowOptions(showChevron = false),
+                            leading = RowLeading.Payee(item.payee, item.categoryIcon ?: Lucide.Receipt),
                         )
                     }
                 }

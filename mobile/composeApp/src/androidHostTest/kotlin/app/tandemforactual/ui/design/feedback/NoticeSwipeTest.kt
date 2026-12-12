@@ -73,6 +73,18 @@ class NoticeSwipeTest {
     }
 
     @Test
+    fun aSlowSwipePastTheThresholdClearsItWithoutAFling() {
+        showNotice(reduceMotion = true)
+
+        composeTestRule.onNodeWithText("Transaction deleted").performTouchInput {
+            swipeRight(left + width * 0.05f, left + width * 0.6f, durationMillis = 2_000)
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, dismissed)
+    }
+
+    @Test
     fun aShortSlowSwipeSpringsBack() {
         showNotice(reduceMotion = true)
 

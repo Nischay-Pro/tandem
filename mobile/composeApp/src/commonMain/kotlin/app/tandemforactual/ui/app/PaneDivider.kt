@@ -14,7 +14,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -36,13 +35,14 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
@@ -53,7 +53,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.pane_resize
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /** The list pane's chosen share of the width both panes share, kept on this device; null keeps the default width. */
@@ -80,6 +79,27 @@ internal fun listPaneFraction(
 
 internal const val PANE_DIVIDER_TAG = "pane-divider"
 
+/** How far a drag of [deltaPx] moves the list pane's edge, in dp; under right-to-left the list sits on the right. */
+internal fun paneDragDeltaDp(
+    deltaPx: Float,
+    density: Float,
+    rtl: Boolean,
+): Float = (if (rtl) -deltaPx else deltaPx) / density
+
+/** How much an arrow key widens the list pane, mirrored under right-to-left, or null for any other key. */
+internal fun paneKeyStepDp(
+    key: Key,
+    rtl: Boolean,
+): Float? {
+    val step =
+        when (key) {
+            Key.DirectionLeft -> -PANE_KEY_STEP_DP
+            Key.DirectionRight -> PANE_KEY_STEP_DP
+            else -> return null
+        }
+    return if (rtl) -step else step
+}
+
 /** The pointer shown over the divider: a sideways resize arrow where the platform has one. */
 internal expect val paneResizePointerIcon: PointerIcon
 
@@ -95,6 +115,7 @@ internal fun PaneDivider(
     onResized: (Float) -> Unit,
 ) {
     val density = LocalDensity.current.density
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val range = listPaneWidthRange(containerWidthDp)
     val currentWidth by rememberUpdatedState(listWidthDp)
     var dragged by remember { mutableFloatStateOf(listWidthDp) }
@@ -109,7 +130,6 @@ internal fun PaneDivider(
     val label = stringResource(Res.string.pane_resize)
     Box(
         Modifier
-            .offset { IntOffset(((listWidthDp.dp - PANE_HANDLE_WIDTH / 2).toPx()).roundToInt(), 0) }
             .width(PANE_HANDLE_WIDTH)
             .fillMaxHeight()
             .testTag(PANE_DIVIDER_TAG)
@@ -118,7 +138,7 @@ internal fun PaneDivider(
             .draggable(
                 state =
                     rememberDraggableState { delta ->
-                        val next = (dragged + delta / density).coerceIn(range)
+                        val next = (dragged + paneDragDeltaDp(delta, density, rtl)).coerceIn(range)
                         val atEdge = next == range.start || next == range.endInclusive
                         if (atEdge && next != dragged) haptics.perform(HapticEvent.THRESHOLD)
                         dragged = next
@@ -129,12 +149,7 @@ internal fun PaneDivider(
                 onDragStarted = { dragged = currentWidth },
                 onDragStopped = { onResized(dragged) },
             ).onKeyEvent { event ->
-                val step =
-                    when (event.key) {
-                        Key.DirectionLeft -> -PANE_KEY_STEP_DP
-                        Key.DirectionRight -> PANE_KEY_STEP_DP
-                        else -> return@onKeyEvent false
-                    }
+                val step = paneKeyStepDp(event.key, rtl) ?: return@onKeyEvent false
                 if (event.type == KeyEventType.KeyDown) onResized((currentWidth + step).coerceIn(range))
                 true
             }.focusable(interactionSource = interactions)
@@ -154,5 +169,5 @@ internal fun PaneDivider(
     )
 }
 
-private val PANE_HANDLE_WIDTH = 20.dp
+internal val PANE_HANDLE_WIDTH = 20.dp
 private const val PANE_KEY_STEP_DP = 24f

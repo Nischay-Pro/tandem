@@ -56,6 +56,7 @@ import com.composables.icons.lucide.Hourglass
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Percent
 import com.composables.icons.lucide.PiggyBank
+import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 /** The latest statement still to pay, and how much more needs setting aside before it is due. */
@@ -181,7 +182,7 @@ private fun CardReadinessRows(
                 (-(row.account.balanceMinor ?: 0)).coerceAtLeast(0),
                 mobileSession.planning.accountCurrencies[row.account.id],
             )
-    ListRow(stringResource(Res.string.card_ready_owed), trailing = owed, options = plain)
+    ListRow(stringResource(Res.string.card_ready_owed), trailing = owed, options = plain, leading = RowLeading.Icon(Lucide.WalletCards))
     readiness?.coveredMinor?.let {
         DividerLine()
         ListRow(

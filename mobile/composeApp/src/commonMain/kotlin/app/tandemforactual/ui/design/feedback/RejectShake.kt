@@ -34,21 +34,21 @@ internal class RejectShake {
 }
 
 /**
- * Shakes this element and plays the reject haptic each time [rejected] turns true, but not when it's already true on
- * first show. While motion is reduced only the haptic plays.
+ * Shakes this element and plays the reject haptic each time [rejections] goes up, but not for a count already there
+ * on first show. While motion is reduced only the haptic plays.
  */
 @Composable
 internal fun Modifier.shakeOnReject(
-    rejected: Boolean,
+    rejections: Int,
     shake: RejectShake = remember { RejectShake() },
 ): Modifier {
     val haptics = rememberTandemHaptics()
     val reduceMotion = tandemReduceMotion
     val scope = rememberCoroutineScope()
     val distance = with(LocalDensity.current) { SHAKE_DISTANCE.toPx() }
-    val last = remember { booleanArrayOf(rejected) }
+    val last = remember { intArrayOf(rejections) }
     SideEffect {
-        if (rejected && !last[0]) {
+        if (rejections > last[0]) {
             haptics.performEvenWhenReduced(HapticEvent.REJECT)
             if (!reduceMotion) {
                 scope.launch {
@@ -57,7 +57,7 @@ internal fun Modifier.shakeOnReject(
                 }
             }
         }
-        last[0] = rejected
+        last[0] = rejections
     }
     return graphicsLayer { translationX = distance * shake.offsetFraction }
 }

@@ -174,6 +174,16 @@ internal class ShellNavigator(
         }
     }
 
+    /** A tap on a workspace rail tab: the open tab goes to its top as in [selectTab], any other opens at its root. */
+    fun tapTabRoot(selectedTab: AppRoute) {
+        if (backStack.lastOrNull()?.route == selectedTab) {
+            state.pendingScheduleToOpenId = null
+            reselectTab(selectedTab)
+        } else {
+            selectTabRoot(selectedTab)
+        }
+    }
+
     fun selectTabRoot(selectedTab: AppRoute) {
         state.pendingScheduleToOpenId = null
         val tabSelection = selectAppTabRootNavigation(backStack.toList(), shell.savedTabBackStacks, selectedTab, ::newRouteEntry)

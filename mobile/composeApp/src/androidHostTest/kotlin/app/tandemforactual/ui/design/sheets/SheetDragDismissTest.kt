@@ -1,19 +1,25 @@
 package app.tandemforactual.ui.design.sheets
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -100,27 +106,80 @@ class SheetDragDismissTest {
         assertEquals(1, dismissed)
     }
 
+    private fun showListSheet(
+        list: LazyListState,
+        drag: SheetDragState,
+    ) {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TandemTaskSheet(visible = true, onDismissRequest = { dismissed++ }, onDismissed = {}, drag = drag) {
+                    SheetCard(Modifier.testTag(SHEET_TAG), scrollBody = false, header = { Text("Drag handle") }) {
+                        LazyColumn(Modifier.height(300.dp).testTag(LIST_TAG), state = list) {
+                            items(60) { Text("Line $it", Modifier.height(40.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun aScrolledListScrollsBackBeforeTheSheetMoves() {
-        showSheet(lines = 60)
-        composeTestRule.onNodeWithTag(SHEET_CARD_BODY_TAG).performScrollToNode(hasText("Line 59"))
+        val list = LazyListState(firstVisibleItemIndex = 3)
+        val drag = SheetDragState()
+        showListSheet(list, drag)
 
-        composeTestRule.onNodeWithText("Line 59").performTouchInput { swipeDown(centerY, centerY + 60f, durationMillis = 1_000) }
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput {
+            down(center)
+            repeat(4) { moveBy(Offset(0f, 10f)) }
+        }
+        composeTestRule.waitForIdle()
+        assertTrue(list.firstVisibleItemIndex < 3 || list.firstVisibleItemScrollOffset > 0)
+        assertEquals(0f, drag.offset)
+
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput { repeat(40) { moveBy(Offset(0f, 20f)) } }
+        composeTestRule.waitForIdle()
+        assertEquals(0, list.firstVisibleItemIndex)
+        assertEquals(0, list.firstVisibleItemScrollOffset)
+        assertTrue(drag.offset > 0f)
+
+        composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput { up() }
+    }
+
+    @Test
+    fun theBackdropLightensAsTheSheetIsPulledDown() {
+        assertEquals(SHEET_SCRIM_ALPHA, sheetScrimAlpha(shown = 1f, dragFraction = 0f))
+        assertEquals(SHEET_SCRIM_ALPHA / 2, sheetScrimAlpha(shown = 1f, dragFraction = 0.5f))
+        assertEquals(0f, sheetScrimAlpha(shown = 1f, dragFraction = 1f))
+        assertEquals(0f, sheetScrimAlpha(shown = 0f, dragFraction = 0f))
+
+        val drag = SheetDragState()
+        showListSheet(LazyListState(), drag)
+        composeTestRule.onNodeWithText("Drag handle").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, 15f)) }
+        }
         composeTestRule.waitForIdle()
 
-        assertEquals(0, dismissed)
+        assertTrue(drag.fraction > 0f)
+        assertTrue(sheetScrimAlpha(1f, drag.fraction) < SHEET_SCRIM_ALPHA)
+        composeTestRule.onNodeWithText("Drag handle").performTouchInput { up() }
     }
 
     @Test
     fun screenReadersCanStillDismissTheSheet() {
-        showSheet(lines = 3)
+        showListSheet(LazyListState(), SheetDragState())
 
         composeTestRule
-            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .onFirst()
+            .onNode(hasAnyDescendant(hasTestTag(SHEET_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
 
         assertEquals(1, dismissed)
+    }
+
+    private companion object {
+        const val SHEET_TAG = "drag-sheet"
+        const val LIST_TAG = "drag-sheet-list"
     }
 
     private object NoHaptics : HapticFeedback {

@@ -30,7 +30,7 @@ Tap the menu button in the header to open the **App Menu**:
 
 ## Tap the open tab
 
-Tap the tab you're on, in the bottom bar or the navigation rail, to scroll its list back to the top, such as **Activity** or **Budget**. When you're already at the top, tapping **Activity** again opens search, and tapping **Accounts** again shows the account search.
+Tap the tab you're on, in the bottom bar or the navigation rail, to scroll its list back to the top, such as **Activity** or **Budget**. With [several screens side by side](#several-screens-side-by-side), this works on the screen you're using. When you're already at the top, tapping **Activity** again opens search, and tapping **Accounts** again shows the account search.
 
 ## Sheets and notices
 

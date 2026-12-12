@@ -20,6 +20,7 @@ internal class RowLogos(
     val chosenIcon: (accountName: String) -> ImageVector? = { null },
     val chosenArtwork: (accountName: String) -> DrawableResource? = { null },
     val photo: (accountName: String) -> ImageBitmap? = { null },
+    val categoryIcon: (categoryId: String, name: String) -> ImageVector? = { _, _ -> null },
 )
 
 internal val LocalRowLogos = staticCompositionLocalOf<RowLogos?> { null }

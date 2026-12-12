@@ -64,8 +64,8 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.row_select
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.DrawableResource
@@ -76,7 +76,7 @@ internal fun ListRow(
     title: String,
     subtitle: String? = null,
     trailing: String? = null,
-    leading: RowLeading = RowLeading.Automatic,
+    leading: RowLeading,
     options: ListRowOptions = ListRowOptions(),
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
@@ -174,7 +174,7 @@ private fun ListRowLeadingTile(
             artwork.chosenArtworkResource != null -> artwork.chosenArtwork
             else -> artwork.bankIcon ?: artwork.merchantArtwork
         }
-    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(leading, title, artwork.chosen)
+    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(leading, artwork.chosen, LocalRowLogos.current)
     val tint = (leading as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     Box {
         Box(
@@ -271,20 +271,20 @@ private fun rememberLeadingArtwork(
     )
 }
 
-/** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none. */
-private fun leadingVector(
+/** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none; never guessed from the row's title. */
+internal fun leadingVector(
     leading: RowLeading,
-    title: String,
     chosen: ImageVector?,
+    logos: RowLogos?,
 ): ImageVector? =
     when (leading) {
-        RowLeading.Automatic -> financeIcon(title) ?: Lucide.CircleDot
         RowLeading.None, is RowLeading.Letter -> null
         is RowLeading.Flag -> leading.fallback.takeIf { flagEmoji(leading.code.orEmpty()).isEmpty() }
-        is RowLeading.Icon -> leading.imageVector ?: financeIcon(title) ?: Lucide.CircleDot
-        is RowLeading.Merchant -> leading.fallback ?: financeIcon(title) ?: Lucide.CircleDot
+        is RowLeading.Icon -> leading.imageVector ?: Lucide.Receipt
+        is RowLeading.Merchant -> leading.fallback ?: Lucide.Store
         is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
+        is RowLeading.Category -> logos?.categoryIcon?.invoke(leading.id, leading.name) ?: financeIcon(leading.name) ?: Lucide.Receipt
     }
 
 /** The title column with [trailing] centered beside it, or under it once beside it would squeeze a word of the title apart. */
