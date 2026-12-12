@@ -230,8 +230,7 @@ object RetirementContributions {
         val payees = ukPayees.takeIf { relief != ReliefAtSource.NONE }
         val kinds = movements.sortedBy { it.date }.map { it to kind(it, plan, planAccounts, payees) }
         val payments = kinds.filter { it.second == MovementKind.OWN }.map { it.first }
-        val counter =
-            ReliefCounter(plan, relief, payments, ukPayees.reliefStraightAway) { it.otherAccountId?.let(planAccounts::containsKey) != true }
+        val counter = ReliefCounter(plan, relief, payments, ukPayees.reliefStraightAway)
         val totals = mutableMapOf<Int, YearMovements>()
         val rrsp = plan == Rrsp || plan == GroupRrsp
         kinds.forEach { (movement, kind) ->

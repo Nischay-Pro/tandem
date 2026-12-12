@@ -107,21 +107,21 @@ data class UkReliefSetting(
 }
 
 /**
- * Counts relief at source in one account. [payments] are your payments into it, oldest first, and [grossed] says which of them
- * count with relief added. [straightAway] is a provider that adds relief with each payment.
+ * Counts relief at source in one account. [payments] are your payments into it, oldest first, money moved from another linked
+ * plan included, since HMRC gives relief on a payment whatever account it comes from. [straightAway] is a provider that adds
+ * relief with each payment.
  */
 internal class ReliefCounter(
     private val plan: RetirementPlan,
     private val relief: ReliefAtSource,
     private val payments: List<AccountMovement>,
     private val straightAway: Boolean,
-    private val grossed: (AccountMovement) -> Boolean,
 ) {
     private var matched = 0L
 
     /** What a payment of yours counts as. */
     fun payment(movement: AccountMovement): Long =
-        if (relief == ReliefAtSource.GROSS_UP && grossed(movement)) UkPension.grossUp(movement.amountMinor) else movement.amountMinor
+        if (relief == ReliefAtSource.GROSS_UP) UkPension.grossUp(movement.amountMinor) else movement.amountMinor
 
     /**
      * The plan year a relief credit counts in and how much of it counts. In a SIPP, the part already added to payments made
@@ -131,7 +131,7 @@ internal class ReliefCounter(
         val unmatched =
             if (relief == ReliefAtSource.GROSS_UP) {
                 val latest = ActualDates.addDays(movement.date, SAME_DAYS)
-                val added = payments.filter { it.date <= latest && grossed(it) }.sumOf { payment(it) - it.amountMinor }
+                val added = payments.filter { it.date <= latest }.sumOf { payment(it) - it.amountMinor }
                 minOf(movement.amountMinor, (added - matched).coerceAtLeast(0L)).also { matched += it }
             } else {
                 0L
