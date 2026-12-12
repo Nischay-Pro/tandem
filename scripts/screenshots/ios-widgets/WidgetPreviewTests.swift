@@ -164,7 +164,11 @@ private struct Accessory<Content: View>: View {
         content()
             .environment(\.previewWidgetFamily, family)
             .foregroundStyle(.white)
-            .frame(width: family == .accessoryInline ? nil : size.width, height: size.height, alignment: .leading)
+            .frame(
+                width: family == .accessoryInline ? nil : size.width,
+                height: size.height,
+                alignment: family == .accessoryCircular ? .center : .leading
+            )
             .background {
                 if family == .accessoryCircular {
                     Circle().fill(.white.opacity(0.18))

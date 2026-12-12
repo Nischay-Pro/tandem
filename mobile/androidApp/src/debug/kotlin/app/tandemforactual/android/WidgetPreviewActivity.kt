@@ -44,7 +44,7 @@ class WidgetPreviewActivity : Activity() {
         board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.LARGE), 340, 220))
         board.addView(
             row(
-                widget(categoryViews(this, 0, categories, CategoryWidgetSize.COMPACT.rows), 120, 120),
+                widget(categoryViews(this, 0, categories, CategoryWidgetSize.COMPACT.rows), 160, 120),
                 widget(categoryViews(this, 0, categories, CategoryWidgetSize.TALL.rows), 204, 200),
             ),
         )
@@ -78,7 +78,7 @@ class WidgetPreviewActivity : Activity() {
     private fun row(vararg cells: View): View =
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             cells.forEach { addView(it) }
         }
 
