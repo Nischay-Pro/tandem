@@ -119,6 +119,11 @@ private suspend fun showScriptedScreen(
             }
         }
 
+        "pending-changes" -> {
+            showDemoPendingChange(ctx, state.selectedBudgetId, select)
+            navigation.open(AppRoute.PENDING_CHANGES)
+        }
+
         "account-detail" -> {
             ctx.shell.liveAccounts.firstOrNull { it.name == select }?.let {
                 state.selectedAccountId = it.id
@@ -178,6 +183,7 @@ private suspend fun seedDemoPlanningForScreenshots(
     seedDemoRetirementAndBills(ctx, budgetId)
     seedDemoReimbursementsAndResidence(ctx, budgetId)
     seedDemoDevicesAndReports(ctx, budgetId)
+    seedDemoHoldingsAndOrders(ctx, budgetId)
 }
 
 private suspend fun seedDemoGoalsAndDebts(

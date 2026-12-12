@@ -11,6 +11,7 @@ package=app.tandemforactual.android.localtest
 mkdir -p "$out"
 
 adb install -r "$apk" >/dev/null
+if [[ "$server" == http://localhost:* ]]; then adb reverse "tcp:${server##*:}" "tcp:${server##*:}" >/dev/null; fi
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 clean_status_bar() {
@@ -79,7 +80,7 @@ for mode in light dark; do
   if [ "$mode" = dark ]; then adb shell cmd uimode night yes >/dev/null; else adb shell cmd uimode night no >/dev/null; fi
   clean_status_bar
   for line in "${screens[@]}"; do
-    IFS=$'\t' read -r id screen select <<<"$line"
+    IFS='|' read -r id screen select scroll <<<"$line"
     adb shell am force-stop "$package"
     adb shell input keyevent KEYCODE_WAKEUP
     adb shell wm dismiss-keyguard
@@ -91,6 +92,10 @@ for mode in light dark; do
       ${select:+--es TANDEM_SCREENSHOT_SELECT "'$select'"} >/dev/null
     sleep "$wait"
     wait=22
+    if [ "$scroll" = end ]; then
+      for _ in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1900 540 500 250; sleep 0.5; done
+      sleep 2
+    fi
     clean_status_bar
     sleep 2
     adb exec-out screencap -p > "$out/feature-$mode-$id.png"

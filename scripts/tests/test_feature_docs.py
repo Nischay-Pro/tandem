@@ -546,6 +546,13 @@ class PageTests(unittest.TestCase):
         self.assertIn("docs/features.yml:13: unknown key 'note' (use exempt, images or screens)", errors)
         self.assertIn("docs/features.yml:12 using/empty.md: declare 'screens' or 'images', or 'exempt: <reason>'", errors)
 
+    def test_specs_name_their_captures(self) -> None:
+        self.assertEqual(CHECK.capture_id("account-detail:Car loan@end"), "account-detail-car-loan-end")
+        self.assertEqual(CHECK.capture_id("sync-center"), "sync-center")
+        pages = self.PAGES.replace("sync-center, account", "sync-center@top, account")
+        errors = self.check(pages, self.FILES, self.IMAGES)
+        self.assertIn("docs/features.yml:4 using/sync.md: 'sync-center@top' can only scroll to '@end'", errors)
+
     def test_routes_and_script_names_are_screens(self) -> None:
         errors: list[str] = []
         with tempfile.TemporaryDirectory() as directory:

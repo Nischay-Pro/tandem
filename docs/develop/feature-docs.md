@@ -72,9 +72,11 @@ pages:
   against the demo budget: a route name in lowercase with dashes, such as
   `sync-center` for `AppRoute.SYNC_CENTER`, or one of the script's own names in
   `ScreenshotScriptEffect.kt`, such as `add` or `account-detail`. Add
-  `:<name>` to pick an account, category or transaction payee by name. Each
+  `:<name>` to pick an account, category or transaction payee by name, and
+  `@end` to scroll to the bottom of the screen before the capture. Each
   screen becomes `docs/images/screenshots/pages/page-<screen>-light.webp` and
-  `-dark.webp`, with the name slugged in: `page-account-detail-rewards-credit-card`.
+  `-dark.webp`, with the name slugged in: `account-detail:Car loan@end` becomes
+  `page-account-detail-car-loan-end`.
 - **`images`** lists composed images from
   `scripts/screenshots/site-images.json`, such as the feature strips. Use
   `{mode}` for the light and dark pair; only watch faces have one look.

@@ -1,5 +1,9 @@
 # Encrypted budgets
 
+![Sync preferences with Schedule background sync](../../images/screenshots/pages/page-sync-preferences-light.webp)
+
+![Automation settings for apps that add transactions or read balances](../../images/screenshots/pages/page-automation-light.webp)
+
 End-to-end encrypted Actual budgets keep their password out of memory while locked. Tandem handles automated writes and reads carefully so your budget stays private even when automations fire in the background.
 
 ## Automated Writes While Locked (Sealed Automation Inbox)

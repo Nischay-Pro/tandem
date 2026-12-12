@@ -468,7 +468,7 @@ jobs:
           profile: pixel_7
           emulator-boot-timeout: 300
           disable-linux-hw-accel: false
-          script: bash scripts/screenshots/capture-android-features.sh "${{ runner.temp }}/apk/androidApp-debug.apk" "${{ runner.temp }}/screenshots" ${{ matrix.batch }} http://10.0.2.2:5006
+          script: bash scripts/screenshots/capture-android-features.sh "${{ runner.temp }}/apk/androidApp-debug.apk" "${{ runner.temp }}/screenshots" ${{ matrix.batch }} http://localhost:5006
 
       - name: Upload feature screenshots
         if: always()

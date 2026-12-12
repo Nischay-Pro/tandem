@@ -595,17 +595,17 @@ pages:
   using/automations/apple-shortcuts.md:
     exempt: Runs in Apple's Shortcuts app; Tandem shows no screen for it.
   using/automations/encrypted-budgets.md:
-    exempt: Explains background handling of encrypted budgets; there is no screen.
+    screens: sync-preferences, automation
   using/automations/error-codes.md:
     exempt: Reference table of error codes.
   using/automations/gemini.md:
-    exempt: Runs in Gemini and Google Assistant; Tandem shows no screen for it.
+    screens: automation
   using/automations/index.md:
     images: features/automations-banking-security-{mode}
   using/automations/payment-messages.md:
     screens: automation
   using/automations/tasker.md:
-    exempt: Runs in Tasker; Tandem shows no screen for it.
+    screens: automation
   using/bank-sync/backups.md:
     screens: export
   using/bank-sync/bank-connections.md:
@@ -623,7 +623,7 @@ pages:
   using/features/activity.md:
     screens: activity
   using/features/age-of-money.md:
-    screens: reports
+    screens: reports@end
   using/features/appearance.md:
     images: features/household-currencies-{mode}
   using/features/budgeting.md:
@@ -635,7 +635,7 @@ pages:
   using/features/checkup.md:
     screens: budget-checkup
   using/features/credit-cards.md:
-    screens: account-detail:Rewards credit card
+    screens: account-detail:Rewards credit card@end
   using/features/crypto.md:
     screens: crypto-holdings
   using/features/currencies.md:
@@ -649,7 +649,7 @@ pages:
   using/features/goal-timeline.md:
     screens: goal-timeline
   using/features/holdings.md:
-    screens: account-detail:Brokerage
+    screens: account-detail:Brokerage@end
   using/features/home.md:
     images: features/budgeting-control-{mode}
   using/features/household.md:
@@ -659,7 +659,7 @@ pages:
   using/features/insights.md:
     images: features/insights-reports-{mode}
   using/features/loans-and-deposits.md:
-    screens: account-detail:Car loan
+    screens: account-detail:Car loan@end
   using/features/navigation.md:
     images: foldable-two-pane-{mode}, ipad-accounts-{mode}
   using/features/paychecks.md:
@@ -715,7 +715,7 @@ pages:
   using/install/wear-os.md:
     exempt: Install steps outside the app.
   using/offline-sync-and-conflicts.md:
-    screens: pending-changes
+    screens: pending-changes:Corner Market
   using/privacy.md:
     exempt: Privacy policy text.
   using/security/app-lock.md:
@@ -733,14 +733,14 @@ pages:
   using/sync-status.md:
     screens: sync-center
   using/tandem-extension.md:
-    exempt: Describes the optional self-hosted service, which has no app screen.
+    screens: sync-center, sync-preferences
   using/widgets/android.md:
-    exempt: Home screen widgets live outside the app, where the screenshot script can't reach.
+    exempt: Home screen widgets render in the launcher, outside the app; no automated widget capture exists yet.
   using/widgets/apple-watch.md:
     images: apple-watch-showcase
   using/widgets/index.md:
     screens: watch
   using/widgets/ios.md:
-    exempt: Home Screen widgets live outside the app, where the screenshot script can't reach.
+    exempt: Home Screen widgets render on the Home Screen, outside the app; no automated widget capture exists yet.
   using/widgets/wear-os.md:
     images: wear-os-showcase

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List the Android feature captures the docs need, from docs/features.yml and site-images.json.
 
-  page-captures.py list [--shard K --of N]   one `id<TAB>screen<TAB>select` line per capture
+  page-captures.py list [--shard K --of N]   one `id|screen|select|scroll` line per capture
   page-captures.py site-images               JSON site images for the docs pages' screens
 """
 
@@ -36,7 +36,7 @@ def page_specs(root: Path) -> list[str]:
     return specs
 
 
-def captures(root: Path) -> list[tuple[str, str, str]]:
+def captures(root: Path) -> list[tuple[str, str, str, str]]:
     """Gallery screens the site images use, then the docs pages' screens, each once."""
     images = json.loads((root / CHECK.SITE_IMAGES).read_text(encoding="utf-8"))["images"]
     specs = [
@@ -45,10 +45,9 @@ def captures(root: Path) -> list[tuple[str, str, str]]:
         for shot in image["shots"]
         if (match := re.fullmatch(r"feature-\{mode\}-([a-z0-9-]+)", shot))
     ]
-    seen: dict[str, tuple[str, str, str]] = {}
+    seen: dict[str, tuple[str, str, str, str]] = {}
     for spec in specs + page_specs(root):
-        screen, _, select = spec.partition(":")
-        seen.setdefault(CHECK.capture_id(spec), (CHECK.capture_id(spec), screen.strip(), select.strip()))
+        seen.setdefault(CHECK.capture_id(spec), (CHECK.capture_id(spec), *CHECK.parse_spec(spec)))
     return list(seen.values())
 
 
@@ -72,7 +71,7 @@ def main() -> int:
     if not 1 <= options.shard <= options.of:
         parser.error("--shard must be between 1 and --of")
     for capture in captures(options.root)[options.shard - 1 :: options.of]:
-        print("\t".join(capture))
+        print("|".join(capture))
     return 0
 
 

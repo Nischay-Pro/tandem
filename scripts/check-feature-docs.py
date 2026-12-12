@@ -208,10 +208,17 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+def parse_spec(spec: str) -> tuple[str, str, str]:
+    """`screen[:select][@end]` as its screen, the name it selects and where it scrolls to."""
+    rest, _, scroll = spec.partition("@")
+    screen, _, select = rest.partition(":")
+    return screen.strip(), select.strip(), scroll.strip()
+
+
 def capture_id(spec: str) -> str:
-    """`screen` or `screen:select` as the name of its capture and page image."""
-    screen, _, select = spec.partition(":")
-    return f"{screen.strip()}-{slug(select)}" if select.strip() else screen.strip()
+    """The name of a spec's capture and page image, such as `account-detail-car-loan-end`."""
+    screen, select, scroll = parse_spec(spec)
+    return "-".join(part for part in (screen, slug(select), scroll) if part)
 
 
 def page_image(spec: str) -> str:
@@ -280,9 +287,11 @@ def check_pages(root: Path, entries: list[Entry], errors: list[str]) -> None:
             continue
         names: list[str] = []
         for spec in shows[0]:
-            screen = spec.partition(":")[0].strip()
+            screen, _, scroll = parse_spec(spec)
             if screen not in screens:
                 errors.append(f"{where}: the screenshot script can't open screen '{screen}'; see {SCRIPT_SOURCE}")
+            if scroll not in ("", "end"):
+                errors.append(f"{where}: '{spec}' can only scroll to '@end'")
             names.append(page_image(spec))
         for image in shows[1]:
             if image not in layouts:
