@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
@@ -218,6 +219,10 @@ private fun ListRowLeadingTile(
                     )
                 }
 
+                leading is RowLeading.Flag && leading.code != null -> {
+                    FlagGlyph(leading.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
+                }
+
                 leading is RowLeading.Letter -> {
                     Text(
                         leading.value,
@@ -275,6 +280,7 @@ private fun leadingVector(
     when (leading) {
         RowLeading.Automatic -> financeIcon(title) ?: Lucide.CircleDot
         RowLeading.None, is RowLeading.Letter -> null
+        is RowLeading.Flag -> leading.fallback.takeIf { flagEmoji(leading.code.orEmpty()).isEmpty() }
         is RowLeading.Icon -> leading.imageVector ?: financeIcon(title) ?: Lucide.CircleDot
         is RowLeading.Merchant -> leading.fallback ?: financeIcon(title) ?: Lucide.CircleDot
         is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store

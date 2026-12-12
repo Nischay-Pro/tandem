@@ -7,6 +7,7 @@ import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
+import app.tandemforactual.ui.generated.resources.settings_section_privacy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,15 +27,15 @@ class SettingsSearchTest {
     private val entries =
         listOf(
             entry("Appearance", "General", "theme dark light"),
-            entry("Security and privacy", "Privacy & security", "biometric fingerprint face lock"),
-            entry("Export & backup", "Your data", "backup restore csv passphrase"),
-            entry("Sync preferences", "Budget & sync", "background sync wi-fi"),
+            entry("Privacy and security", "Privacy and security", "biometric fingerprint face lock"),
+            entry("Export and backup", "Your data", "backup restore csv passphrase"),
+            entry("Sync preferences", "Budget and sync", "background sync wi-fi"),
         )
 
     @Test
     fun everyWordHasToMatchTitleSectionOrKeywords() {
-        assertEquals(listOf("Security and privacy"), matchSettings(entries, "fingerprint").map { it.title })
-        assertEquals(listOf("Security and privacy"), matchSettings(entries, "  Face   LOCK ").map { it.title })
+        assertEquals(listOf("Privacy and security"), matchSettings(entries, "fingerprint").map { it.title })
+        assertEquals(listOf("Privacy and security"), matchSettings(entries, "  Face   LOCK ").map { it.title })
         assertEquals(listOf("Appearance"), matchSettings(entries, "general dark").map { it.title })
         assertTrue(matchSettings(entries, "fingerprint csv").isEmpty())
         assertTrue(matchSettings(entries, "   ").isEmpty())
@@ -43,7 +44,7 @@ class SettingsSearchTest {
     @Test
     fun titlesThatStartWithTheQueryComeFirst() {
         val results = matchSettings(listOf(entries[2], entries[3]), "s")
-        assertEquals(listOf("Sync preferences", "Export & backup"), results.map { it.title })
+        assertEquals(listOf("Sync preferences", "Export and backup"), results.map { it.title })
     }
 
     @Test
@@ -65,9 +66,18 @@ class SettingsSearchTest {
             ),
         )
         assertFalse(AppRoute.WATCH in settingsIndex(includeWatch = false).mapNotNull { it.route })
+        assertFalse(AppRoute.PLANNING_RECOVERY_KEY in routes)
+        val recoveryKey =
+            settingsIndex(includeWatch = false, includeRecoveryKey = true).single { it.route == AppRoute.PLANNING_RECOVERY_KEY }
+        assertEquals(Res.string.settings_section_privacy, recoveryKey.section)
         val sample = settingsIndex(includeWatch = false, includeBudget = false)
         assertTrue(sample.none { it.section == Res.string.settings_section_budget_sync })
         assertTrue(sample.isNotEmpty())
+        assertTrue(AppRoute.RECEIPT_PHOTOS in routes)
+        assertFalse(AppRoute.RECEIPT_PHOTOS in sample.mapNotNull { it.route })
+        val noBudget = settingsIndex(includeWatch = false, includeReceipts = false).mapNotNull { it.route }
+        assertFalse(AppRoute.RECEIPT_PHOTOS in noBudget)
+        assertTrue(AppRoute.BUDGET_PREFERENCES in noBudget)
     }
 
     @Test

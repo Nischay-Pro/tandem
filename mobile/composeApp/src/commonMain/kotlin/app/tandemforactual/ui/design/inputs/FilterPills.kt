@@ -38,14 +38,18 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -84,7 +88,10 @@ internal fun <T> FilterPills(
     }
 }
 
-/** The same choices as [FilterPills], in rows of up to [columns]; fewer when a word would not fit, so every option shows whole. */
+/**
+ * The same choices as [FilterPills], in rows of up to [columns]; fewer when a word would not fit, so every option shows whole.
+ * [flag] gives an option's country code to lead it with that flag.
+ */
 @Composable
 internal fun <T> PillGrid(
     options: List<Pair<T, String>>,
@@ -92,12 +99,17 @@ internal fun <T> PillGrid(
     onSelect: (T) -> Unit,
     columns: Int,
     modifier: Modifier = Modifier,
+    flag: (T) -> String? = { null },
 ) {
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
+    val flagged = options.any { flagEmoji(flag(it.first).orEmpty()).isNotEmpty() }
+    val flagWidth = if (flagged) measurer.measure(flagEmoji("EU"), style).size.width else 0
     val longestWord =
         options.maxOfOrNull { (_, label) -> label.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } } ?: 0
-    val cell = maxOf(PILL_GRID_MIN_CELL, with(LocalDensity.current) { longestWord.toDp() } + TandemSpacing.extraSmall * 2)
+    val flagRoom = if (flagged) TandemSpacing.extraSmall else 0.dp
+    val wordWidth = with(LocalDensity.current) { (longestWord + flagWidth).toDp() }
+    val cell = maxOf(PILL_GRID_MIN_CELL, wordWidth + TandemSpacing.extraSmall * 2 + flagRoom)
     BoxWithConstraints(modifier) {
         val gap = TandemSpacing.small
         val fit = ((maxWidth + gap) / (cell + gap)).toInt().coerceAtLeast(1)
@@ -109,7 +121,7 @@ internal fun <T> PillGrid(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     row.forEach { (value, label) ->
-                        FilterPill(label, value == selected, Modifier.weight(1f), compact = true) { onSelect(value) }
+                        FilterPill(label, value == selected, Modifier.weight(1f), compact = true, flag = flag(value)) { onSelect(value) }
                     }
                     repeat(shown - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -143,6 +155,7 @@ private fun FilterPill(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     multiple: Boolean = false,
+    flag: String? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -174,8 +187,7 @@ private fun FilterPill(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            label,
+        val decoration =
             (if (compact) Modifier.fillMaxWidth() else Modifier)
                 .clip(RoundedCornerShape(TandemShapes.control))
                 .background(background)
@@ -183,11 +195,33 @@ private fun FilterPill(
                 .indication(interactions, LocalIndication.current)
                 .heightIn(min = 40.dp)
                 .padding(horizontal = if (compact) TandemSpacing.extraSmall else TandemSpacing.large, vertical = 10.dp)
-                .wrapContentHeight(),
-            color = content,
-            textAlign = TextAlign.Center,
-            fontSize = TandemTypography.compactBody,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        )
+        val weight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+        val emoji = flagEmoji(flag.orEmpty())
+        if (emoji.isEmpty()) {
+            Text(
+                label,
+                decoration.wrapContentHeight(),
+                color = content,
+                textAlign = TextAlign.Center,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = weight,
+            )
+        } else {
+            Row(
+                decoration,
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(emoji, Modifier.clearAndSetSemantics { testTag = FLAG_TEST_TAG }, fontSize = TandemTypography.compactBody)
+                Text(
+                    label,
+                    Modifier.weight(1f, fill = false),
+                    color = content,
+                    textAlign = TextAlign.Center,
+                    fontSize = TandemTypography.compactBody,
+                    fontWeight = weight,
+                )
+            }
+        }
     }
 }

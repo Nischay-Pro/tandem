@@ -45,6 +45,15 @@ internal val Region.nameResource: StringResource
             Region.SE -> Res.string.bank_country_se
         }
 
+/** The code of the region's flag: GB for the United Kingdom, EU for the European Union, or null for [Region.GLOBAL]. */
+internal val Region.flagCode: String?
+    get() =
+        when (this) {
+            Region.GLOBAL -> null
+            Region.UK -> "GB"
+            else -> name
+        }
+
 @Composable
 internal fun Region.displayName(): String = stringResource(nameResource)
 

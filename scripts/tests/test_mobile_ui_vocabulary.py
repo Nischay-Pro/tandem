@@ -20,6 +20,7 @@ class MobileUiVocabularyTests(unittest.TestCase):
         messages: list[str],
         suffix: str = ".kt",
         documentation: list[str] | None = None,
+        resources: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary_directory:
             source_root = Path(temporary_directory) / "source"
@@ -32,6 +33,12 @@ class MobileUiVocabularyTests(unittest.TestCase):
                 f"{ 'package test' if suffix == '.kt' else '' }\n{declarations}\n",
                 encoding="utf-8",
             )
+            for folder, strings in (resources or {}).items():
+                resource_folder = source_root / "composeResources" / folder
+                resource_folder.mkdir(parents=True)
+                (resource_folder / "strings.xml").write_text(
+                    f"<resources>\n{strings}\n</resources>\n", encoding="utf-8"
+                )
             documentation_root = Path(temporary_directory) / "docs"
             documentation_root.mkdir()
             for index, content in enumerate(documentation or ["Public docs are clean."]):
@@ -95,6 +102,24 @@ class MobileUiVocabularyTests(unittest.TestCase):
         result = self.run_checker(["This edit is uncertain."], suffix=".swift")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("avoid ‘conflict’ or ‘uncertain’", result.stderr)
+
+    def test_checker_rejects_ampersands_in_english_labels(self) -> None:
+        result = self.run_checker(
+            [],
+            resources={"values": '<string name="settings_section_budget_sync">Budget &amp; sync</string>'},
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('use "and" instead of "&"', result.stderr)
+
+    def test_checker_allows_sample_names_and_translations_with_ampersands(self) -> None:
+        result = self.run_checker(
+            [],
+            resources={
+                "values": '<string name="budget_group_placeholder">Travel &amp; Leisure</string>',
+                "values-de": '<string name="settings_section_budget_sync">Budget &amp; Sync</string>',
+            },
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_checker_rejects_old_product_name_in_public_docs(self) -> None:
         product_name = "mobile " + "com" + "panion"

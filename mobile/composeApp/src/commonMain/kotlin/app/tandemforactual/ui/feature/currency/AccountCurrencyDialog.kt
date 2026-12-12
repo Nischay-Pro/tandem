@@ -9,7 +9,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.planning.currencyInfo
 import app.tandemforactual.ui.core.format.COMMON_CURRENCIES
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -51,7 +53,7 @@ internal fun AccountCurrencyDialog(
                         code,
                         if (code == budgetCurrency) stringResource(Res.string.currency_budget_currency) else null,
                         if (selected) stringResource(Res.string.currency_current) else null,
-                        leading = RowLeading.None,
+                        leading = RowLeading.Flag(currencyInfo(code).flagCode, Lucide.Coins),
                         options = ListRowOptions(dense = true, showChevron = false),
                         onClick = {
                             val account = target ?: return@ListRow

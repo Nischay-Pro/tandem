@@ -50,4 +50,4 @@ Tandem checks what erasing would lose before **Erase** is enabled:
 - **A locked encrypted budget has changes Actual doesn't have yet. Unlock it and sync before signing out.**
 - **Couldn't verify pending changes. Try again before signing out.**
 
-If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export & backup**. Extras from other budgets need each budget opened and backed up.
+If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up.

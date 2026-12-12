@@ -124,8 +124,8 @@ private fun ProviderGroups(
     regionNames: Map<Region, String>,
     card: @Composable (BankProvider) -> Unit,
 ) {
-    providers.groupBy { it.regions.joinToString(" & ") { region -> regionNames.getValue(region) } }.forEach { (regionLabel, group) ->
-        Text(regionLabel.uppercase(), color = tandemPalette.muted, fontSize = TandemTypography.caption)
+    providers.groupBy { bankRegionList(it.regions.map { region -> regionNames.getValue(region) }) }.forEach { (regionLabel, group) ->
+        Text(regionLabel.resolve().uppercase(), color = tandemPalette.muted, fontSize = TandemTypography.caption)
         group.forEach { card(it) }
     }
 }

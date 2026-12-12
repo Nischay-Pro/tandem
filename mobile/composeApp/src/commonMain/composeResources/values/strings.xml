@@ -653,7 +653,7 @@
     <string name="automation_error_needs_background_sync">This encrypted budget is locked. In Tandem, turn on Schedule background sync for it so automation apps can use it while it’s locked.</string>
     <string name="automation_error_no_budget">No budget is open. Open a budget in Tandem first.</string>
     <string name="automation_error_not_on_device">Tandem couldn’t find this transaction on this device.</string>
-    <string name="automation_error_read_only">Lock editing is on in Tandem. Turn it off under Settings → Security and privacy to add transactions.</string>
+    <string name="automation_error_read_only">Lock editing is on in Tandem. Turn it off under Settings → Privacy and security to add transactions.</string>
     <string name="automation_error_reads_off">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation.</string>
     <string name="automation_error_sample_budget">The sample budget stays inside Tandem. Open one of your own budgets to use it from other apps.</string>
     <string name="automation_error_unknown_budget">Tandem doesn’t know a budget called %1$s on this device. Open Tandem once to refresh the list.</string>
@@ -2456,7 +2456,7 @@
     <string name="menu_budget_checkup">Budget checkup</string>
     <string name="menu_budget_checkup_hint">Find things to fix</string>
     <string name="menu_budget_fallback">Budget</string>
-    <string name="menu_budget_settings">Budget &amp; settings</string>
+    <string name="menu_budget_settings">Budget and settings</string>
     <string name="menu_cash_flow">Cash flow</string>
     <string name="menu_cash_flow_hint">Your balance ahead</string>
     <string name="menu_change_history">Change history</string>
@@ -2507,7 +2507,7 @@
     <string name="menu_reports">Reports</string>
     <string name="menu_retail_orders">Match store orders</string>
     <string name="menu_retail_orders_hint">Split purchases by the items in an order history</string>
-    <string name="menu_retirement_savings">Retirement &amp; savings</string>
+    <string name="menu_retirement_savings">Retirement and savings</string>
     <string name="menu_retirement_savings_hint">401(k), IRA, HSA and more</string>
     <string name="menu_rules">Rules</string>
     <plurals name="menu_rules_hint">
@@ -3056,6 +3056,8 @@
     <string name="recovery_key_from_other_device">Key from another device</string>
     <string name="recovery_key_incomplete">Enter all 64 characters of the key.</string>
     <string name="recovery_key_lost_device">Lost a device? Replace this key</string>
+    <string name="recovery_key_not_needed">This budget doesn’t use a planning recovery key. Encrypted budgets open planning details with their Actual password, and with planning sync off, planning details stay on this device.</string>
+    <string name="recovery_key_not_saved">Not saved yet. Keep it somewhere safe in case you lose this device</string>
     <string name="recovery_key_placeholder">8 groups of 8 characters</string>
     <string name="recovery_key_replace">Replace the key</string>
     <string name="recovery_key_replace_warning">A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.</string>
@@ -3064,6 +3066,7 @@
     <string name="recovery_key_save_row_detail">Keep it somewhere safe in case you lose this device</string>
     <string name="recovery_key_save_title">Save your recovery key</string>
     <string name="recovery_key_saved">I’ve saved it</string>
+    <string name="recovery_key_section">Your recovery key</string>
     <string name="recovery_key_share">Share key</string>
     <string name="recovery_key_start_over">Start over without the recovery key</string>
     <string name="recovery_key_start_over_changed">Another device already started over. Enter its recovery key.</string>
@@ -3874,7 +3877,7 @@
     <string name="route_debt_payoff">Debt payoff</string>
     <string name="route_edit_transaction">Edit transaction</string>
     <string name="route_exchange_rates">Currencies</string>
-    <string name="route_export">Export &amp; backup</string>
+    <string name="route_export">Export and backup</string>
     <string name="route_extra_money">Extra money</string>
     <string name="route_first_sync">Preparing budget</string>
     <string name="route_goal_timeline">Goal timeline</string>
@@ -3894,7 +3897,9 @@
     <string name="route_pending_changes">Pending changes</string>
     <string name="route_permissions">Permissions</string>
     <string name="route_personalize">Personalize Tandem</string>
+    <string name="route_planning_recovery_key">Planning recovery key</string>
     <string name="route_public_pensions">Public pensions</string>
+    <string name="route_receipt_photos">Receipt photos</string>
     <string name="route_reimbursements">Reimbursements</string>
     <string name="route_relocation">Moving countries</string>
     <string name="route_report_detail">Report</string>
@@ -3902,14 +3907,14 @@
     <string name="route_residence">Where you’ve lived</string>
     <string name="route_residence_period">Edit period</string>
     <string name="route_retail_orders">Order matching</string>
-    <string name="route_retirement">Retirement &amp; savings</string>
+    <string name="route_retirement">Retirement and savings</string>
     <string name="route_retirement_limits">Plan limits</string>
     <string name="route_retirement_match">Employer match</string>
     <string name="route_retirement_setup">Retirement accounts</string>
     <string name="route_review_transactions">Review transactions</string>
     <string name="route_rrsp_room">Room from CRA</string>
     <string name="route_schedules">Upcoming bills</string>
-    <string name="route_security_privacy">Security and privacy</string>
+    <string name="route_security_privacy">Privacy and security</string>
     <string name="route_server_address">Server address</string>
     <string name="route_server_device">Server and device</string>
     <string name="route_settings">Settings</string>
@@ -4942,7 +4947,7 @@
     <string name="settings_budget_rules">Budget rules</string>
     <string name="settings_budget_rules_detail">Rules that categorize transactions</string>
     <string name="settings_connected_services">Connected services</string>
-    <string name="settings_export_backup">Export &amp; backup</string>
+    <string name="settings_export_backup">Export and backup</string>
     <string name="settings_export_backup_detail">Backups, restore and exports</string>
     <string name="settings_getting_started">Getting started</string>
     <string name="settings_getting_started_detail">Tips for using Tandem</string>
@@ -4987,6 +4992,7 @@
     <string name="settings_receipts_detail">Encrypted with your planning details and never sent to Actual. Photos past their age or over the limit are deleted automatically, oldest first; their transactions stay.</string>
     <string name="settings_receipts_keep">Keep receipt photos</string>
     <string name="settings_receipts_keep_detail">Save the photo with its transaction. When off, a scanned receipt is read and the photo is dropped.</string>
+    <string name="settings_receipts_keeping">What Tandem keeps</string>
     <string name="settings_receipts_limit">Storage limit</string>
     <string name="settings_receipts_limit_gb">%1$d GB</string>
     <string name="settings_receipts_limit_mb">%1$d MB</string>
@@ -4996,7 +5002,19 @@
     <string name="settings_receipts_quality_high">High, about 250 KB</string>
     <string name="settings_receipts_quality_small">Small, about 60 KB</string>
     <string name="settings_receipts_quality_standard">Standard, about 100 KB</string>
+    <plurals name="settings_receipts_row_age">
+        <item quantity="one">Deleted after %1$d month</item>
+        <item quantity="other">Deleted after %1$d months</item>
+    </plurals>
+    <string name="settings_receipts_row_age_never">Kept until you delete them</string>
+    <string name="settings_receipts_row_off">Photos aren’t kept</string>
+    <plurals name="settings_receipts_row_usage">
+        <item quantity="one">%1$s photo, %2$s</item>
+        <item quantity="other">%1$s photos, %2$s</item>
+    </plurals>
     <string name="settings_receipts_title">Receipt photos</string>
+    <string name="settings_receipts_unavailable_detail">Receipt photos are kept for each of your own Actual budgets. Open one to change these settings.</string>
+    <string name="settings_receipts_unavailable_title">Open your own budget</string>
     <plurals name="settings_receipts_usage">
         <item quantity="one">%1$s photo · %2$s · about %3$s per 100 receipts</item>
         <item quantity="other">%1$s photos · %2$s · about %3$s per 100 receipts</item>
@@ -5020,6 +5038,8 @@
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
     <string name="settings_search_keywords_permissions">allow access battery background refresh local network notifications</string>
+    <string name="settings_search_keywords_receipts">receipt photos pictures images scan camera size greyscale grayscale colour color delete older storage limit backups</string>
+    <string name="settings_search_keywords_recovery_key">planning sync encryption save backup add device lost device replace start over</string>
     <string name="settings_search_keywords_security">biometric fingerprint face lock passcode lock after timeout immediately minutes hide amounts privacy lock editing read-only encryption</string>
     <string name="settings_search_keywords_server">Actual server address url sign out device custom headers local address connection password</string>
     <string name="settings_search_keywords_start">start page default account new transaction month start reports payday</string>
@@ -5028,14 +5048,14 @@
     <string name="settings_search_no_results">No settings match “%1$s”</string>
     <string name="settings_search_placeholder">Backup, biometric, sync</string>
     <string name="settings_search_start">Start page and new transactions</string>
-    <string name="settings_section_automation_connections">Automation &amp; connections</string>
+    <string name="settings_section_automation_connections">Automation and connections</string>
     <string name="settings_section_budget">Budget</string>
-    <string name="settings_section_budget_sync">Budget &amp; sync</string>
+    <string name="settings_section_budget_sync">Budget and sync</string>
     <string name="settings_section_general">General</string>
-    <string name="settings_section_privacy">Privacy &amp; security</string>
+    <string name="settings_section_privacy">Privacy and security</string>
     <string name="settings_section_support">Support</string>
     <string name="settings_section_your_data">Your data</string>
-    <string name="settings_security">Security and privacy</string>
+    <string name="settings_security">Privacy and security</string>
     <string name="settings_security_detail">App lock, encryption and hidden amounts</string>
     <string name="settings_server_device">Server and device</string>
     <string name="settings_server_device_detail">Server, this device and sign out</string>
@@ -5618,7 +5638,7 @@
     <string name="sync_history_fields_more">%1$s and more</string>
     <string name="sync_history_filter_all">All</string>
     <string name="sync_history_filter_other_devices">Other devices</string>
-    <string name="sync_history_filter_setup">Payees &amp; rules</string>
+    <string name="sync_history_filter_setup">Payees and rules</string>
     <string name="sync_history_filter_transactions">Transactions</string>
     <string name="sync_history_hide_details">Hide details</string>
     <string name="sync_history_no">No</string>

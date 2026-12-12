@@ -299,8 +299,12 @@ surfaces:
     docs: using/install/connect.md#permissions
   route:PERSONALIZE:
     docs: using/features/home.md#personalize-tandem
+  route:PLANNING_RECOVERY_KEY:
+    docs: using/security/app-lock.md#planning-recovery-key
   route:PUBLIC_PENSIONS:
     docs: using/features/retirement.md#public-pensions
+  route:RECEIPT_PHOTOS:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
   route:REIMBURSEMENTS:
     docs: using/features/reimbursements.md#the-reimbursements-screen
   route:RELOCATION:
@@ -484,11 +488,13 @@ surfaces:
   setting:watch_quick_add:
     docs: using/widgets/index.md#watch-settings
   settings-entry:automation_title:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#automation-and-connections
   settings-entry:home_customize:
     docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
+  settings-entry:recovery_key_title:
+    docs: using/features/settings.md#privacy-and-security
   settings-entry:settings_about:
     docs: using/features/settings.md#about-help-and-licenses
   settings-entry:settings_appearance:
@@ -517,19 +523,21 @@ surfaces:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   settings-entry:settings_permissions:
     docs: using/features/appearance.md#permissions
+  settings-entry:settings_receipts_title:
+    docs: using/features/settings.md#your-data
   settings-entry:settings_search_start:
     docs: using/features/settings.md#start-and-new-transactions
     label: Start and new transactions
   settings-entry:settings_security:
-    docs: using/features/settings.md#privacy--security
+    docs: using/features/settings.md#privacy-and-security
   settings-entry:settings_server_device:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/settings.md#budget-and-sync
   settings-entry:settings_sync_preferences:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/settings.md#budget-and-sync
   settings-entry:settings_tags:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/settings.md#budget-and-sync
   settings-entry:watch_title:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#automation-and-connections
   share-target:android-open-with:
     docs: using/bank-sync/statement-imports.md#how-to-import-a-statement
   share-target:android-share:
@@ -615,7 +623,7 @@ pages:
   using/bank-sync/order-matching.md:
     screens: retail-orders
   using/bank-sync/receipt-scanning.md:
-    screens: add
+    screens: add, receipt-photos
   using/bank-sync/statement-imports.md:
     screens: account-detail:Everyday checking
   using/features/accounts.md:
@@ -719,7 +727,7 @@ pages:
   using/privacy.md:
     exempt: Privacy policy text.
   using/security/app-lock.md:
-    screens: security
+    screens: security, planning-recovery-key
   using/security/index.md:
     screens: security
   using/security/privacy-mode.md:

@@ -14,7 +14,7 @@ With no periods yet, the page shows **Add where you’ve lived**. Once you add s
 - **Where you’ve worked**: the countries you worked in.
 - **Tax residence**: the countries you've claimed tax residence in. Tandem never works this out for you.
 
-Each row shows the country and its dates, such as **Jan 2018 to Jun 2023** or **Since Jul 2023**. A period that's still going has a **Now** badge. Tap a row to change it.
+Each row shows the country's flag, its name and dates, such as **Jan 2018 to Jun 2023** or **Since Jul 2023**. A period that's still going has a **Now** badge. Tap a row to change it.
 
 Living somewhere, working there and being taxed there are kept apart. One never changes another for you.
 
@@ -29,7 +29,7 @@ Living somewhere, working there and being taxed there are kept apart. One never 
 
 Tandem checks the dates before saving: **Enter the year it started.**, **Enter the year it ended.**, or **It can’t end before it starts.**
 
-Saving a period also adds its country to the countries you save in, so its plans and public pensions show up in [Retirement & savings](retirement.md#set-up-your-accounts). Czechia, Denmark, Hungary, Poland, Romania and Sweden add **European Union**, since they share its plans and state pension.
+Saving a period also adds its country to the countries you save in, so its plans and public pensions show up in [Retirement and savings](retirement.md#set-up-your-accounts). Czechia, Denmark, Hungary, Poland, Romania and Sweden add **European Union**, since they share its plans and state pension.
 
 To delete a period, open it and tap **Delete**, then **Delete period**. Residence and tax summaries stop counting it. **Keep period** cancels.
 
@@ -45,7 +45,7 @@ The flags are only warnings. Tandem doesn't change either period.
 
 ## Moving countries
 
-Tap **I’m moving** (or **Moving countries** on the Retirement & savings page) to record a move and see what to look at.
+Tap **I’m moving** (or **Moving countries** on the Retirement and savings page) to record a move and see what to look at.
 
 1. **The move** shows where you're moving from, such as **From Canada**. If you haven't added where you live now, it says **Add where you live now to compare plans**.
 2. Under **Moving to**, pick the country.
@@ -73,4 +73,4 @@ The checklist says **Nothing here closes or changes an account**. It lists:
 - **The tax year you move**: it usually counts in both countries, whose tax years may start on different dates. Shown when Tandem knows where you're moving from.
 - **Accounts in CAD** (the new country's currency), when it differs from the old one: set the currency of accounts you open there, so net worth converts them with dated rates. Tap it to open **Currencies** (see [exchange rates](accounts.md#multi-currency-accounts-and-exchange-rates)). A move to Czechia, Denmark, Hungary, Poland, Romania or Sweden suggests its own currency (CZK, DKK, HUF, PLN, RON or SEK). A move to **European Union** shows **Accounts in the local currency** and leaves the currency to you.
 
-Plans are listed for the countries Tandem has retirement plans for: the United States, Canada, India, the United Kingdom, Australia, Germany, the Netherlands, and a general preset for other European Union countries, which Czechia, Denmark, Hungary, Poland, Romania and Sweden use too. Your old plans and their history stay as they are; on [Retirement & savings](retirement.md#contribution-room), a country you no longer live in says so.
+Plans are listed for the countries Tandem has retirement plans for: the United States, Canada, India, the United Kingdom, Australia, Germany, the Netherlands, and a general preset for other European Union countries, which Czechia, Denmark, Hungary, Poland, Romania and Sweden use too. Your old plans and their history stay as they are; on [Retirement and savings](retirement.md#contribution-room), a country you no longer live in says so.

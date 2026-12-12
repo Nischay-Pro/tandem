@@ -13,6 +13,8 @@ import app.tandemforactual.ui.feature.settings.ConnectedServicesScreen
 import app.tandemforactual.ui.feature.settings.LocalServerAddressScreen
 import app.tandemforactual.ui.feature.settings.NotificationsScreen
 import app.tandemforactual.ui.feature.settings.PermissionsScreen
+import app.tandemforactual.ui.feature.settings.PlanningRecoveryKeyScreen
+import app.tandemforactual.ui.feature.settings.ReceiptPhotosScreen
 import app.tandemforactual.ui.feature.settings.SecurityScreen
 import app.tandemforactual.ui.feature.settings.ServerDeviceScreen
 import app.tandemforactual.ui.feature.settings.SettingsScreen
@@ -32,7 +34,9 @@ private val settingsPaneRoutes =
         AppRoute.NOTIFICATIONS,
         AppRoute.APP_PERMISSIONS,
         AppRoute.SECURITY_PRIVACY,
+        AppRoute.PLANNING_RECOVERY_KEY,
         AppRoute.LOCAL_DATA,
+        AppRoute.RECEIPT_PHOTOS,
         AppRoute.AUTOMATION,
         AppRoute.CONNECTED_SERVICES,
         AppRoute.WATCH,
@@ -83,11 +87,19 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
             @Composable { ctx ->
                 WatchScreen(ctx.state, ctx.mobileSession)
             },
+        AppRoute.RECEIPT_PHOTOS to
+            @Composable { ctx ->
+                ReceiptPhotosScreen(ctx.state, ctx.mobileSession)
+            },
         AppRoute.SECURITY_PRIVACY to
             @Composable { ctx ->
                 with(ctx) {
                     SecurityScreen(state, mobileSession)
                 }
+            },
+        AppRoute.PLANNING_RECOVERY_KEY to
+            @Composable { ctx ->
+                PlanningRecoveryKeyScreen(ctx.state, ctx.mobileSession)
             },
         AppRoute.NOTIFICATIONS to
             @Composable { ctx ->
