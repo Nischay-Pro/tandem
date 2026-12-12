@@ -67,7 +67,11 @@ limit, turning a rule off, adding a baseline or excluding a file.
 - **Gradle wrapper:** the wrapper JAR must match a published Gradle release.
 - **ShellCheck:** every tracked shell script, found by its `.sh` name or a
   `sh` or `bash` shebang, so the Git hooks and `mobile/gradlew` are included.
-  A `shellcheck disable` comment fails the check.
+  A `shellcheck disable` comment fails the check. `gradle wrapper` writes
+  three of them into `gradlew`, so after a manual wrapper upgrade run
+  `scripts/strip-gradlew-shellcheck-disables.sh`. For Dependabot's wrapper
+  updates, the `Maintenance: Strip gradlew ShellCheck comments` workflow runs it
+  and commits the result to the Dependabot branch.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
   changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
   default limits stay. The only exceptions are the two `@Guide` descriptions

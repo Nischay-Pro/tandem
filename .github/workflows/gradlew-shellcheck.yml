@@ -1,0 +1,78 @@
+name: "Maintenance: Strip gradlew ShellCheck comments"
+
+# Dependabot's Gradle wrapper updates regenerate mobile/gradlew with `shellcheck disable` comments, which CI rejects.
+# This removes them and commits the result to the Dependabot branch. Only Dependabot's own same-repository Gradle
+# branches run it. It runs the cleanup script from the base branch, never the pull request's code, and only edits
+# mobile/gradlew. A push made with the workflow token starts no workflow, so the commit never triggers another run.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - mobile/gradlew
+
+permissions: {}
+
+concurrency:
+  group: gradlew-shellcheck-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  strip:
+    name: Remove the ShellCheck comments from gradlew
+    if:
+      >- # zizmor: ignore[bot-conditions] the PR author, branch and repository checks already gate the job
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/gradle/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Check out the cleanup script from the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Check out the Dependabot branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          path: branch
+          persist-credentials: true # zizmor: ignore[artipacked] this job pushes and uploads nothing
+
+      - name: Commit gradlew without the comments, then run CI on it
+        working-directory: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::warning::$BRANCH moved; the run for its new head handles it."
+            exit 0
+          fi
+          bash ../base/scripts/strip-gradlew-shellcheck-disables.sh mobile/gradlew
+          if git diff --quiet; then
+            echo "mobile/gradlew is already clean."
+            exit 0
+          fi
+          test "$(git diff --name-only)" = mobile/gradlew
+          changes="$(git diff -U0 -- mobile/gradlew | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ' || true)"
+          if grep -vE '^-[[:space:]]*# shellcheck disable=' <<<"$changes"; then
+            echo "::error::The cleanup changed more than the ShellCheck comments."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "build: drop the ShellCheck comments from gradlew"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # Pushes made with the workflow token start no pull_request run, so start CI for the new commit directly.
+          gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"

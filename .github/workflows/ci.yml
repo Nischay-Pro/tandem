@@ -82,8 +82,9 @@ jobs:
       - name: Check shell scripts with ShellCheck
         run: |
           set -euo pipefail
-          if bash scripts/shell-scripts.sh | xargs -0 grep -n 'shellcheck disable'; then
+          if bash scripts/shell-scripts.sh | xargs -0 grep -nE '^[[:space:]]*#[[:space:]]*shellcheck[[:space:]]+disable='; then
             echo "Fix the ShellCheck finding instead of disabling it." >&2
+            echo "After 'gradle wrapper', run scripts/strip-gradlew-shellcheck-disables.sh to drop the comments it adds." >&2
             exit 1
           fi
           bash scripts/shell-scripts.sh | xargs -0 docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
@@ -105,6 +106,9 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/tests -p 'test_conventional_title.py'
           bash scripts/test-release-notes.sh
+
+      - name: Test the gradlew ShellCheck comment cleanup
+        run: bash scripts/test-strip-gradlew-shellcheck-disables.sh
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
