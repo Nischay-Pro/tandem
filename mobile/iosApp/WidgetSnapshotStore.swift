@@ -60,11 +60,11 @@ struct WidgetSnapshot: Codable, Equatable {
     let readyToAssignNegative: Bool?
     let spent: String?
     let categories: [Category]?
-    var readyLabel: String? = nil
-    var netWorth: NetWorth? = nil
-    var bills: [Bill]? = nil
-    var spending: Spending? = nil
-    var accounts: [Account]? = nil
+    var readyLabel: String?
+    var netWorth: NetWorth?
+    var bills: [Bill]?
+    var spending: Spending?
+    var accounts: [Account]?
 
     /// What a widget can show on [date]: amounts from an earlier month wait until the app writes this month's.
     func status(on date: Date, calendar: Calendar = WidgetSnapshotStore.gregorian) -> Status {

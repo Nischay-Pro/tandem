@@ -211,7 +211,9 @@ private enum Demo {
         spent: "$2,418.30",
         categories: [
             category("groceries", "Groceries", "$181.70"),
-            WidgetSnapshot.Category(id: "dining", name: "Dining out", group: "Everyday", amount: "-$24.50", text: "$24.50 over", overspent: true),
+            WidgetSnapshot.Category(
+                id: "dining", name: "Dining out", group: "Everyday", amount: "-$24.50", text: "$24.50 over", overspent: true
+            ),
             category("fuel", "Fuel", "$84.00"),
             category("fun", "Fun money", "$65.00"),
             category("phone", "Phone", "$45.00"),
@@ -260,8 +262,12 @@ private enum Demo {
         spent: "$987,654.32",
         categories: [
             WidgetSnapshot.Category(
-                id: "rent", name: "Rent and household bills", group: "Bills", amount: "-$1,234,567.89",
-                text: "$1,234,567.89 over", overspent: true
+                id: "rent",
+                name: "Rent and household bills",
+                group: "Bills",
+                amount: "-$1,234,567.89",
+                text: "$1,234,567.89 over",
+                overspent: true
             ),
             category("groceries", "Weekly groceries and household supplies", "$12,345.67"),
         ],

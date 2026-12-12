@@ -1,0 +1,89 @@
+name: "CI: PR test APK comment"
+
+# CI builds a debug APK for pull requests that change mobile code. This posts its download link and a QR code in one
+# comment that updates in place. It runs separately so the write token never meets PR code: it only reads the API and
+# never downloads the APK or checks out the pull request.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] reads run metadata only; never checks out or runs PR code
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: pr-test-apk-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  comment:
+    name: Comment with the test APK
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Find the pull request and its APK
+        id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          pr="$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" \
+            --jq '.[] | "\(.number) \(.head.sha)"' | awk -v sha="$HEAD_SHA" '$2 == sha { print $1; exit }')"
+          if [[ -z "$pr" ]]; then
+            echo "No open pull request has $HEAD_SHA at its head."
+            exit 0
+          fi
+          artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq ".artifacts[] | select(.name == \"tandem-pr$pr.apk\" and (.expired | not)) | .id" | head -n 1)"
+          if [[ -z "$artifact" ]]; then
+            echo "CI made no test APK for #$pr in this run."
+            exit 0
+          fi
+          {
+            echo "pr=$pr"
+            echo "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts/$artifact"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install qrencode
+        if: steps.apk.outputs.url != ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qrencode
+
+      - name: Post or update the comment
+        if: steps.apk.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.apk.outputs.pr }}
+          APK_URL: ${{ steps.apk.outputs.url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          marker="<!-- tandem-pr-test-apk -->"
+          body="$RUNNER_TEMP/comment.md"
+          {
+            echo "$marker"
+            echo "### Test APK"
+            echo
+            echo "[Download tandem-pr$PR_NUMBER.apk]($APK_URL), a debug build of ${HEAD_SHA:0:7}. Sign in to GitHub to download it; it's kept for 7 days."
+            echo
+            echo "It installs next to the store and nightly apps. Each pull request signs its builds with its own throwaway key, so uninstall another pull request's test app first."
+            echo
+            echo '```text'
+            qrencode -t UTF8 -m 2 "$APK_URL"
+            echo '```'
+          } > "$body"
+          comment="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)"
+          if [[ -n "$comment" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F body=@"$body" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@"$body" --silent
+          fi

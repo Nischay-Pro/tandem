@@ -266,7 +266,8 @@ final class OnDevicePaymentReader: NSObject, OnDeviceTransactionReader {
     @available(iOS 26.0, *)
     private static func ask(_ text: String) async -> OnDeviceReading? {
         let session = LanguageModelSession(
-            instructions: "You read one bank alert, payment notification or receipt and report the single payment it describes. Copy the amount exactly as written. Never invent a value; leave a field empty when the message doesn’t say it."
+            instructions:
+                "You read one bank alert, payment notification or receipt and report the single payment it describes. Copy the amount exactly as written. Never invent a value; leave a field empty when the message doesn’t say it."
         )
         guard let payment = try? await session.respond(to: text, generating: SharedPayment.self).content,
               !payment.amount.isEmpty

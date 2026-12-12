@@ -91,12 +91,13 @@ grep -Fq 'TANDEM_API_TAG=beta' "$install_directory/.env"
 grep -Fq 'POSTGRES_PASSWORD=' "$install_directory/.env"
 test "$(grep -c '^ACTUAL_SERVER_URL=' "$install_directory/.env")" -eq 1
 grep -Fqx 'ACTUAL_SERVER_URL=http://actual:5006' "$install_directory/.env"
-! grep -Fq 'AUTH_TOKEN_ENCRYPTION_KEY=' "$install_directory/.env"
+! grep -Fq 'AUTH_TOKEN_ENCRYPTION_KEY=' "$install_directory/.env" || exit 1
+# shellcheck disable=SC2016 # matches the literal Compose variable text
 grep -Fq 'image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-beta}' \
   "$install_directory/docker-compose.yml"
 test "$(find "$install_directory" -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2
-! grep -Eq 'tandem-api@sha256|DATABASE_URL_FILE|_FILE=' \
-  "$install_directory/docker-compose.yml" "$install_directory/.env"
+! grep -Eq 'tandem-api@sha256|DATABASE_URL_FILE|(PASSWORD|SECRET|KEY|TOKEN)_FILE=' \
+  "$install_directory/docker-compose.yml" "$install_directory/.env" || exit 1
 test -e "$test_root/network"
 grep -Fq 'docker compose pull' "$test_root/first-run.log"
 
@@ -111,7 +112,7 @@ PATH="$fake_bin:$PATH" \
   bash "$project_root/deploy/tandem-setup.sh" > "$test_root/second-run.log"
 test "$environment_before" = "$(sha256sum "$install_directory/.env" | cut -d ' ' -f 1)"
 grep -Fq 'Keeping existing .env unchanged.' "$test_root/second-run.log"
-! grep -Fq 'stale Compose' "$install_directory/docker-compose.yml"
+! grep -Fq 'stale Compose' "$install_directory/docker-compose.yml" || exit 1
 
 custom_directory="$test_root/custom"
 printf 'my-tag\nhttps://budget.example.com/actual\n' |
@@ -184,7 +185,7 @@ grep -Fxq 'https://raw.githubusercontent.com/Nischay-Pro/tandem/2026.12.7/deploy
   "$TANDEM_SETUP_TEST_URLS"
 grep -Fxq 'https://github.com/Nischay-Pro/tandem/releases/download/2026.12.7/Tandem-2026.12.7-deploy.sha256' \
   "$TANDEM_SETUP_TEST_URLS"
-! grep -Fq '/main/deploy' "$TANDEM_SETUP_TEST_URLS"
+! grep -Fq '/main/deploy' "$TANDEM_SETUP_TEST_URLS" || exit 1
 
 printf 'beta\nhttp://actual:5006\n' |
   PATH="$fake_bin:$PATH" \
@@ -222,7 +223,7 @@ for failure in TANDEM_SETUP_TEST_TAMPER=docker-compose.yml TANDEM_SETUP_TEST_TAM
   else
     grep -Fq 'Could not download the checksums' "$test_root/unverified.log"
   fi
-  ! grep -Fq 'installing without verification' "$test_root/unverified.log"
+  ! grep -Fq 'installing without verification' "$test_root/unverified.log" || exit 1
 done
 
 if PATH="$fake_bin:$PATH" \

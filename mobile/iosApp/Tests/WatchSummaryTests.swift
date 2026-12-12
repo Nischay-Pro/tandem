@@ -64,7 +64,9 @@ final class WatchSummaryTests: XCTestCase {
         XCTAssertNil(plain.glanceNextBill)
         XCTAssertTrue(plain.categoriesOnGlance)
 
-        let billOnly = try summary(#"{"v":1,"s":"ready","g":1,"b":"Home","u":[{"n":"Water","d":"2026-11-27","a":"$40.00"}],"gb":true,"gc":false}"#)
+        let billOnly = try summary(
+            #"{"v":1,"s":"ready","g":1,"b":"Home","u":[{"n":"Water","d":"2026-11-27","a":"$40.00"}],"gb":true,"gc":false}"#
+        )
         XCTAssertEqual(billOnly.glanceNextBill?.name, "Water")
         XCTAssertFalse(billOnly.categoriesOnGlance)
 

@@ -28,7 +28,7 @@ code() {
 xcconfig() {
   local file="$repo/mobile/iosApp/Configuration/Version.xcconfig"
   if [[ $# -eq 0 ]]; then
-    if [[ -f "$file" ]] && head -n 1 "$file" | grep -q '^// pinned'; then
+    if [[ -f "$file" ]] && grep -q '^// pinned' <<<"$(head -n 1 "$file")"; then
       return
     fi
     set -- "$(next)-local" 1

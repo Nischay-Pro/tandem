@@ -74,11 +74,15 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
             session.transferUserInfo(payload)
             return
         }
-        session.sendMessage(payload, replyHandler: { [weak self] reply in
-            self?.receive(reply)
-        }, errorHandler: { _ in
-            session.transferUserInfo(payload)
-        })
+        session.sendMessage(
+            payload,
+            replyHandler: { [weak self] reply in
+                self?.receive(reply)
+            },
+            errorHandler: { _ in
+                session.transferUserInfo(payload)
+            }
+        )
     }
 
     private func resendWaiting(_ session: WCSession) {

@@ -25,6 +25,7 @@
 		A10000000000000000000014 /* TandemAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* TandemAppIntents.swift */; };
 		A10000000000000000000015 /* QuickAddLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* QuickAddLinkTests.swift */; };
 		A10000000000000000000A01 /* TandemAutomationIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000A01 /* TandemAutomationIntents.swift */; };
+		A10000000000000000000A03 /* TandemAutomationSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000A03 /* TandemAutomationSupport.swift */; };
 		A10000000000000000000A02 /* AutomationIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000A02 /* AutomationIntentTests.swift */; };
 		A10000000000000000000021 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* WidgetSnapshotStore.swift */; };
 		A10000000000000000000022 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* WidgetSnapshotStore.swift */; };
@@ -82,6 +83,7 @@
 		A20000000000000000000019 /* TandemAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemAppIntents.swift; sourceTree = "<group>"; };
 		A20000000000000000000020 /* QuickAddLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddLinkTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000A01 /* TandemAutomationIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemAutomationIntents.swift; sourceTree = "<group>"; };
+		A20000000000000000000A03 /* TandemAutomationSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemAutomationSupport.swift; sourceTree = "<group>"; };
 		A20000000000000000000A02 /* AutomationIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationIntentTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000027 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		A20000000000000000000028 /* TandemWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemWidgets.swift; sourceTree = "<group>"; };
@@ -209,6 +211,7 @@
 				A20000000000000000000001 /* TandemApp.swift */,
 				A20000000000000000000019 /* TandemAppIntents.swift */,
 				A20000000000000000000A01 /* TandemAutomationIntents.swift */,
+				A20000000000000000000A03 /* TandemAutomationSupport.swift */,
 				A20000000000000000000002 /* IosBackgroundSyncScheduler.swift */,
 				A20000000000000000000008 /* IosBudgetNotifications.swift */,
 				A20000000000000000000039 /* CryptoKitMlKem.swift */,
@@ -579,6 +582,7 @@
 				A10000000000000000000009 /* SharedTextInbox.swift in Sources */,
 				A10000000000000000000014 /* TandemAppIntents.swift in Sources */,
 				A10000000000000000000A01 /* TandemAutomationIntents.swift in Sources */,
+				A10000000000000000000A03 /* TandemAutomationSupport.swift in Sources */,
 				A10000000000000000000021 /* WidgetSnapshotStore.swift in Sources */,
 				B10000000000000000000001 /* PhoneWatchSession.swift in Sources */,
 				B10000000000000000000002 /* WatchSummary.swift in Sources */,

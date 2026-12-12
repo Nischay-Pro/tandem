@@ -48,8 +48,7 @@ final class IosBackgroundSyncScheduler {
     }
 
     func register() {
-        let registered = taskScheduler.register(identifier: taskIdentifier) {
-            [weak self] task in
+        let registered = taskScheduler.register(identifier: taskIdentifier) { [weak self] task in
             guard let self, let refreshTask = task as? BGAppRefreshTask else {
                 task.setTaskCompleted(success: false)
                 return
@@ -151,7 +150,9 @@ final class IosBackgroundSyncScheduler {
 
             guard runGate.claim() else { return }
             monitor.cancel()
-            let handle = IosBackgroundSyncHandleKt.startIosBackgroundBudgetSync(afterAutomation: afterAutomation) { taskSucceeded, syncFailed, conflictCount, rejectedCount, overspendingMessage in
+            let handle = IosBackgroundSyncHandleKt.startIosBackgroundBudgetSync(
+                afterAutomation: afterAutomation
+            ) { taskSucceeded, syncFailed, conflictCount, rejectedCount, overspendingMessage in
                 if syncFailed.boolValue {
                     IosBudgetNotifications.shared.syncFailed()
                 }

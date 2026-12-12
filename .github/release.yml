@@ -1,0 +1,23 @@
+# Groups GitHub's generated release notes by the type label .github/workflows/labels.yml sets from each PR title.
+changelog:
+  exclude:
+    labels:
+      - internal
+    authors:
+      - dependabot
+  categories:
+    - title: Security
+      labels:
+        - security
+    - title: New
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+    - title: Performance
+      labels:
+        - performance
+    - title: Other changes
+      labels:
+        - "*"

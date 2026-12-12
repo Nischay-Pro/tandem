@@ -34,7 +34,7 @@ screen_hash() { adb exec-out screencap -p | sha1sum | cut -d' ' -f1; }
 
 app_in_front() { grep -q ScreenshotActivity <<<"$(focused)"; }
 
-app_resumed() { adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q ScreenshotActivity; }
+app_resumed() { grep -qE '(mResumedActivity|topResumedActivity).*ScreenshotActivity' <<<"$(adb shell dumpsys activity activities)"; }
 
 wait_stable() {
   local previous="" current
