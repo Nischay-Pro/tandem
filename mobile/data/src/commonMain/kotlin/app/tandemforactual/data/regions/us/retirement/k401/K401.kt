@@ -236,10 +236,27 @@ object K401 : RetirementPlan() {
         employeeMinor: Long,
         employerMinor: Long,
         compensationMinor: Long?,
+    ): Long = headroom(year, allowanceMinor, employeeMinor, employerMinor, compensationMinor).coerceAtLeast(0)
+
+    /** How far your deferrals go past what [roomLeft] allows; zero when they're within it. */
+    fun excess(
+        year: Int,
+        allowanceMinor: Long,
+        employeeMinor: Long,
+        employerMinor: Long,
+        compensationMinor: Long?,
+    ): Long = (-headroom(year, allowanceMinor, employeeMinor, employerMinor, compensationMinor)).coerceAtLeast(0)
+
+    private fun headroom(
+        year: Int,
+        allowanceMinor: Long,
+        employeeMinor: Long,
+        employerMinor: Long,
+        compensationMinor: Long?,
     ): Long {
         val catchUp = (allowanceMinor - limitFor(year).limit.standardMinor).coerceAtLeast(0)
         val additions = (additionsLimit(year, compensationMinor) - employerMinor).coerceAtLeast(0) + catchUp - employeeMinor
         val pay = compensationMinor?.let { it - employeeMinor } ?: additions
-        return minOf(allowanceMinor - employeeMinor, additions, pay).coerceAtLeast(0)
+        return minOf(allowanceMinor - employeeMinor, additions, pay)
     }
 }

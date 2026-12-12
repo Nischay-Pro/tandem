@@ -3,13 +3,9 @@
 package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +28,7 @@ import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementRoom
+import app.tandemforactual.data.planning.RoomStatus
 import app.tandemforactual.data.planning.Salary
 import app.tandemforactual.data.planning.SuperBalance
 import app.tandemforactual.data.planning.SuperYear
@@ -72,9 +69,9 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -99,7 +96,6 @@ import app.tandemforactual.ui.generated.resources.retirement_no_account_linked
 import app.tandemforactual.ui.generated.resources.retirement_not_living_here
 import app.tandemforactual.ui.generated.resources.retirement_put_in
 import app.tandemforactual.ui.generated.resources.retirement_room_fhsa_own
-import app.tandemforactual.ui.generated.resources.retirement_room_left
 import app.tandemforactual.ui.generated.resources.retirement_room_rrsp_own
 import app.tandemforactual.ui.generated.resources.retirement_room_rrsp_work_out
 import app.tandemforactual.ui.generated.resources.retirement_room_tfsa_add
@@ -108,7 +104,6 @@ import app.tandemforactual.ui.generated.resources.retirement_shared_room
 import app.tandemforactual.ui.generated.resources.retirement_using_your_limit
 import app.tandemforactual.ui.generated.resources.retirement_vested_so_far
 import app.tandemforactual.ui.generated.resources.retirement_vested_so_far_until
-import app.tandemforactual.ui.generated.resources.retirement_your_limit
 import app.tandemforactual.ui.generated.resources.route_relocation
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plane
@@ -382,20 +377,17 @@ private fun PlanCard(
     val label = planYearLabel(plan, year).resolve()
 
     fun money(minor: Long) = if (context.hideAmounts) HIDDEN_AMOUNT else planMoney(minor, context.currencyOf(plan, profile))
+    val pay = RetirementRoom.k401Pay(profile, context.yearlySalary)
+    val status = RoomStatus.of(plan, profile, year, result, pay?.minor)
     SectionCard(
         plan.displayName,
         accountName?.let { stringResource(Res.string.retirement_linked_to, it) } ?: stringResource(Res.string.retirement_no_account_linked),
     ) {
-        Column(
-            Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        ) {
+        SectionCardBody {
             Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
-            if ((!plan.entersOwnLimits || custom) && (superCard == null || superCard.load == HistoryLoad.LOADED)) {
-                PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
-                ProgressBar(RetirementRoom.barUsed(plan, result).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
-            }
-            if (change != null) LimitReasonNote(change, profile.sharePercent)
+            val showsRoom = (!plan.entersOwnLimits || custom) && (superCard == null || superCard.load == HistoryLoad.LOADED)
+            PlanRoomStatus(status, roomFigures(plan, result, status, label, ::money).takeIf { showsRoom })
+            if (change != null && status.showsLimit()) LimitReasonNote(change, profile.sharePercent)
             Text(
                 when {
                     accountName == null -> stringResource(Res.string.retirement_link_account)
@@ -423,7 +415,6 @@ private fun PlanCard(
             PlanRoomNotes(plan, result.carriesForward && !custom, sharedWith.map { it.displayName }) {
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
-            val pay = RetirementRoom.k401Pay(profile, context.yearlySalary)
             RegionPlanNotes(plan, profile, year, result, custom, pay, Sipp in sharedWith, superCard, ::money) {
                 context.navigation.open(AppRoute.RETIREMENT_LIMITS)
             }
@@ -435,35 +426,6 @@ private fun PlanCard(
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(years, year), ::money)
             }
-        }
-    }
-}
-
-@Composable
-private fun PlanRoomHeader(
-    label: String,
-    room: String,
-    allowance: String,
-) {
-    val palette = tandemPalette
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
-            Text(
-                room,
-                color = palette.text,
-                fontSize = TandemTypography.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
-            Text(
-                allowance,
-                color = palette.text,
-                fontSize = TandemTypography.body,
-                fontWeight = FontWeight.Medium,
-            )
         }
     }
 }

@@ -181,7 +181,11 @@ Each plan card shows:
 - A bar showing how much of your limit you've used. A 401(k)'s bar is full once no room is left, including when everything paid in reaches the overall cap through your employer's match.
 - **$2,000 put in**, or **$2,000 from you and $500 from your employer**. With no linked account: **Link an Actual account to read contributions.**
 
-Room left is your limit minus what counts toward it, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
+Room left is your limit minus what counts toward it, never below zero. When more went in than your limit allows, the card says **Over the limit in 2026** with the amount over, fills the bar in red and notes **Paying in more than the limit can bring a tax charge. Check the plan's rules for fixing an excess.** A 401(k) is over when your deferrals pass your limit, the overall cap or your pay.
+
+When your age or the end of a plan's participation period leaves no room, such as an RRSP after the year you turn 71 or a Lifetime ISA from 50, the card shows why in place of the limit and the bar, for example **No room yet: TFSA room starts in the year you turn 18.**
+
+When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
 
 Each card shows the exact dates of the plan year it covers, in your device's date format: for example 1 January 2026 – 31 December 2026, 1 April 2026 – 31 March 2027 for an Indian plan, 6 April 2026 – 5 April 2027 for a UK plan, or 1 July 2026 – 30 June 2027 for an Australian one.
 

@@ -22,7 +22,6 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
-import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.india.retirement.nps.Nps
 import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
@@ -35,18 +34,11 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.retirement_au_closed
 import app.tandemforactual.ui.generated.resources.retirement_dpsp_payout
-import app.tandemforactual.ui.generated.resources.retirement_fhsa_before_18
-import app.tandemforactual.ui.generated.resources.retirement_fhsa_closed
 import app.tandemforactual.ui.generated.resources.retirement_in_nps_old_regime
-import app.tandemforactual.ui.generated.resources.retirement_lisa_before_18
 import app.tandemforactual.ui.generated.resources.retirement_lisa_bonus
-import app.tandemforactual.ui.generated.resources.retirement_lisa_closed
 import app.tandemforactual.ui.generated.resources.retirement_lisa_penalty
 import app.tandemforactual.ui.generated.resources.retirement_own_limit_add
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_closed
-import app.tandemforactual.ui.generated.resources.retirement_tfsa_before_18
 import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_own
 import app.tandemforactual.ui.generated.resources.retirement_uk_allowance_set
 import app.tandemforactual.ui.generated.resources.retirement_uk_net_pay
@@ -80,14 +72,13 @@ internal fun RegionPlanNotes(
     val limitNote = plan.limitNoteResource
     val payBelowAllowance = pay != null && pay.minor < room.allowanceMinor
     when {
-        cutoff != null && plan != Lisa -> PlanNote(ageCutoffNote(cutoff))
+        cutoff != null && plan != Lisa -> Unit
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
-        plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
+        plan == Lisa -> LisaNotes(year, room.yoursMinor, money)
         plan == AuSuper -> SuperNotes(profile, year, label, room, superCard, money, onOpenLimits)
         limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
         plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(year, superCard, money, onOpenLimits)
         plan == Nps -> PlanNote(stringResource(Res.string.retirement_in_nps_old_regime))
-        plan == Fhsa && room.closed -> PlanNote(stringResource(Res.string.retirement_fhsa_closed))
         plan == K401 && (room.employerMinor > 0 || payBelowAllowance) -> AdditionsCapNote(year, label, pay, money)
         plan.entersOwnLimits && !custom -> PlanNoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
@@ -122,20 +113,6 @@ private fun AdditionsCapNote(
 }
 
 @Composable
-private fun ageCutoffNote(cutoff: AgeCutoff): String =
-    stringResource(
-        when (cutoff) {
-            AgeCutoff.TFSA_BEFORE_18 -> Res.string.retirement_tfsa_before_18
-            AgeCutoff.LISA_BEFORE_18 -> Res.string.retirement_lisa_before_18
-            AgeCutoff.LISA_FROM_50 -> Res.string.retirement_lisa_closed
-            AgeCutoff.RRSP_AFTER_71 -> Res.string.retirement_rrsp_closed
-            AgeCutoff.FHSA_BEFORE_18 -> Res.string.retirement_fhsa_before_18
-            AgeCutoff.FHSA_AFTER_71 -> Res.string.retirement_fhsa_closed
-            AgeCutoff.SUPER_AFTER_75 -> Res.string.retirement_au_closed
-        },
-    )
-
-@Composable
 private fun UkPensionNotes(
     plan: RetirementPlan,
     profile: RetirementProfile,
@@ -167,12 +144,10 @@ private fun UkPensionNotes(
 @Composable
 private fun LisaNotes(
     year: Int,
-    cutoff: AgeCutoff?,
     yoursMinor: Long,
     money: (Long) -> String,
 ) {
     if (yoursMinor > 0) PlanNote(stringResource(Res.string.retirement_lisa_bonus, money(Lisa.bonus(year, yoursMinor))))
-    cutoff?.let { PlanNote(ageCutoffNote(it)) }
     PlanNote(stringResource(Res.string.retirement_lisa_penalty))
 }
 
