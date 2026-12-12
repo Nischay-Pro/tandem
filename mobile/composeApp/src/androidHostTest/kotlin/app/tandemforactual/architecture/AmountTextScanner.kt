@@ -43,6 +43,25 @@ internal object AmountTextScanner {
     private val continuedEndings = listOf("=", "->", "?:", "+", "{", "(")
     private val continuedStarts = listOf(".", "?.", "?:", "+", "else")
 
+    /** An argument of a row, tile or pill component that may hold an amount, and the flag that draws it as one. */
+    private class Slot(
+        val name: String,
+        val position: Int,
+        val flag: String?,
+    )
+
+    private val slots =
+        mapOf(
+            "ListRow" to listOf(Slot("title", 0, "titleIsAmount"), Slot("subtitle", 1, "subtitleIsAmount")),
+            "ChoiceRow" to listOf(Slot("title", 0, null), Slot("subtitle", 1, "subtitleIsAmount")),
+            "StatTile" to listOf(Slot("value", 1, "amount")),
+            "FilterPills" to listOf(Slot("options", 0, "amountLabels")),
+            "PillGrid" to listOf(Slot("options", 0, null)),
+            "ToggleFilterPills" to listOf(Slot("options", 0, null)),
+        )
+    private val slotCall = Regex("""(?<![\w.])(${slots.keys.joinToString("|")})\(""")
+    private val formatterCallStart = Regex("""^(?:[\w.?]+\?\.let\s*\{\s*(?:\w+\s*->\s*)?)?(?:[\w.]+\??\.)?(\w+)\(""")
+
     private data class LocalName(
         val name: String,
         val isFunction: Boolean,
@@ -52,15 +71,53 @@ internal object AmountTextScanner {
     fun violations(source: String): List<Int> {
         val code = withoutComments(source)
         val money = moneyReference(code)
-        return textCall
-            .findAll(code)
-            .mapNotNull { call ->
-                val open = call.range.last
-                val arguments = code.substring(open + 1, skipBalanced(code, open) - 1)
+        val texts =
+            textCall.findAll(code).mapNotNull { call ->
+                val arguments = argumentsOf(code, call.range.last)
                 val text = textOf(splitArguments(arguments))
                 val drawsMoney = text != null && (money.containsMatchIn(text) || moneyName.matches(text))
                 code.lineAt(call.range.first).takeIf { drawsMoney && styleMarkers.none { it in arguments } }
-            }.toList()
+            }
+        val slotted =
+            slotCall.findAll(code).mapNotNull { call ->
+                val arguments = argumentsOf(code, call.range.last)
+                val parts = splitArguments(arguments)
+                val unflagged =
+                    slots.getValue(call.groupValues[1]).any { slot ->
+                        val value = slotOf(parts, slot)
+                        val shows =
+                            when {
+                                value == null -> false
+                                slot.name == "options" -> money.containsMatchIn(value) || moneyName.matches(value)
+                                else -> isAmount(value)
+                            }
+                        shows && (slot.flag == null || !Regex("""\b${slot.flag}\s*=""").containsMatchIn(arguments))
+                    }
+                code.lineAt(call.range.first).takeIf { unflagged }
+            }
+        return (texts + slotted).sorted().toList()
+    }
+
+    private fun argumentsOf(
+        code: String,
+        open: Int,
+    ) = code.substring(open + 1, skipBalanced(code, open) - 1)
+
+    private fun slotOf(
+        arguments: List<String>,
+        slot: Slot,
+    ): String? {
+        val named = Regex("""^${slot.name}\s*=(?!=)\s*""")
+        return arguments.firstNotNullOfOrNull { argument -> named.find(argument)?.let { argument.substring(it.range.last + 1) } }
+            ?: arguments.filterNot { namedArgument.containsMatchIn(it) }.getOrNull(slot.position)
+    }
+
+    /** Whether [value] is an amount on its own: one formatter call, perhaps behind `?.let`, or a name such as `total`. */
+    private fun isAmount(value: String): Boolean {
+        val text = value.trim()
+        if (moneyName.matches(text)) return true
+        val start = formatterCallStart.find(text)?.takeIf { it.groupValues[1] in formatters } ?: return false
+        return text.substring(skipBalanced(text, start.range.last)).trim() in setOf("", "}")
     }
 
     private fun String.lineAt(index: Int) = substring(0, index).count { it == '\n' } + 1

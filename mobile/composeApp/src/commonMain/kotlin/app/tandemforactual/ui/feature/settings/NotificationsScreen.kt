@@ -265,6 +265,7 @@ private fun MoneyAlertsSection(
                 LARGE_TRANSACTION_STEPS.map { it to state.formatCurrency(it) },
                 state.largeTransactionMinor,
                 { state.largeTransactionMinor = it },
+                amountLabels = true,
             )
         }
         if (state.selectedBudgetEncrypted) {

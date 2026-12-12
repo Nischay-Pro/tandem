@@ -15,7 +15,7 @@ Open **Settings → Appearance** to change how Tandem looks and moves. Changes a
 
 The **Appearance** row in Settings shows your theme and accent, such as `System · Tandem violet`.
 
-Balances, totals, amount fields and chart values use figures of equal width in every theme, so columns of amounts line up and a balance that changes doesn't shift sideways. Dates and other text keep the font's usual figures.
+Amounts shown on their own, such as balances, totals, amount fields, chart values and amount choices, use figures of equal width in every theme, so columns of amounts line up and a balance that changes doesn't shift sideways. A line that mixes an amount with other words may use equal-width figures throughout.
 
 ## In-app language picker
 

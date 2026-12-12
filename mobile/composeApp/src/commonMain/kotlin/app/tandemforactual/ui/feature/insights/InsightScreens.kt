@@ -311,12 +311,14 @@ private fun MonthlyReviewContent(
                     state.maskedCurrency(income),
                     pluralStringResource(Res.plurals.insights_deposits, deposits, deposits),
                     Modifier.weight(1f),
+                    amount = true,
                 )
                 StatTile(
                     stringResource(Res.string.insights_money_out),
                     state.maskedCurrency(spent),
                     pluralStringResource(Res.plurals.insights_purchases, purchases, purchases),
                     Modifier.weight(1f),
+                    amount = true,
                 )
             }
             if (overspent.isNotEmpty()) {

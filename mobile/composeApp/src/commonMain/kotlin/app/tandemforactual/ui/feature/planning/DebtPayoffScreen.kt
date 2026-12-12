@@ -240,7 +240,21 @@ private fun DebtPayoffControls(
             fontWeight = FontWeight.SemiBold,
         )
         val none = stringResource(Res.string.planning_debt_extra_none)
-        FilterPills(extraSteps.map { it to if (it == 0L) none else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
+        FilterPills(
+            extraSteps.map {
+                it to
+                    if (it ==
+                        0L
+                    ) {
+                        none
+                    } else {
+                        "+${state.formatCurrency(it)}"
+                    }
+            },
+            extra,
+            onExtraChange,
+            amountLabels = true,
+        )
     }
 }
 
@@ -329,6 +343,7 @@ private fun DebtPayoffComparison(
             saved?.let(state::maskedCurrency) ?: stringResource(Res.string.planning_debt_never_paid_off),
             stringResource(if (saved != null) Res.string.planning_debt_vs_minimums else Res.string.planning_debt_minimums_short),
             Modifier.weight(1f),
+            amount = saved != null,
         )
         if (debtCount > 1) {
             val compare = other?.let { plan.totalInterestMinor - it.totalInterestMinor }

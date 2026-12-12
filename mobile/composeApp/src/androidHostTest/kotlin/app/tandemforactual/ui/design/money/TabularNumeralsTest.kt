@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
+import app.tandemforactual.ui.design.cards.StatTile
+import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -105,6 +107,24 @@ class TabularNumeralsTest {
 
         assertEquals(TABULAR_NUMERALS, featureSettingsOf("$6,666.66"))
         assertEquals(TABULAR_NUMERALS, featureSettingsOf("$7,777.77"))
+    }
+
+    @Test
+    fun rowsTilesAndPillsMarkedAsAmountsUseTabularFigures() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    ListRow("$8,888.88", leading = RowLeading.None, options = ListRowOptions(titleIsAmount = true))
+                    ListRow("Savings", "$9,999.99", leading = RowLeading.None, options = ListRowOptions(subtitleIsAmount = true))
+                    FilterPills(listOf(1 to "$1,000"), 1, {}, amountLabels = true)
+                    StatTile("Money in", "$2,020.20", "3 deposits", amount = true)
+                    StatTile("Paid off in", "14 months", "Smallest first")
+                }
+            }
+        }
+
+        listOf("$8,888.88", "$9,999.99", "$1,000", "$2,020.20").forEach { assertEquals(TABULAR_NUMERALS, featureSettingsOf(it), it) }
+        assertEquals(null, featureSettingsOf("14 months"))
     }
 
     @Test

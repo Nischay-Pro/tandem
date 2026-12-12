@@ -73,6 +73,9 @@ internal data class ListRowOptions(
     val badge: RowBadge? = null,
     val selected: Boolean = false,
     val titleBadge: String? = null,
+    /** The title or subtitle is an amount on its own, drawn with figures of equal width. */
+    val titleIsAmount: Boolean = false,
+    val subtitleIsAmount: Boolean = false,
 )
 
 /** A small status mark on the corner of the row's icon. */

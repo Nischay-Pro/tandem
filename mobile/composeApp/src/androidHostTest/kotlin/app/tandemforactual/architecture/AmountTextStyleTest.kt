@@ -47,4 +47,31 @@ class AmountTextStyleTest {
         assertEquals(listOf(3), AmountTextScanner.violations(unstyled))
         assertEquals(emptyList<Int>(), AmountTextScanner.violations(styled))
     }
+
+    @Test
+    fun scannerFlagsAmountsInRowsTilesAndPillsWithoutTheirFlag() {
+        val unflagged =
+            """
+            fun Rows(state: AppState) {
+                ListRow(leading = RowLeading.None, title = money(payment.amountMinor))
+                ListRow(account.name, account.balanceMinor?.let { state.maskedAccountMoney(it, code) }, leading = RowLeading.None)
+                ChoiceRow(title, state.maskedAccountMoney(amount, currency), selected = true) {}
+                FilterPills(STEPS.map { it to state.formatCurrency(it) }, selected, onSelect)
+                StatTile(label, state.maskedCurrency(income), detail)
+            }
+            """.trimIndent()
+        val flagged =
+            """
+            fun Rows(state: AppState) {
+                ListRow(leading = RowLeading.None, title = money(payment.amountMinor), options = ListRowOptions(titleIsAmount = true))
+                ListRow(name, stringResource(Res.string.share, state.maskedCurrency(share)), leading = RowLeading.None)
+                ChoiceRow(title, state.maskedAccountMoney(amount, currency), selected = true, subtitleIsAmount = true) {}
+                FilterPills(STEPS.map { it to state.formatCurrency(it) }, selected, onSelect, amountLabels = true)
+                StatTile(label, state.maskedCurrency(income), detail, amount = true)
+                StatTile(label, months, detail)
+            }
+            """.trimIndent()
+        assertEquals(listOf(2, 3, 4, 5, 6), AmountTextScanner.violations(unflagged))
+        assertEquals(emptyList<Int>(), AmountTextScanner.violations(flagged))
+    }
 }

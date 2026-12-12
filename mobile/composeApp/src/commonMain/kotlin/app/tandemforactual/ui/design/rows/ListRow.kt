@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -148,13 +150,28 @@ internal fun ListRow(
 private fun ListRowTitle(
     title: String,
     color: Color,
-    animate: Boolean,
+    options: ListRowOptions,
     modifier: Modifier = Modifier,
 ) {
-    if (animate) {
-        AnimatedStatusText(title, color, modifier, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+    val tabular = options.titleIsAmount
+    if (options.animateChanges) {
+        AnimatedStatusText(
+            title,
+            color,
+            modifier,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.Medium,
+            tabularFigures = tabular,
+        )
     } else {
-        Text(title, modifier, color = color, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+        Text(
+            title,
+            modifier,
+            color = color,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.Medium,
+            style = if (tabular) tabularTextStyle else LocalTextStyle.current,
+        )
     }
 }
 
@@ -350,10 +367,10 @@ private fun ListRowText(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         val badge = options.titleBadge
         if (badge == null) {
-            ListRowTitle(title, titleColor, options.animateChanges)
+            ListRowTitle(title, titleColor, options)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                ListRowTitle(title, titleColor, options.animateChanges, Modifier.weight(1f, fill = false))
+                ListRowTitle(title, titleColor, options, Modifier.weight(1f, fill = false))
                 Badge(badge)
             }
         }
@@ -366,12 +383,14 @@ private fun ListRowText(
                     palette.muted,
                     fontSize = TandemTypography.caption,
                     fractionDigits = 2,
+                    tabularFigures = options.subtitleIsAmount,
                 )
             } else {
                 Text(
                     amountAnnotatedString(subtitle),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
+                    style = if (options.subtitleIsAmount) tabularTextStyle else LocalTextStyle.current,
                 )
             }
         }

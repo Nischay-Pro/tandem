@@ -196,6 +196,7 @@ private fun CardPaymentAmounts(
             title,
             state.maskedAccountMoney(suggestion.amountMinor, currency),
             selected = entered == suggestion.amountMinor,
+            subtitleIsAmount = true,
         ) { draft.amountText = state.formatAmount(suggestion.amountMinor) }
     }
     MoneyAmountInput(

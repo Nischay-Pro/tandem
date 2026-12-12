@@ -239,7 +239,7 @@ private fun RecentPayments(
                 leading = RowLeading.None,
                 title = money(payment.amountMinor),
                 subtitle = "${formatLiveDate(payment.date)} · ${payment.notes.trim()}",
-                options = ListRowOptions(showChevron = false),
+                options = ListRowOptions(showChevron = false, titleIsAmount = true),
                 onClick = onRemove?.let { remove -> { remove(payment) } },
             )
         }

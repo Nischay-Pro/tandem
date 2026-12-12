@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ internal fun StatTile(
     value: String,
     detail: String,
     modifier: Modifier = Modifier,
+    amount: Boolean = false,
 ) {
     val palette = tandemPalette
     SurfaceCard(modifier = modifier, animateSizeChanges = false) {
@@ -49,7 +51,7 @@ internal fun StatTile(
                 color = palette.text,
                 fontSize = TandemTypography.cardTitle,
                 fontWeight = FontWeight.SemiBold,
-                style = tabularTextStyle,
+                style = if (amount) tabularTextStyle else LocalTextStyle.current,
             )
             Text(
                 detail,
