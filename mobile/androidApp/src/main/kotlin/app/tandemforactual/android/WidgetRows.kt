@@ -129,20 +129,30 @@ internal fun <T> rowsThatFit(
     text: (T) -> Pair<String, String>,
 ): List<FittedRow<T>> = rowsThatFit(PaintMeasure(context), items, widthDp, heightDp, text)
 
-/** Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits. */
+/** Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits, read aloud as [spoken]. */
 internal fun <T> RemoteViews.showRows(
     rows: List<FittedRow<T>>,
     rowsId: Int,
     messageId: Int,
     summary: String,
+    spoken: String,
     row: (FittedRow<T>) -> RemoteViews,
 ) {
     removeAllViews(rowsId)
     rows.forEach { addView(rowsId, row(it)) }
     setViewVisibility(rowsId, if (rows.isEmpty()) View.GONE else View.VISIBLE)
     setViewVisibility(messageId, if (rows.isEmpty()) View.VISIBLE else View.GONE)
-    if (rows.isEmpty()) setTextViewText(messageId, summary)
+    if (rows.isEmpty()) {
+        setTextViewText(messageId, summary)
+        setContentDescription(messageId, spoken)
+    }
 }
+
+/** What TalkBack reads for a count [summary] that stands in for [rows]: the count, then every row's name and amount. */
+internal fun rowsSpoken(
+    summary: String,
+    rows: List<Pair<String, String>>,
+): String = "$summary: " + rows.joinToString("; ") { (name, amount) -> spokenWith(name, listOf(amount)) }
 
 private fun widgetPaint(
     context: Context,

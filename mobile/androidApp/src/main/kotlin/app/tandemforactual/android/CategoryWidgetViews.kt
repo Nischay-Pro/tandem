@@ -79,9 +79,13 @@ internal fun categoryViews(
         showSingle(context, views, categories.first(), settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - header)
     } else if (message == null) {
         val height = sizeDp.height - WIDGET_ENDS_DP - header
-        val rows = rowsThatFit(measure, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
+        val listed = categories.take(size.rows).map { it to (it.name to rowAmount(context, it, settings)) }
+        val rows = rowsThatFit(measure, listed, sizeDp.width, height) { it.second }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
-        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count) { amountRow(context, it.plan, it.item.balanceMinor < 0) }
+        val spoken = rowsSpoken(count, listed.map { it.second })
+        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count, spoken) {
+            amountRow(context, it.plan, it.item.first.balanceMinor < 0)
+        }
     }
     return views
 }
@@ -99,11 +103,9 @@ private fun showSingle(
     val full = if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name
     val captions = if (overspent) listOf(full, category.name) else listOf(full)
     val plan = planSingle(PaintMeasure(context), formatBudgetCurrency(category.balanceMinor, settings), captions, widthDp, roomDp)
-    if (overspent) {
-        views.showAmount(R.id.widget_single_amount_negative, R.id.widget_single_amount, plan.amount)
-    } else {
-        views.showAmount(R.id.widget_single_amount, R.id.widget_single_amount_negative, plan.amount)
-    }
+    val shown = if (overspent) R.id.widget_single_amount_negative else R.id.widget_single_amount
+    views.showAmount(shown, if (overspent) R.id.widget_single_amount else R.id.widget_single_amount_negative, plan.amount)
+    views.setContentDescription(shown, spokenWith(plan.amount.spoken, listOf(full).filter { it != plan.caption }))
     views.setTextViewText(R.id.widget_single_caption, plan.caption.orEmpty())
     views.setViewVisibility(R.id.widget_single_caption, if (plan.caption != null) View.VISIBLE else View.GONE)
 }

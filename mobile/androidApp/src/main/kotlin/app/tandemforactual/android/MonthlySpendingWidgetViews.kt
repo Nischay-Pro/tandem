@@ -50,7 +50,9 @@ internal fun monthlySpendingViews(
         val title = titleHeightDp(context, context.getString(R.string.widget_spending_label), sizeDp.width)
         val above = sizeDp.height - WIDGET_ENDS_DP - title - SPENT_GAP_DP - spent.heightDp
         val comparison = wrappedHeightDp(context, compared, COMPARED_SP, bold = false, widthDp = textWidth) + TITLE_GAP_DP
-        views.setViewVisibility(R.id.widget_spent_compared, if (comparison <= above) View.VISIBLE else View.GONE)
+        val comparedFits = comparison <= above
+        views.setViewVisibility(R.id.widget_spent_compared, if (comparedFits) View.VISIBLE else View.GONE)
+        views.setContentDescription(R.id.widget_spent, spokenWith(spent.spoken, if (comparedFits) emptyList() else listOf(compared)))
         val amount = { category: SpendingCategory -> formatBudgetCurrency(category.spentMinor, settings) }
         views.removeAllViews(R.id.widget_rows)
         rowsThatFit(context, summary.topCategories, sizeDp.width, above - comparison) { it.name to amount(it) }

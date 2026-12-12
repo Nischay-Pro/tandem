@@ -40,6 +40,12 @@ internal fun fitAmount(
     widthDp: Float,
 ): FittedAmount = fitAmount(PaintMeasure(context), amount, maxSp, widthDp)
 
+/** What TalkBack reads for [shown]: it, then any [hidden] labels the widget had no room to draw. */
+internal fun spokenWith(
+    shown: String,
+    hidden: List<String>,
+): String = (listOf(shown) + hidden).filter { it.isNotBlank() }.joinToString(", ")
+
 /** Sets the text view [id] to [amount] at its fitted size. */
 internal fun RemoteViews.setAmount(
     id: Int,

@@ -141,12 +141,13 @@ struct WidgetHeader: View {
 }
 
 /// As many of the items as fit the height offered, so a row that wraps pushes the last rows out instead of being cut.
-/// When not even the first row fits, it shows `summary` instead, or nothing without one.
+/// When not even the first row fits, it shows `summary` instead, or nothing without one; VoiceOver then reads `spoken` too.
 struct FittingRows<Item, Row: View>: View {
     let items: [Item]
     var spacing: CGFloat = 6
     var alignment: Alignment = .bottomLeading
     var summary: String?
+    var spoken: [String] = []
     @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
@@ -161,6 +162,7 @@ struct FittingRows<Item, Row: View>: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(spoken.isEmpty ? summary : "\(summary): \(spoken.joined(separator: "; "))")
             } else {
                 Color.clear.frame(width: 0, height: 0)
             }
@@ -216,6 +218,10 @@ struct AmountRow: View {
 enum WidgetCount {
     static func text(_ count: Int, _ one: String, _ other: String) -> String {
         "\(count) \(count == 1 ? one : other)"
+    }
+
+    static func row(_ name: String, _ amount: String) -> String {
+        [name, amount].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 
@@ -381,7 +387,8 @@ private struct UpcomingBillsView: View {
                 Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 let count = WidgetCount.text(entry.snapshot?.bills?.count ?? 0, "bill due", "bills due")
-                FittingRows(items: bills, alignment: .topLeading, summary: count) { bill in
+                let spoken = bills.map { WidgetCount.row("\(BillDate.label($0.date)) · \($0.name)", $0.amount.map(WidgetAmounts.shown) ?? "") }
+                FittingRows(items: bills, alignment: .topLeading, summary: count, spoken: spoken) { bill in
                     Link(destination: BillLink.url(bill.id)) {
                         BillRow(bill: bill)
                     }
@@ -583,7 +590,13 @@ private struct AccountBalancesView: View {
                 Text("Touch and hold to choose accounts.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 let chosen = entry.snapshot?.accounts(withIds: entry.accountIds).count ?? 0
-                FittingRows(items: accounts, alignment: .topLeading, summary: WidgetCount.text(chosen, "account", "accounts")) { account in
+                let spoken = accounts.map { WidgetCount.row($0.name, WidgetAmounts.shown($0.balance)) }
+                FittingRows(
+                    items: accounts,
+                    alignment: .topLeading,
+                    summary: WidgetCount.text(chosen, "account", "accounts"),
+                    spoken: spoken
+                ) { account in
                     AmountRow(
                         name: account.name,
                         amount: WidgetAmounts.shown(account.balance),

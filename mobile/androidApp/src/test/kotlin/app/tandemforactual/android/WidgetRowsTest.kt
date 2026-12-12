@@ -118,6 +118,16 @@ class WidgetRowsTest {
     }
 
     @Test
+    fun talkBackStillReadsTextTheWidgetHadNoRoomToShow() {
+        assertEquals("-$1,234.56, Rent · overspent", spokenWith("-$1,234.56", listOf("Rent · overspent")))
+        assertEquals("$84.00", spokenWith("$84.00", listOf("")))
+        assertEquals(
+            "2 accounts: Joint checking, $12,345.67; Phone bill",
+            rowsSpoken("2 accounts", listOf("Joint checking" to "$12,345.67", "Phone bill" to "")),
+        )
+    }
+
+    @Test
     fun widgetsLayOutForSixteenSizes() {
         assertEquals(16, listWidgetSizes.size)
     }

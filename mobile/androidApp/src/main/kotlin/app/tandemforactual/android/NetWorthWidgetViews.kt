@@ -54,6 +54,8 @@ internal fun netWorthViews(
         val room = sizeDp.height - NET_WORTH_ENDS_DP - used
         val fits = wrappedHeightDp(context, detail, DETAIL_SP, bold = false, widthDp = textWidth) <= room
         views.setViewVisibility(R.id.widget_net_worth_detail, if (fits) View.VISIBLE else View.GONE)
+        val shown = if (total != null && total < 0) R.id.widget_net_worth_negative else R.id.widget_net_worth
+        views.setContentDescription(shown, spokenWith(amount.spoken, if (fits) emptyList() else listOf(detail)))
     }
     return views
 }
