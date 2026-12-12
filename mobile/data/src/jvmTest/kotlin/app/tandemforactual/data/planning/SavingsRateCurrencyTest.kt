@@ -106,6 +106,41 @@ class SavingsRateCurrencyTest {
     }
 
     @Test
+    fun theTargetsSalaryIsKeptInTheCurrencyThePlansShare() {
+        val k401 = listOf(RetirementProfile(K401.id, accountIds = listOf("k")))
+        val targets = RetirementTargets(salaryMinor = 9_000_000)
+        val balances = mapOf("k" to 18_000_000L, "elsewhere" to 5_000_000L)
+        listOf("EUR", "JPY").forEach { budget ->
+            assertEquals("USD", RetirementProgress.targetsCurrency(k401, budget, emptyMap()))
+            assertEquals(Salary(9_000_000, "USD"), RetirementProgress.salary(k401, targets, budget, emptyMap(), emptyList()).salary)
+            val forCap = RetirementProgress.targetsSalaryIn("USD", k401, targets, budget, emptyMap(), emptyList())
+            assertEquals(Salary(9_000_000, "USD"), forCap)
+            val balance = RetirementProgress.balanceIn("USD", k401, balances, budget, emptyMap(), emptyList())
+            assertEquals(ConvertedTotal(18_000_000, false, emptySet(), null), balance)
+            assertEquals(SavingsMilestone(40, 200, 300), RetirementProgress.milestone(40, balance.totalMinor, 9_000_000))
+        }
+        val rrsp = listOf(RetirementProfile(Rrsp.id, accountIds = listOf("rrsp")))
+        assertEquals("CAD", RetirementProgress.targetsCurrency(rrsp, "USD", emptyMap()))
+        assertNull(RetirementProgress.targetsSalaryIn("USD", rrsp, RetirementTargets(), "USD", emptyMap(), emptyList()))
+    }
+
+    @Test
+    fun plansInTwoCurrenciesKeepTheTargetsSalaryInTheBudgetsCurrency() {
+        val pension = RetirementProfile(OccupationalPension.id, accountIds = listOf("eu"))
+        val profiles = listOf(RetirementProfile(K401.id, accountIds = listOf("k")), pension)
+        val targets = RetirementTargets(salaryMinor = 9_000_000)
+        assertEquals("EUR", RetirementProgress.targetsCurrency(profiles, "EUR", emptyMap()))
+        val forCap = RetirementProgress.targetsSalaryIn("USD", profiles, targets, "EUR", emptyMap(), rates)
+        assertEquals(Salary(10_000_000, "USD"), forCap)
+        assertNull(RetirementProgress.targetsSalaryIn("USD", profiles, targets, "EUR", emptyMap(), emptyList()))
+        val balances = mapOf("k" to 1_000_000L, "eu" to 900_000L)
+        val converted = RetirementProgress.balanceIn("EUR", profiles, balances, "EUR", emptyMap(), rates)
+        assertEquals(ConvertedTotal(1_800_000, true, emptySet(), "2026-01-01"), converted)
+        val missing = RetirementProgress.balanceIn("EUR", profiles, balances, "EUR", emptyMap(), emptyList())
+        assertEquals(ConvertedTotal(900_000, false, setOf("USD"), null), missing)
+    }
+
+    @Test
     fun epsDepositsAreTheEmployersInTheSavingsRate() {
         val profiles =
             listOf(RetirementProfile(Epf.id, accountIds = listOf("epf")), RetirementProfile(Eps.id, accountIds = listOf("eps")))

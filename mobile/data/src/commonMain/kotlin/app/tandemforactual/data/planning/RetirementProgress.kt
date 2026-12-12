@@ -49,8 +49,8 @@ data class SavingsMilestone(
 )
 
 /**
- * The savings rate to aim for, a yearly salary in the budget's currency for when no plan has one, and whether the milestones
- * card is hidden. Kept only in Tandem's planning records.
+ * The savings rate to aim for, a yearly salary that replaces the plans' own, and whether the milestones card is hidden. The
+ * salary is in [RetirementProgress.targetsCurrency]. Kept only in Tandem's planning records.
  */
 data class RetirementTargets(
     val targetSavingsRateBasisPoints: Int = DEFAULT_SAVINGS_RATE_BASIS_POINTS,
@@ -131,11 +131,18 @@ object RetirementProgress {
         return if (gain <= 0 || currentPercent >= 100) null else SavingWhatIf(monthly, (currentPercent + gain).coerceAtMost(100))
     }
 
+    /** The currency the salary entered with the targets is typed and kept in: the one all plans share, else the budget's. */
+    fun targetsCurrency(
+        profiles: List<RetirementProfile>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+    ): String = profiles.mapNotNull { planCurrency(it, budgetCurrency, accountCurrencies) }.distinct().singleOrNull() ?: budgetCurrency
+
     /**
      * The salary the savings rate is worked out against, in the currency the rate is shown in. A salary entered with the
-     * targets is in the one currency all plans share, or the budget's when they don't. Otherwise it's the largest salary
-     * entered for a plan, in that plan's currency: salaries in other currencies are compared at the latest rate into the first
-     * salaried plan's, and one without a rate is left out and named. Neither needs a rate when every plan shares a currency.
+     * targets is in [targetsCurrency]. Otherwise it's the largest salary entered for a plan, in that plan's currency:
+     * salaries in other currencies are compared at the latest rate into the first salaried plan's, and one without a rate is
+     * left out and named. Neither needs a rate when every plan shares a currency.
      */
     fun salary(
         profiles: List<RetirementProfile>,
@@ -144,10 +151,10 @@ object RetirementProgress {
         accountCurrencies: Map<String, String>,
         rates: List<ExchangeRate>,
     ): SalaryLookup {
-        val plans = profiles.mapNotNull { profile -> planCurrency(profile, budgetCurrency, accountCurrencies)?.let { profile to it } }
         targets.salaryMinor?.let { minor ->
-            return SalaryLookup(Salary(minor, plans.map { it.second }.distinct().singleOrNull() ?: budgetCurrency), emptySet())
+            return SalaryLookup(Salary(minor, targetsCurrency(profiles, budgetCurrency, accountCurrencies)), emptySet())
         }
+        val plans = profiles.mapNotNull { profile -> planCurrency(profile, budgetCurrency, accountCurrencies)?.let { profile to it } }
         val salaries = plans.mapNotNull { (profile, currency) -> profile.salaryMinor?.takeIf { it > 0 }?.let { Salary(it, currency) } }
         val reference = salaries.firstOrNull()?.currency ?: return SalaryLookup(null, emptySet())
         val compared = salaries.map { it to inCurrency(it.minor, it.currency, reference, rates) }
@@ -161,6 +168,20 @@ object RetirementProgress {
         currency: String,
         rates: List<ExchangeRate>,
     ): Long? = inCurrency(salary.minor, salary.currency, currency, rates)
+
+    /** The salary entered with the targets, converted into [currency] when it's kept in another; null without one or a rate. */
+    fun targetsSalaryIn(
+        currency: String,
+        profiles: List<RetirementProfile>,
+        targets: RetirementTargets,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+        rates: List<ExchangeRate>,
+    ): Salary? {
+        val minor = targets.salaryMinor ?: return null
+        val entered = Salary(minor, targetsCurrency(profiles, budgetCurrency, accountCurrencies))
+        return salaryIn(entered, currency, rates)?.let { Salary(it, currency) }
+    }
 
     private fun inCurrency(
         minor: Long,
@@ -189,14 +210,37 @@ object RetirementProgress {
         accountCurrencies: Map<String, String>,
         rates: List<ExchangeRate>,
     ): ConvertedMovements {
-        val planCurrencies =
-            profiles
-                .flatMap { profile ->
-                    val plan = planCurrency(profile, budgetCurrency, accountCurrencies) ?: return@flatMap emptyList()
-                    profile.accountIds.map { it to plan }
-                }.toMap()
-        return movementsIn(currency, movements.filterKeys(planCurrencies::containsKey), planCurrencies + accountCurrencies, rates)
+        val linked = linkedCurrencies(profiles, budgetCurrency, accountCurrencies)
+        return movementsIn(currency, movements.filterKeys(linked::containsKey), linked, rates)
     }
+
+    /**
+     * The linked accounts' [balances] in [currency], for savings by age. Each account is in its own currency, else its plan's,
+     * so plans in [currency] need no rate; one in a currency without a rate is left out and named.
+     */
+    fun balanceIn(
+        currency: String,
+        profiles: List<RetirementProfile>,
+        balances: Map<String, Long>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+        rates: List<ExchangeRate>,
+    ): ConvertedTotal {
+        val linked = linkedCurrencies(profiles, budgetCurrency, accountCurrencies)
+        return convertedTotal(linked.mapNotNull { (id, from) -> balances[id]?.let { it to from } }, currency, rates)
+    }
+
+    /** Each linked account's currency: its own when set, else its plan's. */
+    private fun linkedCurrencies(
+        profiles: List<RetirementProfile>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+    ): Map<String, String> =
+        profiles
+            .flatMap { profile ->
+                val plan = planCurrency(profile, budgetCurrency, accountCurrencies) ?: return@flatMap emptyList()
+                profile.accountIds.map { it to (accountCurrencies[it] ?: plan) }
+            }.toMap()
 
     /**
      * Money into the linked plans in the plan year [today] falls in, against [salary]; [movements] are in the salary's

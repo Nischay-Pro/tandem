@@ -92,7 +92,7 @@ class RetirementProgressCardsTest {
     @Test
     fun milestonesShowMultiplesAndMaskTheBalance() {
         var hides = 0
-        show { MilestoneCard(hidden, SavingsMilestone(40, 240, 300), 12_000_000) { hides++ } }
+        show { MilestoneCard(hidden, SavingsMilestone(40, 240, 300), 12_000_000, "USD") { hides++ } }
 
         composeTestRule.onNodeWithText("2.4× your salary").assertExists()
         composeTestRule.onNodeWithText("About 3.0× by age 40").assertExists()
