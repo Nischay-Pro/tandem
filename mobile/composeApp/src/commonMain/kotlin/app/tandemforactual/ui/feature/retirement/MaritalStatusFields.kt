@@ -21,6 +21,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_note_au_spouse
+import app.tandemforactual.ui.generated.resources.retirement_note_ira_separate
 import app.tandemforactual.ui.generated.resources.retirement_note_riester_spouse
 import app.tandemforactual.ui.generated.resources.retirement_note_spousal_ira
 import app.tandemforactual.ui.generated.resources.retirement_note_spousal_rrsp
@@ -125,6 +126,7 @@ internal fun spouseNote(
     when {
         status == null || status == MaritalStatus.SINGLE -> null
         plan == Ira && status == MaritalStatus.MARRIED -> Res.string.retirement_note_spousal_ira
+        plan == Ira -> Res.string.retirement_note_ira_separate
         plan == Riester -> Res.string.retirement_note_riester_spouse
         plan == Rrsp -> Res.string.retirement_note_spousal_rrsp
         plan == AuSuperNonConcessional -> Res.string.retirement_note_au_spouse
