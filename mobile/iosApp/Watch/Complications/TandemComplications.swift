@@ -99,7 +99,12 @@ private struct LeftToSpendComplicationView: View {
             Text(locked ? "Tandem · Locked" : "\(amount) \(summary?.leadsWithPerDay == true ? "a day" : "left")")
                 .privacySensitive()
         default:
-            RectangularSummary(title: title, amount: amount, negative: summary?.leftToSpendNegative == true, summary: summary)
+            RectangularSummary(
+                title: title,
+                amount: amount,
+                negative: summary?.leftToSpendNegative == true,
+                summary: summary
+            )
         }
     }
 }
@@ -221,7 +226,9 @@ struct WatchCategoryQuery: EntityQuery {
 }
 
 private func savedCategories() -> [WatchCategoryEntity] {
-    (WatchSummaryStore.load(from: WatchSummaryStore.fileURL())?.categories ?? []).map { WatchCategoryEntity(id: $0.id, name: $0.name) }
+    (WatchSummaryStore.load(from: WatchSummaryStore.fileURL())?.categories ?? []).map {
+        WatchCategoryEntity(id: $0.id, name: $0.name)
+    }
 }
 
 struct CategoryChoiceIntent: WidgetConfigurationIntent {
@@ -265,13 +272,21 @@ struct CategoryProvider: AppIntentTimelineProvider {
 
     private func entry(_ configuration: CategoryChoiceIntent) -> CategoryEntry {
         let summary = WatchSummaryStore.load(from: WatchSummaryStore.fileURL())
-        return CategoryEntry(date: Date(), summary: summary, categoryId: configuration.category?.id ?? summary?.categories?.first?.id)
+        return CategoryEntry(
+            date: Date(),
+            summary: summary,
+            categoryId: configuration.category?.id ?? summary?.categories?.first?.id
+        )
     }
 }
 
 struct CategoryComplication: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "WatchCategory", intent: CategoryChoiceIntent.self, provider: CategoryProvider()) { entry in
+        AppIntentConfiguration(
+            kind: "WatchCategory",
+            intent: CategoryChoiceIntent.self,
+            provider: CategoryProvider()
+        ) { entry in
             CategoryComplicationView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
@@ -307,7 +322,8 @@ private struct CategoryComplicationView: View {
                     .font(.caption2)
                     .foregroundStyle(accent)
                     .lineLimit(1)
-                if let message = summary?.statusMessage ?? (entry.category == nil ? "Pin it in Tandem on your iPhone." : nil) {
+                if let message = summary?.statusMessage
+                    ?? (entry.category == nil ? "Pin it in Tandem on your iPhone." : nil) {
                     Text(message)
                         .font(.footnote)
                         .lineLimit(2)

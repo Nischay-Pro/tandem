@@ -8,7 +8,8 @@ mkdir -p "$scratch_root"
 env_file="$(mktemp "$scratch_root/production.XXXXXX.env")"
 chmod 600 "$env_file"
 secret_dir="$scratch_root/secrets"
-mkdir -m 700 -p "$secret_dir"
+mkdir -p "$secret_dir"
+chmod 700 "$secret_dir"
 project="tandem-release-check"
 edge_network="${project}-edge"
 test_api_host_port="${TEST_API_HOST_PORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')}"
@@ -113,7 +114,8 @@ if compgen -G "$scratch_root/tandem-full-destination*" >/dev/null; then
 fi
 
 stale_dir="$scratch_root/stale-backups"
-mkdir -m 700 -p "$stale_dir"
+mkdir -p "$stale_dir"
+chmod 700 "$stale_dir"
 cp "$scheduled_dir/$(sed -n '2p' "$marker").postgres.dump" "$stale_dir/"
 printf '2000-01-01T00:00:00Z\n%s\n' "$(sed -n '2p' "$marker")" > "$stale_dir/tandem-backup.last-success"
 if "${data[@]}" status "$stale_dir" >/dev/null 2>&1; then

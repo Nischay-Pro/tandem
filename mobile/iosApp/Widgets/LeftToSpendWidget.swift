@@ -4,7 +4,11 @@ import WidgetKit
 
 struct LeftToSpendWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "LeftToSpend", intent: LeftToSpendIntent.self, provider: LeftToSpendProvider()) { entry in
+        AppIntentConfiguration(
+            kind: "LeftToSpend",
+            intent: LeftToSpendIntent.self,
+            provider: LeftToSpendProvider()
+        ) { entry in
             LeftToSpendView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
@@ -31,7 +35,9 @@ struct CategoryEntity: AppEntity {
 struct CategoryQuery: EntityQuery {
     func entities(for identifiers: [CategoryEntity.ID]) async throws -> [CategoryEntity] {
         let known = Self.all()
-        return identifiers.map { id in known.first { $0.id == id } ?? CategoryEntity(id: id, name: "Category", group: "") }
+        return identifiers.map { id in
+            known.first { $0.id == id } ?? CategoryEntity(id: id, name: "Category", group: "")
+        }
     }
 
     func suggestedEntities() async throws -> [CategoryEntity] {
@@ -62,7 +68,11 @@ struct LeftToSpendEntry: TimelineEntry {
 
 struct LeftToSpendProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> LeftToSpendEntry {
-        LeftToSpendEntry(date: Date(), snapshot: .preview, categoryIds: WidgetSnapshot.preview.categories?.map(\.id) ?? [])
+        LeftToSpendEntry(
+            date: Date(),
+            snapshot: .preview,
+            categoryIds: WidgetSnapshot.preview.categories?.map(\.id) ?? []
+        )
     }
 
     func snapshot(for configuration: LeftToSpendIntent, in context: Context) async -> LeftToSpendEntry {

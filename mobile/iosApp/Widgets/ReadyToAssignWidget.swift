@@ -111,8 +111,22 @@ extension WidgetSnapshot {
         readyToAssignNegative: false,
         spent: "$1,182.40",
         categories: [
-            Category(id: "groceries", name: "Groceries", group: "Living", amount: "$182.40", text: "$182.40", overspent: false),
-            Category(id: "eating-out", name: "Eating out", group: "Fun", amount: "-$12.50", text: "$12.50 over", overspent: true),
+            Category(
+                id: "groceries",
+                name: "Groceries",
+                group: "Living",
+                amount: "$182.40",
+                text: "$182.40",
+                overspent: false
+            ),
+            Category(
+                id: "eating-out",
+                name: "Eating out",
+                group: "Fun",
+                amount: "-$12.50",
+                text: "$12.50 over",
+                overspent: true
+            ),
             Category(id: "fuel", name: "Fuel", group: "Transport", amount: "$64.00", text: "$64.00", overspent: false),
         ],
         accounts: [

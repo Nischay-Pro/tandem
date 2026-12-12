@@ -10,82 +10,11 @@ struct WatchSummary: Codable, Equatable {
         case ready
     }
 
-    struct Transaction: Codable, Equatable, Hashable {
-        let payee: String
-        let amount: String
-        let date: String
-
-        enum CodingKeys: String, CodingKey {
-            case payee = "n"
-            case amount = "a"
-            case date = "d"
-        }
-    }
-
-    struct Category: Codable, Equatable, Identifiable, Hashable {
-        let id: String
-        let name: String
-        let left: String?
-        let overspent: Bool?
-        let spentPercent: Int?
-        let budgeted: String?
-        let spent: String?
-        let transactions: [Transaction]?
-
-        enum CodingKeys: String, CodingKey {
-            case id = "i"
-            case name = "n"
-            case left = "l"
-            case overspent = "o"
-            case spentPercent = "p"
-            case budgeted = "bu"
-            case spent = "sp"
-            case transactions = "x"
-        }
-
-        var isOverspent: Bool { overspent == true }
-
-        /// How full the category's bar is, from 0 to 1.
-        var progress: Double { min(max(Double(spentPercent ?? 0) / 100, 0), 1) }
-    }
-
-    struct Bill: Codable, Equatable, Hashable {
-        let name: String
-        let date: String
-        let amount: String?
-
-        enum CodingKeys: String, CodingKey {
-            case name = "n"
-            case date = "d"
-            case amount = "a"
-        }
-    }
-
-    struct Choice: Codable, Equatable, Identifiable, Hashable {
-        let id: String
-        let name: String
-
-        enum CodingKeys: String, CodingKey {
-            case id = "i"
-            case name = "n"
-        }
-    }
-
-    struct QuickAdd: Codable, Equatable {
-        let open: Bool
-        let fractionDigits: Int?
-        let accounts: [Choice]?
-        let payees: [String]?
-        let recentCategories: [Choice]?
-
-        enum CodingKeys: String, CodingKey {
-            case open = "on"
-            case fractionDigits = "f"
-            case accounts = "a"
-            case payees = "p"
-            case recentCategories = "k"
-        }
-    }
+    typealias Transaction = WatchSummaryTransaction
+    typealias Category = WatchSummaryCategory
+    typealias Bill = WatchSummaryBill
+    typealias Choice = WatchSummaryChoice
+    typealias QuickAdd = WatchSummaryQuickAdd
 
     let version: Int
     let state: State
@@ -219,6 +148,83 @@ struct WatchSummary: Codable, Equatable {
     }
 }
 
+struct WatchSummaryTransaction: Codable, Equatable, Hashable {
+    let payee: String
+    let amount: String
+    let date: String
+
+    enum CodingKeys: String, CodingKey {
+        case payee = "n"
+        case amount = "a"
+        case date = "d"
+    }
+}
+
+struct WatchSummaryCategory: Codable, Equatable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let left: String?
+    let overspent: Bool?
+    let spentPercent: Int?
+    let budgeted: String?
+    let spent: String?
+    let transactions: [WatchSummaryTransaction]?
+
+    enum CodingKeys: String, CodingKey {
+        case id = "i"
+        case name = "n"
+        case left = "l"
+        case overspent = "o"
+        case spentPercent = "p"
+        case budgeted = "bu"
+        case spent = "sp"
+        case transactions = "x"
+    }
+
+    var isOverspent: Bool { overspent == true }
+
+    /// How full the category's bar is, from 0 to 1.
+    var progress: Double { min(max(Double(spentPercent ?? 0) / 100, 0), 1) }
+}
+
+struct WatchSummaryBill: Codable, Equatable, Hashable {
+    let name: String
+    let date: String
+    let amount: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name = "n"
+        case date = "d"
+        case amount = "a"
+    }
+}
+
+struct WatchSummaryChoice: Codable, Equatable, Identifiable, Hashable {
+    let id: String
+    let name: String
+
+    enum CodingKeys: String, CodingKey {
+        case id = "i"
+        case name = "n"
+    }
+}
+
+struct WatchSummaryQuickAdd: Codable, Equatable {
+    let open: Bool
+    let fractionDigits: Int?
+    let accounts: [WatchSummaryChoice]?
+    let payees: [String]?
+    let recentCategories: [WatchSummaryChoice]?
+
+    enum CodingKeys: String, CodingKey {
+        case open = "on"
+        case fractionDigits = "f"
+        case accounts = "a"
+        case payees = "p"
+        case recentCategories = "k"
+    }
+}
+
 /// The iPhone's rule for what reaches the watch. A summary made while Tandem is closed never replaces numbers the watch
 /// got after an unlock of the same budget, unless app lock asks the watch to lock; a new budget, sign-out, or anything
 /// else always goes through.
@@ -288,7 +294,8 @@ enum WatchDates {
     static func relative(_ day: String, now: Date = Date(), calendar: Calendar = WatchDates.gregorian) -> String {
         guard let date = parse(day, calendar: calendar) else { return day }
         if calendar.isDate(date, inSameDayAs: now) { return "Today" }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
+           calendar.isDate(date, inSameDayAs: tomorrow) {
             return "Tomorrow"
         }
         return short(day)

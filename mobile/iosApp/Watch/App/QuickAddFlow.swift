@@ -7,8 +7,8 @@ struct QuickAddFlow: View {
 
     @State private var path: [Step] = []
     @State private var amount: WatchAmountInput
-    @State private var category: WatchSummary.Choice? = nil
-    @State private var payee: String? = nil
+    @State private var category: WatchSummary.Choice?
+    @State private var payee: String?
     @State private var accountId: String?
 
     enum Step: Hashable {

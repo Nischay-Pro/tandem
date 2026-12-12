@@ -1,0 +1,80 @@
+# Area labels from the files a pull request changes. scripts/github-labels.sh creates them.
+android:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/androidApp/**
+          - mobile/baselineprofile/**
+          - mobile/*/src/android*/**
+          - mobile/*/src/jvmAndAndroidMain/**
+
+ios:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/iosApp/**
+          - mobile/*/src/ios*/**
+          - "**/*.swift"
+
+wear:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/wearApp/**
+          - mobile/wearable-play/**
+
+watch:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/iosApp/Watch/**
+          - mobile/watch-protocol/**
+
+widgets:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/iosApp/Widgets/**
+          - mobile/iosApp/WidgetSnapshotStore.swift
+          - mobile/androidApp/src/*/kotlin/**/*Widget*.kt
+          - mobile/androidApp/src/*/res/**/*widget*
+          - scripts/screenshots/ios-widgets/**
+
+mobile-core:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/*/src/commonMain/**
+          - mobile/*/src/commonTest/**
+          - mobile/data/**
+          - mobile/api-client/**
+
+api:
+  - changed-files:
+      - any-glob-to-any-file:
+          - services/api/**
+          - docs/api/**
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/**
+          - website/**
+          - "*.md"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+
+dependencies:
+  - any:
+      - changed-files:
+          - any-glob-to-any-file:
+              - mobile/gradle/libs.versions.toml
+              - mobile/gradle/wrapper/**
+              - "**/package.json"
+              - pnpm-lock.yaml
+              - website/package-lock.json
+              - "**/requirements.txt"
+      - head-branch:
+          - ^dependabot/
+
+translations:
+  - changed-files:
+      - any-glob-to-any-file:
+          - mobile/*/src/**/values-*/strings.xml

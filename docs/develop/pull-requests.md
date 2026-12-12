@@ -98,7 +98,26 @@ Testing section whenever Dependabot opens or rewrites a pull request. The
 description check reads the live description for Dependabot pull requests, so
 it sees that change.
 
-Run it on a saved description with `python3 scripts/check-pr-body.py body.md`,
+## Labels
+
+The `Maintenance: Pull request labels` workflow labels every pull request,
+including ones from forks, without running its code:
+
+- **Areas,** from the changed files (`.github/labeler.yml`): `android`, `ios`,
+  `wear`, `watch`, `widgets`, `mobile-core`, `api`, `docs`, `ci`,
+  `dependencies` and `translations`. They follow the pull request as it changes.
+- **Type,** from the title: `feat` is `enhancement`, `fix` is `bug`, `perf` is
+  `performance`, a `security` type or scope is `security`, and every other type
+  is `internal`. Editing the title updates it.
+
+The GitHub release notes group pull requests by type label into Security, New,
+Fixes and Performance, leave out `internal` and Dependabot pull requests, and
+show each title as a plain sentence without its `type(scope):` prefix. The
+store notes list the `feat`, `fix` and `perf` titles the same way.
+`scripts/github-labels.sh` creates the labels, and the workflow runs it when
+the list changes or on demand.
+
+Run the description check on a saved description with `python3 scripts/check-pr-body.py body.md`,
 or on an existing PR:
 
 ```sh
