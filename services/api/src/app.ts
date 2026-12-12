@@ -87,6 +87,14 @@ const wrappedKey = {
   },
   required: ["keyId", "wrappedKey", "wrapSalt", "keyCheck"],
 } as const;
+const keyChange = {
+  ...wrappedKey,
+  properties: {
+    ...wrappedKey.properties,
+    expectedKeyId: { ...keyId, type: ["string", "null"] },
+  },
+  required: [...wrappedKey.required, "expectedKeyId"],
+} as const;
 const statusReply = {
   type: "object",
   properties: { status: { type: "string" } },
@@ -118,6 +126,18 @@ const refusals = {
       "Tandem couldn't reach the Actual server.",
     ),
   },
+} as const;
+const keyConflict = error(
+  "key_conflict",
+  "The planning key changed on another device.",
+);
+const keyConflictSchema = {
+  type: "object",
+  properties: {
+    ...errorSchema.properties,
+    currentKeyId: { type: ["string", "null"] },
+  },
+  required: ["error", "currentKeyId"],
 } as const;
 const budgetParams = {
   type: "object",
@@ -329,7 +349,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     async () => ({
       apiVersion: API_VERSION,
       ...(options.build ?? localBuild()),
-      features: ["planning-messages", "planning-key"],
+      features: ["planning-messages", "planning-key", "planning-key-reset"],
       budgetQuota: options.store.quota,
     }),
   );
@@ -388,14 +408,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           "Shares the budget's wrapped planning key. Replacing it with a different key drops every stored message, which the old key sealed; the device that replaced it sends them again under the new one.",
         security: [{ actualToken: [] }],
         params: budgetParams,
-        body: {
-          ...wrappedKey,
-          properties: {
-            ...wrappedKey.properties,
-            expectedKeyId: { ...keyId, type: ["string", "null"] },
-          },
-          required: [...wrappedKey.required, "expectedKeyId"],
-        },
+        body: keyChange,
         response: {
           200: statusReply,
           400: errorSchema,
@@ -423,14 +436,55 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         expectedKeyId,
       ))
         ? { status: "stored" }
-        : reply
-            .code(409)
-            .send(
-              error(
-                "key_conflict",
-                "The planning key changed on another device.",
-              ),
-            );
+        : reply.code(409).send(keyConflict);
+    },
+  );
+
+  app.post<{
+    Params: { budgetId: string };
+    Body: WrappedKey & { expectedKeyId: string | null };
+  }>(
+    "/extension/v1/budgets/:budgetId/key/reset",
+    {
+      schema: {
+        operationId: "resetPlanningKey",
+        description:
+          "Starts the budget's planning sync over when no device can unwrap its planning key any more: replaces the wrapped key and drops every stored message. Like putPlanningKey it needs an Actual session that can open the budget and the current key id, which getPlanningKey returns, so two devices starting over at once can't both win. A refusal names the key id the service holds instead. Devices still holding the old key can no longer unwrap the shared one and ask for the new recovery key.",
+        security: [{ actualToken: [] }],
+        params: budgetParams,
+        body: keyChange,
+        response: {
+          200: statusReply,
+          400: errorSchema,
+          401: errorSchema,
+          403: errorSchema,
+          409: keyConflictSchema,
+          ...bodyFailures,
+          503: errorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (
+        !(await authorize(
+          request.headers["x-actual-token"] as string | undefined,
+          request.params.budgetId,
+          reply,
+        ))
+      )
+        return reply;
+      const { expectedKeyId, ...key } = request.body;
+      const change = await options.store.resetKey(
+        scope(request.params.budgetId),
+        key,
+        expectedKeyId,
+      );
+      if (!change.done)
+        return reply
+          .code(409)
+          .send({ ...keyConflict, currentKeyId: change.currentKeyId });
+      request.log.info("Planning key reset");
+      return { status: "reset" };
     },
   );
 

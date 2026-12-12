@@ -23,11 +23,45 @@ interface PlanningTransport {
         expectedKeyId: String?,
     ): Boolean
 
+    /**
+     * Starts planning sync over with [key] when no device can unwrap the shared one: swaps it in if the shared key is
+     * still [expectedKeyId] and drops every message stored so far. Returns null once done, or the refusal naming the key
+     * the service holds instead, from the same answer. Throws [PlanningResetUnsupportedException] when the service is too
+     * old to do it.
+     */
+    suspend fun resetKey(
+        key: WrappedPlanningKey,
+        expectedKeyId: String?,
+    ): PlanningStartOverRefused?
+
+    /** Deletes whatever is still stored under a key other than the shared one, as a start over cut short can leave. */
+    suspend fun dropOtherKeys()
+
     suspend fun messages(after: Long): PlanningMessagePage
 
     /** Stores [messages]; the service keeps only each cell's newest, so sending one again is harmless. */
     suspend fun send(messages: List<SealedPlanningMessage>)
 }
+
+/** Why a start over didn't happen. */
+enum class PlanningStartOverRefusal {
+    /** Another device changed the shared key first. */
+    CHANGED,
+
+    /** This device can unwrap the shared key after all. */
+    OPENS,
+
+    /** There is no shared key to start over from. */
+    NO_KEY,
+}
+
+/** A start over that didn't happen, and the shared key the service holds; [sharedKeyId] is null when unknown or none. */
+class PlanningStartOverRefused(
+    val reason: PlanningStartOverRefusal,
+    val sharedKeyId: String?,
+)
+
+class PlanningResetUnsupportedException : IllegalStateException("This server can't start planning sync over.")
 
 data class PlanningSyncResult(
     val uploaded: Int,
@@ -83,6 +117,51 @@ class PlanningSync(
         log.restart()
         return true
     }
+
+    /**
+     * Starts the shared planning key over when no device left can unwrap it, as once every holder of the recovery key is
+     * gone. It goes ahead only while the shared key is still [stuckOn], the one this device failed to unwrap, and none of
+     * [secrets] can unwrap it, so a device that fell behind can't wipe another device's start over. This device's messages
+     * move from [from] to [to] first, then [to] wrapped under [newSecret] replaces the shared key, which drops everything
+     * the old key sealed. Devices still on the old key ask for the new recovery key. Returns null once started over, or
+     * the shared key it found instead when that changed or this device can open it after all.
+     */
+    suspend fun startOver(
+        from: ByteArray,
+        to: ByteArray,
+        newSecret: ByteArray,
+        stuckOn: String,
+        secrets: List<ByteArray>,
+        keep: (ByteArray) -> Unit,
+    ): PlanningStartOverRefused? {
+        writeLock.requireWritable(budgetId)
+        val shared = transport.key() ?: return PlanningStartOverRefused(PlanningStartOverRefusal.NO_KEY, null)
+        if (shared.keyId != stuckOn) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, shared.keyId)
+        if (secrets.any { opens(shared, it) }) return PlanningStartOverRefused(PlanningStartOverRefusal.OPENS, shared.keyId)
+        switchKey(from, to, keep)
+        log.restart()
+        return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId), stuckOn)
+    }
+
+    /**
+     * Settles a start over whose outcome this device never heard: true when the shared key is [pendingKeyId], the one it
+     * asked for, after deleting whatever the old key left behind; false when the server holds another key; null when
+     * there is no shared key to tell by.
+     */
+    suspend fun settleStartOver(pendingKeyId: String): Boolean? {
+        val shared = transport.key() ?: return null
+        if (shared.keyId != pendingKeyId) return false
+        transport.dropOtherKeys()
+        return true
+    }
+
+    /** Whether [secret] unwraps the shared key as it is now; null when there is no shared key to check it against. */
+    suspend fun opensSharedKey(secret: ByteArray): Boolean? = transport.key()?.let { opens(it, secret) }
+
+    private fun opens(
+        shared: WrappedPlanningKey,
+        secret: ByteArray,
+    ): Boolean = runCatching { PlanningKeys.unwrap(shared, secret, budgetId) }.isSuccess
 
     /**
      * Re-seals local messages under [to] before [keep] stores it, so a switch cut short never leaves them under a key

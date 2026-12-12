@@ -32,6 +32,9 @@ internal actual fun rememberFileSharer(): (name: String, mimeType: String, conte
         }
     }
 
+@Composable
+internal actual fun rememberTextSharer(): (text: String) -> Unit = remember { { text -> presentShareSheet(listOf(text)) } }
+
 /**
  * Shows the system share sheet from the topmost screen. On iPad it's a popover, which needs an anchor or UIKit
  * throws, so it points at the middle of that screen.

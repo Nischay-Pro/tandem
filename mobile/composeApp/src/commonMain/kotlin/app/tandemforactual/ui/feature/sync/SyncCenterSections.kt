@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.ui.core.format.bankFailureLabel
@@ -12,12 +13,18 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.formatRecoveryKey
+import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.state.folderProblem
+import app.tandemforactual.ui.core.ui.PlanningStartOverAction
+import app.tandemforactual.ui.core.ui.SaveRecoveryKeySheet
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.core.ui.planningSyncDetail
+import app.tandemforactual.ui.core.ui.rememberPlanningStartOver
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -201,12 +208,14 @@ internal fun SyncCenterBankLinks(
 /** Where Tandem's optional extension service stands for this budget's planning details. */
 @Composable
 internal fun SyncCenterServices(
+    state: AppState,
     mobileSession: TandemMobileSession,
     onRecoveryKey: () -> Unit,
     onSyncPreferences: () -> Unit,
 ) {
     val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
+    val startOver = rememberPlanningStartOver(mobileSession, state.selectedBudgetId)
     val backend = mobileSession.planning.syncAccess.backend
     val fix = if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) onRecoveryKey else onSyncPreferences.takeIf { status.folderProblem }
     SectionCard(stringResource(Res.string.sync_center_extension), stringResource(Res.string.sync_center_extension_detail)) {
@@ -252,7 +261,33 @@ internal fun SyncCenterServices(
                 ),
             onClick = fix,
         )
+        if (startOver.offered && !state.selectedBudgetEncrypted && !state.readOnlyMode) {
+            DividerLine()
+            PlanningStartOverAction(startOver)
+        }
     }
+    NewRecoveryKeySheet(state, mobileSession, startOver)
+}
+
+/** The new recovery key once planning sync started over here, to save before anything else. */
+@Composable
+private fun NewRecoveryKeySheet(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    startOver: PlanningStartOverState,
+) {
+    val keyring = mobileSession.planning.keyring
+    val budgetId = state.selectedBudgetId
+    val encrypted = state.selectedBudgetEncrypted
+    SaveRecoveryKeySheet(
+        startOver.showingNewKey,
+        remember(budgetId, encrypted, startOver.showingNewKey) { if (encrypted) "" else formatRecoveryKey(keyring.recoveryKey(budgetId)) },
+        onSaved = {
+            keyring.markRecoveryKeySaved(budgetId)
+            startOver.showingNewKey = false
+        },
+        onDismiss = { startOver.showingNewKey = false },
+    )
 }
 
 /** A fresh copy from Actual for when sync can't sort itself out; this device's copy is set aside as a backup first. */

@@ -47,8 +47,10 @@ class ExtensionAvailabilityTest {
             now = 90_000
             status = HttpStatusCode.OK
             assertNull(client.extensionBudgetBytes)
+            assertNull(client.extensionKeyReset)
             assertTrue(client.planningTransport("b") is ExtensionSyncClient)
             assertEquals(1024L, client.extensionBudgetBytes)
+            assertEquals(false, client.extensionKeyReset)
             assertTrue(client.planningTransport("b") is ExtensionSyncClient)
             assertEquals(3, requests)
         }

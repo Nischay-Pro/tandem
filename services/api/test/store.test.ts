@@ -8,6 +8,7 @@ import {
   dropsMessagesWithTheKeyThatSealedThem,
   keepsEachBudgetWithinItsQuota,
   keepsTheNewestMessagePerCell,
+  resetsTheKeyAndDropsEveryMessage,
 } from "./store-contract.js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -36,6 +37,10 @@ describe("extension store", () => {
       new InMemoryExtensionStore(),
       "s",
     );
+  });
+
+  it("resets the key and drops every message", async () => {
+    await resetsTheKeyAndDropsEveryMessage(new InMemoryExtensionStore(), "s");
   });
 
   it("keeps each budget within its quota", async () => {
