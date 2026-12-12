@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS_STYLE
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -86,7 +88,7 @@ internal fun AreaChart(
     LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
     val scrub = rememberUpdatedState(onScrub)
     val measurer = rememberTextMeasurer()
-    val labelStyle = TandemTextStyles.caption.copy(color = palette.muted)
+    val labelStyle = areaChartValueLabelStyle(palette.muted)
     val guides = valueLabel?.let { label -> remember(values, label, labelStyle) { areaChartGuides(values, label, measurer, labelStyle) } }
     val layout = remember { AreaChartLayout() }
     val density = LocalDensity.current.density
@@ -192,6 +194,9 @@ private class AreaChartLayout {
 
 private val LOW_POINT_HIT_RADIUS = 24.dp
 private val LABEL_GAP = 4.dp
+
+/** The high and low labels show amounts, so their figures are of equal width. */
+internal fun areaChartValueLabelStyle(color: Color): TextStyle = TandemTextStyles.caption.merge(TABULAR_NUMERALS_STYLE).copy(color = color)
 
 /** The labelled highest and lowest points; the high label is left out when every value is the same. */
 private class AreaChartGuides(

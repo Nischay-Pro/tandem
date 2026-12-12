@@ -388,6 +388,7 @@ private fun ListRowTrailingText(
             fontWeight = FontWeight.SemiBold,
             fractionDigits = 2,
             textAlign = TextAlign.End,
+            tabularFigures = true,
         )
     } else {
         PrivacyAmountText(

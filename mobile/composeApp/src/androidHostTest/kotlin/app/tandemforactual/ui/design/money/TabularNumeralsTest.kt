@@ -1,18 +1,25 @@
 package app.tandemforactual.ui.design.money
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.Text
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.AmountHero
+import app.tandemforactual.ui.design.templates.SettingRow
 import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS_STYLE
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Wallet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -78,6 +85,26 @@ class TabularNumeralsTest {
         }
 
         assertEquals(TABULAR_NUMERALS, featureSettingsOf("Up $5.55 this month"))
+    }
+
+    @Test
+    fun aSettingRowsMoneyValueUsesTabularFigures() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    SettingRow("Monthly limit", value = "$6,666.66", icon = Lucide.Wallet, onClick = {})
+                    ListRow(
+                        "Balance",
+                        trailing = "$7,777.77",
+                        leading = RowLeading.None,
+                        options = ListRowOptions(animateChanges = true),
+                    )
+                }
+            }
+        }
+
+        assertEquals(TABULAR_NUMERALS, featureSettingsOf("$6,666.66"))
+        assertEquals(TABULAR_NUMERALS, featureSettingsOf("$7,777.77"))
     }
 
     @Test

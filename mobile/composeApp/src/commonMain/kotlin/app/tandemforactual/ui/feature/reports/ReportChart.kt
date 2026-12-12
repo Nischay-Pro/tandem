@@ -284,7 +284,7 @@ internal fun TimeSeriesReportChart(
 
 /** Value labels for the chart's gridlines, each centred on its line and as wide as the widest label needs. */
 @Composable
-private fun ReportYAxis(
+internal fun ReportYAxis(
     labels: List<String>,
     modifier: Modifier,
 ) {
@@ -295,6 +295,7 @@ private fun ReportYAxis(
                     label,
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.caption,
+                    style = tabularTextStyle,
                 )
             }
         },
