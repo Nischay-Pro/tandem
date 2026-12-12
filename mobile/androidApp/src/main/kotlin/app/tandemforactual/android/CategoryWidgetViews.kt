@@ -85,7 +85,10 @@ internal fun categoryViews(
     return views
 }
 
-/** One category as a large amount over its name; the title steps aside when all three would not fit. */
+/**
+ * One category as a large amount over its name. When they don't all fit, the title steps aside first, then the
+ * "overspent" note, then the name, so nothing is ever cut.
+ */
 private fun showSingle(
     context: Context,
     views: RemoteViews,
@@ -102,11 +105,15 @@ private fun showSingle(
     } else {
         views.showAmount(R.id.widget_single_amount, R.id.widget_single_amount_negative, amount)
     }
-    val caption = if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name
+    val room = sizeDp.height - WIDGET_ENDS_DP - amount.heightDp
+    val full = if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name
+    val captionHeight = { text: String -> wrappedHeightDp(context, text, CAPTION_SP, bold = false, widthDp = textWidth) }
+    val showsTitle = headerDp + captionHeight(full) <= room
+    val caption = if (showsTitle || captionHeight(full) <= room) full else category.name
+    val showsCaption = showsTitle || captionHeight(caption) <= room
+    views.setViewVisibility(R.id.widget_title, if (showsTitle) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.widget_single_caption, caption)
-    val body = amount.heightDp + wrappedHeightDp(context, caption, CAPTION_SP, bold = false, widthDp = textWidth)
-    val fits = headerDp + body <= sizeDp.height - WIDGET_ENDS_DP
-    views.setViewVisibility(R.id.widget_title, if (fits) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_single_caption, if (showsCaption) View.VISIBLE else View.GONE)
 }
 
 /** The header's height: the add button's, or the title's once it wraps beside the button, or alone when [compact]. */
