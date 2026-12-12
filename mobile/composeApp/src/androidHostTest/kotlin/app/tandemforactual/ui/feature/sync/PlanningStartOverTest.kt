@@ -471,7 +471,12 @@ class PlanningStartOverTest {
 
     @Test
     fun anUnfinishedStartOverMessageGoesWhenASyncPutsTheOldKeyBack() {
-        val tablet = deviceWithUnfinishedStartOver(sent = false)
+        val oldKeys = mutableMapOf<String, ByteArray>()
+        val tablet = deviceWithUnfinishedStartOver(beforeStart = { oldKeys += folder.files.filterKeys { it.endsWith(".key") } })
+        folder.files.keys
+            .filter { it.endsWith(".key") }
+            .forEach { folder.files.remove(it) }
+        folder.files += oldKeys
         folder.unavailable = null
         runBlocking { tablet.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, tablet.planning.syncStatus)
@@ -484,7 +489,7 @@ class PlanningStartOverTest {
     fun anUnfinishedStartOverMessageGoesWhenBackgroundSyncSettlesIt() {
         val keys = MemoryCredentialStore()
         val database = databases.open()
-        deviceWithUnfinishedStartOver(sent = false, database, keys)
+        deviceWithUnfinishedStartOver(database = database, keys = keys)
         folder.unavailable = null
         val background = BackgroundPlanningSync(keys, { null }, folders.open, 30.toDuration(DurationUnit.SECONDS), { 1_000L })
         val choice = mapOf(PlanningSyncBackend.KEY to "FOLDER", PlanningSyncBackend.FOLDER_KEY to LOCATION)
@@ -502,11 +507,13 @@ class PlanningStartOverTest {
 
     @Test
     fun anUnfinishedStartOverMessageGoesWhenASyncIsCancelledAfterSettlingIt() {
-        val tablet = deviceWithUnfinishedStartOver(sent = false)
+        val tablet = deviceWithUnfinishedStartOver()
         folder.unavailable = null
         folder.afterKeyRead = {
-            folder.afterKeyRead = null
-            throw CancellationException("gone")
+            if (tablet.planning.keyring.pendingStartOver(BUDGET) == null) {
+                folder.afterKeyRead = null
+                throw CancellationException("gone")
+            }
         }
         assertTrue(runCatching { runBlocking { tablet.planning.sync(BUDGET) } }.exceptionOrNull() is CancellationException)
         assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
@@ -523,21 +530,14 @@ class PlanningStartOverTest {
     }
 
     private fun deviceWithUnfinishedStartOver(
-        sent: Boolean = true,
         database: TandemDatabase = databases.open(),
         keys: MemoryCredentialStore? = null,
+        beforeStart: () -> Unit = {},
     ): TandemMobileSession {
         syncedPhone()
         val tablet = stuckDevice("Car", database, keys)
-        if (sent) {
-            timeOutAfterNextKeyWrite()
-        } else {
-            folder.afterKeyRead = {
-                folder.afterKeyRead = null
-                folder.unavailable = PlanningFolderProblem.ACCESS_LOST
-                throw java.io.IOException("offline")
-            }
-        }
+        beforeStart()
+        timeOutAfterNextKeyWrite()
         assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
         show { Column { PlanningRecoveryKeyRows(state, tablet) } }
         composeTestRule.onNodeWithText("Planning recovery key").performClick()
