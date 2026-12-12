@@ -490,7 +490,7 @@ internal class AppState :
                 "on" -> true
                 "off" -> false
                 "system" -> null
-                else -> saved["reduceMotion"]?.toBooleanStrictOrNull() ?: reduceMotionOverride
+                else -> reduceMotionOverride
             }
         appLanguage = saved["appLanguage"] ?: appLanguage
         restoreSyncSettings(saved)
@@ -679,8 +679,7 @@ internal class AppState :
                         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"] as? Boolean ?: hasDismissedBudgetHint
                         biometricLockEnabled = saved["biometricLockEnabled"] as? Boolean ?: biometricLockEnabled
                         selectedBudgetId = saved["selectedBudgetId"] as? String ?: selectedBudgetId
-                        reduceMotionOverride =
-                            (saved["reduceMotionOverride"] as? Boolean) ?: (saved["reduceMotion"] as? Boolean)
+                        reduceMotionOverride = saved["reduceMotionOverride"] as? Boolean
                         syncOnOpen = saved["syncOnOpen"] as? Boolean ?: syncOnOpen
                         appLanguage = saved["appLanguage"] as? String ?: appLanguage
                         backgroundSyncEnabled = saved["backgroundSyncEnabled"] as? Boolean ?: backgroundSyncEnabled

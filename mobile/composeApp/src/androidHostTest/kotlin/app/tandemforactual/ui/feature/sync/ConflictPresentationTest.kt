@@ -104,7 +104,7 @@ class ConflictPresentationTest {
         val snapshot =
             Json
                 .parseToJsonElement(
-                    """{"amount":1000,"payee":"market","category":"food","date":"2026-11-01","account":"checking","notes":"same note","cleared":"reconciled"}""",
+                    """{"amount":1000,"payee":"market","category":"food","date":"2026-11-01","account":"checking","notes":"same note","cleared":true,"reconciled":true}""",
                 ).jsonObject
         val actual =
             Json
