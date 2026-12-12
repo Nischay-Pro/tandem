@@ -96,7 +96,7 @@ With your birth year entered, age limits apply too:
 
 - **RRSP** and **Group RRSP**: you can pay into your own RRSP until December 31 of the year you turn 71. Later years show no room, and the card says you can still pay into your spouse's RRSP until the year they turn 71.
 - **TFSA**: room starts in the year you turn 18. Earlier years show no room, and the card says **No room yet: TFSA room starts in the year you turn 18.** Room also builds only for years you live in Canada; Tandem assumes you do.
-- **FHSA**: the participation period ends with the year you turn 71. From the year you turn 72 the card shows no room, even with no history or CRA figures entered, and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
+- **FHSA**: you can open one from age 18; years before you turn 18 show no room, and the card says **No room yet: you can open an FHSA from age 18.** The participation period ends with the year you turn 71. From the year you turn 72 the card shows no room, even with no history or CRA figures entered, and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
 
 ### India
 
@@ -311,7 +311,7 @@ Enter **TFSA room on January 1, 2026** from CRA My Account. Tandem carries it fo
 
 ### FHSA
 
-FHSA room starts only in the year you open your first FHSA. Enter **Year you opened your first FHSA**, so a year you opened it without paying in still counts. Without it, Tandem works out FHSA room from the first year your linked account has any transactions or you entered a CRA figure, whichever is earlier; an opening year you enter that's later than those is ignored. Years before the account was opened show no room, and room never starts before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Withdrawals don't give room back. After the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71, the card shows no room and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
+FHSA room starts only in the year you open your first FHSA. Enter **Year you opened your first FHSA**, so a year you opened it without paying in still counts. Without it, Tandem works out FHSA room from the first year your linked account has any transactions or you entered a CRA figure, whichever is earlier; an opening year you enter that's later than those is ignored. Years before the account was opened show no room, and room never starts before 2023: $8,000 a year plus up to $8,000 unused from the year before, never more than $40,000 less what you've put in so far. Putting in more than a year's room is an excess, and it takes that much room away from the next year: $13,000 against $8,000 leaves $3,000 for the year after. Withdrawals don't give room back. After the year of the account's 15th anniversary or, with your birth year entered, the year you turn 71, the card shows no room and says **No new room: an FHSA's participation period ends with the year of its 15th anniversary or the year you turn 71.**
 
 You can also enter CRA's figure: **FHSA participation room for 2026** from CRA My Account. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**. A figure below $8,000 means that's all that's left of your $40,000, and Tandem keeps to it in later years.
 

@@ -199,7 +199,7 @@ class RetirementAccuracyTest {
         assertEquals(0, Fhsa.roomLeft(2027, 2023, everyYear))
         assertEquals(0, Fhsa.roomLeft(2028, 2023, everyYear))
         val big = mapOf(2023 to 800_000L, 2024 to 1_600_000L, 2025 to 800_000L)
-        assertEquals(800_000, Fhsa.roomLeft(2026, 2023, big))
+        assertEquals(0, Fhsa.roomLeft(2026, 2023, big))
         assertEquals(0, Fhsa.roomLeft(2027, 2023, big + (2026 to 800_000L)))
         assertEquals(500_000, Fhsa.roomLeft(2026, 2024, emptyMap(), startYear = 2026, startRoomMinor = 500_000))
         assertEquals(500_000, Fhsa.roomLeft(2027, 2024, emptyMap(), startYear = 2026, startRoomMinor = 500_000))
