@@ -71,7 +71,7 @@ class RetirementPresetsScreenTest {
         with(session.planning) { observing.observe(BUDGET) }
         runBlocking {
             session.planning.saveRetirementProfiles(BUDGET, profiles)
-            withTimeout(5_000) { while (session.planning.retirementProfiles != profiles) delay(10) }
+            withTimeout(5_000) { while (session.planning.retirementProfiles.toSet() != profiles.toSet()) delay(10) }
         }
     }
 
@@ -128,8 +128,8 @@ class RetirementPresetsScreenTest {
         val older = mapOf(year - 3 to 100_000L)
         syncProfiles(
             listOf(
-                RetirementProfile(AuSuperNonConcessional.id, deductionClaims = older),
                 RetirementProfile(AuSuper.id, deductionClaims = older),
+                RetirementProfile(AuSuperNonConcessional.id, deductionClaims = older),
             ),
         )
         show { PlanLimitsScreen(state, navigation, session) }
