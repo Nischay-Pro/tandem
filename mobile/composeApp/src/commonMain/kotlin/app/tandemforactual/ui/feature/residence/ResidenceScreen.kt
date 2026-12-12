@@ -9,6 +9,7 @@ import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.ui.core.format.displayName
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -40,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.residence_section_tax
 import app.tandemforactual.ui.generated.resources.residence_section_tax_detail
 import app.tandemforactual.ui.generated.resources.residence_section_worked
 import app.tandemforactual.ui.generated.resources.residence_section_worked_detail
+import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plane
 import com.composables.icons.lucide.Plus
@@ -73,7 +75,7 @@ internal fun ResidenceScreen(
                         ListRow(
                             title = period.region.displayName(),
                             subtitle = spanText(period),
-                            leading = RowLeading.None,
+                            leading = RowLeading.Flag(period.region.flagCode, Lucide.Globe),
                             trailingContent =
                                 if (period.isCurrent) {
                                     { Badge(stringResource(Res.string.planning_goals_now), tandemPalette.positive) }

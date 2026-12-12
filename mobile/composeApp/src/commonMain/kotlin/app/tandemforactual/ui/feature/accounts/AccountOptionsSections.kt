@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
+import app.tandemforactual.data.planning.currencyInfo
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.reopenBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -55,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
+import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
@@ -118,6 +121,7 @@ internal fun AccountOptionsDetails(
             stringResource(Res.string.accounts_currency),
             stringResource(Res.string.accounts_currency_detail),
             currency,
+            leading = RowLeading.Flag(currencyInfo(currency).flagCode, Lucide.Coins),
             onClick = onOpenExchangeRates,
         )
     }

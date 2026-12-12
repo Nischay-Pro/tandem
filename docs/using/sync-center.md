@@ -101,7 +101,7 @@ This row shows where the optional extension service stands for this budget's pla
 - **Sign in again to sync planning details**: your Actual sign-in expired.
 - **Extension service can't open this budget**.
 - **Planning storage on your server is full**: new changes stay on this device. Choose a lower receipt photo storage limit, or ask whoever runs the server to raise it.
-- **Needs your recovery key**: another device already shares planning details for this budget. Tap the row to enter its recovery key in Settings. If no device you have holds the key, **Start over without the recovery key** below it deletes the planning details synced so far and syncs this device's again under a new key. See [If you lose every device](tandem-extension.md#if-you-lose-every-device).
+- **Needs your recovery key**: another device already shares planning details for this budget. Tap the row to open the [Planning recovery key](security/app-lock.md#planning-recovery-key) page in Settings and enter its recovery key. If no device you have holds the key, **Start over without the recovery key** below it deletes the planning details synced so far and syncs this device's again under a new key. See [If you lose every device](tandem-extension.md#if-you-lose-every-device).
 
 ## Sent from this device
 

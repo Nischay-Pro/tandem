@@ -173,6 +173,12 @@ internal sealed interface RowLeading {
         val value: String,
     ) : RowLeading
 
+    /** The flag of a two-letter country code, EU for the European Union, hidden from screen readers; [fallback] when [code] has none. */
+    data class Flag(
+        val code: String?,
+        val fallback: ImageVector,
+    ) : RowLeading
+
     /** The payee's logo when one is known, otherwise [fallback]. */
     data class Payee(
         val name: String?,
