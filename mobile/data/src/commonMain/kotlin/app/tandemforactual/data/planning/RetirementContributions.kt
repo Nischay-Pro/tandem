@@ -47,6 +47,8 @@ data class YearMovements(
     /** Your part and the employer's of what went into an RRSP in the year's first 60 days, which can count toward the year before. */
     val firstDaysOwnMinor: Long = 0,
     val firstDaysEmployerMinor: Long = 0,
+    /** The part of [ownMinor] paid into super as personal contributions you claim a deduction for, which are concessional. */
+    val deductibleMinor: Long = 0,
 )
 
 /**
@@ -84,6 +86,8 @@ object RetirementContributions {
             "super guarantee",
             "superannuation guarantee",
         )
+    private val deductibleWords =
+        words("(?<!non-)(?<!non )(?<!not )(?<!non-tax )(?<!non tax )(?<!not tax )deductible", "notice of intent")
     private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
     private val feeWords = words("fees?")
     private val netOfFee = words("(?:after|less|net of)(?:\\W+\\w+){0,3}?\\W+fees?")
@@ -193,6 +197,17 @@ object RetirementContributions {
         }
     }
 
+    /**
+     * Whether [movement], your own payment into [plan], is a personal super contribution you claim a deduction for: its payee
+     * or notes say "deductible" or "notice of intent".
+     */
+    fun isDeductible(
+        movement: AccountMovement,
+        plan: RetirementPlan,
+    ): Boolean =
+        plan.id in auSuper &&
+            deductibleWords.containsMatchIn(listOfNotNull(movement.payee, movement.notes).joinToString(" ").lowercase())
+
     /** Money taken out with a fee deducted from it, such as "after a 5 dollar fee", unless the line names a fee before that. */
     private fun feeTakenOut(text: String): Boolean =
         netOfFee.find(text)?.let { phrase -> feeWords.find(text.substring(0, phrase.range.first)) == null } == true
@@ -240,9 +255,10 @@ object RetirementContributions {
             if (counted == 0L) return@forEach
             val total = totals[year] ?: YearMovements()
             val paid = if (kind == MovementKind.OWN) counter.payment(movement) else 0L
+            val deductible = if (kind == MovementKind.OWN && isDeductible(movement, plan)) paid else 0L
             totals[year] =
                 when (kind) {
-                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + paid)
+                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + paid, deductibleMinor = total.deductibleMinor + deductible)
                     MovementKind.EMPLOYER -> total.copy(employerMinor = total.employerMinor + amount)
                     MovementKind.GROWTH -> total.copy(growthMinor = total.growthMinor + amount)
                     MovementKind.ROLLOVER -> total.copy(rolloverMinor = total.rolloverMinor + amount)

@@ -346,6 +346,8 @@ data class RetirementProfile(
     val fhsaContributedBefore: RoomStart? = null,
     /** The year the first FHSA was opened, which room starts from even when nothing went in that year. */
     val fhsaOpenedYear: Int? = null,
+    /** Total super balance at the end of 30 June of the year given, entered by hand; used over the linked accounts' balance. */
+    val superBalance: RoomStart? = null,
     /** A UK pension's taper, MPAA and relief method. */
     val ukAllowance: UkAllowanceInputs? = null,
     /** An age saved by an older version, before birth years; [legacyAgeYear] is the year it was saved, when known. */
@@ -419,6 +421,7 @@ data class RetirementProfile(
             "roomStart" to (roomStart?.toJson() ?: JsonNull),
             "fhsaContributedBefore" to (fhsaContributedBefore?.toJson() ?: JsonNull),
             "fhsaOpenedYear" to fhsaOpenedYear.json(),
+            "superBalance" to (superBalance?.toJson() ?: JsonNull),
             "ukAllowance" to (ukAllowance?.toJson() ?: JsonNull),
         )
 
@@ -465,6 +468,7 @@ data class RetirementProfile(
                 roomStart = (body["roomStart"] as? JsonObject)?.let(RoomStart::fromJson),
                 fhsaContributedBefore = (body["fhsaContributedBefore"] as? JsonObject)?.let(RoomStart::fromJson),
                 fhsaOpenedYear = body.int("fhsaOpenedYear"),
+                superBalance = (body["superBalance"] as? JsonObject)?.let(RoomStart::fromJson),
                 ukAllowance = (body["ukAllowance"] as? JsonObject)?.let(UkAllowanceInputs::fromJson),
                 legacyAge = legacyAge,
                 legacyAgeYear = (body.int("ageYear") ?: savedYear).takeIf { legacyAge != null },

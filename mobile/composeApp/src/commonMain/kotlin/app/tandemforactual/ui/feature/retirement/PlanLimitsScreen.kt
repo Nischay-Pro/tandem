@@ -106,6 +106,7 @@ internal fun PlanLimitsScreen(
             }
         }
         if (allowances.superProfile != null) SuperCarryForwardField(allowances)
+        if (allowances.hasSuper) SuperBalanceField(allowances)
         TandemActionButton(
             stringResource(Res.string.retirement_limits_save),
             TandemActionButtonTone.PRIMARY,

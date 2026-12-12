@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.UkAllowanceInputs
 import app.tandemforactual.data.regions.au.pension.AuAgePension
+import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
@@ -118,6 +119,22 @@ class RetirementPresetsScreenTest {
             session.planning.retirementProfiles
                 .firstOrNull()
                 ?.roomStart == start
+        }
+    }
+
+    @Test
+    fun totalSuperBalanceIsSavedOnEverySuperPlanForThisFinancialYear() {
+        syncProfiles(listOf(RetirementProfile(AuSuperNonConcessional.id), RetirementProfile(AuSuper.id)))
+        show { PlanLimitsScreen(state, navigation, session) }
+
+        composeTestRule.onNodeWithText("Tandem works this out from your linked super accounts", substring = true).assertExists()
+        composeTestRule.onAllNodes(hasSetTextAction())[3].performTextReplacement("1900000")
+        composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(5_000) { backs == 1 }
+        val entered = RoomStart(AuSuper.planYear(platformTodayIsoDate()), 190_000_000)
+        composeTestRule.waitUntil(5_000) {
+            session.planning.retirementProfiles.size == 2 && session.planning.retirementProfiles.all { it.superBalance == entered }
         }
     }
 

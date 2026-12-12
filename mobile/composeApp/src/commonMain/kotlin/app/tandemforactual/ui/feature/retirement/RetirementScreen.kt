@@ -28,11 +28,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.JurisdictionTimeline
+import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.Salary
+import app.tandemforactual.data.planning.SuperBalance
 import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.planning.YearMovements
@@ -247,6 +249,29 @@ private class PlanContext(
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
 
+    /** The total super balance before [year] for an Australian super [plan]; null for other plans or when it can't be found. */
+    fun superBalance(
+        plan: RetirementPlan,
+        year: Int,
+    ): SuperBalance? =
+        if (SuperBalance.isSuper(plan.id)) {
+            val balances = liveAccounts.associate { it.id to it.balanceMinor }
+            SuperBalance.forYear(year, profiles, balances, movements, currencies.accountCurrencies, currencies.rates)
+        } else {
+            null
+        }
+
+    /** [plan]'s room in [year], and the total super balance before it for an Australian super plan. */
+    fun room(
+        plan: RetirementPlan,
+        profile: RetirementProfile,
+        year: Int,
+        years: Map<Int, YearMovements>,
+    ): Pair<PlanYearRoom, SuperBalance?> {
+        val balance = superBalance(plan, year)
+        return RetirementRoom.forYear(plan, profile, year, years, plan.planYear(today), status, yearlySalary, balance?.minor) to balance
+    }
+
     /** The currency [plan]'s amounts are in: its own, or the first linked account's or budget's for a plan without one. */
     fun currencyOf(
         plan: RetirementPlan,
@@ -361,7 +386,7 @@ private fun PlanCard(
     val palette = tandemPalette
     val lookup = plan.limitFor(year)
     val custom = year in profile.limitOverrides
-    val result = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(context.today), context.status, context.yearlySalary)
+    val (result, superBalance) = context.room(plan, profile, year, years)
     val change = profile.limitChange(plan, year, context.status)?.takeUnless { custom || result.carriesForward }
     val yours = result.yoursMinor
     val employer = result.employerMinor
@@ -410,7 +435,7 @@ private fun PlanCard(
                 context.navigation.open(AppRoute.RRSP_ROOM)
             }
             val pay = RetirementRoom.k401Pay(profile, context.yearlySalary)
-            RegionPlanNotes(plan, profile, year, result, custom, pay, Sipp in sharedWith, ::money) {
+            RegionPlanNotes(plan, profile, year, result, custom, pay, Sipp in sharedWith, superBalance, ::money) {
                 context.navigation.open(AppRoute.RETIREMENT_LIMITS)
             }
             spouseNote(plan, context.status)?.let { note ->

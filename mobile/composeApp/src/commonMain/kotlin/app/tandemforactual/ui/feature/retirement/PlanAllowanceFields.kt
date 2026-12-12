@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
+import app.tandemforactual.data.planning.SuperBalance
 import app.tandemforactual.data.planning.UkAllowanceInputs
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
@@ -23,6 +24,8 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_limits_au_balance
+import app.tandemforactual.ui.generated.resources.retirement_limits_au_balance_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_au_carried
 import app.tandemforactual.ui.generated.resources.retirement_limits_au_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_adjusted
@@ -43,8 +46,8 @@ private fun Long?.wholeUnits(): String = this?.let { (it / 100).toString() }.orE
 private fun String.minorUnits(): Long? = toLongOrNull()?.times(100)
 
 /**
- * What's typed for a UK annual allowance and an Australian carried-forward concessional cap. [today] sets the tax and
- * financial years they're for.
+ * What's typed for a UK annual allowance, an Australian carried-forward concessional cap and total super balance. [today]
+ * sets the tax and financial years they're for.
  */
 internal class AllowanceDrafts(
     profiles: List<RetirementProfile>,
@@ -54,6 +57,7 @@ internal class AllowanceDrafts(
     val ukYear = UkPension.planYear(today)
     val superProfile = profiles.firstOrNull { it.planId == AuSuper.id }
     val superYear = AuSuper.planYear(today)
+    val hasSuper = profiles.any { SuperBalance.isSuper(it.planId) }
     private val ukSaved = uk?.ukAllowance
     private val ukThisYear = ukSaved?.takeIf { it.year == ukYear }
 
@@ -68,6 +72,13 @@ internal class AllowanceDrafts(
             ?.amountMinor
             .wholeUnits(),
     )
+    var balance by mutableStateOf(
+        profiles
+            .filter { SuperBalance.isSuper(it.planId) }
+            .firstNotNullOfOrNull { profile -> profile.superBalance?.takeIf { it.year == superYear } }
+            ?.amountMinor
+            .wholeUnits(),
+    )
 
     fun ukInputs(): UkAllowanceInputs =
         UkAllowanceInputs(
@@ -79,7 +90,16 @@ internal class AllowanceDrafts(
         )
 
     /** [profile] with what's typed here, when it's the profile the figures belong to. */
-    fun applyTo(profile: RetirementProfile): RetirementProfile =
+    fun applyTo(profile: RetirementProfile): RetirementProfile = withBalance(withAllowance(profile))
+
+    /** A super [profile] with the total super balance typed for this financial year, keeping one entered for another. */
+    private fun withBalance(profile: RetirementProfile): RetirementProfile {
+        if (!SuperBalance.isSuper(profile.planId)) return profile
+        val entered = balance.minorUnits()?.let { RoomStart(superYear, it) }
+        return profile.copy(superBalance = entered ?: profile.superBalance?.takeIf { it.year != superYear })
+    }
+
+    private fun withAllowance(profile: RetirementProfile): RetirementProfile =
         when (profile.planId) {
             uk?.planId -> {
                 profile.copy(ukAllowance = ukInputs().takeIf { ukSaved != null || it != UkAllowanceInputs(ukYear) })
@@ -163,4 +183,16 @@ internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
         pounds,
     )
     Text(stringResource(Res.string.retirement_limits_au_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+}
+
+/** The total super balance on the 30 June before this financial year, used over the linked accounts' balance. */
+@Composable
+internal fun SuperBalanceField(drafts: AllowanceDrafts) {
+    TextFieldCard(
+        stringResource(Res.string.retirement_limits_au_balance, drafts.superYear),
+        drafts.balance,
+        { drafts.balance = it.filter(Char::isDigit).take(10) },
+        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+    )
+    Text(stringResource(Res.string.retirement_limits_au_balance_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
 }
