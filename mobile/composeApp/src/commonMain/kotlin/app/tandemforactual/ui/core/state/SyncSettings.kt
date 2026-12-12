@@ -86,7 +86,7 @@ internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
     encryptedWidgetAmounts = saved["encryptedWidgetAmounts"]?.toBooleanStrictOrNull() ?: encryptedWidgetAmounts
     automaticBackup = AutomaticBackupSettings.from(saved)
     restoreAutomaticBackupStatus(saved)
-    syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
+    syncNetwork = SyncNetwork.restore(saved["syncNetwork"]) ?: syncNetwork
     hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
     planningSyncBackend = PlanningSyncBackend.restore(saved[PlanningSyncBackend.KEY]) ?: planningSyncBackend
     planningSyncFolder = saved[PlanningSyncBackend.FOLDER_KEY]?.takeIf(String::isNotBlank)

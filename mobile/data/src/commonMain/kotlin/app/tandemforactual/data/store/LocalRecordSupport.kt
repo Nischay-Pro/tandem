@@ -61,21 +61,9 @@ internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearc
     bodyJson?.let { json ->
         runCatching {
             val body = Json.parseToJsonElement(json).jsonObject
-            val legacyClearedState =
-                body
-                    .displayString("cleared")
-                    ?.lowercase()
-                    ?.takeUnless { it == "true" || it == "false" }
             TransactionSearchMetadata(
-                cleared =
-                    body.displayBooleanOrNull("cleared")
-                        ?: when (legacyClearedState) {
-                            "cleared", "reconciled" -> true
-                            "uncleared" -> false
-                            else -> null
-                        },
-                reconciled =
-                    body.displayBooleanOrNull("reconciled") ?: (legacyClearedState == "reconciled").takeIf { legacyClearedState != null },
+                cleared = body.displayBooleanOrNull("cleared"),
+                reconciled = body.displayBooleanOrNull("reconciled"),
                 approved = body.displayBooleanOrNull("approved"),
                 matched = body.displayBooleanOrNull("matched"),
                 transfer =
@@ -97,14 +85,7 @@ internal fun snapshotKey(
 
 internal fun JsonObject.displayString(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it != JsonNull }?.contentOrNull
 
-private fun JsonObject.displayBooleanOrNull(name: String): Boolean? =
-    (this[name] as? JsonPrimitive)?.let { value ->
-        value.booleanOrNull ?: when (value.contentOrNull?.lowercase()) {
-            "true" -> true
-            "false" -> false
-            else -> null
-        }
-    }
+private fun JsonObject.displayBooleanOrNull(name: String): Boolean? = (this[name] as? JsonPrimitive)?.booleanOrNull
 
 internal fun JsonObject.displayInt(name: String): Int? = (this[name] as? JsonPrimitive)?.longOrNull?.takeIf { it in 0..6 }?.toInt()
 

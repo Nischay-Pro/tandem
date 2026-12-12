@@ -3,7 +3,6 @@ package app.tandemforactual.data.regions
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.MovementKind
 import app.tandemforactual.data.planning.PlanYearRoom
-import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
@@ -21,9 +20,7 @@ import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -147,29 +144,7 @@ class RetirementAccuracyTest {
         assertEquals(3_250_000, profile.allowance(K401, 2026))
         assertEquals(3_575_000, RetirementProfile(K401.id, birthYear = 1966).allowance(K401, 2026))
         assertEquals(profile, RetirementProfile.fromJson(K401.id, profile.toJson()))
-        assertFalse(profile.needsBirthYear)
         assertNull(RetirementProfile(K401.id).ageIn(2026))
-    }
-
-    @Test
-    fun anAgeSavedByAnOlderVersionIsDatedFromWhenItWasSaved() {
-        val legacy = Json.parseToJsonElement("""{"age":49,"family":false}""") as JsonObject
-        val dated = RetirementProfile.fromJson(K401.id, legacy, savedYear = 2025)
-        assertEquals(49, dated.ageIn(2025))
-        assertEquals(50, dated.ageIn(2026))
-        assertTrue(dated.needsBirthYear)
-        assertEquals(1976, dated.estimatedBirthYear(2026))
-        assertEquals(dated, RetirementProfile.fromJson(K401.id, dated.toJson()))
-        val undated = RetirementProfile.fromJson(K401.id, legacy)
-        assertEquals(49, undated.ageIn(2026))
-        assertEquals(1977, undated.estimatedBirthYear(2026))
-        val confirmed = dated.copy(birthYear = 1976, legacyAge = null, legacyAgeYear = null)
-        assertFalse("age" in confirmed.toJson())
-        assertEquals(confirmed, RetirementProfile.fromJson(K401.id, confirmed.toJson(), savedYear = 2030))
-        val both = Json.parseToJsonElement("""{"age":30,"birthYear":1980}""") as JsonObject
-        assertEquals(46, RetirementProfile.fromJson(K401.id, both, 2020).ageIn(2026))
-        assertEquals(2026, PlanningStore.savedYear(1_790_000_000_000) { PlanningStore.utcYearAt(it) })
-        assertNull(PlanningStore.savedYear(42) { 1 })
     }
 
     @Test

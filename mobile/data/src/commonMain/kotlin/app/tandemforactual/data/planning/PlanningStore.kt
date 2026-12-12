@@ -1,7 +1,6 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.UndoResult
-import app.tandemforactual.data.actual.civilFromDays
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
@@ -21,7 +20,6 @@ class PlanningStore(
     private val dao: PlanningRecordDao,
     private val budgetId: String,
     private val currentCipher: () -> PlanningCipher,
-    private val localYearAt: (Long) -> Int,
     private val writeLock: WriteLock,
     private val now: () -> Long,
 ) {
@@ -31,7 +29,7 @@ class PlanningStore(
         cipher: PlanningCipher,
         writeLock: WriteLock = UnlockedWriteLock,
         now: () -> Long,
-    ) : this(dao, budgetId, { cipher }, { utcYearAt(it) }, writeLock, now)
+    ) : this(dao, budgetId, { cipher }, writeLock, now)
 
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
     private val cipher: PlanningCipher get() = currentCipher()
@@ -127,10 +125,7 @@ class PlanningStore(
 
     fun retirementProfiles(): Flow<List<RetirementProfile>> =
         dao.observe(budgetId, RetirementProfile.TYPE).map { records ->
-            records.mapNotNull { record ->
-                val savedYear = savedYear(record.updatedAtEpochMs, localYearAt)
-                runCatching { RetirementProfile.fromJson(record.recordId, open(record), savedYear) }.getOrNull()
-            }
+            records.mapNotNull { record -> runCatching { RetirementProfile.fromJson(record.recordId, open(record)) }.getOrNull() }
         }
 
     /** The settings record, with checkup findings marked as fine on any device added to its own list. */
@@ -322,14 +317,6 @@ class PlanningStore(
     suspend fun deleteHousehold() = delete(Household.ID, Household.TYPE)
 
     companion object {
-        /** The year a record was last changed, from its newest message; an undated one gives none. */
-        internal fun savedYear(
-            updatedAtEpochMs: Long,
-            yearAt: (Long) -> Int,
-        ): Int? = updatedAtEpochMs.takeIf { it > 1_500_000_000_000 }?.let(yearAt)
-
-        internal fun utcYearAt(epochMillis: Long): Int = civilFromDays(epochMillis / 86_400_000).first.toInt()
-
         /** Planning and profile records are what a planning backup holds; anything else on the device stays out. */
         fun isBackedUp(recordType: String): Boolean = recordType.startsWith("planning.") || recordType.startsWith("profile.")
     }

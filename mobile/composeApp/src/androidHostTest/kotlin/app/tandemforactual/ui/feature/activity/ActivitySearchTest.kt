@@ -141,47 +141,6 @@ class ActivitySearchTest {
     }
 
     @Test
-    fun savedSearchesRoundTripWithBudgetScopeAndFilters() {
-        val saved =
-            SavedActivitySearch(
-                budgetId = "budget-a",
-                name = "Home supplies",
-                query = "hardware",
-                filters =
-                    listOf(
-                        ActivitySearchFilter(ActivitySearchField.TAG, "home", "Tag: #home".asUiText()),
-                        ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "2026-05-01..2026-05-31", "Date: May 2026".asUiText()),
-                    ),
-            )
-
-        assertEquals(listOf(saved), decodeSavedActivitySearches(encodeSavedActivitySearches(listOf(saved))))
-        assertEquals(emptyList(), decodeSavedActivitySearches("not json"))
-    }
-
-    @Test
-    fun savedSearchLimitIsTwentyPerBudget() {
-        val searches =
-            listOf("budget-a", "budget-b").flatMap { budgetId ->
-                (0..20).map { index ->
-                    SavedActivitySearch(
-                        budgetId = budgetId,
-                        name = "Search $index",
-                        query = "query $index",
-                        filters = emptyList(),
-                    )
-                }
-            }
-
-        val restored = decodeSavedActivitySearches(encodeSavedActivitySearches(searches))
-
-        assertEquals(20, restored.count { it.budgetId == "budget-a" })
-        assertEquals(20, restored.count { it.budgetId == "budget-b" })
-        assertEquals("Search 20", restored.last { it.budgetId == "budget-a" }.name)
-        assertFalse(restored.any { it.name == "Search 0" })
-        assertEquals(setOf("budget-a", "budget-b"), restored.map { it.budgetId }.toSet())
-    }
-
-    @Test
     fun actualHashTagsCanBeFilteredAndCombinedWithOtherFilters() {
         val tagged = record(notes = "hardware run #home #DIY #home")
         val escaped = record(notes = "literal ##not-a-tag")

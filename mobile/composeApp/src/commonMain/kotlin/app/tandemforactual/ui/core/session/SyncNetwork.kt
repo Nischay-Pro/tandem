@@ -26,12 +26,7 @@ enum class SyncNetwork(
         }
 
     companion object {
-        fun restore(
-            name: String?,
-            legacyWifiOnly: Boolean?,
-        ): SyncNetwork? =
-            entries.firstOrNull { it.name == name }
-                ?: legacyWifiOnly?.let { if (it) WIFI else ANY }
+        fun restore(name: String?): SyncNetwork? = entries.firstOrNull { it.name == name }
     }
 }
 
