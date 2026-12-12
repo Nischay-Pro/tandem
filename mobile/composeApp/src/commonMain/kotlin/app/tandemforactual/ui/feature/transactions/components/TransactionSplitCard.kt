@@ -158,7 +158,12 @@ private fun SplitLineRow(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Box(Modifier.weight(1f)) {
-            TransactionPickerRow(line.categoryName, stringResource(Res.string.route_choose_category), Lucide.Tags, onChooseCategory)
+            TransactionPickerRow(
+                line.categoryName,
+                stringResource(Res.string.route_choose_category),
+                Lucide.Tags,
+                onClick = onChooseCategory,
+            )
         }
         SplitAmountField(state, line.amountText, line.categoryName) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
