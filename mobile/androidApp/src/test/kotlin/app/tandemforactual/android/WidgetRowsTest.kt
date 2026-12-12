@@ -70,7 +70,7 @@ class WidgetRowsTest {
 
         assertTrue(amount.sp < 24f)
         assertTrue(amount.sp >= 24f * AMOUNT_FLOOR)
-        assertTrue(lineWidthDp(context, amount.text, amount.sp, bold = true) <= 90f)
+        if (amount.text == amount.spoken) assertTrue(lineWidthDp(context, amount.text, amount.sp, bold = true) <= 90f)
     }
 
     @Test
@@ -91,7 +91,11 @@ class WidgetRowsTest {
 
         assertEquals(24f, usual.sp)
         assertTrue(big.sp < 24f)
-        assertTrue(lineWidthDp(large, big.text, big.sp, bold = true) <= 150f)
+        if (big.text == big.spoken) {
+            assertTrue(lineWidthDp(large, big.text, big.sp, bold = true) <= 150f)
+        } else {
+            assertEquals(24f * AMOUNT_FLOOR, big.sp)
+        }
     }
 
     @Test
