@@ -26,8 +26,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.badgeSurface
 import app.tandemforactual.ui.design.templates.DisplayHeadline
-import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -48,8 +48,7 @@ internal fun SyncCountChip(
     Text(
         label.uppercase(),
         Modifier
-            .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
+            .badgeSurface(color, RoundedCornerShape(TandemShapes.pill))
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
         color = color,
         fontSize = TandemTypography.caption,

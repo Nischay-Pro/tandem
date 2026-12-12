@@ -27,10 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
-import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
+import app.tandemforactual.ui.design.theme.TANDEM_BADGE_OUTLINE_WIDTH
+import app.tandemforactual.ui.design.theme.TANDEM_BADGE_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -150,8 +152,7 @@ internal fun Badge(
     Box(
         Modifier
             .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
-            .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(badgeTint(animatedColor))
+            .badgeSurface(animatedColor, RoundedCornerShape(TandemShapes.pill))
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
     ) {
         AnimatedStatusText(
@@ -163,7 +164,12 @@ internal fun Badge(
     }
 }
 
-internal fun badgeTint(color: Color): Color = color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA)
+internal fun badgeTint(color: Color): Color = color.copy(alpha = TANDEM_BADGE_TINT_ALPHA)
+
+internal fun Modifier.badgeSurface(
+    color: Color,
+    shape: Shape,
+): Modifier = clip(shape).background(badgeTint(color)).border(TANDEM_BADGE_OUTLINE_WIDTH, color, shape)
 
 @Composable
 internal fun TandemLoadingIndicator(
