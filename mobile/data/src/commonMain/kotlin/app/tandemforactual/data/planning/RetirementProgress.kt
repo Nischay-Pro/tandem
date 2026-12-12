@@ -25,7 +25,7 @@ data class Salary(
     val currency: String,
 )
 
-/** The salary for the savings rate, and the currencies of salaries left out because they have no rate to the budget's. */
+/** The salary for the savings rate, and the currencies of plan salaries left out because they have no rate to compare. */
 data class SalaryLookup(
     val salary: Salary?,
     val missingRates: Set<String>,
@@ -132,28 +132,35 @@ object RetirementProgress {
     }
 
     /**
-     * The salary entered with the targets, else the largest salary entered for a plan, in the budget's currency. A plan's
-     * salary is in the plan's currency and is converted at the latest rate; one without a rate is left out and named.
+     * The salary the savings rate is worked out against, in the currency the rate is shown in. A salary entered with the
+     * targets is in the one currency all plans share, or the budget's when they don't. Otherwise it's the largest salary
+     * entered for a plan, in that plan's currency: salaries in other currencies are compared at the latest rate into the first
+     * salaried plan's, and one without a rate is left out and named. Neither needs a rate when every plan shares a currency.
      */
     fun salary(
         profiles: List<RetirementProfile>,
         targets: RetirementTargets,
         budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
         rates: List<ExchangeRate>,
     ): SalaryLookup {
-        targets.salaryMinor?.let { return SalaryLookup(Salary(it, budgetCurrency), emptySet()) }
-        val missing = mutableSetOf<String>()
-        val largest =
-            profiles
-                .mapNotNull { profile ->
-                    val minor = profile.salaryMinor?.takeIf { it > 0 } ?: return@mapNotNull null
-                    val currency = RetirementPlans.byId(profile.planId)?.currencyIn(budgetCurrency) ?: return@mapNotNull null
-                    val converted = inCurrency(minor, currency, budgetCurrency, rates)
-                    if (converted == null) missing += currency
-                    converted
-                }.maxOrNull()
-        return SalaryLookup(largest?.let { Salary(it, budgetCurrency) }, missing)
+        val plans = profiles.mapNotNull { profile -> planCurrency(profile, budgetCurrency, accountCurrencies)?.let { profile to it } }
+        targets.salaryMinor?.let { minor ->
+            return SalaryLookup(Salary(minor, plans.map { it.second }.distinct().singleOrNull() ?: budgetCurrency), emptySet())
+        }
+        val salaries = plans.mapNotNull { (profile, currency) -> profile.salaryMinor?.takeIf { it > 0 }?.let { Salary(it, currency) } }
+        val reference = salaries.firstOrNull()?.currency ?: return SalaryLookup(null, emptySet())
+        val compared = salaries.map { it to inCurrency(it.minor, it.currency, reference, rates) }
+        val largest = compared.mapNotNull { (salary, minor) -> minor?.let { salary to it } }.maxBy { it.second }.first
+        return SalaryLookup(largest, compared.filter { it.second == null }.map { it.first.currency }.toSet())
     }
+
+    /** [salary] in [currency] at the latest rate; null without one. */
+    fun salaryIn(
+        salary: Salary,
+        currency: String,
+        rates: List<ExchangeRate>,
+    ): Long? = inCurrency(salary.minor, salary.currency, currency, rates)
 
     private fun inCurrency(
         minor: Long,
@@ -162,13 +169,22 @@ object RetirementProgress {
         rates: List<ExchangeRate>,
     ): Long? = if (from == to) minor else rateBetween(from, to, rates)?.let { convertMinor(minor, it) }
 
+    /** The currency [profile]'s plan is in: its own, or the first linked account's or the budget's for a plan without one. */
+    private fun planCurrency(
+        profile: RetirementProfile,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+    ): String? = RetirementPlans.byId(profile.planId)?.currencyIn(accountCurrencies[profile.accountIds.firstOrNull()] ?: budgetCurrency)
+
     /**
-     * The linked accounts' movements in [budgetCurrency], for the savings rate. An account without a currency set in
-     * [accountCurrencies] is in its plan's; one whose currency has no rate is left out and named.
+     * The linked accounts' movements in [currency], the savings rate's. An account without a currency set in
+     * [accountCurrencies] is in its plan's, so plans in [currency] need no rate. An account in another currency is converted,
+     * or left out and named when there is no rate.
      */
     fun countedMovements(
         profiles: List<RetirementProfile>,
         movements: Map<String, List<AccountMovement>>,
+        currency: String,
         budgetCurrency: String,
         accountCurrencies: Map<String, String>,
         rates: List<ExchangeRate>,
@@ -176,10 +192,10 @@ object RetirementProgress {
         val planCurrencies =
             profiles
                 .flatMap { profile ->
-                    val currency = RetirementPlans.byId(profile.planId)?.currencyIn(budgetCurrency) ?: return@flatMap emptyList()
-                    profile.accountIds.map { it to currency }
+                    val plan = planCurrency(profile, budgetCurrency, accountCurrencies) ?: return@flatMap emptyList()
+                    profile.accountIds.map { it to plan }
                 }.toMap()
-        return movementsIn(budgetCurrency, movements.filterKeys(planCurrencies::containsKey), planCurrencies + accountCurrencies, rates)
+        return movementsIn(currency, movements.filterKeys(planCurrencies::containsKey), planCurrencies + accountCurrencies, rates)
     }
 
     /**

@@ -154,18 +154,23 @@ private fun rememberSavingsProgress(
     val balance = rememberOutlookMoney(state, mobileSession, liveAccounts, profiles).savingsMinor
     val relief = mobileSession.planning.ukPensionRelief
     return remember(profiles, movements, targets, converter, balance, today, relief) {
-        val lookup = RetirementProgress.salary(profiles, targets, converter.budgetCurrency, converter.rates)
+        val budget = converter.budgetCurrency
+        val lookup = RetirementProgress.salary(profiles, targets, budget, converter.accountCurrencies, converter.rates)
         val age = profiles.firstNotNullOfOrNull { it.ageIn(today.take(4).toInt()) }
-        val converted =
-            RetirementProgress.countedMovements(profiles, movements, converter.budgetCurrency, converter.accountCurrencies, converter.rates)
-        val rate = lookup.salary?.let { RetirementProgress.savingsRate(profiles, converted.movements, today, it, relief) }
+        val salaryInBudget = targets.salaryMinor ?: lookup.salary?.let { RetirementProgress.salaryIn(it, budget, converter.rates) }
+        val rate =
+            lookup.salary?.let {
+                val accounts = converter.accountCurrencies
+                val counted = RetirementProgress.countedMovements(profiles, movements, it.currency, budget, accounts, converter.rates)
+                RetirementProgress.savingsRate(profiles, counted.movements, today, it, relief) to counted.missingRates
+            }
         SavingsProgress(
-            rate,
-            RetirementProgress.milestone(age, balance, lookup.salary?.minor),
+            rate?.first,
+            RetirementProgress.milestone(age, balance, salaryInBudget),
             balance,
             age != null,
-            lookup.salary != null,
-            (lookup.missingRates + converted.missingRates.takeIf { rate != null }.orEmpty()).sorted(),
+            salaryInBudget != null,
+            (lookup.missingRates + rate?.second.orEmpty()).sorted(),
         )
     }
 }

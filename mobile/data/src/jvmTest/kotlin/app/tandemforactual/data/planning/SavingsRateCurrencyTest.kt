@@ -3,7 +3,6 @@ package app.tandemforactual.data.planning
 import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.eu.retirement.occupational.OccupationalPension
-import app.tandemforactual.data.regions.eu.retirement.personal.PrivatePension
 import app.tandemforactual.data.regions.india.retirement.epf.Epf
 import app.tandemforactual.data.regions.india.retirement.eps.Eps
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
@@ -11,70 +10,99 @@ import app.tandemforactual.data.regions.us.retirement.ira.Ira
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class SavingsRateCurrencyTest {
-    private val rates =
-        listOf(
-            ExchangeRate("USD", "EUR", "0.80", "2025-01-01"),
-            ExchangeRate("USD", "EUR", "0.90", "2026-01-01"),
-            ExchangeRate("USD", "PLN", "4.0", "2026-01-01"),
-            ExchangeRate("EUR", "PLN", "4.3", "2026-01-01"),
-        )
+    private val rates = listOf(ExchangeRate("USD", "EUR", "0.80", "2025-01-01"), ExchangeRate("USD", "EUR", "0.90", "2026-01-01"))
 
-    @Test
-    fun aSalaryInAnotherCurrencyIsComparedAndShownInTheBudgetsAtTheLatestRate() {
-        val profiles =
-            listOf(
-                RetirementProfile(K401.id, salaryMinor = 10_000_000),
-                RetirementProfile(OccupationalPension.id, salaryMinor = 8_000_000),
-                RetirementProfile("gone", salaryMinor = 99_000_000),
-            )
-        val lookup = RetirementProgress.salary(profiles, RetirementTargets(), "EUR", rates)
-        assertEquals(SalaryLookup(Salary(9_000_000, "EUR"), emptySet()), lookup)
+    private fun rateFor(
+        profiles: List<RetirementProfile>,
+        movements: Map<String, List<AccountMovement>>,
+        targets: RetirementTargets,
+        budget: String,
+        accountCurrencies: Map<String, String> = emptyMap(),
+    ): Pair<SavingsRate, Set<String>> {
+        val lookup = RetirementProgress.salary(profiles, targets, budget, accountCurrencies, emptyList())
+        val salary = lookup.salary!!
+        val counted = RetirementProgress.countedMovements(profiles, movements, salary.currency, budget, accountCurrencies, emptyList())
+        val rate = RetirementProgress.savingsRate(profiles, counted.movements, "2026-07-01", salary)
+        return rate to lookup.missingRates + counted.missingRates
     }
 
     @Test
-    fun aSalaryWithNoRateIsLeftOutAndNamedNeverCountedOneForOne() {
-        val dollars = RetirementProfile(K401.id, salaryMinor = 10_000_000)
-        val both = listOf(dollars, RetirementProfile(PrivatePension.id, salaryMinor = 8_000_000))
-        val withEuros = RetirementProgress.salary(both, RetirementTargets(), "EUR", emptyList())
-        assertEquals(SalaryLookup(Salary(8_000_000, "EUR"), setOf("USD")), withEuros)
-        val dollarsOnly = RetirementProgress.salary(listOf(dollars), RetirementTargets(), "EUR", emptyList())
-        assertEquals(SalaryLookup(null, setOf("USD")), dollarsOnly)
+    fun plansInOneCurrencyNeedNoRateWhateverTheBudgetsCurrency() {
+        val rrsp = listOf(RetirementProfile(Rrsp.id, accountIds = listOf("rrsp")))
+        val deposit = mapOf("rrsp" to listOf(AccountMovement("2026-04-01", 400_000, "Payroll")))
+        val canadian = rateFor(rrsp, deposit, RetirementTargets(salaryMinor = 8_000_000), "USD")
+        assertEquals(SavingsRate(400_000, 0, 8_000_000, "CAD") to emptySet(), canadian)
+        assertEquals(500, canadian.first.basisPoints)
+        val salaried = rateFor(listOf(rrsp.single().copy(salaryMinor = 8_000_000)), deposit, RetirementTargets(), "USD")
+        assertEquals(SavingsRate(400_000, 0, 8_000_000, "CAD") to emptySet(), salaried)
+
+        val epf = listOf(RetirementProfile(Epf.id, accountIds = listOf("epf")))
+        val pf = mapOf("epf" to listOf(AccountMovement("2026-05-01", 180_000, "Payroll")))
+        val indian = rateFor(epf, pf, RetirementTargets(salaryMinor = 30_000_000), "USD")
+        assertEquals(SavingsRate(180_000, 0, 30_000_000, "INR") to emptySet(), indian)
+        assertEquals(60, indian.first.basisPoints)
+
+        val isa = listOf(RetirementProfile(Isa.id, accountIds = listOf("isa")))
+        val saved = mapOf("isa" to listOf(AccountMovement("2026-05-01", 250_000)))
+        val british = rateFor(isa, saved, RetirementTargets(salaryMinor = 5_000_000), "USD")
+        assertEquals(SavingsRate(250_000, 0, 5_000_000, "GBP") to emptySet(), british)
+        assertEquals(500, british.first.basisPoints)
+
+        val polish = listOf(RetirementProfile(OccupationalPension.id, accountIds = listOf("pl")))
+        val zloty = mapOf("pl" to listOf(AccountMovement("2026-03-01", 500_000, "Payroll")))
+        val pole = rateFor(polish, zloty, RetirementTargets(salaryMinor = 10_000_000), "EUR", mapOf("pl" to "PLN"))
+        assertEquals(SavingsRate(500_000, 0, 10_000_000, "PLN") to emptySet(), pole)
     }
 
     @Test
-    fun movementsAreInTheAccountsCurrencyElseThePlansEffectiveOne() {
+    fun an401kMatchSalaryWorksOnABudgetInAnotherCurrency() {
+        val k401 = listOf(RetirementProfile(K401.id, accountIds = listOf("k"), salaryMinor = 10_000_000))
+        val payroll =
+            mapOf("k" to listOf(AccountMovement("2026-03-01", 500_000, "Payroll"), AccountMovement("2026-03-01", 250_000, "Match")))
+        val american = rateFor(k401, payroll, RetirementTargets(), "EUR")
+        assertEquals(SavingsRate(500_000, 250_000, 10_000_000, "USD") to emptySet(), american)
+        assertEquals(750, american.first.basisPoints)
+        assertEquals(9_000_000, RetirementProgress.salaryIn(Salary(10_000_000, "USD"), "EUR", rates))
+        assertEquals(10_000_000, RetirementProgress.salaryIn(Salary(10_000_000, "USD"), "USD", emptyList()))
+        assertNull(RetirementProgress.salaryIn(Salary(10_000_000, "USD"), "EUR", emptyList()))
+    }
+
+    @Test
+    fun plansInTwoCurrenciesAreComparedAndConvertedAtTheLatestRate() {
         val profiles =
             listOf(
-                RetirementProfile(OccupationalPension.id, accountIds = listOf("pl")),
-                RetirementProfile(K401.id, accountIds = listOf("k")),
-                RetirementProfile(PrivatePension.id, accountIds = listOf("eu")),
-                RetirementProfile(Isa.id, accountIds = listOf("uk")),
-                RetirementProfile("gone", accountIds = listOf("x")),
+                RetirementProfile(K401.id, accountIds = listOf("k", "pounds"), salaryMinor = 10_000_000),
+                RetirementProfile(OccupationalPension.id, accountIds = listOf("eu"), salaryMinor = 9_500_000),
+                RetirementProfile("gone", accountIds = listOf("x"), salaryMinor = 99_000_000),
             )
+        val withRate = RetirementProgress.salary(profiles, RetirementTargets(), "EUR", emptyMap(), rates)
+        assertEquals(SalaryLookup(Salary(9_500_000, "EUR"), emptySet()), withRate)
+        val noRate = RetirementProgress.salary(profiles, RetirementTargets(), "EUR", emptyMap(), emptyList())
+        assertEquals(SalaryLookup(Salary(10_000_000, "USD"), setOf("EUR")), noRate)
+
         val movements =
             mapOf(
-                "pl" to listOf(AccountMovement("2026-03-01", 500_000, "Payroll")),
-                "k" to listOf(AccountMovement("2026-03-01", 100_000, "Payroll"), AccountMovement("2026-03-01", 50_000, "Employer match")),
-                "eu" to listOf(AccountMovement("2026-03-01", 100_000)),
-                "uk" to listOf(AccountMovement("2026-05-01", 100_000)),
+                "k" to listOf(AccountMovement("2026-03-01", 100_000, "Payroll")),
+                "pounds" to listOf(AccountMovement("2026-03-01", 100_000, "Payroll")),
+                "eu" to listOf(AccountMovement("2026-03-01", 90_000)),
                 "x" to listOf(AccountMovement("2026-03-01", 100_000)),
                 "other" to listOf(AccountMovement("2026-03-01", 100_000)),
             )
-        val converted = RetirementProgress.countedMovements(profiles, movements, "PLN", mapOf("eu" to "EUR"), rates)
+        val tagged = mapOf("pounds" to "GBP")
+        val converted = RetirementProgress.countedMovements(profiles, movements, "USD", "EUR", tagged, rates)
         assertEquals(
-            mapOf(
-                "pl" to listOf(AccountMovement("2026-03-01", 500_000, "Payroll")),
-                "k" to listOf(AccountMovement("2026-03-01", 400_000, "Payroll"), AccountMovement("2026-03-01", 200_000, "Employer match")),
-                "eu" to listOf(AccountMovement("2026-03-01", 430_000)),
-            ),
+            mapOf("k" to listOf(AccountMovement("2026-03-01", 100_000, "Payroll")), "eu" to listOf(AccountMovement("2026-03-01", 100_000))),
             converted.movements,
         )
         assertEquals(setOf("GBP"), converted.missingRates)
-        val rate = RetirementProgress.savingsRate(profiles, converted.movements, "2026-06-15", Salary(10_000_000, "PLN"))
-        assertEquals(SavingsRate(1_330_000, 200_000, 10_000_000, "PLN"), rate)
-        assertEquals(1_530, rate.basisPoints)
+        val rate = RetirementProgress.savingsRate(profiles, converted.movements, "2026-06-15", Salary(10_000_000, "USD"))
+        assertEquals(SavingsRate(200_000, 0, 10_000_000, "USD"), rate)
+        val without = RetirementProgress.countedMovements(profiles, movements, "USD", "EUR", tagged, emptyList())
+        assertEquals(mapOf("k" to listOf(AccountMovement("2026-03-01", 100_000, "Payroll"))), without.movements)
+        assertEquals(setOf("GBP", "EUR"), without.missingRates)
     }
 
     @Test

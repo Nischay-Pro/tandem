@@ -49,13 +49,18 @@ Tap the card to edit your [assumptions](#assumptions). Before they're entered, i
 Tap the card to open **Savings targets**:
 
 - **Target savings rate (%)**: the rate to aim for.
-- **Yearly salary (optional)**: your salary in your budget's currency. Leave it blank to use the largest salary entered for a plan, such as your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
+- **Yearly salary (optional)**: your salary, in the currency your plans share, or your budget's when they use different ones. Leave it blank to use the largest salary entered for a plan, such as your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
 
 Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
 
-The card's amounts are in your budget's currency. A plan's salary is in the plan's currency, such as US dollars for a 401(k), and is converted at your latest [exchange rate](currencies.md) before the largest is picked. A salary with no rate is never counted one for one: it's left out, and the card says which currency needs a rate.
+The card works in one currency, chosen this way:
 
-Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year, and an account linked to two plans counts once. Deposits are converted to your budget's currency the same way as on [plan cards](#contribution-room): from the account's currency when it's set, otherwise from its plan's, which for an EU plan is your budget's. If a currency has no rate, those accounts are left out and the card says which currency needs one. Everything paid into EPS or a DPSP counts as your employer's, since only the employer pays in. Without a salary, the card says **Add your yearly salary to see your savings rate.**
+- With a salary entered here, it's the currency all your plans share, such as Canadian dollars when all your plans are Canadian, whatever your budget's currency. When your plans use different currencies, it's your budget's.
+- Otherwise it's the currency of the plan whose salary is used, such as US dollars for a 401(k). When plans in different currencies have salaries, they're compared at your latest [exchange rate](currencies.md) and the largest is used. A salary with no rate is never counted one for one: it's left out, and the card says which currency needs a rate.
+
+When all your plans share a currency and no linked account has another currency set, no rate is ever needed.
+
+Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year, and an account linked to two plans counts once. An account with no currency set is taken to be in its plan's currency. Deposits in another currency, from an account whose currency is set or from a plan in another currency, are converted the same way as on [plan cards](#contribution-room). If a currency has no rate, those accounts are left out and the card says which currency needs one. Everything paid into EPS or a DPSP counts as your employer's, since only the employer pays in. Without a salary, the card says **Add your yearly salary to see your savings rate.**
 
 ### Savings by age
 
