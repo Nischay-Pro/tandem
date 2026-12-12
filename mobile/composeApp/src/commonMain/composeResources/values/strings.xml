@@ -3470,7 +3470,6 @@
     <string name="retirement_au_nil_cap">No room: your total super balance of %1$s on 30 June %2$d is at or above the %3$s transfer balance cap, so your non-concessional cap is nil</string>
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_beta_notice">Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice.</string>
-    <string name="retirement_birth_year_notice">Confirm the year you were born so catch-up limits stay right each year</string>
     <string name="retirement_change_accounts">Change accounts</string>
     <string name="retirement_dpsp_pay_cap">A DPSP can’t take more than 18% of your pay for the year either; if that’s lower, enter it under Advanced. What goes in lowers next year’s RRSP room, and the room on your notice of assessment already includes it.</string>
     <string name="retirement_dpsp_payout">A DPSP must pay out your vested money by the end of the year you turn 71.</string>
@@ -3780,9 +3779,9 @@
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
     <string name="retirement_uk_relief_at_source">With relief at source, paying in %1$s fills the rest; your provider claims %2$s in basic-rate relief.</string>
     <string name="retirement_uk_sipp_relief_at_source">Your SIPP uses relief at source: paying %1$s into it fills the rest; your provider claims %2$s in basic-rate relief.</string>
-    <string name="retirement_us_401k_additions_cap">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the salary you entered for your employer match. Catch-up contributions can go on top.</string>
+    <string name="retirement_us_401k_additions_cap">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the salary you entered for your employer match. Catch-up contributions can go on top, but your own deferrals, catch-up included, can’t be more than that salary.</string>
     <string name="retirement_us_401k_additions_cap_no_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s. It can’t be more than your pay either; add your salary under Employer match or Savings rate to include that. Catch-up contributions can go on top.</string>
-    <string name="retirement_us_401k_additions_cap_yearly_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the yearly salary you entered for your savings rate. Catch-up contributions can go on top.</string>
+    <string name="retirement_us_401k_additions_cap_yearly_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the yearly salary you entered for your savings rate. Catch-up contributions can go on top, but your own deferrals, catch-up included, can’t be more than that salary.</string>
     <string name="retirement_using_your_limit">Using the limit you entered for %1$s.</string>
     <string name="retirement_vested_so_far">%1$s of the employer’s %2$s so far is yours</string>
     <string name="retirement_vested_so_far_until">%1$s of the employer’s %2$s so far is yours; all of it from %3$s</string>

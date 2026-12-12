@@ -83,7 +83,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_set_up
 import app.tandemforactual.ui.generated.resources.retirement_advanced
-import app.tandemforactual.ui.generated.resources.retirement_birth_year_notice
 import app.tandemforactual.ui.generated.resources.retirement_change_accounts
 import app.tandemforactual.ui.generated.resources.retirement_empty_detail
 import app.tandemforactual.ui.generated.resources.retirement_empty_title
@@ -161,7 +160,6 @@ internal fun RetirementScreen(
         RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
         RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)
         if (steps.size > 1) FilterPills(steps.map { it to planYearPillLabel(it).resolve() }, step, { step = it })
-        if (profiles.any { it.needsBirthYear }) BirthYearNotice { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
@@ -296,26 +294,6 @@ private class PlanContext(
             )
         val years = RetirementContributions.acrossAccounts(plan, ids, converted.movements, planAccounts, ukPayees)
         return years to converted.missingRates.sorted()
-    }
-}
-
-/** Asks for a birth year once, for ages saved before Tandem kept birth years. */
-@Composable
-private fun BirthYearNotice(onOpen: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MIN_TOUCH_TARGET)
-            .clip(RoundedCornerShape(TandemShapes.control))
-            .clickable(role = Role.Button, onClick = onOpen),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            stringResource(Res.string.retirement_birth_year_notice),
-            color = tandemPalette.warning,
-            fontSize = TandemTypography.compactBody,
-            fontWeight = FontWeight.Medium,
-        )
     }
 }
 

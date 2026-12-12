@@ -669,7 +669,6 @@ class TandemMobileSessionTest {
                         database.planningRecordDao(),
                         "budget-1",
                         { keyring.cipherFor("budget-1") },
-                        { 2026 },
                         UnlockedWriteLock,
                     ) { 1_000L }
                 store.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))

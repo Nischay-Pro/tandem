@@ -282,12 +282,10 @@ private fun conflictNamedValue(
     }
 
 @Composable
-private fun conflictClearedValue(snapshot: JsonObject): String {
-    val cleared = snapshot.stringValue("cleared")?.lowercase()
-    return when {
-        snapshot.booleanValue("reconciled") == true || cleared == "reconciled" -> stringResource(Res.string.sync_value_reconciled)
-        snapshot.booleanValue("cleared") == true || cleared == "cleared" -> stringResource(Res.string.sync_value_cleared)
-        snapshot.booleanValue("cleared") == false || cleared == "uncleared" -> stringResource(Res.string.sync_value_uncleared)
+private fun conflictClearedValue(snapshot: JsonObject): String =
+    when {
+        snapshot.booleanValue("reconciled") == true -> stringResource(Res.string.sync_value_reconciled)
+        snapshot.booleanValue("cleared") == true -> stringResource(Res.string.sync_value_cleared)
+        snapshot.booleanValue("cleared") == false -> stringResource(Res.string.sync_value_uncleared)
         else -> stringResource(Res.string.sync_value_unavailable)
     }
-}

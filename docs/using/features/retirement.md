@@ -24,8 +24,6 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
 
 Your marital status is one setting for all your plans, not one per plan. Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
 
-If you saved an age with an older version of Tandem, the page asks you to **Confirm the year you were born so catch-up limits stay right each year**. Tap it to open setup.
-
 ## Progress at a glance
 
 Three cards at the top of the page show how you're doing. They work from data on your device, so they also show offline. When **Hide amounts** is on, percentages and multiples still show but money is hidden.
@@ -221,9 +219,9 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 
 ### 401(k) room
 
-A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up); employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Room left is the smaller of the two.
+A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up); employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Your own deferrals, catch-up included, also can't be more than your pay, so at 55 on a $20,000 salary you can defer $20,000 at most, not $32,500. Room left is the smallest of these.
 
-For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate): as entered when it's in US dollars, such as when all your plans are American, or converted to dollars at your latest [exchange rate](currencies.md). Once employer money is in the account, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
+For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate): as entered when it's in US dollars, such as when all your plans are American, or converted to dollars at your latest [exchange rate](currencies.md). Once employer money is in the account, or when your salary is below your limit, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
 
 ## Marital status
 

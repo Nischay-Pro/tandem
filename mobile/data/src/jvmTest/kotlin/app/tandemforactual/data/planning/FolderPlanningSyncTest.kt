@@ -55,7 +55,7 @@ internal class FolderDevice(
     val db = planningDatabase()
     val dao = db.planningRecordDao()
     val memory = MemoryFolderState()
-    val store = PlanningStore(dao, "b", { PlanningCipher(key) }, { 2026 }, UnlockedWriteLock) { time }
+    val store = PlanningStore(dao, "b", { PlanningCipher(key) }, UnlockedWriteLock) { time }
     val sync = PlanningSync(dao, "b", FolderPlanningTransport(folder, "b", { key }, memory)) { time }
 
     suspend fun sync() = sync.sync(PlanningCipher(key))

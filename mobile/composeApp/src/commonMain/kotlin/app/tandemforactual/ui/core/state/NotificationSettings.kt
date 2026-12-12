@@ -81,10 +81,9 @@ internal fun NotificationSettings.notificationPreferences(): Map<String, String>
     )
 
 internal fun NotificationSettings.restoreNotificationSettings(saved: Map<String, String>) {
-    val legacyNotifications = saved["notifications"]?.toBooleanStrictOrNull()
-    syncReminders = saved["syncReminders"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: syncReminders
-    conflictReviewAlerts = saved["conflictReviewAlerts"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: conflictReviewAlerts
-    rejectedEditAlerts = saved["rejectedEditAlerts"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: rejectedEditAlerts
+    syncReminders = saved["syncReminders"]?.toBooleanStrictOrNull() ?: syncReminders
+    conflictReviewAlerts = saved["conflictReviewAlerts"]?.toBooleanStrictOrNull() ?: conflictReviewAlerts
+    rejectedEditAlerts = saved["rejectedEditAlerts"]?.toBooleanStrictOrNull() ?: rejectedEditAlerts
     overspendingAlerts = saved["overspendingAlerts"]?.toBooleanStrictOrNull() ?: overspendingAlerts
     uncategorizedAlerts = saved["uncategorizedAlerts"]?.toBooleanStrictOrNull() ?: uncategorizedAlerts
     appIconBadge = saved[APP_ICON_BADGE_PREFERENCE]?.toBooleanStrictOrNull() ?: appIconBadge

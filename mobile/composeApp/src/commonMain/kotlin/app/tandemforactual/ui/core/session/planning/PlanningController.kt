@@ -51,7 +51,6 @@ import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.format.currentMonthId
-import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.StartOverMark
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
@@ -310,7 +309,6 @@ internal class PlanningController(
                 it.planningRecordDao(),
                 budgetId,
                 { keyring.cipherFor(budgetId) },
-                ::localYearAt,
                 writeLock = writeLock,
                 now = nowEpochMillis,
             )
@@ -754,8 +752,6 @@ internal class PlanningController(
         launch { store.pendingChanges().collect { pendingChanges = it } }
     }
 }
-
-private fun localYearAt(epochMillis: Long): Int = platformIsoDateAtEpochMilliseconds(epochMillis).take(4).toInt()
 
 /** What an extension sync failure with HTTP [status] (null when unreachable) means for planning details. */
 internal fun extensionFailureStatus(
