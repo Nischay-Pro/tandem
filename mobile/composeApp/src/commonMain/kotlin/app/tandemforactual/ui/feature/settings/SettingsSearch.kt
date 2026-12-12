@@ -21,6 +21,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.home_customize
 import app.tandemforactual.ui.generated.resources.mode_advanced
+import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_appearance
 import app.tandemforactual.ui.generated.resources.settings_balance_after_save
@@ -43,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.settings_search_keywords_conne
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_export
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_local_data
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_permissions
+import app.tandemforactual.ui.generated.resources.settings_search_keywords_recovery_key
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_security
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_server
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_start
@@ -70,6 +72,7 @@ import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Info
+import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
@@ -107,10 +110,11 @@ internal class ResolvedSettingsEntry(
 internal fun settingsIndex(
     includeWatch: Boolean,
     includeBudget: Boolean = true,
+    includeRecoveryKey: Boolean = false,
 ): List<SettingsEntry> =
     generalEntries() +
         budgetEntries().takeIf { includeBudget }.orEmpty() +
-        privacyAndDataEntries() +
+        privacyAndDataEntries(includeRecoveryKey) +
         connectionAndSupportEntries(includeWatch)
 
 private fun generalEntries(): List<SettingsEntry> {
@@ -170,9 +174,9 @@ private fun budgetEntries(): List<SettingsEntry> {
     )
 }
 
-private fun privacyAndDataEntries(): List<SettingsEntry> {
+private fun privacyAndDataEntries(includeRecoveryKey: Boolean): List<SettingsEntry> {
     val data = Res.string.settings_section_your_data
-    return listOf(
+    return listOfNotNull(
         SettingsEntry(
             Res.string.settings_security,
             Res.string.settings_section_privacy,
@@ -180,6 +184,13 @@ private fun privacyAndDataEntries(): List<SettingsEntry> {
             AppRoute.SECURITY_PRIVACY,
             Res.string.settings_search_keywords_security,
         ),
+        SettingsEntry(
+            Res.string.recovery_key_title,
+            Res.string.settings_section_privacy,
+            Lucide.KeyRound,
+            AppRoute.PLANNING_RECOVERY_KEY,
+            Res.string.settings_search_keywords_recovery_key,
+        ).takeIf { includeRecoveryKey },
         SettingsEntry(
             Res.string.settings_export_backup,
             data,
@@ -261,11 +272,12 @@ internal fun SettingsSearchResults(
     query: String,
     includeWatch: Boolean,
     includeBudget: Boolean,
+    includeRecoveryKey: Boolean,
     navigation: AppNavigation,
     onClear: () -> Unit,
 ) {
     val resolved =
-        settingsIndex(includeWatch, includeBudget).map { entry ->
+        settingsIndex(includeWatch, includeBudget, includeRecoveryKey).map { entry ->
             ResolvedSettingsEntry(
                 entry,
                 stringResource(entry.title),

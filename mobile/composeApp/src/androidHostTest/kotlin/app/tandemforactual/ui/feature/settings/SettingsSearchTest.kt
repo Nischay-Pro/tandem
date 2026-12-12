@@ -7,6 +7,7 @@ import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
+import app.tandemforactual.ui.generated.resources.settings_section_privacy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,6 +66,10 @@ class SettingsSearchTest {
             ),
         )
         assertFalse(AppRoute.WATCH in settingsIndex(includeWatch = false).mapNotNull { it.route })
+        assertFalse(AppRoute.PLANNING_RECOVERY_KEY in routes)
+        val recoveryKey =
+            settingsIndex(includeWatch = false, includeRecoveryKey = true).single { it.route == AppRoute.PLANNING_RECOVERY_KEY }
+        assertEquals(Res.string.settings_section_privacy, recoveryKey.section)
         val sample = settingsIndex(includeWatch = false, includeBudget = false)
         assertTrue(sample.none { it.section == Res.string.settings_section_budget_sync })
         assertTrue(sample.isNotEmpty())

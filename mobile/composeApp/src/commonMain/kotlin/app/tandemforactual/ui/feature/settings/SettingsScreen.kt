@@ -136,7 +136,13 @@ internal fun SettingsScreen(
             },
             DashboardCard("settings-search", fullWidth = true) { SettingsSearchField(query) { query = it } },
             DashboardCard("settings-search-results", fullWidth = true) {
-                SettingsSearchResults(query, watchPaired(), !sample, navigation) { query = "" }
+                SettingsSearchResults(
+                    query,
+                    watchPaired(),
+                    includeBudget = !sample,
+                    includeRecoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+                    navigation = navigation,
+                ) { query = "" }
             }.takeIf { searching },
         ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample),
     )

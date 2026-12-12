@@ -491,6 +491,8 @@ surfaces:
     docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
+  settings-entry:recovery_key_title:
+    docs: using/features/settings.md#privacy--security
   settings-entry:settings_about:
     docs: using/features/settings.md#about-help-and-licenses
   settings-entry:settings_appearance:

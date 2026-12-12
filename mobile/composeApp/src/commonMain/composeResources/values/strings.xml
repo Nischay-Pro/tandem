@@ -5017,6 +5017,7 @@
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
     <string name="settings_search_keywords_permissions">allow access battery background refresh local network notifications</string>
+    <string name="settings_search_keywords_recovery_key">planning sync encryption save backup add device lost device replace start over</string>
     <string name="settings_search_keywords_security">biometric fingerprint face lock passcode lock after timeout immediately minutes hide amounts privacy lock editing read-only encryption</string>
     <string name="settings_search_keywords_server">Actual server address url sign out device custom headers local address connection password</string>
     <string name="settings_search_keywords_start">start page default account new transaction month start reports payday</string>
