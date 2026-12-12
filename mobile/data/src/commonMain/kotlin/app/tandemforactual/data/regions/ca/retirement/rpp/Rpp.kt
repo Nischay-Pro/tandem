@@ -14,6 +14,7 @@ object Rpp : RetirementPlan() {
     override val displayName = "RPP"
     override val region = Region.CA
     override val currency = "CAD"
+    override val isPension = true
     override val accountKeywords = listOf("RPP", "Pension plan")
     override val source = "${Rrsp.source}; CRA guide T4084, pension credits for money purchase provisions (canada.ca)"
     override val advanced = true

@@ -255,6 +255,15 @@ object RetirementRoom {
             ?: yearlySalary?.takeIf { it.currency == K401.currency }?.let { PlanPay(it.minor, PaySource.YEARLY) }
 
     /**
+     * [room] for a plan whose payments also count toward [shared]'s allowance, such as a Lifetime ISA's toward the ISA
+     * allowance: no more than what's left of [shared], and never below zero, since an excess there belongs to [shared].
+     */
+    fun within(
+        room: PlanYearRoom,
+        shared: PlanYearRoom?,
+    ): PlanYearRoom = if (shared == null) room else room.copy(roomMinor = minOf(room.roomMinor, shared.roomMinor).coerceAtLeast(0))
+
+    /**
      * What [plan]'s bar shows as used of [room]'s allowance. A 401(k) also runs out of room when the overall cap is reached,
      * such as through the employer's match, so its bar is the allowance less the room left.
      */

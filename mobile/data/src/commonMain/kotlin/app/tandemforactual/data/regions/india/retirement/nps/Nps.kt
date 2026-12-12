@@ -10,6 +10,7 @@ object Nps : RetirementPlan() {
     override val displayName = "NPS (80CCD(1B))"
     override val region = Region.IN
     override val currency = "INR"
+    override val isPension = true
     override val accountKeywords = listOf("NPS", "Pension")
     override val yearStartMonth = 4
     override val source =

@@ -3475,6 +3475,7 @@
     <string name="retirement_dpsp_payout">A DPSP must pay out your vested money by the end of the year you turn 71.</string>
     <string name="retirement_empty_detail">Tell Tandem where you save and which Actual accounts hold your 401(k), IRA, PPF or others. It works out each year’s room from your deposits.</string>
     <string name="retirement_empty_title">Track your retirement accounts</string>
+    <string name="retirement_fhsa_before_18">No room yet: you can open an FHSA from age 18.</string>
     <string name="retirement_fhsa_closed">No new room: an FHSA’s participation period ends with the year of its 15th anniversary or the year you turn 71.</string>
     <string name="retirement_financial_year">FY %1$s–%2$s</string>
     <string name="retirement_from_you_and_employer">%1$s from you and %2$s from your employer</string>
@@ -3628,6 +3629,7 @@
     <string name="retirement_pension_us_social_security_source">Your Social Security Statement at ssa.gov/myaccount</string>
     <string name="retirement_pensions_a_month">%1$s a month</string>
     <string name="retirement_pensions_add">Add your Social Security, CPP, OAS or EPS estimate</string>
+    <string name="retirement_pensions_age_range">Enter a start age from %1$d to %2$d.</string>
     <string name="retirement_pensions_au_full">Full rate a fortnight, with the Pension and Energy Supplements: %1$s single, or %2$s each for a couple. Your own rate depends on your income and assets.</string>
     <string name="retirement_pensions_au_use_couple">Use the couple rate</string>
     <string name="retirement_pensions_au_use_single">Use the single rate</string>

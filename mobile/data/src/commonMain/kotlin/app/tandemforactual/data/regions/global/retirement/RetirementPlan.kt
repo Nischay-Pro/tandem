@@ -49,6 +49,9 @@ abstract class RetirementPlan {
     abstract val region: Region
     abstract val currency: String
 
+    /** A pension, so money moved from it into a UK pension is a transfer rather than a contribution. */
+    abstract val isPension: Boolean
+
     /**
      * No currency of its own, as for an EU country without a preset, since EU members use different ones: amounts are in the
      * linked account's or the budget's currency, and [currency] is only the euro default.
@@ -57,6 +60,16 @@ abstract class RetirementPlan {
 
     /** The currency its amounts are in, where [localCurrency] is the linked account's or the budget's. */
     fun currencyIn(localCurrency: String): String = if (usesLocalCurrency) localCurrency else currency
+
+    /**
+     * Each of [accountIds]' currency: its own when set in [accountCurrencies], else [budgetCurrency] for a plan without a
+     * currency of its own, or this plan's [currency].
+     */
+    fun accountCurrencies(
+        accountIds: List<String>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+    ): Map<String, String> = accountIds.associateWith { accountCurrencies[it] ?: currencyIn(budgetCurrency) }
 
     /** Where the limits come from, so they can be checked each year. */
     abstract val source: String

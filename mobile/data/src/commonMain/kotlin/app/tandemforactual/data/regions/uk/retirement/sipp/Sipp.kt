@@ -11,6 +11,7 @@ object Sipp : RetirementPlan() {
     override val displayName = "SIPP"
     override val region = Region.UK
     override val currency = "GBP"
+    override val isPension = true
     override val accountKeywords = listOf("SIPP", "Personal pension")
     override val source = UkPension.source
     override val yearStartMonth = 4

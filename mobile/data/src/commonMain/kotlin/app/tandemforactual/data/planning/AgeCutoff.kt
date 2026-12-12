@@ -13,6 +13,7 @@ enum class AgeCutoff {
     LISA_BEFORE_18,
     LISA_FROM_50,
     RRSP_AFTER_71,
+    FHSA_BEFORE_18,
     FHSA_AFTER_71,
     SUPER_AFTER_75,
     ;
@@ -29,6 +30,7 @@ enum class AgeCutoff {
                 plan == Lisa && age < Lisa.FIRST_AGE -> LISA_BEFORE_18
                 plan == Lisa && !Lisa.canPayIn(age) -> LISA_FROM_50
                 (plan == Rrsp || plan.sharesRoomWith == Rrsp.id) && !Rrsp.canPayIn(age) -> RRSP_AFTER_71
+                plan == Fhsa && age < Fhsa.FIRST_AGE -> FHSA_BEFORE_18
                 plan == Fhsa && age > Fhsa.LAST_AGE -> FHSA_AFTER_71
                 plan == AuSuperNonConcessional && !AuSuperNonConcessional.canPayIn(age) -> SUPER_AFTER_75
                 else -> null

@@ -14,6 +14,7 @@ object Lisa : RetirementPlan() {
     override val displayName = "Lifetime ISA"
     override val region = Region.UK
     override val currency = "GBP"
+    override val isPension = false
     override val accountKeywords = listOf("LISA", "Lifetime ISA")
     override val source = "HMRC Lifetime ISA; HMRC ISA reform 2027 factsheet, Lifetime ISA limit unchanged (gov.uk)"
     override val yearStartMonth = 4

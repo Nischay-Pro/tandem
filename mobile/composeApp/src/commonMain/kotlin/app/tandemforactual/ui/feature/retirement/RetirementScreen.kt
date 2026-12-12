@@ -258,7 +258,7 @@ private class PlanContext(
         return SuperCard(superYear, HistoryLoad.LOADED, claimable)
     }
 
-    /** [plan]'s room in [year], and what an Australian super card shares. */
+    /** [plan]'s room in [year], within what's left of an allowance it also counts toward, and what a super card shares. */
     fun room(
         plan: RetirementPlan,
         profile: RetirementProfile,
@@ -266,7 +266,19 @@ private class PlanContext(
         years: Map<Int, YearMovements>,
     ): Pair<PlanYearRoom, SuperCard?> {
         val card = superCard(plan, year)
-        return RetirementRoom.forYear(plan, profile, year, years, plan.planYear(today), status, yearlySalary, card?.year) to card
+        val own = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(today), status, yearlySalary, card?.year)
+        return RetirementRoom.within(own, sharedRoom(plan, year)) to card
+    }
+
+    /** What's left in [year] of the allowance [plan]'s payments also count toward, such as the ISA allowance for a Lifetime ISA. */
+    private fun sharedRoom(
+        plan: RetirementPlan,
+        year: Int,
+    ): PlanYearRoom? {
+        val shared = plan.countsToward?.let(RetirementPlans::byId) ?: return null
+        val profile = profiles.firstOrNull { it.planId == shared.id } ?: return null
+        val linked = listOf(profile) + profiles.filter { RetirementPlans.byId(it.planId)?.usesRoomOf(shared.id) == true }
+        return room(shared, profile, year, totals(shared, profile, linked).first).first
     }
 
     /** The currency [plan]'s amounts are in: its own, or the first linked account's or budget's for a plan without one. */
@@ -289,7 +301,7 @@ private class PlanContext(
             movementsIn(
                 currencyOf(plan, profile),
                 movements.filterKeys { it in ids },
-                currencies.accountCurrencies,
+                plan.accountCurrencies(ids, currencies.budgetCurrency, currencies.accountCurrencies),
                 currencies.rates,
             )
         val years = RetirementContributions.acrossAccounts(plan, ids, converted.movements, planAccounts, ukPayees)

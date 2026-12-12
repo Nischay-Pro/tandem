@@ -109,8 +109,8 @@ class ReliefAtSourceTest {
                 AccountMovement("2026-05-03", 8_000, "Monthly contribution"),
                 planAccounts = mapOf("tfsa" to setOf(Tfsa.id)),
             )
-        assertEquals(YearMovements(ownMinor = 110_000, rolloverMinor = 5_000_000), years.getValue(2026))
-        assertEquals(5_890_000, RetirementRoom.forYear(Sipp, RetirementProfile(Sipp.id), 2026, years, 2026).roomMinor)
+        assertEquals(YearMovements(ownMinor = 135_000, rolloverMinor = 5_000_000), years.getValue(2026))
+        assertEquals(5_865_000, RetirementRoom.forYear(Sipp, RetirementProfile(Sipp.id), 2026, years, 2026).roomMinor)
     }
 
     @Test

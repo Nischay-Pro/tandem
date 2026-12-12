@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_au_closed
 import app.tandemforactual.ui.generated.resources.retirement_dpsp_payout
+import app.tandemforactual.ui.generated.resources.retirement_fhsa_before_18
 import app.tandemforactual.ui.generated.resources.retirement_fhsa_closed
 import app.tandemforactual.ui.generated.resources.retirement_in_nps_old_regime
 import app.tandemforactual.ui.generated.resources.retirement_lisa_before_18
@@ -128,6 +129,7 @@ private fun ageCutoffNote(cutoff: AgeCutoff): String =
             AgeCutoff.LISA_BEFORE_18 -> Res.string.retirement_lisa_before_18
             AgeCutoff.LISA_FROM_50 -> Res.string.retirement_lisa_closed
             AgeCutoff.RRSP_AFTER_71 -> Res.string.retirement_rrsp_closed
+            AgeCutoff.FHSA_BEFORE_18 -> Res.string.retirement_fhsa_before_18
             AgeCutoff.FHSA_AFTER_71 -> Res.string.retirement_fhsa_closed
             AgeCutoff.SUPER_AFTER_75 -> Res.string.retirement_au_closed
         },

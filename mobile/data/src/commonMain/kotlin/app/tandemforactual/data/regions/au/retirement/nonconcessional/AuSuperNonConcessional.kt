@@ -24,6 +24,7 @@ object AuSuperNonConcessional : RetirementPlan() {
     override val displayName = "Super (non-concessional)"
     override val region = Region.AU
     override val currency = "AUD"
+    override val isPension = true
     override val accountKeywords = listOf("Super", "Superannuation")
     override val source =
         "${AuSuper.source}; ATO Non-concessional contributions cap; ATO Transfer balance cap; ATO Contributions to your spouse's super; " +

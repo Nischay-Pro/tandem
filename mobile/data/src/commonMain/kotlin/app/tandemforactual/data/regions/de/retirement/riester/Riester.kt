@@ -13,6 +13,7 @@ object Riester : RetirementPlan() {
     override val displayName = "Riester"
     override val region = Region.DE
     override val currency = "EUR"
+    override val isPension = true
     override val accountKeywords = listOf("Riester")
     override val source =
         "§ 10a Abs. 1 and 3, § 79 Satz 2 and § 84 EStG; from 2027 as amended by the Altersvorsorgereformgesetz of 26.05.2026, " +

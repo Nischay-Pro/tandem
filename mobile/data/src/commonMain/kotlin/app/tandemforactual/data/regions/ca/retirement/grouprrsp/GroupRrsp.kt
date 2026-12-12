@@ -11,6 +11,7 @@ object GroupRrsp : RetirementPlan() {
     override val displayName = "Group RRSP"
     override val region = Region.CA
     override val currency = "CAD"
+    override val isPension = true
     override val accountKeywords = listOf("Group RRSP", "GRRSP")
     override val source = Rrsp.source
     override val advanced = true

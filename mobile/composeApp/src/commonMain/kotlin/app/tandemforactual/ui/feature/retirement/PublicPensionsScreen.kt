@@ -43,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_pensions_a_month
 import app.tandemforactual.ui.generated.resources.retirement_pensions_add
+import app.tandemforactual.ui.generated.resources.retirement_pensions_age_range
 import app.tandemforactual.ui.generated.resources.retirement_pensions_find_in
 import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age_spousal
@@ -122,7 +123,7 @@ internal fun PublicPensionsScreen(
             Modifier.fillMaxWidth(),
             enabled =
                 !state.readOnlyMode &&
-                    pensions.none { needsStartAge(amounts[it.id].orEmpty(), ages[it.id] ?: defaultStartAge(it, birthYear)) },
+                    pensions.none { blocksSave(it, amounts[it.id].orEmpty(), ages[it.id] ?: defaultStartAge(it, birthYear)) },
             loading = submit.running,
         ) {
             val spouseBenefit = spouse.toBenefit().takeIf { spousal }
@@ -168,7 +169,21 @@ private fun PensionCard(
                     { onAgeChange(it.filter(Char::isDigit).take(2).toIntOrNull()) },
                     TextFieldOptions(keyboardOptions = number),
                 )
-                if (needsStartAge(amount, age)) InlineMessage(stringResource(Res.string.retirement_pensions_needs_age))
+                when {
+                    needsStartAge(amount, age) -> {
+                        InlineMessage(stringResource(Res.string.retirement_pensions_needs_age))
+                    }
+
+                    age != null && !pension.acceptsStartAge(age) -> {
+                        InlineMessage(
+                            stringResource(
+                                Res.string.retirement_pensions_age_range,
+                                PublicPension.MIN_ENTERED_START_AGE,
+                                PublicPension.MAX_ENTERED_START_AGE,
+                            ),
+                        )
+                    }
+                }
             }
             TextFieldCard(
                 if (age == null) {
@@ -198,6 +213,13 @@ private fun needsStartAge(
     amount: String,
     age: Int?,
 ): Boolean = age == null && (amount.toLongOrNull() ?: 0L) > 0
+
+/** An amount saves only with a start age [pension] can have. */
+private fun blocksSave(
+    pension: PublicPension,
+    amount: String,
+    age: Int?,
+): Boolean = (amount.toLongOrNull() ?: 0L) > 0 && (age == null || !pension.acceptsStartAge(age))
 
 private data class PensionRow(
     val estimate: PensionEstimate,

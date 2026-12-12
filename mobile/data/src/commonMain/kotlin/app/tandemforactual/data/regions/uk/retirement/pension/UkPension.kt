@@ -25,6 +25,7 @@ object UkPension : RetirementPlan() {
     override val displayName = "Workplace pension"
     override val region = Region.UK
     override val currency = "GBP"
+    override val isPension = true
     override val accountKeywords = listOf("Workplace pension", "Pension", "NEST")
     override val source =
         "HMRC Pension schemes rates and allowances (gov.uk); Finance Act 2004 as amended by Finance Act 2023, no change set for 2027-28"

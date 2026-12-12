@@ -1,6 +1,7 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
+import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.global.retirement.LimitChange
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
@@ -238,7 +239,7 @@ data class PensionEstimate(
             body: JsonObject,
         ): PensionEstimate? {
             val monthly = body.long("monthlyMinor") ?: return null
-            val age = body.int("startAge") ?: return null
+            val age = body.int("startAge")?.takeIf { PublicPensions.byId(pensionId)?.acceptsStartAge(it) != false } ?: return null
             return PensionEstimate(pensionId, monthly, age)
         }
     }

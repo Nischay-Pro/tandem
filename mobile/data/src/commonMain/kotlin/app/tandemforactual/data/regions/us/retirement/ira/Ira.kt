@@ -10,6 +10,7 @@ object Ira : RetirementPlan() {
     override val displayName = "IRA"
     override val region = Region.US
     override val currency = "USD"
+    override val isPension = true
     override val accountKeywords = listOf("IRA", "Roth")
     override val source = "IRS IRA contribution limits; IRS Publication 590-A, spousal IRA and Roth phase-out for married filing separately"
     override val catchUpAge = 50

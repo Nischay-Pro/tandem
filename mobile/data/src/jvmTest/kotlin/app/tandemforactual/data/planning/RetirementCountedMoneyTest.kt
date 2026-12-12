@@ -39,9 +39,9 @@ class RetirementCountedMoneyTest {
     fun epsCountsOnlyTheEmployerShareUnderTheWageCeiling() {
         assertEquals(CountedMoney.EMPLOYER, Eps.counts)
         assertEquals(200, Eps.used(300, 200))
-        assertEquals(PlanYearRoom(2_083_100, 0, 1_500_000, 583_100), room(Eps))
+        assertEquals(PlanYearRoom(2_038_600, 0, 1_500_000, 538_600), room(Eps))
         assertEquals(1_500_000, Eps.allowance(2025, 30))
-        assertEquals(2_083_100, Eps.allowance(2026, 30))
+        assertEquals(2_038_600, Eps.allowance(2026, 30))
         assertTrue(Eps.limitFor(2027).published)
         assertEquals(2_499_600, Eps.allowance(2027, 30))
         assertEquals(2026, Eps.planYear("2027-03-31"))

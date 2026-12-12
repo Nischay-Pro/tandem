@@ -10,6 +10,7 @@ import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.eu.retirement.occupational.OccupationalPension
 import app.tandemforactual.data.regions.eu.retirement.personal.PrivatePension
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.india.retirement.epf.Epf
 import app.tandemforactual.data.regions.india.retirement.nps.Nps
 import app.tandemforactual.data.regions.india.retirement.vpf.Vpf
@@ -95,6 +96,13 @@ object RetirementContributions {
     private val inProvidentFund = setOf(Epf.id, Vpf.id, Nps.id)
     private val euPensions = setOf(OccupationalPension.id, PrivatePension.id)
 
+    /** Pensions anywhere: money moved from one into a UK pension is a transfer, not a contribution, so it gets no relief. */
+    private val pensions =
+        RetirementPlans.all
+            .filter { it.isPension }
+            .map { it.id }
+            .toSet()
+
     /** The other plans each plan can move money into without it being new money there; every other move between plans is. */
     private val rollsInto =
         mapOf(
@@ -139,7 +147,7 @@ object RetirementContributions {
     fun isRollover(
         from: String,
         to: String,
-    ): Boolean = from == to || to in rollsInto[from].orEmpty()
+    ): Boolean = from == to || to in rollsInto[from].orEmpty() || (to in ukPensions && from in pensions)
 
     /** The plans each linked account holds, by account id. */
     fun linkedPlans(profiles: List<RetirementProfile>): Map<String, Set<String>> =
@@ -230,8 +238,7 @@ object RetirementContributions {
         val payees = ukPayees.takeIf { relief != ReliefAtSource.NONE }
         val kinds = movements.sortedBy { it.date }.map { it to kind(it, plan, planAccounts, payees) }
         val payments = kinds.filter { it.second == MovementKind.OWN }.map { it.first }
-        val counter =
-            ReliefCounter(plan, relief, payments, ukPayees.reliefStraightAway) { it.otherAccountId?.let(planAccounts::containsKey) != true }
+        val counter = ReliefCounter(plan, relief, payments, ukPayees.reliefStraightAway)
         val totals = mutableMapOf<Int, YearMovements>()
         val rrsp = plan == Rrsp || plan == GroupRrsp
         kinds.forEach { (movement, kind) ->

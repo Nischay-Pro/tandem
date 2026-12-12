@@ -15,6 +15,7 @@ object AuSuper : RetirementPlan() {
     override val displayName = "Super (concessional)"
     override val region = Region.AU
     override val currency = "AUD"
+    override val isPension = true
     override val accountKeywords = listOf("Super", "Superannuation")
     override val source = "ATO Key superannuation rates and thresholds (ato.gov.au)"
     override val yearStartMonth = 7

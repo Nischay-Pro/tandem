@@ -13,6 +13,7 @@ object Lijfrente : RetirementPlan() {
     override val displayName = "Lijfrente (jaarruimte)"
     override val region = Region.NL
     override val currency = "EUR"
+    override val isPension = true
     override val accountKeywords = listOf("Lijfrente", "Jaarruimte", "Banksparen")
     override val source =
         "Belastingdienst Overzicht cijfers leven 2026; " +

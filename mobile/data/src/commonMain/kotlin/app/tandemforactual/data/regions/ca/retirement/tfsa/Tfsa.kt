@@ -14,6 +14,7 @@ object Tfsa : RetirementPlan() {
     override val displayName = "TFSA"
     override val region = Region.CA
     override val currency = "CAD"
+    override val isPension = false
     override val accountKeywords = listOf("TFSA")
     override val source =
         "CRA TFSA dollar limit; CRA TFSA contribution room; CRA guide T4130, employer contributions to TFSAs (canada.ca)"
