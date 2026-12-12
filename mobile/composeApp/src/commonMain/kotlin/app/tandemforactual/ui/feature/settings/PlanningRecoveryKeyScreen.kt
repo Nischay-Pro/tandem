@@ -32,11 +32,17 @@ import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
-/** Whether the open budget uses a planning recovery key: planning sync is on and Actual doesn't encrypt the budget. */
+/**
+ * Whether the open budget uses a planning recovery key: planning sync is on and Actual doesn't encrypt the budget, or an
+ * encrypted budget's shared key is still wrapped under a recovery key this device doesn't hold.
+ */
 internal fun usesPlanningRecoveryKey(
     state: AppState,
     mobileSession: TandemMobileSession,
-): Boolean = !state.selectedBudgetEncrypted && mobileSession.planning.syncStatus != PlanningSyncStatus.OFF
+): Boolean {
+    val status = mobileSession.planning.syncStatus
+    return status != PlanningSyncStatus.OFF && (!state.selectedBudgetEncrypted || status == PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+}
 
 /** The Settings row that opens the planning recovery key page, flagged while the key needs saving or entering. */
 @Composable

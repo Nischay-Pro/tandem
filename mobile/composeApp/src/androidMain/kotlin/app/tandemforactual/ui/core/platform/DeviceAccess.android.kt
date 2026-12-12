@@ -60,7 +60,7 @@ private fun androidDeviceAccess(
         }
     }
 
-private fun openAppInfo(context: Context) {
+internal fun openAppInfo(context: Context) {
     val intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
             .apply { if (context.findActivity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }

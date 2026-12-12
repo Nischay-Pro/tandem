@@ -168,12 +168,18 @@ kotlin {
       implementation(libs.composeAnimation)
       implementation(libs.composeIconsLucide)
       implementation(libs.composeResources)
+      implementation(libs.qrcodeKotlin)
       implementation(libs.composeUi)
       implementation(libs.composeMaterial)
     }
     androidMain.dependencies {
       implementation(libs.activityCompose)
       implementation(libs.litert)
+      implementation(libs.zxingCore)
+      implementation(libs.cameraCore)
+      implementation(libs.cameraCamera2)
+      implementation(libs.cameraLifecycle)
+      implementation(libs.cameraCompose)
       implementation(libs.windowManager)
     }
     getByName("androidHostTest") {

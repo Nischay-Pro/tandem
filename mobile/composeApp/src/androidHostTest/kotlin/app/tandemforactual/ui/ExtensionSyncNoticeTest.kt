@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.ServerVersions
@@ -17,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.RecoveryKeyRequest
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -69,21 +71,48 @@ class ExtensionSyncNoticeTest {
     }
 
     @Test
-    fun aDeviceThatNeedsTheRecoveryKeyIsSentToEnterIt() {
+    fun aDeviceThatNeedsTheRecoveryKeyIsSentToScanIt() {
         showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
         composeTestRule.onNodeWithText(TITLE).assertExists()
-        composeTestRule.onNodeWithText("Enter recovery key").performClick()
-        assertEquals(AppRoute.SETTINGS, openedRoute)
+        composeTestRule.onNodeWithText("Scan QR code").performClick()
+        assertEquals(AppRoute.PLANNING_RECOVERY_KEY, openedRoute)
+        assertEquals(RecoveryKeyRequest.SCAN, state.recoveryKeyRequest)
         assertEquals(setOf(KEY), state.extensionSyncAnswered)
+    }
+
+    @Test
+    fun aDeviceThatNeedsTheRecoveryKeyCanTypeItInstead() {
+        showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+        composeTestRule.onNodeWithText("Enter recovery key").performClick()
+        assertEquals(AppRoute.PLANNING_RECOVERY_KEY, openedRoute)
+        assertEquals(RecoveryKeyRequest.ENTER, state.recoveryKeyRequest)
+    }
+
+    @Test
+    fun theNeedsKeyNoticeShowsEvenAfterTheOfferWasAnswered() {
+        state.extensionSyncAnswered = setOf(KEY)
+        showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+        composeTestRule.onNodeWithText(TITLE).assertExists()
+        composeTestRule.onNodeWithText("Scan QR code").assertExists()
+    }
+
+    @Test
+    fun anEncryptedBudgetStillAsksWhileItsSharedKeyNeedsTheRecoveryKey() {
+        state.selectedBudgetEncrypted = true
+        state.encryptedPassword = "secret"
+        showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+        composeTestRule.onNodeWithText("Scan QR code").assertExists()
+        composeTestRule.runOnIdle { state.planningSyncBackend = PlanningSyncBackend.WEBDAV }
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
     }
 
     @Test
-    fun notNowDismissesWithoutOpeningAnything() {
+    fun notNowPutsTheNoticeOffForThisBudgetWithoutOpeningAnything() {
         showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
-        composeTestRule.onNodeWithText("Not now").performClick()
+        composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
         assertNull(openedRoute)
         assertEquals(setOf(KEY), state.extensionSyncAnswered)
+        assertEquals(setOf("budget-1"), state.recoveryKeyNoticeSnoozed)
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
     }
 
@@ -135,20 +164,22 @@ class ExtensionSyncNoticeTest {
     }
 
     @Test
-    fun setupShowsNothingWithoutTheServiceAndPointsToTheKeyWhenNeeded() {
-        var entered = false
+    fun setupShowsNothingWithoutTheServiceAndOffersScanningOrTypingTheKeyWhenNeeded() {
+        var request: RecoveryKeyRequest? = null
         var needsKey by mutableStateOf(false)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 SetupExtensionSyncCard(offered = false) {}
-                SetupRecoveryKeyMessage(needsKey) { entered = true }
+                SetupRecoveryKeyMessage(needsKey) { request = it }
             }
         }
         composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
         composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
         needsKey = true
+        composeTestRule.onNodeWithText("Scan QR code").performClick()
+        assertEquals(RecoveryKeyRequest.SCAN, request)
         composeTestRule.onNodeWithText("Enter recovery key").performClick()
-        assertTrue(entered)
+        assertEquals(RecoveryKeyRequest.ENTER, request)
     }
 
     private companion object {
