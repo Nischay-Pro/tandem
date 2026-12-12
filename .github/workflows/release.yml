@@ -97,7 +97,7 @@ jobs:
     if: needs.version.outputs.build == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
-    environment: release
+    environment: android-release
     permissions:
       contents: read
     env:
@@ -141,7 +141,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "Configure ANDROID_RELEASE_KEYSTORE_BASE64 in the release environment." >&2
+            echo "Configure ANDROID_RELEASE_KEYSTORE_BASE64 in the android-release environment." >&2
             exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tandem-release.p12"
@@ -349,7 +349,7 @@ jobs:
     if: needs.ios.outputs.appstore == 'true'
     runs-on: xcode-27
     timeout-minutes: 30
-    environment: release
+    environment: app-store
     permissions:
       contents: read
     steps:
@@ -377,7 +377,7 @@ jobs:
     needs: [version, testflight]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
-    environment: release
+    environment: app-store
     permissions:
       contents: read
     env:
@@ -416,7 +416,7 @@ jobs:
 
       - name: Skip iOS without an Apple team
         if: env.APPLE_TEAM_ID == ''
-        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so no iOS build went to the public beta."
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the app-store environment, so no iOS build went to the public beta."
 
   refresh_fdroid:
     name: Refresh the F-Droid repository
@@ -437,7 +437,6 @@ jobs:
     if: ${{ !cancelled() && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    environment: release
     permissions: {}
     outputs:
       upload: ${{ vars.PLAY_UPLOAD }}
@@ -451,7 +450,7 @@ jobs:
     if: ${{ !cancelled() && needs.play_gate.outputs.upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    environment: release
+    environment: google-play
     permissions:
       contents: read
     steps:
@@ -497,7 +496,7 @@ jobs:
     if: ${{ !cancelled() && needs.play_gate.outputs.upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    environment: release
+    environment: google-play
     permissions:
       contents: read
     steps:
@@ -543,7 +542,7 @@ jobs:
     if: ${{ !cancelled() && needs.play_gate.outputs.upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    environment: release
+    environment: google-play
     permissions:
       contents: read
     steps:
