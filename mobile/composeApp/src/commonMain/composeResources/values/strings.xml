@@ -3924,6 +3924,7 @@
     <string name="route_personalize">Personalize Tandem</string>
     <string name="route_planning_recovery_key">Planning recovery key</string>
     <string name="route_public_pensions">Public pensions</string>
+    <string name="route_receipt_photos">Receipt photos</string>
     <string name="route_reimbursements">Reimbursements</string>
     <string name="route_relocation">Moving countries</string>
     <string name="route_report_detail">Report</string>
@@ -5016,6 +5017,7 @@
     <string name="settings_receipts_detail">Encrypted with your planning details and never sent to Actual. Photos past their age or over the limit are deleted automatically, oldest first; their transactions stay.</string>
     <string name="settings_receipts_keep">Keep receipt photos</string>
     <string name="settings_receipts_keep_detail">Save the photo with its transaction. When off, a scanned receipt is read and the photo is dropped.</string>
+    <string name="settings_receipts_keeping">What Tandem keeps</string>
     <string name="settings_receipts_limit">Storage limit</string>
     <string name="settings_receipts_limit_gb">%1$d GB</string>
     <string name="settings_receipts_limit_mb">%1$d MB</string>
@@ -5025,7 +5027,19 @@
     <string name="settings_receipts_quality_high">High, about 250 KB</string>
     <string name="settings_receipts_quality_small">Small, about 60 KB</string>
     <string name="settings_receipts_quality_standard">Standard, about 100 KB</string>
+    <plurals name="settings_receipts_row_age">
+        <item quantity="one">Deleted after %1$d month</item>
+        <item quantity="other">Deleted after %1$d months</item>
+    </plurals>
+    <string name="settings_receipts_row_age_never">Kept until you delete them</string>
+    <string name="settings_receipts_row_off">Photos aren’t kept</string>
+    <plurals name="settings_receipts_row_usage">
+        <item quantity="one">%1$s photo, %2$s</item>
+        <item quantity="other">%1$s photos, %2$s</item>
+    </plurals>
     <string name="settings_receipts_title">Receipt photos</string>
+    <string name="settings_receipts_unavailable_detail">Receipt photos are kept for each of your own Actual budgets. Open one to change these settings.</string>
+    <string name="settings_receipts_unavailable_title">Open your own budget</string>
     <plurals name="settings_receipts_usage">
         <item quantity="one">%1$s photo · %2$s · about %3$s per 100 receipts</item>
         <item quantity="other">%1$s photos · %2$s · about %3$s per 100 receipts</item>
@@ -5049,6 +5063,7 @@
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
     <string name="settings_search_keywords_permissions">allow access battery background refresh local network notifications</string>
+    <string name="settings_search_keywords_receipts">receipt photos pictures images scan camera size greyscale grayscale colour color delete older storage limit backups</string>
     <string name="settings_search_keywords_recovery_key">planning sync encryption save backup add device lost device replace start over qr code scan camera</string>
     <string name="settings_search_keywords_security">biometric fingerprint face lock passcode lock after timeout immediately minutes hide amounts privacy lock editing read-only encryption</string>
     <string name="settings_search_keywords_server">Actual server address url sign out device custom headers local address connection password</string>

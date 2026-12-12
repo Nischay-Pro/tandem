@@ -214,13 +214,19 @@ internal fun SyncCenterServices(
     mobileSession: TandemMobileSession,
     onRecoveryKey: (RecoveryKeyRequest?) -> Unit,
     onSyncPreferences: () -> Unit,
+    onReceiptPhotos: () -> Unit,
 ) {
     val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
     val startOver = rememberPlanningStartOver(mobileSession, state.selectedBudgetId)
     val backend = mobileSession.planning.syncAccess.backend
     val needsKey = status == PlanningSyncStatus.NEEDS_RECOVERY_KEY
-    val fix = if (needsKey) ({ onRecoveryKey(null) }) else onSyncPreferences.takeIf { status.folderProblem }
+    val fix =
+        when {
+            needsKey -> ({ onRecoveryKey(null) })
+            status == PlanningSyncStatus.STORAGE_FULL -> onReceiptPhotos
+            else -> onSyncPreferences.takeIf { status.folderProblem }
+        }
     SectionCard(stringResource(Res.string.sync_center_extension), stringResource(Res.string.sync_center_extension_detail)) {
         ListRow(
             stringResource(

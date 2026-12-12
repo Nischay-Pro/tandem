@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PeriodKind
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.ReportFlow
 import app.tandemforactual.data.planning.ReportGrouping
@@ -24,6 +25,7 @@ import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.app.ScreenshotScript
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.loadBudgets
+import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
 import app.tandemforactual.ui.core.session.signInWithPassword
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -107,6 +109,11 @@ private suspend fun showScriptedScreen(
 
         "home" -> {
             navigation.selectTab(AppRoute.HOME)
+        }
+
+        "receipt-photos" -> {
+            ctx.mobileSession.saveReceiptPhotoSettings(state.selectedBudgetId, ReceiptPhotoSettings(keep = true))
+            navigation.open(AppRoute.RECEIPT_PHOTOS)
         }
 
         "add" -> {

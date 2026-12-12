@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.core.session.planning.receiptPhotoUsage
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -33,8 +35,10 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.settings_receipts_age
 import app.tandemforactual.ui.generated.resources.settings_receipts_age_months
 import app.tandemforactual.ui.generated.resources.settings_receipts_age_never
@@ -51,6 +55,7 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_t
 import app.tandemforactual.ui.generated.resources.settings_receipts_detail
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_keeping
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit_gb
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit_mb
@@ -60,7 +65,12 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_quality
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality_high
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality_small
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality_standard
-import app.tandemforactual.ui.generated.resources.settings_receipts_title
+import app.tandemforactual.ui.generated.resources.settings_receipts_row_age
+import app.tandemforactual.ui.generated.resources.settings_receipts_row_age_never
+import app.tandemforactual.ui.generated.resources.settings_receipts_row_off
+import app.tandemforactual.ui.generated.resources.settings_receipts_row_usage
+import app.tandemforactual.ui.generated.resources.settings_receipts_unavailable_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_unavailable_title
 import app.tandemforactual.ui.generated.resources.settings_receipts_usage
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import com.composables.icons.lucide.Archive
@@ -98,9 +108,62 @@ internal fun receiptPhotoEstimate(
     quality: ReceiptPhotoQuality,
 ): Long = 100 * if (usage.count > 0) usage.bytes / usage.count else receiptPhotoTargetBytes(quality).toLong()
 
-/** Whether receipt photos are kept, how large, for how long and where they go, and the space they use. */
+/** Receipt photos belong to one of your own budgets: never the sample, and not while no budget is open. */
+internal fun receiptPhotosAvailable(budgetId: String): Boolean = budgetId.isNotBlank() && !isDemoBudgetId(budgetId)
+
+/** The receipt photos page: whether photos are kept, how large, for how long and where they go, and the space they use. */
 @Composable
-internal fun ReceiptPhotosSection(
+internal fun ReceiptPhotosScreen(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    PageColumn {
+        if (receiptPhotosAvailable(state.selectedBudgetId)) {
+            ReceiptPhotosSection(state, mobileSession)
+        } else {
+            EmptyStateCard(
+                stringResource(Res.string.settings_receipts_unavailable_title),
+                stringResource(Res.string.settings_receipts_unavailable_detail),
+            )
+        }
+    }
+}
+
+/** What the Settings row says: whether photos are kept, their colour and age limit, and what they take now. */
+@Composable
+internal fun receiptPhotosSummary(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): String {
+    val budgetId = state.selectedBudgetId
+    val settings by remember(budgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotoSettings(budgetId)
+    }.collectAsState(ReceiptPhotoSettings())
+    val usage by remember(budgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotoUsage(budgetId)
+    }.collectAsState(ReceiptPhotoUsage(0, 0))
+    val kept =
+        if (settings.keep) {
+            stringResource(
+                Res.string.session_dot_pair,
+                stringResource(if (settings.colour) Res.string.settings_receipts_colour_full else Res.string.settings_receipts_colour_grey),
+                if (settings.keepMonths == 0) {
+                    stringResource(Res.string.settings_receipts_row_age_never)
+                } else {
+                    pluralStringResource(Res.plurals.settings_receipts_row_age, settings.keepMonths, settings.keepMonths)
+                },
+            )
+        } else {
+            stringResource(Res.string.settings_receipts_row_off)
+        }
+    if (usage.count == 0) return kept
+    val count = formatInteger(usage.count)
+    val used = pluralStringResource(Res.plurals.settings_receipts_row_usage, usage.count, count, fileSize(usage.bytes).resolve())
+    return stringResource(Res.string.session_dot_pair, kept, used)
+}
+
+@Composable
+private fun ReceiptPhotosSection(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
@@ -115,7 +178,7 @@ internal fun ReceiptPhotosSection(
     val save = { next: ReceiptPhotoSettings -> scope.launch { mobileSession.saveReceiptPhotoSettings(budgetId, next) } }
     var confirmingDelete by remember { mutableStateOf(false) }
     SectionCard(
-        stringResource(Res.string.settings_receipts_title),
+        stringResource(Res.string.settings_receipts_keeping),
         pluralStringResource(
             Res.plurals.settings_receipts_usage,
             usage.count,
