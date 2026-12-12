@@ -5,9 +5,9 @@ package app.tandemforactual.ui.feature.settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -15,8 +15,10 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
+import app.tandemforactual.ui.core.session.planning.PlanningKeyReplacement
 import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
 import app.tandemforactual.ui.core.session.planning.RecoveryKeyEntry
+import app.tandemforactual.ui.core.session.planning.planningKeyFollowsActual
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.state.RecoveryKeyRequest
@@ -37,6 +39,11 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.recovery_key_needed
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_show
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_show_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_changed
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_failed
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_follows_actual
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_not_current
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_sync_off
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_unfinished
 import app.tandemforactual.ui.generated.resources.recovery_key_title
@@ -47,6 +54,7 @@ import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.QrCode
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Which of the page's sheets is open; one at a time. */
@@ -70,6 +78,7 @@ internal fun PlanningRecoveryKeyRows(
     var keyVersion by remember { mutableStateOf(0) }
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
     var unfinished by remember(budgetId) { mutableStateOf(false) }
+    var replacement by remember(budgetId) { mutableStateOf<PlanningKeyReplacement?>(null) }
     val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
     RecoveryKeyRequests(state) { sheet = it }
     val recoveryKey =
@@ -83,6 +92,7 @@ internal fun PlanningRecoveryKeyRows(
         scope.launch {
             entry = planning.useRecoveryKey(budgetId, key)
             unfinished = false
+            replacement = null
             keyVersion++
         }
     }
@@ -92,15 +102,16 @@ internal fun PlanningRecoveryKeyRows(
         remember(budgetId, unfinished, planning.keyring.startOverMarkVersion(budgetId)) {
             unfinished && planning.keyring.pendingStartOver(budgetId) != null
         }
-    RecoveryKeyProblem(entry, stillPending) {
+    RecoveryKeyProblem(entry, stillPending, replacement) {
         entry = null
         unfinished = false
+        replacement = null
     }
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
         PlanningStartOverAction(startOver)
     }
-    val replaceable by produceState(false, budgetId, sheet, keyVersion) { value = planning.canReplacePlanningKey(budgetId) }
+    val openWithActualKey by planning.budgetsOpenWithActualKey.collectAsState()
     RecoveryKeySheet(
         sheet == RecoveryKeySheetShown.KEY,
         recoveryKey,
@@ -109,12 +120,14 @@ internal fun PlanningRecoveryKeyRows(
         onReplaceKey = {
             sheet = null
             scope.launch {
-                if (planning.replacePlanningKey(budgetId)) keyVersion++
+                val outcome = planning.replacePlanningKey(budgetId)
+                if (outcome == PlanningKeyReplacement.REPLACED) keyVersion++
                 entry = null
+                replacement = outcome
                 unfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },
-        canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted && replaceable,
+        canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted && !planningKeyFollowsActual(budgetId, openWithActualKey),
         appLockOn = state.biometricLockEnabled,
         onDismiss = { sheet = null },
     )
@@ -208,6 +221,7 @@ private fun RecoveryKeyListRows(
 private fun RecoveryKeyProblem(
     entry: RecoveryKeyEntry?,
     unfinished: Boolean,
+    replacement: PlanningKeyReplacement?,
     onDismiss: () -> Unit,
 ) {
     val problem =
@@ -216,7 +230,7 @@ private fun RecoveryKeyProblem(
             entry == RecoveryKeyEntry.USED -> Res.string.recovery_key_used
             entry == RecoveryKeyEntry.WRONG -> Res.string.recovery_key_wrong
             entry == RecoveryKeyEntry.UNCHECKED -> Res.string.recovery_key_unchecked
-            else -> null
+            else -> replacement?.let(::replacementProblem)
         }
     if (problem != null) {
         DividerLine()
@@ -228,6 +242,25 @@ private fun RecoveryKeyProblem(
         )
     }
 }
+
+/** Why replacing the key changed nothing; read-only and an unfinished start over say so elsewhere. */
+private fun replacementProblem(outcome: PlanningKeyReplacement): StringResource? =
+    when (outcome) {
+        PlanningKeyReplacement.FOLLOWS_ACTUAL_KEY -> Res.string.recovery_key_replace_follows_actual
+
+        PlanningKeyReplacement.SYNC_OFF -> Res.string.recovery_key_replace_sync_off
+
+        PlanningKeyReplacement.NOT_CURRENT_KEY -> Res.string.recovery_key_replace_not_current
+
+        PlanningKeyReplacement.KEY_CHANGED -> Res.string.recovery_key_replace_changed
+
+        PlanningKeyReplacement.FAILED -> Res.string.recovery_key_replace_failed
+
+        PlanningKeyReplacement.REPLACED,
+        PlanningKeyReplacement.READ_ONLY,
+        PlanningKeyReplacement.START_OVER_UNFINISHED,
+        -> null
+    }
 
 @Composable
 private fun SaveKeySheet(

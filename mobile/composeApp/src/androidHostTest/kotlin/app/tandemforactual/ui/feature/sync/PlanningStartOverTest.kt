@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.PlanningFolderKind
 import app.tandemforactual.ui.core.session.planning.PlanningFolders
+import app.tandemforactual.ui.core.session.planning.PlanningKeyReplacement
 import app.tandemforactual.ui.core.session.planning.PlanningKeyStatus
 import app.tandemforactual.ui.core.session.planning.PlanningStartOver
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
@@ -855,7 +856,7 @@ class PlanningStartOverTest {
             folder.afterKeyWrite = null
             throw java.io.IOException("timed out")
         }
-        assertFalse(runBlocking { tablet.planning.replacePlanningKey(BUDGET) })
+        assertEquals(PlanningKeyReplacement.FAILED, runBlocking { tablet.planning.replacePlanningKey(BUDGET) })
         runBlocking { tablet.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
         assertNull(tablet.planning.keyring.previousRecoveryKey(BUDGET))
@@ -941,7 +942,7 @@ class PlanningStartOverTest {
         assertEquals(sharedKeyId(), (learned as StartOverMark.Refused).keyId)
         assertFalse(tablet.planning.startOver.canStart(BUDGET))
 
-        assertTrue(runBlocking { phone.planning.replacePlanningKey(BUDGET) })
+        assertEquals(PlanningKeyReplacement.REPLACED, runBlocking { phone.planning.replacePlanningKey(BUDGET) })
         runBlocking { tablet.planning.sync(BUDGET) }
         assertTrue(tablet.planning.startOver.canStart(BUDGET))
     }

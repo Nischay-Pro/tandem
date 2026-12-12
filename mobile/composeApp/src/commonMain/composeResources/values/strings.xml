@@ -2967,7 +2967,7 @@
     <string name="planning_sync_backend_webdav">WebDAV folder</string>
     <string name="planning_sync_backend_webdav_detail">Uses the same WebDAV folder and password as Automatic backups. Everything Tandem keeps there is encrypted.</string>
     <string name="planning_sync_backend_webdav_set_up">Set up a WebDAV folder. Automatic backups use the same folder and password.</string>
-    <string name="planning_sync_budget_password_detail">The budget isn’t unlocked on this device yet, or its password changed in Actual. Download the budget again in Sync Center and unlock it with the current password.</string>
+    <string name="planning_sync_budget_password_detail">The budget isn’t unlocked on this device yet, or its password changed in Actual. Unlock it with the current password. After a password change, download the budget again in Sync Center first.</string>
     <string name="planning_sync_busy_detail">Tandem’s extension service is busy. They’ll sync on the next try.</string>
     <string name="planning_sync_change_folder">Change folder</string>
     <string name="planning_sync_change_webdav">Change WebDAV folder</string>
@@ -3074,6 +3074,11 @@
     <string name="recovery_key_qr_unlock_reason">Show your planning recovery key</string>
     <string name="recovery_key_qr_warning">Anyone who sees this code can open your planning details. Show it only to your own devices, somewhere private.</string>
     <string name="recovery_key_replace">Replace the key</string>
+    <string name="recovery_key_replace_changed">Another device changed the key first, so this device kept its key. Sync planning details, then try again.</string>
+    <string name="recovery_key_replace_failed">Couldn’t replace the key. Check your connection and try again.</string>
+    <string name="recovery_key_replace_follows_actual">This device still has the budget open with its Actual password, which protects its planning details, so there’s no recovery key to replace. Sync the budget, then try again.</string>
+    <string name="recovery_key_replace_not_current">This device doesn’t have the current key, so it can’t replace it. Enter the recovery key from another device first.</string>
+    <string name="recovery_key_replace_sync_off">Planning sync isn’t available, so the key wasn’t replaced. Check planning sync in Sync Center, then try again.</string>
     <string name="recovery_key_replace_warning">A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.</string>
     <string name="recovery_key_reveal">Show recovery key</string>
     <string name="recovery_key_reveal_warning">Anyone who sees this key can open your planning details. Show it only somewhere private.</string>

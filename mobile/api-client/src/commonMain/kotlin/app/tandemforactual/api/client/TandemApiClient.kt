@@ -33,6 +33,9 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -89,6 +92,10 @@ class TandemApiClient(
     private var extensionRetryAt = 0L
     private var extensionBackoff = 0L
     private val openBudgets = mutableMapOf<String, ActualDirectBudget>()
+    private val keyedBudgets = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Budgets this device has open with their Actual encryption key, kept current as budgets open and close. */
+    val budgetsOpenWithKey: StateFlow<Set<String>> = keyedBudgets.asStateFlow()
 
     val isAuthenticated: Boolean get() = server?.token != null
 
@@ -346,6 +353,7 @@ class TandemApiClient(
                 }
             budget.writeLock = writeLock
             openBudgets[budgetId] = budget
+            openBudgetsChanged()
             budget
         }
 
@@ -409,7 +417,7 @@ class TandemApiClient(
     /** Closes and deletes the device's copy of a budget. */
     suspend fun removeBudget(budgetId: String) {
         budgetMutex.withLock {
-            openBudgets.remove(budgetId)?.close()
+            openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
             budgetFiles?.remove(budgetId)
         }
     }
@@ -458,7 +466,7 @@ class TandemApiClient(
     /** Sets the device's copy aside as a dated backup, for when Actual reset the budget's sync history. */
     suspend fun retireBudget(budgetId: String) {
         budgetMutex.withLock {
-            openBudgets.remove(budgetId)?.close()
+            openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
             budgetPasswords.remove(budgetId)
             budgetFiles?.retire(budgetId, "reset-${now()}")
         }
@@ -692,11 +700,17 @@ class TandemApiClient(
         budgetMutex.withLock {
             openBudgets.values.forEach { runCatching { it.close() } }
             openBudgets.clear()
+            openBudgetsChanged()
         }
+
+    private fun openBudgetsChanged() {
+        keyedBudgets.value = openBudgets.filterValues { it.keySecret != null }.keys.toSet()
+    }
 
     override fun close() {
         openBudgets.values.forEach { runCatching { it.closeNow() } }
         openBudgets.clear()
+        openBudgetsChanged()
         headerHttp?.close()
         if (baseHttp.isInitialized()) http.close()
     }
