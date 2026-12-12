@@ -6,10 +6,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
+import app.tandemforactual.ui.design.templates.AmountHero
+import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS_STYLE
-import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
@@ -58,16 +59,36 @@ class TabularNumeralsTest {
     }
 
     @Test
-    fun plainTextInsideTheThemeInheritsTabularFigures() {
+    fun theAmountEntryFieldUsesTabularFigures() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                Text("$3,333.33")
-                Text("$4,444.44", style = TandemTextStyles.caption)
+                TransactionAmountField(amount = "3,333.33", amountMinorUnits = 333_333L, transactionType = "expense", onShowKeypad = {})
             }
         }
 
-        assertEquals(TABULAR_NUMERALS, featureSettingsOf("$3,333.33"))
-        assertEquals(TABULAR_NUMERALS, featureSettingsOf("$4,444.44"))
+        assertEquals(TABULAR_NUMERALS, featureSettingsOf("3,333.33"))
+    }
+
+    @Test
+    fun anAmountHerosSupportingLineUsesTabularFigures() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                AmountHero("Balance", "$4,444.44", "Up $5.55 this month")
+            }
+        }
+
+        assertEquals(TABULAR_NUMERALS, featureSettingsOf("Up $5.55 this month"))
+    }
+
+    @Test
+    fun ordinaryTextKeepsProportionalFigures() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Text("12 March 2026")
+            }
+        }
+
+        assertEquals(null, featureSettingsOf("12 March 2026"))
     }
 
     @Test

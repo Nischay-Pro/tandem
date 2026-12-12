@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -71,6 +72,7 @@ internal fun MoneyAmountInput(
                         lineHeight = TandemTypography.amountFieldLineHeight,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
+                        fontFeatureSettings = TABULAR_NUMERALS,
                     ),
                 cursorBrush = SolidColor(palette.accent),
                 modifier =

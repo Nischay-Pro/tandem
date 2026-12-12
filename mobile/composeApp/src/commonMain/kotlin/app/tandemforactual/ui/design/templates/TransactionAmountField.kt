@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -63,6 +64,7 @@ internal fun TransactionAmountField(
     ) {
         Text(
             amountAnnotatedString(display, fractionDigits),
+            style = tabularTextStyle,
             modifier =
                 Modifier
                     .fillMaxWidth()

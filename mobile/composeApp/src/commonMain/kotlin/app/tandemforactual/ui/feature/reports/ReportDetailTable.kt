@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -166,17 +167,20 @@ private fun NetWorthTableRow(
         Text(point.month, color = tandemPalette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
         Text(
             amountAnnotatedString(data.money(assets - debts), digits),
+            style = tabularTextStyle,
             color = netAmountColor(assets - debts),
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
             amountAnnotatedString(stringResource(Res.string.reports_assets_amount, data.money(assets)), digits),
+            style = tabularTextStyle,
             color = tandemPalette.positive,
             fontSize = TandemTypography.caption,
         )
         Text(
             amountAnnotatedString(stringResource(Res.string.reports_debts_amount, data.money(debts)), digits),
+            style = tabularTextStyle,
             color = tandemPalette.negative,
             fontSize = TandemTypography.caption,
         )
@@ -196,6 +200,7 @@ private fun TableAmountPair(
     ) {
         Text(
             amountAnnotatedString(start, digits),
+            style = tabularTextStyle,
             modifier = Modifier.weight(1f),
             color = tandemPalette.positive,
             fontSize = TandemTypography.caption,
@@ -204,6 +209,7 @@ private fun TableAmountPair(
         )
         Text(
             amountAnnotatedString(end, digits),
+            style = tabularTextStyle,
             modifier = Modifier.weight(1f),
             color = tandemPalette.negative,
             fontSize = TandemTypography.caption,
@@ -230,6 +236,7 @@ private fun IncomeAndSpendingTableRow(
         )
         Text(
             amountAnnotatedString(stringResource(Res.string.reports_net_amount, data.money(point.netMinor)), digits),
+            style = tabularTextStyle,
             color = netAmountColor(point.netMinor),
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.SemiBold,

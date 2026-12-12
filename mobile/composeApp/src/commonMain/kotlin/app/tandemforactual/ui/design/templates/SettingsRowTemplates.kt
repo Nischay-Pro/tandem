@@ -42,6 +42,7 @@ import app.tandemforactual.ui.design.icons.LabelMemo
 import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -308,7 +309,7 @@ internal fun AmountHero(
                 fontWeight = FontWeight.Bold,
             )
             supporting?.let {
-                Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.label)
+                Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.label, style = tabularTextStyle)
             }
         }
     }

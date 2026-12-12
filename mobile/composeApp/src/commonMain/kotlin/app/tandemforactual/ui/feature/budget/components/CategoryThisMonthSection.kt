@@ -32,7 +32,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.iconChoiceText
-import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.ListRow
@@ -241,11 +241,10 @@ private fun AssignedAmountRow(
         LabelAndValue(
             Modifier.weight(1f),
             value = {
-                Text(
-                    amountAnnotatedString(
-                        state.maskedCurrency(category.assignedMinor),
-                        state.currencyFractionDigitsForDisplay,
-                    ),
+                PrivacyAmountText(
+                    state.maskedCurrency(category.assignedMinor),
+                    privacyModeEnabled = false,
+                    fractionDigits = state.currencyFractionDigitsForDisplay,
                     color = tandemPalette.text,
                     fontSize = TandemTypography.compactBody,
                 )

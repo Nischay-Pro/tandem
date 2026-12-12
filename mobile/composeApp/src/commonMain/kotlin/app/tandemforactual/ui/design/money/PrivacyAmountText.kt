@@ -124,6 +124,7 @@ private fun PlainAmountText(
             fontSize = if (wrap) fontSize * AMOUNT_MIN_SCALE else fontSize,
             fontWeight = fontWeight,
             textAlign = textAlign,
+            style = tabularTextStyle,
         )
     }
 }
@@ -219,6 +220,7 @@ private fun MaskedAmountText(
         fontSize = fontSize,
         fontWeight = fontWeight,
         textAlign = textAlign,
+        style = tabularTextStyle,
     )
 }
 

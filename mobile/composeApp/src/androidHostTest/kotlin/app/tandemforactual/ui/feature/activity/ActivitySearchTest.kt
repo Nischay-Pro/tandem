@@ -72,7 +72,9 @@ class ActivitySearchTest {
 
         assertEquals("+$1,234.56", amount.text)
         assertEquals(8..9, activityAmountFractionRange(amount.text, fractionDigits = 2))
-        assertEquals(listOf(8 to 10), amount.spanStyles.filter { it.item.fontSize == 0.75.em }.map { it.start to it.end })
+        assertEquals(1, amount.spanStyles.size)
+        val fractionStyle = amount.spanStyles.first().item
+        assertEquals(0.75.em, fractionStyle.fontSize)
     }
 
     @Test
@@ -106,7 +108,7 @@ class ActivitySearchTest {
         assertEquals(7..8, activityAmountFractionRange("-1.234,56\u202fCA$", fractionDigits = 2))
         assertEquals(4..6, activityAmountFractionRange("KD1.234", fractionDigits = 3))
         assertNull(activityAmountFractionRange("¥1,234", fractionDigits = 0))
-        assertTrue(activityAmountAnnotatedString("¥1,234", fractionDigits = 0).spanStyles.none { it.item.fontSize == 0.75.em })
+        assertTrue(activityAmountAnnotatedString("¥1,234", fractionDigits = 0).spanStyles.isEmpty())
     }
 
     @Test

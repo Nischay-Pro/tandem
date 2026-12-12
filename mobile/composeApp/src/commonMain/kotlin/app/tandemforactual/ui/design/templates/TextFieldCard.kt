@@ -142,7 +142,7 @@ private fun TextFieldCardFrame(
                         fontWeight = if (options.large) FontWeight.SemiBold else FontWeight.Normal,
                         fontFamily = if (options.monospace) FontFamily.Monospace else null,
                         textAlign = options.textAlign,
-                        fontFeatureSettings = if (options.large) TABULAR_NUMERALS else null,
+                        fontFeatureSettings = if (options.holdsAmount) TABULAR_NUMERALS else null,
                     ),
                 cursorBrush = SolidColor(palette.accent),
                 visualTransformation = textFieldVisualTransformation(options, secretRevealed),
@@ -173,6 +173,10 @@ private fun textFieldKeyboardActions(options: TextFieldOptions): KeyboardActions
     val submit = options.onSubmit ?: return options.keyboardActions ?: KeyboardActions.Default
     return KeyboardActions(onDone = { submit() }, onGo = { submit() }, onSearch = { submit() })
 }
+
+/** A large field or one shown with a currency or fraction digits holds an amount, drawn with figures of equal width. */
+private val TextFieldOptions.holdsAmount: Boolean
+    get() = large || !currencySymbol.isNullOrBlank() || amountFractionDigits != null
 
 private fun textFieldVisualTransformation(
     options: TextFieldOptions,

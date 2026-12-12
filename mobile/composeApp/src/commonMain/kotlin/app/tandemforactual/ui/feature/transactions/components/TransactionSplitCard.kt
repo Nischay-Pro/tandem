@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.amountFractionTransformation
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -224,6 +225,7 @@ private fun SplitAmountField(
                     lineHeight = TandemTypography.bodyLineHeight,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.End,
+                    fontFeatureSettings = TABULAR_NUMERALS,
                 ),
             cursorBrush = SolidColor(palette.accent),
             modifier =

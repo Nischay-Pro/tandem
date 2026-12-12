@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -89,6 +90,7 @@ internal fun ReportSummary(
                 color = netAmountColor(netWorth),
                 fontSize = if (compact) TandemTypography.amount else TandemTypography.amountField,
                 fontWeight = FontWeight.Bold,
+                style = tabularTextStyle,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 Icon(
@@ -102,6 +104,7 @@ internal fun ReportSummary(
                         stringResource(Res.string.reports_assets_amount, data.money(assets)),
                         data.displaySettings?.currencyFractionDigits ?: 2,
                     ),
+                    style = tabularTextStyle,
                     color = tandemPalette.positive,
                     fontSize = TandemTypography.caption,
                 )
@@ -118,6 +121,7 @@ internal fun ReportSummary(
                         stringResource(Res.string.reports_debts_amount, data.money(debts)),
                         data.displaySettings?.currencyFractionDigits ?: 2,
                     ),
+                    style = tabularTextStyle,
                     color = tandemPalette.negative,
                     fontSize = TandemTypography.caption,
                 )
@@ -126,6 +130,7 @@ internal fun ReportSummary(
     } else {
         Text(
             amountAnnotatedString(reportSummary(kind, data).resolve(), data.displaySettings?.currencyFractionDigits ?: 2),
+            style = tabularTextStyle,
             color = reportSummaryColor(kind, data),
             fontSize = if (compact) TandemTypography.body else TandemTypography.action,
             lineHeight = if (compact) TandemTypography.bodyLineHeight else TandemTypography.actionLineHeight,
