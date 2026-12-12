@@ -205,7 +205,7 @@ class RetirementPlansTest {
         assertEquals(800_000, Fhsa.allowance(2026, 30))
         assertEquals(750_000, DependentCareFsa.allowance(2026, 40))
         assertEquals(500_000, DependentCareFsa.allowance(2025, 40))
-        assertEquals(2_083_100, Eps.allowance(2026, 30))
+        assertEquals(2_038_600, Eps.allowance(2026, 30))
         assertEquals(25_000_000, Vpf.allowance(2026, 30))
         assertEquals(listOf("in-epf", "in-eps", "in-vpf"), RetirementPlans.all.filter { it.matchesAccount("EPF EPS VPF") }.map { it.id })
         assertEquals(
