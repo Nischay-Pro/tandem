@@ -163,13 +163,13 @@ kotlin {
       implementation(project(":watch-protocol"))
       implementation(libs.room3Runtime)
       implementation(project(":api-client"))
-      implementation("org.jetbrains.compose.runtime:runtime:1.12.2")
-      implementation("org.jetbrains.compose.foundation:foundation:1.12.2")
+      implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+      implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
       implementation(libs.composeAnimation)
       implementation(libs.composeIconsLucide)
       implementation(libs.composeResources)
-      implementation("org.jetbrains.compose.ui:ui:1.12.2")
-      implementation("org.jetbrains.compose.material:material:1.12.2")
+      implementation("org.jetbrains.compose.ui:ui:1.13.0")
+      implementation("org.jetbrains.compose.material:material:1.13.0")
     }
     androidMain.dependencies {
       implementation(libs.activityCompose)
