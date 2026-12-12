@@ -3703,7 +3703,7 @@
     <string name="retirement_rrsp_pension_adjustment">Pension adjustment (T4 box 52)</string>
     <string name="retirement_rrsp_room_for">RRSP room for %1$s: %2$s</string>
     <string name="retirement_rrsp_tfsa_room">TFSA room on January 1, %1$s</string>
-    <string name="retirement_rrsp_unused_contributions">If your notice lists unused RRSP contributions available to deduct, take them off the unused room you enter. They’re deposits you made but didn’t deduct; Tandem already counted them, and they still use your room.</string>
+    <string name="retirement_rrsp_unused_contributions">If your notice lists unused RRSP contributions available to deduct, they still use your room, so take them off the unused room you enter. Leave in any deposit from the first 60 days of the year you’re entering that Tandem counts toward that year rather than the year before, or it’s counted twice.</string>
     <string name="retirement_rrsp_unused_room">Unused room carried forward</string>
     <string name="retirement_rrsp_use_limits">Use the yearly limits instead</string>
     <string name="retirement_rrsp_use_limits_confirm">Use yearly limits</string>
