@@ -94,20 +94,19 @@ internal fun planRow(
     return RowPlan(name, under, stacked = true, heightDp = nameHeight + under.heightDp + ROW_PADDING_DP)
 }
 
-/** A row drawn from its [plan], its amount in the negative colour when [negative]. */
+/** A row drawn from its [plan], its amount in the negative colour when [negative]; TalkBack reads [more] after it. */
 internal fun amountRow(
     context: Context,
     plan: RowPlan,
     negative: Boolean,
+    more: String?,
 ): RemoteViews {
     val layout = if (plan.stacked) R.layout.widget_category_row_stacked else R.layout.widget_category_row
     val row = RemoteViews(context.packageName, layout)
     row.setTextViewText(R.id.widget_row_name, plan.name)
-    if (negative) {
-        row.showAmount(R.id.widget_row_amount_negative, R.id.widget_row_amount, plan.amount)
-    } else {
-        row.showAmount(R.id.widget_row_amount, R.id.widget_row_amount_negative, plan.amount)
-    }
+    val shown = if (negative) R.id.widget_row_amount_negative else R.id.widget_row_amount
+    row.showAmount(shown, if (negative) R.id.widget_row_amount else R.id.widget_row_amount_negative, plan.amount)
+    row.setContentDescription(shown, spokenWith(plan.amount.spoken, listOfNotNull(more)))
     return row
 }
 

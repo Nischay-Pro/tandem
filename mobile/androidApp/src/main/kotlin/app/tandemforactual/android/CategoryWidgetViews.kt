@@ -79,12 +79,11 @@ internal fun categoryViews(
         showSingle(context, views, categories.first(), settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - header)
     } else if (message == null) {
         val height = sizeDp.height - WIDGET_ENDS_DP - header
-        val listed = categories.take(size.rows).map { it to (it.name to rowAmount(context, it, settings)) }
-        val rows = rowsThatFit(measure, listed, sizeDp.width, height) { it.second }
+        val items = categories.map { it.name to rowAmount(context, it, settings) }
+        val rows = rowsThatFit(measure, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
-        val spoken = rowsSpoken(count, listed.map { it.second })
-        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count, spoken) {
-            amountRow(context, it.plan, it.item.first.balanceMinor < 0)
+        views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+            amountRow(context, row.plan, row.item.balanceMinor < 0, more)
         }
     }
     return views

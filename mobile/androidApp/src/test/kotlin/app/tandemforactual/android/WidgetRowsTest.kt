@@ -128,6 +128,15 @@ class WidgetRowsTest {
     }
 
     @Test
+    fun theLastRowReadsOutTheRowsLeftOff() {
+        val items = listOf("Fuel" to "$84.00", "Mortgage" to "-$250,000.00", "Savings" to "$5,000.00")
+        val lead = { count: Int -> "and $count more" }
+
+        assertEquals("and 2 more: Mortgage, -$250,000.00; Savings, $5,000.00", moreSpoken(items.drop(1), lead))
+        assertEquals(null, moreSpoken(items.drop(3), lead))
+    }
+
+    @Test
     fun widgetsLayOutForSixteenSizes() {
         assertEquals(16, listWidgetSizes.size)
     }

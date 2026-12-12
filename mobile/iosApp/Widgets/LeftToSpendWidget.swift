@@ -120,7 +120,7 @@ private struct LeftToSpendView: View {
                     items: Array(categories.prefix(rows)),
                     spacing: family == .accessoryRectangular ? 0 : 6,
                     summary: WidgetCount.text(categories.count, "category", "categories"),
-                    spoken: categories.prefix(rows).map { WidgetCount.row($0.name, WidgetAmounts.shown($0.text)) }
+                    spoken: categories.map { WidgetCount.row($0.name, WidgetAmounts.shown($0.text)) }
                 ) { row($0) }
             }
         }

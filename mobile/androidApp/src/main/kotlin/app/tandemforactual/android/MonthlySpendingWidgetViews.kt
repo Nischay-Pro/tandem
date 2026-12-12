@@ -52,11 +52,13 @@ internal fun monthlySpendingViews(
         val comparison = wrappedHeightDp(context, compared, COMPARED_SP, bold = false, widthDp = textWidth) + TITLE_GAP_DP
         val comparedFits = comparison <= above
         views.setViewVisibility(R.id.widget_spent_compared, if (comparedFits) View.VISIBLE else View.GONE)
-        views.setContentDescription(R.id.widget_spent, spokenWith(spent.spoken, if (comparedFits) emptyList() else listOf(compared)))
         val amount = { category: SpendingCategory -> formatBudgetCurrency(category.spentMinor, settings) }
-        views.removeAllViews(R.id.widget_rows)
-        rowsThatFit(context, summary.topCategories, sizeDp.width, above - comparison) { it.name to amount(it) }
-            .forEach { views.addView(R.id.widget_rows, amountRow(context, it.plan, negative = false)) }
+        val items = summary.topCategories.map { it.name to amount(it) }
+        val rows = rowsThatFit(context, summary.topCategories, sizeDp.width, above - comparison) { it.name to amount(it) }
+        views.addRows(context, rows, R.id.widget_rows, items) { row, more -> amountRow(context, row.plan, negative = false, more) }
+        val more = moreSpoken(items) { moreLead(context, it) }.takeIf { rows.isEmpty() }
+        val hidden = listOfNotNull(compared.takeUnless { comparedFits }, more)
+        views.setContentDescription(R.id.widget_spent, spokenWith(spent.spoken, hidden))
     }
     return views
 }

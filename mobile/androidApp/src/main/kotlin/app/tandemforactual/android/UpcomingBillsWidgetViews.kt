@@ -42,12 +42,11 @@ internal fun upcomingBillsViews(
         val amount = { bill: DueSchedule ->
             bill.amountMinor?.let { formatBudgetCurrency(kotlin.math.abs(it), summary.displaySettings) } ?: ""
         }
-        val shown = summary.bills.take(MAX_BILL_ROWS)
-        val rows = rowsThatFit(context, shown, sizeDp.width, height) { billLabel(it) to amount(it) }
+        val rows = rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height) { billLabel(it) to amount(it) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_bills, summary.bills.size, summary.bills.size)
-        val spoken = rowsSpoken(count, shown.map { billLabel(it) to amount(it) })
-        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count, spoken) { row ->
-            amountRow(context, row.plan, negative = false).apply {
+        val items = summary.bills.map { billLabel(it) to amount(it) }
+        views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+            amountRow(context, row.plan, negative = false, more).apply {
                 setOnClickPendingIntent(R.id.widget_row, openBill(context, row.item, BILL_ROW_REQUEST_BASE + rows.indexOf(row)))
             }
         }

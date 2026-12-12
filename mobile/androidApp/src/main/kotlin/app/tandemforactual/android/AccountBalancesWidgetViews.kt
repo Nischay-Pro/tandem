@@ -42,8 +42,10 @@ internal fun accountBalancesViews(
         val balance = { account: WidgetAccountBalance -> formatBudgetCurrency(account.balanceMinor, summary.displaySettings) }
         val rows = rowsThatFit(context, summary.accounts, sizeDp.width, height) { it.name to balance(it) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_accounts, summary.accounts.size, summary.accounts.size)
-        val spoken = rowsSpoken(count, summary.accounts.map { it.name to balance(it) })
-        views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count, spoken) { amountRow(context, it.plan, it.item.balanceMinor < 0) }
+        val items = summary.accounts.map { it.name to balance(it) }
+        views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+            amountRow(context, row.plan, row.item.balanceMinor < 0, more)
+        }
     }
     return views
 }

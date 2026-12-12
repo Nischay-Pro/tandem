@@ -129,24 +129,52 @@ internal fun <T> rowsThatFit(
     text: (T) -> Pair<String, String>,
 ): List<FittedRow<T>> = rowsThatFit(PaintMeasure(context), items, widthDp, heightDp, text)
 
-/** Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits, read aloud as [spoken]. */
+/**
+ * Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits. [items] is every row's
+ * name and amount, so TalkBack hears the rows left out too.
+ */
 internal fun <T> RemoteViews.showRows(
+    context: Context,
     rows: List<FittedRow<T>>,
-    rowsId: Int,
-    messageId: Int,
+    ids: Pair<Int, Int>,
     summary: String,
-    spoken: String,
-    row: (FittedRow<T>) -> RemoteViews,
+    items: List<Pair<String, String>>,
+    row: (FittedRow<T>, String?) -> RemoteViews,
 ) {
-    removeAllViews(rowsId)
-    rows.forEach { addView(rowsId, row(it)) }
+    val (rowsId, messageId) = ids
+    addRows(context, rows, rowsId, items, row)
     setViewVisibility(rowsId, if (rows.isEmpty()) View.GONE else View.VISIBLE)
     setViewVisibility(messageId, if (rows.isEmpty()) View.VISIBLE else View.GONE)
     if (rows.isEmpty()) {
         setTextViewText(messageId, summary)
-        setContentDescription(messageId, spoken)
+        setContentDescription(messageId, rowsSpoken(summary, items))
     }
 }
+
+/** Adds [rows] to [rowsId]; the last one also reads out the [items] past them, as "and 2 more: …". */
+internal fun <T> RemoteViews.addRows(
+    context: Context,
+    rows: List<FittedRow<T>>,
+    rowsId: Int,
+    items: List<Pair<String, String>>,
+    row: (FittedRow<T>, String?) -> RemoteViews,
+) {
+    removeAllViews(rowsId)
+    val more = moreSpoken(items.drop(rows.size)) { moreLead(context, it) }
+    rows.forEachIndexed { index, fitted -> addView(rowsId, row(fitted, more.takeIf { index == rows.lastIndex })) }
+}
+
+/** "and 2 more: Phone, $45.00; Coffee, $18.50" for [hidden] rows, led by [lead] of their count, or null when every row shows. */
+internal fun moreSpoken(
+    hidden: List<Pair<String, String>>,
+    lead: (Int) -> String,
+): String? = hidden.takeIf { it.isNotEmpty() }?.let { rowsSpoken(lead(it.size), it) }
+
+/** "and 2 more", for [count] rows a widget had no room to show. */
+internal fun moreLead(
+    context: Context,
+    count: Int,
+): String = context.resources.getQuantityString(R.plurals.widget_spoken_more, count, count)
 
 /** What TalkBack reads for a count [summary] that stands in for [rows]: the count, then every row's name and amount. */
 internal fun rowsSpoken(
