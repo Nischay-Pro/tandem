@@ -200,6 +200,35 @@ jobs:
           bash scripts/build-ios-ipa.sh "$RUNNER_TEMP/Tandem.ipa" "$GITHUB_RUN_NUMBER" ||
             echo "::warning::The device build failed; the metadata still lists every dependency Gradle resolved."
 
+      # A key the key servers failed to return in one pass but did return in another ends up both ignored and trusted.
+      # Gradle then ignores it, so artifacts verified only by that key fail. Drop such ignores and record those
+      # artifacts again, now with the key from the keyring.
+      - name: Stop ignoring keys that are in the keyring
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          python3 -I - gradle/verification-metadata.xml gradle/verification-keyring.keys <<'PY'
+          import re, sys
+          metadata, keyring = sys.argv[1:]
+          ids = {m.upper() for m in re.findall(r"^(?:pub|sub)\s+([0-9A-Fa-f]{16})\s*$", open(keyring).read(), re.M)}
+          text = open(metadata, encoding="utf-8").read()
+          pattern = re.compile(r'\s*<ignored-key id="([0-9A-Fa-f]+)"[^>]*/>')
+          dropped = [m.group(1) for m in pattern.finditer(text) if m.group(1)[-16:].upper() in ids]
+          text = pattern.sub(lambda m: "" if m.group(1)[-16:].upper() in ids else m.group(0), text)
+          text = re.sub(r"\s*<ignored-keys>\s*</ignored-keys>", "", text)
+          open(metadata, "w", encoding="utf-8").write(text)
+          print("No longer ignored:", ", ".join(dropped) or "none")
+          PY
+          ./gradlew help :composeApp:iosArm64ResolveResourcesFromDependencies --rerun \
+            :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies --rerun
+
+      - name: Check the iOS resource archives verify
+        working-directory: mobile
+        run: >-
+          ./gradlew-real --no-configuration-cache
+          :composeApp:iosArm64ResolveResourcesFromDependencies --rerun
+          :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies --rerun
+
       - name: Keep the merged metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
