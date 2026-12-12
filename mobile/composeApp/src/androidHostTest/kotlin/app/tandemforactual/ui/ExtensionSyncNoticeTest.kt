@@ -6,19 +6,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.tandemforactual.ui.app.shell.extensionSyncNotice
+import app.tandemforactual.api.client.ServerVersions
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.app.shell.ExtensionSyncTopNotice
+import app.tandemforactual.ui.app.shell.showsTopNotice
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.feedback.TopNoticeHost
+import app.tandemforactual.ui.core.state.InterfaceMode
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.onboarding.SetupExtensionSyncCard
+import app.tandemforactual.ui.feature.onboarding.SetupRecoveryKeyMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,36 +49,69 @@ class ExtensionSyncNoticeTest {
             backToList = {},
         )
 
-    private fun showNotice(state: AppState) {
+    private val state = AppState().apply { selectedBudgetId = "budget-1" }
+    private val session =
+        TandemMobileSession(TandemApiClient(), null, { 0L }).apply {
+            serverVersions = ServerVersions("26.11.0", "2026.12.4")
+            serverVersionsServer = SERVER
+        }
+
+    private fun showNotice(
+        status: PlanningSyncStatus,
+        onMainScreen: Boolean = true,
+    ) {
+        session.planning.syncStatus = status
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                val shown = SERVER !in state.extensionSyncAnswered
-                TopNoticeHost(if (shown) extensionSyncNotice(state, navigation, "$SERVER/") else null)
+                ExtensionSyncTopNotice(state, session, navigation, "$SERVER/", onMainScreen)
             }
         }
     }
 
     @Test
-    fun setUpOpensSyncPreferencesAndSettlesTheServer() {
-        val state = AppState()
-        showNotice(state)
-        composeTestRule.onNodeWithText("Tandem Extension Sync found on your server").assertExists()
-        composeTestRule.onNodeWithText("Set it up to sync planning details across your devices.").assertExists()
-        composeTestRule.onNodeWithText("Set up").performClick()
-        assertEquals(AppRoute.SYNC_PREFERENCES, openedRoute)
-        assertEquals(setOf(SERVER), state.extensionSyncAnswered)
-        assertEquals(PlanningSyncBackend.GATEWAY, state.planningSyncBackend)
-        composeTestRule.onNodeWithText("Tandem Extension Sync found on your server").assertDoesNotExist()
+    fun aDeviceThatNeedsTheRecoveryKeyIsSentToEnterIt() {
+        showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+        composeTestRule.onNodeWithText(TITLE).assertExists()
+        composeTestRule.onNodeWithText("Enter recovery key").performClick()
+        assertEquals(AppRoute.SETTINGS, openedRoute)
+        assertEquals(setOf(KEY), state.extensionSyncAnswered)
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
     }
 
     @Test
     fun notNowDismissesWithoutOpeningAnything() {
-        val state = AppState()
-        showNotice(state)
+        showNotice(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
         composeTestRule.onNodeWithText("Not now").performClick()
         assertNull(openedRoute)
-        assertEquals(setOf(SERVER), state.extensionSyncAnswered)
-        composeTestRule.onNodeWithText("Tandem Extension Sync found on your server").assertDoesNotExist()
+        assertEquals(setOf(KEY), state.extensionSyncAnswered)
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun someoneAlreadySyncingIsNeverAskedAndTheServerIsSettled() {
+        showNotice(PlanningSyncStatus.SYNCED)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
+        assertEquals(setOf(KEY), state.extensionSyncAnswered)
+    }
+
+    @Test
+    fun nothingShowsOrSettlesAwayFromTheMainScreens() {
+        showNotice(PlanningSyncStatus.SYNCED, onMainScreen = false)
+        composeTestRule.waitForIdle()
+        assertEquals(emptySet(), state.extensionSyncAnswered)
+        session.planning.syncStatus = PlanningSyncStatus.NEEDS_RECOVERY_KEY
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
+    }
+
+    @Test
+    fun theNoticeStaysOffForms() {
+        assertTrue(showsTopNotice(AppRoute.HOME, InterfaceMode.MINIMAL, workspaceActive = false, transactionSheetActive = false))
+        assertFalse(showsTopNotice(AppRoute.HOME, InterfaceMode.MINIMAL, workspaceActive = false, transactionSheetActive = true))
+        assertFalse(
+            showsTopNotice(AppRoute.SYNC_PREFERENCES, InterfaceMode.MINIMAL, workspaceActive = false, transactionSheetActive = false),
+        )
+        assertTrue(showsTopNotice(AppRoute.SYNC_PREFERENCES, InterfaceMode.MINIMAL, workspaceActive = true, transactionSheetActive = false))
     }
 
     @Test
@@ -94,16 +135,25 @@ class ExtensionSyncNoticeTest {
     }
 
     @Test
-    fun setupShowsNothingWithoutTheService() {
+    fun setupShowsNothingWithoutTheServiceAndPointsToTheKeyWhenNeeded() {
+        var entered = false
+        var needsKey by mutableStateOf(false)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 SetupExtensionSyncCard(offered = false) {}
+                SetupRecoveryKeyMessage(needsKey) { entered = true }
             }
         }
-        composeTestRule.onNodeWithText("Tandem Extension Sync found on your server").assertDoesNotExist()
+        composeTestRule.onNodeWithText(TITLE).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
+        needsKey = true
+        composeTestRule.onNodeWithText("Enter recovery key").performClick()
+        assertTrue(entered)
     }
 
     private companion object {
         const val SERVER = "https://budget.example"
+        const val KEY = "budget.example"
+        const val TITLE = "Tandem Extension Sync found on your server"
     }
 }

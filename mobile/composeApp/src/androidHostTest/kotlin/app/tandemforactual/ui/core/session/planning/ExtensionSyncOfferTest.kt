@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session.planning
 import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.ui.core.session.mergeServerVersions
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,6 +21,16 @@ class ExtensionSyncOfferTest {
     fun offeredWhenFoundOnTheSignedInServerAndNotAnswered() {
         assertTrue(offers())
         assertTrue(offers(foundOn = " https://Budget.Example/ "))
+    }
+
+    @Test
+    fun oneServerHoweverItIsTyped() {
+        val key = extensionSyncServerKey("https://budget.example")
+        for (typed in listOf("http://budget.example", "https://budget.example:443/", "http://BUDGET.example:80", "budget.example")) {
+            assertEquals(key, extensionSyncServerKey(typed), typed)
+        }
+        assertEquals("budget.example:5006/actual", extensionSyncServerKey("https://budget.example:5006/actual/"))
+        assertFalse(offers(answered = setOf(extensionSyncServerKey("http://budget.example:80/"))))
     }
 
     @Test
@@ -43,11 +54,24 @@ class ExtensionSyncOfferTest {
     }
 
     @Test
-    fun theNoticeNeedsAnOpenWritableBudget() {
-        assertTrue(showsExtensionSyncNotice(offered = true, budgetOpen = true, readOnly = false))
-        assertFalse(showsExtensionSyncNotice(offered = true, budgetOpen = true, readOnly = true))
-        assertFalse(showsExtensionSyncNotice(offered = true, budgetOpen = false, readOnly = false))
-        assertFalse(showsExtensionSyncNotice(offered = false, budgetOpen = true, readOnly = false))
+    fun someoneAlreadySyncingIsNeverAsked() {
+        assertTrue(extensionSyncAlreadyWorks(offered = true, status = PlanningSyncStatus.SYNCED))
+        assertFalse(extensionSyncAlreadyWorks(offered = false, status = PlanningSyncStatus.SYNCED))
+        for (status in PlanningSyncStatus.entries - PlanningSyncStatus.SYNCED) {
+            assertFalse(extensionSyncAlreadyWorks(offered = true, status = status), status.name)
+        }
+    }
+
+    @Test
+    fun theNoticeAsksForTheRecoveryKeyOnAnOpenWritableBudget() {
+        val needsKey = PlanningSyncStatus.NEEDS_RECOVERY_KEY
+        assertTrue(showsExtensionSyncNotice(true, needsKey, budgetOpen = true, readOnly = false))
+        assertFalse(showsExtensionSyncNotice(true, needsKey, budgetOpen = true, readOnly = true))
+        assertFalse(showsExtensionSyncNotice(true, needsKey, budgetOpen = false, readOnly = false))
+        assertFalse(showsExtensionSyncNotice(false, needsKey, budgetOpen = true, readOnly = false))
+        for (status in PlanningSyncStatus.entries - needsKey) {
+            assertFalse(showsExtensionSyncNotice(true, status, budgetOpen = true, readOnly = false), status.name)
+        }
     }
 
     @Test
@@ -62,22 +86,30 @@ class ExtensionSyncOfferTest {
     @Test
     fun answersSurviveARestart() {
         val state = AppState()
-        state.extensionSyncAnswered = setOf("https://a.example", "https://b.example")
+        state.extensionSyncAnswered = setOf("a.example", "b.example")
         val restored = AppState()
         restored.restorePersistentSettings(state.persistentSettings())
-        assertEquals(setOf("https://a.example", "https://b.example"), restored.extensionSyncAnswered)
+        assertEquals(setOf("a.example", "b.example"), restored.extensionSyncAnswered)
         val fresh = AppState()
         fresh.restorePersistentSettings(AppState().persistentSettings())
         assertEquals(emptySet(), fresh.extensionSyncAnswered)
     }
 
     @Test
-    fun aGatewayThatStopsAnsweringIsForgotten() {
+    fun aFailedCheckKeepsTheGateway() {
         val known = ServerVersions("26.1.0", "2026.12.4", "2026-12-01")
-        assertEquals(ServerVersions("26.1.0", null, null), mergeServerVersions(known, ServerVersions("26.1.0", null)))
+        assertEquals(known, mergeServerVersions(known, ServerVersions("26.1.0", null)))
         assertEquals(known, mergeServerVersions(known, ServerVersions(null, null)))
         assertEquals(ServerVersions("26.1.0", "2026.12.5", null), mergeServerVersions(known, ServerVersions(null, "2026.12.5")))
         assertEquals(ServerVersions(null, null), mergeServerVersions(null, ServerVersions(null, null)))
+    }
+
+    @Test
+    fun aDefiniteNoForgetsTheGateway() {
+        val known = ServerVersions("26.1.0", "2026.12.4", "2026-12-01")
+        val absent = ServerVersions("26.1.0", null, gatewayAbsent = true)
+        assertEquals(absent, mergeServerVersions(known, absent))
+        assertEquals(absent, mergeServerVersions(known, ServerVersions(null, null, gatewayAbsent = true)))
     }
 
     private companion object {

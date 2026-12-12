@@ -131,17 +131,18 @@ internal suspend fun TandemMobileSession.refreshServerVersions() {
 }
 
 /**
- * The latest versions, filling gaps from [known] while the server doesn't answer at all. When Actual answers but the
- * Tandem gateway doesn't, the gateway is treated as gone.
+ * The latest versions, keeping the last known ones from [known] while the server can't say. The Tandem gateway is
+ * forgotten only when the server definitely answered that it runs none, so a timeout or a busy proxy doesn't hide it.
  */
 internal fun mergeServerVersions(
     known: ServerVersions?,
     latest: ServerVersions,
 ): ServerVersions {
-    val silent = latest.actual == null && latest.gateway == null
+    val kept = known.takeUnless { latest.gatewayAbsent || latest.gateway != null }
     return ServerVersions(
         latest.actual ?: known?.actual,
-        latest.gateway ?: known?.gateway.takeIf { silent },
-        latest.gatewayBuildDate ?: known?.gatewayBuildDate.takeIf { silent },
+        latest.gateway ?: kept?.gateway,
+        latest.gatewayBuildDate ?: kept?.gatewayBuildDate,
+        latest.gatewayAbsent,
     )
 }

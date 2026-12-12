@@ -1897,9 +1897,9 @@
     <string name="export_range_all">Everything</string>
     <string name="export_range_year">This year</string>
     <string name="export_section">Export</string>
-    <string name="extension_sync_found_detail">Set it up to sync planning details across your devices.</string>
+    <string name="extension_sync_found_detail">Another device already syncs planning details through it. Enter that device’s recovery key to sync them here too.</string>
+    <string name="extension_sync_found_enter_key">Enter recovery key</string>
     <string name="extension_sync_found_not_now">Not now</string>
-    <string name="extension_sync_found_set_up">Set up</string>
     <string name="extension_sync_found_setup_detail">Sync planning details, such as savings goals and debt plans, across your devices? If you skip, they stay on this device.</string>
     <string name="extension_sync_found_skip">Skip</string>
     <string name="extension_sync_found_title">Tandem Extension Sync found on your server</string>

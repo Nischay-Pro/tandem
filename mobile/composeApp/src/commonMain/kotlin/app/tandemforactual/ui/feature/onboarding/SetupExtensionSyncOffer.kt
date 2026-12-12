@@ -3,21 +3,31 @@
 package app.tandemforactual.ui.feature.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.session.planning.extensionSyncServerKey
 import app.tandemforactual.ui.core.session.planning.offersExtensionSync
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
 import app.tandemforactual.ui.design.feedback.FeedbackMessageView
 import app.tandemforactual.ui.design.feedback.FeedbackPresentation
+import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.extension_sync_found_enter_key
 import app.tandemforactual.ui.generated.resources.extension_sync_found_setup_detail
 import app.tandemforactual.ui.generated.resources.extension_sync_found_skip
 import app.tandemforactual.ui.generated.resources.extension_sync_found_title
 import app.tandemforactual.ui.generated.resources.extension_sync_found_turn_on
+import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -28,6 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SetupExtensionSyncOffer(
     state: AppState,
     mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
 ) {
     val server = mobileSession.apiClient.currentServerUrl
     val offered =
@@ -37,10 +48,35 @@ internal fun SetupExtensionSyncOffer(
             answered = state.extensionSyncAnswered,
             backend = state.planningSyncBackend,
         )
+    var turnedOn by remember { mutableStateOf(false) }
     SetupExtensionSyncCard(offered) { backend ->
         if (server != null) state.extensionSyncAnswered += extensionSyncServerKey(server)
         state.planningSyncBackend = backend
         state.planningSyncChoices += 1
+        turnedOn = backend == PlanningSyncBackend.GATEWAY
+    }
+    val needsKey =
+        turnedOn && state.planningSyncBackend == PlanningSyncBackend.GATEWAY &&
+            mobileSession.planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
+    SetupRecoveryKeyMessage(needsKey) {
+        state.pendingBudgetSelectionOrigin = null
+        navigation.selectTab(AppRoute.SETTINGS)
+    }
+}
+
+/** After turning it on, another device's recovery key may be needed before planning details sync here. */
+@Composable
+internal fun SetupRecoveryKeyMessage(
+    visible: Boolean,
+    onEnterKey: () -> Unit,
+) {
+    AnimatedReveal(visible = visible) {
+        InlineMessage(
+            stringResource(Res.string.planning_sync_recovery_key_detail),
+            InlineMessageKind.WARNING,
+            actionLabel = stringResource(Res.string.extension_sync_found_enter_key),
+            onAction = onEnterKey,
+        )
     }
 }
 

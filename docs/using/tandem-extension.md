@@ -127,12 +127,12 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
 
 ### When Tandem finds the service
 
-Tandem checks your Actual server for the extension service with the version check it already makes after you sign in and each time the app comes to the foreground. It asks only your own server, and a check that fails counts as no service.
+Tandem checks your Actual server for the extension service with the version check it already makes after you sign in and each time the app comes to the foreground. It asks only your own server. Tandem forgets a service it found only when the server answers that it isn't there; a timeout or a busy server keeps what Tandem last knew.
 
-- **During setup**, **You're all set.** shows **Tandem Extension Sync found on your server**. **Turn on** syncs planning details through it; **Skip** keeps them on this device. See [Finish setup](install/connect.md#finish-setup).
-- **Later**, such as when you add the service to a server you already use, a notice appears at the top of the main screens: **Tandem Extension Sync found on your server. Set it up to sync planning details across your devices.** **Set up** opens **Settings → Sync preferences** with **Tandem extension service** chosen under **Planning details sync**; **Not now** closes it.
+- **During setup**, **You're all set.** shows **Tandem Extension Sync found on your server**. **Turn on** syncs planning details through it; **Skip** keeps them on this device. If another device already shares this budget's planning details, Tandem then asks for that device's recovery key, with **Enter recovery key**. See [Finish setup](install/connect.md#finish-setup).
+- **Later**, planning details sync through the service on their own unless you chose another way, so most devices are never asked. When a device needs another device's recovery key first, a notice appears at the top of the main screens: **Tandem Extension Sync found on your server. Another device already syncs planning details through it. Enter that device's recovery key to sync them here too.** **Enter recovery key** opens **Settings**; **Not now** closes it.
 
-Either way Tandem asks once per server: any answer is remembered on this device. It doesn't ask when you already chose **Off**, a WebDAV folder or a folder on this device, while the budget is read-only or still locked, or for sample data. If the service stops answering while Actual still does, the notice goes away.
+Tandem asks once per server, however you typed its address: any answer, or planning details syncing through the service, is remembered on this device. It doesn't ask when you chose **Off**, a WebDAV folder or a folder on this device, while the budget is read-only or still locked, or for sample data. Encrypted budgets never need a recovery key, so the notice doesn't appear for them.
 
 ---
 

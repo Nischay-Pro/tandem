@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
 /** An important notice for the whole app, such as a server feature worth turning on; [id] tells notices apart. */
@@ -37,7 +37,7 @@ internal fun TopNoticeHost(
             shown?.let {
                 SurfaceCard(
                     Modifier
-                        .widthIn(max = TopNoticeMaxWidth)
+                        .widthIn(max = TandemLayout.readableContentWidth)
                         .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
                 ) {
                     FeedbackMessageView(it.message, FeedbackPresentation.BANNER)
@@ -50,5 +50,3 @@ internal fun TopNoticeHost(
 private class LastNotice {
     var notice: TopNotice? = null
 }
-
-private val TopNoticeMaxWidth = 640.dp

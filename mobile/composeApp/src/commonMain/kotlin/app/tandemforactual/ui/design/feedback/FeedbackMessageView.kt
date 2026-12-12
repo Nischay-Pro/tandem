@@ -4,6 +4,7 @@ package app.tandemforactual.ui.design.feedback
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TANDEM_BADGE_OUTLINE_WIDTH
 import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -203,23 +205,26 @@ private fun RowScope.BannerFeedbackText(
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
             ) {
-                BannerAction(message.actionLabel!!, tone.copy(alpha = 0.16f), message.onAction!!)
+                BannerAction(message.actionLabel!!, tone, primary = true, message.onAction!!)
                 val secondary = message.onSecondaryAction
                 if (message.secondaryActionLabel != null && secondary != null) {
-                    BannerAction(message.secondaryActionLabel, Color.Transparent, secondary)
+                    BannerAction(message.secondaryActionLabel, tone, primary = false, secondary)
                 }
             }
         }
     }
 }
 
-/** A capsule button in a banner; the primary one is tinted. */
+/** A capsule button in a banner: the primary one tinted with the banner's tone, a second one outlined. */
 @Composable
 private fun BannerAction(
     label: String,
-    fill: Color,
+    tone: Color,
+    primary: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = tandemPalette
+    val shape = RoundedCornerShape(TandemShapes.capsule)
     val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -231,11 +236,16 @@ private fun BannerAction(
             label,
             modifier =
                 Modifier
-                    .clip(RoundedCornerShape(TandemShapes.capsule))
-                    .background(fill)
-                    .indication(interactions, LocalIndication.current)
+                    .clip(shape)
+                    .then(
+                        if (primary) {
+                            Modifier.background(tone.copy(alpha = 0.16f))
+                        } else {
+                            Modifier.border(TANDEM_BADGE_OUTLINE_WIDTH, palette.outline, shape)
+                        },
+                    ).indication(interactions, LocalIndication.current)
                     .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
-            color = tandemPalette.text,
+            color = palette.text,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
         )

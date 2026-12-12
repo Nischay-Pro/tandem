@@ -72,7 +72,7 @@ internal fun SetupCompleteScreen(
                 color = palette.muted,
                 fontSize = TandemTypography.body,
             )
-            SetupExtensionSyncOffer(state, mobileSession)
+            SetupExtensionSyncOffer(state, mobileSession, navigation)
         },
         actions = {
             SetupPrimaryButton(stringResource(Res.string.setup_open_budget), modifier = Modifier.fillMaxWidth()) {
