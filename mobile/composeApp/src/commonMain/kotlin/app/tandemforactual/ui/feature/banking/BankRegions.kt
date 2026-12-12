@@ -2,6 +2,12 @@ package app.tandemforactual.ui.feature.banking
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.bank.BankProvider
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_list_and
+import app.tandemforactual.ui.generated.resources.session_list_comma
 
 private val CURRENCY_REGIONS =
     mapOf(
@@ -35,3 +41,11 @@ internal fun splitBankProviders(
     } else {
         providers.partition { provider -> provider.source in linkedSources || provider.regions.any { it in home } }
     }
+
+/** The regions a provider serves as one heading, such as “United States and Canada”. */
+internal fun bankRegionList(names: List<String>): UiText {
+    val parts = names.map { it.asUiText() }
+    if (parts.size < 2) return parts.firstOrNull() ?: "".asUiText()
+    val leading = parts.dropLast(1).reduce { joined, next -> uiText(Res.string.session_list_comma, joined, next) }
+    return uiText(Res.string.session_list_and, leading, parts.last())
+}

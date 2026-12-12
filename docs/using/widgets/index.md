@@ -29,7 +29,7 @@ With none picked, the watch shows your [Essentials](../features/categories.md#es
 
 Tandem protects your financial figures consistently across every widget and watch surface:
 
-- **Hide budget amounts**: When **Hide budget amounts** is turned on in **Settings → Security and privacy**, Home Screen widgets, Lock Screen widgets, and watch surfaces automatically hide amounts and display a prompt to open Tandem instead. Chosen categories and accounts stay remembered so you do not have to reconfigure widgets when you turn amounts back on.
+- **Hide budget amounts**: When **Hide budget amounts** is turned on in **Settings → Privacy and security**, Home Screen widgets, Lock Screen widgets, and watch surfaces automatically hide amounts and display a prompt to open Tandem instead. Chosen categories and accounts stay remembered so you do not have to reconfigure widgets when you turn amounts back on.
 - **Encrypted budgets**:
   - **Android**: Widgets and background updates can refresh an encrypted budget only while **Schedule background sync** holds the background sync key on this device (or after you unlock the budget in Tandem). Watch quick-adds wait until you unlock the encrypted budget in Tandem.
   - **iOS**: Widgets and watch summaries respect your **Read while locked** / unlock state — while an encrypted budget is locked, widgets show **Locked. Open Tandem to unlock it.** and watch quick-adds apply once you unlock the budget in Tandem.
