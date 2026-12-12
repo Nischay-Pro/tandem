@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/*.yml
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck "$repo_root/scripts/shellcheck.sh" .github/workflows/*.yml
 
 zizmor_version=1.33.1
 zizmor_args=(--format plain)

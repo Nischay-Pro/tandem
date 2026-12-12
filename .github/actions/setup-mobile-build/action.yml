@@ -72,6 +72,9 @@ runs:
       with:
         cache-provider: enhanced
         cache-encryption-key: ${{ inputs.gradle_cache_encryption_key }}
+        cache-read-only: >-
+          ${{ startsWith(github.head_ref || github.ref_name, 'dependabot/')
+          || (github.event.repository != null && github.ref_name != github.event.repository.default_branch) }}
 
     # User-level properties override mobile/gradle.properties, so CI sizes the
     # daemons from the runner's memory instead of the laptop defaults.

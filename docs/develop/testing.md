@@ -58,6 +58,67 @@ Markdown run the full suite. On `main`, CI compares a commit with the last
 `main` commit that passed the full suite, not with the previous push, so a
 Markdown-only commit never hides code that failed or was never tested.
 
+## Static checks
+
+The documentation job also runs these on every change. Each must report
+nothing. Linters keep their default limits: fix the code instead of raising a
+limit, turning a rule off, adding a baseline or excluding a file.
+
+- **Gradle wrapper:** the wrapper JAR must match a published Gradle release.
+- **ShellCheck:** every tracked shell script, found by its `.sh` name or a
+  `sh` or `bash` shebang, so the Git hooks and `mobile/gradlew` are included.
+  `scripts/shellcheck.sh` runs the pinned ShellCheck image that CI, actionlint
+  and the tests use, so run it locally rather than another ShellCheck version,
+  which can disagree. `scripts/check-shellcheck-directives.sh` fails on any
+  `shellcheck` directive that disables a check, a `.shellcheckrc` that turns
+  checks off, and `SHELLCHECK_OPTS` in workflows or scripts.
+- **gradlew:** `gradle wrapper` writes three `shellcheck disable` comments into
+  `gradlew`, so after a manual wrapper upgrade run
+  `scripts/strip-gradlew-shellcheck-disables.sh`. For Dependabot's wrapper
+  updates, the `Maintenance: Strip gradlew ShellCheck comments` workflow runs it
+  and commits the result to the Dependabot branch. Dependabot then stops
+  rebasing that pull request; comment `@dependabot recreate` to rebuild it, and
+  the workflow runs again. CI runs on `dependabot/` branches, including ones a
+  workflow starts, never use the Gradle cache encryption key and only read the
+  Gradle cache, as on Dependabot's own runs.
+- **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
+  changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
+  default limits stay. The only exceptions are the two `@Guide` descriptions
+  the on-device model reads, which are single string literals passed to a
+  macro, so they keep a `swiftlint:disable:next line_length` line. It runs in
+  the SwiftLint Docker image:
+
+  ```sh
+  docker run --rm -v "$PWD:/work:ro" -w /work ghcr.io/realm/swiftlint:0.65.1 lint --quiet
+  ```
+
+- **Stable dependencies:** `scripts/check-prerelease-dependencies.py` fails
+  when the version catalog, Gradle wrapper, `package.json` files or Python
+  requirements use a snapshot, alpha, beta, release candidate, dev or milestone
+  version. A pre-release Tandem really needs goes in the script's `ALLOWED`
+  list with the reason.
+
+When a pull request changes `docs/api/openapi-v1.json`, the `API breaking
+changes` workflow compares it with the spec on `main` using oasdiff and fails on
+a breaking change, such as a removed path or a new required field. If the break
+is intended, add the `api-breaking-reviewed` label: the workflow runs again
+when labels change and reads them at run time, so the check passes straight
+away. The quality gate already fails when the committed spec doesn't match the
+API (`pnpm api:openapi:check`).
+
+## Test APK for pull requests
+
+When a pull request changes `mobile/`, CI also builds a debug APK of the phone
+app and keeps it for 7 days. Once CI finishes, a comment on the pull request
+links to it with a QR code to scan from the phone, and later runs update that
+comment. Download it while signed in to GitHub.
+
+The APK uses the debug package name (`.localtest`), so it installs next to the
+store and nightly apps, and its version name ends in `-pr` and the pull request
+number. It's signed with a debug key made for that pull request and kept in its
+CI cache, never with the release or nightly keys, so builds of the same pull
+request update each other. Uninstall another pull request's test app first.
+
 ## Install local Git checks
 
 1. **Install the repository hooks once:**

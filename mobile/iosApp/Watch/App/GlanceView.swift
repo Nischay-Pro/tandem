@@ -71,7 +71,9 @@ private struct LeftToSpendHeader: View {
             Text(summary.headlineAmount)
                 .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(summary.showsAmounts && summary.leftToSpendNegative == true ? Color.tandemOver : .primary)
+                .foregroundStyle(
+                    summary.showsAmounts && summary.leftToSpendNegative == true ? Color.tandemOver : .primary
+                )
                 .privacySensitive()
             if let secondary = summary.headlineSecondary {
                 Text(secondary)

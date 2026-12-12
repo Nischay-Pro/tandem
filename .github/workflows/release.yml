@@ -73,7 +73,7 @@ jobs:
             echo "No main commit has passed CI yet." >&2
             exit 1
           fi
-          if git tag --points-at "$sha" | grep -qE '^[0-9]{4}\.[0-9]+\.[0-9]+$'; then
+          if grep -qE '^[0-9]{4}\.[0-9]+\.[0-9]+$' <<<"$(git tag --points-at "$sha")"; then
             echo "$sha is already released; nothing new this week."
             {
               echo "build=false"
@@ -289,6 +289,13 @@ jobs:
           subject-path: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}.apk
           sbom-path: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}-sbom.cdx.json
 
+      - name: Check out the release notes script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
       - name: Publish the GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -299,12 +306,17 @@ jobs:
           The matching extension sync image is ghcr.io/nischay-pro/tandem-api:$VERSION_NAME, also tagged beta.
 
           Verify a download with \`sha256sum -c SHA256SUMS --ignore-missing\` or \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`."
+          {
+            printf '%s\n\n' "$notes"
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f tag_name="$VERSION_NAME" -f target_commitish="$SOURCE_SHA" --jq .body \
+              | python3 scripts/conventional-title.py notes
+          } > "$RUNNER_TEMP/release-notes.md"
           gh release create "$VERSION_NAME" "$RUNNER_TEMP"/release/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SOURCE_SHA" \
             --title "Tandem $VERSION_NAME" \
-            --notes "$notes" \
-            --generate-notes \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
             --prerelease
 
   api_beta:
@@ -397,11 +409,7 @@ jobs:
           SOURCE_SHA: ${{ needs.version.outputs.sha }}
         run: |
           set -euo pipefail
-          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' "$SOURCE_SHA^" 2>/dev/null || true)"
-          git log --format=%s "${previous:+$previous..}$SOURCE_SHA" \
-            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
-            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
-            > "$RUNNER_TEMP/testflight-notes.txt"
+          bash scripts/release-notes.sh "$SOURCE_SHA" > "$RUNNER_TEMP/testflight-notes.txt"
           cat "$RUNNER_TEMP/testflight-notes.txt"
 
       - name: Add the iOS build to the Public beta group
@@ -468,10 +476,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/whatsnew"
-          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
-          git log --format=%s "${previous:+$previous..}HEAD" \
-            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
-            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
+          bash scripts/release-notes.sh HEAD \
             | awk 'full { next } length(notes) + length($0) + 1 > 500 { full = 1; next } { notes = notes (notes == "" ? "" : "\n") $0 } END { print (notes == "" ? "Bug fixes and improvements." : notes) }' \
             > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
           cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
@@ -514,10 +519,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/whatsnew"
-          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
-          git log --format=%s "${previous:+$previous..}HEAD" \
-            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
-            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
+          bash scripts/release-notes.sh HEAD \
             | awk 'full { next } length(notes) + length($0) + 1 > 500 { full = 1; next } { notes = notes (notes == "" ? "" : "\n") $0 } END { print (notes == "" ? "Bug fixes and improvements." : notes) }' \
             > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
           cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"

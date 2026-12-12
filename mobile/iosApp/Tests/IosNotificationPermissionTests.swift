@@ -11,7 +11,9 @@ final class IosNotificationPermissionTests: XCTestCase {
         var prompt = IosNotificationPermissionPrompt()
         XCTAssertEqual(prompt.action(for: .denied), .openSettings)
         XCTAssertEqual(prompt.action(for: .denied), .none)
-        var nextLaunchPrompt = IosNotificationPermissionPrompt(openedSettingsAfterDenial: prompt.openedSettingsAfterDenial)
+        var nextLaunchPrompt = IosNotificationPermissionPrompt(
+            openedSettingsAfterDenial: prompt.openedSettingsAfterDenial
+        )
         XCTAssertEqual(nextLaunchPrompt.action(for: .denied), .none)
         XCTAssertEqual(prompt.action(for: .authorized), .none)
         XCTAssertEqual(prompt.action(for: .denied), .openSettings)
