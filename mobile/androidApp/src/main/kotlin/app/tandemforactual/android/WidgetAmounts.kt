@@ -18,20 +18,27 @@ internal class FittedAmount(
  * may break after a group separator, so no digit is ever hidden.
  */
 internal fun fitAmount(
-    context: Context,
+    measure: WidgetTextMeasure,
     amount: String,
     maxSp: Float,
     widthDp: Float,
 ): FittedAmount {
     val floor = maxSp * AMOUNT_FLOOR
     var sp = maxSp
-    while (sp > floor && lineWidthDp(context, amount, sp, bold = true) + FIT_MARGIN_DP > widthDp) {
+    while (sp > floor && measure.widthDp(amount, sp, bold = true) + FIT_MARGIN_DP > widthDp) {
         sp = maxOf(floor, sp - SP_STEP)
     }
-    val fits = lineWidthDp(context, amount, sp, bold = true) + FIT_MARGIN_DP <= widthDp
+    val fits = measure.widthDp(amount, sp, bold = true) + FIT_MARGIN_DP <= widthDp
     val text = if (fits) amount else amount.replace(separator, "$1\u200B")
-    return FittedAmount(amount, text, sp, wrappedHeightDp(context, text, sp, bold = true, widthDp = widthDp))
+    return FittedAmount(amount, text, sp, measure.heightDp(text, sp, bold = true, widthDp = widthDp))
 }
+
+internal fun fitAmount(
+    context: Context,
+    amount: String,
+    maxSp: Float,
+    widthDp: Float,
+): FittedAmount = fitAmount(PaintMeasure(context), amount, maxSp, widthDp)
 
 /** Sets the text view [id] to [amount] at its fitted size. */
 internal fun RemoteViews.setAmount(
@@ -64,20 +71,20 @@ internal class RowPlan(
 
 /** Plans a row of a widget [widthDp] wide, as widget_category_row or widget_category_row_stacked draw it. */
 internal fun planRow(
-    context: Context,
+    measure: WidgetTextMeasure,
     name: String,
     amount: String,
     widthDp: Float,
 ): RowPlan {
     val rowWidth = widthDp - WIDGET_SIDES_DP - ROW_END_DP
-    val amountWidth = lineWidthDp(context, amount, ROW_SP, bold = true)
+    val amountWidth = measure.widthDp(amount, ROW_SP, bold = true)
     if (amountWidth + AMOUNT_GAP_DP <= rowWidth * (1 - NAME_SHARE)) {
-        val beside = fitAmount(context, amount, ROW_SP, rowWidth)
-        val nameHeight = wrappedHeightDp(context, name, ROW_SP, bold = false, widthDp = rowWidth - AMOUNT_GAP_DP - amountWidth)
+        val beside = fitAmount(measure, amount, ROW_SP, rowWidth)
+        val nameHeight = measure.heightDp(name, ROW_SP, bold = false, widthDp = rowWidth - AMOUNT_GAP_DP - amountWidth)
         return RowPlan(name, beside, stacked = false, heightDp = maxOf(nameHeight, beside.heightDp) + ROW_PADDING_DP)
     }
-    val under = fitAmount(context, amount, ROW_SP, rowWidth)
-    val nameHeight = wrappedHeightDp(context, name, ROW_SP, bold = false, widthDp = rowWidth)
+    val under = fitAmount(measure, amount, ROW_SP, rowWidth)
+    val nameHeight = measure.heightDp(name, ROW_SP, bold = false, widthDp = rowWidth)
     return RowPlan(name, under, stacked = true, heightDp = nameHeight + under.heightDp + ROW_PADDING_DP)
 }
 

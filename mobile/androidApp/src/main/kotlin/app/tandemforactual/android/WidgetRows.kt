@@ -30,6 +30,40 @@ internal fun sizedWidgetViews(
     return build(if (width == 0 || height == 0) fallback else SizeF(width.toFloat(), height.toFloat()))
 }
 
+/** Measures widget text in dp; tests swap in a fixed-width stand-in for the device's fonts. */
+internal interface WidgetTextMeasure {
+    fun widthDp(
+        text: String,
+        sp: Float,
+        bold: Boolean,
+    ): Float
+
+    fun heightDp(
+        text: String,
+        sp: Float,
+        bold: Boolean,
+        widthDp: Float,
+    ): Float
+}
+
+/** Measures text with the device's fonts and font scale, as widget TextViews draw it. */
+internal class PaintMeasure(
+    private val context: Context,
+) : WidgetTextMeasure {
+    override fun widthDp(
+        text: String,
+        sp: Float,
+        bold: Boolean,
+    ): Float = lineWidthDp(context, text, sp, bold)
+
+    override fun heightDp(
+        text: String,
+        sp: Float,
+        bold: Boolean,
+        widthDp: Float,
+    ): Float = wrappedHeightDp(context, text, sp, bold, widthDp)
+}
+
 /** The height, in dp, [text] takes at [sp] once it wraps to [widthDp], as a widget TextView draws it. */
 internal fun wrappedHeightDp(
     context: Context,
@@ -70,7 +104,7 @@ internal class FittedRow<T>(
  * instead of being cut. Empty when not even the first row fits, so the widget can show a summary instead.
  */
 internal fun <T> rowsThatFit(
-    context: Context,
+    measure: WidgetTextMeasure,
     items: List<T>,
     widthDp: Float,
     heightDp: Float,
@@ -78,12 +112,20 @@ internal fun <T> rowsThatFit(
 ): List<FittedRow<T>> {
     var used = 0f
     return items
-        .map { item -> text(item).let { (name, amount) -> FittedRow(item, planRow(context, name, amount, widthDp)) } }
+        .map { item -> text(item).let { (name, amount) -> FittedRow(item, planRow(measure, name, amount, widthDp)) } }
         .takeWhile { row ->
             used += row.plan.heightDp
             used <= heightDp
         }
 }
+
+internal fun <T> rowsThatFit(
+    context: Context,
+    items: List<T>,
+    widthDp: Float,
+    heightDp: Float,
+    text: (T) -> Pair<String, String>,
+): List<FittedRow<T>> = rowsThatFit(PaintMeasure(context), items, widthDp, heightDp, text)
 
 /** Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits. */
 internal fun <T> RemoteViews.showRows(
