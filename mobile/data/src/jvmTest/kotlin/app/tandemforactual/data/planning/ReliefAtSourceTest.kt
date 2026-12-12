@@ -114,10 +114,10 @@ class ReliefAtSourceTest {
     }
 
     @Test
-    fun reliefOnAMoveFromALinkedIsaStillCountsAndIsNotGrossedUp() {
+    fun aMoveFromALinkedIsaIsYourPaymentAndItsReliefCountsWhenItArrives() {
         val move = AccountMovement("2026-05-01", 800_000, otherAccountId = "isa")
         val years = sipp(move, relief("2026-06-22", 200_000), planAccounts = mapOf("isa" to setOf(Isa.id)))
-        assertEquals(mapOf(2026 to YearMovements(ownMinor = 200_000, rolloverMinor = 800_000)), years)
+        assertEquals(mapOf(2026 to YearMovements(ownMinor = 1_000_000)), years)
     }
 
     @Test
