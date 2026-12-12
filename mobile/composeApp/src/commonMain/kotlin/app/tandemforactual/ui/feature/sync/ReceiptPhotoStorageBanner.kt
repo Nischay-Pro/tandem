@@ -54,6 +54,6 @@ internal fun ReceiptPhotoStorageBanner(
             stringResource(Res.string.sync_receipts_almost_full_title),
             stringResource(Res.string.sync_receipts_almost_full_detail, fileSize(usage.bytes).resolve(), fileSize(limit ?: 0).resolve()),
             stringResource(Res.string.sync_receipts_manage),
-        ) { navigation.open(AppRoute.SETTINGS) }
+        ) { navigation.open(AppRoute.RECEIPT_PHOTOS) }
     }
 }

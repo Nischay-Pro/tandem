@@ -36,6 +36,7 @@ import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_manage_payees
 import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.settings_permissions
+import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_about
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_appearance
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_automation
@@ -44,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.settings_search_keywords_conne
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_export
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_local_data
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_permissions
+import app.tandemforactual.ui.generated.resources.settings_search_keywords_receipts
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_recovery_key
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_security
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_server
@@ -77,6 +79,7 @@ import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
+import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.ShieldCheck
@@ -111,8 +114,10 @@ internal fun settingsIndex(
     includeWatch: Boolean,
     includeBudget: Boolean = true,
     includeRecoveryKey: Boolean = false,
+    includeReceipts: Boolean = includeBudget,
 ): List<SettingsEntry> =
     generalEntries() +
+        receiptPhotoEntries().takeIf { includeReceipts }.orEmpty() +
         budgetEntries().takeIf { includeBudget }.orEmpty() +
         privacyAndDataEntries(includeRecoveryKey) +
         connectionAndSupportEntries(includeWatch)
@@ -208,6 +213,17 @@ private fun privacyAndDataEntries(includeRecoveryKey: Boolean): List<SettingsEnt
     )
 }
 
+private fun receiptPhotoEntries(): List<SettingsEntry> =
+    listOf(
+        SettingsEntry(
+            Res.string.settings_receipts_title,
+            Res.string.settings_section_your_data,
+            Lucide.Receipt,
+            AppRoute.RECEIPT_PHOTOS,
+            Res.string.settings_search_keywords_receipts,
+        ),
+    )
+
 private fun connectionAndSupportEntries(includeWatch: Boolean): List<SettingsEntry> {
     val connections = Res.string.settings_section_automation_connections
     val support = Res.string.settings_section_support
@@ -273,11 +289,12 @@ internal fun SettingsSearchResults(
     includeWatch: Boolean,
     includeBudget: Boolean,
     includeRecoveryKey: Boolean,
+    includeReceipts: Boolean,
     navigation: AppNavigation,
     onClear: () -> Unit,
 ) {
     val resolved =
-        settingsIndex(includeWatch, includeBudget, includeRecoveryKey).map { entry ->
+        settingsIndex(includeWatch, includeBudget, includeRecoveryKey, includeReceipts).map { entry ->
             ResolvedSettingsEntry(
                 entry,
                 stringResource(entry.title),

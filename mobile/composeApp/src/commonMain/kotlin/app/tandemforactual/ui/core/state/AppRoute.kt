@@ -59,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.route_permissions
 import app.tandemforactual.ui.generated.resources.route_personalize
 import app.tandemforactual.ui.generated.resources.route_planning_recovery_key
 import app.tandemforactual.ui.generated.resources.route_public_pensions
+import app.tandemforactual.ui.generated.resources.route_receipt_photos
 import app.tandemforactual.ui.generated.resources.route_reimbursements
 import app.tandemforactual.ui.generated.resources.route_relocation
 import app.tandemforactual.ui.generated.resources.route_report_detail
@@ -149,6 +150,7 @@ internal enum class AppRoute(
     NOTIFICATIONS(Res.string.route_notifications),
     APP_PERMISSIONS(Res.string.route_app_permissions),
     LOCAL_DATA(Res.string.route_local_data),
+    RECEIPT_PHOTOS(Res.string.route_receipt_photos),
     AUTOMATION(Res.string.route_automation),
     CONNECTED_SERVICES(Res.string.route_connected_services),
     WATCH(Res.string.route_watch),

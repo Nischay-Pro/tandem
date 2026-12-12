@@ -70,6 +70,7 @@ import app.tandemforactual.ui.generated.resources.settings_notifications_detail
 import app.tandemforactual.ui.generated.resources.settings_permissions
 import app.tandemforactual.ui.generated.resources.settings_permissions_detail
 import app.tandemforactual.ui.generated.resources.settings_personalize_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm_message
@@ -104,6 +105,7 @@ import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
+import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.SlidersHorizontal
@@ -141,6 +143,7 @@ internal fun SettingsScreen(
                     watchPaired(),
                     includeBudget = !sample,
                     includeRecoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+                    includeReceipts = receiptPhotosAvailable(state.selectedBudgetId),
                     navigation = navigation,
                 ) { query = "" }
             }.takeIf { searching },
@@ -162,9 +165,9 @@ private fun settingsCards(
         DashboardCard("settings-month-start") { MonthStartSection(state) },
         DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
         DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
-        DashboardCard("settings-data") { YourDataSection(navigation) },
-        DashboardCard("settings-receipts") { ReceiptPhotosSection(state, mobileSession) }
-            .takeUnless { sample || state.selectedBudgetId.isBlank() },
+        DashboardCard("settings-data") {
+            YourDataSection(state, navigation, mobileSession, showReceipts = receiptPhotosAvailable(state.selectedBudgetId))
+        },
         DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
         DashboardCard("settings-support") { SupportSection(navigation) },
     )
@@ -374,9 +377,14 @@ private fun PrivacySection(
     }
 }
 
-/** Backups, exports and the copy kept on this device. */
+/** Backups, exports, the copy kept on this device and, for your own budgets, receipt photos. */
 @Composable
-private fun YourDataSection(navigation: AppNavigation) {
+private fun YourDataSection(
+    state: AppState,
+    navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
+    showReceipts: Boolean,
+) {
     SectionCard(stringResource(Res.string.settings_section_your_data)) {
         SettingsPageRow(
             stringResource(Res.string.settings_export_backup),
@@ -393,6 +401,16 @@ private fun YourDataSection(navigation: AppNavigation) {
             AppRoute.LOCAL_DATA,
             navigation,
         )
+        if (showReceipts) {
+            DividerLine()
+            SettingsPageRow(
+                stringResource(Res.string.settings_receipts_title),
+                receiptPhotosSummary(state, mobileSession),
+                Lucide.Receipt,
+                AppRoute.RECEIPT_PHOTOS,
+                navigation,
+            )
+        }
     }
 }
 
