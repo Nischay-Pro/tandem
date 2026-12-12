@@ -48,7 +48,7 @@ internal fun budgetWidgetViews(
     return budgetViews(context, summary, size)
 }
 
-private fun budgetViews(
+internal fun budgetViews(
     context: Context,
     summary: BudgetWidgetSummary?,
     size: BudgetWidgetSize,

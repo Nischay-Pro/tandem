@@ -66,6 +66,23 @@
         "wear-large-round-add"
       ]
     },
+    "pages/page-widgets-android-{mode}": {
+      "layout": "page",
+      "shots": [
+        "widgets-android-{mode}-home",
+        "widgets-android-{mode}-more",
+        "widgets-android-{mode}-cover"
+      ]
+    },
+    "pages/page-widgets-ios-{mode}": {
+      "layout": "page",
+      "shots": [
+        "widgets-ios-{mode}-1",
+        "widgets-ios-{mode}-2",
+        "widgets-ios-{mode}-3",
+        "widgets-ios-{mode}-4"
+      ]
+    },
     "features/budgeting-control-{mode}": {
       "layout": "feature-strip",
       "shots": [

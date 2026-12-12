@@ -110,3 +110,12 @@ node scripts/screenshots/site-assets.mjs <downloaded captures folder>
 
 The monthly run with **store** does the same and opens a pull request with the
 refreshed images.
+
+Home screen widgets are rendered with demo data rather than placed on a
+launcher. On Android, the **widgets** batch opens the debug build's
+`WidgetPreviewActivity`, which draws each widget's real views at the sizes the
+docs list. On iOS, the **Render the iOS widgets** job builds the widget
+extension's SwiftUI views into a throwaway package with
+`scripts/screenshots/capture-ios-widgets.sh` and renders them on a simulator.
+Their captures are in the `android-feature-screenshots-widgets` and
+`ios-widget-screenshots` artifacts.

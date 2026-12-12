@@ -1,5 +1,7 @@
 # iOS widgets
 
+![Tandem's iOS widgets with demo amounts in every Home Screen size: Left to spend, Ready to assign, Net worth, Quick add, Upcoming bills, Monthly spending and Account balances, plus the Lock Screen inline, rectangular and circular widgets](../../images/screenshots/pages/page-widgets-ios-light.webp)
+
 Tandem includes **7 WidgetKit widgets** across the iPhone and iPad Home Screen and Lock Screen, plus **iOS 18 Control Center, Lock Screen, and Action Button controls**.
 
 ## iOS widget catalog

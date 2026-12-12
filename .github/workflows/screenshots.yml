@@ -181,6 +181,29 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  ios_widgets:
+    name: Render the iOS widgets
+    if: ${{ contains(fromJSON('["both","ios","features","store"]'), inputs.platforms || 'store') }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Render the widgets with demo data
+        run: bash scripts/screenshots/capture-ios-widgets.sh "$RUNNER_TEMP/screenshots"
+
+      - name: Upload the widget renders
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-widget-screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
   app_store_screenshots:
     name: Sort the App Store screenshot sets
     if: ${{ !cancelled() && needs.ios.result == 'success' }}
@@ -425,6 +448,7 @@ jobs:
           - pages-3-of-4
           - pages-4-of-4
           - batch-accents
+          - widgets
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -482,7 +506,7 @@ jobs:
   store_listing:
     name: Frame the store listing and website screenshots
     if: ${{ !cancelled() && (inputs.platforms || 'store') == 'store' && needs.android.result == 'success' && needs.wear.result == 'success' && needs.android_features.result == 'success' }}
-    needs: [ios, apple_watch, android, wear, android_features]
+    needs: [ios, apple_watch, ios_widgets, android, wear, android_features]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -540,6 +564,13 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: apple-watch-screenshots
+          path: ${{ runner.temp }}/captures
+
+      - name: Download the iOS widget renders
+        if: needs.ios_widgets.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ios-widget-screenshots
           path: ${{ runner.temp }}/captures
 
       - name: Frame the store images
