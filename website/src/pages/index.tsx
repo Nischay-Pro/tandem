@@ -464,9 +464,9 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
       "Bank sync, statement imports, encrypted backups, and biometric lock, with sign-in that works behind your own proxy.",
     lightSrc: "screenshots/features/automations-banking-security-light.webp",
     darkSrc: "screenshots/features/automations-banking-security-dark.webp",
-    alt: "Tandem Automation, Bank Connections, Security and Privacy, and Export and Backup screens",
+    alt: "Tandem Automation, Bank Connections, Privacy and Security, and Export and Backup screens",
     caption:
-      "Automation · Bank Connections · Security and Privacy · Export and Backup",
+      "Automation · Bank Connections · Privacy and Security · Export and Backup",
     items: [
       {
         name: "5 Bank Sync Providers",

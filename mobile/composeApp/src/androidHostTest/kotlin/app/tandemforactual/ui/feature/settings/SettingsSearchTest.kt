@@ -26,15 +26,15 @@ class SettingsSearchTest {
     private val entries =
         listOf(
             entry("Appearance", "General", "theme dark light"),
-            entry("Security and privacy", "Privacy and security", "biometric fingerprint face lock"),
+            entry("Privacy and security", "Privacy and security", "biometric fingerprint face lock"),
             entry("Export and backup", "Your data", "backup restore csv passphrase"),
             entry("Sync preferences", "Budget and sync", "background sync wi-fi"),
         )
 
     @Test
     fun everyWordHasToMatchTitleSectionOrKeywords() {
-        assertEquals(listOf("Security and privacy"), matchSettings(entries, "fingerprint").map { it.title })
-        assertEquals(listOf("Security and privacy"), matchSettings(entries, "  Face   LOCK ").map { it.title })
+        assertEquals(listOf("Privacy and security"), matchSettings(entries, "fingerprint").map { it.title })
+        assertEquals(listOf("Privacy and security"), matchSettings(entries, "  Face   LOCK ").map { it.title })
         assertEquals(listOf("Appearance"), matchSettings(entries, "general dark").map { it.title })
         assertTrue(matchSettings(entries, "fingerprint csv").isEmpty())
         assertTrue(matchSettings(entries, "   ").isEmpty())

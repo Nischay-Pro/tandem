@@ -653,7 +653,7 @@
     <string name="automation_error_needs_background_sync">This encrypted budget is locked. In Tandem, turn on Schedule background sync for it so automation apps can use it while it’s locked.</string>
     <string name="automation_error_no_budget">No budget is open. Open a budget in Tandem first.</string>
     <string name="automation_error_not_on_device">Tandem couldn’t find this transaction on this device.</string>
-    <string name="automation_error_read_only">Lock editing is on in Tandem. Turn it off under Settings → Security and privacy to add transactions.</string>
+    <string name="automation_error_read_only">Lock editing is on in Tandem. Turn it off under Settings → Privacy and security to add transactions.</string>
     <string name="automation_error_reads_off">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation.</string>
     <string name="automation_error_sample_budget">The sample budget stays inside Tandem. Open one of your own budgets to use it from other apps.</string>
     <string name="automation_error_unknown_budget">Tandem doesn’t know a budget called %1$s on this device. Open Tandem once to refresh the list.</string>
@@ -3909,7 +3909,7 @@
     <string name="route_review_transactions">Review transactions</string>
     <string name="route_rrsp_room">Room from CRA</string>
     <string name="route_schedules">Upcoming bills</string>
-    <string name="route_security_privacy">Security and privacy</string>
+    <string name="route_security_privacy">Privacy and security</string>
     <string name="route_server_address">Server address</string>
     <string name="route_server_device">Server and device</string>
     <string name="route_settings">Settings</string>
@@ -5035,7 +5035,7 @@
     <string name="settings_section_privacy">Privacy and security</string>
     <string name="settings_section_support">Support</string>
     <string name="settings_section_your_data">Your data</string>
-    <string name="settings_security">Security and privacy</string>
+    <string name="settings_security">Privacy and security</string>
     <string name="settings_security_detail">App lock, encryption and hidden amounts</string>
     <string name="settings_server_device">Server and device</string>
     <string name="settings_server_device_detail">Server, this device and sign out</string>
