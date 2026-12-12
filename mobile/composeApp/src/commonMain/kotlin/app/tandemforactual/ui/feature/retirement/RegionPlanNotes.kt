@@ -77,6 +77,7 @@ internal fun RegionPlanNotes(
     val label = planYearLabel(plan, year).resolve()
     val cutoff = AgeCutoff.of(plan, profile.ageIn(year))
     val limitNote = plan.limitNoteResource
+    val payBelowAllowance = pay != null && pay.minor < room.allowanceMinor
     when {
         cutoff != null && plan != Lisa -> PlanNote(ageCutoffNote(cutoff))
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
@@ -86,7 +87,7 @@ internal fun RegionPlanNotes(
         plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(year, superCard, money, onOpenLimits)
         plan == Nps -> PlanNote(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> PlanNote(stringResource(Res.string.retirement_fhsa_closed))
-        plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, pay, money)
+        plan == K401 && (room.employerMinor > 0 || payBelowAllowance) -> AdditionsCapNote(year, label, pay, money)
         plan.entersOwnLimits && !custom -> PlanNoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
     }
