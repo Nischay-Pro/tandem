@@ -11,7 +11,7 @@ class RetirementSimulationTest {
     private fun scenario(
         currentAge: Int = 65,
         retirementAge: Int = 65,
-        targetAge: Int = 75,
+        targetAge: Int = 74,
         savings: Long = 100_000,
         contribution: Long = 0,
         spending: Long = 10_000,
@@ -41,7 +41,7 @@ class RetirementSimulationTest {
         assertEquals(0, lasts.p50.last())
         assertEquals(lasts.p10, lasts.p90)
 
-        val short = RetirementSimulations.simulate(scenario(targetAge = 76), trials = 10)
+        val short = RetirementSimulations.simulate(scenario(targetAge = 75), trials = 10)
         assertEquals(0.0, short.successRate)
         assertEquals(75, short.typicalDepletionAge)
     }
@@ -53,7 +53,7 @@ class RetirementSimulationTest {
                 scenario(
                     currentAge = 30,
                     retirementAge = 32,
-                    targetAge = 36,
+                    targetAge = 35,
                     savings = 0,
                     contribution = 1_000,
                     spending = 800,
@@ -89,7 +89,7 @@ class RetirementSimulationTest {
         assertTrue(first.p25[atRetirement] < first.p50[atRetirement])
         assertTrue(first.p50[atRetirement] < first.p75[atRetirement])
         assertTrue(first.p75[atRetirement] < first.p90[atRetirement])
-        assertTrue(first.typicalDepletionAge!! in 65..94)
+        assertTrue(first.typicalDepletionAge!! in 65..95)
     }
 
     @Test

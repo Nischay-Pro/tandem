@@ -174,7 +174,7 @@ private fun OutlookResult(
         OutlookText(stringResource(Res.string.retirement_outlook_running))
         return
     }
-    OutlookHeadline(state, result, scrub)
+    OutlookHeadline(state, result, scenario.targetAge, scrub)
     BandChart(
         result.p50,
         listOf(ChartBand(result.p10, result.p90), ChartBand(result.p25, result.p75)),
@@ -203,11 +203,12 @@ private fun OutlookResult(
     )
 }
 
-/** The chance the money lasts and the median at the target age, or the median and range at the scrubbed age. */
+/** The chance the money lasts through [targetAge] and the median left after it, or the median and range at the scrubbed age. */
 @Composable
 private fun OutlookHeadline(
     state: AppState,
     result: RetirementSimulation,
+    targetAge: Int,
     scrub: Int?,
 ) {
     val palette = tandemPalette
@@ -225,7 +226,7 @@ private fun OutlookHeadline(
                     fontFamily = tandemAlloFamily(),
                 )
                 Text(
-                    stringResource(Res.string.retirement_outlook_chance, result.ages[last]),
+                    stringResource(Res.string.retirement_outlook_chance, targetAge),
                     Modifier.alignByBaseline(),
                     color = palette.muted,
                     fontSize = TandemTypography.body,

@@ -83,3 +83,40 @@ fun convertedTotal(
     }
     return ConvertedTotal(total, approximate, missing, dates.minOrNull())
 }
+
+/** Account movements turned into one currency; [missingRates] names the currencies whose accounts were left out. */
+data class ConvertedMovements(
+    val movements: Map<String, List<AccountMovement>>,
+    val missingRates: Set<String>,
+)
+
+/**
+ * [movements] by account in [currency], each at the rate on or before its date (or the earliest rate for older ones). An
+ * account's currency comes from [accountCurrencies], else [defaultCurrency]. An account whose currency has no usable rate is
+ * left out rather than counted one-for-one.
+ */
+fun movementsIn(
+    currency: String,
+    movements: Map<String, List<AccountMovement>>,
+    accountCurrencies: Map<String, String>,
+    defaultCurrency: String,
+    rates: List<ExchangeRate>,
+): ConvertedMovements {
+    val missing = mutableSetOf<String>()
+    val converted =
+        movements.mapNotNull { (accountId, list) ->
+            val from = accountCurrencies[accountId] ?: defaultCurrency
+            if (from == currency) return@mapNotNull accountId to list
+            val history = rateHistory(from, currency, rates).mapNotNull { rate -> rate.value?.let { rate.asOf to it } }
+            if (history.isEmpty()) {
+                missing += from
+                return@mapNotNull null
+            }
+            accountId to
+                list.map { movement ->
+                    val value = (history.lastOrNull { it.first <= movement.date } ?: history.first()).second
+                    movement.copy(amountMinor = (movement.amountMinor * value).roundToLong())
+                }
+        }
+    return ConvertedMovements(converted.toMap(), missing)
+}

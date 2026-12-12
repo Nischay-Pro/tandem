@@ -35,6 +35,7 @@ import app.tandemforactual.data.planning.Salary
 import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.planning.YearMovements
+import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
@@ -62,6 +63,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -241,12 +243,27 @@ private class PlanContext(
         profile: RetirementProfile,
     ): String = plan.currencyIn(currencies.accountCurrencies[profile.accountIds.firstOrNull()] ?: currencies.budgetCurrency)
 
-    /** Yearly totals across the accounts of [linked], counting an account shared by two plans once. */
+    /**
+     * Yearly totals across the accounts of [linked] in [profile]'s plan currency, counting an account shared by two plans once,
+     * and the currencies left out because they have no rate.
+     */
     fun totals(
         plan: RetirementPlan,
+        profile: RetirementProfile,
         linked: List<RetirementProfile>,
-    ): Map<Int, YearMovements> =
-        RetirementContributions.acrossAccounts(plan, linked.flatMap { it.accountIds }, movements, planAccounts, ukPayees)
+    ): Pair<Map<Int, YearMovements>, List<String>> {
+        val ids = linked.flatMap { it.accountIds }
+        val converted =
+            movementsIn(
+                currencyOf(plan, profile),
+                movements.filterKeys { it in ids },
+                currencies.accountCurrencies,
+                currencies.budgetCurrency,
+                currencies.rates,
+            )
+        val years = RetirementContributions.acrossAccounts(plan, ids, converted.movements, planAccounts, ukPayees)
+        return years to converted.missingRates.sorted()
+    }
 }
 
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */
@@ -296,14 +313,16 @@ private fun RegionPlans(
                 .mapNotNull { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
                 .takeIf { it.isNotEmpty() }
                 ?.joinToString(", ")
+        val (years, missingRates) = context.totals(plan, profile, listOf(profile) + sharing)
         PlanCard(
             plan,
             profile,
             accountName,
             context.yearFor(plan),
-            context.totals(plan, listOf(profile) + sharing),
+            years,
             context,
             sharedWith = sharing.mapNotNull { RetirementPlans.byId(it.planId) },
+            missingRates = missingRates,
         )
     }
 }
@@ -328,6 +347,7 @@ private fun PlanCard(
     years: Map<Int, YearMovements>,
     context: PlanContext,
     sharedWith: List<RetirementPlan>,
+    missingRates: List<String>,
 ) {
     val palette = tandemPalette
     val lookup = plan.limitFor(year)
@@ -362,6 +382,7 @@ private fun PlanCard(
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )
+            MissingRatesMessage(missingRates)
             if (custom) {
                 Text(
                     stringResource(Res.string.retirement_using_your_limit, label),

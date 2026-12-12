@@ -53,7 +53,7 @@ Tap the card to open **Savings targets**:
 
 Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
 
-Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year. Only plans in your salary's currency count, and an account linked to two plans counts once. Without a salary, the card says **Add your yearly salary to see your savings rate.**
+Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year. Only plans in your salary's currency count, and an account linked to two plans counts once. Deposits in an account kept in another currency are converted to your salary's currency the same way as on [plan cards](#contribution-room); if a currency has no rate, those accounts are left out and the card says which currency needs one. Without a salary, the card says **Add your yearly salary to see your savings rate.**
 
 ### Savings by age
 
@@ -137,6 +137,8 @@ The preset also covers Czechia, Denmark, Hungary, Poland, Romania and Sweden: li
 EU countries don't all use the euro, so these plans have no currency of their own: amounts show in the linked account's currency, or your budget's, such as **PLN 3,000** for a budget kept in złoty.
 
 Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans, £, € and A$, and ₹ with lakh grouping for Indian plans.
+
+When a linked account is in a different currency from its plan, such as a euro account linked to a 401(k), each deposit and withdrawal is converted into the plan's currency with your [exchange rates](currencies.md), at the latest rate on or before its date (or the earliest rate, for anything older). If that currency has no rate, the account's money is left out rather than counted one for one, and the card says **Add a rate for EUR to include those accounts in the total.**
 
 ## Contribution room
 
@@ -382,7 +384,7 @@ Enter rates as percentages, like 6.5. Tap **Save**. The assumptions are kept enc
 
 The simulation also uses:
 
-- **Your savings today**: the current balances of the Actual accounts linked to your plans, converted to your budget's currency.
+- **Your savings today**: the current balances of the Actual accounts linked to your plans, converted to your budget's currency. If they add up to less than zero, such as an overdrawn account, the chart starts below zero and the shortfall is treated as a debt: it doesn't grow or shrink with the market, your yearly savings pay it off first, and spending while it's unpaid counts as running short. Interest on the debt isn't modelled.
 - **Your age**: this year minus your birth year.
 - **Public pensions**: each estimate counts as yearly income (12 times the monthly amount) from its start age.
 
@@ -390,7 +392,7 @@ If an account or pension is in a currency with no exchange rate, it's left out a
 
 ### How the simulation works
 
-For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now up to the year before your plan-to age. Retiring at 65 when you're 40 gives 25 years of saving, and a plan-to age of 95 means your savings must pay for every year until your 95th birthday. Within each year:
+For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now through your plan-to age. Retiring at 65 when you're 40 gives 25 years of saving, and a plan-to age of 95 means your savings must pay for every year up to and including the year you're 95, so they last to your 96th birthday. Within each year:
 
 1. **Money out, at the start of the year.** From your retire-at age, it takes out your yearly spending, less any public pension that has started. If the balance would fall below zero, that path has run short at that age. The balance stays at zero.
 2. **Growth.** The balance grows (or shrinks) by a random return for that year, reduced by inflation so everything stays in today's money. Returns follow a lognormal curve whose average and spread match your average return and yearly swings, so a bad year can't lose more than everything.
@@ -402,8 +404,8 @@ The simulation doesn't model taxes, plan limits or withdrawal rules, and it uses
 
 ### Reading the result
 
-- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short before your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%, the same bands as [At a glance](#at-a-glance).
-- **Median at age 95**: the middle path's savings at your plan-to age. Half of paths end with more, half with less.
+- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short, including in the year you reach your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%, the same bands as [At a glance](#at-a-glance).
+- **Median at age 96**: the middle path's savings left after the year you reach your plan-to age, here 95. Half of paths end with more, half with less. The chart ends at this age too.
 - **When they run short, it's usually around age 88**: among the paths that ran short, the middle age they did. Shown only when some paths run short.
 - **The chart** shows savings by age. The line is the **Median**. The darker band, **Half of paths**, holds the middle 50% of paths (25th to 75th percentile). The lighter band, **8 in 10 paths**, holds the middle 80% (10th to 90th percentile).
 - **Touch and drag the chart** to see one age: **Age 70**, the median there, and **Likely between $X and $Y**, the 10th to 90th percentile range.

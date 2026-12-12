@@ -29,7 +29,9 @@ import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SavingsMilestone
 import app.tandemforactual.data.planning.SavingsRate
 import app.tandemforactual.data.planning.convertMinor
+import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.planning.rateBetween
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.retirementTargets
@@ -38,6 +40,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.ProgressBar
@@ -81,6 +84,7 @@ internal class SavingsProgress(
     val balanceMinor: Long,
     val ageKnown: Boolean,
     val salaryKnown: Boolean,
+    val missingRates: List<String>,
 )
 
 /**
@@ -107,6 +111,7 @@ internal fun RetirementSavingsCards(
     fun save(changed: RetirementTargets) =
         submit.attempt { if (mobileSession.planning.saveRetirementTargets(budgetId, changed)) editing = false }
     SavingsRateCard(progress.rate, targets.targetSavingsRateBasisPoints, state.privacyModeEnabled) { editing = true }
+    MissingRatesMessage(progress.missingRates)
     when {
         targets.hideMilestones -> {
             TextLink(stringResource(Res.string.retirement_milestone_show)) { save(targets.copy(hideMilestones = false)) }
@@ -163,12 +168,30 @@ private fun rememberSavingsProgress(
                 }
             }
         val age = profiles.firstNotNullOfOrNull { it.ageIn(today.take(4).toInt()) }
+        val rate =
+            salary?.let {
+                val counted =
+                    profiles
+                        .filter { profile -> RetirementPlans.byId(profile.planId)?.currencyIn(converter.budgetCurrency) == it.currency }
+                        .flatMap { profile -> profile.accountIds }
+                        .toSet()
+                val converted =
+                    movementsIn(
+                        it.currency,
+                        movements.filterKeys(counted::contains),
+                        converter.accountCurrencies,
+                        converter.budgetCurrency,
+                        converter.rates,
+                    )
+                RetirementProgress.savingsRate(profiles, converted.movements, today, it, relief) to converted.missingRates.sorted()
+            }
         SavingsProgress(
-            salary?.let { RetirementProgress.savingsRate(profiles, movements, today, it, relief) },
+            rate?.first,
             RetirementProgress.milestone(age, balance, salaryInBudget),
             balance,
             age != null,
             salaryInBudget != null,
+            rate?.second.orEmpty(),
         )
     }
 }
