@@ -60,7 +60,9 @@ struct WatchAddition: Codable, Equatable, Identifiable {
             categoryId: payload["category"] as? String,
             payee: payload["payee"] as? String,
             accountId: payload["account"] as? String,
-            createdAt: (payload["createdAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) } ?? Date()
+            createdAt: (payload["createdAt"] as? NSNumber).map {
+                Date(timeIntervalSince1970: $0.doubleValue / 1000)
+            } ?? Date()
         )
     }
 }

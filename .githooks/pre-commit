@@ -71,8 +71,7 @@ fi
 
 staged_mobile_kotlin=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^mobile/.*\.(kt|kts)$' || true)
 if [ -n "$staged_mobile_kotlin" ]; then
-  # shellcheck disable=SC2086
-  "$repo_root/scripts/ktlint.sh" $staged_mobile_kotlin
+  printf '%s\n' "$staged_mobile_kotlin" | tr '\n' '\0' | xargs -0 "$repo_root/scripts/ktlint.sh"
 fi
 if [ -n "$staged_mobile_kotlin" ] && [ "$light_hooks" != true ]; then
   unstaged_mobile=$(git diff --name-only -- mobile)

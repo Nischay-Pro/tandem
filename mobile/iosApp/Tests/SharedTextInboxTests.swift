@@ -31,7 +31,8 @@ final class SharedTextInboxTests: XCTestCase {
     }
 
     func testHtmlHeadAndStylesAreDropped() {
-        let html = "<html><head><title>Receipt</title></head><style>td { color: red }</style><body>Total $5.00</body></html>"
+        let html = "<html><head><title>Receipt</title></head><style>td { color: red }</style>"
+            + "<body>Total $5.00</body></html>"
         XCTAssertEqual(SharedTextInbox.withoutHiddenMarkup(html), "<html>  <body>Total $5.00</body></html>")
     }
 }

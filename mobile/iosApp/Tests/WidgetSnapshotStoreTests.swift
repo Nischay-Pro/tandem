@@ -3,8 +3,10 @@ import XCTest
 
 final class WidgetSnapshotStoreTests: XCTestCase {
     private let ready = """
-    {"version":1,"month":"2026-11","state":"ready","budgetName":"Home","readyToAssign":"$5.00","readyToAssignNegative":false,
-    "spent":"$25.00","categories":[{"id":"food","name":"Food","group":"Living","amount":"-$12.40","text":"$12.40 over","overspent":true},
+    {"version":1,"month":"2026-11","state":"ready","budgetName":"Home",
+    "readyToAssign":"$5.00","readyToAssignNegative":false,
+    "spent":"$25.00","categories":[
+    {"id":"food","name":"Food","group":"Living","amount":"-$12.40","text":"$12.40 over","overspent":true},
     {"id":"rent","name":"Rent","group":"Living","amount":"$300.00","text":"$300.00","overspent":false}]}
     """
     private var calendar: Calendar {
@@ -32,7 +34,8 @@ final class WidgetSnapshotStoreTests: XCTestCase {
     }
 
     func testTrackingSummaryCarriesItsLabel() throws {
-        let tracking = #"{"version":1,"month":"2026-11","state":"ready","readyToAssign":"$15.00","readyLabel":"Saved this month"}"#
+        let tracking = #"{"version":1,"month":"2026-11","state":"ready","readyToAssign":"$15.00","#
+            + #""readyLabel":"Saved this month"}"#
         XCTAssertTrue(WidgetSnapshotStore.save(tracking, to: fileURL))
         XCTAssertEqual(try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL)).readyLabel, "Saved this month")
     }
@@ -66,7 +69,10 @@ final class WidgetSnapshotStoreTests: XCTestCase {
         """
         XCTAssertTrue(WidgetSnapshotStore.save(summary, to: fileURL))
         let snapshot = try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL))
-        XCTAssertEqual(snapshot.accounts(withIds: ["card", "closed", "checking", "card"]).map(\.id), ["card", "checking"])
+        XCTAssertEqual(
+            snapshot.accounts(withIds: ["card", "closed", "checking", "card"]).map(\.id),
+            ["card", "checking"]
+        )
         XCTAssertEqual(snapshot.accounts(withIds: ["card"]).first?.negative, true)
         XCTAssertTrue(WidgetSnapshotStore.save(ready, to: fileURL))
         XCTAssertEqual(try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL)).accounts(withIds: ["card"]), [])
@@ -80,17 +86,26 @@ final class WidgetSnapshotStoreTests: XCTestCase {
     }
 
     func testProtectedAndMissingBudgetsShowNoAmounts() throws {
-        XCTAssertTrue(WidgetSnapshotStore.save(#"{"version":1,"month":"2026-11","state":"hidden","budgetName":"Home"}"#, to: fileURL))
+        XCTAssertTrue(WidgetSnapshotStore.save(
+            #"{"version":1,"month":"2026-11","state":"hidden","budgetName":"Home"}"#,
+            to: fileURL
+        ))
         let hidden = try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL))
         XCTAssertEqual(hidden.status(on: date(2026, 11, 2), calendar: calendar), .hidden)
         XCTAssertNil(hidden.categories)
-        XCTAssertTrue(WidgetSnapshotStore.save(#"{"version":1,"month":"2026-11","state":"locked","budgetName":"Home"}"#, to: fileURL))
+        XCTAssertTrue(WidgetSnapshotStore.save(
+            #"{"version":1,"month":"2026-11","state":"locked","budgetName":"Home"}"#,
+            to: fileURL
+        ))
         let locked = try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL))
         XCTAssertEqual(locked.status(on: date(2026, 11, 2), calendar: calendar), .locked)
         XCTAssertNil(locked.readyToAssign)
         XCTAssertNil(locked.categories)
         XCTAssertTrue(WidgetSnapshotStore.save(#"{"version":1,"month":"2026-11","state":"none"}"#, to: fileURL))
-        XCTAssertEqual(WidgetSnapshotStore.load(from: fileURL)?.status(on: date(2026, 11, 2), calendar: calendar), .noBudget)
+        XCTAssertEqual(
+            WidgetSnapshotStore.load(from: fileURL)?.status(on: date(2026, 11, 2), calendar: calendar),
+            .noBudget
+        )
     }
 
     func testChosenCategoriesKeepTheirOrder() throws {

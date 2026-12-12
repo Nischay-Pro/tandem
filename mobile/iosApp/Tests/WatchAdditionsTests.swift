@@ -28,7 +28,9 @@ final class WatchAdditionsTests: XCTestCase {
         queue.enqueue(addition("b"))
 
         XCTAssertEqual(queue.apply(WatchAdditionReply(id: "a", added: true, message: "Added")).map(\.id), "a")
-        let refused = queue.apply(WatchAdditionReply(id: "b", added: false, message: "Open Tandem to unlock this budget, then try again."))
+        let refused = queue.apply(
+            WatchAdditionReply(id: "b", added: false, message: "Open Tandem to unlock this budget, then try again.")
+        )
         XCTAssertNil(queue.apply(WatchAdditionReply(id: "unknown", added: true, message: "")))
 
         XCTAssertEqual(refused?.status, .failed)

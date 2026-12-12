@@ -165,7 +165,7 @@ it to the stores; both are off until set to `true`:
   release notes. Turn it on once Google grants the app production access.
 - **`APP_STORE_SUBMIT`:** creates the App Store version, attaches the newest
   processed TestFlight build of the release, fills an empty What's New from the
-  release's `feat` and `fix` commits and submits it for review. Versions are
+  release's `feat`, `fix` and `perf` commits and submits it for review. Versions are
   released by hand after approval. Turn it on once the
   [App Store listing](#app-store-listing) is complete. It needs `APPLE_TEAM_ID`
   and the App Store Connect key used for TestFlight.

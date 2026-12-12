@@ -274,7 +274,8 @@ done < <(docker ps --no-trunc --format '{{.ID}} {{.Image}}')
 proxy_mode="docker"
 if ((${#nginx_matches[@]} == 0)) && command -v nginx >/dev/null 2>&1; then
   host_dump_file="$temporary_directory/host-nginx.conf"
-  if sudo nginx -T > "$host_dump_file" 2>&1; then
+  if host_dump="$(sudo nginx -T 2>&1)"; then
+    printf '%s\n' "$host_dump" > "$host_dump_file"
     host_match="$(analyze_nginx_dump "$host_dump_file")"
     if [[ -n "$host_match" ]]; then
       nginx_matches+=("host"$'\t''nginx (host package)'$'\t'"$host_match")
@@ -298,7 +299,7 @@ if ((${#nginx_matches[@]} != 1)); then
   exit 0
 fi
 
-IFS=$'\t' read -r nginx_container nginx_image config_match <<< "${nginx_matches[0]}"
+IFS=$'\t' read -r nginx_container _ config_match <<< "${nginx_matches[0]}"
 if [[ "$nginx_container" == host ]]; then
   proxy_mode="host"
 fi

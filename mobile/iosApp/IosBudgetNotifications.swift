@@ -11,10 +11,6 @@ enum IosNotificationPermissionAction: Equatable {
 struct IosNotificationPermissionPrompt {
     private(set) var openedSettingsAfterDenial = false
 
-    init(openedSettingsAfterDenial: Bool = false) {
-        self.openedSettingsAfterDenial = openedSettingsAfterDenial
-    }
-
     mutating func action(for status: UNAuthorizationStatus) -> IosNotificationPermissionAction {
         switch status {
         case .notDetermined:

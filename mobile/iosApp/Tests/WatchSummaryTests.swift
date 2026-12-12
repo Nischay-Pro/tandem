@@ -3,7 +3,8 @@ import XCTest
 
 final class WatchSummaryTests: XCTestCase {
     private let ready = """
-    {"v":1,"s":"ready","g":1795000000000,"k":"budget","b":"Home","y":1794999000000,"l":"$320.00","lo":false,"r":"-$5.00","ro":true,
+    {"v":1,"s":"ready","g":1795000000000,"k":"budget","b":"Home",
+    "y":1794999000000,"l":"$320.00","lo":false,"r":"-$5.00","ro":true,
     "c":[{"i":"food","n":"Food","l":"-$12.40","o":true,"p":112,"bu":"$100.00","sp":"$112.40",
     "x":[{"n":"Corner Café","a":"-$4.50","d":"2026-11-26"}]},{"i":"rent","n":"Rent","l":"$0.00","o":false,"p":100}],
     "u":[{"n":"Water","d":"2026-11-27","a":"$40.00"},{"n":"Phone","d":"2026-12-02","a":"$20.00"}],
@@ -16,7 +17,10 @@ final class WatchSummaryTests: XCTestCase {
 
     private func json(state: String, budget: String = "budget", generated: Int = 1, appLock: Bool = false) -> Data {
         let lock = appLock ? #","al":true"# : ""
-        return Data(#"{"v":1,"s":"\#(state)","g":\#(generated),"k":"\#(budget)","b":"Home"\#(lock),"q":{"on":false}}"#.utf8)
+        return Data(
+            (#"{"v":1,"s":"\#(state)","g":\#(generated),"k":"\#(budget)","b":"Home""#
+                + #"\#(lock),"q":{"on":false}}"#).utf8
+        )
     }
 
     func testReadySummaryDecodesEveryPart() throws {
@@ -64,11 +68,16 @@ final class WatchSummaryTests: XCTestCase {
         XCTAssertNil(plain.glanceNextBill)
         XCTAssertTrue(plain.categoriesOnGlance)
 
-        let billOnly = try summary(#"{"v":1,"s":"ready","g":1,"b":"Home","u":[{"n":"Water","d":"2026-11-27","a":"$40.00"}],"gb":true,"gc":false}"#)
+        let billOnly = try summary(
+            #"{"v":1,"s":"ready","g":1,"b":"Home","u":[{"n":"Water","d":"2026-11-27","a":"$40.00"}],"#
+                + #""gb":true,"gc":false}"#
+        )
         XCTAssertEqual(billOnly.glanceNextBill?.name, "Water")
         XCTAssertFalse(billOnly.categoriesOnGlance)
 
-        let locked = try summary(#"{"v":1,"s":"locked","g":1,"b":"Home","u":[{"n":"Water","d":"2026-11-27"}],"gb":true}"#)
+        let locked = try summary(
+            #"{"v":1,"s":"locked","g":1,"b":"Home","u":[{"n":"Water","d":"2026-11-27"}],"gb":true}"#
+        )
         XCTAssertNil(locked.glanceNextBill)
     }
 
@@ -82,7 +91,9 @@ final class WatchSummaryTests: XCTestCase {
     }
 
     func testHiddenAndLockedSummariesNeverShowAmounts() throws {
-        let hidden = try summary(#"{"v":1,"s":"hidden","g":1,"b":"Home","c":[{"i":"food","n":"Food"}],"q":{"on":true}}"#)
+        let hidden = try summary(
+            #"{"v":1,"s":"hidden","g":1,"b":"Home","c":[{"i":"food","n":"Food"}],"q":{"on":true}}"#
+        )
         XCTAssertEqual(hidden.amount("$5.00"), "•••")
         XCTAssertFalse(hidden.showsAmounts)
         XCTAssertNil(hidden.statusMessage)
@@ -101,18 +112,36 @@ final class WatchSummaryTests: XCTestCase {
         XCTAssertTrue(WatchSummaryOutbox.shouldSend(previous: nil, next: json(state: "locked")))
         XCTAssertFalse(WatchSummaryOutbox.shouldSend(previous: json(state: "ready"), next: json(state: "locked")))
         XCTAssertFalse(WatchSummaryOutbox.shouldSend(previous: json(state: "hidden"), next: json(state: "locked")))
-        XCTAssertTrue(WatchSummaryOutbox.shouldSend(previous: json(state: "ready"), next: json(state: "locked", budget: "other")))
-        XCTAssertTrue(WatchSummaryOutbox.shouldSend(previous: json(state: "ready"), next: json(state: "none", budget: "")))
+        XCTAssertTrue(WatchSummaryOutbox.shouldSend(
+            previous: json(state: "ready"),
+            next: json(state: "locked", budget: "other")
+        ))
+        XCTAssertTrue(WatchSummaryOutbox.shouldSend(
+            previous: json(state: "ready"),
+            next: json(state: "none", budget: "")
+        ))
         XCTAssertTrue(WatchSummaryOutbox.shouldSend(previous: json(state: "locked"), next: json(state: "ready")))
-        XCTAssertFalse(WatchSummaryOutbox.shouldSend(previous: json(state: "ready"), next: json(state: "ready", generated: 2)))
+        XCTAssertFalse(WatchSummaryOutbox.shouldSend(
+            previous: json(state: "ready"),
+            next: json(state: "ready", generated: 2)
+        ))
         XCTAssertFalse(WatchSummaryOutbox.shouldSend(previous: nil, next: Data("{}".utf8)))
     }
 
     func testAppLockLocksTheWatchOverShownNumbers() {
-        XCTAssertTrue(WatchSummaryOutbox.shouldSend(previous: json(state: "ready"), next: json(state: "locked", appLock: true)))
-        XCTAssertTrue(WatchSummaryOutbox.shouldSend(previous: json(state: "hidden"), next: json(state: "locked", appLock: true)))
+        XCTAssertTrue(WatchSummaryOutbox.shouldSend(
+            previous: json(state: "ready"),
+            next: json(state: "locked", appLock: true)
+        ))
+        XCTAssertTrue(WatchSummaryOutbox.shouldSend(
+            previous: json(state: "hidden"),
+            next: json(state: "locked", appLock: true)
+        ))
         let locked = json(state: "locked", appLock: true)
-        XCTAssertFalse(WatchSummaryOutbox.shouldSend(previous: locked, next: json(state: "locked", generated: 2, appLock: true)))
+        XCTAssertFalse(WatchSummaryOutbox.shouldSend(
+            previous: locked,
+            next: json(state: "locked", generated: 2, appLock: true)
+        ))
     }
 
     func testSyncedTimeAndBillsDueToday() throws {

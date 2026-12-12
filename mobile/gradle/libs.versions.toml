@@ -126,6 +126,10 @@ composeUiTestManifest = { module = "androidx.compose.ui:ui-test-manifest", versi
 composeFoundationAndroid = { module = "androidx.compose.foundation:foundation", version.ref = "jetpackCompose" }
 composeMaterialAndroid = { module = "androidx.compose.material:material", version.ref = "jetpackCompose" }
 composeAnimation = { module = "org.jetbrains.compose.animation:animation", version.ref = "composeMultiplatform" }
+composeRuntime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+composeFoundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+composeUi = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+composeMaterial = { module = "org.jetbrains.compose.material:material", version.ref = "composeMultiplatform" }
 composeResources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 composeIconsLucide = { module = "com.composables:icons-lucide-cmp", version.ref = "composeIcons" }
 coreSplashScreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashScreen" }
