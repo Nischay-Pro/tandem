@@ -123,10 +123,31 @@ Unused annual allowance from the three previous years can be carried forward. Ta
 
 Australian plans follow the financial year from July, shown as **FY 2026–27**.
 
-- **Super (concessional)**: the concessional cap, $32,500 for 2026–27 ($30,000 for 2024–25 and 2025–26). It counts employer money: the Super Guarantee, salary sacrifice, and deposits named as employer money. Deposits whose payee or notes say "salary sacrifice" or "super guarantee" count as employer money. The card shows the Super Guarantee rate for the year (12% from 2025–26) and, with your birth year, your preservation age: 60 for anyone born from July 1964. To include unused cap carried forward, see [Unused super cap](#unused-super-cap).
-- **Super (non-concessional)** (under **Advanced**): after-tax contributions you pay in yourself, four times the concessional cap ($130,000 for 2026–27). The card says how much you may bring forward over three years if you're under 75; whether you can depends on your total super balance, which Tandem doesn't track. A fund can take these contributions until 28 days after the end of the month you turn 75, with no work test. With only your birth year, Tandem keeps the financial year starting in the year you turn 75 open, and from the next one the card shows no room.
+- **Super (concessional)**: the concessional cap, $32,500 for 2026–27 ($30,000 for 2024–25 and 2025–26). It counts employer money (the Super Guarantee, salary sacrifice, and deposits named as employer money) and personal contributions you claim a deduction for. Deposits whose payee or notes say "salary sacrifice" or "super guarantee" count as employer money. The card shows the Super Guarantee rate for the year (12% from 2025–26) and, with your birth year, your preservation age: 60 for anyone born from July 1964. To include unused cap carried forward, see [Unused super cap](#unused-super-cap).
+- **Super (non-concessional)** (under **Advanced**): after-tax contributions you pay in yourself, four times the concessional cap ($130,000 for 2026–27; $120,000 for 2024–25 and 2025–26). Your [total super balance](#total-super-balance) sets how much you can bring forward, or whether your cap is nil. A fund can take these contributions until 28 days after the end of the month you turn 75, with no work test. With only your birth year, Tandem keeps the financial year starting in the year you turn 75 open, and from the next one the card shows no room.
 
-Both can be linked to the same super account: your own deposits count as non-concessional and your employer's as concessional. Personal contributions you claim a deduction for are concessional, so enter a lower non-concessional limit under [Plan limits](#plan-limits-and-allowances) if you claim one.
+Both can be linked to the same super account: your own deposits count as non-concessional and your employer's as concessional.
+
+Personal contributions you claim a deduction for are concessional once you give your fund a notice of intent. Enter the amount under [Deduction claim](#deduction-claim): Tandem counts it toward the concessional cap as your part and takes it off the non-concessional cap. Tandem limits the claim to your personal contributions once across every account linked to either super plan, so it doesn't matter which plan links which account. The non-concessional card counts the personal contributions in its own linked accounts, but never more than your personal contributions across every super account minus the claim. A claim covered by personal money in another fund doesn't reduce it. With personal contributions but no claim entered for this or last financial year, the cards say **Claiming a tax deduction for personal contributions in FY 2026–27? Enter the amount in Plan limits**.
+
+#### Total super balance
+
+Your total super balance at the end of 30 June before a financial year sets that year's non-concessional cap and bring-forward, and whether you can carry forward unused concessional cap. Tandem works it out from every account linked to a super plan: each account's balance today, less what moved in it after that 30 June. An account counts only when it has a transaction, or its starting balance, on or before that day. Accounts in another currency use the rate on or before that day.
+
+The non-concessional card shows the balance and what it allows. These are the figures for FY 2026–27, from your balance on 30 June 2026:
+
+| Total super balance                  | Non-concessional cap        |
+| ------------------------------------ | --------------------------- |
+| Under $1.84 million                  | $390,000 over three years   |
+| $1.84 million to under $1.97 million | $260,000 over two years     |
+| $1.97 million to under $2.1 million  | $130,000, no bring-forward  |
+| $2.1 million or more                 | Nil: the card shows no room |
+
+For FY 2025–26 the thresholds are $1.76 million, $1.88 million and $2 million, with a $120,000 cap ($360,000 over three years). For FY 2024–25 they are $1.66 million, $1.78 million and $1.9 million. The top threshold is the general transfer balance cap: $1.9 million for 2023–24 and 2024–25, $2 million for 2025–26 and $2.1 million from 2026–27. Bringing forward is open only while you're under 75, and the card shows the most you may put in during the year; it doesn't track a bring-forward period you started earlier.
+
+With a balance of $500,000 or more, the concessional card says **No unused cap carried forward** and uses the yearly cap, even if you entered an amount under [Unused super cap](#unused-super-cap).
+
+If an account's balance on that day can't be found, the cards say **No balance found for your linked super accounts on 30 June 2026** and link to [Plan limits](#total-super-balance-in-plan-limits). Tandem never takes a missing balance as $0. While your transactions load, the super cards leave out the room, the deduction and the balance notes rather than guess. If they can't load, the cards say **Couldn't load the transactions in your super accounts** instead. Until you enter one, the non-concessional card shows the yearly cap without bring-forward, and an unused cap you entered still counts.
 
 ### Germany
 
@@ -322,7 +343,17 @@ Tandem shows the result as **Your annual allowance for FY 2026–27**. The card 
 
 ### Unused super cap
 
-With **Super (concessional)**, **Plan limits** also asks for the **Unused concessional cap carried forward into FY 2026–27**. myGov shows it when your total super balance was under $500,000 on June 30 of the year before. Unused cap from 2018–19 onward can be carried forward for up to five years. Leave it blank if you can't carry any forward. The figure applies to that financial year only; the card says **Includes unused cap carried forward, from myGov**, or **Add unused cap carried forward from myGov** without it.
+With **Super (concessional)**, **Plan limits** also asks for the **Unused concessional cap carried forward into FY 2026–27**. myGov shows it when your total super balance was under $500,000 on June 30 of the year before. Unused cap from 2018–19 onward can be carried forward for up to five years. Leave it blank if you can't carry any forward. The figure applies to that financial year only; the card says **Includes unused cap carried forward, from myGov**, or **Add unused cap carried forward from myGov** without it. Tandem ignores it when your [total super balance](#total-super-balance) is $500,000 or more.
+
+### Total super balance in Plan limits
+
+With either super plan, **Plan limits** also asks for your **Total super balance on 30 June 2026** for the current financial year. It's optional: leave it blank to use the balance Tandem works out from your linked accounts. A figure you enter, such as the one myGov shows, wins over that and applies to that financial year only; the cards then say **Using the total super balance you entered for 30 June 2026**. Enter it when your linked accounts don't go back to that date, or when you have super Tandem doesn't see.
+
+### Deduction claim
+
+With either super plan, **Plan limits** also asks for **Personal contributions you'll claim as a tax deduction (notice of intent)**, with one field for last financial year and one for this one, such as FY 2025–26 and FY 2026–27. You usually give your fund a notice of intent after the year ends, so last year's field stays open until the next year starts. Enter the total of the notices for that year's contributions; it can be part of what you paid in. Leave a field blank for no claim.
+
+Tandem counts the claim toward the concessional cap and takes it off the non-concessional cap, up to your personal contributions that year across every account linked to a super plan. Each year keeps its own figure: entering one year never changes another. The cards then say how much of your personal contributions count as concessional.
 
 ## Public pensions
 

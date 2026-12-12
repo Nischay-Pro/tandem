@@ -1,5 +1,7 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
+import app.tandemforactual.data.regions.au.retirement.nonconcessional.BringForward
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
@@ -61,10 +63,34 @@ object RetirementRoom {
         if (plan == Eps || plan == Dpsp) 0L to totals.ownMinor + totals.employerMinor else totals.ownMinor to totals.employerMinor
 
     /**
+     * Your part and the employer's as [plan]'s cap counts them. With [superYear], personal super contributions you claim a
+     * deduction for are concessional: they count toward the concessional cap as your part. The non-concessional cap counts
+     * the personal contributions in its own accounts, but no more than your unclaimed personal contributions across every
+     * super account.
+     */
+    internal fun capped(
+        plan: RetirementPlan,
+        totals: YearMovements,
+        superYear: SuperYear?,
+    ): Pair<Long, Long> =
+        when (plan) {
+            AuSuper -> (superYear?.claimedMinor ?: 0L) to totals.employerMinor
+            AuSuperNonConcessional -> nonConcessional(totals.ownMinor, superYear) to totals.employerMinor
+            else -> split(plan, totals)
+        }
+
+    private fun nonConcessional(
+        own: Long,
+        superYear: SuperYear?,
+    ): Long = (superYear?.let { minOf(own, it.personalMinor - it.claimedMinor) } ?: own).coerceAtLeast(0L)
+
+    /**
      * [currentYear] is the plan year today falls in; RRSP notice figures for a later year are ignored.
      * [status] is the marital status set in retirement setup. [yearlySalary] is the yearly salary entered for the savings rate.
      * RRSP deposits in a year's first 60 days count toward the year before while its room lasts; without notice figures or a
-     * limit entered for that year, its room isn't known and they stay in the year they were made.
+     * limit entered for that year, its room isn't known and they stay in the year they were made. [superYear] is an
+     * Australian [year]'s total super balance and deduction claim, which set the non-concessional cap, whether unused
+     * concessional cap carries forward, and how personal contributions split between the caps.
      */
     fun forYear(
         plan: RetirementPlan,
@@ -74,19 +100,20 @@ object RetirementRoom {
         currentYear: Int,
         status: MaritalStatus? = null,
         yearlySalary: Salary? = null,
+        superYear: SuperYear? = null,
     ): PlanYearRoom {
         val counted =
             if (plan == Rrsp || plan == GroupRrsp) {
                 RrspFirstDays.attribute(
                     plan,
                     years,
-                    { ownAllowance(plan, profile, it, currentYear) ?: profile.limitOverrides[it] ?: 0L },
+                    { ownAllowance(plan, profile, it, currentYear, null) ?: profile.limitOverrides[it] ?: 0L },
                     { AgeCutoff.of(plan, profile.ageIn(it)) != null },
                 )
             } else {
                 years
             }
-        return roomFor(plan, profile, year, counted, currentYear, status, yearlySalary)
+        return roomFor(plan, profile, year, counted, currentYear, status, yearlySalary, superYear)
     }
 
     private fun roomFor(
@@ -97,9 +124,11 @@ object RetirementRoom {
         currentYear: Int,
         status: MaritalStatus?,
         yearlySalary: Salary?,
+        superYear: SuperYear?,
     ): PlanYearRoom {
         val totals = years[year] ?: YearMovements()
-        val (yours, employer) = split(plan, totals)
+        val (yours, employer) = capped(plan, totals, superYear)
+        val superBalance = superYear?.balance?.minor
         val own = years.mapValues { it.value.ownMinor }
         val start = profile.roomStart
         val carried =
@@ -130,8 +159,12 @@ object RetirementRoom {
         if (carried != null) {
             return PlanYearRoom(carried + plan.used(yours, employer), yours, employer, carried.coerceAtLeast(0), carriesForward = true)
         }
-        val ownAllowance = ownAllowance(plan, profile, year, currentYear)
-        val allowance = ownAllowance ?: profile.allowance(plan, year, status)
+        val ownAllowance = ownAllowance(plan, profile, year, currentYear, superBalance)
+        val nilCap =
+            year !in profile.limitOverrides &&
+                plan == AuSuperNonConcessional &&
+                superBalance?.let { AuSuperNonConcessional.bringForward(year, it) } == BringForward.NIL_CAP
+        val allowance = if (nilCap) 0L else ownAllowance ?: profile.allowance(plan, year, status)
         val room =
             when {
                 plan == K401 -> K401.roomLeft(year, allowance, yours, employer, k401Pay(profile, yearlySalary)?.minor)
@@ -172,17 +205,18 @@ object RetirementRoom {
 
     /**
      * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], for
-     * an RRSP or a Group RRSP set up without one, a UK taper or MPAA, or a super cap with unused cap carried forward. Null
-     * to use the published limit.
+     * an RRSP or a Group RRSP set up without one, a UK taper or MPAA, or a super cap with unused cap carried forward, unless
+     * [superBalance] is too high for it. Null to use the published limit.
      */
     private fun ownAllowance(
         plan: RetirementPlan,
         profile: RetirementProfile,
         year: Int,
         currentYear: Int,
+        superBalance: Long?,
     ): Long? {
         if (year in profile.limitOverrides) return null
-        val start = profile.roomStart?.takeIf { it.year == year }
+        val start = profile.roomStart?.takeIf { it.year == year && superBalance?.let(AuSuper::canCarryForward) != false }
         return when (plan) {
             Rrsp, GroupRrsp -> profile.rrspRoom(year)?.takeIf { year <= currentYear }
             UkPension, Sipp -> profile.ukAllowance?.takeIf { it.appliesTo(year) }?.allowance(year)
