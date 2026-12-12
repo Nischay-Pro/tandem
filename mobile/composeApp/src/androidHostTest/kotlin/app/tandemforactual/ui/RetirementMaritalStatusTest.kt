@@ -38,6 +38,7 @@ import app.tandemforactual.ui.feature.sync.extensionNoun
 import app.tandemforactual.ui.feature.sync.extensionValueLabel
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_note_au_spouse
+import app.tandemforactual.ui.generated.resources.retirement_note_ira_separate
 import app.tandemforactual.ui.generated.resources.retirement_note_riester_spouse
 import app.tandemforactual.ui.generated.resources.retirement_note_spousal_ira
 import app.tandemforactual.ui.generated.resources.retirement_note_spousal_rrsp
@@ -166,7 +167,7 @@ class RetirementMaritalStatusTest {
         assertEquals(MaritalStatus.entries, maritalOptions(filingStatus = false).map { it.first })
         assertEquals(Res.string.retirement_status_married_separately, maritalOptions(filingStatus = false).last().second)
         assertEquals(Res.string.retirement_note_spousal_ira, spouseNote(Ira, MaritalStatus.MARRIED))
-        assertNull(spouseNote(Ira, MaritalStatus.MARRIED_SEPARATELY))
+        assertEquals(Res.string.retirement_note_ira_separate, spouseNote(Ira, MaritalStatus.MARRIED_SEPARATELY))
         assertNull(spouseNote(Ira, MaritalStatus.SINGLE))
         assertNull(spouseNote(Ira, null))
         assertEquals(Res.string.retirement_note_riester_spouse, spouseNote(Riester, MaritalStatus.MARRIED))
@@ -176,6 +177,8 @@ class RetirementMaritalStatusTest {
         assertEquals(Res.string.retirement_note_spousal_rrsp, spouseNote(Rrsp, MaritalStatus.MARRIED))
         assertEquals(Res.string.retirement_note_au_spouse, spouseNote(AuSuperNonConcessional, MaritalStatus.MARRIED))
         assertNull(spouseNote(K401, MaritalStatus.MARRIED))
+        assertNull(spouseNote(K401, MaritalStatus.MARRIED_SEPARATELY))
+        assertNull(spouseNote(Hsa, MaritalStatus.MARRIED_SEPARATELY))
         assertEquals(100, parsedShare("250"))
         assertEquals(40, parsedShare("40"))
         assertNull(parsedShare(""))
