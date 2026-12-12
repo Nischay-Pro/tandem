@@ -87,11 +87,11 @@ class ExtensionSyncOfferTest {
 
     @Test
     fun anEncryptedBudgetCountsOnceUnlocked() {
-        assertTrue(extensionSyncBudgetOpen("budget-1", unlocked = false))
+        assertTrue(extensionSyncBudgetOpen("budget-1", encrypted = false, unlocked = false))
         assertTrue(extensionSyncBudgetOpen("budget-1", encrypted = true, unlocked = true))
         assertFalse(extensionSyncBudgetOpen("budget-1", encrypted = true, unlocked = false))
-        assertFalse(extensionSyncBudgetOpen("", unlocked = true))
-        assertFalse(extensionSyncBudgetOpen("demo-1", unlocked = true))
+        assertFalse(extensionSyncBudgetOpen("", encrypted = false, unlocked = true))
+        assertFalse(extensionSyncBudgetOpen("demo-1", encrypted = false, unlocked = true))
     }
 
     @Test
