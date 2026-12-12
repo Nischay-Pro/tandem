@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.UkAllowanceInputs
 import app.tandemforactual.data.regions.au.pension.AuAgePension
+import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
@@ -70,7 +71,7 @@ class RetirementPresetsScreenTest {
         with(session.planning) { observing.observe(BUDGET) }
         runBlocking {
             session.planning.saveRetirementProfiles(BUDGET, profiles)
-            withTimeout(5_000) { while (session.planning.retirementProfiles != profiles) delay(10) }
+            withTimeout(5_000) { while (session.planning.retirementProfiles.toSet() != profiles.toSet()) delay(10) }
         }
     }
 
@@ -118,6 +119,33 @@ class RetirementPresetsScreenTest {
             session.planning.retirementProfiles
                 .firstOrNull()
                 ?.roomStart == start
+        }
+    }
+
+    @Test
+    fun totalSuperBalanceAndDeductionClaimAreSavedOnEverySuperPlanForThisFinancialYear() {
+        val year = AuSuper.planYear(platformTodayIsoDate())
+        val older = mapOf(year - 3 to 100_000L)
+        syncProfiles(
+            listOf(
+                RetirementProfile(AuSuper.id, deductionClaims = older),
+                RetirementProfile(AuSuperNonConcessional.id, deductionClaims = older),
+            ),
+        )
+        show { PlanLimitsScreen(state, navigation, session) }
+
+        composeTestRule.onNodeWithText("Tandem works this out from your linked super accounts", substring = true).assertExists()
+        composeTestRule.onAllNodes(hasSetTextAction())[3].performTextReplacement("1900000")
+        composeTestRule.onAllNodes(hasSetTextAction())[4].performTextReplacement("3000")
+        composeTestRule.onAllNodes(hasSetTextAction())[5].performTextReplacement("5000")
+        composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(5_000) { backs == 1 }
+        val entered = RoomStart(year, 190_000_000)
+        val claims = older + mapOf(year - 1 to 300_000L, year to 500_000L)
+        composeTestRule.waitUntil(5_000) {
+            val saved = session.planning.retirementProfiles
+            saved.size == 2 && saved.all { it.superBalance == entered && it.deductionClaims == claims }
         }
     }
 

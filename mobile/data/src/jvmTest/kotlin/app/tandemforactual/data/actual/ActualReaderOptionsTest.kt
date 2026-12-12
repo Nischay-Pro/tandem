@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -53,6 +54,11 @@ class ActualReaderOptionsTest {
             )
         }
         assertEquals(emptyList(), ActualBudgetReader(db).accountMovements("missing"))
+        assertNull(ActualBudgetReader(db).accountStartDate("missing"))
+        if (account != null) {
+            val start = ActualBudgetReader(db).accountStartDate(account)!!
+            assertTrue(ActualBudgetReader(db).accountMovements(account).all { it.date >= start })
+        }
         val id = db.first("SELECT id FROM transactions WHERE isParent = 0 AND tombstone = 0")!!["id"] as String
         db.execute("UPDATE transactions SET notes = 'Lunch, with \"Sam\"', reconciled = 1, cleared = 1 WHERE id = ?", id)
         val other = db.first("SELECT id FROM transactions WHERE isParent = 0 AND tombstone = 0 AND id != ?", id)?.get("id")
@@ -65,6 +71,18 @@ class ActualReaderOptionsTest {
         assertTrue(",-12.34," in csv && "Reconciled" in csv)
         assertTrue("Cleared" in csv.replace("Reconciled", "") || other == null)
         assertTrue("Not cleared" in csv || db.first("SELECT count(*) AS n FROM v_transactions")!!["n"] == 2L)
+        db.close()
+    }
+
+    @Test
+    fun anAccountStartsAtItsStartingBalance() {
+        val db = fixtureDb()
+        val row = db.first("SELECT id, acct FROM transactions WHERE isParent = 0 AND tombstone = 0 AND amount != 0")!!
+        val account = row["acct"] as String
+        db.execute("UPDATE transactions SET starting_balance_flag = 1, date = 19000101 WHERE id = ?", row["id"])
+        val reader = ActualBudgetReader(db)
+        assertEquals("1900-01-01", reader.accountStartDate(account))
+        assertTrue(reader.accountMovements(account).none { it.date == "1900-01-01" })
         db.close()
     }
 

@@ -342,6 +342,8 @@ class ActualDirectBudget private constructor(
 
     suspend fun accountMovements(accountId: String): List<AccountMovement> = locked { reader.accountMovements(accountId) }
 
+    suspend fun accountStartDate(accountId: String): String? = locked { reader.accountStartDate(accountId) }
+
     suspend fun taggedPayments(
         tag: String,
         fromDate: String,
