@@ -34,30 +34,30 @@ class RetirementSimulationMathsTest {
 
     @Test
     fun contributionsArriveAfterTheYearsGrowthAndSpendingLeavesBeforeIt() {
-        val saving = RetirementSimulations.simulate(scenario(40, 42, 42, 1_000_000, 100_000, 0, 1_000, 0, 0), trials = 1)
+        val saving = RetirementSimulations.simulate(scenario(40, 42, 41, 1_000_000, 100_000, 0, 1_000, 0, 0), trials = 1)
         assertEquals(listOf(1_000_000L, 1_200_000L, 1_420_000L), saving.p50)
 
-        val spending = RetirementSimulations.simulate(scenario(65, 65, 67, 1_000_000, 0, 100_000, 1_000, 0, 0), trials = 1)
+        val spending = RetirementSimulations.simulate(scenario(65, 65, 66, 1_000_000, 0, 100_000, 1_000, 0, 0), trials = 1)
         assertEquals(listOf(1_000_000L, 990_000L, 979_000L), spending.p50)
 
-        val real = RetirementSimulations.simulate(scenario(40, 65, 41, 1_000_000, 0, 0, 500, 0, 500), trials = 1)
+        val real = RetirementSimulations.simulate(scenario(40, 65, 40, 1_000_000, 0, 0, 500, 0, 500), trials = 1)
         assertEquals(1_000_000L, real.p50.last())
     }
 
     @Test
-    fun retiringAt65From40Saves25TimesAndPlanningTo95PaysEveryYearBeforeIt() {
+    fun retiringAt65From40Saves25TimesAndPlanningTo95PaysEveryYearThroughIt() {
         val working = RetirementSimulations.simulate(scenario(40, 65, 95, 0, 100, 1, 0, 0, 0), trials = 1)
-        assertEquals((40..95).toList(), working.ages)
+        assertEquals((40..96).toList(), working.ages)
         assertEquals(2_500L, working.p50[working.ages.indexOf(65)])
 
-        val lasts = RetirementSimulations.simulate(scenario(65, 65, 95, 300_000, 0, 10_000, 0, 0, 0), trials = 1)
+        val lasts = RetirementSimulations.simulate(scenario(65, 65, 95, 310_000, 0, 10_000, 0, 0, 0), trials = 1)
         assertEquals(1.0, lasts.successRate)
         assertEquals(0L, lasts.p50.last())
         assertNull(lasts.typicalDepletionAge)
 
-        val short = RetirementSimulations.simulate(scenario(65, 65, 95, 299_999, 0, 10_000, 0, 0, 0), trials = 1)
+        val short = RetirementSimulations.simulate(scenario(65, 65, 95, 309_999, 0, 10_000, 0, 0, 0), trials = 1)
         assertEquals(0.0, short.successRate)
-        assertEquals(94, short.typicalDepletionAge)
+        assertEquals(95, short.typicalDepletionAge)
     }
 
     @Test
@@ -76,7 +76,7 @@ class RetirementSimulationMathsTest {
 
     @Test
     fun theMedianPathCompoundsAtTheLognormalMedianAfterInflation() {
-        val simulation = RetirementSimulations.simulate(scenario(64, 70, 65, 1_000_000, 0, 0, 600, 1_200, 250), trials = 20_001)
+        val simulation = RetirementSimulations.simulate(scenario(64, 70, 64, 1_000_000, 0, 0, 600, 1_200, 250), trials = 20_001)
         val median = 1.06 / sqrt(1 + 0.12 * 0.12 / (1.06 * 1.06)) / 1.025
         assertTrue(abs(simulation.p50.last() / 1_000_000.0 - median) < 0.004, "median ${simulation.p50.last()}")
     }
