@@ -162,6 +162,7 @@ jobs:
             :wearApp:bundleRelease \
             :androidApp:cyclonedxDirectBom \
             -PtandemSigningChannel=release \
+            --no-configuration-cache \
             -PtandemVersionCode="$VERSION_CODE" \
             -PtandemVersionName="$VERSION_NAME"
 
