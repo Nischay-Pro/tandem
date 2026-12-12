@@ -474,23 +474,28 @@ data class RoomStart(
     }
 }
 
-/** The figures from last year's notice of assessment that set this year's RRSP room. */
+/**
+ * The figures from last year's notice of assessment that set this year's RRSP room. [year] is the tax year the room is for,
+ * the year they were entered; null means the current year.
+ */
 data class RrspInputs(
     val earnedIncomeMinor: Long,
     val pensionAdjustmentMinor: Long = 0,
     val carryForwardMinor: Long = 0,
+    val year: Int? = null,
 ) {
     fun toJson(): JsonObject =
         jsonOf(
             "earnedIncomeMinor" to JsonPrimitive(earnedIncomeMinor),
             "pensionAdjustmentMinor" to JsonPrimitive(pensionAdjustmentMinor),
             "carryForwardMinor" to JsonPrimitive(carryForwardMinor),
+            "year" to year.json(),
         )
 
     companion object {
         fun fromJson(body: JsonObject): RrspInputs? =
             body.long("earnedIncomeMinor")?.let {
-                RrspInputs(it, body.long("pensionAdjustmentMinor") ?: 0, body.long("carryForwardMinor") ?: 0)
+                RrspInputs(it, body.long("pensionAdjustmentMinor") ?: 0, body.long("carryForwardMinor") ?: 0, body.int("year"))
             }
     }
 }

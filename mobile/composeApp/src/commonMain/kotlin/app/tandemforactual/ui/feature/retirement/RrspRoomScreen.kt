@@ -115,7 +115,7 @@ internal fun RrspRoomScreen(
         val save = stringResource(Res.string.debt_terms_save)
         val enabled = !state.readOnlyMode
         TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = enabled, loading = submit.running) {
-            val rrspSaved = (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs())
+            val rrspSaved = (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs()?.copy(year = year))
             val fhsaTyped = FhsaTyped(fhsaBefore.value, fhsaOpened.value)
             val changed =
                 listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +

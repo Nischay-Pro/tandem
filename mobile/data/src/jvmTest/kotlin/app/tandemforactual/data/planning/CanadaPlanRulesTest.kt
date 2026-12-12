@@ -112,6 +112,33 @@ class CanadaPlanRulesTest {
         assertEquals(3_239_000, now.roomMinor)
     }
 
+    private val fullBy2026December =
+        listOf(
+            AccountMovement("2026-06-30", 1_800_000),
+            AccountMovement("2027-01-15", 150_000),
+            AccountMovement("2027-02-15", 100_000, notes = "Employer match"),
+        )
+
+    @Test
+    fun earlyDepositsAreMeasuredAgainstLastYearsRoomFromTheNotice() {
+        val years = RetirementContributions.byPlanYear(GroupRrsp, fullBy2026December, emptyMap())
+        val profile = RetirementProfile(GroupRrsp.id, rrspInputs = RrspInputs(10_000_000, year = 2026))
+        assertEquals(PlanYearRoom(1_800_000, 1_800_000, 0, 0, true), RetirementRoom.forYear(GroupRrsp, profile, 2026, years, 2027))
+        val now = RetirementRoom.forYear(GroupRrsp, profile, 2027, years, 2027)
+        assertEquals(PlanYearRoom(3_539_000, 150_000, 100_000, 3_289_000), now)
+        val read = RrspInputs.fromJson(RrspInputs(10_000_000, year = 2026).toJson())
+        assertEquals(2026, read?.year)
+        assertNull(RrspInputs.fromJson(RrspInputs(10_000_000).toJson())?.year)
+    }
+
+    @Test
+    fun earlyDepositsStayInTheirYearWhenLastYearsRoomIsUnknown() {
+        val years = RetirementContributions.byPlanYear(Rrsp, fullBy2026December, emptyMap())
+        val profile = RetirementProfile(Rrsp.id)
+        assertEquals(PlanYearRoom(3_381_000, 1_800_000, 0, 1_581_000), RetirementRoom.forYear(Rrsp, profile, 2026, years, 2027))
+        assertEquals(PlanYearRoom(3_539_000, 150_000, 100_000, 3_289_000), RetirementRoom.forYear(Rrsp, profile, 2027, years, 2027))
+    }
+
     @Test
     fun earlyDepositsFillWhatsLeftOfLastYearsRoomFirst() {
         val movements =
