@@ -14,7 +14,7 @@ class DestructiveFallbackTest {
     @Test
     fun databasesFromOtherSchemaVersionsAreWipedAndRecreated() =
         runBlocking {
-            for (version in listOf(2, 12, 99)) {
+            for (version in listOf(1, 2, 12, 99)) {
                 val file = File.createTempFile("tandem-fallback-$version-", ".db").apply { delete() }
                 try {
                     writeOldDatabase(file.path, version)
@@ -31,8 +31,9 @@ class DestructiveFallbackTest {
 
                     val connection = BundledSQLiteDriver().open(file.path)
                     try {
-                        assertEquals(1L, connection.longValue("PRAGMA user_version"), "version $version")
+                        assertEquals(13L, connection.longValue("PRAGMA user_version"), "version $version")
                         assertEquals(0L, connection.longValue("SELECT COUNT(*) FROM sqlite_master WHERE name = 'legacy_cache'"))
+                        assertEquals(0L, connection.longValue("SELECT COUNT(*) FROM sync_outbox"))
                     } finally {
                         connection.close()
                     }
