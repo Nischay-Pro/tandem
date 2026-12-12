@@ -10,6 +10,7 @@ fun openTandemDatabase(
 ): TandemDatabase =
     builder
         .setDriver(driver)
+        .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 
 fun TandemDatabase.closeDatabase() = close()

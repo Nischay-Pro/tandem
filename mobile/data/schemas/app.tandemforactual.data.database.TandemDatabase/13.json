@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 9,
-    "identityHash": "df428fdbca3b0e83b8aa8b4b3d44a526",
+    "version": 13,
+    "identityHash": "97a2048b84f6934f3e9ecb8201562af9",
     "entities": [
       {
         "tableName": "budget_records",
@@ -163,18 +163,24 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_categoryId_recordDate` ON `${TABLE_NAME}` (`budgetId`, `recordType`, `categoryId`, `recordDate`)"
           },
           {
+            "name": "index_budget_records_budgetId_recordType_payeeId_recordDate_recordId",
+            "unique": false,
+            "columnNames": [
+              "budgetId",
+              "recordType",
+              "payeeId",
+              "recordDate",
+              "recordId"
+            ],
+            "orders": ["ASC", "ASC", "ASC", "DESC", "ASC"],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_payeeId_recordDate_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `payeeId` ASC, `recordDate` DESC, `recordId` ASC)"
+          },
+          {
             "name": "index_budget_records_budgetId_recordType_recordDate_recordId",
             "unique": false,
             "columnNames": ["budgetId", "recordType", "recordDate", "recordId"],
             "orders": ["ASC", "ASC", "DESC", "ASC"],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_recordDate_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `recordDate` DESC, `recordId` ASC)"
-          },
-          {
-            "name": "index_budget_records_budgetId_syncGeneration",
-            "unique": false,
-            "columnNames": ["budgetId", "syncGeneration"],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_syncGeneration` ON `${TABLE_NAME}` (`budgetId`, `syncGeneration`)"
           }
         ]
       },
@@ -579,7 +585,7 @@
       },
       {
         "tableName": "planning_records",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `recordId` TEXT NOT NULL, `recordType` TEXT NOT NULL, `schemaVersion` INTEGER NOT NULL, `revision` INTEGER NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, `iv` BLOB NOT NULL, `ciphertext` BLOB NOT NULL, `pendingUpload` INTEGER NOT NULL, `syncedRevision` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`budgetId`, `recordId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `recordId` TEXT NOT NULL, `recordType` TEXT NOT NULL, `updatedAtEpochMs` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, `iv` BLOB NOT NULL, `ciphertext` BLOB NOT NULL, PRIMARY KEY(`budgetId`, `recordId`))",
         "fields": [
           {
             "fieldPath": "budgetId",
@@ -597,18 +603,6 @@
             "fieldPath": "recordType",
             "columnName": "recordType",
             "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "schemaVersion",
-            "columnName": "schemaVersion",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "revision",
-            "columnName": "revision",
-            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -634,30 +628,191 @@
             "columnName": "ciphertext",
             "affinity": "BLOB",
             "notNull": true
-          },
-          {
-            "fieldPath": "pendingUpload",
-            "columnName": "pendingUpload",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "syncedRevision",
-            "columnName": "syncedRevision",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": ["budgetId", "recordId"]
         }
+      },
+      {
+        "tableName": "planning_messages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `cell` TEXT NOT NULL, `shared` INTEGER NOT NULL, `timestamp` TEXT NOT NULL, `recordType` TEXT NOT NULL, `recordId` TEXT NOT NULL, `field` TEXT NOT NULL, `iv` BLOB NOT NULL, `ciphertext` BLOB NOT NULL, `pending` INTEGER NOT NULL, PRIMARY KEY(`budgetId`, `cell`, `shared`))",
+        "fields": [
+          {
+            "fieldPath": "budgetId",
+            "columnName": "budgetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cell",
+            "columnName": "cell",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shared",
+            "columnName": "shared",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordType",
+            "columnName": "recordType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "field",
+            "columnName": "field",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iv",
+            "columnName": "iv",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ciphertext",
+            "columnName": "ciphertext",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pending",
+            "columnName": "pending",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": ["budgetId", "cell", "shared"]
+        },
+        "indices": [
+          {
+            "name": "index_planning_messages_budgetId_recordId",
+            "unique": false,
+            "columnNames": ["budgetId", "recordId"],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_planning_messages_budgetId_recordId` ON `${TABLE_NAME}` (`budgetId`, `recordId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "planning_clocks",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `timestamp` TEXT NOT NULL, `cursor` INTEGER NOT NULL, PRIMARY KEY(`budgetId`))",
+        "fields": [
+          {
+            "fieldPath": "budgetId",
+            "columnName": "budgetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cursor",
+            "columnName": "cursor",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": ["budgetId"]
+        }
+      },
+      {
+        "tableName": "planning_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `timestamp` TEXT NOT NULL, `shared` INTEGER NOT NULL, `recordType` TEXT NOT NULL, `recordId` TEXT NOT NULL, `field` TEXT NOT NULL, `iv` BLOB NOT NULL, `ciphertext` BLOB NOT NULL, PRIMARY KEY(`budgetId`, `timestamp`))",
+        "fields": [
+          {
+            "fieldPath": "budgetId",
+            "columnName": "budgetId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shared",
+            "columnName": "shared",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordType",
+            "columnName": "recordType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordId",
+            "columnName": "recordId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "field",
+            "columnName": "field",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iv",
+            "columnName": "iv",
+            "affinity": "BLOB",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ciphertext",
+            "columnName": "ciphertext",
+            "affinity": "BLOB",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": ["budgetId", "timestamp"]
+        },
+        "indices": [
+          {
+            "name": "index_planning_history_budgetId_recordId",
+            "unique": false,
+            "columnNames": ["budgetId", "recordId"],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_planning_history_budgetId_recordId` ON `${TABLE_NAME}` (`budgetId`, `recordId`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'df428fdbca3b0e83b8aa8b4b3d44a526')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '97a2048b84f6934f3e9ecb8201562af9')"
     ]
   }
 }
