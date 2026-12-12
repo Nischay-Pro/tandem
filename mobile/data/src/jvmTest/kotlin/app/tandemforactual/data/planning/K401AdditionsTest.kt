@@ -44,7 +44,7 @@ class K401AdditionsTest {
         assertEquals(3_000_000, K401.additionsLimit(2026, 3_000_000))
         assertEquals(550_000, K401.withinAdditionsLimit(2026, 2_450_000, 1_000_000, 3_000_000))
         assertEquals(100_000, K401.roomLeft(2026, 2_450_000, 2_000_000, 900_000, 3_000_000))
-        assertEquals(750_000, K401.roomLeft(2026, 3_250_000, 2_500_000, 500_000, 3_000_000))
+        assertEquals(500_000, K401.roomLeft(2026, 3_250_000, 2_500_000, 500_000, 3_000_000))
         assertEquals(PlanYearRoom(2_450_000, 2_000_000, 900_000, 100_000), room(3_000_000, 2_000_000, 900_000))
         assertEquals(PlanYearRoom(2_450_000, 2_000_000, 900_000, 450_000), room(null, 2_000_000, 900_000))
     }

@@ -134,7 +134,7 @@ object K401 : RetirementPlan() {
     override val region = Region.US
     override val currency = "USD"
     override val accountKeywords = listOf("401", "403(b)", "403b")
-    override val source = "IRS retirement plan contribution limits (irs.gov)"
+    override val source = "IRS retirement plan contribution limits (irs.gov); IRC §414(v)(2)(A) and §415(c)(1) (uscode.house.gov)"
     override val catchUpAge = 50
     override val superCatchUpAges = 60..63
 
@@ -224,7 +224,8 @@ object K401 : RetirementPlan() {
 
     /**
      * What you may still defer this year: the deferral room, also held under the 415(c) limit on everything that goes in,
-     * which catch-up contributions sit on top of.
+     * which catch-up contributions sit on top of. Under 414(v)(2)(A)(ii) catch-up can't exceed pay less your other
+     * deferrals, so all your deferrals together stay within [compensationMinor].
      */
     fun roomLeft(
         year: Int,
@@ -235,6 +236,7 @@ object K401 : RetirementPlan() {
     ): Long {
         val catchUp = (allowanceMinor - limitFor(year).limit.standardMinor).coerceAtLeast(0)
         val additions = additionsLimit(year, compensationMinor) + catchUp - employeeMinor - employerMinor
-        return minOf(allowanceMinor - employeeMinor, additions).coerceAtLeast(0)
+        val pay = compensationMinor?.let { it - employeeMinor } ?: additions
+        return minOf(allowanceMinor - employeeMinor, additions, pay).coerceAtLeast(0)
     }
 }
