@@ -93,6 +93,8 @@ edit. They follow the Apple Human Interface Guidelines for writing.
   that fits the budget. Say “decimals” rather than “cents” unless the currency
   has exactly two decimal places.
 - Use curly apostrophes in text. The apostrophe check in CI enforces this.
+- Write “and”, not “&”, in labels, such as “Budget and sync”. Screen readers read it better.
+  The vocabulary check in CI enforces this; sample names the user types, such as “Travel & Leisure”, are exempt.
 - Keep an alert switch for a phone notification separate from the in-app
   banner. A banner for a change that needs review, a rejected edit, or an edit
   with an unknown status always shows, whatever the notification switches say.

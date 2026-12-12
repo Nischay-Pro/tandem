@@ -1,10 +1,10 @@
 # Retirement
 
-![Retirement & savings with the beta notice, the at-a-glance setup and the savings rate](../../images/screenshots/pages/page-retirement-light.webp)
+![Retirement and savings with the beta notice, the at-a-glance setup and the savings rate](../../images/screenshots/pages/page-retirement-light.webp)
 
-**Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, whether your savings are likely to last, and how your savings rate and savings compare with common rules of thumb. Open it from **Retirement & savings** in the App Menu.
+**Retirement and savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, whether your savings are likely to last, and how your savings rate and savings compare with common rules of thumb. Open it from **Retirement and savings** in the App Menu.
 
-Retirement & savings is in beta. The App Menu entry and the page title carry a **Beta** badge, and the top of the page and of **Public pensions** say: **Retirement is in beta. Estimates may be wrong, so check them yourself. This isn't financial advice.** Check limits, room and estimates against your plan provider or tax authority before you act on them.
+Retirement and savings is in beta. The App Menu entry and the page title carry a **Beta** badge, and the top of the page and of **Public pensions** say: **Retirement is in beta. Estimates may be wrong, so check them yourself. This isn't financial advice.** Check limits, room and estimates against your plan provider or tax authority before you act on them.
 
 Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, marital status, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
 
@@ -325,7 +325,7 @@ Tap **Use the yearly limits instead** to clear the figures you entered and go ba
 
 Limits come from each country's published figures, built into Tandem. If a rule changes before Tandem is updated, enter the new limit yourself:
 
-1. Tap **Advanced** on the Retirement & savings page to open **Plan limits**.
+1. Tap **Advanced** on the Retirement and savings page to open **Plan limits**.
 2. Pick **This year** or **Next year**. Each plan uses its own year: in February 2027, **This year** is still FY 2026–27 for an Australian plan.
 3. Each plan has a field such as **IRA limit for 2026** or **Super (concessional) limit for FY 2026–27**, with the plan year's dates below it. The hint shows the figure Tandem would use: **Published: $7,500**, or **Not published yet; $7,500 last known**.
 4. Enter a whole amount, or leave it blank to use the published one.
@@ -366,7 +366,7 @@ Tandem counts the claim toward the concessional cap and takes it off the non-con
 
 Government pensions are income to expect later, not money you hold, so they aren't added to your savings. They count as income in the [retirement simulation](#will-your-money-last).
 
-On the Retirement & savings page, tap **Public pensions** (**Add your Social Security, CPP, OAS or EPS estimate**). The list shows the pensions for the countries you picked in setup:
+On the Retirement and savings page, tap **Public pensions** (**Add your Social Security, CPP, OAS or EPS estimate**). The list shows the pensions for the countries you picked in setup:
 
 - **Social Security** (United States): start at 62, your full retirement age or 70. With your birth year, the middle age is your full retirement age rounded up to a whole year: 65 if born in 1937 or earlier, 66 if born from 1938 to 1954, and 67 if born from 1955. Without one, it's 67. Find it in your Social Security Statement at ssa.gov/myaccount.
 - **CPP** (Canada): start at 60, 65 or 70. Find it in your Statement of Contributions in My Service Canada Account.
@@ -464,4 +464,4 @@ Below the chart, a line repeats your return, swings and inflation assumptions.
 
 ## Moving countries
 
-Tap **Moving countries** on the Retirement & savings page for a checklist of what to look at when you move. See [Moving countries](residence.md#moving-countries).
+Tap **Moving countries** on the Retirement and savings page for a checklist of what to look at when you move. See [Moving countries](residence.md#moving-countries).

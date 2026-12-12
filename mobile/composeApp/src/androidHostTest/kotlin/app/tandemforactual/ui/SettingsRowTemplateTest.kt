@@ -112,7 +112,7 @@ class SettingsRowTemplateTest {
 
         composeTestRule.onNodeWithText("Your data").performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Backups, restore and exports").assertExists()
-        composeTestRule.onNodeWithText("Export & backup").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Export and backup").performScrollTo().performClick()
 
         assertEquals(AppRoute.EXPORT, openedRoute)
     }

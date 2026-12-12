@@ -1,14 +1,14 @@
 # App lock
 
-![Security and privacy settings with Biometric unlock, Lock editing and the privacy switches](../../images/screenshots/pages/page-security-light.webp)
+![Privacy and security settings with Biometric unlock, Lock editing and the privacy switches](../../images/screenshots/pages/page-security-light.webp)
 
-Lock Tandem behind biometrics, block edits on this device, and see how encrypted budgets lock and unlock. The settings on this page are in **Settings → Security and privacy → App access** unless it says otherwise.
+Lock Tandem behind biometrics, block edits on this device, and see how encrypted budgets lock and unlock. The settings on this page are in **Settings → Privacy and security → App access** unless it says otherwise.
 
 ## Biometric unlock (Android and iOS)
 
 **Biometric unlock** protects Tandem with your device's fingerprint, face unlock, Face ID, Touch ID or screen lock, on both Android and iOS.
 
-1. Open **Settings → Security and privacy**.
+1. Open **Settings → Privacy and security**.
 2. Turn on **Biometric unlock**.
 3. Confirm with your fingerprint, face or device lock when your device asks.
 
@@ -59,7 +59,7 @@ When an encrypted budget is unlocked, tap the menu button in the Budget header a
 
 ## Encrypted budget
 
-The **Encrypted budget** row at the end of **Settings → Security and privacy** shows the open budget's state:
+The **Encrypted budget** row at the end of **Settings → Privacy and security** shows the open budget's state:
 
 - **Not used by this budget**: the budget isn't encrypted in Actual.
 - **Unlocked**: **Unlocked for this session**.
@@ -67,7 +67,7 @@ The **Encrypted budget** row at the end of **Settings → Security and privacy**
 
 ## Lock editing (read-only mode)
 
-Turn on **Settings → Security and privacy → Lock editing** to put Tandem into read-only mode on this device. Its description reads **Blocks budget changes on this device**.
+Turn on **Settings → Privacy and security → Lock editing** to put Tandem into read-only mode on this device. Its description reads **Blocks budget changes on this device**.
 
 Tandem asks **Turn on read-only?** first and lists what it will hold back. The list shows how many changes are waiting to sync, if any, and the bank history warning only when the budget has linked bank accounts. Tap **Turn on** to confirm. Turning it off needs no confirmation.
 
@@ -87,7 +87,7 @@ The sample budget is always read-only. So is a budget on an Actual server releas
 
 ## Planning recovery key
 
-**Planning recovery key** shows in **Settings** under **Privacy & security** when the open budget isn't encrypted and planning sync is on. It's marked **Needs attention** until you save the key, and while this device needs another device's key. Tap it to open the **Planning recovery key** page. On a tablet or wide window, the page opens beside the Settings list.
+**Planning recovery key** shows in **Settings** under **Privacy and security** when the open budget isn't encrypted and planning sync is on. It's marked **Needs attention** until you save the key, and while this device needs another device's key. Tap it to open the **Planning recovery key** page. On a tablet or wide window, the page opens beside the Settings list.
 
 ![Planning recovery key page with the key, the reminder to save it and an explanation of what the key opens](../../images/screenshots/pages/page-planning-recovery-key-light.webp)
 
