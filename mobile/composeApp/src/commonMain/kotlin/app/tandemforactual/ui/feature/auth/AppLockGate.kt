@@ -55,6 +55,7 @@ import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.feedback.shakeOnReject
 import app.tandemforactual.ui.design.templates.DisplayHeadline
 import app.tandemforactual.ui.design.templates.HeadlineDetail
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -150,6 +151,7 @@ internal fun AppLockGate(
             Lucide.LockKeyhole,
             stringResource(Res.string.auth_tandem_locked),
             stringResource(Res.string.lock_unlock_with, biometricName),
+            rejected = failure != null,
         ) {
             FieldErrorMessage(failure?.let { stringResource(it) })
             PrimaryButton(stringResource(Res.string.auth_unlock), onClick = unlockApp)
@@ -237,6 +239,7 @@ private fun EncryptedBudgetUnlock(
         } else {
             stringResource(Res.string.lock_budget_use_biometrics, state.selectedBudget, biometric)
         },
+        rejected = form.error != null,
     ) {
         if (form.usePassword) {
             PasswordUnlockForm(form, progress.checking, canUseBiometrics, waitSeconds) {
@@ -358,6 +361,7 @@ private fun LockScaffold(
     icon: ImageVector,
     title: String,
     detail: String,
+    rejected: Boolean,
     content: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
@@ -373,6 +377,7 @@ private fun LockScaffold(
             Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
+                .shakeOnReject(rejected)
                 .verticalScroll(rememberScrollState())
                 .padding(TandemSpacing.screen),
             horizontalAlignment = Alignment.CenterHorizontally,

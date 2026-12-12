@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
 import app.tandemforactual.ui.core.ui.DatePickerDialog
+import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.TagNotesField
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -282,7 +283,12 @@ internal fun TransactionFormDetailsCard(
         }
         DividerLine()
         val chooseDate = stringResource(Res.string.date_picker_choose_date)
-        TransactionPickerRow(displayTransactionDate(state.transactionDate), chooseDate, Lucide.CalendarDays) {
+        TransactionPickerRow(
+            displayTransactionDate(state.transactionDate),
+            chooseDate,
+            Lucide.CalendarDays,
+            trailing = { DayStepButtons(state.transactionDate) { state.transactionDate = it } },
+        ) {
             onDismissKeypad()
             pickers.showDatePicker = true
         }

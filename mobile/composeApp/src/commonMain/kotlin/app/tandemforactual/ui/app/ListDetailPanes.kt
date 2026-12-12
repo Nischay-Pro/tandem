@@ -63,7 +63,7 @@ data class WindowHinge(
 
 internal val LocalWindowHinge = staticCompositionLocalOf<WindowHinge?> { null }
 
-private const val MIN_PANE_WIDTH_DP = 280f
+internal const val MIN_PANE_WIDTH_DP = 280f
 
 /**
  * The list pane's width and the gap to leave, in dp, so the panes meet at the hinge; null when the hinge isn't usable.
@@ -189,27 +189,49 @@ internal fun ListDetailPanes(
             return@BoxWithConstraints
         }
         CompositionLocalProvider(LocalBottomBarSpace provides null) {
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(split?.first?.dp ?: listPaneWidth(width)).fillMaxHeight()) { list(true) }
-                if (split != null) {
-                    Box(Modifier.width(split.second.dp).fillMaxHeight())
-                } else {
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(tandemPalette.border))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    key(detailKey) {
-                        FadeThroughIn {
-                            if (detailKey == null) {
-                                EmptyState(emptyTitle, emptyMessage)
-                            } else {
-                                CompositionLocalProvider(
-                                    LocalRouteScrollState provides rememberScrollState(),
-                                    LocalRouteLazyListState provides rememberLazyListState(),
-                                ) { detail() }
-                            }
+            SideBySidePanes(width, split, list = { list(true) }) {
+                key(detailKey) {
+                    FadeThroughIn {
+                        if (detailKey == null) {
+                            EmptyState(emptyTitle, emptyMessage)
+                        } else {
+                            CompositionLocalProvider(
+                                LocalRouteScrollState provides rememberScrollState(),
+                                LocalRouteLazyListState provides rememberLazyListState(),
+                            ) { detail() }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The list at its width, then the hinge gap or a draggable divider, then the detail in the rest. */
+@Composable
+private fun SideBySidePanes(
+    containerWidthDp: Float,
+    split: Pair<Float, Float>?,
+    list: @Composable () -> Unit,
+    detail: @Composable () -> Unit,
+) {
+    val saved = LocalListPaneFraction.current ?: remember { mutableStateOf<Float?>(null) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val listWidth = split?.first ?: dragging ?: resizedListPaneWidth(saved.value, containerWidthDp)
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.width(listWidth.dp).fillMaxHeight()) { list() }
+            if (split != null) {
+                Box(Modifier.width(split.second.dp).fillMaxHeight())
+            } else {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(tandemPalette.border))
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) { detail() }
+        }
+        if (split == null) {
+            PaneDivider(listWidth, containerWidthDp, onDrag = { dragging = it }) { width ->
+                saved.value = listPaneFraction(width, containerWidthDp)
+                dragging = null
             }
         }
     }

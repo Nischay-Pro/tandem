@@ -51,7 +51,7 @@ A spending or income transaction in an on-budget account needs a category before
 
 ### Account and date
 
-**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar.
+**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar; **Today** and **Yesterday** under it pick those days in one tap. The arrows beside the date, **Previous day** and **Next day**, move it one day without opening the calendar.
 
 ## Enter the amount
 

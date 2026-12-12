@@ -28,6 +28,16 @@ Tap the menu button in the header to open the **App Menu**:
 
 **Balance after saving** in **Settings** is on by default. When you add a transaction, a short banner shows what's left in its category for that month and, when Tandem knows it, the account's new balance. When the category is now over budget, the banner is a warning. Transactions in income categories don't show it. With amounts hidden, the banner leaves amounts out.
 
+## Tap the open tab
+
+Tap the tab you're on, in the bottom bar or the navigation rail, to scroll its list back to the top, such as **Activity** or **Budget**. When you're already at the top, tapping **Activity** again opens search, and tapping **Accounts** again shows the account search.
+
+## Sheets and notices
+
+- **Close a sheet with a swipe**: drag a sheet that rises from the bottom, such as **Move money**, down to close it. It follows your finger and the page behind it brightens as it goes. Let go past about a third of the way, or flick down, and it closes. A shorter drag springs back. A list inside the sheet scrolls first, and pulling down at its top moves the sheet. Back, tapping outside the sheet and the close button still work, and screen readers keep their dismiss action. Full-screen forms don't close this way.
+- **Swipe a notice away**: swipe a notice at the bottom of the screen left or right to clear it. A short swipe springs back.
+- **Undo**: after you delete transactions, change many at once or move money, the notice offers **Undo**. Notices with **Undo** stay a little longer than others, longer still when your device asks apps for more time to act, and wait while you point at them or move focus into them. While the budget is read-only, **Undo** isn't saved and Tandem says why.
+
 ## Adaptive layouts for foldables, tablets, and iPad
 
 Tandem adjusts to screen size and posture:
@@ -43,6 +53,8 @@ _On unfolded foldables and Android tablets, lists and details sit side by side w
 ![Accounts on iPad with an account's balance and recent activity beside the list](../../images/screenshots/ipad-accounts-light.webp)
 
 _On iPad, each account shows its balance, quick actions, and recent activity beside the account list._
+
+To give the list or the details more room, drag the line between them. A pointer shows a resize arrow over it on Android. With a keyboard, move focus to the line and press the left and right arrow keys; screen readers can adjust it like a slider. The list never gets narrower than a usable column, and the details always keep enough room. Tandem remembers the width on this device. On an unfolded foldable, the panes still meet at the hinge.
 
 ## Several screens side by side
 
@@ -63,6 +75,7 @@ Use `⌘` on iPad and `Ctrl` on Android:
 - `⌘/Ctrl + Shift + [` and `⌘/Ctrl + Shift + ]`: previous month and next month.
 - `⌘/Ctrl + Shift + T`: this month.
 - `⌘/Ctrl + F`: search activity.
+- `⌘/Ctrl + K`: **Quick jump**. Type a few letters of a screen, an account, a category or a command, such as **Sync now**, to find it. The letters only have to appear in order, so `evchk` finds **Everyday checking**. Press the up and down arrows to move through the results, `Enter` to open the highlighted one and `Esc` to close. Commands that would change the budget are left out while it's read-only.
 - `⌘/Ctrl + R`: sync now.
 - `⌘/Ctrl + 1` to `5`: switch tabs.
 - `⌘/Ctrl + [` or `Esc`: go back or close the form.

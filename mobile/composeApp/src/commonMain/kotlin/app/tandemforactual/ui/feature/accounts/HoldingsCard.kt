@@ -69,6 +69,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Scale
+import com.composables.icons.lucide.TrendingDown
+import com.composables.icons.lucide.TrendingUp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -170,6 +172,7 @@ private fun HoldingsTotals(
         stringResource(if (gain < 0) Res.string.accounts_holdings_loss else Res.string.accounts_holdings_gain),
         stringResource(Res.string.accounts_holdings_paid, money(summary.costMinor)),
         trailing = signed(gain, money) + percent,
+        leading = RowLeading.Icon(if (gain < 0) Lucide.TrendingDown else Lucide.TrendingUp),
         options =
             ListRowOptions(
                 showChevron = false,

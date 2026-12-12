@@ -30,10 +30,12 @@ import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatWeekday
+import app.tandemforactual.ui.core.format.nextIsoDate
 import app.tandemforactual.ui.core.format.parseIsoDate
 import app.tandemforactual.ui.core.format.platformFirstWeekday
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.platformWeekday
+import app.tandemforactual.ui.core.format.previousIsoDate
 import app.tandemforactual.ui.core.format.transactionIsoDate
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -42,6 +44,7 @@ import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SelectableTile
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.buttons.TandemNavigationChevronButton
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.FieldFrame
@@ -57,11 +60,16 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.date_field_clear
 import app.tandemforactual.ui.generated.resources.date_picker_choose_date
+import app.tandemforactual.ui.generated.resources.date_picker_next_day
 import app.tandemforactual.ui.generated.resources.date_picker_next_month
+import app.tandemforactual.ui.generated.resources.date_picker_previous_day
 import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.date_picker_today
 import app.tandemforactual.ui.generated.resources.field_choose
+import app.tandemforactual.ui.generated.resources.transaction_date_yesterday
 import com.composables.icons.lucide.Calendar
+import com.composables.icons.lucide.ChevronLeft
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
@@ -91,12 +99,7 @@ internal fun DatePickerDialog(
                         Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                             DatePickerHeader(onDismiss)
                             DatePickerStepper(month)
-                            SecondaryButton(
-                                stringResource(Res.string.date_picker_today),
-                                Modifier.fillMaxWidth(),
-                            ) {
-                                onSelect(platformTodayIsoDate())
-                            }
+                            DatePresets(onSelect)
                         }
                         Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                             DatePickerMonthGrid(month, initialDate, onSelect)
@@ -107,14 +110,7 @@ internal fun DatePickerDialog(
                 SheetCard(
                     spacing = TandemSpacing.small,
                     header = { DatePickerHeader(onDismiss) },
-                    actions = {
-                        SecondaryButton(
-                            stringResource(Res.string.date_picker_today),
-                            Modifier.fillMaxWidth(),
-                        ) {
-                            onSelect(platformTodayIsoDate())
-                        }
-                    },
+                    actions = { DatePresets(onSelect) },
                 ) {
                     DatePickerStepper(month)
                     DatePickerMonthGrid(month, initialDate, onSelect)
@@ -125,6 +121,42 @@ internal fun DatePickerDialog(
 }
 
 private val DATE_PICKER_STACKED_MIN_HEIGHT = 560.dp
+
+/** The quick picks under the calendar: today and the day before. */
+@Composable
+private fun DatePresets(onSelect: (String) -> Unit) {
+    val today = platformTodayIsoDate()
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        SecondaryButton(stringResource(Res.string.date_picker_today), Modifier.weight(1f)) { onSelect(today) }
+        SecondaryButton(stringResource(Res.string.transaction_date_yesterday), Modifier.weight(1f)) {
+            onSelect(previousIsoDate(today) ?: today)
+        }
+    }
+}
+
+/** Previous-day and next-day buttons that move [date] by one day without opening the calendar. */
+@Composable
+internal fun DayStepButtons(
+    date: String,
+    onDateChange: (String) -> Unit,
+) {
+    TandemNavigationChevronButton(Lucide.ChevronLeft, stringResource(Res.string.date_picker_previous_day)) {
+        stepIsoDate(date, -1, platformTodayIsoDate())?.let(onDateChange)
+    }
+    TandemNavigationChevronButton(Lucide.ChevronRight, stringResource(Res.string.date_picker_next_day)) {
+        stepIsoDate(date, 1, platformTodayIsoDate())?.let(onDateChange)
+    }
+}
+
+/** The day before or after [date]; a date that isn't an ISO date steps from [today]. */
+internal fun stepIsoDate(
+    date: String,
+    step: Int,
+    today: String,
+): String? {
+    val from = date.takeIf { parseIsoDate(it) != null } ?: today
+    return if (step < 0) previousIsoDate(from) else nextIsoDate(from)
+}
 
 private class DatePickerMonth(
     val year: Int,

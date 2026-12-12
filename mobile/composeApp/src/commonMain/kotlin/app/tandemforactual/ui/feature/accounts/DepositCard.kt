@@ -41,8 +41,11 @@ import app.tandemforactual.ui.generated.resources.accounts_deposit_set_up
 import app.tandemforactual.ui.generated.resources.accounts_deposit_set_up_detail
 import app.tandemforactual.ui.generated.resources.backup_interval_monthly
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
+import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.PiggyBank
+import com.composables.icons.lucide.TrendingUp
 import org.jetbrains.compose.resources.stringResource
 
 /** Whole months from [today]'s month to the month of [date], at least one. */
@@ -130,6 +133,7 @@ private fun DepositGrowth(
                 stringResource(Res.string.accounts_deposit_interest, money(final - balance - added))
             },
             trailing = money(final),
+            leading = RowLeading.Icon(Lucide.CalendarCheck),
             options = ListRowOptions(showChevron = false),
         )
         val every = if (months > MONTHS_IN_YEAR * 2) MONTHS_IN_YEAR else QUARTER
@@ -138,11 +142,16 @@ private fun DepositGrowth(
             ListRow(
                 reportMonthLabel(SpendingInsights.shiftMonth(today.take(7), ahead)),
                 trailing = money(value),
+                leading = RowLeading.Icon(Lucide.TrendingUp),
                 options = ListRowOptions(showChevron = false),
             )
         }
         DividerLine()
-        ListRow(stringResource(Res.string.accounts_deposit_edit), onClick = onEdit.takeUnless { state.readOnlyMode })
+        ListRow(
+            stringResource(Res.string.accounts_deposit_edit),
+            leading = RowLeading.Icon(Lucide.Pencil),
+            onClick = onEdit.takeUnless { state.readOnlyMode },
+        )
     }
 }
 

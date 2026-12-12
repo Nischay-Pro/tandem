@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -273,9 +274,10 @@ internal fun SettingRow(
     title: String,
     subtitle: String? = null,
     value: String? = null,
+    icon: ImageVector? = null,
     onClick: () -> Unit,
 ) {
-    ListRow(title, subtitle, value, onClick = onClick)
+    ListRow(title, subtitle, value, leading = icon?.let { RowLeading.Icon(it) } ?: RowLeading.Automatic, onClick = onClick)
 }
 
 @Composable

@@ -65,6 +65,7 @@ import app.tandemforactual.ui.generated.resources.budget_this_month
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
 import app.tandemforactual.ui.generated.resources.budget_word_expected
 import app.tandemforactual.ui.generated.resources.budget_word_remaining
+import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -137,6 +138,7 @@ internal fun CategoryThisMonthSection(
                     stringResource(Res.string.budget_word_remaining),
                     stringResource(Res.string.budget_remaining_detail),
                     state.maskedCurrency(category.balanceMinor),
+                    leading = RowLeading.Icon(Lucide.Gauge),
                 )
             } else {
                 ListRow(

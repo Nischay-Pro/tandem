@@ -113,7 +113,7 @@ private fun ShortcutRow(
 }
 
 @Composable
-private fun KeyCap(text: String) {
+internal fun KeyCap(text: String) {
     val shape = RoundedCornerShape(TandemShapes.small)
     Text(
         text,

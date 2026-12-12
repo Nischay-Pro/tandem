@@ -36,7 +36,7 @@ class KeyboardShortcutsTest {
         assertEquals(table.map { it.scope.name }, commands.map { it.group })
         assertEquals(table.map { row -> row.keys.firstOrNull()?.let { it.symbol } ?: "" }, commands.map { it.key })
         assertEquals(
-            listOf("n", "n", "i", "", "o", "f", "r", "[", ",", "1", "2", "3", "4") + List(8) { "" } +
+            listOf("n", "n", "i", "", "o", "f", "k", "r", "[", ",", "1", "2", "3", "4") + List(8) { "" } +
                 listOf("[", "]", "t", "", "", "", "/"),
             commands.filter { it.menu.isNotEmpty() }.map { it.key },
         )

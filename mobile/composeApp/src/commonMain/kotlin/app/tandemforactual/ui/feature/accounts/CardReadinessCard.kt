@@ -31,6 +31,7 @@ import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -50,6 +51,11 @@ import app.tandemforactual.ui.generated.resources.card_ready_statement_ready
 import app.tandemforactual.ui.generated.resources.card_ready_statement_short
 import app.tandemforactual.ui.generated.resources.card_ready_title
 import app.tandemforactual.ui.generated.resources.card_ready_tracking
+import com.composables.icons.lucide.ArrowUpRight
+import com.composables.icons.lucide.Hourglass
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Percent
+import com.composables.icons.lucide.PiggyBank
 import org.jetbrains.compose.resources.stringResource
 
 /** The latest statement still to pay, and how much more needs setting aside before it is due. */
@@ -102,6 +108,7 @@ internal fun CardReadinessCard(
             ListRow(
                 stringResource(Res.string.card_pay_row),
                 stringResource(Res.string.card_pay_row_detail),
+                leading = RowLeading.Icon(Lucide.ArrowUpRight),
                 onClick = { paying = true },
             )
         }
@@ -181,12 +188,18 @@ private fun CardReadinessRows(
             stringResource(Res.string.card_ready_covered),
             stringResource(Res.string.card_ready_covered_detail),
             money(it),
+            leading = RowLeading.Icon(Lucide.PiggyBank),
             options = plain,
         )
     }
     readiness?.carriedMinor?.let {
         DividerLine()
-        ListRow(stringResource(Res.string.card_ready_carried), trailing = money(it), options = plain)
+        ListRow(
+            stringResource(Res.string.card_ready_carried),
+            trailing = money(it),
+            leading = RowLeading.Icon(Lucide.Hourglass),
+            options = plain,
+        )
     }
     val apr = row.terms?.let { CardReadinessMath.aprOn(it, platformTodayIsoDate()) }
     readiness?.monthlyInterestMinor?.takeIf { apr != null }?.let {
@@ -195,6 +208,7 @@ private fun CardReadinessRows(
             stringResource(Res.string.card_ready_interest),
             stringResource(Res.string.card_ready_interest_detail, formatRateBasisPoints(apr ?: 0)),
             money(it),
+            leading = RowLeading.Icon(Lucide.Percent),
             options = plain,
         )
     }

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.categoryPickerLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.CheckBoxRow
@@ -146,7 +147,9 @@ private fun ForeignFeeCategoryDialog(save: ForeignFeeSave) {
                     fontSize = TandemTypography.compactBody,
                 )
             }
-            categories.forEach { category -> ListRow(category.name, onClick = { save.pickCategory(category.id) }) }
+            categories.forEach { category ->
+                ListRow(category.name, leading = categoryPickerLeading(category.name), onClick = { save.pickCategory(category.id) })
+            }
         }
     }
 }

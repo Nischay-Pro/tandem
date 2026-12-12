@@ -23,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.budget_this_month
 import app.tandemforactual.ui.generated.resources.date_picker_next_month
 import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.menu_switch_budget
+import app.tandemforactual.ui.generated.resources.quick_jump_title
 import app.tandemforactual.ui.generated.resources.shortcuts_back
 import app.tandemforactual.ui.generated.resources.shortcuts_close_form
 import app.tandemforactual.ui.generated.resources.shortcuts_confirm
@@ -72,6 +73,7 @@ internal enum class ShortcutAction {
     HOLD,
     OPEN,
     SEARCH,
+    QUICK_JUMP,
     SYNC,
     BACK,
     ESCAPE_BACK,
@@ -208,6 +210,7 @@ internal val SHORTCUTS: List<Shortcut> =
         global("move-money", ShortcutAction.MOVE_MONEY, Res.string.budget_move_money, null, ShortcutMenu.FILE),
         global("switch-budget", ShortcutAction.SWITCH_BUDGET, Res.string.menu_switch_budget, command(Key.O, "o"), ShortcutMenu.FILE),
         global("search", ShortcutAction.SEARCH, Res.string.shortcuts_search, command(Key.F, "f"), ShortcutMenu.GO),
+        global("quick-jump", ShortcutAction.QUICK_JUMP, Res.string.quick_jump_title, command(Key.K, "k"), ShortcutMenu.GO),
         global("sync", ShortcutAction.SYNC, Res.string.shortcuts_sync, command(Key.R, "r"), ShortcutMenu.GO),
         global("back", ShortcutAction.BACK, Res.string.shortcuts_back, command(Key.LeftBracket, "["), ShortcutMenu.GO),
         global("settings", ShortcutAction.SETTINGS, Res.string.shortcuts_settings, command(Key.Comma, ","), ShortcutMenu.GO),

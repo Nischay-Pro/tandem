@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.BottomNavigation
+import app.tandemforactual.ui.app.LocalListPaneFraction
 import app.tandemforactual.ui.app.SideNavigationRail
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.app.navigationTabs
@@ -118,7 +120,7 @@ internal fun ShellScaffold(
         ) {
             ShellTopChrome(chrome, layout)
             ShellTopNotice(chrome, layout)
-            ShellRouteArea(chrome, layout)
+            CompositionLocalProvider(LocalListPaneFraction provides state.listPaneFractionState) { ShellRouteArea(chrome, layout) }
         }
     }
 }

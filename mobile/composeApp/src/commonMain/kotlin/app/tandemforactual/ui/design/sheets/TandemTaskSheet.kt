@@ -92,6 +92,8 @@ internal fun TandemTaskSheet(
     }
     val floats = fullScreen && currentWindowSizeInfo().floatsEditors
     if (!visibleState.currentState && !visibleState.targetState) return
+    val drag = remember { SheetDragState() }
+    LaunchedEffect(visible) { if (visible) drag.reset() }
     val sheet: @Composable () -> Unit = {
         FormShortcutHost(
             onEscape = onDismissRequest.takeIf { dismissOnBackPress && escapeClosesSheetsInCompose },
@@ -106,6 +108,7 @@ internal fun TandemTaskSheet(
                     dismissOnBackdropTap = !fullScreen && dismissOnBackPress,
                     onDismissRequest = onDismissRequest,
                     secure = secure,
+                    drag = drag,
                     content = content,
                 )
             }
@@ -116,6 +119,7 @@ internal fun TandemTaskSheet(
             shown = visibleState.targetState,
             scrimMillis = if (floats) TandemMotion.REVEAL_MILLIS else TandemMotion.SHEET_MILLIS,
             onBack = onDismissRequest.takeIf { dismissOnBackPress },
+            dragFraction = { drag.fraction },
             sheet = sheet,
         )
     } else {
@@ -129,6 +133,7 @@ private fun WindowSheetLayer(
     shown: Boolean,
     scrimMillis: Int,
     onBack: (() -> Unit)?,
+    dragFraction: () -> Float,
     sheet: @Composable () -> Unit,
 ) {
     TandemBackHandler(enabled = true, onBack = { onBack?.invoke() }, onBackProgress = { _, _ -> })
@@ -138,7 +143,7 @@ private fun WindowSheetLayer(
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = WINDOW_SCRIM_ALPHA * scrim.value) }
+            .drawBehind { drawRect(Color.Black, alpha = WINDOW_SCRIM_ALPHA * scrim.value * (1f - dragFraction())) }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .semantics { dialog() },
     ) {
@@ -163,6 +168,7 @@ private fun TaskSheetFrame(
     dismissOnBackdropTap: Boolean,
     onDismissRequest: () -> Unit,
     secure: Boolean,
+    drag: SheetDragState,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -190,7 +196,15 @@ private fun TaskSheetFrame(
                 }
             } else {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    Box(if (dismissOnBackdropTap) Modifier.pointerInput(Unit) { detectTapGestures {} } else Modifier) {
+                    Box(
+                        if (dismissOnBackdropTap) {
+                            Modifier
+                                .sheetDragToDismiss(drag, onDismissRequest) { visibleState.targetState }
+                                .pointerInput(Unit) { detectTapGestures {} }
+                        } else {
+                            Modifier
+                        },
+                    ) {
                         SecureSheetContent(secure, content)
                     }
                 }

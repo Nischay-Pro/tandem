@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.categoryPickerLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -92,7 +93,7 @@ internal fun ReviewCategoryPicker(
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 shown.forEachIndexed { index, (id, name) ->
                     if (index > 0) DividerLine()
-                    ListRow(name, onClick = { onPick(id) })
+                    ListRow(name, leading = categoryPickerLeading(name), onClick = { onPick(id) })
                 }
                 if (shown.isEmpty()) ListRow(stringResource(Res.string.review_no_matching_categories))
             }

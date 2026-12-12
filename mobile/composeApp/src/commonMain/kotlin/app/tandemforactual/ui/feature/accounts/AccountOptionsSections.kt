@@ -61,6 +61,7 @@ import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
+import com.composables.icons.lucide.TextCursorInput
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -101,7 +102,12 @@ internal fun AccountOptionsDetails(
     onOpenExchangeRates: () -> Unit,
 ) {
     SectionCard(stringResource(Res.string.header_account)) {
-        ListRow(stringResource(Res.string.accounts_name), stringResource(Res.string.accounts_name_rename_placeholder), account.name)
+        ListRow(
+            stringResource(Res.string.accounts_name),
+            stringResource(Res.string.accounts_name_rename_placeholder),
+            account.name,
+            leading = RowLeading.Icon(Lucide.TextCursorInput),
+        )
         DividerLine()
         AccountKindPicker(account.kind, suggested = !account.kindChosen, enabled = editable, onKindChange = onKindChange)
         DividerLine()

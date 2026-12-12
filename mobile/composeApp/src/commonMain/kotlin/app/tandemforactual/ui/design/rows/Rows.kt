@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -59,6 +60,7 @@ import app.tandemforactual.ui.generated.resources.section_collapse
 import app.tandemforactual.ui.generated.resources.section_expand
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Tag
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -191,6 +193,9 @@ internal sealed interface RowLeading {
         val fallback: ImageVector? = null,
     ) : RowLeading
 }
+
+/** A category row in a picker: the symbol its name suggests, or a tag. */
+internal fun categoryPickerLeading(name: String): RowLeading = RowLeading.Icon(financeIcon(name) ?: Lucide.Tag)
 
 @Composable
 internal fun SectionCard(

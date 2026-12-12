@@ -37,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.crypto_account_detail
 import app.tandemforactual.ui.generated.resources.crypto_account_no_value
 import app.tandemforactual.ui.generated.resources.crypto_account_value
 import app.tandemforactual.ui.generated.resources.crypto_balance_updated
+import com.composables.icons.lucide.Bitcoin
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import kotlin.uuid.Uuid
@@ -70,6 +71,7 @@ internal fun CryptoAccountSection(
         ListRow(
             stringResource(Res.string.crypto_account_value),
             trailing = target?.let(money) ?: stringResource(Res.string.crypto_account_no_value),
+            leading = RowLeading.Icon(Lucide.Bitcoin),
             options = ListRowOptions(showChevron = false, muted = target == null),
         )
         DividerLine()

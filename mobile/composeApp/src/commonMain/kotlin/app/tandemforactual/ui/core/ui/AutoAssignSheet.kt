@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.categoryPickerLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -138,6 +139,7 @@ private fun AutoAssignPreview(
             if (index > 0) DividerLine()
             ListRow(
                 name,
+                leading = categoryPickerLeading(name),
                 trailing = state.maskAmount("+${state.formatCurrency(added)}"),
                 options = ListRowOptions(showChevron = false, dense = true),
             )

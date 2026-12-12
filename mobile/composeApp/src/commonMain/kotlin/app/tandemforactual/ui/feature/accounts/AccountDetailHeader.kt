@@ -111,7 +111,7 @@ internal fun AccountDetailHeader(
     AmountHero(
         stringResource(accountBalanceLabel(account?.kind, account?.balanceMinor)),
         balance,
-        listOfNotNull(converted, accountName, description).joinToString(" · "),
+        converted,
     )
 }
 

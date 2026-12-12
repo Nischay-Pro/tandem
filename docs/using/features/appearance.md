@@ -15,6 +15,8 @@ Open **Settings → Appearance** to change how Tandem looks and moves. Changes a
 
 The **Appearance** row in Settings shows your theme and accent, such as `System · Tandem violet`.
 
+Amounts use figures of equal width in every theme, so columns of amounts line up and a balance that changes doesn't shift sideways.
+
 ## In-app language picker
 
 Open **Settings → Language** to pick a language for Tandem that's different from your device's. **Device language** follows the language set on the device. Each language is listed in its own name. Languages not fully translated show **Partial** with how much is done, and the rest shows in English.

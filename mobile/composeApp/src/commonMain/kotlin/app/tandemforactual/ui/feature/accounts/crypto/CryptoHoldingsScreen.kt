@@ -64,9 +64,11 @@ import app.tandemforactual.ui.generated.resources.crypto_total
 import app.tandemforactual.ui.generated.resources.crypto_total_usd
 import app.tandemforactual.ui.generated.resources.crypto_total_usd_detail
 import com.composables.icons.lucide.Bitcoin
+import com.composables.icons.lucide.DollarSign
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Sigma
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
@@ -177,6 +179,7 @@ private fun CryptoTotals(
         ListRow(
             stringResource(Res.string.crypto_total),
             trailing = state.maskedAccountMoney(total, budgetCurrency),
+            leading = RowLeading.Icon(Lucide.Sigma),
             options = ListRowOptions(showChevron = false),
         )
     }
@@ -186,6 +189,7 @@ private fun CryptoTotals(
             stringResource(Res.string.crypto_total_usd),
             stringResource(Res.string.crypto_total_usd_detail, budgetCurrency),
             trailing = state.maskedAccountMoney(dollars, CryptoMath.USD),
+            leading = RowLeading.Icon(Lucide.DollarSign),
             options = ListRowOptions(showChevron = false),
         )
     }
