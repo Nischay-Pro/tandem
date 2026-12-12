@@ -97,7 +97,11 @@ object RetirementContributions {
     private val euPensions = setOf(OccupationalPension.id, PrivatePension.id)
 
     /** Pensions anywhere: money moved from one into a UK pension is a transfer, not a contribution, so it gets no relief. */
-    private val pensions = RetirementPlans.all.filter { it.isPension }.map { it.id }.toSet()
+    private val pensions =
+        RetirementPlans.all
+            .filter { it.isPension }
+            .map { it.id }
+            .toSet()
 
     /** The other plans each plan can move money into without it being new money there; every other move between plans is. */
     private val rollsInto =
