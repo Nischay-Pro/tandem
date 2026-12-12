@@ -17,8 +17,6 @@
     android:id="@+id/widget_budget_name"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:ellipsize="end"
-    android:maxLines="1"
     android:text="@string/widget_net_worth_label"
     android:textColor="@color/widget_muted"
     android:textSize="13sp"
@@ -68,8 +66,6 @@
       android:id="@+id/widget_net_worth_detail"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:ellipsize="end"
-      android:maxLines="1"
       android:text="@string/widget_net_worth_label"
       android:textColor="@color/widget_muted"
       android:textSize="12sp" />

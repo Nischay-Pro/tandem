@@ -1,17 +1,29 @@
 package app.tandemforactual.android
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.MonthlySpendingWidgetSummary
+import app.tandemforactual.data.store.SpendingCategory
 import app.tandemforactual.data.store.spendingChangeMinor
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
 /** This month's spending in large type, how it compares with last month, and the categories that took the most. */
 internal fun monthlySpendingWidgetViews(
     context: Context,
+    manager: AppWidgetManager,
+    id: Int,
     summary: MonthlySpendingWidgetSummary?,
+): RemoteViews = sizedWidgetViews(manager, id, SizeF(250f, 180f)) { monthlySpendingViews(context, summary, it) }
+
+/** The widget at one size: as many top categories as fit under the total once their names wrap. */
+internal fun monthlySpendingViews(
+    context: Context,
+    summary: MonthlySpendingWidgetSummary?,
+    sizeDp: SizeF,
 ): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_spending)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, SPENDING_REQUEST))
@@ -30,14 +42,21 @@ internal fun monthlySpendingWidgetViews(
     )
     if (summary != null && !hidden) {
         val settings = summary.displaySettings
-        views.setTextViewText(R.id.widget_spent, summary.spentMinor?.let { formatBudgetCurrency(it, settings) } ?: "—")
+        val spent = summary.spentMinor?.let { formatBudgetCurrency(it, settings) } ?: "—"
+        views.setTextViewText(R.id.widget_spent, spent)
         val compared = spendingComparison(context, summary.spentMinor, summary.lastMonthSpentMinor, settings)
         views.setTextViewText(R.id.widget_spent_compared, compared)
         views.removeAllViews(R.id.widget_rows)
-        summary.topCategories.forEach { category ->
+        val textWidth = sizeDp.width - WIDGET_SIDES_DP
+        val title = titleHeightDp(context, context.getString(R.string.widget_spending_label), sizeDp.width)
+        val total = SPENT_GAP_DP + wrappedHeightDp(context, spent, SPENT_SP, bold = true, widthDp = textWidth)
+        val comparison = wrappedHeightDp(context, compared, COMPARED_SP, bold = false, widthDp = textWidth) + TITLE_GAP_DP
+        val height = sizeDp.height - WIDGET_ENDS_DP - title - total - comparison
+        val amount = { category: SpendingCategory -> formatBudgetCurrency(category.spentMinor, settings) }
+        rowsThatFit(context, summary.topCategories, sizeDp.width, height) { it.name to amount(it) }.forEach { category ->
             val row = RemoteViews(context.packageName, R.layout.widget_category_row)
             row.setTextViewText(R.id.widget_row_name, category.name)
-            row.setTextViewText(R.id.widget_row_amount, formatBudgetCurrency(category.spentMinor, settings))
+            row.setTextViewText(R.id.widget_row_amount, amount(category))
             views.addView(R.id.widget_rows, row)
         }
     }
@@ -57,3 +76,6 @@ internal fun spendingComparison(
 }
 
 private const val SPENDING_REQUEST = 9
+private const val SPENT_SP = 24f
+private const val SPENT_GAP_DP = 4f
+private const val COMPARED_SP = 12f

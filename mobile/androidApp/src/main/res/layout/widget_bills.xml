@@ -18,8 +18,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="6dp"
-    android:ellipsize="end"
-    android:maxLines="1"
     android:text="@string/widget_bills_label"
     android:textColor="@color/widget_muted"
     android:textSize="13sp"

@@ -1,20 +1,33 @@
 package app.tandemforactual.android
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import app.tandemforactual.data.store.AccountBalancesWidgetSummary
+import app.tandemforactual.data.store.WidgetAccountBalance
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
 /** One row per chosen account with its balance, debts in the negative colour; an empty widget opens its setup. */
 internal fun accountBalancesWidgetViews(
     context: Context,
+    manager: AppWidgetManager,
     widgetId: Int,
     summary: AccountBalancesWidgetSummary?,
+): RemoteViews = sizedWidgetViews(manager, widgetId, SizeF(180f, 110f)) { accountBalancesViews(context, widgetId, summary, it) }
+
+/** The widget at one size: as many accounts as fit once their names wrap. */
+internal fun accountBalancesViews(
+    context: Context,
+    widgetId: Int,
+    summary: AccountBalancesWidgetSummary?,
+    sizeDp: SizeF,
 ): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_bills)
-    views.setTextViewText(R.id.widget_budget_name, context.getString(R.string.widget_accounts_title))
+    val title = context.getString(R.string.widget_accounts_title)
+    views.setTextViewText(R.id.widget_budget_name, title)
     val message = accountsMessage(summary)
     val needsSetup = summary != null && !summary.amountsHidden && summary.accounts.isEmpty()
     views.setOnClickPendingIntent(
@@ -26,10 +39,12 @@ internal fun accountBalancesWidgetViews(
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     if (message == null && summary != null) {
         views.removeAllViews(R.id.widget_rows)
-        summary.accounts.forEach { account ->
+        val height = sizeDp.height - WIDGET_ENDS_DP - titleHeightDp(context, title, sizeDp.width) - TITLE_GAP_DP
+        val balance = { account: WidgetAccountBalance -> formatBudgetCurrency(account.balanceMinor, summary.displaySettings) }
+        rowsThatFit(context, summary.accounts, sizeDp.width, height) { it.name to balance(it) }.forEach { account ->
             val row = RemoteViews(context.packageName, R.layout.widget_category_row)
             val owed = account.balanceMinor < 0
-            val amount = formatBudgetCurrency(account.balanceMinor, summary.displaySettings)
+            val amount = balance(account)
             row.setTextViewText(R.id.widget_row_name, account.name)
             row.setTextViewText(R.id.widget_row_amount, amount)
             row.setTextViewText(R.id.widget_row_amount_negative, amount)

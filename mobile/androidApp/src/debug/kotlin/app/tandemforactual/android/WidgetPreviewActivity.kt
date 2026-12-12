@@ -2,6 +2,7 @@ package app.tandemforactual.android
 
 import android.app.Activity
 import android.os.Bundle
+import android.util.SizeF
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -44,22 +45,22 @@ class WidgetPreviewActivity : Activity() {
         board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.LARGE), 340, 220))
         board.addView(
             row(
-                widget(categoryViews(this, 0, categories, CategoryWidgetSize.COMPACT.rows), 120, 120),
-                widget(categoryViews(this, 0, categories, CategoryWidgetSize.TALL.rows), 204, 200),
+                widget(categoryViews(this, 0, categories, SizeF(120f, 120f)), 120, 120),
+                widget(categoryViews(this, 0, categories, SizeF(204f, 200f)), 204, 200),
             ),
         )
     }
 
     private fun more(board: LinearLayout) {
         board.addView(widget(netWorthWidgetViews(this, netWorth), 340, 120))
-        board.addView(widget(accountBalancesWidgetViews(this, 0, accounts), 340, 160))
-        board.addView(widget(upcomingBillsWidgetViews(this, bills), 340, 210))
-        board.addView(widget(monthlySpendingWidgetViews(this, spending), 340, 220))
+        board.addView(widget(accountBalancesViews(this, 0, accounts, SizeF(340f, 160f)), 340, 160))
+        board.addView(widget(upcomingBillsViews(this, bills, SizeF(340f, 210f)), 340, 210))
+        board.addView(widget(monthlySpendingViews(this, spending, SizeF(340f, 220f)), 340, 220))
     }
 
     private fun cover(board: LinearLayout) {
         board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.LARGE), 352, 339))
-        board.addView(widget(categoryViews(this, 0, categories, CategoryWidgetSize.TALLER.rows), 352, 339))
+        board.addView(widget(categoryViews(this, 0, categories, SizeF(352f, 339f)), 352, 339))
     }
 
     private fun quickAdd(): RemoteViews = QuickAddWidget.quickAddViews(this, 0)

@@ -25,8 +25,6 @@
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="1"
       android:text="@string/widget_budget_label"
       android:textColor="@color/widget_muted"
       android:textSize="13sp"
@@ -86,7 +84,6 @@
       android:id="@+id/widget_ready_label"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:maxLines="1"
       android:text="@string/widget_ready_to_assign"
       android:textColor="@color/widget_muted"
       android:textSize="12sp" />
@@ -111,7 +108,6 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:maxLines="1"
       android:text="@string/widget_spent_this_month"
       android:textColor="@color/widget_muted"
       android:textSize="12sp" />

@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -13,7 +12,7 @@ import app.tandemforactual.data.store.CategoryWidgetSummary
 import app.tandemforactual.data.store.WidgetCategory
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
-/** How many categories fit at each widget size, by the smallest size in dp each needs; one row shows as a single large amount. */
+/** The most categories each widget size lists, by the smallest size in dp each needs; one row shows as a single large amount. */
 internal enum class CategoryWidgetSize(
     val minWidthDp: Float,
     val minHeightDp: Float,
@@ -38,27 +37,18 @@ internal fun categoryWidgetViews(
     manager: AppWidgetManager,
     id: Int,
     summary: CategoryWidgetSummary?,
-): RemoteViews {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        return RemoteViews(
-            CategoryWidgetSize.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to categoryViews(context, id, summary, it.rows) },
-        )
-    }
-    val options = manager.getAppWidgetOptions(id)
-    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-    val size = if (width == 0 || height == 0) CategoryWidgetSize.TALL else CategoryWidgetSize.of(width.toFloat(), height.toFloat())
-    return categoryViews(context, id, summary, size.rows)
-}
+): RemoteViews = sizedWidgetViews(manager, id, SizeF(180f, 180f)) { categoryViews(context, id, summary, it) }
 
 internal fun categoryViews(
     context: Context,
     id: Int,
     summary: CategoryWidgetSummary?,
-    rows: Int,
+    sizeDp: SizeF,
 ): RemoteViews {
+    val size = CategoryWidgetSize.of(sizeDp.width, sizeDp.height)
     val views = RemoteViews(context.packageName, R.layout.widget_category)
     views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, 1))
+    views.setViewVisibility(R.id.widget_add, if (size == CategoryWidgetSize.COMPACT) View.GONE else View.VISIBLE)
     val categories = summary?.categories.orEmpty()
     val needsSetup = summary != null && !summary.amountsHidden && categories.isEmpty()
     val message =
@@ -72,7 +62,7 @@ internal fun categoryViews(
     views.setOnClickPendingIntent(android.R.id.background, if (needsSetup) widgetSetup(context, id) else openApp(context, null, 0))
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
-    val single = message == null && (rows == 1 || categories.size == 1)
+    val single = message == null && (size.rows == 1 || categories.size == 1)
     views.setViewVisibility(R.id.widget_single, if (single) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null && !single) View.VISIBLE else View.GONE)
     val settings = summary?.displaySettings
@@ -80,7 +70,9 @@ internal fun categoryViews(
         showSingle(context, views, categories.first(), settings)
     } else if (message == null) {
         views.removeAllViews(R.id.widget_rows)
-        categories.take(rows).forEach { views.addView(R.id.widget_rows, categoryRow(context, it, settings)) }
+        val height = sizeDp.height - WIDGET_ENDS_DP - categoryHeaderDp(context, sizeDp.width)
+        rowsThatFit(context, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
+            .forEach { views.addView(R.id.widget_rows, categoryRow(context, it, settings)) }
     }
     return views
 }
@@ -110,14 +102,31 @@ private fun categoryRow(
 ): RemoteViews {
     val row = RemoteViews(context.packageName, R.layout.widget_category_row)
     val overspent = category.balanceMinor < 0
-    val balance = formatBudgetCurrency(kotlin.math.abs(category.balanceMinor), settings)
-    val amount = if (overspent) context.getString(R.string.widget_category_over, balance) else balance
+    val amount = rowAmount(context, category, settings)
     row.setTextViewText(R.id.widget_row_name, category.name)
     row.setTextViewText(R.id.widget_row_amount, amount)
     row.setTextViewText(R.id.widget_row_amount_negative, amount)
     row.setViewVisibility(R.id.widget_row_amount, if (overspent) View.GONE else View.VISIBLE)
     row.setViewVisibility(R.id.widget_row_amount_negative, if (overspent) View.VISIBLE else View.GONE)
     return row
+}
+
+/** The header's height: the add button's, or the title's once it wraps beside the button. */
+private fun categoryHeaderDp(
+    context: Context,
+    widthDp: Float,
+): Float {
+    val title = context.getString(R.string.widget_category_title)
+    return maxOf(ADD_BUTTON_DP, wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP - ADD_BUTTON_DP))
+}
+
+private fun rowAmount(
+    context: Context,
+    category: WidgetCategory,
+    settings: BudgetDisplaySettings?,
+): String {
+    val balance = formatBudgetCurrency(kotlin.math.abs(category.balanceMinor), settings)
+    return if (category.balanceMinor < 0) context.getString(R.string.widget_category_over, balance) else balance
 }
 
 /** Opens this widget's settings so someone can pick its categories again. */
@@ -136,3 +145,4 @@ internal fun widgetSetup(
     )
 
 private const val WIDGET_SETUP_REQUEST_BASE = 10_000
+private const val ADD_BUTTON_DP = 40f

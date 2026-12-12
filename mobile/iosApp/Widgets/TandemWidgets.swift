@@ -115,7 +115,7 @@ struct WidgetHeader: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             if #available(iOS 17.0, *) {
                 Button(intent: ToggleWidgetAmountsIntent()) {
@@ -137,6 +137,68 @@ struct WidgetHeader: View {
                 .accessibilityLabel("Add transaction")
             }
         }
+    }
+}
+
+/// As many of the items as fit the height offered, so a row that wraps pushes the last rows out instead of being cut.
+struct FittingRows<Item, Row: View>: View {
+    let items: [Item]
+    var spacing: CGFloat = 6
+    var alignment: Alignment = .bottomLeading
+    @ViewBuilder let row: (Item) -> Row
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach(Array(stride(from: items.count, through: 1, by: -1)), id: \.self) { count in
+                VStack(spacing: spacing) {
+                    ForEach(0..<count, id: \.self) { row(items[$0]) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        .layoutPriority(1)
+    }
+}
+
+/// A name and its amount: side by side with the name wrapping, or stacked where a small widget is too narrow for both.
+struct AmountRow: View {
+    let name: String
+    let amount: String
+    var amountColor: Color = .primary
+    var stacked = false
+    var font: Font = .subheadline
+
+    var body: some View {
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(amount)
+                        .font(font.weight(.semibold))
+                        .foregroundStyle(amountColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .privacySensitive()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(name)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Text(amount)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(amountColor)
+                        .fixedSize()
+                        .privacySensitive()
+                }
+                .font(font)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -246,7 +308,7 @@ private struct NetWorthView: View {
                         Text("Assets \(WidgetAmounts.shown(worth.assets)) · Debts \(WidgetAmounts.shown(worth.debts))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                             .privacySensitive()
                     }
                 } else {
@@ -301,7 +363,7 @@ private struct UpcomingBillsView: View {
                 Spacer(minLength: 0)
                 Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
             } else {
-                ForEach(bills) { bill in
+                FittingRows(items: bills, alignment: .topLeading) { bill in
                     Link(destination: BillLink.url(bill.id)) {
                         BillRow(bill: bill)
                     }
@@ -317,12 +379,8 @@ private struct BillRow: View {
     let bill: WidgetSnapshot.Bill
 
     var body: some View {
-        HStack {
-            Text("\(BillDate.label(bill.date)) · \(bill.name)").font(.subheadline).lineLimit(1)
-            Spacer(minLength: 8)
-            Text(bill.amount.map(WidgetAmounts.shown) ?? "").font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
-        }
-        .foregroundStyle(Color.primary)
+        AmountRow(name: "\(BillDate.label(bill.date)) · \(bill.name)", amount: bill.amount.map(WidgetAmounts.shown) ?? "")
+            .foregroundStyle(Color.primary)
     }
 }
 
@@ -373,14 +431,19 @@ private struct MonthlySpendingView: View {
         VStack(alignment: .leading, spacing: 6) {
             WidgetHeader(title: "Monthly spending", showsAdd: false)
             if status == .ready, let spending {
-                Text(WidgetAmounts.shown(spending.spent ?? "—")).font(.title2.weight(.bold)).lineLimit(1).privacySensitive()
-                Text(WidgetAmounts.hidden ? "Amounts hidden" : spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(family == .systemSmall ? 2 : 1)
+                Text(WidgetAmounts.shown(spending.spent ?? "—"))
+                    .font(.title2.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .privacySensitive()
-                ForEach(family == .systemSmall ? [] : spending.top, id: \.name) { category in
-                    HStack {
-                        Text(category.name).font(.subheadline).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(WidgetAmounts.shown(category.amount)).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
+                Text(WidgetAmounts.hidden ? "Amounts hidden" : spending.compared)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitive()
+                if family != .systemSmall {
+                    FittingRows(items: spending.top, alignment: .topLeading) { category in
+                        AmountRow(name: category.name, amount: WidgetAmounts.shown(category.amount))
                     }
                 }
             } else {
@@ -500,16 +563,13 @@ private struct AccountBalancesView: View {
                 Spacer(minLength: 0)
                 Text("Touch and hold to choose accounts.").font(.footnote).foregroundStyle(.secondary)
             } else {
-                ForEach(accounts) { account in
-                    HStack {
-                        Text(account.name).font(.subheadline).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(WidgetAmounts.shown(account.balance))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(account.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
-                            .lineLimit(1)
-                            .privacySensitive()
-                    }
+                FittingRows(items: accounts, alignment: .topLeading) { account in
+                    AmountRow(
+                        name: account.name,
+                        amount: WidgetAmounts.shown(account.balance),
+                        amountColor: account.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary,
+                        stacked: family == .systemSmall
+                    )
                 }
             }
             Spacer(minLength: 0)
