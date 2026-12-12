@@ -5633,6 +5633,10 @@
         <item quantity="one">bank sync sign setting</item>
         <item quantity="other">bank sync sign settings</item>
     </plurals>
+    <plurals name="sync_history_noun_ext_crypto_holding">
+        <item quantity="one">coin</item>
+        <item quantity="other">coins</item>
+    </plurals>
     <plurals name="sync_history_noun_ext_custom_report">
         <item quantity="one">custom report</item>
         <item quantity="other">custom reports</item>
@@ -5700,6 +5704,18 @@
     <plurals name="sync_history_noun_ext_residence_period">
         <item quantity="one">residence period</item>
         <item quantity="other">residence periods</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_retail_item_categories">
+        <item quantity="one">store item categories</item>
+        <item quantity="other">store item categories</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_retail_order">
+        <item quantity="one">store order</item>
+        <item quantity="other">store orders</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_retail_order_format">
+        <item quantity="one">order file format</item>
+        <item quantity="other">order file formats</item>
     </plurals>
     <plurals name="sync_history_noun_ext_retirement_outlook">
         <item quantity="one">retirement outlook</item>
