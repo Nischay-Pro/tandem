@@ -278,6 +278,7 @@ jobs:
             :wearApp:assembleRelease \
             :androidApp:cyclonedxDirectBom \
             -PtandemSigningChannel=nightly \
+            --no-configuration-cache \
             -PtandemVersionCode="$NIGHTLY_VERSION_CODE" \
             -PtandemVersionName="$NIGHTLY_VERSION_NAME"
 

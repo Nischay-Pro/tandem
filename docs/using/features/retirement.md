@@ -51,17 +51,24 @@ Tap the card to edit your [assumptions](#assumptions). Before they're entered, i
 Tap the card to open **Savings targets**:
 
 - **Target savings rate (%)**: the rate to aim for.
-- **Yearly salary (optional)**: your salary in your budget's currency. Leave it blank to use the salary from your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
+- **Yearly salary (optional)**: your salary. A new one is typed in the currency your plans share, or your budget's when they use different ones, and it stays in that currency even if you later link plans in another. Leave it blank to use the largest salary entered for a plan, such as your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
 
 Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
 
-Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year. Only plans in your salary's currency count, and an account linked to two plans counts once. Deposits in an account kept in another currency are converted to your salary's currency the same way as on [plan cards](#contribution-room); if a currency has no rate, those accounts are left out and the card says which currency needs one. Without a salary, the card says **Add your yearly salary to see your savings rate.**
+The card works in one currency, chosen this way:
+
+- With a salary entered here, it's the currency the salary was entered in, such as Canadian dollars when all your plans were Canadian, whatever your budget's currency. Plans you link later in another currency are converted into it.
+- Otherwise it's the currency of the plan whose salary is used, such as US dollars for a 401(k). When plans in different currencies have salaries, they're compared at your latest [exchange rate](currencies.md) and the largest is used. A salary with no rate is never counted one for one: it's left out, and the card says which currency needs a rate.
+
+When all your plans share a currency and no linked account has another currency set, no rate is ever needed.
+
+Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year, and an account linked to two plans counts once. An account with no currency set is taken to be in its plan's currency. Deposits in another currency, from an account whose currency is set or from a plan in another currency, are converted the same way as on [plan cards](#contribution-room). If a currency has no rate, those accounts are left out and the card says which currency needs one. Everything paid into EPS or a DPSP counts as your employer's, since only the employer pays in. Without a salary, the card says **Add your yearly salary to see your savings rate.**
 
 ### Savings by age
 
 **Savings by age** shows the balances of the accounts linked to your plans as a multiple of your yearly salary, such as **2.4× your salary**, with a bar toward a rough rule of thumb for your age: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Between those ages the target rises in a straight line (from nothing at 22), so the card shows, for example, **About 3.0× by age 40**. From 67 on it stays at 10×. Your own needs may differ.
 
-It needs your birth year and a salary, and shows from age 23. Without them, it says **Add your birth year and yearly salary to compare your savings with your age.** Tap that to add what's missing. Balances in another currency are converted with your [exchange rates](currencies.md).
+It needs your birth year and a salary, and shows from age 23. Without them, it says **Add your birth year and yearly salary to compare your savings with your age.** Tap that to add what's missing. It uses the same currency as [Savings rate](#savings-rate), with each account in its own currency, or its plan's when none is set. Balances in another currency are converted with your [exchange rates](currencies.md); one with no rate is left out and the savings rate card says which currency needs one.
 
 Tap **Hide savings by age** to hide the card, and **Show savings by age** to bring it back.
 
@@ -152,7 +159,7 @@ Each plan card shows:
 - **Linked to** the Actual accounts, such as **Linked to TD TFSA, Wealthsimple TFSA**, or **No Actual account linked**.
 - **Room left in 2026**: what you can still put in this year.
 - **Your limit**: the year's limit for you, including any catch-up for your age and your [marital status](#marital-status). When your marital status changed it, a line under the bar says why, such as **Halved: married filing separately**.
-- A bar showing how much of your limit you've used.
+- A bar showing how much of your limit you've used. A 401(k)'s bar is full once no room is left, including when everything paid in reaches the overall cap through your employer's match.
 - **$2,000 put in**, or **$2,000 from you and $500 from your employer**. With no linked account: **Link an Actual account to read contributions.**
 
 Room left is your limit minus what counts toward it, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
@@ -195,7 +202,7 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 
 A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up); employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Room left is the smaller of the two.
 
-For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate) when your budget is in US dollars. Once employer money is in the account, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
+For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate): as entered when it's in US dollars, such as when all your plans are American, or converted to dollars at your latest [exchange rate](currencies.md). Once employer money is in the account, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
 
 ## Marital status
 

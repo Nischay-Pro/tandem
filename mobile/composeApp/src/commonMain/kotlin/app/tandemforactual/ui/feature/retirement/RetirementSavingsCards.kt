@@ -28,10 +28,7 @@ import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SavingsMilestone
 import app.tandemforactual.data.planning.SavingsRate
-import app.tandemforactual.data.planning.convertMinor
-import app.tandemforactual.data.planning.movementsIn
-import app.tandemforactual.data.planning.rateBetween
-import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.retirementTargets
@@ -39,7 +36,6 @@ import app.tandemforactual.ui.core.session.planning.saveRetirementTargets
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -82,6 +78,10 @@ internal class SavingsProgress(
     val rate: SavingsRate?,
     val milestone: SavingsMilestone?,
     val balanceMinor: Long,
+    /** The currency the rate and savings by age are in. */
+    val currency: String,
+    /** The currency the salary entered with the targets is shown and typed in. */
+    val targetsCurrency: String,
     val ageKnown: Boolean,
     val salaryKnown: Boolean,
     val missingRates: List<String>,
@@ -118,7 +118,7 @@ internal fun RetirementSavingsCards(
         }
 
         progress.milestone != null -> {
-            MilestoneCard(state, progress.milestone, progress.balanceMinor) { save(targets.copy(hideMilestones = true)) }
+            MilestoneCard(state, progress.milestone, progress.balanceMinor, progress.currency) { save(targets.copy(hideMilestones = true)) }
         }
 
         !progress.ageKnown || !progress.salaryKnown -> {
@@ -137,7 +137,8 @@ internal fun RetirementSavingsCards(
     RetirementTargetsSheet(
         editing,
         targets,
-        mobileSession.budgetDisplaySettings,
+        salarySettings(mobileSession.budgetDisplaySettings, progress.targetsCurrency, state.budgetCurrencyCode),
+        progress.targetsCurrency,
         SaveState(!state.readOnlyMode, submit.running),
         onDismiss = { editing = false },
         onSave = ::save,
@@ -155,42 +156,29 @@ private fun rememberSavingsProgress(
     targets: RetirementTargets,
 ): SavingsProgress {
     val converter = mobileSession.budgetCurrencyConverter(state)
-    val balance = rememberOutlookMoney(state, mobileSession, liveAccounts, profiles).savingsMinor
     val relief = mobileSession.planning.ukPensionRelief
-    return remember(profiles, movements, targets, converter, balance, today, relief) {
-        val salary = RetirementProgress.salary(profiles, targets, converter.budgetCurrency)
-        val salaryInBudget =
-            salary?.let {
-                if (it.currency == converter.budgetCurrency) {
-                    it.minor
-                } else {
-                    rateBetween(it.currency, converter.budgetCurrency, converter.rates)?.let { rate -> convertMinor(it.minor, rate) }
-                }
-            }
+    return remember(profiles, movements, targets, converter, liveAccounts, today, relief) {
+        val budget = converter.budgetCurrency
+        val accounts = converter.accountCurrencies
+        val rates = converter.rates
+        val lookup = RetirementProgress.salary(profiles, targets, budget, accounts, rates)
         val age = profiles.firstNotNullOfOrNull { it.ageIn(today.take(4).toInt()) }
-        val rate =
-            salary?.let {
-                val counted =
-                    profiles
-                        .filter { profile -> RetirementPlans.byId(profile.planId)?.currencyIn(converter.budgetCurrency) == it.currency }
-                        .flatMap { profile -> profile.accountIds }
-                        .toSet()
-                val converted =
-                    movementsIn(
-                        it.currency,
-                        movements.filterKeys(counted::contains),
-                        converter.accountCurrencies,
-                        converter.rates,
-                    )
-                RetirementProgress.savingsRate(profiles, converted.movements, today, it, relief) to converted.missingRates.sorted()
-            }
+        val salary = lookup.salary
+        val counted = salary?.let { RetirementProgress.countedMovements(profiles, movements, it.currency, budget, accounts, rates) }
+        val rate = salary?.let { RetirementProgress.savingsRate(profiles, counted?.movements.orEmpty(), today, it, relief) }
+        val currency = salary?.currency ?: budget
+        val balances = liveAccounts.associate { it.id to (it.balanceMinor ?: 0L) }
+        val balance = RetirementProgress.balanceIn(currency, profiles, balances, budget, accounts, rates)
+        val missing = lookup.missingRates + counted?.missingRates.orEmpty() + balance.missingRates.takeIf { salary != null }.orEmpty()
         SavingsProgress(
-            rate?.first,
-            RetirementProgress.milestone(age, balance, salaryInBudget),
-            balance,
+            rate,
+            RetirementProgress.milestone(age, balance.totalMinor, salary?.minor),
+            balance.totalMinor,
+            currency,
+            RetirementProgress.targetsSalaryCurrency(targets, profiles, budget, accounts),
             age != null,
-            salaryInBudget != null,
-            rate?.second.orEmpty(),
+            salary != null,
+            missing.sorted(),
         )
     }
 }
@@ -267,6 +255,7 @@ internal fun MilestoneCard(
     state: AppState,
     milestone: SavingsMilestone,
     balanceMinor: Long,
+    currency: String,
     onHide: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -293,7 +282,10 @@ internal fun MilestoneCard(
                 if (reached) palette.positive else palette.accent,
             )
             Text(
-                stringResource(Res.string.retirement_milestone_saved, state.maskedCurrency(balanceMinor)),
+                stringResource(
+                    Res.string.retirement_milestone_saved,
+                    if (state.privacyModeEnabled) HIDDEN_AMOUNT else planMoney(balanceMinor, currency),
+                ),
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )
