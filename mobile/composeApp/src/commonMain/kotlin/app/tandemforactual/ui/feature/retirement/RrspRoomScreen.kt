@@ -69,8 +69,7 @@ internal fun RrspRoomScreen(
 ) {
     val submit = rememberSubmitOnce()
     val profiles = mobileSession.planning.retirementProfiles
-    val today = platformTodayIsoDate()
-    val year = today.take(4).toInt()
+    val year = platformTodayIsoDate().take(4).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspDraft = remember { RrspDraft(rrsp?.rrspInputs) }
@@ -79,7 +78,7 @@ internal fun RrspRoomScreen(
     val fhsaBefore = remember { mutableStateOf(fhsa?.fhsaContributedBefore.dollarsIn(year)) }
     val fhsaOpened = remember { mutableStateOf(fhsa?.fhsaOpenedYear?.toString().orEmpty()) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        if (rrsp != null || carried.isEmpty()) RrspFields(Rrsp.planYear(today), rrspDraft)
+        if (rrsp != null || carried.isEmpty()) RrspFields(year, rrspDraft)
         carried.forEach { profile ->
             val field = starts.getValue(profile.planId)
             TextFieldCard(

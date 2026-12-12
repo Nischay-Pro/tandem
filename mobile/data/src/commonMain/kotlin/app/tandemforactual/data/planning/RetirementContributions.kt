@@ -44,6 +44,9 @@ data class YearMovements(
     val growthMinor: Long = 0,
     val rolloverMinor: Long = 0,
     val withdrawnMinor: Long = 0,
+    /** Your part and the employer's of what went into an RRSP in the year's first 60 days, which can count toward the year before. */
+    val firstDaysOwnMinor: Long = 0,
+    val firstDaysEmployerMinor: Long = 0,
 )
 
 /**
@@ -230,21 +233,37 @@ object RetirementContributions {
         val counter =
             ReliefCounter(plan, relief, payments, ukPayees.reliefStraightAway) { it.otherAccountId?.let(planAccounts::containsKey) != true }
         val totals = mutableMapOf<Int, YearMovements>()
+        val rrsp = plan == Rrsp || plan == GroupRrsp
         kinds.forEach { (movement, kind) ->
             val amount = movement.amountMinor
             val (year, counted) = if (kind == MovementKind.RELIEF) counter.credit(movement) else plan.planYear(movement.date) to amount
             if (counted == 0L) return@forEach
             val total = totals[year] ?: YearMovements()
+            val paid = if (kind == MovementKind.OWN) counter.payment(movement) else 0L
             totals[year] =
                 when (kind) {
-                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + counter.payment(movement))
+                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + paid)
                     MovementKind.EMPLOYER -> total.copy(employerMinor = total.employerMinor + amount)
                     MovementKind.GROWTH -> total.copy(growthMinor = total.growthMinor + amount)
                     MovementKind.ROLLOVER -> total.copy(rolloverMinor = total.rolloverMinor + amount)
                     MovementKind.WITHDRAWAL -> total.copy(withdrawnMinor = total.withdrawnMinor - amount)
                     MovementKind.RELIEF -> total.copy(ownMinor = total.ownMinor + counted)
                 }
+            if (rrsp && Rrsp.inFirstDays(movement.date)) totals[year] = firstDays(totals.getValue(year), kind, paid, amount)
         }
         return totals
     }
+
+    /** [total] with an RRSP deposit made in the year's first 60 days noted as such. */
+    private fun firstDays(
+        total: YearMovements,
+        kind: MovementKind,
+        paid: Long,
+        amount: Long,
+    ): YearMovements =
+        when (kind) {
+            MovementKind.OWN -> total.copy(firstDaysOwnMinor = total.firstDaysOwnMinor + paid)
+            MovementKind.EMPLOYER -> total.copy(firstDaysEmployerMinor = total.firstDaysEmployerMinor + amount)
+            else -> total
+        }
 }

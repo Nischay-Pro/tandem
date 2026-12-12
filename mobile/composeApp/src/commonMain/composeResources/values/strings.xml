@@ -3685,7 +3685,7 @@
     <string name="retirement_rrsp_fhsa_contributed">FHSA contributions and RRSP transfers before %1$s</string>
     <string name="retirement_rrsp_fhsa_opened">Year you opened your first FHSA</string>
     <string name="retirement_rrsp_fhsa_room">FHSA participation room for %1$s</string>
-    <string name="retirement_rrsp_first_days">Deposits in the first 60 days of a year count toward the year before, as you report them on that year’s return. If you didn’t deduct them for that year, take them off the unused room you enter.</string>
+    <string name="retirement_rrsp_first_days">Deposits in the first 60 days of a year count toward last year’s room while it lasts, and the rest toward this year’s. Set last year’s room under Plan limits if it wasn’t the yearly limit. If you didn’t deduct those deposits for last year, take them off the unused room you enter.</string>
     <string name="retirement_rrsp_intro">Your RRSP room is 18% of last year’s earned income up to the yearly limit, less any pension adjustment from a workplace plan, plus room you didn’t use before.</string>
     <string name="retirement_rrsp_pension_adjustment">Pension adjustment (T4 box 52)</string>
     <string name="retirement_rrsp_room_for">RRSP room for %1$s: %2$s</string>

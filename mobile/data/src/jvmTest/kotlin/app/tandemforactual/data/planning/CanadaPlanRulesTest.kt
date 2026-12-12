@@ -71,32 +71,76 @@ class CanadaPlanRulesTest {
     }
 
     @Test
-    fun rrspDepositsInTheFirst60DaysCountTowardTheYearBefore() {
-        assertEquals(2025, Rrsp.planYear("2026-01-01"))
-        assertEquals(2025, Rrsp.planYear("2026-03-02"))
-        assertEquals(2026, Rrsp.planYear("2026-03-03"))
-        assertEquals(2026, Rrsp.planYear("2026-12-31"))
-        assertEquals(2026, Rrsp.planYear("2027-03-01"))
-        assertEquals(2027, Rrsp.planYear("2027-03-02"))
-        assertEquals(2027, Rrsp.planYear("2028-02-29"))
-        assertEquals(2028, Rrsp.planYear("2028-03-01"))
-        assertEquals(2019, Rrsp.planYear("2020-03-02"))
-        assertEquals(2020, Rrsp.planYear("2020-03-03"))
-        assertEquals(3 to 4, Rrsp.yearStart(2031))
-        assertEquals(2026, GroupRrsp.planYear("2027-03-01"))
-        assertEquals(3 to 2, GroupRrsp.yearStart(2027))
+    fun theFirst60DaysEndOnTheSixtiethDayOrTheMondayAfterIt() {
+        assertEquals("2026-03-02", Rrsp.firstDaysDeadline(2026))
+        assertEquals("2027-03-01", Rrsp.firstDaysDeadline(2027))
+        assertEquals("2028-02-29", Rrsp.firstDaysDeadline(2028))
+        assertEquals("2020-03-02", Rrsp.firstDaysDeadline(2020))
+        assertEquals("2031-03-03", Rrsp.firstDaysDeadline(2031))
+        assertTrue(Rrsp.inFirstDays("2026-03-02"))
+        assertFalse(Rrsp.inFirstDays("2026-03-03"))
+        assertTrue(Rrsp.inFirstDays("2027-03-01"))
+        assertFalse(Rrsp.inFirstDays("2027-03-02"))
+        assertTrue(Rrsp.inFirstDays("2028-02-29"))
+        assertFalse(Rrsp.inFirstDays("2028-03-01"))
+        assertEquals(2027, Rrsp.planYear("2027-02-15"))
+        assertEquals(2027, GroupRrsp.planYear("2027-01-01"))
         assertEquals(2027, Rpp.planYear("2027-02-15"))
     }
 
     @Test
-    fun aFebruaryRrspDepositUsesLastYearsRoom() {
-        val movements = listOf(AccountMovement("2027-02-10", 300_000), AccountMovement("2027-03-05", 200_000))
+    fun earlyDepositsBeyondLastYearsRoomCountThisYear() {
+        val movements =
+            listOf(
+                AccountMovement("2024-06-01", 100_000),
+                AccountMovement("2026-06-30", 1_800_000),
+                AccountMovement("2027-01-15", 150_000),
+                AccountMovement("2027-01-31", 1_000, notes = "Interest"),
+                AccountMovement("2027-02-15", 100_000, notes = "Employer match"),
+                AccountMovement("2027-03-02", 50_000),
+            )
+        val years = RetirementContributions.byPlanYear(GroupRrsp, movements, emptyMap())
+        assertEquals(
+            YearMovements(200_000, 100_000, 1_000, firstDaysOwnMinor = 150_000, firstDaysEmployerMinor = 100_000),
+            years[2027],
+        )
+        val profile = RetirementProfile(GroupRrsp.id, limitOverrides = mapOf(2026 to 1_800_000))
+        assertEquals(PlanYearRoom(1_800_000, 1_800_000, 0, 0), RetirementRoom.forYear(GroupRrsp, profile, 2026, years, 2027))
+        val now = RetirementRoom.forYear(GroupRrsp, profile, 2027, years, 2027)
+        assertEquals(200_000, now.yoursMinor)
+        assertEquals(100_000, now.employerMinor)
+        assertEquals(3_239_000, now.roomMinor)
+    }
+
+    @Test
+    fun earlyDepositsFillWhatsLeftOfLastYearsRoomFirst() {
+        val movements =
+            listOf(
+                AccountMovement("2026-06-30", 1_500_000),
+                AccountMovement("2027-01-10", 200_000),
+                AccountMovement("2027-02-10", 300_000, notes = "Employer match"),
+            )
         val years = RetirementContributions.byPlanYear(Rrsp, movements, emptyMap())
-        assertEquals(mapOf(2026 to YearMovements(ownMinor = 300_000), 2027 to YearMovements(ownMinor = 200_000)), years)
-        val profile = RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(10_000_000))
-        val room = RetirementRoom.forYear(Rrsp, profile, 2026, years, Rrsp.planYear("2027-02-15"))
-        assertEquals(1_800_000, room.allowanceMinor)
-        assertEquals(1_500_000, room.roomMinor)
+        val profile = RetirementProfile(Rrsp.id, limitOverrides = mapOf(2026 to 1_800_000))
+        assertEquals(PlanYearRoom(1_800_000, 1_700_000, 100_000, 0), RetirementRoom.forYear(Rrsp, profile, 2026, years, 2027))
+        val now = RetirementRoom.forYear(Rrsp, profile, 2027, years, 2027)
+        assertEquals(0, now.yoursMinor)
+        assertEquals(200_000, now.employerMinor)
+        assertEquals(3_339_000, now.roomMinor)
+    }
+
+    @Test
+    fun nothingCountsBackIntoTheYearYouTurn71() {
+        val movements = listOf(AccountMovement("2026-06-01", 1_000_000), AccountMovement("2027-01-20", 500_000))
+        val years = RetirementContributions.byPlanYear(Rrsp, movements, emptyMap())
+        val profile = RetirementProfile(Rrsp.id, birthYear = 1955, limitOverrides = mapOf(2026 to 1_800_000))
+        val at71 = RetirementRoom.forYear(Rrsp, profile, 2026, years, 2027)
+        assertEquals(1_000_000, at71.yoursMinor)
+        assertEquals(800_000, at71.roomMinor)
+        val at72 = RetirementRoom.forYear(Rrsp, profile, 2027, years, 2027)
+        assertEquals(500_000, at72.yoursMinor)
+        assertEquals(0, at72.roomMinor)
+        assertEquals(AgeCutoff.RRSP_AFTER_71, AgeCutoff.of(Rrsp, profile.ageIn(2027)))
     }
 
     @Test

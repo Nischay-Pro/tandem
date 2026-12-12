@@ -47,6 +47,8 @@ object RetirementRoom {
                     a.growthMinor + b.growthMinor,
                     a.rolloverMinor + b.rolloverMinor,
                     a.withdrawnMinor + b.withdrawnMinor,
+                    a.firstDaysOwnMinor + b.firstDaysOwnMinor,
+                    a.firstDaysEmployerMinor + b.firstDaysEmployerMinor,
                 )
             }
         }
@@ -60,7 +62,8 @@ object RetirementRoom {
 
     /**
      * [currentYear] is the plan year today falls in, the only one an RRSP notice of assessment speaks for. [status] is the
-     * marital status set in retirement setup. [yearlySalary] is the yearly salary entered for the savings rate.
+     * marital status set in retirement setup. [yearlySalary] is the yearly salary entered for the savings rate. RRSP deposits
+     * in a year's first 60 days count toward the year before while its room lasts.
      */
     fun forYear(
         plan: RetirementPlan,
@@ -70,6 +73,29 @@ object RetirementRoom {
         currentYear: Int,
         status: MaritalStatus? = null,
         yearlySalary: Salary? = null,
+    ): PlanYearRoom {
+        val counted =
+            if (plan == Rrsp || plan == GroupRrsp) {
+                RrspFirstDays.attribute(
+                    plan,
+                    years,
+                    { ownAllowance(plan, profile, it, currentYear) ?: profile.allowance(plan, it, status) },
+                    { AgeCutoff.of(plan, profile.ageIn(it)) != null },
+                )
+            } else {
+                years
+            }
+        return roomFor(plan, profile, year, counted, currentYear, status, yearlySalary)
+    }
+
+    private fun roomFor(
+        plan: RetirementPlan,
+        profile: RetirementProfile,
+        year: Int,
+        years: Map<Int, YearMovements>,
+        currentYear: Int,
+        status: MaritalStatus?,
+        yearlySalary: Salary?,
     ): PlanYearRoom {
         val totals = years[year] ?: YearMovements()
         val (yours, employer) = split(plan, totals)

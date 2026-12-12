@@ -76,7 +76,7 @@ Tap **Hide savings by age** to hide the card, and **Show savings by age** to bri
 
 ### Canada
 
-- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. Anything your employer pays in uses your room too. Deposits in the first 60 days of a year count toward the year before, since they go on that year's return: the RRSP year named 2026 runs from March 3, 2026 to March 1, 2027, and the card shows those dates. A 60th day on a weekend moves to the Monday, as CRA's deadline does. See [Room from CRA](#room-from-cra).
+- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. Anything your employer pays in uses your room too. Deposits in the first 60 days of a year, from you or your employer, count toward the year before while that year's room lasts, as CRA lets you deduct them on that year's return. The rest count toward the year you made them. For example, if your 2026 room is used up by December and payroll adds $2,500 in January and February 2027, the 2026 card stays at 100% and the 2027 card counts the $2,500. The deadline is the 60th day of the year, moved to the Monday when it falls on a weekend: March 2 in 2026 and March 1 in 2027. The year before uses its yearly limit, or the limit you set under [Plan limits](#plan-limits-and-allowances). Nothing counts back into the year you turn 71, since you can't pay into your own RRSP after December 31 of that year. Group RRSP deposits follow the same rule. See [Room from CRA](#room-from-cra).
 - **TFSA**: yearly dollar limit ($7,500 for 2027), or room carried forward from CRA's figure. What an employer pays into a group TFSA is a taxable benefit paid into your own TFSA, so it uses your room like your own deposits.
 - **Group RRSP** (under **Advanced**): an RRSP through work. What you and your employer put in uses your RRSP room.
 - **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit, which covers what you and your employer put in together. In a money purchase RPP that total also can't be more than 18% of your pay for the year. Tandem doesn't ask for your pay, so the card says so; if 18% of your pay is lower, enter it under [Plan limits](#plan-limits-and-allowances). What goes in lowers next year's RRSP room through a pension adjustment, which the room on your notice of assessment already includes. RPP contributions count in the calendar year, with no 60-day window. A deferred profit sharing plan (DPSP) has a lower limit of its own; set it up as its own plan.
@@ -260,13 +260,13 @@ Your RRSP room is 18% of last year's earned income, up to the yearly limit, less
 - **Pension adjustment (T4 box 52)**
 - **Unused room carried forward**
 
-Tandem shows the result as **RRSP room for 2026**. In January and February, until the 60-day deadline, it's still last year's room, since that's the year your deposits then count toward. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. With only a Group RRSP set up, these figures go on the Group RRSP card instead. Tap **Save**.
+Tandem shows the result as **RRSP room for 2026**. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. With only a Group RRSP set up, these figures go on the Group RRSP card instead. Tap **Save**.
 
 This room applies to the current year only. Earlier years use the yearly dollar limit. The RRSP or Group RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
 
 Tandem never works out your pension adjustment. Enter it from your T4.
 
-The screen also says that deposits in the first 60 days of a year count toward the year before, as you report them on that year's return. If you didn't deduct them for that year, your notice of assessment lists them as unused contributions; take them off the unused room you enter.
+The screen also says that deposits in the first 60 days of a year count toward last year's room while it lasts, and the rest toward this year's, and that you can set last year's room under Plan limits if it wasn't the yearly limit. If you didn't deduct those deposits for last year, your notice of assessment lists them as unused contributions; take them off the unused room you enter.
 
 ### TFSA
 

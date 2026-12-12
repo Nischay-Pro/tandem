@@ -102,15 +102,11 @@ abstract class RetirementPlan {
     /** The day of [yearStartMonth] a plan year starts; the UK tax year starts on 6 April. */
     open val yearStartDay: Int = 1
 
-    /** The month and day the plan year named [year] starts. */
-    open fun yearStart(year: Int): Pair<Int, Int> = yearStartMonth to yearStartDay
-
     /** The plan year an ISO date falls in. */
     fun planYear(isoDate: String): Int {
         val year = isoDate.take(4).toInt()
         val month = isoDate.substring(5, 7).toInt()
-        val (startMonth, startDay) = yearStart(year)
-        val beforeStart = month < startMonth || (month == startMonth && isoDate.substring(8, 10).toInt() < startDay)
+        val beforeStart = month < yearStartMonth || (month == yearStartMonth && isoDate.substring(8, 10).toInt() < yearStartDay)
         return if (beforeStart) year - 1 else year
     }
 
