@@ -693,7 +693,7 @@ pages:
   using/features/tags.md:
     screens: tags
   using/features/transactions.md:
-    screens: activity:Corner Market
+    screens: add
   using/features/what-if.md:
     screens: what-if
   using/install/android-nightly.md:
