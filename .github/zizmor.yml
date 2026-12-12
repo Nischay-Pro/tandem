@@ -1,0 +1,14 @@
+rules:
+  # actionlint 1.7.12 rejects the `$/` form, and `./` deliberately loads the
+  # setup action from the commit each job checks out.
+  self-repository:
+    ignore:
+      - android-emulator.yml
+      - baseline-profile.yml
+      - ci.yml
+      - codeql.yml
+      - ios-device-build.yml
+      - ios-testflight.yml
+      - nightly.yml
+      - release.yml
+      - screenshots.yml

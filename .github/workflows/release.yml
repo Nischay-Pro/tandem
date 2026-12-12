@@ -233,7 +233,7 @@ jobs:
       sha: ${{ needs.version.outputs.sha }}
       version: ${{ needs.version.outputs.name }}
       build_number: ${{ needs.version.outputs.build_number }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] app-store environment secrets reach a called workflow only through inherit
 
   api_image:
     name: Build and test the API image
@@ -442,7 +442,9 @@ jobs:
       upload: ${{ vars.PLAY_UPLOAD }}
     steps:
       - name: Report the Google Play upload setting
-        run: echo "PLAY_UPLOAD is '${{ vars.PLAY_UPLOAD }}'."
+        env:
+          PLAY_UPLOAD: ${{ vars.PLAY_UPLOAD }}
+        run: echo "PLAY_UPLOAD is '$PLAY_UPLOAD'."
 
   play_phone:
     name: Upload the Android phone app to Google Play
@@ -478,7 +480,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ needs.version.outputs.name }}
-        run: gh release download "$VERSION_NAME" --repo ${{ github.repository }} --pattern "Tandem-$VERSION_NAME.aab" --dir "$RUNNER_TEMP/release"
+        run: gh release download "$VERSION_NAME" --repo "$GITHUB_REPOSITORY" --pattern "Tandem-$VERSION_NAME.aab" --dir "$RUNNER_TEMP/release"
 
       - name: Upload the Android phone bundle to the Google Play testing track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
@@ -524,7 +526,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ needs.version.outputs.name }}
-        run: gh release download "$VERSION_NAME" --repo ${{ github.repository }} --pattern "Tandem-$VERSION_NAME-wear.aab" --dir "$RUNNER_TEMP/release"
+        run: gh release download "$VERSION_NAME" --repo "$GITHUB_REPOSITORY" --pattern "Tandem-$VERSION_NAME-wear.aab" --dir "$RUNNER_TEMP/release"
 
       - name: Upload the Wear OS bundle to the Google Play Wear OS testing track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
