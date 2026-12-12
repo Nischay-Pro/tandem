@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.charts.areaChartValueLabelStyle
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -60,7 +61,15 @@ class ChartAxisFiguresTest {
 
     @Test
     fun areaChartAmountLabelsUseTabularFigures() {
-        assertEquals(TABULAR_NUMERALS, areaChartValueLabelStyle(Color.Gray).fontFeatureSettings)
-        assertEquals(Color.Gray, areaChartValueLabelStyle(Color.Gray).color)
+        var style: TextStyle? = null
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                style = areaChartValueLabelStyle(Color.Gray)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(TABULAR_NUMERALS, style?.fontFeatureSettings)
+        assertEquals(Color.Gray, style?.color)
     }
 }

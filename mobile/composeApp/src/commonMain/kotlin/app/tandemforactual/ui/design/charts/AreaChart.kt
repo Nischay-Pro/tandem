@@ -196,6 +196,7 @@ private val LOW_POINT_HIT_RADIUS = 24.dp
 private val LABEL_GAP = 4.dp
 
 /** The high and low labels show amounts, so their figures are of equal width. */
+@Composable
 internal fun areaChartValueLabelStyle(color: Color): TextStyle = TandemTextStyles.caption.merge(TABULAR_NUMERALS_STYLE).copy(color = color)
 
 /** The labelled highest and lowest points; the high label is left out when every value is the same. */
