@@ -161,7 +161,7 @@ class PlanningSyncFolderChoiceTest {
         runBlocking { phone.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.FOLDER_ACCESS_LOST, phone.planning.syncStatus)
         var opened = 0
-        show { SyncCenterServices(phone, onRecoveryKey = {}, onSyncPreferences = { opened += 1 }) }
+        show { SyncCenterServices(state, phone, onRecoveryKey = {}, onSyncPreferences = { opened += 1 }) }
 
         waitForText("Can’t open the planning folder")
         composeTestRule.onNodeWithText("Tandem can’t open the folder anymore", substring = true).assertExists()

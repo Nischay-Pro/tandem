@@ -70,6 +70,11 @@ class FolderPlanningTransport(
         expectedKeyId: String?,
     ): Boolean {
         if (this.key()?.keyId != expectedKeyId) return false
+        writeKey(key)
+        return this.key()?.keyId == key.keyId
+    }
+
+    private suspend fun writeKey(key: WrappedPlanningKey) {
         val body =
             buildJsonObject {
                 put("keyId", key.keyId)
@@ -78,7 +83,33 @@ class FolderPlanningTransport(
                 put("keyCheck", Base64.encode(key.keyCheck))
             }
         folder.write(keyName, body.toString().encodeToByteArray())
-        return this.key()?.keyId == key.keyId
+    }
+
+    /** Swaps the key file like [putKey], then deletes every device's files sealed under any other key. */
+    override suspend fun resetKey(
+        key: WrappedPlanningKey,
+        expectedKeyId: String?,
+    ): PlanningStartOverRefused? {
+        val current = key()?.keyId
+        if (current != expectedKeyId) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, current)
+        writeKey(key)
+        val written = key()?.keyId
+        if (written != key.keyId) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, written)
+        dropFilesNotUnder(key.keyId)
+        return null
+    }
+
+    override suspend fun dropOtherKeys() {
+        key()?.let { dropFilesNotUnder(it.keyId) }
+    }
+
+    private suspend fun dropFilesNotUnder(keyId: String) {
+        val keyTag = keyId.take(8)
+        folder
+            .list()
+            .mapNotNull(::parse)
+            .filter { it.keyTag != keyTag }
+            .forEach { folder.delete(it.name) }
     }
 
     /**

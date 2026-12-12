@@ -35,3 +35,14 @@ internal actual fun rememberFileSharer(): (name: String, mimeType: String, conte
         }
     }
 }
+
+@Composable
+internal actual fun rememberTextSharer(): (text: String) -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        { text ->
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+}

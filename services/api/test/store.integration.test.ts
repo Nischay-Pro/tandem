@@ -6,6 +6,7 @@ import {
   keepsEachBudgetWithinItsQuota,
   keepsTheNewestMessagePerCell,
   message,
+  resetsTheKeyAndDropsEveryMessage,
 } from "./store-contract.js";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -33,6 +34,10 @@ describe.skipIf(!url)("Postgres extension store", () => {
 
   it("drops messages with the key that sealed them", async () => {
     await dropsMessagesWithTheKeyThatSealedThem(store, `${scope}|keys`);
+  });
+
+  it("resets the key and drops every message", async () => {
+    await resetsTheKeyAndDropsEveryMessage(store, `${scope}|reset`);
   });
 
   it("keeps each budget within its quota", async () => {

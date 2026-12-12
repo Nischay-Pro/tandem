@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -17,7 +16,6 @@ import app.tandemforactual.ui.core.format.LanguagePickerSheet
 import app.tandemforactual.ui.core.format.LocalAppLanguage
 import app.tandemforactual.ui.core.platform.watchPaired
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -45,8 +43,6 @@ import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.home_customize
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
-import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
-import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_about_detail
@@ -105,7 +101,6 @@ import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
@@ -119,7 +114,6 @@ import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Watch
 import com.composables.icons.lucide.Zap
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -370,40 +364,9 @@ private fun PrivacySection(
         )
         if (!state.selectedBudgetEncrypted && mobileSession.planning.syncStatus != PlanningSyncStatus.OFF) {
             DividerLine()
-            PlanningRecoveryKeyRow(state, mobileSession)
+            PlanningRecoveryKeyRows(state, mobileSession)
         }
     }
-}
-
-@Composable
-private fun PlanningRecoveryKeyRow(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-) {
-    var showingRecoveryKey by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    ListRow(
-        stringResource(Res.string.recovery_key_title),
-        stringResource(Res.string.recovery_key_row_detail),
-        leading = RowLeading.Icon(Lucide.KeyRound),
-        onClick = { showingRecoveryKey = true },
-    )
-    var keyVersion by remember { mutableStateOf(0) }
-    RecoveryKeySheet(
-        showingRecoveryKey,
-        remember(state.selectedBudgetId, showingRecoveryKey, keyVersion) {
-            formatRecoveryKey(mobileSession.planning.keyring.recoveryKey(state.selectedBudgetId))
-        },
-        onUseKey = { key ->
-            scope.launch { mobileSession.planning.useRecoveryKey(state.selectedBudgetId, key) }
-            showingRecoveryKey = false
-        },
-        onReplaceKey = {
-            scope.launch { if (mobileSession.planning.replacePlanningKey(state.selectedBudgetId)) keyVersion++ }
-        },
-        canReplace = !state.readOnlyMode,
-        onDismiss = { showingRecoveryKey = false },
-    )
 }
 
 /** Backups, exports and the copy kept on this device. */
