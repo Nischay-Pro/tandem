@@ -21,10 +21,19 @@ if grep -n '\\\.widgetFamily)' "$work"/Sources/TandemWidgetViews/*.swift; then
   exit 1
 fi
 
-runtime="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(r[-1]["identifier"])')"
-type="$(xcrun simctl list devicetypes -j | python3 -c 'import json,re,sys; t=[d for d in json.load(sys.stdin)["devicetypes"] if re.match(r"iPhone \d+( Pro)?$", d["name"])]; print(t[-1]["identifier"])')"
-udid="$(xcrun simctl create widget-previews "$type" "$runtime")"
-xcrun simctl boot "$udid"
+udid="$(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+version = lambda text: [int(n) for n in re.findall(r"\d+", text)]
+sdk = version(sys.argv[1])
+runtimes = {k: v for k, v in json.load(sys.stdin)["devices"].items() if ".iOS-" in k and version(k.split(".iOS-")[1]) <= sdk}
+for runtime in sorted(runtimes, key=lambda k: version(k.split(".iOS-")[1]), reverse=True):
+    for device in runtimes[runtime]:
+        if re.search(r"^iPhone (?!Duo)", device["name"]):
+            print(device["udid"])
+            sys.exit()
+' "$(xcrun --sdk iphonesimulator --show-sdk-version)")"
+test -n "$udid"
+xcrun simctl boot "$udid" || true
 xcrun simctl bootstatus "$udid" -b
 
 cd "$work"

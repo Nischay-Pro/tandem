@@ -67,7 +67,7 @@
       ]
     },
     "pages/page-widgets-android-{mode}": {
-      "layout": "page",
+      "layout": "feature-strip",
       "shots": [
         "widgets-android-{mode}-home",
         "widgets-android-{mode}-more",
@@ -75,7 +75,7 @@
       ]
     },
     "pages/page-widgets-ios-{mode}": {
-      "layout": "page",
+      "layout": "feature-strip",
       "shots": [
         "widgets-ios-{mode}-1",
         "widgets-ios-{mode}-2",
