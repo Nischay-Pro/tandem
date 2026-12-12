@@ -49,6 +49,9 @@ abstract class RetirementPlan {
     abstract val region: Region
     abstract val currency: String
 
+    /** A pension, so money moved from it into a UK pension is a transfer rather than a contribution. */
+    abstract val isPension: Boolean
+
     /**
      * No currency of its own, as for an EU country without a preset, since EU members use different ones: amounts are in the
      * linked account's or the budget's currency, and [currency] is only the euro default.

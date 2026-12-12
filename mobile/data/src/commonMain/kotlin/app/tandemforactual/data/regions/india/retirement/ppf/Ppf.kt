@@ -10,6 +10,7 @@ object Ppf : RetirementPlan() {
     override val displayName = "PPF"
     override val region = Region.IN
     override val currency = "INR"
+    override val isPension = false
     override val accountKeywords = listOf("PPF")
     override val yearStartMonth = 4
     override val source = "Public Provident Fund Scheme, 2019 (National Savings Institute)"

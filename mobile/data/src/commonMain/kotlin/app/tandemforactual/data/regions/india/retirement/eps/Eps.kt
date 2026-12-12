@@ -15,6 +15,7 @@ object Eps : RetirementPlan() {
     override val displayName = "EPS"
     override val region = Region.IN
     override val currency = "INR"
+    override val isPension = true
     override val accountKeywords = listOf("EPS", "Pension Scheme")
     override val yearStartMonth = 4
     override val source =

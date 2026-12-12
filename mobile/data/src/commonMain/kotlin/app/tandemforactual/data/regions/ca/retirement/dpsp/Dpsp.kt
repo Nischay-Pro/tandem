@@ -15,6 +15,7 @@ object Dpsp : RetirementPlan() {
     override val displayName = "DPSP"
     override val region = Region.CA
     override val currency = "CAD"
+    override val isPension = true
     override val accountKeywords = listOf("DPSP", "Deferred profit")
     override val source = "CRA, MP, DB, RRSP, DPSP, ALDA, TFSA limits, YMPE and the YAMPE (canada.ca)"
     override val advanced = true

@@ -18,6 +18,7 @@ object Hsa : RetirementPlan() {
     override val displayName = "HSA"
     override val region = Region.US
     override val currency = "USD"
+    override val isPension = false
     override val accountKeywords = listOf("HSA", "Health savings")
     override val source =
         "IRS HSA inflation-adjusted amounts, Rev. Proc. 2025-19 and 2026-24; IRS Publication 969, employer contributions and " +

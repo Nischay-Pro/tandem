@@ -16,6 +16,7 @@ object Rrsp : RetirementPlan() {
     override val displayName = "RRSP"
     override val region = Region.CA
     override val currency = "CAD"
+    override val isPension = true
     override val accountKeywords = listOf("RRSP")
     override val source =
         "CRA MP, DB, RRSP, DPSP, ALDA, TFSA limits; CRA guide T4040, spousal or common-law partner RRSPs; CRA guide T4130, " +

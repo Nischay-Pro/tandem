@@ -17,6 +17,7 @@ object DependentCareFsa : RetirementPlan() {
     override val displayName = "Dependent care FSA"
     override val region = Region.US
     override val currency = "USD"
+    override val isPension = false
     override val accountKeywords = listOf("Dependent care", "DCFSA", "DCAP")
     override val source =
         "IRC section 129(a)(2)(A), as amended by Public Law 119-21 section 70404; American Rescue Plan Act section 9632 and IRS " +

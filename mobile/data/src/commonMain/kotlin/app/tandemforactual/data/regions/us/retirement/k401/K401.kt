@@ -133,6 +133,7 @@ object K401 : RetirementPlan() {
     override val displayName = "401(k)"
     override val region = Region.US
     override val currency = "USD"
+    override val isPension = true
     override val accountKeywords = listOf("401", "403(b)", "403b")
     override val source = "IRS retirement plan contribution limits (irs.gov); IRC §414(v)(2)(A) and §415(c)(1) (uscode.house.gov)"
     override val catchUpAge = 50

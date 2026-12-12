@@ -14,6 +14,7 @@ object Governmental457b : RetirementPlan() {
     override val displayName = "457(b)"
     override val region = Region.US
     override val currency = "USD"
+    override val isPension = true
     override val accountKeywords = listOf("457")
     override val source = "${K401.source}; IRC 457(b)(2) and 457(e)(15); Treas. Reg. 1.457-2(b)"
     override val advanced = true

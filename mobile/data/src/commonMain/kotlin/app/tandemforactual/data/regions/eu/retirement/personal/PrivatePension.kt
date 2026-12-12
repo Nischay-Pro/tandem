@@ -10,6 +10,7 @@ object PrivatePension : RetirementPlan() {
     override val displayName = "Private pension"
     override val region = Region.EU
     override val currency = "EUR"
+    override val isPension = true
     override val usesLocalCurrency = true
     override val accountKeywords = listOf("Private pension", "PEPP")
     override val source = "Your country's tax authority"

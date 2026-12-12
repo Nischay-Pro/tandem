@@ -17,6 +17,7 @@ object Ruerup : RetirementPlan() {
     override val displayName = "Rürup (Basisrente)"
     override val region = Region.DE
     override val currency = "EUR"
+    override val isPension = true
     override val accountKeywords = listOf("Rürup", "Ruerup", "Basisrente")
     override val source = "§ 10 Abs. 3 Satz 2 EStG (doubled when assessed jointly); BMF and Deutsche Rentenversicherung yearly maximums"
 

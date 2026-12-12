@@ -10,6 +10,7 @@ object HealthFsa : RetirementPlan() {
     override val displayName = "Health FSA"
     override val region = Region.US
     override val currency = "USD"
+    override val isPension = false
     override val accountKeywords = listOf("FSA", "Flexible spending")
     override val source = "IRS health FSA salary reduction limit (irs.gov)"
 
