@@ -95,8 +95,6 @@ ALLOWED_LITERALS = frozenset(
         "Ref $reference",
         "Ref $reference · $notes",
         # Stored appearance choices; the screens show them through strings.xml.
-        "Bills first",
-        "Essentials first",
         "Soft gradient",
         "Solid surface",
     }

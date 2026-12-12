@@ -441,7 +441,7 @@ internal class AppState :
         accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
         backgroundStyle = saved["backgroundStyle"] ?: backgroundStyle
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
-        homeLayout = normalizeHomeLayoutName(saved["homeLayout"] ?: homeLayout)
+        homeLayout = saved["homeLayout"] ?: homeLayout
         budgetShowProgressBars = saved["budgetShowProgressBars"]?.toBooleanStrictOrNull() ?: budgetShowProgressBars
         monthStartDay = saved["monthStartDay"]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay
         monthStartPreviousWorkingDay = saved["monthStartPreviousWorkingDay"]?.toBooleanStrictOrNull() ?: monthStartPreviousWorkingDay
@@ -668,7 +668,7 @@ internal class AppState :
                         conflictChoice = saved["conflictChoice"] as? String ?: conflictChoice
                         backgroundStyle = saved["backgroundStyle"] as? String ?: backgroundStyle
                         workspace = (saved["workspace"] as? String)?.let(Workspace::decode) ?: workspace
-                        homeLayout = normalizeHomeLayoutName(saved["homeLayout"] as? String ?: homeLayout)
+                        homeLayout = saved["homeLayout"] as? String ?: homeLayout
                         budgetShowProgressBars = saved["budgetShowProgressBars"] as? Boolean ?: budgetShowProgressBars
                         privacyModeEnabled = saved["privacyModeEnabled"] as? Boolean ?: privacyModeEnabled
                         collapsedBudgetSections = saved["collapsedBudgetSections"] as? String ?: collapsedBudgetSections

@@ -33,7 +33,7 @@ class PlanningWritesTest {
             try {
                 val planning = TandemMobileSession(TandemApiClient(), database, { 100L }).planning
                 val rate = ExchangeRate("EUR", "USD", "1.08", "2026-11-01")
-                val bill = SharedBill("bill-1", "Rent", "rent", emptyList())
+                val bill = SharedBill("bill-1", "Rent", "rent", emptyList(), startMonth = "2026-11")
 
                 assertTrue(planning.replaceExchangeRateOn("b1", rate, delete = false))
                 assertTrue(planning.saveAccountCurrency("b1", "acct-1", "EUR"))

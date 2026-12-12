@@ -91,19 +91,6 @@ class AndroidActualBudgetFiles(
             checkNotNull(openSealed(budgetId, key)) { "Could not open the encrypted budget copy." }
         }
 
-    override fun sealBudget(
-        budgetId: String,
-        key: ByteArray,
-        keyInfo: String,
-    ) = synchronized(lock) {
-        val plain = file(budgetId)
-        check(plain.isFile) { "There's no budget copy to encrypt." }
-        prepareRoot()
-        seal(budgetId, plain, key, keyInfo)
-        deleteWithSidecars(plain)
-        retiredCopies(budgetId).filterNot { File(it.path + ".key").isFile }.forEach(::deleteRetired)
-    }
-
     /** Copies the plaintext database at [source] into the budget's encrypted file, then records [keyInfo] beside it. */
     private fun seal(
         budgetId: String,

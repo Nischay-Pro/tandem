@@ -261,19 +261,17 @@ data class AccountCurrency(
 }
 
 /**
- * One exchange rate: one [from] is worth [rate] of [to], as of [asOf]. Each date is its own record; [recordId] is set
- * only for a record stored under an older id, such as the undated `fx:FROM:TO`. [source] names the service a fetched
- * rate came from and is null for a rate the person entered.
+ * One exchange rate: one [from] is worth [rate] of [to], as of [asOf]. Each date is its own record. [source] names the
+ * service a fetched rate came from and is null for a rate the person entered.
  */
 data class ExchangeRate(
     val from: String,
     val to: String,
     val rate: String,
     val asOf: String,
-    val recordId: String? = null,
     val source: String? = null,
 ) {
-    val id: String get() = recordId ?: "fx:$from:$to:$asOf"
+    val id: String get() = "fx:$from:$to:$asOf"
 
     val value: Double? get() = rate.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
 
@@ -299,11 +297,6 @@ data class ExchangeRate(
                 body.text("asOf").orEmpty(),
                 source = body.text("source"),
             )
-
-        fun fromJson(
-            recordId: String,
-            body: JsonObject,
-        ): ExchangeRate = fromJson(body).let { if (it.id == recordId) it else it.copy(recordId = recordId) }
     }
 }
 

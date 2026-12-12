@@ -81,20 +81,20 @@ class AutomaticBackupsTest {
         val olderSelected = AutomaticBackups.fileName("Home", "a", "2026-11-20-0900", sealed = false)
         val newestSelected = AutomaticBackups.fileName("Home", "a", "2026-11-24-0900", sealed = false)
         val otherBudget = AutomaticBackups.fileName("Home", "b", "2026-11-25-0900", sealed = false)
-        val legacyUnscoped = "tandem-backup-home-2026-11-19-0900.zip"
+        val unscoped = "tandem-backup-home-2026-11-19-0900.zip"
         val names =
             listOf(
                 olderSelected,
                 newestSelected,
                 otherBudget,
-                legacyUnscoped,
+                unscoped,
                 "tandem-backup-home-office-2026-11-25-0900.zip",
                 "tandem-backup-home-2026-11-24-0900-copy.zip",
             )
         val delete = AutomaticBackups.toDelete(names, "a", keep = 1)
         assertEquals(listOf(olderSelected), delete)
         assertFalse(otherBudget in delete)
-        assertFalse(legacyUnscoped in delete)
+        assertFalse(unscoped in delete)
     }
 
     @Test

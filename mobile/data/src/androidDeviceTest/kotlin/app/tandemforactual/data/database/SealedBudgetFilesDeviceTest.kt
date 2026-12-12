@@ -72,21 +72,4 @@ class SealedBudgetFilesDeviceTest {
         files.remove("budget-1")
         assertTrue(root.resolve("backups").listFiles()!!.isEmpty())
     }
-
-    @Test
-    fun aPlaintextCopyIsEncryptedInPlace() {
-        root.deleteRecursively()
-        val files = files()
-        files.install("budget-2", plainBudget("old-copy")).close()
-        files.retire("budget-2", "reset-1")
-        files.install("budget-2", plainBudget("old-copy")).close()
-        files.sealBudget("budget-2", key, "{\"id\":\"key\"}")
-        assertNull(files.open("budget-2"))
-        assertFalse(root.resolve("backups/budget-2-reset-1.sqlite").exists())
-        assertTrue(root.listFiles()!!.filter { it.isFile }.none { it.contains("old-copy") })
-        val sealed = files.openSealed("budget-2", key)!!
-        assertEquals("old-copy", sealed.first("SELECT v FROM notes")!!["v"])
-        assertEquals(1L, sealed.first("SELECT count(*) AS n FROM sqlite_master WHERE type = 'index'")!!["n"])
-        sealed.close()
-    }
 }

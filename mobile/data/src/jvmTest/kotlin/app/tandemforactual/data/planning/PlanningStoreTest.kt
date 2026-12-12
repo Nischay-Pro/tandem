@@ -185,7 +185,8 @@ class PlanningStoreTest {
                 store.put("p3", JurisdictionPeriod.TYPE, JsonObject(mapOf("kind" to JsonPrimitive("NOPE"))))
                 store.deleteJurisdictionPeriod("p2")
                 assertEquals(listOf(home), store.jurisdictionPeriods().first())
-                val bill = SharedBill("b1", "Phone plan", "phone-plan", listOf(SharedBillMember("Alex", "alex", 4_000, "Zelle from Alex")))
+                val alex = SharedBillMember("Alex", "alex", 4_000, "Zelle from Alex")
+                val bill = SharedBill("b1", "Phone plan", "phone-plan", listOf(alex), startMonth = "2026-11")
                 store.save(bill)
                 store.save(bill.copy(id = "b2"))
                 store.deleteSharedBill("b2")
@@ -328,7 +329,7 @@ class PlanningStoreTest {
                 val period = JurisdictionPeriod("period-1", PeriodKind.RESIDENCE, Region.CA, "2024-01")
                 store.save(AccountCurrency("acct-1", "EUR"))
                 store.save(ExchangeRate("EUR", "USD", "1.08", "2026-11-01"))
-                store.put("rate-from-an-older-version", ExchangeRate.TYPE, ExchangeRate("GBP", "USD", "1.27", "2026-10-01").toJson())
+                store.put("rate-under-its-stored-id", ExchangeRate.TYPE, ExchangeRate("GBP", "USD", "1.27", "2026-10-01").toJson())
                 store.save(period)
 
                 val records = store.backupRecords()
@@ -338,7 +339,7 @@ class PlanningStoreTest {
                     records.map { it.second },
                 )
                 assertEquals(
-                    setOf("fx:EUR:USD:2026-11-01", "rate-from-an-older-version"),
+                    setOf("fx:EUR:USD:2026-11-01", "rate-under-its-stored-id"),
                     records.filter { it.second == ExchangeRate.TYPE }.map { it.first }.toSet(),
                 )
                 assertEquals(period.toJson(), records.last().third)

@@ -351,7 +351,7 @@ class TandemApiClient(
 
     /**
      * Opens the device's copy, or null when there's none to open. An encrypted budget's copy is kept encrypted under a
-     * key derived from its Actual key; a plaintext copy left by an earlier version is encrypted the first time it opens.
+     * key derived from its Actual key.
      */
     private suspend fun reopenStored(
         client: ActualServerClient,
@@ -371,15 +371,7 @@ class TandemApiClient(
         val existing = files.open(budgetId) ?: return null
         val info = ActualDirectBudget.storedKeyInfo(existing)
         val key = info?.let { runCatching { unlock(budgetId, it) }.onFailure { existing.close() }.getOrThrow() }
-        if (key == null || !files.canSeal) return reopen(client, files, existing, budgetId, key)
-        existing.close()
-        val copyKey = ActualDirectBudget.copyKey(key, budgetId)
-        val sealed =
-            runCatching {
-                files.sealBudget(budgetId, copyKey, ActualDirectBudget.encodeKeyInfo(info))
-                files.openSealed(budgetId, copyKey)
-            }.getOrNull()
-        return (sealed ?: files.open(budgetId))?.let { reopen(client, files, it, budgetId, key) }
+        return reopen(client, files, existing, budgetId, key)
     }
 
     private suspend fun reopen(

@@ -18,7 +18,7 @@ class FetchedRateChangesTest {
     fun fetchedRatesKeepTheirSourceAndEnteredOnesHaveNone() {
         val rate = fetched("EUR", "0.92", "2026-11-20")
         assertEquals(JsonPrimitive("frankfurter"), rate.toJson()["source"])
-        assertEquals(rate, ExchangeRate.fromJson(rate.id, rate.toJson()))
+        assertEquals(rate, ExchangeRate.fromJson(rate.toJson()))
         assertTrue(rate.fetched)
         assertTrue(rateBetween("EUR", "USD", listOf(rate))!!.fetched)
 

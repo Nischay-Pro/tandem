@@ -1074,6 +1074,7 @@ class TandemMobileSessionTest {
                         "account-2",
                         null,
                         desiredOrder = listOf("account-2", "account-1"),
+                        baseOrder = emptyList(),
                     ),
                 )
                 assertTrue(session.budgetEdits.manageBudgetPayee("budget-1", "payee-1", "rename", "Corner Market", null, null))
@@ -2702,37 +2703,6 @@ class TandemMobileSessionTest {
                 assertEquals(emptyList(), session.loadCachedBudgets())
                 assertEquals(
                     """{"serverUrl":"https://new.example.test","principalId":"principal-new"}""",
-                    preferences.read()["internal:budget-cache-owner-v1"],
-                )
-            } finally {
-                database.close()
-            }
-        }
-
-    @Test
-    fun restoringSavedIdentityAdoptsLegacyCacheOwnerWithoutLosingQueuedWrites() =
-        runBlocking {
-            val database = newDatabase()
-            try {
-                val preferences = AppPreferencesStore(database)
-                val repository = LocalBudgetRepository(database) { 1_000L }
-                seedCachedBudget(repository, preferences, withPendingWrite = true, saveOwner = false)
-                val credential = storedSession("https://old.example.test", "principal-old")
-                val session =
-                    TandemMobileSession(
-                        TandemApiClient(),
-                        database,
-                        { 1_000L },
-                        memoryCredentialStore(credential),
-                    )
-
-                assertEquals("https://old.example.test", session.restoreStoredSession())
-
-                assertTrue(repository.hasUnresolvedWrites())
-                assertNotNull(repository.findRecord("budget-1", "transaction", "txn-1"))
-                assertEquals(listOf("budget-1"), session.cachedBudgets.map { it.budgetId })
-                assertEquals(
-                    cacheOwner("https://old.example.test", "principal-old"),
                     preferences.read()["internal:budget-cache-owner-v1"],
                 )
             } finally {

@@ -169,7 +169,7 @@ class ActualServerClientTest {
         }
 
     @Test
-    fun reportsActualFailuresAndFallsBackToLegacyDiscovery() =
+    fun reportsActualFailures() =
         runBlocking {
             var reply = "{}"
             var status = HttpStatusCode.OK
@@ -177,7 +177,7 @@ class ActualServerClientTest {
                 MockEngine { request ->
                     when (request.url.encodedPath) {
                         "/account/needs-bootstrap" -> respond("""{"data":{"bootstrapped":false,"loginMethod":"openid"}}""")
-                        "/account/login-methods" -> respond("missing", HttpStatusCode.NotFound)
+                        "/account/login-methods" -> respond("""{"methods":[{"method":"openid","active":1}]}""")
                         else -> respond(reply, status)
                     }
                 },
@@ -326,7 +326,7 @@ class ActualServerClientTest {
         }
 
     @Test
-    fun doesNotHideLoginMethodDiscoveryServerFailuresAsLegacyFallback(): Unit =
+    fun reportsLoginMethodDiscoveryServerFailures(): Unit =
         runBlocking {
             HttpClient(
                 MockEngine { request ->

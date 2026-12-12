@@ -90,7 +90,7 @@ data class SharedBill(
     /** Day of the month shares are due; a month before then isn't late yet. */
     val dueDay: Int? = null,
     /** The first month tracked (yyyy-MM); earlier months without payments aren't counted as missed. */
-    val startMonth: String? = null,
+    val startMonth: String,
 ) {
     fun toJson(): JsonObject =
         jsonOf(
@@ -98,7 +98,7 @@ data class SharedBill(
             "tag" to JsonPrimitive(tag),
             "members" to JsonArray(members.map { it.toJson() }),
             "dueDay" to (dueDay?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull),
-            "startMonth" to startMonth.json(),
+            "startMonth" to JsonPrimitive(startMonth),
         )
 
     companion object {
@@ -107,14 +107,15 @@ data class SharedBill(
         fun fromJson(
             id: String,
             body: JsonObject,
-        ) = SharedBill(
-            id = id,
-            name = body.text("name").orEmpty(),
-            tag = body.text("tag").orEmpty(),
-            members = (body["members"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(SharedBillMember::fromJson) },
-            dueDay = body.int("dueDay"),
-            startMonth = body.text("startMonth"),
-        )
+        ): SharedBill? =
+            SharedBill(
+                id = id,
+                name = body.text("name").orEmpty(),
+                tag = body.text("tag").orEmpty(),
+                members = (body["members"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(SharedBillMember::fromJson) },
+                dueDay = body.int("dueDay"),
+                startMonth = body.text("startMonth") ?: return null,
+            )
 
         /** A tag Actual accepts: lowercase letters, digits and dashes, or [fallback] when [name] has none of them. */
         fun tagFor(
@@ -182,24 +183,12 @@ object SharedBills {
                 when {
                     paid >= share -> ShareState.PAID
                     paid > 0 -> ShareState.PARTLY_PAID
-                    start != null && monthId < start -> ShareState.NOT_TRACKED
-                    !isDue(bill, member, anchor(bill, member, payments) ?: monthId, monthId, today) -> ShareState.NOT_YET_DUE
+                    monthId < start -> ShareState.NOT_TRACKED
+                    !isDue(bill, member, start, monthId, today) -> ShareState.NOT_YET_DUE
                     else -> ShareState.MISSING
                 }
             MemberMonth(member, paid, state, share)
         }
-
-    /**
-     * The first month [member] owed a share: when they joined, else when the bill started, else, for bills saved before
-     * Tandem kept a start month, the month of their earliest payment.
-     */
-    fun anchor(
-        bill: SharedBill,
-        member: SharedBillMember,
-        payments: List<TaggedPayment>,
-    ): String? =
-        member.startMonth ?: bill.startMonth
-            ?: payments.filter { it.amountMinor > 0 && it.hasTag(bill.tag) && it.hasTag(member.tag) }.minOfOrNull { it.date.take(7) }
 
     /**
      * What [member] has paid, credited to months in order from the first month they owed, each up to the share owed that
@@ -212,7 +201,7 @@ object SharedBills {
         payments: List<TaggedPayment>,
     ): Map<String, Long> {
         val mine = payments.filter { it.amountMinor > 0 && it.hasTag(bill.tag) && it.hasTag(member.tag) }
-        var month = anchor(bill, member, payments) ?: return emptyMap()
+        var month = member.startMonth ?: bill.startMonth
         if (mine.isEmpty()) return emptyMap()
         var left = mine.sumOf { it.amountMinor }
         val credits = linkedMapOf<String, Long>()
@@ -259,15 +248,15 @@ object SharedBills {
             .first { it !in taken }
 
     /**
-     * [edited] as saved over [existing]: a new bill starts this month, a person added later starts this month, and a share
-     * that changes keeps the old amount for months before this one.
+     * [edited] as saved over [existing]: a person added later starts this month, and a share that changes keeps the old
+     * amount for months before this one.
      */
     fun withEdits(
         existing: SharedBill?,
         edited: SharedBill,
         currentMonth: String,
     ): SharedBill {
-        if (existing == null) return edited.copy(startMonth = edited.startMonth ?: currentMonth)
+        if (existing == null) return edited
         val lastMonth = SpendingInsights.shiftMonth(currentMonth, -1)
         val members =
             edited.members.map { member ->
@@ -275,7 +264,7 @@ object SharedBills {
                 val start = before.startMonth ?: existing.startMonth
                 val kept = before.earlierShares.filter { it.throughMonth < lastMonth }
                 val earlier =
-                    if (member.shareMinor == before.shareMinor || (start != null && start >= currentMonth)) {
+                    if (member.shareMinor == before.shareMinor || start >= currentMonth) {
                         before.earlierShares
                     } else {
                         kept + EarlierShare(lastMonth, before.shareFor(lastMonth))

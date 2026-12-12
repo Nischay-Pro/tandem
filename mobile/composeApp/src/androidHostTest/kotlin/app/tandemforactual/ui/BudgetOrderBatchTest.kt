@@ -205,10 +205,10 @@ class BudgetOrderBatchTest {
     }
 
     @Test
-    fun legacyMovesWithoutAStartingOrderAreSentOneByOne() {
-        val legacy = categoryDraft("fashion", base = emptyList(), order = listOf("b", "a"))
-        assertFalse(legacy.isOrderDraft())
-        val queue = BudgetReorderQueueState().enqueueOrderDraft(legacy)
+    fun aMoveWithoutAStartingOrderIsSentOnItsOwn() {
+        val move = categoryDraft("fashion", base = emptyList(), order = listOf("b", "a"))
+        assertFalse(move.isOrderDraft())
+        val queue = BudgetReorderQueueState().enqueueOrderDraft(move)
         assertEquals(queue, queue.foldOrderDrafts("batch-1"))
     }
 

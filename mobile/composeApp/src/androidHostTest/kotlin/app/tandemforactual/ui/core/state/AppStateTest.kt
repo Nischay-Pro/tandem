@@ -72,19 +72,6 @@ class AppStateTest {
     }
 
     @Test
-    fun removedEssentialsLayoutLabelsFallBackToComfortable() {
-        mapOf(
-            "Essentials" to "Comfortable",
-            "Essentials first" to "Comfortable",
-            "Bills first" to "Comfortable",
-        ).forEach { (oldLabel, expectedLabel) ->
-            val restored = AppState().apply { restorePersistentSettings(mapOf("homeLayout" to oldLabel)) }
-
-            assertEquals(expectedLabel, restored.homeLayout)
-        }
-    }
-
-    @Test
     fun mainCloudIndicatorDistinguishesOffSyncedSyncingAndAttentionStates() {
         fun status(
             syncEnabled: Boolean = true,
@@ -457,22 +444,6 @@ class AppStateTest {
         assertFalse(shouldTriggerAutomaticSyncForRouteEntry(AppRoute.CATEGORY_GROUP, AppRoute.BUDGET))
         assertFalse(shouldTriggerAutomaticSyncForRouteEntry(AppRoute.ACCOUNTS, AppRoute.BUDGET))
         assertFalse(shouldTriggerAutomaticSyncForRouteEntry(AppRoute.FIRST_SYNC, AppRoute.BUDGET))
-    }
-
-    @Test
-    fun unsupportedLegacySecurityPreferencesAreNotRestoredOrSaved() {
-        val restored =
-            AppState().apply {
-                restorePersistentSettings(
-                    mapOf(
-                        "faceUnlock" to "true",
-                        "confirmBeforeDelete" to "false",
-                    ),
-                )
-            }
-
-        assertFalse("faceUnlock" in restored.persistentSettings())
-        assertFalse("confirmBeforeDelete" in restored.persistentSettings())
     }
 
     @Test
