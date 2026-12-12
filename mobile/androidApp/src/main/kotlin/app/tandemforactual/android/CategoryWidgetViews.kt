@@ -51,7 +51,7 @@ internal fun categoryWidgetViews(
     return categoryViews(context, id, summary, size.rows)
 }
 
-private fun categoryViews(
+internal fun categoryViews(
     context: Context,
     id: Int,
     summary: CategoryWidgetSummary?,

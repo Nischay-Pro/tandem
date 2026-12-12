@@ -735,12 +735,12 @@ pages:
   using/tandem-extension.md:
     screens: sync-center, sync-preferences
   using/widgets/android.md:
-    exempt: Home screen widgets render in the launcher, outside the app; no automated widget capture exists yet.
+    images: pages/page-widgets-android-{mode}
   using/widgets/apple-watch.md:
     images: apple-watch-showcase
   using/widgets/index.md:
     screens: watch
   using/widgets/ios.md:
-    exempt: Home Screen widgets render on the Home Screen, outside the app; no automated widget capture exists yet.
+    images: pages/page-widgets-ios-{mode}
   using/widgets/wear-os.md:
     images: wear-os-showcase

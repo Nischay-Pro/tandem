@@ -1,5 +1,7 @@
 # Android widgets
 
+![Tandem's Android widgets with demo amounts: Budget in small, medium and large, Quick add, Left to spend as a single amount and as a list, Net worth, Account balances, Upcoming bills, Monthly spending, and the Budget and Left to spend widgets sized for a flip phone's cover screen](../../images/screenshots/pages/page-widgets-android-light.webp)
+
 Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants for foldable devices (such as Samsung Galaxy Z Flip cover screens) and a system **Quick Settings Tile**.
 
 ## Android widget catalog

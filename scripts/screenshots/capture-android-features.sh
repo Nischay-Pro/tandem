@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Captures Tandem feature-gallery screenshots on the running Android phone emulator.
-# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|batch-accents> [server url]
+# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|batch-accents|widgets> [server url]
 # The pages batches capture every screen scripts/screenshots/page-captures.py lists from docs/features.yml.
 set -euo pipefail
 apk="$1"
@@ -63,6 +63,26 @@ case "$batch" in
         sleep 2
         adb exec-out screencap -p > "$out/accent-$mode-${accent,,}.png"
         echo "captured accent-$mode-${accent,,}"
+      done
+    done
+    adb shell cmd uimode night no >/dev/null
+    exit 0
+    ;;
+  widgets)
+    sleep 5
+    for mode in light dark; do
+      if [ "$mode" = dark ]; then adb shell cmd uimode night yes >/dev/null; else adb shell cmd uimode night no >/dev/null; fi
+      clean_status_bar
+      for page in home more cover; do
+        adb shell am force-stop "$package"
+        adb shell input keyevent KEYCODE_WAKEUP
+        adb shell wm dismiss-keyguard
+        adb shell am start -n "$package/app.tandemforactual.android.WidgetPreviewActivity" --es page "$page" >/dev/null
+        sleep 8
+        clean_status_bar
+        sleep 2
+        adb exec-out screencap -p > "$out/widgets-android-$mode-$page.png"
+        echo "captured widgets-android-$mode-$page"
       done
     done
     adb shell cmd uimode night no >/dev/null

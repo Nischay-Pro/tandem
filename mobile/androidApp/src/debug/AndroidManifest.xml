@@ -1,1 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <application>
+    <activity
+      android:name=".WidgetPreviewActivity"
+      android:exported="true"
+      android:theme="@style/Theme.Tandem.App" />
+  </application>
+</manifest>

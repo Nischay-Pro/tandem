@@ -41,7 +41,7 @@ class QuickAddWidget : AppWidgetProvider() {
             return provider == ComponentName(context, QuickAddWidget::class.java)
         }
 
-        private fun quickAddViews(
+        internal fun quickAddViews(
             context: Context,
             widgetId: Int,
         ): RemoteViews {
