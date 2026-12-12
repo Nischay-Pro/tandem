@@ -50,6 +50,7 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_intro
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_pension_adjustment
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_tfsa_room
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_contributions
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_confirm
@@ -74,14 +75,15 @@ internal fun RrspRoomScreen(
     val year = platformTodayIsoDate().take(4).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
+    val rrspYears = listOf(year, year - 1)
     var rrspYear by remember { mutableStateOf(year) }
-    val rrspDraft = remember(rrspYear) { RrspDraft(rrsp?.rrspInputs?.get(rrspYear)) }
+    val rrspDrafts = remember { rrspYears.associateWith { RrspDraft(rrsp?.rrspInputs?.get(it)) } }
     val starts = rememberRoomStarts(carried, year)
     val fhsa = carried.firstOrNull { it.planId == Fhsa.id }
     val fhsaBefore = remember { mutableStateOf(fhsa?.fhsaContributedBefore.dollarsIn(year)) }
     val fhsaOpened = remember { mutableStateOf(fhsa?.fhsaOpenedYear?.toString().orEmpty()) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        if (rrsp != null || carried.isEmpty()) RrspFields(listOf(year, year - 1), rrspYear, { rrspYear = it }, rrspDraft)
+        if (rrsp != null || carried.isEmpty()) RrspFields(rrspYears, rrspYear, { rrspYear = it }, rrspDrafts.getValue(rrspYear))
         carried.forEach { profile ->
             val field = starts.getValue(profile.planId)
             TextFieldCard(
@@ -119,7 +121,7 @@ internal fun RrspRoomScreen(
         val enabled = !state.readOnlyMode
         TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = enabled, loading = submit.running) {
             val rrspBase = rrsp ?: RetirementProfile(Rrsp.id)
-            val rrspSaved = rrspBase.copy(rrspInputs = rrspBase.rrspInputs.withYear(rrspYear, rrspDraft.inputs()))
+            val rrspSaved = rrspBase.copy(rrspInputs = rrspBase.rrspInputs.withDrafts(rrspDrafts))
             val fhsaTyped = FhsaTyped(fhsaBefore.value, fhsaOpened.value)
             val changed =
                 listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +
@@ -143,6 +145,12 @@ internal fun Map<Int, RrspInputs>.withYear(
     year: Int,
     inputs: RrspInputs?,
 ): Map<Int, RrspInputs> = if (inputs == null) this - year else this + (year to inputs)
+
+/** These notice figures with each year's draft applied where it was changed; untouched years stay as they are. */
+private fun Map<Int, RrspInputs>.withDrafts(drafts: Map<Int, RrspDraft>): Map<Int, RrspInputs> =
+    drafts.entries.fold(this) { figures, (draftYear, draft) ->
+        if (draft.changed()) figures.withYear(draftYear, draft.inputs()) else figures
+    }
 
 /** An FHSA's figures as typed: what went in before this year, and the year the first FHSA was opened. */
 private data class FhsaTyped(
@@ -226,8 +234,12 @@ private class RrspDraft(
             .orEmpty(),
     )
 
+    private val typedAtStart = inputs()
+
     fun inputs(): RrspInputs? =
         income.toLongOrNull()?.let { RrspInputs(it * 100, (adjustment.toLongOrNull() ?: 0) * 100, (carried.toLongOrNull() ?: 0) * 100) }
+
+    fun changed() = inputs() != typedAtStart
 }
 
 /** The notice figures for [year], one of [years] the person can pick from. */
@@ -287,6 +299,11 @@ private fun RrspFields(
     )
     Text(
         stringResource(Res.string.retirement_rrsp_first_days),
+        color = palette.muted,
+        fontSize = TandemTypography.label,
+    )
+    Text(
+        stringResource(Res.string.retirement_rrsp_unused_contributions),
         color = palette.muted,
         fontSize = TandemTypography.label,
     )
