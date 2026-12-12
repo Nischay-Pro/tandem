@@ -81,7 +81,7 @@ internal class PlanningStartOverController(
     fun stuckOn(budgetId: String): String? = planning.keyStatus.stuckOn(budgetId)
 
     /** Whether to ask to save the new recovery key: not while the budget is open with an Actual key, which the next sync moves it under. */
-    suspend fun asksToSaveKey(budgetId: String): Boolean = apiClient.budgetSecret(budgetId) == null
+    suspend fun asksToSaveKey(budgetId: String): Boolean = !planning.keyFollowsActual(budgetId)
 
     /** Whether the chosen extension service is known to be too old to start planning sync over. */
     val needsServerUpdate: Boolean
