@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -99,6 +100,7 @@ internal fun PlanningRecoveryKeyRows(
         DividerLine()
         PlanningStartOverAction(startOver)
     }
+    val replaceable by produceState(false, budgetId, sheet, keyVersion) { value = planning.canReplacePlanningKey(budgetId) }
     RecoveryKeySheet(
         sheet == RecoveryKeySheetShown.KEY,
         recoveryKey,
@@ -112,7 +114,7 @@ internal fun PlanningRecoveryKeyRows(
                 unfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },
-        canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted,
+        canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted && replaceable,
         appLockOn = state.biometricLockEnabled,
         onDismiss = { sheet = null },
     )

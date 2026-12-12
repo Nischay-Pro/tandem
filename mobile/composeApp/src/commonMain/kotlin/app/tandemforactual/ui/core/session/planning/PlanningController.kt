@@ -389,6 +389,9 @@ internal class PlanningController(
         LastPlanningSync.save(database, budgetId, syncStatus)
     }
 
+    /** Whether [replacePlanningKey] can run; Settings offers it only then. */
+    suspend fun canReplacePlanningKey(budgetId: String): Boolean = planningKeyReplaceable(apiClient.budgetSecret(budgetId))
+
     /**
      * Replaces the planning key and its recovery key, as after losing a device. Other devices need the new recovery key to
      * keep syncing; the lost one can't read anything synced afterwards. Returns false when it couldn't be replaced.
@@ -396,7 +399,7 @@ internal class PlanningController(
     suspend fun replacePlanningKey(budgetId: String): Boolean {
         if (writableStore(budgetId) == null) return false
         val dao = database()?.planningRecordDao() ?: return false
-        if (apiClient.budgetSecret(budgetId) != null) return false
+        if (!canReplacePlanningKey(budgetId)) return false
         var replaced = false
         try {
             planningExchangeLock.withLock {
@@ -765,3 +768,6 @@ internal fun extensionFailureStatus(
         status == 429 -> PlanningSyncStatus.BUSY
         else -> PlanningSyncStatus.WAITING
     }
+
+/** A budget open with Actual's key keeps its planning key, even while the budget list still says it isn't encrypted. */
+internal fun planningKeyReplaceable(budgetSecret: ByteArray?): Boolean = budgetSecret == null
