@@ -183,7 +183,7 @@ private suspend fun keepSharedKeyWrapped(
         }
 
         else -> {
-            Unit
+            return
         }
     }
 }
