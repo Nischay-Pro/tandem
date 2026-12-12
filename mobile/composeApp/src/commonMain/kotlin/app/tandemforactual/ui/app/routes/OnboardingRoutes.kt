@@ -85,7 +85,7 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
         AppRoute.SETUP_COMPLETE to
             @Composable { ctx ->
                 with(ctx) {
-                    SetupCompleteScreen(state, navigation)
+                    SetupCompleteScreen(state, navigation, mobileSession)
                 }
             },
     )

@@ -1897,6 +1897,13 @@
     <string name="export_range_all">Everything</string>
     <string name="export_range_year">This year</string>
     <string name="export_section">Export</string>
+    <string name="extension_sync_found_detail">Another device already syncs planning details through it. Enter that device’s recovery key to sync them here too.</string>
+    <string name="extension_sync_found_enter_key">Enter recovery key</string>
+    <string name="extension_sync_found_not_now">Not now</string>
+    <string name="extension_sync_found_setup_detail">Sync planning details, such as savings goals and debt plans, across your devices? If you skip, they stay on this device.</string>
+    <string name="extension_sync_found_skip">Skip</string>
+    <string name="extension_sync_found_title">Tandem Extension Sync found on your server</string>
+    <string name="extension_sync_found_turn_on">Turn on</string>
     <string name="feedback_dismiss">Dismiss message</string>
     <string name="field_choose">Choose %1$s</string>
     <string name="field_hide_secret">Hide %1$s</string>
@@ -5123,7 +5130,6 @@
     <string name="setup_not_set">Not set</string>
     <string name="setup_on_this_server">On this server</string>
     <string name="setup_open">Open</string>
-    <string name="setup_open_api_gateway_setup_guide">See how Tandem works</string>
     <string name="setup_open_budget">Open budget</string>
     <string name="setup_open_saved_copy">Open saved copy</string>
     <string name="setup_openid">OpenID</string>
@@ -5150,6 +5156,7 @@
     </plurals>
     <string name="setup_saving_your_budget_for_offline">Saving your budget for offline use.</string>
     <string name="setup_secure_connection">Secure connection</string>
+    <string name="setup_see_how_tandem_works">See how Tandem works</string>
     <string name="setup_select_the_actual_budget_to">Select the Actual budget to use on this device.</string>
     <string name="setup_select_the_budget_saved_on">Select the budget saved on this device.</string>
     <string name="setup_server">Server</string>
@@ -5407,8 +5414,8 @@
     <string name="sync_center_folder_access_lost">Can’t open the planning folder</string>
     <string name="sync_center_folder_missing">Planning folder not found</string>
     <string name="sync_center_folder_rejected">WebDAV sign-in rejected</string>
-    <string name="sync_center_gateway_outdated_detail">This app is newer than the Tandem gateway on your server. Update the gateway to get the latest fixes.</string>
-    <string name="sync_center_gateway_outdated_title">Tandem gateway %1$s — update available</string>
+    <string name="sync_center_gateway_outdated_detail">This app is newer than Tandem Extension Sync on your server. Update it to get the latest fixes.</string>
+    <string name="sync_center_gateway_outdated_title">Tandem Extension Sync %1$s — update available</string>
     <string name="sync_center_manage">Manage</string>
     <string name="sync_center_not_synced_yet">Not synced yet</string>
     <string name="sync_center_reset">Reset sync state</string>

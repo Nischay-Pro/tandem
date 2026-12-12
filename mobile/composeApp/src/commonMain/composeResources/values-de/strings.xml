@@ -288,7 +288,6 @@
     <string name="setup_not_set">Nicht festgelegt</string>
     <string name="setup_on_this_server">Auf diesem Server</string>
     <string name="setup_open">Öffnen</string>
-    <string name="setup_open_api_gateway_setup_guide">So funktioniert Tandem</string>
     <string name="setup_open_budget">Budget öffnen</string>
     <string name="setup_open_saved_copy">Gespeicherte Kopie öffnen</string>
     <string name="setup_opening_sign_in">Anmeldung wird geöffnet</string>
@@ -300,6 +299,7 @@
     <string name="setup_saved_on_this_device">Auf diesem Gerät gespeichert</string>
     <string name="setup_saving_your_budget_for_offline">Dein Budget wird für die Offline-Nutzung gespeichert.</string>
     <string name="setup_secure_connection">Sichere Verbindung</string>
+    <string name="setup_see_how_tandem_works">So funktioniert Tandem</string>
     <string name="setup_select_the_actual_budget_to">Wähle das Actual-Budget für dieses Gerät aus.</string>
     <string name="setup_select_the_budget_saved_on">Wähle das auf diesem Gerät gespeicherte Budget aus.</string>
     <string name="setup_server_is_reachable">Server erreichbar</string>

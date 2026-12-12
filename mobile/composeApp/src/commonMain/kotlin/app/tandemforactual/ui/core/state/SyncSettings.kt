@@ -38,6 +38,9 @@ internal interface SyncSettings {
     /** Counts the person's planning sync choices, so each one syncs straight away; never saved. */
     var planningSyncChoices: Int
 
+    /** Servers whose offer to turn on Tandem's extension service was answered, by [extensionSyncServerKey]. */
+    var extensionSyncAnswered: Set<String>
+
     fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
         automaticBackupLastRun = saved[AutomaticBackupSettings.LAST_RUN]?.toLongOrNull()
         automaticBackupResult = AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY])
@@ -64,6 +67,7 @@ internal class SyncSettingsState : SyncSettings {
     override var planningSyncFolder by mutableStateOf<String?>(null)
     override var planningSyncFolderLabel by mutableStateOf<String?>(null)
     override var planningSyncChoices by mutableStateOf(0)
+    override var extensionSyncAnswered by mutableStateOf<Set<String>>(emptySet())
 }
 
 internal fun SyncSettings.syncPreferences(): Map<String, String> =
@@ -77,6 +81,7 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
         PlanningSyncBackend.KEY to planningSyncBackend.name,
         PlanningSyncBackend.FOLDER_KEY to planningSyncFolder.orEmpty(),
         PlanningSyncBackend.FOLDER_LABEL_KEY to planningSyncFolderLabel.orEmpty(),
+        EXTENSION_SYNC_ANSWERED_KEY to extensionSyncAnswered.sorted().joinToString("\n"),
     ) + automaticBackup.toPreferences()
 
 internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
@@ -91,7 +96,15 @@ internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
     planningSyncBackend = PlanningSyncBackend.restore(saved[PlanningSyncBackend.KEY]) ?: planningSyncBackend
     planningSyncFolder = saved[PlanningSyncBackend.FOLDER_KEY]?.takeIf(String::isNotBlank)
     planningSyncFolderLabel = saved[PlanningSyncBackend.FOLDER_LABEL_KEY]?.takeIf(String::isNotBlank)
+    extensionSyncAnswered =
+        saved[EXTENSION_SYNC_ANSWERED_KEY]
+            ?.lines()
+            ?.filter(String::isNotBlank)
+            ?.toSet()
+            .orEmpty()
 }
+
+private const val EXTENSION_SYNC_ANSWERED_KEY = "extensionSyncAnswered"
 
 /** Turns background sync off for a reason the person didn't choose, so Sync settings can say why. */
 internal fun SyncSettings.stopBackgroundSync() {
