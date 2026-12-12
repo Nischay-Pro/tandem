@@ -149,7 +149,7 @@ class PlanningSyncTest {
     fun wrapsKeysSoOnlyMembersCanUnwrapThem() {
         val key = PlanningCipher.newKey()
         val secret = ByteArray(32) { 7 }
-        val wrapped = PlanningKeys.wrap(key, secret, "budget")
+        val wrapped = PlanningKeys.wrap(key, secret, "budget", PlanningKeyWrapping.RECOVERY_KEY)
         assertContentEquals(key, PlanningKeys.unwrap(wrapped, secret, "budget"))
         assertFailsWith<PlanningKeyMismatchException> { PlanningKeys.unwrap(wrapped, ByteArray(32), "budget") }
         assertFailsWith<PlanningKeyMismatchException> { PlanningKeys.unwrap(wrapped, secret, "other") }
@@ -182,7 +182,7 @@ class PlanningSyncTest {
                 assertFailsWith<BudgetReadOnlyException> { phone.store.save(SavingsGoal("n", "Car", 9_000, "USD")) }
                 assertFailsWith<BudgetReadOnlyException> { phone.store.delete("g", SavingsGoal.TYPE) }
                 val phoneKey = PlanningCipher.newKey()
-                assertContentEquals(phoneKey, phone.sync.agreeOnKey(phoneKey, ByteArray(32) { 3 }))
+                assertContentEquals(phoneKey, phone.sync.agreeOnKey(phoneKey, ByteArray(32) { 3 }, PlanningKeyWrapping.RECOVERY_KEY))
                 assertNull(server.key)
                 assertEquals(PlanningSyncResult(0, 1), phone.sync())
                 assertEquals(listOf("g", "t"), phone.goals().map { it.id })
@@ -374,14 +374,24 @@ class PlanningSyncTest {
                 val server = FakeServer()
                 val secret = ByteArray(32) { 1 }
                 val winner = PlanningCipher.newKey()
-                server.raceKey = PlanningKeys.wrap(winner, secret, "b")
+                server.raceKey = PlanningKeys.wrap(winner, secret, "b", PlanningKeyWrapping.RECOVERY_KEY)
                 val sync = PlanningSync(db.planningRecordDao(), "b", server.transport()) { 1L }
-                assertContentEquals(winner, sync.agreeOnKey(PlanningCipher.newKey(), secret))
-                assertFailsWith<PlanningKeyMismatchException> { sync.agreeOnKey(PlanningCipher.newKey(), ByteArray(32)) }
+                assertContentEquals(winner, sync.agreeOnKey(PlanningCipher.newKey(), secret, PlanningKeyWrapping.RECOVERY_KEY))
+                assertFailsWith<PlanningKeyMismatchException> {
+                    sync.agreeOnKey(
+                        PlanningCipher.newKey(),
+                        ByteArray(32),
+                        PlanningKeyWrapping.RECOVERY_KEY,
+                    )
+                }
                 val mine = PlanningCipher.newKey()
                 assertContentEquals(
                     mine,
-                    PlanningSync(db.planningRecordDao(), "c", FakeServer().transport()) { 1L }.agreeOnKey(mine, secret),
+                    PlanningSync(
+                        db.planningRecordDao(),
+                        "c",
+                        FakeServer().transport(),
+                    ) { 1L }.agreeOnKey(mine, secret, PlanningKeyWrapping.RECOVERY_KEY),
                 )
             } finally {
                 db.closeDatabase()
@@ -485,7 +495,7 @@ class PlanningSyncTest {
     fun rotatingTheKeyLocksOutDevicesWithoutTheNewSecret() =
         devices(2) { server, (phone, tablet) ->
             val oldSecret = ByteArray(32) { 4 }
-            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret)
+            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
             val old = PlanningStore(phone.dao, "b", PlanningCipher(oldKey)) { 1L }
             old.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
             phone.sync.sync(PlanningCipher(oldKey))
@@ -500,14 +510,16 @@ class PlanningSyncTest {
             val rotated = PlanningStore(phone.dao, "b", PlanningCipher(newKey)) { 2L }
             assertEquals(listOf("Holiday"), rotated.savingsGoals().first().map { it.name })
 
-            assertFailsWith<PlanningKeyMismatchException> { tablet.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret) }
-            val shared = tablet.sync.agreeOnKey(PlanningCipher.newKey(), newSecret)
+            assertFailsWith<PlanningKeyMismatchException> {
+                tablet.sync.agreeOnKey(PlanningCipher.newKey(), oldSecret, PlanningKeyWrapping.RECOVERY_KEY)
+            }
+            val shared = tablet.sync.agreeOnKey(PlanningCipher.newKey(), newSecret, PlanningKeyWrapping.RECOVERY_KEY)
             assertContentEquals(newKey, shared)
             tablet.sync.sync(PlanningCipher(shared))
             val reader = PlanningStore(tablet.dao, "b", PlanningCipher(shared)) { 3L }
             assertEquals(listOf("Holiday"), reader.savingsGoals().first().map { it.name })
 
-            server.raceKey = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
+            server.raceKey = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b", PlanningKeyWrapping.RECOVERY_KEY)
             assertFalse(phone.sync.rotate(newKey, PlanningCipher.newKey(), ByteArray(32) { 6 }) {})
         }
 
@@ -515,7 +527,7 @@ class PlanningSyncTest {
     fun rotatingKeepsNewerEditsFromOtherDevices() =
         devices(2) { server, (phone, tablet) ->
             val secret = ByteArray(32) { 4 }
-            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), secret)
+            val oldKey = phone.sync.agreeOnKey(PlanningCipher.newKey(), secret, PlanningKeyWrapping.RECOVERY_KEY)
             val phoneOld = PlanningStore(phone.dao, "b", PlanningCipher(oldKey)) { phone.time }
             val tabletOld = PlanningStore(tablet.dao, "b", PlanningCipher(oldKey)) { tablet.time }
             phoneOld.save(SavingsGoal("g", "Holiday", 1_000, "USD"))

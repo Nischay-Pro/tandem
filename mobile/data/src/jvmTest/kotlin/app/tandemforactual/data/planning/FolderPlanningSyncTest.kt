@@ -82,8 +82,8 @@ class FolderPlanningSyncTest {
     fun twoDevicesAgreeOnAKeyAndConvergeThroughTheFolder() =
         folderDevices(2) { folder, (phone, tablet) ->
             val secret = ByteArray(32) { 2 }
-            assertContentEquals(phone.key, phone.sync.agreeOnKey(phone.key, secret))
-            assertContentEquals(phone.key, tablet.sync.agreeOnKey(PlanningCipher.newKey(), secret))
+            assertContentEquals(phone.key, phone.sync.agreeOnKey(phone.key, secret, PlanningKeyWrapping.RECOVERY_KEY))
+            assertContentEquals(phone.key, tablet.sync.agreeOnKey(PlanningCipher.newKey(), secret, PlanningKeyWrapping.RECOVERY_KEY))
             phone.store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
             tablet.store.save(SavingsGoal("t", "Tablet", 5, "USD"))
             phone.sync()
@@ -106,13 +106,13 @@ class FolderPlanningSyncTest {
             val winner = PlanningCipher.newKey()
             val elsewhere = MemoryFolder()
             val other = FolderPlanningTransport(elsewhere, "b", { winner }, MemoryFolderState())
-            assertTrue(other.putKey(PlanningKeys.wrap(winner, secret, "b"), null))
+            assertTrue(other.putKey(PlanningKeys.wrap(winner, secret, "b", PlanningKeyWrapping.RECOVERY_KEY), null))
             folder.afterWrite = { name ->
                 folder.afterWrite = {}
                 folder.files[name] = elsewhere.files.getValue(name)
             }
 
-            assertContentEquals(winner, phone.sync.agreeOnKey(phone.key, secret))
+            assertContentEquals(winner, phone.sync.agreeOnKey(phone.key, secret, PlanningKeyWrapping.RECOVERY_KEY))
             assertFalse(phone.sync.rotate(phone.key, PlanningCipher.newKey(), secret) {})
         }
 
@@ -270,7 +270,7 @@ class FolderPlanningSyncTest {
     fun replacingTheKeyMovesTheFolderToIt() =
         folderDevices(2) { folder, (phone, tablet) ->
             val oldKey = phone.key
-            phone.sync.agreeOnKey(oldKey, ByteArray(32) { 4 })
+            phone.sync.agreeOnKey(oldKey, ByteArray(32) { 4 }, PlanningKeyWrapping.RECOVERY_KEY)
             phone.store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
             phone.sync()
 
@@ -285,7 +285,7 @@ class FolderPlanningSyncTest {
                     .toSet()
             assertEquals(setOf(PlanningKeys.keyId(newKey).take(8)), tags)
 
-            tablet.key = tablet.sync.agreeOnKey(tablet.key, newSecret)
+            tablet.key = tablet.sync.agreeOnKey(tablet.key, newSecret, PlanningKeyWrapping.RECOVERY_KEY)
             assertContentEquals(newKey, tablet.key)
             tablet.sync()
             assertEquals(listOf("Holiday"), tablet.goals().map { it.name })

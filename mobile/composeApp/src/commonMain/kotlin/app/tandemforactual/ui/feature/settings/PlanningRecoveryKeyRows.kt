@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.formatRecoveryKey
@@ -71,12 +70,7 @@ internal fun PlanningRecoveryKeyRows(
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
     var unfinished by remember(budgetId) { mutableStateOf(false) }
     val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
-    LaunchedEffect(state.recoveryKeyRequest) {
-        state.recoveryKeyRequest?.let { request ->
-            sheet = if (request == RecoveryKeyRequest.SCAN) RecoveryKeySheetShown.SCAN else RecoveryKeySheetShown.KEY
-        }
-        state.recoveryKeyRequest = null
-    }
+    RecoveryKeyRequests(state) { sheet = it }
     val recoveryKey =
         remember(budgetId, sheet, startOver.showingNewKey, keyVersion) { formatRecoveryKey(planning.keyring.recoveryKey(budgetId)) }
     val saved =
@@ -91,14 +85,7 @@ internal fun PlanningRecoveryKeyRows(
             keyVersion++
         }
     }
-    if (needsKey) {
-        RecoveryKeyEntryActions(
-            stringResource(Res.string.recovery_key_needed),
-            onScan = { sheet = RecoveryKeySheetShown.SCAN },
-            onEnter = { sheet = RecoveryKeySheetShown.KEY },
-        )
-        DividerLine()
-    }
+    if (needsKey) NeededKeyActions { sheet = it }
     RecoveryKeyListRows(needsKey, saved) { sheet = it }
     val stillPending =
         remember(budgetId, unfinished, planning.keyring.startOverMarkVersion(budgetId)) {
@@ -125,14 +112,40 @@ internal fun PlanningRecoveryKeyRows(
                 unfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },
-        canReplace = !state.readOnlyMode,
+        canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted,
+        appLockOn = state.biometricLockEnabled,
         onDismiss = { sheet = null },
     )
     PairingSheets(sheet, budgetId, planning.keyring, state.biometricLockEnabled, useKey) { sheet = it }
-    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE) {
+    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE, state.biometricLockEnabled) {
         keyVersion++
         sheet = null
     }
+}
+
+/** Opens the sheet a notice asked for, once. */
+@Composable
+private fun RecoveryKeyRequests(
+    state: AppState,
+    onSheet: (RecoveryKeySheetShown) -> Unit,
+) {
+    LaunchedEffect(state.recoveryKeyRequest) {
+        state.recoveryKeyRequest?.let { request ->
+            onSheet(if (request == RecoveryKeyRequest.SCAN) RecoveryKeySheetShown.SCAN else RecoveryKeySheetShown.KEY)
+        }
+        state.recoveryKeyRequest = null
+    }
+}
+
+/** Scanning or typing another device's key, while this device needs one. */
+@Composable
+private fun NeededKeyActions(onSheet: (RecoveryKeySheetShown) -> Unit) {
+    RecoveryKeyEntryActions(
+        stringResource(Res.string.recovery_key_needed),
+        onScan = { onSheet(RecoveryKeySheetShown.SCAN) },
+        onEnter = { onSheet(RecoveryKeySheetShown.KEY) },
+    )
+    DividerLine()
 }
 
 /** The QR code for adding another device, and the scanner that reads one from another device. */
@@ -149,7 +162,7 @@ private fun PairingSheets(
         sheet == RecoveryKeySheetShown.QR,
         budgetId,
         keyring,
-        appLockOn = appLockOn && LocalDeviceAuthenticator.current != null,
+        appLockOn = appLockOn,
         onDismiss = { onSheet(null) },
     )
     ScanRecoveryKeySheet(
@@ -221,11 +234,13 @@ private fun SaveKeySheet(
     recoveryKey: String,
     startOver: PlanningStartOverState,
     showingSave: Boolean,
+    appLockOn: Boolean,
     onClosed: () -> Unit,
 ) {
     SaveRecoveryKeySheet(
         showingSave || startOver.showingNewKey,
         recoveryKey,
+        appLockOn,
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)
             onClosed()

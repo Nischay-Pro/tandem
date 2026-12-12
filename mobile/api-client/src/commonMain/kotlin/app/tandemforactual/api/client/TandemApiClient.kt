@@ -444,6 +444,17 @@ class TandemApiClient(
     /** The Actual key of an open encrypted budget, used to wrap its planning key. */
     suspend fun budgetSecret(budgetId: String): ByteArray? = budgetMutex.withLock { openBudgets[budgetId]?.keySecret }
 
+    /**
+     * How Actual's server encrypts this budget now, against the key this device has it open with. It asks the server,
+     * never the device's copy, which can be behind another device's change.
+     */
+    suspend fun serverEncryption(budgetId: String): ServerBudgetEncryption {
+        val file = sessionMutex.withLock { requireServer().let { client -> call { client.budgetFile(budgetId) } } }
+        val serverKeyId = file.encryptKeyId ?: return ServerBudgetEncryption.OFF
+        val openKeyId = budgetMutex.withLock { openBudgets[budgetId]?.keyId }
+        return if (serverKeyId == openKeyId) ServerBudgetEncryption.THIS_KEY else ServerBudgetEncryption.OTHER_KEY
+    }
+
     /** Sets the device's copy aside as a dated backup, for when Actual reset the budget's sync history. */
     suspend fun retireBudget(budgetId: String) {
         budgetMutex.withLock {

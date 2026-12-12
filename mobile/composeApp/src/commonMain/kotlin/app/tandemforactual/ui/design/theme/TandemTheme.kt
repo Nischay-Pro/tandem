@@ -91,6 +91,12 @@ internal object TandemIconSize {
 
 internal val TandemBrandPurple = Color(0xFF805AD5)
 
+/** QR code colours: dark modules on a light ground in every theme, since scanners read that most reliably. */
+internal object TandemQrColors {
+    val modules = Color(0xFF000000)
+    val background = Color(0xFFFFFFFF)
+}
+
 internal object TandemSpacing {
     val xxSmall = 2.dp
     val extraSmall = 4.dp

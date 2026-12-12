@@ -40,11 +40,11 @@ class PlanningKeyRewrapTest {
     @Test
     fun aDeviceTellsWhetherItHoldsTheSharedKeyWithoutOpeningIt() =
         withDevices(1) { server, key, (phone) ->
-            server.key = PlanningKeys.wrap(key, recovery, "b")
+            server.key = PlanningKeys.wrap(key, recovery, "b", PlanningKeyWrapping.RECOVERY_KEY)
             assertFalse(phone.sync.opensAgreedKey(recovery))
             assertFalse(phone.sync.holdsAgreedKey(key))
 
-            assertFailsWith<PlanningKeyMismatchException> { phone.sync.agreeOnKey(key, actualKey) }
+            assertFailsWith<PlanningKeyMismatchException> { phone.sync.agreeOnKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY) }
             assertTrue(phone.sync.holdsAgreedKey(key))
             assertFalse(phone.sync.holdsAgreedKey(PlanningCipher.newKey()))
             assertFalse(phone.sync.opensAgreedKey(actualKey))
@@ -54,23 +54,23 @@ class PlanningKeyRewrapTest {
     @Test
     fun turningEncryptionOnAndOffMovesTheWrapAndKeepsEverything() =
         withDevices(2) { server, key, (phone, tablet) ->
-            phone.sync.agreeOnKey(key, recovery)
+            phone.sync.agreeOnKey(key, recovery, PlanningKeyWrapping.RECOVERY_KEY)
             phone.store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
             phone.sync()
             val cells = server.cells.keys.toList()
 
-            assertTrue(phone.sync.rewrapSharedKey(key, actualKey))
+            assertTrue(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
             assertContentEquals(key, opens(server, actualKey))
             assertNull(opens(server, recovery))
             assertEquals(cells, server.cells.keys.toList())
             val wrapped = server.key
-            assertTrue(phone.sync.rewrapSharedKey(key, actualKey))
+            assertTrue(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
             assertSame(wrapped, server.key)
 
             val newcomerKey = PlanningCipher.newKey()
             val newcomer = Device(server, newcomerKey, 5_000)
             try {
-                assertContentEquals(key, newcomer.sync.agreeOnKey(newcomerKey, actualKey))
+                assertContentEquals(key, newcomer.sync.agreeOnKey(newcomerKey, actualKey, PlanningKeyWrapping.BUDGET_KEY))
             } finally {
                 newcomer.db.closeDatabase()
             }
@@ -79,7 +79,7 @@ class PlanningKeyRewrapTest {
             assertContentEquals(derived, PlanningKeys.recoveryKeyFor(key.copyOf(), "b"))
             assertFalse(derived.contentEquals(PlanningKeys.recoveryKeyFor(key, "c")))
             assertFalse(derived.contentEquals(PlanningKeys.recoveryKeyFor(PlanningCipher.newKey(), "b")))
-            assertTrue(tablet.sync.rewrapSharedKey(key, derived))
+            assertTrue(tablet.sync.rewrapSharedKey(key, derived, PlanningKeyWrapping.RECOVERY_KEY))
             assertContentEquals(key, opens(server, derived))
             assertEquals(cells, server.cells.keys.toList())
             tablet.sync()
@@ -89,11 +89,11 @@ class PlanningKeyRewrapTest {
     @Test
     fun devicesRewrappingAtOnceBothLeaveTheSameKey() =
         withDevices(2) { server, key, (phone, tablet) ->
-            phone.sync.agreeOnKey(key, recovery)
-            tablet.sync.agreeOnKey(key, recovery)
+            phone.sync.agreeOnKey(key, recovery, PlanningKeyWrapping.RECOVERY_KEY)
+            tablet.sync.agreeOnKey(key, recovery, PlanningKeyWrapping.RECOVERY_KEY)
 
-            assertTrue(phone.sync.rewrapSharedKey(key, actualKey))
-            assertTrue(tablet.sync.rewrapSharedKey(key, actualKey))
+            assertTrue(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
+            assertTrue(tablet.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
             assertContentEquals(key, opens(server, actualKey))
         }
 
@@ -105,12 +105,12 @@ class PlanningKeyRewrapTest {
             val key = PlanningCipher.newKey()
             val phone = Device(server, key, 1_000, WriteLock { reason })
             try {
-                server.key = PlanningKeys.wrap(key, recovery, "b")
+                server.key = PlanningKeys.wrap(key, recovery, "b", PlanningKeyWrapping.RECOVERY_KEY)
                 val before = server.key
-                assertFalse(phone.sync.rewrapSharedKey(key, actualKey))
+                assertFalse(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
                 assertSame(before, server.key)
                 reason = null
-                assertTrue(phone.sync.rewrapSharedKey(key, actualKey))
+                assertTrue(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
                 assertContentEquals(key, opens(server, actualKey))
             } finally {
                 phone.db.closeDatabase()
@@ -120,17 +120,17 @@ class PlanningKeyRewrapTest {
     @Test
     fun nothingGoesUpWithoutTheSharedKey() =
         withDevices(1) { server, key, (phone) ->
-            assertFalse(phone.sync.rewrapSharedKey(key, actualKey))
+            assertFalse(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
 
             val shared = PlanningCipher.newKey()
-            server.key = PlanningKeys.wrap(shared, recovery, "b")
+            server.key = PlanningKeys.wrap(shared, recovery, "b", PlanningKeyWrapping.RECOVERY_KEY)
             val before = server.key
-            assertFailsWith<PlanningKeyMismatchException> { phone.sync.agreeOnKey(key, actualKey) }
-            assertFalse(phone.sync.rewrapSharedKey(key, actualKey))
+            assertFailsWith<PlanningKeyMismatchException> { phone.sync.agreeOnKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY) }
+            assertFalse(phone.sync.rewrapSharedKey(key, actualKey, PlanningKeyWrapping.BUDGET_KEY))
             assertSame(before, server.key)
 
-            server.raceKey = PlanningKeys.wrap(PlanningCipher.newKey(), recovery, "b")
-            assertFalse(phone.sync.rewrapSharedKey(shared, actualKey))
+            server.raceKey = PlanningKeys.wrap(PlanningCipher.newKey(), recovery, "b", PlanningKeyWrapping.RECOVERY_KEY)
+            assertFalse(phone.sync.rewrapSharedKey(shared, actualKey, PlanningKeyWrapping.BUDGET_KEY))
             assertNull(opens(server, actualKey))
         }
 }
