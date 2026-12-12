@@ -61,7 +61,19 @@ export interface ExtensionStore {
     key: WrappedKey,
     expectedKeyId: string | null,
   ): Promise<boolean>;
+  /** Starts the budget's planning over: swaps in [key] like putKey and drops every stored message, whatever sealed it. */
+  resetKey(
+    scope: string,
+    key: WrappedKey,
+    expectedKeyId: string | null,
+  ): Promise<KeyChange>;
   close(): Promise<void>;
+}
+
+/** Whether a key change went through, and the key id the service held when it was asked. */
+export interface KeyChange {
+  done: boolean;
+  currentKeyId: string | null;
 }
 
 const size = (message: { iv: string; ciphertext: string }) =>
@@ -196,14 +208,28 @@ export class InMemoryExtensionStore implements ExtensionStore {
   }
 
   async putKey(scope: string, key: WrappedKey, expectedKeyId: string | null) {
+    return (await this.replaceKey(scope, key, expectedKeyId, false)).done;
+  }
+
+  async resetKey(scope: string, key: WrappedKey, expectedKeyId: string | null) {
+    return this.replaceKey(scope, key, expectedKeyId, true);
+  }
+
+  private async replaceKey(
+    scope: string,
+    key: WrappedKey,
+    expectedKeyId: string | null,
+    reset: boolean,
+  ): Promise<KeyChange> {
     const current = this.keys.get(scope)?.keyId ?? null;
-    if (current !== expectedKeyId) return false;
+    if (current !== expectedKeyId)
+      return { done: false, currentKeyId: current };
     this.keys.set(scope, key);
-    if (current !== null && current !== key.keyId) {
+    if (reset || (current !== null && current !== key.keyId)) {
       this.cells.delete(scope);
       this.hashes.delete(scope);
     }
-    return true;
+    return { done: true, currentKeyId: current };
   }
 
   async close() {}
@@ -399,6 +425,19 @@ export class PostgresExtensionStore implements ExtensionStore {
   }
 
   async putKey(scope: string, key: WrappedKey, expectedKeyId: string | null) {
+    return (await this.replaceKey(scope, key, expectedKeyId, false)).done;
+  }
+
+  async resetKey(scope: string, key: WrappedKey, expectedKeyId: string | null) {
+    return this.replaceKey(scope, key, expectedKeyId, true);
+  }
+
+  private async replaceKey(
+    scope: string,
+    key: WrappedKey,
+    expectedKeyId: string | null,
+    reset: boolean,
+  ): Promise<KeyChange> {
     return this.transaction(async (client) => {
       await lockScope(client, scope);
       const existing = await client.query<{ key_id: string }>(
@@ -406,14 +445,15 @@ export class PostgresExtensionStore implements ExtensionStore {
         [scope],
       );
       const current = existing.rows[0]?.key_id ?? null;
-      if (current !== expectedKeyId) return false;
+      if (current !== expectedKeyId)
+        return { done: false, currentKeyId: current };
       await client.query(
         `INSERT INTO planning_keys (scope, key_id, wrapped_key, wrap_salt, key_check) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (scope) DO UPDATE SET key_id = EXCLUDED.key_id, wrapped_key = EXCLUDED.wrapped_key,
            wrap_salt = EXCLUDED.wrap_salt, key_check = EXCLUDED.key_check, updated_at = now()`,
         [scope, key.keyId, key.wrappedKey, key.wrapSalt, key.keyCheck],
       );
-      if (current !== null && current !== key.keyId) {
+      if (reset || (current !== null && current !== key.keyId)) {
         await client.query("DELETE FROM planning_messages WHERE scope = $1", [
           scope,
         ]);
@@ -421,7 +461,7 @@ export class PostgresExtensionStore implements ExtensionStore {
           scope,
         ]);
       }
-      return true;
+      return { done: true, currentKeyId: current };
     });
   }
 

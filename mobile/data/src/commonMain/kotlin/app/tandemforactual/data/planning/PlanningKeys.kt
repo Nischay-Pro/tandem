@@ -24,7 +24,10 @@ data class WrappedPlanningKey(
     override fun hashCode(): Int = keyId.hashCode() * 31 + keyCheck.contentHashCode()
 }
 
-class PlanningKeyMismatchException : IllegalStateException("This device's key can't unwrap the budget's planning key.")
+/** This device's secret can't unwrap the shared planning key whose id is [keyId]. */
+class PlanningKeyMismatchException(
+    val keyId: String,
+) : IllegalStateException("This device's key can't unwrap the budget's planning key.")
 
 /**
  * Wraps a budget's random planning key for other devices. The wrapping key comes from HKDF-SHA256 over a secret every
@@ -98,8 +101,8 @@ object PlanningKeys {
                     wrapped.wrappedKey.copyOfRange(12, wrapped.wrappedKey.size),
                     budgetId.encodeToByteArray(),
                 )
-            }.getOrElse { throw PlanningKeyMismatchException() }
-        if (!check(key).contentEquals(wrapped.keyCheck)) throw PlanningKeyMismatchException()
+            }.getOrElse { throw PlanningKeyMismatchException(wrapped.keyId) }
+        if (!check(key).contentEquals(wrapped.keyCheck)) throw PlanningKeyMismatchException(wrapped.keyId)
         return key
     }
 

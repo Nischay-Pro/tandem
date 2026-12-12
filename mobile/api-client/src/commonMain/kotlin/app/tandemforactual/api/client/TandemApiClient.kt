@@ -95,6 +95,9 @@ class TandemApiClient(
     /** How much this server's extension sync stores per budget, once known; null when unknown or it doesn't say. */
     val extensionBudgetBytes: Long? get() = extension?.budgetBytes
 
+    /** Whether this server's extension sync can start planning sync over, once known; null while unknown. */
+    val extensionKeyReset: Boolean? get() = extension?.planningKeyReset
+
     val currentServerUrl: String? get() = serverUrl
 
     val activeServerUrl: String? get() = verifiedLocalServerUrl ?: serverUrl

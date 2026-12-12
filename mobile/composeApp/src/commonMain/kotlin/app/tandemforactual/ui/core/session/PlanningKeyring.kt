@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.compose.runtime.mutableStateMapOf
 import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningKeys
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.sync.Mutex
@@ -12,6 +14,22 @@ import kotlinx.serialization.json.jsonPrimitive
 
 private val keyringLock = Mutex()
 
+private const val PENDING = "pending:"
+private const val REFUSED = "refused:"
+
+/** Where starting planning sync over stands for a budget. */
+internal sealed interface StartOverMark {
+    /** Waiting to learn whether the server took the key [keyId]. */
+    class Pending(
+        val keyId: String,
+    ) : StartOverMark
+
+    /** Another device already started over with the key [keyId]; null until this device learns which key that is. */
+    class Refused(
+        val keyId: String?,
+    ) : StartOverMark
+}
+
 /** Runs [block] alone, so two threads changing the keyring at once can't drop each other's keys. */
 private inline fun <T> locked(block: () -> T): T {
     while (!keyringLock.tryLock()) continue
@@ -20,6 +38,13 @@ private inline fun <T> locked(block: () -> T): T {
     } finally {
         keyringLock.unlock()
     }
+}
+
+/** Bumped whenever any keyring in this process writes a budget's start-over mark, so a screen reads it again. */
+private val startOverMarkWrites = mutableStateMapOf<String, Int>()
+
+private fun startOverMarkWritten(budgetId: String) {
+    startOverMarkWrites[budgetId] = (startOverMarkWrites[budgetId] ?: 0) + 1
 }
 
 /**
@@ -94,19 +119,69 @@ internal class PlanningKeyring(
         key: ByteArray?,
     ) = set("previous-recovery:$budgetId", key?.let(Base64::encode))
 
+    /** Where starting planning sync over stands for a budget; null when nothing is pending or refused. */
+    fun startOverMark(budgetId: String): StartOverMark? =
+        value("start-over:$budgetId")?.let {
+            val keyId = it.substringAfter(':')
+            if (it.startsWith(PENDING)) StartOverMark.Pending(keyId) else StartOverMark.Refused(keyId.ifEmpty { null })
+        }
+
+    fun setStartOverMark(
+        budgetId: String,
+        mark: StartOverMark?,
+    ) {
+        set(
+            "start-over:$budgetId",
+            when (mark) {
+                is StartOverMark.Pending -> PENDING + mark.keyId
+                is StartOverMark.Refused -> REFUSED + mark.keyId.orEmpty()
+                null -> null
+            },
+        )
+        startOverMarkWritten(budgetId)
+    }
+
+    /** Changes whenever any keyring in this process writes [budgetId]'s start-over mark; reading it lets a screen follow the mark. */
+    fun startOverMarkVersion(budgetId: String): Int = startOverMarkWrites[budgetId] ?: 0
+
+    /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
+    fun pendingStartOver(budgetId: String): String? = (startOverMark(budgetId) as? StartOverMark.Pending)?.keyId
+
+    /** Whether the person said they saved the budget's current recovery key; a new key needs saving again. */
+    fun recoveryKeySaved(budgetId: String): Boolean = value("recovery-saved:$budgetId") == PlanningKeys.keyId(recoveryKey(budgetId))
+
+    fun markRecoveryKeySaved(budgetId: String) = set("recovery-saved:$budgetId", PlanningKeys.keyId(recoveryKey(budgetId)))
+
+    /** Takes the one chance to ask to save the budget's current recovery key: true the first time for each key, never after. */
+    fun takeRecoveryKeyPrompt(budgetId: String): Boolean {
+        val keyId = PlanningKeys.keyId(recoveryKey(budgetId))
+        return locked {
+            val values = read()
+            val name = "recovery-prompted:$budgetId"
+            (values[name] != keyId).also { if (it) write(values + (name to keyId)) }
+        }
+    }
+
     fun forget(budgetId: String) {
         locked {
             val values = read()
             val remaining =
                 values.filterKeys {
-                    it != budgetId && it != "recovery:$budgetId" && it != "previous-recovery:$budgetId"
+                    it != budgetId &&
+                        it != "recovery:$budgetId" &&
+                        it != "previous-recovery:$budgetId" &&
+                        it != "recovery-saved:$budgetId" &&
+                        it != "recovery-prompted:$budgetId" &&
+                        it != "start-over:$budgetId"
                 }
             if (remaining.size != values.size) write(remaining)
+            startOverMarkWritten(budgetId)
         }
     }
 
     fun forgetAll() {
         if (store == null) memory = emptyMap() else store.clear()
+        startOverMarkWrites.keys.toList().forEach(::startOverMarkWritten)
     }
 }
 

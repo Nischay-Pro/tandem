@@ -16,20 +16,28 @@ import kotlinx.coroutines.sync.Mutex
 /** One planning exchange at a time in this process, so the app and background sync never interleave. */
 internal val planningExchangeLock = Mutex()
 
-/** Agrees on the budget's shared planning key, adopts it when another device set it, then exchanges messages. */
+/**
+ * Settles a start over cut short, agrees on the budget's shared planning key, adopts it when another device set it, then
+ * exchanges messages. The app and background sync both come through here.
+ */
 internal suspend fun exchangePlanning(
     apiClient: TandemApiClient,
     keyring: PlanningKeyring,
     sync: PlanningSync,
     budgetId: String,
 ) {
+    settleStartOver(keyring, sync, budgetId)
     val local = keyring.key(budgetId)
     val shared = agreeOnKey(apiClient, keyring, sync, budgetId, local)
     if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
     sync.sync(PlanningCipher(shared))
 }
 
-/** Agrees on the shared key, falling back to the recovery key from before an unfinished key replacement. */
+/**
+ * Agrees on the shared key, falling back to the recovery key kept from before an unfinished key replacement or start
+ * over. The fallback goes only once the current key is seen to unwrap the shared key, and only if neither key changed
+ * since; a shared key not there yet, as in a folder still syncing, doesn't count.
+ */
 private suspend fun agreeOnKey(
     apiClient: TandemApiClient,
     keyring: PlanningKeyring,
@@ -38,8 +46,15 @@ private suspend fun agreeOnKey(
     local: ByteArray,
 ): ByteArray {
     val budgetSecret = apiClient.budgetSecret(budgetId)
+    val secret = budgetSecret ?: keyring.recoveryKey(budgetId)
+    val fallback = keyring.previousRecoveryKey(budgetId).takeIf { budgetSecret == null }
+    val opened = fallback != null && sync.opensSharedKey(secret) == true
     return try {
-        sync.agreeOnKey(local, budgetSecret ?: keyring.recoveryKey(budgetId))
+        sync.agreeOnKey(local, secret).also {
+            val unchanged =
+                keyring.previousRecoveryKey(budgetId).contentEquals(fallback) && keyring.recoveryKey(budgetId).contentEquals(secret)
+            if (opened && unchanged) keyring.setPreviousRecoveryKey(budgetId, null)
+        }
     } catch (mismatch: PlanningKeyMismatchException) {
         val previous = keyring.previousRecoveryKey(budgetId)?.takeIf { budgetSecret == null } ?: throw mismatch
         sync.agreeOnKey(local, previous).also {

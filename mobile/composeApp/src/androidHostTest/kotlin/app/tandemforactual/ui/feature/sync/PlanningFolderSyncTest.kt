@@ -135,7 +135,7 @@ class PlanningFolderSyncTest {
         val phone = device()
         with(phone.planning) { observing.observe(BUDGET) }
         runBlocking { phone.planning.saveSavingsGoal(BUDGET, house) }
-        show { SyncCenterServices(phone, onRecoveryKey = {}, onSyncPreferences = {}) }
+        show { SyncCenterServices(state, phone, onRecoveryKey = {}, onSyncPreferences = {}) }
 
         waitForText("Waiting for your WebDAV folder")
         composeTestRule.waitUntil(5_000) { syncCenterWork(state, phone).extensionWaiting.isNotEmpty() }
@@ -167,7 +167,7 @@ class PlanningFolderSyncTest {
             phone.planning.saveSavingsGoal(BUDGET, house)
             phone.planning.sync(BUDGET)
         }
-        show { SyncCenterServices(phone, onRecoveryKey = {}, onSyncPreferences = {}) }
+        show { SyncCenterServices(state, phone, onRecoveryKey = {}, onSyncPreferences = {}) }
 
         assertEquals(PlanningSyncStatus.OFF, phone.planning.syncStatus)
         assertTrue(dav.files.isEmpty())

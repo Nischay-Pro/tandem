@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
+import app.tandemforactual.ui.core.ui.FirstSyncRecoveryKeyPrompt
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
 import app.tandemforactual.ui.design.feedback.FeedbackMessageView
@@ -82,6 +83,7 @@ internal fun ShellOverlays(
             shortcuts = shortcutTable(navigationTabs(state.interfaceMode).map { it.second }),
             onClose = { shell.showShortcuts = false },
         )
+        FirstSyncRecoveryKeyPrompt(state, ctx.mobileSession)
     }
     BudgetSwitchSplash(
         state.selectedBudget.takeIf { state.modeSwitchTarget == null && state.budgetSwitchSplashId != null },
