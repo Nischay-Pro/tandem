@@ -53,6 +53,8 @@ class DestructiveFallbackTest {
                 "CREATE TABLE sync_outbox (operationId TEXT NOT NULL PRIMARY KEY, legacyColumn TEXT)",
                 "INSERT INTO sync_outbox VALUES ('old-edit', 'unsynced')",
                 "CREATE TABLE legacy_cache (id TEXT)",
+                "CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)",
+                "INSERT INTO room_master_table VALUES (42, 'old-identity-hash')",
                 "PRAGMA user_version = $version",
             ).forEach { sql -> connection.prepare(sql).use { it.step() } }
         } finally {
