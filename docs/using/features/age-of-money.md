@@ -1,6 +1,6 @@
 # Age of Money
 
-![Reports screen with the month picker, custom reports, dashboards and spending by category](../../images/screenshots/pages/page-reports-light.webp)
+![Reports scrolled to the Age of Money card with its value in days and monthly chart](../../images/screenshots/pages/page-reports-end-light.webp)
 
 **Age of Money** says how long your money sits before you spend it. A higher number means you are spending income you received longer ago, so you have more of a buffer between getting paid and paying bills.
 

@@ -1,6 +1,6 @@
 # Paycheck planner
 
-![Paycheck planner with Set up paydays](../../images/screenshots/pages/page-paycheck-planner-light.webp)
+![Paycheck planner with paydays every 2 weeks, the next payday and what to set aside from each paycheck](../../images/screenshots/pages/page-paycheck-planner-light.webp)
 
 The **Paycheck planner** splits your scheduled bills across your paychecks, so each bill is covered by the pay that lands before it. It shows what to set aside from each paycheck, and can assign what the bills before your next payday still need in one tap.
 

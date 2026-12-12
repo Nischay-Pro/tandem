@@ -1,6 +1,6 @@
 # Offline use and conflicts
 
-![Pending changes saying All caught up once every change is in Actual](../images/screenshots/pages/page-pending-changes-light.webp)
+![Sync Center with the Pending changes and Needs review counts and Sync now](../images/screenshots/pages/page-sync-center-light.webp)
 
 For people using Tandem on a phone or tablet. The local budget works offline
 after it has synced successfully on this device once.

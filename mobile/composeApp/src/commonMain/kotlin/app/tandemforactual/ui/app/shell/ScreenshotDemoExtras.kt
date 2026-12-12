@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.data.actual.ActualDates
-import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.orders.RetailCharge
 import app.tandemforactual.data.orders.RetailItem
 import app.tandemforactual.data.orders.RetailOrder
@@ -44,43 +43,4 @@ internal suspend fun seedDemoHoldingsAndOrders(
         val order = RetailOrder("114-2026-0001", "Online Marketplace", today, charges, null, false, emptySet())
         session.importRetailOrders(budgetId, listOf(order), today)
     }
-}
-
-/** Shows one demo transaction as waiting to sync, in memory only, for the Pending changes screenshot. */
-internal fun showDemoPendingChange(
-    ctx: ShellContext,
-    budgetId: String,
-    payee: String?,
-) {
-    val transaction = ctx.shell.liveActivityTransactions.firstOrNull { it.payee == payee } ?: return
-    val recordId = transaction.recordId ?: return
-    val now = ctx.mobileSession.nowEpochMillis()
-    ctx.mobileSession.replacePendingWrites(
-        listOf(
-            OutboxOperationEntity(
-                operationId = "demo-pending",
-                idempotencyKey = "demo-pending",
-                budgetId = budgetId,
-                recordType = "transaction",
-                recordId = recordId,
-                action = "update",
-                baseRevision = null,
-                baseSnapshotJson = null,
-                patchJson = "{}",
-                optimisticJson = null,
-                optimisticRecordDate = null,
-                optimisticAccountId = transaction.accountId,
-                optimisticCategoryId = null,
-                optimisticPayeeId = null,
-                optimisticAmountMinor = transaction.amountMinorUnits,
-                optimisticBudgetMonth = null,
-                status = "queued",
-                attemptCount = 0,
-                serverOperationId = null,
-                lastErrorCode = null,
-                createdAtEpochMs = now,
-                updatedAtEpochMs = now,
-            ),
-        ),
-    )
 }

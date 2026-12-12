@@ -715,7 +715,7 @@ pages:
   using/install/wear-os.md:
     exempt: Install steps outside the app.
   using/offline-sync-and-conflicts.md:
-    screens: pending-changes:Corner Market
+    screens: sync-center
   using/privacy.md:
     exempt: Privacy policy text.
   using/security/app-lock.md:

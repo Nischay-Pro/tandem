@@ -1,6 +1,6 @@
 # Holdings
 
-![Brokerage investment account with its balance, actions and recent activity](../../images/screenshots/pages/page-account-detail-brokerage-light.webp)
+![Brokerage account scrolled to its holdings, with each fund's value and gain](../../images/screenshots/pages/page-account-detail-brokerage-end-light.webp)
 
 Record what an investment account holds, such as shares, funds or ETFs, to see its market value, gain or loss and mix. Holdings stay in Tandem's encrypted planning details: "Kept in Tandem only. Actual sees just the balance updates."
 

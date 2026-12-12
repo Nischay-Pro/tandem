@@ -119,11 +119,6 @@ private suspend fun showScriptedScreen(
             }
         }
 
-        "pending-changes" -> {
-            showDemoPendingChange(ctx, state.selectedBudgetId, select)
-            navigation.open(AppRoute.PENDING_CHANGES)
-        }
-
         "account-detail" -> {
             ctx.shell.liveAccounts.firstOrNull { it.name == select }?.let {
                 state.selectedAccountId = it.id
