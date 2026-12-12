@@ -37,6 +37,7 @@ class PlanningKeyMismatchException(
 @OptIn(DelicateCryptographyApi::class)
 object PlanningKeys {
     private const val INFO = "tandem-planning-key/v1"
+    private const val RECOVERY_INFO = "tandem-planning-recovery/v1"
 
     fun hkdf(
         secret: ByteArray,
@@ -71,6 +72,15 @@ object PlanningKeys {
     fun check(key: ByteArray): ByteArray = hmac(key, "tandem-planning-check".encodeToByteArray()).copyOf(16)
 
     fun keyId(key: ByteArray): String = check(key).toHex()
+
+    /**
+     * The recovery key that wraps [planningKey] once Actual stops encrypting the budget. Every device holding the planning
+     * key arrives at the same one, so devices re-wrapping at once agree; anyone with it already has the planning key.
+     */
+    fun recoveryKeyFor(
+        planningKey: ByteArray,
+        budgetId: String,
+    ): ByteArray = hkdf(planningKey, budgetId.encodeToByteArray(), RECOVERY_INFO.encodeToByteArray())
 
     fun wrap(
         planningKey: ByteArray,

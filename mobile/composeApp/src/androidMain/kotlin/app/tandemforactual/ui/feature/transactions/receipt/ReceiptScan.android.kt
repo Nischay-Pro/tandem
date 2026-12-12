@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -81,18 +83,29 @@ internal actual fun rememberReceiptScanner(
         }
     val library =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(read) }
-    val canTakePhoto = remember(context) { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY) }
+    val canTakePhoto = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    val launchCamera = {
+        val folder = File(context.cacheDir, "receipts").apply { mkdirs() }
+        folder.listFiles()?.forEach(File::delete)
+        val file = File(folder, "receipt-${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.receipts", file)
+        photoUri = uri.toString()
+        runCatching { camera.launch(uri) }.onFailure {
+            result.value(ReceiptScanResult(null, "No camera app is available. Choose a photo instead."))
+        }
+    }
+    val cameraPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) launchCamera() else result.value(ReceiptScanResult(null, CAMERA_OFF))
+        }
     return remember(camera, library, canTakePhoto) {
         ReceiptScanner(
             canTakePhoto = canTakePhoto,
             takePhoto = {
-                val folder = File(context.cacheDir, "receipts").apply { mkdirs() }
-                folder.listFiles()?.forEach(File::delete)
-                val file = File(folder, "receipt-${System.currentTimeMillis()}.jpg")
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.receipts", file)
-                photoUri = uri.toString()
-                runCatching { camera.launch(uri) }.onFailure {
-                    result.value(ReceiptScanResult(null, "No camera app is available. Choose a photo instead."))
+                if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    launchCamera()
+                } else {
+                    cameraPermission.launch(Manifest.permission.CAMERA)
                 }
             },
             choosePhoto = {
@@ -182,3 +195,5 @@ private fun loadUpright(
 }
 
 private const val MAX_RECEIPT_EDGE = 2_000
+
+private const val CAMERA_OFF = "Camera access is off for Tandem. Choose a photo instead."

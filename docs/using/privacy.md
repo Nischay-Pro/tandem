@@ -59,10 +59,11 @@ under **Settings → Server and device**.
   iOS `NSLocalNetworkUsageDescription`) when you connect to a server on your
   home network or LAN.
 - **Notifications:** Requested only if you turn on alerts.
-- **Camera:** Used only when you take a receipt photo. On Android, Tandem
-  delegates receipt capture to the system camera intent without holding the
-  `CAMERA` permission; on iOS, Tandem requests camera permission when you take a
-  receipt photo.
+- **Camera:** Used only when you take a receipt photo or scan another device's
+  [recovery key QR code](security/app-lock.md#planning-recovery-key). Tandem
+  asks for camera permission (Android `CAMERA`, iOS `NSCameraUsageDescription`)
+  the first time you do either. Receipt photos open in the system camera; QR
+  codes are read on the device, and no camera frames are recorded or kept.
 - **Biometrics / Face ID:** Used on Android and iOS (`NSFaceIDUsageDescription`)
   only if you turn on biometric unlock for an encrypted budget password or app
   lock.

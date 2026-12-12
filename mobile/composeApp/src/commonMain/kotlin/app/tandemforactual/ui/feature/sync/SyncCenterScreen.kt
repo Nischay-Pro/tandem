@@ -171,7 +171,10 @@ private fun LazyListScope.syncCenterDetailItems(
         SyncCenterServices(
             state,
             mobileSession,
-            onRecoveryKey = { navigation.open(AppRoute.PLANNING_RECOVERY_KEY) },
+            onRecoveryKey = { request ->
+                state.recoveryKeyRequest = request
+                navigation.open(AppRoute.PLANNING_RECOVERY_KEY)
+            },
             onSyncPreferences = { navigation.open(AppRoute.SYNC_PREFERENCES) },
             onReceiptPhotos = { navigation.open(AppRoute.RECEIPT_PHOTOS) },
         )
