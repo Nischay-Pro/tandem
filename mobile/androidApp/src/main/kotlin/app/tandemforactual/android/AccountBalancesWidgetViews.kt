@@ -41,7 +41,7 @@ internal fun accountBalancesViews(
         views.removeAllViews(R.id.widget_rows)
         val height = sizeDp.height - WIDGET_ENDS_DP - titleHeightDp(context, title, sizeDp.width) - TITLE_GAP_DP
         val balance = { account: WidgetAccountBalance -> formatBudgetCurrency(account.balanceMinor, summary.displaySettings) }
-        rowsThatFit(context, summary.accounts, sizeDp.width, height) { it.name to balance(it) }.forEach { account ->
+        rowsThatFit(context, summary.accounts, sizeDp.width, height, minimum = 1) { it.name to balance(it) }.forEach { account ->
             val row = RemoteViews(context.packageName, R.layout.widget_category_row)
             val owed = account.balanceMinor < 0
             val amount = balance(account)

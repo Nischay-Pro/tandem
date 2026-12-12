@@ -43,7 +43,7 @@ internal fun upcomingBillsViews(
         val amount = { bill: DueSchedule ->
             bill.amountMinor?.let { formatBudgetCurrency(kotlin.math.abs(it), summary.displaySettings) } ?: ""
         }
-        rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height) { billLabel(it) to amount(it) }
+        rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height, minimum = 1) { billLabel(it) to amount(it) }
             .forEachIndexed { index, bill ->
                 val row = RemoteViews(context.packageName, R.layout.widget_category_row)
                 row.setOnClickPendingIntent(R.id.widget_row, openBill(context, bill, BILL_ROW_REQUEST_BASE + index))

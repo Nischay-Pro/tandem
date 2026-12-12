@@ -14,28 +14,36 @@ import org.robolectric.annotation.GraphicsMode
 class WidgetRowsTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val short = "Fuel" to "$84.00"
-    private val long = "Weekly groceries and household supplies for the whole family" to "$181.70"
+    private val wraps = "Household cleaning supplies" to "$181.70"
+    private val tall = "Weekly groceries and household supplies for the whole family and the dog" to "$181.70"
 
     @Test
     fun aNameThatWrapsLeavesLaterRowsOut() {
-        val oneLine = rowsThatFit(context, List(6) { short }, 180f, 112f) { it }
-        val wrapped = rowsThatFit(context, listOf(long) + List(5) { short }, 180f, 112f) { it }
+        val oneLine = rowsThatFit(context, List(6) { short }, 180f, 112f, minimum = 1) { it }
+        val wrapped = rowsThatFit(context, listOf(wraps) + List(5) { short }, 180f, 112f, minimum = 1) { it }
 
         assertTrue(oneLine.size in 3..5)
         assertTrue(wrapped.size < oneLine.size)
-        assertEquals(long, wrapped.first())
+        assertEquals(wraps, wrapped.first())
     }
 
     @Test
     fun aWiderWidgetWrapsLessSoMoreRowsFit() {
-        val rows = listOf(long) + List(5) { short }
+        val rows = listOf(tall) + List(5) { short }
 
-        assertTrue(rowsThatFit(context, rows, 320f, 112f) { it }.size > rowsThatFit(context, rows, 180f, 112f) { it }.size)
+        val wide = rowsThatFit(context, rows, 320f, 140f, minimum = 1) { it }
+        val narrow = rowsThatFit(context, rows, 180f, 140f, minimum = 1) { it }
+
+        assertTrue(wide.size > narrow.size)
     }
 
     @Test
-    fun noRowsFitWhereThereIsNoRoom() {
-        assertEquals(emptyList<Pair<String, String>>(), rowsThatFit(context, listOf(short), 180f, 0f) { it })
+    fun aFirstNameTooTallToFitStillShowsWhenOneRowIsRequired() {
+        val rows = listOf(tall, short)
+
+        assertEquals(listOf(tall), rowsThatFit(context, rows, 180f, 40f, minimum = 1) { it })
+        assertEquals(emptyList<Pair<String, String>>(), rowsThatFit(context, rows, 180f, 40f, minimum = 0) { it })
+        assertEquals(0, rowsThatFit(context, emptyList<Pair<String, String>>(), 180f, 40f, minimum = 1) { it }.size)
     }
 
     @Test

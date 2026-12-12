@@ -58,21 +58,27 @@ private fun lineWidthDp(
     bold: Boolean,
 ): Float = widgetPaint(context, sp, bold).measureText(text) / context.resources.displayMetrics.density
 
-/** The first rows that fit in [heightDp] once each name wraps beside its amount: a long name leaves rows out instead of being cut. */
+/**
+ * The first rows that fit in [heightDp] once each name wraps beside its amount: a long name leaves rows out instead of
+ * being cut. At least [minimum] rows stay, so a list widget whose first name alone is too tall still shows it.
+ */
 internal fun <T> rowsThatFit(
     context: Context,
     items: List<T>,
     widthDp: Float,
     heightDp: Float,
+    minimum: Int,
     text: (T) -> Pair<String, String>,
 ): List<T> {
     var used = 0f
-    return items.takeWhile { item ->
-        val (name, amount) = text(item)
-        val nameWidth = widthDp - ROW_SIDES_DP - lineWidthDp(context, amount, ROW_SP, bold = true)
-        used += wrappedHeightDp(context, name, ROW_SP, bold = false, widthDp = nameWidth) + ROW_PADDING_DP
-        used <= heightDp
-    }
+    val fitting =
+        items.takeWhile { item ->
+            val (name, amount) = text(item)
+            val nameWidth = widthDp - ROW_SIDES_DP - lineWidthDp(context, amount, ROW_SP, bold = true)
+            used += wrappedHeightDp(context, name, ROW_SP, bold = false, widthDp = nameWidth) + ROW_PADDING_DP
+            used <= heightDp
+        }
+    return if (fitting.size >= minimum) fitting else items.take(minimum)
 }
 
 private fun widgetPaint(

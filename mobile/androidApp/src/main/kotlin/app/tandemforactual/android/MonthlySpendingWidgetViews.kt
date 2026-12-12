@@ -53,7 +53,7 @@ internal fun monthlySpendingViews(
         val comparison = wrappedHeightDp(context, compared, COMPARED_SP, bold = false, widthDp = textWidth) + TITLE_GAP_DP
         val height = sizeDp.height - WIDGET_ENDS_DP - title - total - comparison
         val amount = { category: SpendingCategory -> formatBudgetCurrency(category.spentMinor, settings) }
-        rowsThatFit(context, summary.topCategories, sizeDp.width, height) { it.name to amount(it) }.forEach { category ->
+        rowsThatFit(context, summary.topCategories, sizeDp.width, height, minimum = 0) { it.name to amount(it) }.forEach { category ->
             val row = RemoteViews(context.packageName, R.layout.widget_category_row)
             row.setTextViewText(R.id.widget_row_name, category.name)
             row.setTextViewText(R.id.widget_row_amount, amount(category))

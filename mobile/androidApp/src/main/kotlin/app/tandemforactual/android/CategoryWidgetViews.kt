@@ -71,7 +71,7 @@ internal fun categoryViews(
     } else if (message == null) {
         views.removeAllViews(R.id.widget_rows)
         val height = sizeDp.height - WIDGET_ENDS_DP - categoryHeaderDp(context, sizeDp.width)
-        rowsThatFit(context, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
+        rowsThatFit(context, categories.take(size.rows), sizeDp.width, height, minimum = 1) { it.name to rowAmount(context, it, settings) }
             .forEach { views.addView(R.id.widget_rows, categoryRow(context, it, settings)) }
     }
     return views
