@@ -141,8 +141,8 @@ internal class PlanningKeyring(
         startOverMarkWritten(budgetId)
     }
 
-    /** [pendingStartOver], read so a screen updates whenever any keyring in this process changes the mark. */
-    fun observedPendingStartOver(budgetId: String): String? = pendingStartOver(budgetId).takeIf { startOverMarkWrites[budgetId] != -1 }
+    /** Changes whenever any keyring in this process writes [budgetId]'s start-over mark; reading it lets a screen follow the mark. */
+    fun startOverMarkVersion(budgetId: String): Int = startOverMarkWrites[budgetId] ?: 0
 
     /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
     fun pendingStartOver(budgetId: String): String? = (startOverMark(budgetId) as? StartOverMark.Pending)?.keyId
@@ -181,6 +181,7 @@ internal class PlanningKeyring(
 
     fun forgetAll() {
         if (store == null) memory = emptyMap() else store.clear()
+        startOverMarkWrites.keys.toList().forEach(::startOverMarkWritten)
     }
 }
 

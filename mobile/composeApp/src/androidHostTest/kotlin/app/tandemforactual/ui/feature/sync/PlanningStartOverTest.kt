@@ -396,6 +396,26 @@ class PlanningStartOverTest {
     }
 
     @Test
+    fun anotherDevicesStartOverStaysWhileThisDeviceIsStuckOnItsKey() {
+        syncedPhone()
+        val tablet = stuckDevice("Car")
+        val laptop = stuckDevice("Bike")
+        assertEquals(PlanningStartOver.DONE, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}) }
+
+        composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
+        waitForText("Planning details synced so far are deleted")
+        goAwayAfterNextKeyRead()
+        composeTestRule.onNodeWithText("Start over").performClick()
+        waitForText("Another device already started over. Enter its recovery key.")
+        folder.unavailable = null
+        runBlocking { laptop.planning.sync(BUDGET) }
+        assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, laptop.planning.syncStatus)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertExists()
+    }
+
+    @Test
     fun settingsDropsAnotherDevicesStartOverOnceItsKeyIsEntered() {
         syncedPhone()
         val tablet = stuckDevice("Car")
