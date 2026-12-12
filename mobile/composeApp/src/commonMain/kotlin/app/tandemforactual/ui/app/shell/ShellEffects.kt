@@ -200,6 +200,7 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
                 QuickAction.BILL -> billTarget(state)
                 QuickAction.SUBSCRIPTIONS -> AppRoute.SUBSCRIPTIONS
                 QuickAction.READ_ONLY -> AppRoute.SECURITY_PRIVACY
+                QuickAction.RECEIPT_PHOTOS -> AppRoute.RECEIPT_PHOTOS
                 else -> null
             } ?: return@LaunchedEffect
         state.menuOpen = false

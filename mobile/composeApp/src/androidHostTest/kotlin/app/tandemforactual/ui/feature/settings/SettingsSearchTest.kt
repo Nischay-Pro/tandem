@@ -73,6 +73,11 @@ class SettingsSearchTest {
         val sample = settingsIndex(includeWatch = false, includeBudget = false)
         assertTrue(sample.none { it.section == Res.string.settings_section_budget_sync })
         assertTrue(sample.isNotEmpty())
+        assertTrue(AppRoute.RECEIPT_PHOTOS in routes)
+        assertFalse(AppRoute.RECEIPT_PHOTOS in sample.mapNotNull { it.route })
+        val noBudget = settingsIndex(includeWatch = false, includeReceipts = false).mapNotNull { it.route }
+        assertFalse(AppRoute.RECEIPT_PHOTOS in noBudget)
+        assertTrue(AppRoute.BUDGET_PREFERENCES in noBudget)
     }
 
     @Test

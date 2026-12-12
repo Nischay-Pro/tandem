@@ -118,6 +118,7 @@ internal object BudgetSystemNotifications {
             when (alert.kind) {
                 AlertKind.UNCATEGORIZED -> QuickAction.REVIEW_TRANSACTIONS.link
                 AlertKind.PRICE_RISE -> QuickAction.SUBSCRIPTIONS.link
+                AlertKind.RECEIPT_PHOTOS -> QuickAction.RECEIPT_PHOTOS.link
                 else -> null
             }
         show(context, LOCAL_ALERT_BASE_ID + alert.kind.ordinal, alert.title, alert.message, link)
