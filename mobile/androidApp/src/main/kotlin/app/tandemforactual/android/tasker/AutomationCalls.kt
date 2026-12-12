@@ -193,7 +193,7 @@ internal object AutomationCalls {
     /** The same sync Tandem schedules, run once over the user's chosen network; the worker holds the sync lock. */
     suspend fun requestSync(context: Context) {
         val preferences = preferences(context)
-        val network = SyncNetwork.restore(preferences["syncNetwork"], preferences["syncOnWifi"]?.toBooleanStrictOrNull()) ?: SyncNetwork.ANY
+        val network = SyncNetwork.restore(preferences["syncNetwork"]) ?: SyncNetwork.ANY
         WorkManager
             .getInstance(context.applicationContext)
             .enqueueUniqueWork(

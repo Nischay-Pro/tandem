@@ -97,7 +97,6 @@ internal fun ActivitySearchScreen(
     val scope = rememberCoroutineScope()
     var search by rememberSaveable { mutableStateOf(state.activitySearchQuery) }
     val savedSearches = mobileSession.planning.savedSearches
-    LegacySavedSearchMigrationEffect(state, mobileSession)
     val saveSearch = rememberSaveActivitySearchState()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
@@ -163,22 +162,6 @@ internal fun ActivitySearchScreen(
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
     ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
     ActivityBulkActions(state, mobileSession, selection, bulkItems)
-}
-
-/** Moves searches saved by older versions in app settings into the budget's planning store. */
-@Composable
-private fun LegacySavedSearchMigrationEffect(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-) {
-    LaunchedEffect(state.selectedBudgetId, state.savedActivitySearchesJson, mobileSession.databaseGeneration) {
-        val legacy = decodeSavedActivitySearches(state.savedActivitySearchesJson)
-        val moving = legacy.filter { it.budgetId == state.selectedBudgetId }
-        if (moving.isEmpty() || state.selectedBudgetId.isBlank()) return@LaunchedEffect
-        if (moving.all { mobileSession.planning.saveSearch(state.selectedBudgetId, it.toSavedSearch(newSavedSearchId())) }) {
-            state.savedActivitySearchesJson = encodeSavedActivitySearches(legacy - moving.toSet())
-        }
-    }
 }
 
 /** A skeleton while indexing or searching, an empty state, or the matching transactions. */

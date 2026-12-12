@@ -74,7 +74,6 @@ internal class AppState :
     var activitySearchQuery by mutableStateOf("")
     var activitySearchFocusRequest by mutableStateOf(0)
     var activitySearchFilters by mutableStateOf<List<ActivitySearchFilter>>(emptyList())
-    var savedActivitySearchesJson by mutableStateOf("")
     var budgetTemplatesJson by mutableStateOf("")
     var statementCsvMappingsJson by mutableStateOf("")
     var activitySortOrder by mutableStateOf(ActivitySortOrder.NEWEST_FIRST)
@@ -301,7 +300,6 @@ internal class AppState :
         reportsBudgetId = ""
         reportsMonthId = currentMonthId()
         selectedReportKindName = ReportKind.SPENDING_BY_CATEGORY.name
-        savedActivitySearchesJson = ""
         budgetTemplatesJson = ""
         selectedAccountId = ""
         selectedCategoryGroupId = ""
@@ -408,7 +406,6 @@ internal class AppState :
             "reportsRangeMonths" to reportsRangeMonths.toString(),
             "reportsRangePreset" to reportsRangePreset,
             "reportsNetWorthRange" to reportsNetWorthRange,
-            "savedActivitySearchesJson" to savedActivitySearchesJson,
             "budgetTemplatesJson" to budgetTemplatesJson,
             "statementCsvMappingsJson" to statementCsvMappingsJson,
             "reduceMotionMode" to (reduceMotionOverride?.let { if (it) "on" else "off" } ?: "system"),
@@ -486,7 +483,6 @@ internal class AppState :
         reportsRangeMonths = saved["reportsRangeMonths"]?.toIntOrNull()?.coerceIn(3, 12) ?: reportsRangeMonths
         reportsRangePreset = saved["reportsRangePreset"] ?: reportsRangePreset
         reportsNetWorthRange = saved["reportsNetWorthRange"] ?: reportsNetWorthRange
-        savedActivitySearchesJson = saved["savedActivitySearchesJson"] ?: savedActivitySearchesJson
         budgetTemplatesJson = saved["budgetTemplatesJson"] ?: budgetTemplatesJson
         statementCsvMappingsJson = saved["statementCsvMappingsJson"] ?: statementCsvMappingsJson
         reduceMotionOverride =
@@ -549,7 +545,6 @@ internal class AppState :
                         "reportsRangeMonths" to state.reportsRangeMonths,
                         "reportsRangePreset" to state.reportsRangePreset,
                         "reportsNetWorthRange" to state.reportsNetWorthRange,
-                        "savedActivitySearchesJson" to state.savedActivitySearchesJson,
                         "statementCsvMappingsJson" to state.statementCsvMappingsJson,
                         "selectedAccountId" to state.selectedAccountId,
                         "selectedCategoryGroupId" to state.selectedCategoryGroupId,
@@ -629,7 +624,6 @@ internal class AppState :
                         reportsRangeMonths = (saved["reportsRangeMonths"] as? Int)?.coerceIn(3, 12) ?: reportsRangeMonths
                         reportsRangePreset = saved["reportsRangePreset"] as? String ?: reportsRangePreset
                         reportsNetWorthRange = saved["reportsNetWorthRange"] as? String ?: reportsNetWorthRange
-                        savedActivitySearchesJson = saved["savedActivitySearchesJson"] as? String ?: savedActivitySearchesJson
                         statementCsvMappingsJson = saved["statementCsvMappingsJson"] as? String ?: statementCsvMappingsJson
                         selectedAccountId = saved["selectedAccountId"] as? String ?: selectedAccountId
                         selectedCategoryGroupId = saved["selectedCategoryGroupId"] as? String ?: selectedCategoryGroupId
@@ -691,14 +685,11 @@ internal class AppState :
                         appLanguage = saved["appLanguage"] as? String ?: appLanguage
                         backgroundSyncEnabled = saved["backgroundSyncEnabled"] as? Boolean ?: backgroundSyncEnabled
                         encryptedWidgetAmounts = saved["encryptedWidgetAmounts"] as? Boolean ?: encryptedWidgetAmounts
-                        syncNetwork = SyncNetwork.restore(saved["syncNetwork"] as? String, saved["syncOnWifi"] as? Boolean) ?: syncNetwork
+                        syncNetwork = SyncNetwork.restore(saved["syncNetwork"] as? String) ?: syncNetwork
                         hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"] as? Boolean ?: hasCompletedSyncOnboarding
-                        val legacyNotifications = saved["notifications"] as? Boolean
-                        syncReminders = saved["syncReminders"] as? Boolean ?: legacyNotifications ?: syncReminders
-                        conflictReviewAlerts =
-                            saved["conflictReviewAlerts"] as? Boolean ?: legacyNotifications ?: conflictReviewAlerts
-                        rejectedEditAlerts =
-                            saved["rejectedEditAlerts"] as? Boolean ?: legacyNotifications ?: rejectedEditAlerts
+                        syncReminders = saved["syncReminders"] as? Boolean ?: syncReminders
+                        conflictReviewAlerts = saved["conflictReviewAlerts"] as? Boolean ?: conflictReviewAlerts
+                        rejectedEditAlerts = saved["rejectedEditAlerts"] as? Boolean ?: rejectedEditAlerts
                         scrollPositions.putAll(decodeScrollPositions(saved["scrollPositions"] as? String))
                         lazyScrollPositions.putAll(decodeLazyScrollPositions(saved["lazyScrollPositions"] as? String))
                     }

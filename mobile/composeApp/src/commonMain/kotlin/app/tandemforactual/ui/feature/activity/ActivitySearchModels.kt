@@ -139,6 +139,13 @@ internal fun ActivitySearchRecord.toTransactionItem(
         isTransfer = transfer,
     )
 
+internal data class SavedActivitySearch(
+    val budgetId: String,
+    val name: String,
+    val query: String,
+    val filters: List<ActivitySearchFilter>,
+)
+
 /** The search for the planning store, with each filter's label in the language it was saved in. */
 internal suspend fun SavedActivitySearch.toSavedSearch(id: String): SavedSearch =
     SavedSearch(

@@ -24,8 +24,6 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
 
 Your marital status is one setting for all your plans, not one per plan. Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
 
-If you saved an age with an older version of Tandem, the page asks you to **Confirm the year you were born so catch-up limits stay right each year**. Tap it to open setup.
-
 ## Progress at a glance
 
 Three cards at the top of the page show how you're doing. They work from data on your device, so they also show offline. When **Hide amounts** is on, percentages and multiples still show but money is hidden.

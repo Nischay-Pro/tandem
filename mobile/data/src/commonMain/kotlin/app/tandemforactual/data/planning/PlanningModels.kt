@@ -352,20 +352,11 @@ data class RetirementProfile(
     val deductionClaims: Map<Int, Long> = emptyMap(),
     /** A UK pension's taper, MPAA and relief method. */
     val ukAllowance: UkAllowanceInputs? = null,
-    /** An age saved by an older version, before birth years; [legacyAgeYear] is the year it was saved, when known. */
-    val legacyAge: Int? = null,
-    val legacyAgeYear: Int? = null,
     /** Your part of a family limit shared with a spouse, in percent; half when not entered. */
     val familySharePercent: Int? = null,
 ) {
     /** The age reached during [year], or null when not entered. */
-    fun ageIn(year: Int): Int? = birthYear?.let { year - it } ?: legacyAge?.let { age -> legacyAgeYear?.let { age + year - it } ?: age }
-
-    /** True when the age came from an older version and its birth year should be confirmed. */
-    val needsBirthYear: Boolean get() = birthYear == null && legacyAge != null
-
-    /** A best guess at the birth year for prefilling, from the age an older version saved. */
-    fun estimatedBirthYear(currentYear: Int): Int? = birthYear ?: legacyAge?.let { (legacyAgeYear ?: currentYear) - it }
+    fun ageIn(year: Int): Int? = birthYear?.let { year - it }
 
     /** The year's limit: the one entered by hand, or the plan's published one with catch-ups and marital [status] applied. */
     fun allowance(
@@ -399,8 +390,6 @@ data class RetirementProfile(
         jsonOf(
             "accountIds" to JsonArray(accountIds.map(::JsonPrimitive)),
             "birthYear" to birthYear.json(),
-            "age" to (if (birthYear == null) legacyAge else null).json(),
-            "ageYear" to (if (birthYear == null && legacyAge != null) legacyAgeYear else null).json(),
             "family" to JsonPrimitive(family),
             "familySharePercent" to familySharePercent.json(),
             "contributedMinor" to JsonPrimitive(contributedMinor),
@@ -426,22 +415,18 @@ data class RetirementProfile(
     companion object {
         const val TYPE = "planning.retirement"
 
-        /** [savedYear] is the year the record was last written here, which dates an age saved before birth years. */
         fun fromJson(
             planId: String,
             body: JsonObject,
-            savedYear: Int? = null,
-        ): RetirementProfile {
-            val birthYear = body.int("birthYear")
-            val legacyAge = body.int("age").takeIf { birthYear == null }
-            return RetirementProfile(
+        ): RetirementProfile =
+            RetirementProfile(
                 planId = planId,
                 accountIds =
                     (body["accountIds"] as? JsonArray)
                         .orEmpty()
                         .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
                         .distinct(),
-                birthYear = birthYear,
+                birthYear = body.int("birthYear"),
                 family = body.text("family") == "true",
                 familySharePercent = body.int("familySharePercent")?.coerceIn(0, 100),
                 contributedMinor = body.long("contributedMinor") ?: 0,
@@ -463,10 +448,7 @@ data class RetirementProfile(
                 superBalance = (body["superBalance"] as? JsonObject)?.let(RoomStart::fromJson),
                 deductionClaims = yearAmounts(body["deductionClaims"]),
                 ukAllowance = (body["ukAllowance"] as? JsonObject)?.let(UkAllowanceInputs::fromJson),
-                legacyAge = legacyAge,
-                legacyAgeYear = (body.int("ageYear") ?: savedYear).takeIf { legacyAge != null },
             )
-        }
     }
 }
 

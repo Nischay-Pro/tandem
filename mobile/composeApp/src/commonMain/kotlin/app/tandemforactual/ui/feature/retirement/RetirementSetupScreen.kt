@@ -193,12 +193,9 @@ internal fun RetirementSetupScreen(
 }
 
 /** The birth year an earlier setup worked out, or blank. */
-private fun savedBirthYear(
-    profiles: Collection<RetirementProfile>,
-    thisYear: Int,
-): String =
+private fun savedBirthYear(profiles: Collection<RetirementProfile>): String =
     profiles
-        .firstNotNullOfOrNull { it.estimatedBirthYear(thisYear) }
+        .firstNotNullOfOrNull { it.birthYear }
         ?.toString()
         .orEmpty()
 
@@ -238,7 +235,7 @@ private class AboutYouAnswers(
     status: MaritalStatus?,
     private val thisYear: Int,
 ) {
-    var birthYear by mutableStateOf(savedBirthYear(existing.values, thisYear))
+    var birthYear by mutableStateOf(savedBirthYear(existing.values))
     var family by mutableStateOf(existing.values.any { it.family })
     var status by mutableStateOf(status)
     var hsaShare by mutableStateOf((existing[Hsa.id]?.familySharePercent ?: RetirementPlan.EVEN_SHARE).toString())
@@ -263,8 +260,6 @@ private fun setupProfiles(
         profile.copy(
             accountIds = accountIds,
             birthYear = answers.validBirthYear,
-            legacyAge = null,
-            legacyAgeYear = null,
             family = answers.family,
             familySharePercent = share,
         )

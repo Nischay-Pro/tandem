@@ -61,21 +61,9 @@ internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearc
     bodyJson?.let { json ->
         runCatching {
             val body = Json.parseToJsonElement(json).jsonObject
-            val legacyClearedState =
-                body
-                    .displayString("cleared")
-                    ?.lowercase()
-                    ?.takeUnless { it == "true" || it == "false" }
             TransactionSearchMetadata(
-                cleared =
-                    body.displayBooleanOrNull("cleared")
-                        ?: when (legacyClearedState) {
-                            "cleared", "reconciled" -> true
-                            "uncleared" -> false
-                            else -> null
-                        },
-                reconciled =
-                    body.displayBooleanOrNull("reconciled") ?: (legacyClearedState == "reconciled").takeIf { legacyClearedState != null },
+                cleared = body.displayBooleanOrNull("cleared"),
+                reconciled = body.displayBooleanOrNull("reconciled"),
                 approved = body.displayBooleanOrNull("approved"),
                 matched = body.displayBooleanOrNull("matched"),
                 transfer =

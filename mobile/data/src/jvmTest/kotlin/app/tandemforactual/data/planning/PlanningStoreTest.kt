@@ -10,7 +10,6 @@ import app.tandemforactual.data.regions.us.retirement.k401.MatchBand
 import app.tandemforactual.data.regions.us.retirement.k401.MatchTier
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
-import app.tandemforactual.data.store.UnlockedWriteLock
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -87,50 +86,6 @@ class PlanningStoreTest {
                 )
                 assertEquals(JsonObject(mapOf("a" to JsonPrimitive(2))), store.find("goal-1"))
                 assertEquals(setOf("a", "b", TOMBSTONE), dao.messagesFor("budget-1", "goal-1").map { it.field }.toSet())
-            } finally {
-                db.close()
-            }
-        }
-
-    @Test
-    fun anAgeIsDatedByTheYearOnThisDeviceNotInUtc(): Unit =
-        runBlocking {
-            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
-            try {
-                val cipher = PlanningCipher(PlanningCipher.newKey())
-                val newYearsEveInUtc = 1_767_225_000_000
-                val store = PlanningStore(db.planningRecordDao(), "budget-1", { cipher }, { 2026 }, UnlockedWriteLock) { newYearsEveInUtc }
-                store.put("us-401k", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
-                assertEquals(
-                    2026,
-                    store
-                        .retirementProfiles()
-                        .first()
-                        .single()
-                        .legacyAgeYear,
-                )
-                assertEquals(2025, PlanningStore.utcYearAt(newYearsEveInUtc))
-            } finally {
-                db.close()
-            }
-        }
-
-    @Test
-    fun anAgeFromAnOlderVersionIsDatedByWhenThisDeviceSavedIt(): Unit =
-        runBlocking {
-            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
-            try {
-                val cipher = PlanningCipher(PlanningCipher.newKey())
-                val in2025 = PlanningStore(db.planningRecordDao(), "budget-1", cipher) { 1_750_000_000_000 }
-                in2025.put("us-401k", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
-                val profile = in2025.retirementProfiles().first().single()
-                assertEquals(2025, profile.legacyAgeYear)
-                assertEquals(50, profile.ageIn(2026))
-                val synced = PlanningStore(db.planningRecordDao(), "budget-2", cipher) { 7 }
-                synced.put("us-ira", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
-                val undated = synced.retirementProfiles().first().single { it.planId == "us-ira" }
-                assertEquals(null, undated.legacyAgeYear)
-                assertTrue(undated.needsBirthYear)
             } finally {
                 db.close()
             }
