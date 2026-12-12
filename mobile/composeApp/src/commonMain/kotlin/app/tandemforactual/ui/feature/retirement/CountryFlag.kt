@@ -9,10 +9,12 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.flagEmoji
+import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
 /** The country's flag before a heading that names it, on its first baseline and hidden from screen readers. */
@@ -28,7 +30,7 @@ internal fun Flagged(
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Text(flag, Modifier.alignByBaseline().clearAndSetSemantics {}, fontSize = fontSize)
+        Text(flag, Modifier.alignByBaseline().clearAndSetSemantics { testTag = FLAG_TEST_TAG }, fontSize = fontSize)
         Column(Modifier.weight(1f).alignByBaseline()) { content() }
     }
 }

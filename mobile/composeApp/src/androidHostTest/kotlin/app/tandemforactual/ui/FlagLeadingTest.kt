@@ -4,14 +4,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.flagEmoji
+import app.tandemforactual.ui.design.inputs.PillGrid
+import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -37,9 +43,11 @@ class FlagLeadingTest {
         }
     }
 
-    private fun spokenTexts(): List<String> =
+    private fun flag() = composeTestRule.onNodeWithTag(FLAG_TEST_TAG, useUnmergedTree = true)
+
+    private fun spokenTexts(matcher: SemanticsMatcher = hasClickAction()): List<String> =
         composeTestRule
-            .onNode(hasClickAction())
+            .onNode(matcher)
             .fetchSemanticsNode()
             .config[SemanticsProperties.Text]
             .map { it.text }
@@ -49,6 +57,7 @@ class FlagLeadingTest {
         show { ListRow("Germany", leading = RowLeading.Flag("DE", Lucide.Globe), onClick = {}) }
 
         assertEquals(listOf("Germany"), spokenTexts())
+        flag().assertExists()
         composeTestRule.onAllNodesWithText(flagEmoji("DE"), substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
@@ -57,6 +66,7 @@ class FlagLeadingTest {
         show { ListRow("European Union", leading = RowLeading.Flag("EU", Lucide.Globe), onClick = {}) }
 
         assertEquals(listOf("European Union"), spokenTexts())
+        flag().assertExists()
     }
 
     @Test
@@ -64,6 +74,7 @@ class FlagLeadingTest {
         show { ListRow("Everywhere", leading = RowLeading.Flag(null, Lucide.Globe), onClick = {}) }
 
         assertEquals(listOf("Everywhere"), spokenTexts())
+        flag().assertDoesNotExist()
     }
 
     @Test
@@ -71,6 +82,7 @@ class FlagLeadingTest {
         show { Flagged(Region.EU, TextUnit.Unspecified) { Text("European Union") } }
 
         composeTestRule.onNodeWithText("European Union").assertExists()
+        flag().assertExists()
         composeTestRule.onAllNodesWithText(flagEmoji("EU"), substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
@@ -79,5 +91,22 @@ class FlagLeadingTest {
         show { Flagged(Region.GLOBAL, TextUnit.Unspecified) { Text("Everywhere") } }
 
         composeTestRule.onNodeWithText("Everywhere").assertExists()
+        flag().assertDoesNotExist()
+    }
+
+    @Test
+    fun aFlaggedPillReadsTheNameOnce() {
+        show { PillGrid(listOf(Region.DE to "Germany"), Region.DE, {}, columns = 2, flag = { it.flagCode }) }
+
+        flag().assertExists()
+        assertEquals(listOf("Germany"), spokenTexts(isSelectable()))
+    }
+
+    @Test
+    fun aPillWithoutAFlagShowsJustTheName() {
+        show { PillGrid(listOf(Region.GLOBAL to "Everywhere"), Region.GLOBAL, {}, columns = 2, flag = { it.flagCode }) }
+
+        composeTestRule.onNodeWithText("Everywhere").assertExists()
+        flag().assertDoesNotExist()
     }
 }
