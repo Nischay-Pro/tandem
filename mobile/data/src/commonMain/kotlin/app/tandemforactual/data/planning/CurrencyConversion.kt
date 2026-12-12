@@ -91,23 +91,22 @@ data class ConvertedMovements(
 )
 
 /**
- * [movements] by account in [currency], each at the rate on or before its date (or the earliest rate for older ones). An
- * account's currency comes from [accountCurrencies], else [defaultCurrency]. An account whose currency has no usable rate is
- * left out rather than counted one-for-one.
+ * [movements] by account in [currency], each at the rate on or before its date (or the earliest rate for older ones). Only
+ * accounts with a currency set in [accountCurrencies] are converted; the rest are taken as already in [currency]. An account
+ * whose currency has no usable rate is left out rather than counted one-for-one.
  */
 fun movementsIn(
     currency: String,
     movements: Map<String, List<AccountMovement>>,
     accountCurrencies: Map<String, String>,
-    defaultCurrency: String,
     rates: List<ExchangeRate>,
 ): ConvertedMovements {
     val missing = mutableSetOf<String>()
     val converted =
         movements.mapNotNull { (accountId, list) ->
-            val from = accountCurrencies[accountId] ?: defaultCurrency
-            if (from == currency) return@mapNotNull accountId to list
-            val history = rateHistory(from, currency, rates).mapNotNull { rate -> rate.value?.let { rate.asOf to it } }
+            val from = accountCurrencies[accountId]
+            if (from == null || from == currency) return@mapNotNull accountId to list
+            val history = rateHistory(from, currency, rates).map { it.asOf to it.value!! }
             if (history.isEmpty()) {
                 missing += from
                 return@mapNotNull null

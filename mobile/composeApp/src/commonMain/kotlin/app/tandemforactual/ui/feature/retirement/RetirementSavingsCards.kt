@@ -180,7 +180,6 @@ private fun rememberSavingsProgress(
                         it.currency,
                         movements.filterKeys(counted::contains),
                         converter.accountCurrencies,
-                        converter.budgetCurrency,
                         converter.rates,
                     )
                 RetirementProgress.savingsRate(profiles, converted.movements, today, it, relief) to converted.missingRates.sorted()

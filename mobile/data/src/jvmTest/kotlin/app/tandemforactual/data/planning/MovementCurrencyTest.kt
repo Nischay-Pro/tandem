@@ -24,7 +24,7 @@ class MovementCurrencyTest {
                 "usd" to listOf(AccountMovement("2026-03-01", 70_000)),
                 "budget" to listOf(AccountMovement("2026-03-01", 5_000)),
             )
-        val converted = movementsIn("USD", movements, mapOf("eur" to "EUR", "usd" to "USD"), "USD", rates)
+        val converted = movementsIn("USD", movements, mapOf("eur" to "EUR", "usd" to "USD"), rates)
         assertEquals(
             mapOf(
                 "eur" to
@@ -41,7 +41,7 @@ class MovementCurrencyTest {
         assertEquals(emptySet(), converted.missingRates)
 
         val dollars = mapOf("usd" to listOf(AccountMovement("2026-07-01", 120_000)))
-        val back = movementsIn("EUR", dollars, mapOf("usd" to "USD"), "EUR", rates)
+        val back = movementsIn("EUR", dollars, mapOf("usd" to "USD"), rates)
         assertEquals(mapOf("usd" to listOf(AccountMovement("2026-07-01", 100_000))), back.movements)
     }
 
@@ -53,8 +53,17 @@ class MovementCurrencyTest {
                 "cad" to listOf(AccountMovement("2026-03-01", 100_000)),
                 "usd" to listOf(AccountMovement("2026-03-01", 2_500)),
             )
-        val converted = movementsIn("USD", movements, mapOf("gbp" to "GBP", "cad" to "CAD"), "USD", rates)
+        val converted = movementsIn("USD", movements, mapOf("gbp" to "GBP", "cad" to "CAD"), rates)
         assertEquals(mapOf("usd" to listOf(AccountMovement("2026-03-01", 2_500))), converted.movements)
         assertEquals(setOf("GBP", "CAD"), converted.missingRates)
+    }
+
+    @Test
+    fun anAccountWithNoCurrencySetIsTakenAsInThePlansCurrency() {
+        val rrsp = mapOf("rrsp" to listOf(AccountMovement("2026-03-01", 700_000, "Payroll")))
+        val withRate = rates + ExchangeRate("USD", "CAD", "1.37", "2026-01-01")
+        val converted = movementsIn("CAD", rrsp, emptyMap(), withRate)
+        assertEquals(rrsp, converted.movements)
+        assertEquals(emptySet(), converted.missingRates)
     }
 }

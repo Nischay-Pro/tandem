@@ -138,7 +138,7 @@ EU countries don't all use the euro, so these plans have no currency of their ow
 
 Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans, £, € and A$, and ₹ with lakh grouping for Indian plans.
 
-When a linked account is in a different currency from its plan, such as a euro account linked to a 401(k), each deposit and withdrawal is converted into the plan's currency with your [exchange rates](currencies.md), at the latest rate on or before its date (or the earliest rate, for anything older). If that currency has no rate, the account's money is left out rather than counted one for one, and the card says **Add a rate for EUR to include those accounts in the total.**
+When a linked account's currency is set and differs from its plan's, such as a euro account linked to a 401(k), each deposit and withdrawal is converted into the plan's currency with your [exchange rates](currencies.md), at the latest rate on or before its date (or the earliest rate, for anything older). If that currency has no rate, the account's money is left out rather than counted one for one, and the card says **Add a rate for EUR to include those accounts in the total.** An account with no currency set is taken to be in its plan's currency, so nothing is converted. The 401(k) match on [Extra money](extra-money.md) converts the same way.
 
 ## Contribution room
 
@@ -405,10 +405,10 @@ The simulation doesn't model taxes, plan limits or withdrawal rules, and it uses
 ### Reading the result
 
 - **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short, including in the year you reach your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%, the same bands as [At a glance](#at-a-glance).
-- **Median at age 96**: the middle path's savings left after the year you reach your plan-to age, here 95. Half of paths end with more, half with less. The chart ends at this age too.
+- **Median left after age 95**: the middle path's savings once the year you reach your plan-to age is paid for. Half of paths end with more, half with less. The chart ends there, labelled **After age 95**.
 - **When they run short, it's usually around age 88**: among the paths that ran short, the middle age they did. Shown only when some paths run short.
 - **The chart** shows savings by age. The line is the **Median**. The darker band, **Half of paths**, holds the middle 50% of paths (25th to 75th percentile). The lighter band, **8 in 10 paths**, holds the middle 80% (10th to 90th percentile).
-- **Touch and drag the chart** to see one age: **Age 70**, the median there, and **Likely between $X and $Y**, the 10th to 90th percentile range.
+- **Touch and drag the chart** to see one age: **Age 70**, the median there, and **Likely between $X and $Y**, the 10th to 90th percentile range. The last point reads **After age 95**.
 
 Below the chart, a line repeats your return, swings and inflation assumptions.
 

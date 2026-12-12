@@ -46,6 +46,7 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_set_up
+import app.tandemforactual.ui.generated.resources.retirement_outlook_after_age
 import app.tandemforactual.ui.generated.resources.retirement_outlook_age
 import app.tandemforactual.ui.generated.resources.retirement_outlook_assumptions
 import app.tandemforactual.ui.generated.resources.retirement_outlook_band_narrow
@@ -56,8 +57,8 @@ import app.tandemforactual.ui.generated.resources.retirement_outlook_chart
 import app.tandemforactual.ui.generated.resources.retirement_outlook_detail
 import app.tandemforactual.ui.generated.resources.retirement_outlook_edit
 import app.tandemforactual.ui.generated.resources.retirement_outlook_intro
+import app.tandemforactual.ui.generated.resources.retirement_outlook_left_after
 import app.tandemforactual.ui.generated.resources.retirement_outlook_median
-import app.tandemforactual.ui.generated.resources.retirement_outlook_median_at
 import app.tandemforactual.ui.generated.resources.retirement_outlook_needs_birth_year
 import app.tandemforactual.ui.generated.resources.retirement_outlook_percent
 import app.tandemforactual.ui.generated.resources.retirement_outlook_running
@@ -186,7 +187,7 @@ private fun OutlookResult(
         },
         edgeLabels =
             stringResource(Res.string.retirement_outlook_age, result.ages.first()) to
-                stringResource(Res.string.retirement_outlook_age, result.ages.last()),
+                stringResource(Res.string.retirement_outlook_after_age, scenario.targetAge),
         onScrub = { scrub = it },
     )
     BandChartLegend(
@@ -232,11 +233,15 @@ private fun OutlookHeadline(
                     fontSize = TandemTypography.body,
                 )
             }
-            OutlookText(stringResource(Res.string.retirement_outlook_median_at, result.ages[last], state.maskedCurrency(result.p50[last])))
+            OutlookText(stringResource(Res.string.retirement_outlook_left_after, targetAge, state.maskedCurrency(result.p50[last])))
             result.typicalDepletionAge?.let { OutlookText(stringResource(Res.string.retirement_outlook_runs_short, it)) }
         } else {
             Text(
-                stringResource(Res.string.retirement_outlook_age, result.ages[scrub]),
+                if (scrub == last) {
+                    stringResource(Res.string.retirement_outlook_after_age, targetAge)
+                } else {
+                    stringResource(Res.string.retirement_outlook_age, result.ages[scrub])
+                },
                 color = palette.muted,
                 fontSize = TandemTypography.body,
             )
