@@ -68,9 +68,7 @@ Under Planning, a note explains rollover. For an envelope budget: "Unused money 
 ## Privacy & security
 
 - **Security and privacy**: app lock, encryption and hidden amounts. See [App lock](../security/app-lock.md) and [Privacy mode](../security/privacy-mode.md).
-- **Planning recovery key**: shows when extension sync is on and the budget isn't encrypted in Actual. Use it to add another device to your synced planning. See [Extension Sync](../tandem-extension.md#how-encryption-keys-work).
-- **Save your recovery key**: shows below it, marked **Needs attention**, until you save the key. Tap it to see the key with **Copy key** and **Share key**, then tap **I’ve saved it**. Tandem also asks after planning details first sync for the budget, and after you start over, but only once for each recovery key. Encrypted budgets don't need it, since the budget's Actual password unlocks planning details on a new device.
-- **Start over without the recovery key**: shows while planning sync **Needs your recovery key** and no device you have holds it. It deletes the planning details synced so far and syncs this device's again under a new recovery key. If your Tandem server is too old to start over, **Update your Tandem server to start over.** shows in place of the button. See [If you lose every device](../tandem-extension.md#if-you-lose-every-device).
+- **Planning recovery key**: shows when extension sync is on and the budget isn't encrypted in Actual. It reads **Add another device to your synced planning** once you've saved the key. Until then it reads **Not saved yet. Keep it somewhere safe in case you lose this device**, marked **Needs attention**; while this device waits for another device's key it reads **Needs your recovery key**, also marked. Tap it to open the **Planning recovery key** page, where you see or enter the key, save it, and start over without it. See [Planning recovery key](../security/app-lock.md#planning-recovery-key).
 
 ## Your data
 

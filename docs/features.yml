@@ -299,6 +299,8 @@ surfaces:
     docs: using/install/connect.md#permissions
   route:PERSONALIZE:
     docs: using/features/home.md#personalize-tandem
+  route:PLANNING_RECOVERY_KEY:
+    docs: using/security/app-lock.md#planning-recovery-key
   route:PUBLIC_PENSIONS:
     docs: using/features/retirement.md#public-pensions
   route:RECEIPT_PHOTOS:
@@ -491,6 +493,8 @@ surfaces:
     docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
+  settings-entry:recovery_key_title:
+    docs: using/features/settings.md#privacy--security
   settings-entry:settings_about:
     docs: using/features/settings.md#about-help-and-licenses
   settings-entry:settings_appearance:
@@ -723,7 +727,7 @@ pages:
   using/privacy.md:
     exempt: Privacy policy text.
   using/security/app-lock.md:
-    screens: security
+    screens: security, planning-recovery-key
   using/security/index.md:
     screens: security
   using/security/privacy-mode.md:
