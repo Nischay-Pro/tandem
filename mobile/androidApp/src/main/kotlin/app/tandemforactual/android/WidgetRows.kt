@@ -4,8 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.os.Build
-import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.SizeF
@@ -75,12 +75,9 @@ internal fun wrappedHeightDp(
 ): Float {
     val density = context.resources.displayMetrics.density
     val width = ((widthDp - WRAP_SLACK_DP) * density).toInt().coerceAtLeast(1)
-    val layout =
-        StaticLayout.Builder
-            .obtain(text, 0, text.length, widgetPaint(context, sp, bold), width)
-            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
-            .build()
-    return layout.height / density
+    val builder = StaticLayout.Builder.obtain(text, 0, text.length, widgetPaint(context, sp, bold), width)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
+    return builder.build().height / density
 }
 
 /** The height, in dp, of a widget's [title] once it wraps to the widget's width. */
