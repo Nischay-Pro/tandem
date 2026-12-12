@@ -157,7 +157,10 @@ jobs:
       app_store: ${{ vars.APP_STORE_SUBMIT }}
     steps:
       - name: Report the store promotion settings
-        run: echo "PLAY_PRODUCTION is '${{ vars.PLAY_PRODUCTION }}'; APP_STORE_SUBMIT is '${{ vars.APP_STORE_SUBMIT }}'."
+        env:
+          PLAY_PRODUCTION: ${{ vars.PLAY_PRODUCTION }}
+          APP_STORE_SUBMIT: ${{ vars.APP_STORE_SUBMIT }}
+        run: echo "PLAY_PRODUCTION is '$PLAY_PRODUCTION'; APP_STORE_SUBMIT is '$APP_STORE_SUBMIT'."
 
       - name: Keep Google Play on the testing track
         if: vars.PLAY_PRODUCTION != 'true'

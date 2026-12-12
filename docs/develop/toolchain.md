@@ -42,7 +42,9 @@ toolchain change.
 ## Build and lint
 
 The fast GitHub Actions syntax and expression check is pinned to actionlint
-1.7.12. Run it from the repository root with:
+1.7.12, followed by the zizmor 1.33.1 security audit (configured in
+`.github/zizmor.yml`; set `GH_TOKEN` to include its online checks). Run both
+from the repository root with:
 
 ```sh
 ./scripts/check-github-workflows.sh

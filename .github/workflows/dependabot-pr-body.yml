@@ -12,7 +12,7 @@ permissions:
 jobs:
   describe:
     name: Add Summary and Testing
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' # zizmor: ignore[bot-conditions] the PR author check already gates the job
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

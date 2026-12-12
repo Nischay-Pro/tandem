@@ -64,6 +64,8 @@ jobs:
           persist-credentials: false
 
       - name: Lint GitHub Actions workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: ./scripts/check-github-workflows.sh
 
       - name: Set up Node.js
