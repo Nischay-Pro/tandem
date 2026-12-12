@@ -44,7 +44,7 @@ class WidgetPreviewActivity : Activity() {
         board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.LARGE), 340, 220))
         board.addView(
             row(
-                widget(categoryViews(this, 0, categories, CategoryWidgetSize.COMPACT.rows), 160, 120),
+                widget(categoryViews(this, 0, categories, CategoryWidgetSize.COMPACT.rows), 120, 120),
                 widget(categoryViews(this, 0, categories, CategoryWidgetSize.TALL.rows), 204, 200),
             ),
         )
