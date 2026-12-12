@@ -293,7 +293,6 @@
     <string name="setup_not_set">Nenastaveno</string>
     <string name="setup_on_this_server">Na tomto serveru</string>
     <string name="setup_open">Otevřít</string>
-    <string name="setup_open_api_gateway_setup_guide">Podívejte se, jak Tandem funguje</string>
     <string name="setup_open_budget">Otevřít rozpočet</string>
     <string name="setup_open_saved_copy">Otevřít uloženou kopii</string>
     <string name="setup_opening_sign_in">Otevírání přihlášení</string>
@@ -306,6 +305,7 @@
     <string name="setup_saved_on_this_device">Uloženo v tomto zařízení</string>
     <string name="setup_saving_your_budget_for_offline">Ukládání rozpočtu pro použití offline.</string>
     <string name="setup_secure_connection">Zabezpečené připojení</string>
+    <string name="setup_see_how_tandem_works">Podívejte se, jak Tandem funguje</string>
     <string name="setup_select_the_actual_budget_to">Vyberte rozpočet Actual pro toto zařízení.</string>
     <string name="setup_select_the_budget_saved_on">Vyberte rozpočet uložený v tomto zařízení.</string>
     <string name="setup_server_is_reachable">Server je dostupný</string>

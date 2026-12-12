@@ -54,7 +54,7 @@ import app.tandemforactual.ui.generated.resources.setup_access_your_actual_budge
 import app.tandemforactual.ui.generated.resources.setup_for_actual_budget
 import app.tandemforactual.ui.generated.resources.setup_get_started
 import app.tandemforactual.ui.generated.resources.setup_need_help_setting_up_the
-import app.tandemforactual.ui.generated.resources.setup_open_api_gateway_setup_guide
+import app.tandemforactual.ui.generated.resources.setup_see_how_tandem_works
 import app.tandemforactual.ui.generated.resources.setup_tandem
 import app.tandemforactual.ui.generated.resources.setup_try_sample_data
 import app.tandemforactual.ui.generated.resources.setup_your_budget_everywhere
@@ -107,7 +107,7 @@ internal fun WelcomeScreen(
                         .heightIn(min = MIN_TOUCH_TARGET)
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = stringResource(Res.string.setup_open_api_gateway_setup_guide),
+                            onClickLabel = stringResource(Res.string.setup_see_how_tandem_works),
                             onClick = onOpenSetupGuide,
                         ).wrapContentHeight()
                         .padding(vertical = TandemSpacing.extraSmall),

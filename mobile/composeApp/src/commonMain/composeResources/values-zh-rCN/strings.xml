@@ -291,7 +291,6 @@
     <string name="setup_not_set">未设置</string>
     <string name="setup_on_this_server">当前服务器</string>
     <string name="setup_open">打开</string>
-    <string name="setup_open_api_gateway_setup_guide">了解 Tandem 的工作方式</string>
     <string name="setup_open_budget">打开预算</string>
     <string name="setup_open_saved_copy">打开本地副本</string>
     <string name="setup_opening_sign_in">正在打开登录页</string>
@@ -304,6 +303,7 @@
     <string name="setup_saved_on_this_device">已存至本设备</string>
     <string name="setup_saving_your_budget_for_offline">正在保存预算以供离线使用。</string>
     <string name="setup_secure_connection">安全连接</string>
+    <string name="setup_see_how_tandem_works">了解 Tandem 的工作方式</string>
     <string name="setup_select_the_actual_budget_to">选择要在本设备上使用的 Actual 预算。</string>
     <string name="setup_select_the_budget_saved_on">选择已保存在本设备上的预算。</string>
     <string name="setup_server">服务器</string>

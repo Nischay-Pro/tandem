@@ -285,7 +285,6 @@
     <string name="setup_not_set">Niet ingesteld</string>
     <string name="setup_on_this_server">Op deze server</string>
     <string name="setup_open">Openen</string>
-    <string name="setup_open_api_gateway_setup_guide">Ontdek hoe Tandem werkt</string>
     <string name="setup_open_budget">Budget openen</string>
     <string name="setup_open_saved_copy">Opgeslagen kopie openen</string>
     <string name="setup_opening_sign_in">Inloggen openen</string>
@@ -298,6 +297,7 @@
     <string name="setup_saved_on_this_device">Opgeslagen op dit apparaat</string>
     <string name="setup_saving_your_budget_for_offline">Je budget opslaan voor offline gebruik.</string>
     <string name="setup_secure_connection">Beveiligde verbinding</string>
+    <string name="setup_see_how_tandem_works">Ontdek hoe Tandem werkt</string>
     <string name="setup_select_the_actual_budget_to">Kies het Actual-budget dat je op dit apparaat wilt gebruiken.</string>
     <string name="setup_select_the_budget_saved_on">Kies het budget dat op dit apparaat is opgeslagen.</string>
     <string name="setup_server_is_reachable">Server is bereikbaar</string>

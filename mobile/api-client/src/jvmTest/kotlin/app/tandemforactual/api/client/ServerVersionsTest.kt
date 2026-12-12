@@ -39,16 +39,26 @@ class ServerVersionsTest {
         }
 
     @Test
-    fun missingOrMalformedVersionsAreUnknown(): Unit =
+    fun anAnswerWithoutAVersionMeansNoGateway(): Unit =
         runBlocking {
-            val unknown = ServerVersions(null, null)
-            assertEquals(unknown, fetchServerVersions(server("""{"build":{}}""", """{"apiVersion":1}"""), "https://b/actual"))
+            val absent = ServerVersions(null, null, gatewayAbsent = true)
+            assertEquals(absent, fetchServerVersions(server("""{"build":{}}""", """{"apiVersion":1}"""), "https://b/actual"))
             assertEquals(
-                unknown,
+                absent,
                 fetchServerVersions(server("""{"build":"x"}""", """{"version":4,"buildDate":null}"""), "https://b/actual"),
             )
-            assertEquals(unknown, fetchServerVersions(server("not json", "[]"), "https://b/actual"))
-            assertEquals(unknown, fetchServerVersions(server("{}", "{}", HttpStatusCode.NotFound), "https://b/actual"))
+            assertEquals(absent, fetchServerVersions(server("not json", "[]"), "https://b/actual"))
+            assertEquals(absent, fetchServerVersions(server("{}", "<html></html>"), "https://b/actual"))
+            assertEquals(absent, fetchServerVersions(server("{}", "{}", HttpStatusCode.NotFound), "https://b/actual"))
+        }
+
+    @Test
+    fun aFailedAnswerLeavesTheGatewayUnknown(): Unit =
+        runBlocking {
+            val unknown = ServerVersions(null, null)
+            for (status in listOf(HttpStatusCode.BadGateway, HttpStatusCode.TooManyRequests, HttpStatusCode.ServiceUnavailable)) {
+                assertEquals(unknown, fetchServerVersions(server("{}", "{}", status), "https://b/actual"), status.toString())
+            }
             assertEquals(
                 unknown,
                 fetchServerVersions(HttpClient(MockEngine { throw kotlinx.io.IOException("offline") }), "https://b/actual"),
@@ -70,7 +80,7 @@ class ServerVersionsTest {
             val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles())
             assertNull(client.readServerVersions())
             client.signInWithPassword("https://budget.example", "test", "Phone")
-            assertEquals(ServerVersions("26.11.0", null), client.readServerVersions())
+            assertEquals(ServerVersions("26.11.0", null, gatewayAbsent = true), client.readServerVersions())
             server.extension = true
             assertEquals(ServerVersions("26.11.0", "2026.12.4", "2026-12-06"), client.readServerVersions())
         }

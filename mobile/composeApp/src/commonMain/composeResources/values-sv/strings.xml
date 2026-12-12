@@ -285,7 +285,6 @@
     <string name="setup_not_set">Inte angiven</string>
     <string name="setup_on_this_server">På den här servern</string>
     <string name="setup_open">Öppna</string>
-    <string name="setup_open_api_gateway_setup_guide">Se hur Tandem fungerar</string>
     <string name="setup_open_budget">Öppna budget</string>
     <string name="setup_open_saved_copy">Öppna sparad kopia</string>
     <string name="setup_opening_sign_in">Öppnar inloggning</string>
@@ -298,6 +297,7 @@
     <string name="setup_saved_on_this_device">Sparad på den här enheten</string>
     <string name="setup_saving_your_budget_for_offline">Sparar din budget för offlineanvändning.</string>
     <string name="setup_secure_connection">Säker anslutning</string>
+    <string name="setup_see_how_tandem_works">Se hur Tandem fungerar</string>
     <string name="setup_select_the_actual_budget_to">Välj vilken Actual-budget du vill använda på den här enheten.</string>
     <string name="setup_select_the_budget_saved_on">Välj budgeten som är sparad på den här enheten.</string>
     <string name="setup_server_is_reachable">Servern svarar</string>
