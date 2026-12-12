@@ -6,8 +6,9 @@ import app.tandemforactual.data.regions.global.retirement.CountedMoney
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
 /**
- * Concessional (before-tax) super contributions: your employer's, including the Super Guarantee and salary sacrifice. The
- * cap is per financial year from July, named by the calendar year it starts in.
+ * Concessional (before-tax) super contributions: your employer's, including the Super Guarantee and salary sacrifice, and
+ * personal contributions you claim a deduction for. The cap is per financial year from July, named by the calendar year it
+ * starts in.
  */
 object AuSuper : RetirementPlan() {
     override val id = "au-super-concessional"
@@ -17,7 +18,7 @@ object AuSuper : RetirementPlan() {
     override val accountKeywords = listOf("Super", "Superannuation")
     override val source = "ATO Key superannuation rates and thresholds (ato.gov.au)"
     override val yearStartMonth = 7
-    override val counts = CountedMoney.EMPLOYER
+    override val counts = CountedMoney.ALL
 
     override val limits =
         (2017..2020).map { AnnualLimit(it, 2_500_000) } +
@@ -31,6 +32,12 @@ object AuSuper : RetirementPlan() {
             listOf(2021 to 1_000, 2022 to 1_050, 2023 to 1_100, 2024 to 1_150, 2025 to 1_200, 2026 to 1_200)
 
     fun guaranteeRate(year: Int): Int = (guaranteeRates.lastOrNull { it.first <= year } ?: guaranteeRates.first()).second
+
+    /** Unused cap can only be carried forward with a total super balance under this on the 30 June before the year. */
+    const val CARRY_FORWARD_BALANCE_LIMIT = 50_000_000L
+
+    /** Whether a total super balance of [balanceMinor] on the 30 June before a year allows unused cap to be carried in. */
+    fun canCarryForward(balanceMinor: Long): Boolean = balanceMinor < CARRY_FORWARD_BALANCE_LIMIT
 
     /** The cap for [year] plus [carriedMinor] of unused cap from earlier years, as myGov shows it. */
     fun capWithCarryForward(

@@ -362,6 +362,12 @@ class ActualBudgetReader(
                 )
             }
 
+    /** The date of an account's first transaction, its starting balance included, or null when it has none. */
+    fun accountStartDate(accountId: String): String? {
+        val first = db.first("SELECT MIN(date) AS first FROM v_transactions WHERE account = ? AND is_parent = 0", accountId)?.get("first")
+        return (first as Number?)?.let { ActualMonths.dateString(it.toLong()) }
+    }
+
     /** Money-in transactions on or after [fromDate] whose notes carry `#`[tag], newest first. */
     fun taggedPayments(
         tag: String,

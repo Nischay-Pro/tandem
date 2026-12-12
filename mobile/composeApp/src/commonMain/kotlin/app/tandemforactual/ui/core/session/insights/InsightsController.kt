@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.budgetAccountMovements
+import app.tandemforactual.api.client.budgetAccountStartDates
 import app.tandemforactual.api.client.budgetChangeHistory
 import app.tandemforactual.api.client.budgetDataHealth
 import app.tandemforactual.api.client.budgetRuleDiagnostics
@@ -73,6 +74,20 @@ internal class InsightsController(
     ): Map<String, List<AccountMovement>>? =
         try {
             apiClient.budgetAccountMovements(budgetId, accountIds, encryptionPassword)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
+
+    /** Each account's first transaction date, its starting balance included; null when they couldn't be loaded. */
+    suspend fun tryLoadAccountStartDates(
+        budgetId: String,
+        accountIds: List<String>,
+        encryptionPassword: String?,
+    ): Map<String, String>? =
+        try {
+            apiClient.budgetAccountStartDates(budgetId, accountIds, encryptionPassword)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

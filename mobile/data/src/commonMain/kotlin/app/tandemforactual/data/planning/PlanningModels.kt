@@ -346,6 +346,10 @@ data class RetirementProfile(
     val fhsaContributedBefore: RoomStart? = null,
     /** The year the first FHSA was opened, which room starts from even when nothing went in that year. */
     val fhsaOpenedYear: Int? = null,
+    /** Total super balance at the end of 30 June of the year given, entered by hand; used over the linked accounts' balance. */
+    val superBalance: RoomStart? = null,
+    /** Personal super contributions you claim as a tax deduction, from your notices of intent, by financial year. */
+    val deductionClaims: Map<Int, Long> = emptyMap(),
     /** A UK pension's taper, MPAA and relief method. */
     val ukAllowance: UkAllowanceInputs? = null,
     /** An age saved by an older version, before birth years; [legacyAgeYear] is the year it was saved, when known. */
@@ -404,12 +408,7 @@ data class RetirementProfile(
             "salaryMinor" to salaryMinor.json(),
             "contributionBasisPoints" to contributionBasisPoints.json(),
             "match" to (match?.let(::matchJson) ?: JsonNull),
-            "limitOverrides" to
-                if (limitOverrides.isEmpty()) {
-                    JsonNull
-                } else {
-                    JsonObject(limitOverrides.entries.associate { (y, v) -> y.toString() to JsonPrimitive(v) })
-                },
+            "limitOverrides" to yearAmounts(limitOverrides),
             "rrsp" to
                 if (rrspInputs.isEmpty()) {
                     JsonNull
@@ -419,6 +418,8 @@ data class RetirementProfile(
             "roomStart" to (roomStart?.toJson() ?: JsonNull),
             "fhsaContributedBefore" to (fhsaContributedBefore?.toJson() ?: JsonNull),
             "fhsaOpenedYear" to fhsaOpenedYear.json(),
+            "superBalance" to (superBalance?.toJson() ?: JsonNull),
+            "deductionClaims" to yearAmounts(deductionClaims),
             "ukAllowance" to (ukAllowance?.toJson() ?: JsonNull),
         )
 
@@ -448,13 +449,7 @@ data class RetirementProfile(
                 salaryMinor = body.long("salaryMinor"),
                 contributionBasisPoints = body.int("contributionBasisPoints"),
                 match = (body["match"] as? JsonObject)?.let(::matchFrom),
-                limitOverrides =
-                    (body["limitOverrides"] as? JsonObject)
-                        ?.entries
-                        ?.mapNotNull { (year, value) ->
-                            year.toIntOrNull()?.let { y -> (value as? JsonPrimitive)?.longOrNull?.let { y to it } }
-                        }?.toMap()
-                        .orEmpty(),
+                limitOverrides = yearAmounts(body["limitOverrides"]),
                 rrspInputs =
                     (body["rrsp"] as? JsonObject)
                         ?.entries
@@ -465,6 +460,8 @@ data class RetirementProfile(
                 roomStart = (body["roomStart"] as? JsonObject)?.let(RoomStart::fromJson),
                 fhsaContributedBefore = (body["fhsaContributedBefore"] as? JsonObject)?.let(RoomStart::fromJson),
                 fhsaOpenedYear = body.int("fhsaOpenedYear"),
+                superBalance = (body["superBalance"] as? JsonObject)?.let(RoomStart::fromJson),
+                deductionClaims = yearAmounts(body["deductionClaims"]),
                 ukAllowance = (body["ukAllowance"] as? JsonObject)?.let(UkAllowanceInputs::fromJson),
                 legacyAge = legacyAge,
                 legacyAgeYear = (body.int("ageYear") ?: savedYear).takeIf { legacyAge != null },
@@ -472,6 +469,18 @@ data class RetirementProfile(
         }
     }
 }
+
+/** Amounts by year as a JSON object keyed by year, or null when there are none. */
+private fun yearAmounts(amounts: Map<Int, Long>): JsonElement =
+    if (amounts.isEmpty()) JsonNull else JsonObject(amounts.entries.associate { (y, v) -> y.toString() to JsonPrimitive(v) })
+
+/** Amounts by year read back from [yearAmounts], skipping entries that aren't a year and a whole number. */
+private fun yearAmounts(json: JsonElement?): Map<Int, Long> =
+    (json as? JsonObject)
+        ?.entries
+        ?.mapNotNull { (year, value) -> year.toIntOrNull()?.let { y -> (value as? JsonPrimitive)?.longOrNull?.let { y to it } } }
+        ?.toMap()
+        .orEmpty()
 
 /** The contribution room CRA showed for [year], from My Account or a notice of assessment. */
 data class RoomStart(

@@ -571,6 +571,8 @@ class TandemApiClientTest {
                     .getValue(checking)
                     .all { it.amountMinor != 0L },
             )
+            val starts = client.budgetAccountStartDates("group", listOf(checking, "missing"), null)
+            assertEquals(setOf(checking), starts.keys)
             val history = client.budgetChangeHistory("group", null)
             val latest = history.changes.first()
             assertEquals(history.deviceNode, latest.node)

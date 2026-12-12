@@ -37,6 +37,17 @@ suspend fun TandemApiClient.budgetAccountMovements(
         accountIds.associateWith { budget.accountMovements(it) }
     }
 
+/** The date of each account's first transaction, its starting balance included; accounts without any are left out. */
+suspend fun TandemApiClient.budgetAccountStartDates(
+    budgetId: String,
+    accountIds: List<String>,
+    encryptionPassword: String?,
+): Map<String, String> =
+    call {
+        val budget = budget(budgetId, encryptionPassword)
+        accountIds.mapNotNull { id -> budget.accountStartDate(id)?.let { id to it } }.toMap()
+    }
+
 /** Money-in transactions since [fromDate] tagged `#`[tag] in their notes, newest first. */
 suspend fun TandemApiClient.budgetTaggedPayments(
     budgetId: String,

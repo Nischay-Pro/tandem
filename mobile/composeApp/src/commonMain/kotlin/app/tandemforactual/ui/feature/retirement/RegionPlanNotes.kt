@@ -35,12 +35,7 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.retirement_au_bring_forward
-import app.tandemforactual.ui.generated.resources.retirement_au_carry_add
-import app.tandemforactual.ui.generated.resources.retirement_au_carry_own
 import app.tandemforactual.ui.generated.resources.retirement_au_closed
-import app.tandemforactual.ui.generated.resources.retirement_au_guarantee
-import app.tandemforactual.ui.generated.resources.retirement_au_preservation
 import app.tandemforactual.ui.generated.resources.retirement_dpsp_payout
 import app.tandemforactual.ui.generated.resources.retirement_fhsa_closed
 import app.tandemforactual.ui.generated.resources.retirement_in_nps_old_regime
@@ -63,7 +58,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Country rules a plan card explains: the 401(k) cap on everything paid in, UK allowances and relief, Lifetime ISA bonus, super
- * caps, NPS regime, and limits to enter. [withSipp] is a SIPP sharing the card's room.
+ * caps, NPS regime, and limits to enter. [withSipp] is a SIPP sharing the card's room. [superCard] is what an Australian
+ * super card shares with the other one.
  */
 @Composable
 internal fun RegionPlanNotes(
@@ -74,6 +70,7 @@ internal fun RegionPlanNotes(
     custom: Boolean,
     pay: PlanPay?,
     withSipp: Boolean,
+    superCard: SuperCard?,
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
@@ -81,16 +78,16 @@ internal fun RegionPlanNotes(
     val cutoff = AgeCutoff.of(plan, profile.ageIn(year))
     val limitNote = plan.limitNoteResource
     when {
-        cutoff != null && plan != Lisa -> NoteText(ageCutoffNote(cutoff))
+        cutoff != null && plan != Lisa -> PlanNote(ageCutoffNote(cutoff))
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
         plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
-        plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, onOpenLimits)
+        plan == AuSuper -> SuperNotes(profile, year, label, room, superCard, money, onOpenLimits)
         limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
-        plan == AuSuperNonConcessional -> NoteText(bringForward(money(AuSuperNonConcessional.bringForwardCap(year))))
-        plan == Nps -> NoteText(stringResource(Res.string.retirement_in_nps_old_regime))
-        plan == Fhsa && room.closed -> NoteText(stringResource(Res.string.retirement_fhsa_closed))
+        plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(year, superCard, money, onOpenLimits)
+        plan == Nps -> PlanNote(stringResource(Res.string.retirement_in_nps_old_regime))
+        plan == Fhsa && room.closed -> PlanNote(stringResource(Res.string.retirement_fhsa_closed))
         plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, pay, money)
-        plan.entersOwnLimits && !custom -> NoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
+        plan.entersOwnLimits && !custom -> PlanNoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
     }
 }
@@ -101,12 +98,9 @@ private fun LimitNotes(
     note: String,
     onOpenLimits: () -> Unit,
 ) {
-    NoteLink(note, onOpenLimits)
-    if (plan == Dpsp) NoteText(stringResource(Res.string.retirement_dpsp_payout))
+    PlanNoteLink(note, onOpenLimits)
+    if (plan == Dpsp) PlanNote(stringResource(Res.string.retirement_dpsp_payout))
 }
-
-@Composable
-private fun bringForward(amount: String): String = stringResource(Res.string.retirement_au_bring_forward, amount)
 
 @Composable
 private fun AdditionsCapNote(
@@ -122,7 +116,7 @@ private fun AdditionsCapNote(
             PaySource.MATCH -> Res.string.retirement_us_401k_additions_cap
             PaySource.YEARLY -> Res.string.retirement_us_401k_additions_cap_yearly_salary
         }
-    NoteText(stringResource(note, label, cap))
+    PlanNote(stringResource(note, label, cap))
 }
 
 @Composable
@@ -149,9 +143,9 @@ private fun UkPensionNotes(
 ) {
     val inputs = profile.ukAllowance
     if (room.carriesForward) {
-        NoteText(stringResource(Res.string.retirement_uk_allowance_own))
+        PlanNote(stringResource(Res.string.retirement_uk_allowance_own))
     } else {
-        NoteLink(stringResource(Res.string.retirement_uk_allowance_set), onOpenLimits)
+        PlanNoteLink(stringResource(Res.string.retirement_uk_allowance_set), onOpenLimits)
     }
     val workplaceRelief = plan == UkPension && inputs?.reliefAtSource == true
     if ((plan == Sipp || withSipp || workplaceRelief) && room.roomMinor > 0) {
@@ -162,9 +156,9 @@ private fun UkPensionNotes(
             } else {
                 Res.string.retirement_uk_relief_at_source
             }
-        NoteText(stringResource(note, money(net), money(room.roomMinor - net)))
+        PlanNote(stringResource(note, money(net), money(room.roomMinor - net)))
     }
-    if (plan == UkPension && inputs != null && !workplaceRelief) NoteText(stringResource(Res.string.retirement_uk_net_pay))
+    if (plan == UkPension && inputs != null && !workplaceRelief) PlanNote(stringResource(Res.string.retirement_uk_net_pay))
 }
 
 @Composable
@@ -174,37 +168,18 @@ private fun LisaNotes(
     yoursMinor: Long,
     money: (Long) -> String,
 ) {
-    if (yoursMinor > 0) NoteText(stringResource(Res.string.retirement_lisa_bonus, money(Lisa.bonus(year, yoursMinor))))
-    cutoff?.let { NoteText(ageCutoffNote(it)) }
-    NoteText(stringResource(Res.string.retirement_lisa_penalty))
+    if (yoursMinor > 0) PlanNote(stringResource(Res.string.retirement_lisa_bonus, money(Lisa.bonus(year, yoursMinor))))
+    cutoff?.let { PlanNote(ageCutoffNote(it)) }
+    PlanNote(stringResource(Res.string.retirement_lisa_penalty))
 }
 
 @Composable
-private fun SuperNotes(
-    profile: RetirementProfile,
-    year: Int,
-    label: String,
-    carried: Boolean,
-    onOpenLimits: () -> Unit,
-) {
-    val rate = AuSuper.guaranteeRate(year)
-    val percent = if (rate % 100 == 0) "${rate / 100}%" else "${rate / 100}.${rate % 100 / 10}%"
-    NoteText(stringResource(Res.string.retirement_au_guarantee, percent, label))
-    if (carried) {
-        NoteText(stringResource(Res.string.retirement_au_carry_own))
-    } else {
-        NoteLink(stringResource(Res.string.retirement_au_carry_add), onOpenLimits)
-    }
-    profile.birthYear?.let { NoteText(stringResource(Res.string.retirement_au_preservation, AuSuper.preservationAge(it))) }
-}
-
-@Composable
-private fun NoteText(text: String) {
+internal fun PlanNote(text: String) {
     Text(text, color = tandemPalette.muted, fontSize = TandemTypography.caption)
 }
 
 @Composable
-private fun NoteLink(
+internal fun PlanNoteLink(
     text: String,
     onClick: () -> Unit,
 ) {
