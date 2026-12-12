@@ -122,7 +122,7 @@ private struct Tile<Content: View>: View {
     var body: some View {
         let size = Layout.size(family)
         content()
-            .environment(\.widgetFamilyOverride, family)
+            .environment(\.previewWidgetFamily, family)
             .padding(16)
             .frame(width: size.width, height: size.height)
             .background(
@@ -162,7 +162,7 @@ private struct Accessory<Content: View>: View {
     var body: some View {
         let size = Layout.size(family)
         content()
-            .environment(\.widgetFamilyOverride, family)
+            .environment(\.previewWidgetFamily, family)
             .foregroundStyle(.white)
             .frame(width: family == .accessoryInline ? nil : size.width, height: size.height, alignment: .leading)
             .background {

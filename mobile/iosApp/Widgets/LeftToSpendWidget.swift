@@ -83,13 +83,10 @@ struct LeftToSpendProvider: AppIntentTimelineProvider {
     }
 }
 
-struct LeftToSpendView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
-    @Environment(\.colorScheme) var colorScheme
+private struct LeftToSpendView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: LeftToSpendEntry
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
     private var categories: [WidgetSnapshot.Category] { entry.snapshot?.categories(withIds: entry.categoryIds) ?? [] }

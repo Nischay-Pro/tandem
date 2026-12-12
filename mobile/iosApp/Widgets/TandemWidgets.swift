@@ -13,18 +13,6 @@ func tandemWidgetNegativeColor(_ colorScheme: ColorScheme) -> Color {
     }
 }
 
-/// The family a widget view draws as when the screenshot tooling renders it outside WidgetKit; nil inside a widget.
-private struct WidgetFamilyOverrideKey: EnvironmentKey {
-    static let defaultValue: WidgetFamily? = nil
-}
-
-extension EnvironmentValues {
-    var widgetFamilyOverride: WidgetFamily? {
-        get { self[WidgetFamilyOverrideKey.self] }
-        set { self[WidgetFamilyOverrideKey.self] = newValue }
-    }
-}
-
 @main
 struct TandemWidgets: WidgetBundle {
     var body: some Widget {
@@ -181,11 +169,8 @@ struct QuickAddProvider: TimelineProvider {
     }
 }
 
-struct QuickAddView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
+private struct QuickAddView: View {
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         if family == .accessoryCircular {
@@ -219,13 +204,10 @@ struct NetWorthWidget: Widget {
     }
 }
 
-struct NetWorthView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
-    @Environment(\.colorScheme) var colorScheme
+private struct NetWorthView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: SnapshotEntry
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
     private var worth: WidgetSnapshot.NetWorth? { entry.snapshot?.netWorth }
@@ -302,12 +284,9 @@ struct UpcomingBillsWidget: Widget {
     }
 }
 
-struct UpcomingBillsView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
+private struct UpcomingBillsView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: SnapshotEntry
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
     private var bills: [WidgetSnapshot.Bill] { Array((entry.snapshot?.bills ?? []).prefix(family == .systemLarge ? 9 : 4)) }
@@ -383,12 +362,9 @@ struct MonthlySpendingWidget: Widget {
     }
 }
 
-struct MonthlySpendingView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
+private struct MonthlySpendingView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: SnapshotEntry
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
     private var spending: WidgetSnapshot.Spending? { entry.snapshot?.spending }
@@ -496,13 +472,10 @@ struct AccountBalancesProvider: AppIntentTimelineProvider {
     }
 }
 
-struct AccountBalancesView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
-    @Environment(\.colorScheme) var colorScheme
+private struct AccountBalancesView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: AccountBalancesEntry
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
     private var limit: Int {

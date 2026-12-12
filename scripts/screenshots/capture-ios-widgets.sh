@@ -13,7 +13,13 @@ mkdir -p "$work/Sources/TandemWidgetViews" "$work/Tests/WidgetPreviewTests"
 cp "$here/ios-widgets/Package.swift" "$work/"
 cp "$here/ios-widgets/WidgetPreviewTests.swift" "$work/Tests/WidgetPreviewTests/"
 cp "$ios/WidgetSnapshotStore.swift" "$ios"/Widgets/*.swift "$work/Sources/TandemWidgetViews/"
+cp "$here/ios-widgets/PreviewWidgetFamily.swift" "$work/Sources/TandemWidgetViews/"
 perl -0pi -e 's/^\@main\n//m' "$work/Sources/TandemWidgetViews/TandemWidgets.swift"
+perl -pi -e 's/^private struct (\w+View): View/struct $1: View/; s/\@Environment\(\\\.widgetFamily\)/\@Environment(\\.previewWidgetFamily)/' "$work"/Sources/TandemWidgetViews/*.swift
+if grep -n '\\\.widgetFamily)' "$work"/Sources/TandemWidgetViews/*.swift; then
+  echo "A widget view still reads the WidgetKit family; the preview cannot set it" >&2
+  exit 1
+fi
 
 runtime="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(r[-1]["identifier"])')"
 type="$(xcrun simctl list devicetypes -j | python3 -c 'import json,re,sys; t=[d for d in json.load(sys.stdin)["devicetypes"] if re.match(r"iPhone \d+( Pro)?$", d["name"])]; print(t[-1]["identifier"])')"

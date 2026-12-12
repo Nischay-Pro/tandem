@@ -36,13 +36,10 @@ struct SnapshotProvider: TimelineProvider {
     }
 }
 
-struct ReadyToAssignView: View {
-    @Environment(\.widgetFamily) var widgetFamily
-    @Environment(\.widgetFamilyOverride) var familyOverride
-    @Environment(\.colorScheme) var colorScheme
+private struct ReadyToAssignView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: SnapshotEntry
-
-    private var family: WidgetFamily { familyOverride ?? widgetFamily }
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
     private var ready: String { WidgetAmounts.shown(entry.snapshot?.readyToAssign ?? "—") }
