@@ -3606,6 +3606,8 @@
     <string name="retirement_outlook_spending_hint">In today’s money. Pensions you entered count as income from their start age.</string>
     <string name="retirement_outlook_title">Will your money last?</string>
     <string name="retirement_outlook_volatility">Yearly swings (standard deviation)</string>
+    <string name="retirement_over_limit_in">Over the limit in %1$s</string>
+    <string name="retirement_over_limit_tax">Paying in more than the limit can bring a tax charge. Check the plan’s rules for fixing an excess.</string>
     <string name="retirement_own_limit_add">Enter this plan’s limit for %1$s under Advanced</string>
     <string name="retirement_pension_au_age_description">Age Pension from 67, means-tested on income and assets</string>
     <string name="retirement_pension_au_age_source">Your Centrelink online account through myGov</string>
