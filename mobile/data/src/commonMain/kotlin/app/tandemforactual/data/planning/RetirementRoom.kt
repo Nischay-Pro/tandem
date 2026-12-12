@@ -64,8 +64,9 @@ object RetirementRoom {
 
     /**
      * Your part and the employer's as [plan]'s cap counts them. With [superYear], personal super contributions you claim a
-     * deduction for are concessional: they count toward the concessional cap as your part, and come off the personal
-     * contributions in the non-concessional plan's own accounts.
+     * deduction for are concessional: they count toward the concessional cap as your part. The non-concessional cap counts
+     * the personal contributions in its own accounts, but no more than your unclaimed personal contributions across every
+     * super account.
      */
     internal fun capped(
         plan: RetirementPlan,
@@ -74,9 +75,14 @@ object RetirementRoom {
     ): Pair<Long, Long> =
         when (plan) {
             AuSuper -> (superYear?.claimedMinor ?: 0L) to totals.employerMinor
-            AuSuperNonConcessional -> (totals.ownMinor - (superYear?.claimedMinor ?: 0L)).coerceAtLeast(0L) to totals.employerMinor
+            AuSuperNonConcessional -> nonConcessional(totals.ownMinor, superYear) to totals.employerMinor
             else -> split(plan, totals)
         }
+
+    private fun nonConcessional(
+        own: Long,
+        superYear: SuperYear?,
+    ): Long = (superYear?.let { minOf(own, it.personalMinor - it.claimedMinor) } ?: own).coerceAtLeast(0L)
 
     /**
      * [currentYear] is the plan year today falls in; RRSP notice figures for a later year are ignored.

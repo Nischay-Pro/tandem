@@ -184,7 +184,29 @@ class AuSuperCapsTest {
 
         fun room(year: SuperYear) = RetirementRoom.forYear(AuSuperNonConcessional, profiles[1], 2026, inB, 2026, superYear = year)
         assertEquals(PlanYearRoom(13_000_000, 2_000_000, 0, 11_000_000), room(superYear))
-        assertEquals(PlanYearRoom(13_000_000, 0, 0, 13_000_000), room(superYear.copy(claimMinor = 3_000_000)))
+        assertEquals(PlanYearRoom(13_000_000, 1_600_000, 0, 11_400_000), room(superYear.copy(claimMinor = 3_000_000)))
+    }
+
+    @Test
+    fun aClaimCoveredByAnotherAccountLeavesTheCardsOwnContributions() {
+        val inA = listOf(AccountMovement("2026-08-01", 1_000_000, payee = "Top up"), employerInA.copy(amountMinor = 1_500_000))
+        val profiles =
+            listOf(
+                RetirementProfile(AuSuper.id, accountIds = listOf("a"), deductionClaims = mapOf(2026 to 1_000_000L)),
+                RetirementProfile(AuSuperNonConcessional.id, accountIds = listOf("b")),
+            )
+        val movements = mapOf("a" to inA, "b" to listOf(personalInB))
+        val superYear = SuperYear(null, SuperYear.personal(2026, profiles, movements), SuperYear.claim(2026, profiles))
+        val concessional = RetirementContributions.byPlanYear(AuSuper, inA, emptyMap())
+        val nonConcessional = RetirementContributions.byPlanYear(AuSuperNonConcessional, listOf(personalInB), emptyMap())
+        assertEquals(
+            PlanYearRoom(3_250_000, 1_000_000, 1_500_000, 750_000),
+            RetirementRoom.forYear(AuSuper, profiles[0], 2026, concessional, 2026, superYear = superYear),
+        )
+        assertEquals(
+            PlanYearRoom(13_000_000, 2_000_000, 0, 11_000_000),
+            RetirementRoom.forYear(AuSuperNonConcessional, profiles[1], 2026, nonConcessional, 2026, superYear = superYear),
+        )
     }
 
     @Test
