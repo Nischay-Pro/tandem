@@ -435,6 +435,7 @@ private struct MonthlySpendingView: View {
                     .font(.title2.weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .fixedSize(horizontal: false, vertical: true)
                     .privacySensitive()
                 Text(WidgetAmounts.hidden ? "Amounts hidden" : spending.compared)
                     .font(.caption)
