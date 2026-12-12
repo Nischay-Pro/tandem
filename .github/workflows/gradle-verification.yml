@@ -90,7 +90,7 @@ jobs:
         working-directory: mobile
         run: |
           set -uo pipefail
-          write=(--write-verification-metadata sha256,pgp --export-keys --no-configuration-cache --continue)
+          write=(--write-verification-metadata "sha256,pgp" --export-keys --no-configuration-cache --continue)
           status=0
           ./gradlew "${write[@]}" \
             :api-client:compileAndroidMain :api-client:compileCommonMainKotlinMetadata :api-client:jvmTest \
@@ -151,7 +151,7 @@ jobs:
         working-directory: mobile
         run: |
           set -uo pipefail
-          ./gradlew --write-verification-metadata sha256,pgp --export-keys --no-configuration-cache --continue \
+          ./gradlew --write-verification-metadata "sha256,pgp" --export-keys --no-configuration-cache --continue \
             :api-client:compileCommonMainKotlinMetadata :data:compileCommonMainKotlinMetadata \
             :api-client:compileKotlinIosSimulatorArm64 :api-client:iosSimulatorArm64Test :data:iosSimulatorArm64Test \
             :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:iosSimulatorArm64Test \
