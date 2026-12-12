@@ -238,7 +238,7 @@ class RetirementPlansTest {
         assertEquals(3_539_000, Rpp.limitFor(2026).limit.standardMinor)
         assertEquals("ca-rrsp", GroupRrsp.sharesRoomWith)
         assertEquals(null, Rrsp.sharesRoomWith)
-        val profile = RetirementProfile("ca-rrsp", rrspInputs = RrspInputs(10_000_000, 600_000, 100_000))
+        val profile = RetirementProfile("ca-rrsp", rrspInputs = mapOf(2026 to RrspInputs(10_000_000, 600_000, 100_000)))
         assertEquals(1_300_000, profile.rrspRoom(2026))
         assertEquals(null, RetirementProfile("ca-rrsp").rrspRoom(2026))
         assertEquals(profile, RetirementProfile.fromJson("ca-rrsp", profile.toJson()))

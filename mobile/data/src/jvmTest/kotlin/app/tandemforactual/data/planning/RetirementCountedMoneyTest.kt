@@ -31,7 +31,7 @@ class RetirementCountedMoneyTest {
         assertEquals(PlanYearRoom(750_000, 200_000, 150_000, 400_000), room(DependentCareFsa, movements = small))
         assertEquals(PlanYearRoom(3_381_000, 1_000_000, 500_000, 1_881_000), room(GroupRrsp))
         assertEquals(PlanYearRoom(3_539_000, 1_000_000, 500_000, 2_039_000), room(Rpp))
-        val rrsp = RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(10_000_000))
+        val rrsp = RetirementProfile(Rrsp.id, rrspInputs = mapOf(2026 to RrspInputs(10_000_000)))
         assertEquals(PlanYearRoom(1_800_000, 1_000_000, 500_000, 300_000, true), room(Rrsp, rrsp))
     }
 

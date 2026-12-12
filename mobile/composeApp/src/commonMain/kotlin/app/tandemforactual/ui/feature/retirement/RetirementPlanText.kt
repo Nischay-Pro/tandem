@@ -59,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.retirement_plan_us_dependent_c
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_health_fsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_hsa_description
 import app.tandemforactual.ui.generated.resources.retirement_plan_us_ira_description
+import app.tandemforactual.ui.generated.resources.retirement_rpp_pay_cap
 import app.tandemforactual.ui.generated.resources.retirement_vesting_preset_cliff
 import app.tandemforactual.ui.generated.resources.retirement_vesting_preset_graded
 import app.tandemforactual.ui.generated.resources.retirement_vesting_preset_right_away
@@ -118,6 +119,7 @@ private val planLimitNotes =
     mapOf(
         "us-457b" to Res.string.retirement_457b_final_years,
         "ca-dpsp" to Res.string.retirement_dpsp_pay_cap,
+        "ca-rpp" to Res.string.retirement_rpp_pay_cap,
     )
 
 /** A limit the plan card can't work out on its own, to enter under Advanced. */

@@ -338,12 +338,14 @@ data class RetirementProfile(
     val match: EmployerMatch? = null,
     /** Limits entered by hand, by year, for when the rules change before Tandem's published figures do. */
     val limitOverrides: Map<Int, Long> = emptyMap(),
-    /** Last year's earned income, pension adjustment and unused room, for working out RRSP room. */
-    val rrspInputs: RrspInputs? = null,
+    /** Figures from each notice of assessment, by the tax year whose RRSP room they set. */
+    val rrspInputs: Map<Int, RrspInputs> = emptyMap(),
     /** Room CRA showed for a year, which TFSA and FHSA room is carried forward from, or unused super cap from myGov. */
     val roomStart: RoomStart? = null,
     /** What went into FHSAs, RRSP transfers included, before the year given, toward the $40,000 lifetime limit. */
     val fhsaContributedBefore: RoomStart? = null,
+    /** The year the first FHSA was opened, which room starts from even when nothing went in that year. */
+    val fhsaOpenedYear: Int? = null,
     /** A UK pension's taper, MPAA and relief method. */
     val ukAllowance: UkAllowanceInputs? = null,
     /** An age saved by an older version, before birth years; [legacyAgeYear] is the year it was saved, when known. */
@@ -385,9 +387,9 @@ data class RetirementProfile(
     /** Your part of a family limit shared with a spouse, in percent. */
     val sharePercent: Int get() = familySharePercent ?: RetirementPlan.EVEN_SHARE
 
-    /** RRSP room worked out from [rrspInputs], or null when they aren't entered. */
+    /** [year]'s RRSP room worked out from its notice figures, or null when they aren't entered. */
     fun rrspRoom(year: Int): Long? =
-        rrspInputs?.let { Rrsp.personalRoom(year, it.earnedIncomeMinor, it.pensionAdjustmentMinor, it.carryForwardMinor) }
+        rrspInputs[year]?.let { Rrsp.personalRoom(year, it.earnedIncomeMinor, it.pensionAdjustmentMinor, it.carryForwardMinor) }
 
     fun toJson(): JsonObject =
         jsonOf(
@@ -408,9 +410,15 @@ data class RetirementProfile(
                 } else {
                     JsonObject(limitOverrides.entries.associate { (y, v) -> y.toString() to JsonPrimitive(v) })
                 },
-            "rrsp" to (rrspInputs?.toJson() ?: JsonNull),
+            "rrsp" to
+                if (rrspInputs.isEmpty()) {
+                    JsonNull
+                } else {
+                    JsonObject(rrspInputs.entries.associate { (y, inputs) -> y.toString() to inputs.toJson() })
+                },
             "roomStart" to (roomStart?.toJson() ?: JsonNull),
             "fhsaContributedBefore" to (fhsaContributedBefore?.toJson() ?: JsonNull),
+            "fhsaOpenedYear" to fhsaOpenedYear.json(),
             "ukAllowance" to (ukAllowance?.toJson() ?: JsonNull),
         )
 
@@ -447,9 +455,16 @@ data class RetirementProfile(
                             year.toIntOrNull()?.let { y -> (value as? JsonPrimitive)?.longOrNull?.let { y to it } }
                         }?.toMap()
                         .orEmpty(),
-                rrspInputs = (body["rrsp"] as? JsonObject)?.let(RrspInputs::fromJson),
+                rrspInputs =
+                    (body["rrsp"] as? JsonObject)
+                        ?.entries
+                        ?.mapNotNull { (year, value) ->
+                            year.toIntOrNull()?.let { y -> (value as? JsonObject)?.let(RrspInputs::fromJson)?.let { y to it } }
+                        }?.toMap()
+                        .orEmpty(),
                 roomStart = (body["roomStart"] as? JsonObject)?.let(RoomStart::fromJson),
                 fhsaContributedBefore = (body["fhsaContributedBefore"] as? JsonObject)?.let(RoomStart::fromJson),
+                fhsaOpenedYear = body.int("fhsaOpenedYear"),
                 ukAllowance = (body["ukAllowance"] as? JsonObject)?.let(UkAllowanceInputs::fromJson),
                 legacyAge = legacyAge,
                 legacyAgeYear = (body.int("ageYear") ?: savedYear).takeIf { legacyAge != null },
@@ -470,7 +485,7 @@ data class RoomStart(
     }
 }
 
-/** The figures from last year's notice of assessment that set this year's RRSP room. */
+/** The figures from a notice of assessment that set the next year's RRSP room. */
 data class RrspInputs(
     val earnedIncomeMinor: Long,
     val pensionAdjustmentMinor: Long = 0,

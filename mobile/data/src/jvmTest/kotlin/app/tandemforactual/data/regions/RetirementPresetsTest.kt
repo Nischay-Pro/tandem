@@ -186,7 +186,7 @@ class RetirementPresetsTest {
         val superRoom = RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026)
         assertEquals(PlanYearRoom(4_250_000, 1_000_000, 500_000, 3_750_000, true), superRoom)
         assertEquals(2_500_000, RetirementRoom.forYear(AuSuper, carried, 2025, mapOf(2025 to years.getValue(2026)), 2026).roomMinor)
-        val rrsp = RetirementProfile(Rrsp.id, rrspInputs = RrspInputs(10_000_000))
+        val rrsp = RetirementProfile(Rrsp.id, rrspInputs = mapOf(2026 to RrspInputs(10_000_000)))
         assertTrue(RetirementRoom.forYear(Rrsp, rrsp, 2026, emptyMap(), 2026).carriesForward)
         assertFalse(RetirementRoom.forYear(Rrsp, rrsp, 2025, emptyMap(), 2026).carriesForward)
         assertEquals(750_000, RetirementRoom.forYear(Ira, RetirementProfile(Ira.id), 2026, emptyMap(), 2026).roomMinor)
