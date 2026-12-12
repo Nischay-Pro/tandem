@@ -77,7 +77,7 @@ internal fun budgetViews(
     if (!locked) {
         val ready = summary.readyToAssignMinor
         val negative = ready != null && ready < 0
-        val columnWidth = (size.minWidthDp - BUDGET_SIDES_DP) / size.columns
+        val columnWidth = budgetColumnDp(size)
         val readyText = fitAmount(context, formatAmount(ready, summary.displaySettings), size.readySp, columnWidth)
         views.setTextViewText(
             R.id.widget_ready_label,
@@ -95,6 +95,10 @@ internal fun budgetViews(
     }
     return views
 }
+
+/** The width, in dp, each amount column of [size] has, less the gap between columns. */
+internal fun budgetColumnDp(size: BudgetWidgetSize): Float =
+    (size.minWidthDp - BUDGET_SIDES_DP - BUDGET_COLUMN_GAP_DP * (size.columns - 1)) / size.columns
 
 /** Opens Tandem, or runs [action] in it; [accountId] starts a new transaction in that account. */
 internal fun openApp(
@@ -122,3 +126,4 @@ private fun formatAmount(
 ): String = minor?.let { formatBudgetCurrency(it, settings) } ?: "—"
 
 private const val BUDGET_SIDES_DP = 30f
+internal const val BUDGET_COLUMN_GAP_DP = 12f

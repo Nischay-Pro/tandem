@@ -84,6 +84,40 @@ class WidgetRowsTest {
     }
 
     @Test
+    fun oneCategoryInAShortWidgetLeavesRoomForTheAddButtonAndDropsItsNameFirst() {
+        listOf(usual, large).forEach { measure ->
+            val room = 110f - WIDGET_ENDS_DP - categoryHeaderDp(measure, "Left to spend", 250f, compact = false)
+            val plan = planSingle(measure, "-$1,234.56", listOf("Rent · overspent", "Rent"), 250f, room)
+
+            assertTrue(room <= 110f - WIDGET_ENDS_DP - ADD_BUTTON_DP)
+            assertTrue(plan.heightDp <= room)
+            assertEquals(null, plan.caption)
+        }
+    }
+
+    @Test
+    fun theCompactWidgetKeepsItsTitleAndShrinksTheAmountAtALargeFont() {
+        listOf(usual, large).forEach { measure ->
+            val header = categoryHeaderDp(measure, "Left to spend", 110f, compact = true)
+            val room = 110f - WIDGET_ENDS_DP - header
+            val plan = planSingle(measure, "-$1,234,567.89", listOf("Rent and household bills · overspent"), 110f, room)
+
+            assertTrue(header > 0f)
+            assertTrue(plan.heightDp <= room)
+            assertEquals("-$1,234,567.89", plan.amount.spoken)
+        }
+    }
+
+    @Test
+    fun theMediumBudgetLeavesAGapBetweenItsTwoAmounts() {
+        val column = budgetColumnDp(BudgetWidgetSize.MEDIUM)
+        val ready = fitAmount(usual, "$987,654.32", BudgetWidgetSize.MEDIUM.readySp, column)
+
+        assertEquals(250f - 30f, column * 2 + BUDGET_COLUMN_GAP_DP)
+        assertTrue(usual.widthDp(ready.text, ready.sp, bold = true) <= column)
+    }
+
+    @Test
     fun widgetsLayOutForSixteenSizes() {
         assertEquals(16, listWidgetSizes.size)
     }

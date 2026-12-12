@@ -73,58 +73,82 @@ internal fun categoryViews(
     views.setViewVisibility(R.id.widget_single, if (single) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null && !single) View.VISIBLE else View.GONE)
     val settings = summary?.displaySettings
-    val header = categoryHeaderDp(context, sizeDp.width, compact)
+    val measure = PaintMeasure(context)
+    val header = categoryHeaderDp(measure, context.getString(R.string.widget_category_title), sizeDp.width, compact)
     if (single) {
-        showSingle(context, views, categories.first(), settings, sizeDp, header)
+        showSingle(context, views, categories.first(), settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - header)
     } else if (message == null) {
         val height = sizeDp.height - WIDGET_ENDS_DP - header
-        val rows = rowsThatFit(context, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
+        val rows = rowsThatFit(measure, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
         views.showRows(rows, R.id.widget_rows, R.id.widget_locked, count) { amountRow(context, it.plan, it.item.balanceMinor < 0) }
     }
     return views
 }
 
-/**
- * One category as a large amount over its name. When they don't all fit, the title steps aside first, then the
- * "overspent" note, then the name, so nothing is ever cut.
- */
+/** One category as a large amount under the title, with its name below when there is room. */
 private fun showSingle(
     context: Context,
     views: RemoteViews,
     category: WidgetCategory,
     settings: BudgetDisplaySettings?,
-    sizeDp: SizeF,
-    headerDp: Float,
+    widthDp: Float,
+    roomDp: Float,
 ) {
-    val textWidth = sizeDp.width - WIDGET_SIDES_DP
-    val amount = fitAmount(context, formatBudgetCurrency(category.balanceMinor, settings), SINGLE_AMOUNT_SP, textWidth)
     val overspent = category.balanceMinor < 0
-    if (overspent) {
-        views.showAmount(R.id.widget_single_amount_negative, R.id.widget_single_amount, amount)
-    } else {
-        views.showAmount(R.id.widget_single_amount, R.id.widget_single_amount_negative, amount)
-    }
-    val room = sizeDp.height - WIDGET_ENDS_DP - amount.heightDp
     val full = if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name
-    val captionHeight = { text: String -> wrappedHeightDp(context, text, CAPTION_SP, bold = false, widthDp = textWidth) }
-    val showsTitle = headerDp + captionHeight(full) <= room
-    val caption = if (showsTitle || captionHeight(full) <= room) full else category.name
-    val showsCaption = showsTitle || captionHeight(caption) <= room
-    views.setViewVisibility(R.id.widget_title, if (showsTitle) View.VISIBLE else View.GONE)
-    views.setTextViewText(R.id.widget_single_caption, caption)
-    views.setViewVisibility(R.id.widget_single_caption, if (showsCaption) View.VISIBLE else View.GONE)
+    val captions = if (overspent) listOf(full, category.name) else listOf(full)
+    val plan = planSingle(PaintMeasure(context), formatBudgetCurrency(category.balanceMinor, settings), captions, widthDp, roomDp)
+    if (overspent) {
+        views.showAmount(R.id.widget_single_amount_negative, R.id.widget_single_amount, plan.amount)
+    } else {
+        views.showAmount(R.id.widget_single_amount, R.id.widget_single_amount_negative, plan.amount)
+    }
+    views.setTextViewText(R.id.widget_single_caption, plan.caption.orEmpty())
+    views.setViewVisibility(R.id.widget_single_caption, if (plan.caption != null) View.VISIBLE else View.GONE)
+}
+
+/** A single category's amount and the caption under it, if any, [heightDp] tall together. */
+internal class SinglePlan(
+    val amount: FittedAmount,
+    val caption: String?,
+    val heightDp: Float,
+)
+
+/**
+ * Lays out one category in [roomDp] under the title: the first of [captions] that fits beside the amount, else no
+ * caption, and the amount shrinks further when even it alone is too tall, so the title always stays.
+ */
+internal fun planSingle(
+    measure: WidgetTextMeasure,
+    amount: String,
+    captions: List<String>,
+    widthDp: Float,
+    roomDp: Float,
+): SinglePlan {
+    val textWidth = widthDp - WIDGET_SIDES_DP
+    var fitted = fitAmount(measure, amount, SINGLE_AMOUNT_SP, textWidth)
+    captions.forEach { caption ->
+        val height = fitted.heightDp + measure.heightDp(caption, CAPTION_SP, bold = false, widthDp = textWidth)
+        if (height <= roomDp) return SinglePlan(fitted, caption, height)
+    }
+    var sp = SINGLE_AMOUNT_SP
+    while (fitted.heightDp > roomDp && sp > SMALLEST_SINGLE_SP) {
+        sp -= 1f
+        fitted = fitAmount(measure, amount, sp, textWidth)
+    }
+    return SinglePlan(fitted, null, fitted.heightDp)
 }
 
 /** The header's height: the add button's, or the title's once it wraps beside the button, or alone when [compact]. */
-private fun categoryHeaderDp(
-    context: Context,
+internal fun categoryHeaderDp(
+    measure: WidgetTextMeasure,
+    title: String,
     widthDp: Float,
     compact: Boolean,
 ): Float {
-    val title = context.getString(R.string.widget_category_title)
     val button = if (compact) 0f else ADD_BUTTON_DP
-    return maxOf(button, wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP - button))
+    return maxOf(button, measure.heightDp(title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP - button))
 }
 
 private fun rowAmount(
@@ -152,7 +176,8 @@ internal fun widgetSetup(
     )
 
 private const val WIDGET_SETUP_REQUEST_BASE = 10_000
-private const val ADD_BUTTON_DP = 40f
+internal const val ADD_BUTTON_DP = 40f
 private const val ADD_REQUEST = 1
 private const val SINGLE_AMOUNT_SP = 24f
 private const val CAPTION_SP = 12f
+private const val SMALLEST_SINGLE_SP = 10f
