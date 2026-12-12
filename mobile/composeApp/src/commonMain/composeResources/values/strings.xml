@@ -3049,6 +3049,8 @@
     <string name="recovery_key_from_other_device">Key from another device</string>
     <string name="recovery_key_incomplete">Enter all 64 characters of the key.</string>
     <string name="recovery_key_lost_device">Lost a device? Replace this key</string>
+    <string name="recovery_key_not_needed">This budget doesn’t use a planning recovery key. Encrypted budgets open planning details with their Actual password, and with planning sync off, planning details stay on this device.</string>
+    <string name="recovery_key_not_saved">Not saved yet. Keep it somewhere safe in case you lose this device</string>
     <string name="recovery_key_placeholder">8 groups of 8 characters</string>
     <string name="recovery_key_replace">Replace the key</string>
     <string name="recovery_key_replace_warning">A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.</string>
@@ -3057,6 +3059,7 @@
     <string name="recovery_key_save_row_detail">Keep it somewhere safe in case you lose this device</string>
     <string name="recovery_key_save_title">Save your recovery key</string>
     <string name="recovery_key_saved">I’ve saved it</string>
+    <string name="recovery_key_section">Your recovery key</string>
     <string name="recovery_key_share">Share key</string>
     <string name="recovery_key_start_over">Start over without the recovery key</string>
     <string name="recovery_key_start_over_changed">Another device already started over. Enter its recovery key.</string>
@@ -3887,6 +3890,7 @@
     <string name="route_pending_changes">Pending changes</string>
     <string name="route_permissions">Permissions</string>
     <string name="route_personalize">Personalize Tandem</string>
+    <string name="route_planning_recovery_key">Planning recovery key</string>
     <string name="route_public_pensions">Public pensions</string>
     <string name="route_reimbursements">Reimbursements</string>
     <string name="route_relocation">Moving countries</string>

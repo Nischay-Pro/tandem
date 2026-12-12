@@ -21,7 +21,6 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
-import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.core.ui.GettingStartedSheet
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -362,9 +361,9 @@ private fun PrivacySection(
             AppRoute.SECURITY_PRIVACY,
             navigation,
         )
-        if (!state.selectedBudgetEncrypted && mobileSession.planning.syncStatus != PlanningSyncStatus.OFF) {
+        if (usesPlanningRecoveryKey(state, mobileSession)) {
             DividerLine()
-            PlanningRecoveryKeyRows(state, mobileSession)
+            PlanningRecoveryKeySettingsRow(state, navigation, mobileSession)
         }
     }
 }
