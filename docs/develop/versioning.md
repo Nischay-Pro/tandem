@@ -135,7 +135,7 @@ no job can read a key it doesn't use. Every environment can be used only from
 | Environment        | Secrets                                                                                                                                                      | Jobs                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `android-release`  | `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`, `GRADLE_ENCRYPTION_KEY` | Android build in `release.yml`                                              |
-| `google-play`      | `PLAY_SERVICE_ACCOUNT_JSON`; variables `PLAY_TRACK`, `PLAY_WEAR_TRACK`                                                                                       | Play uploads and listing in `release.yml`; Play production in `promote.yml` |
+| `google-play`      | `PLAY_SERVICE_ACCOUNT_JSON`; variable `PLAY_WEAR_TRACK`                                                                                                      | Play uploads and listing in `release.yml`; Play production in `promote.yml` |
 | `app-store`        | `ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID`, `GRADLE_ENCRYPTION_KEY`                                                                 | iOS build (`ios-testflight.yml`), TestFlight jobs, App Store submission     |
 | `ios-device-build` | The four App Store secrets, `IOS_DEVICE_BUILD_RECIPIENT`, `IOS_DEVICE_UDID`, `GRADLE_ENCRYPTION_KEY`                                                         | `ios-device-build.yml`                                                      |
 | `fdroid`           | `FDROID_REPO_KEYSTORE_BASE64`, `FDROID_REPO_KEYSTORE_PASSWORD`                                                                                               | F-Droid repository in `docs-site.yml`                                       |
@@ -146,6 +146,9 @@ The switches `PLAY_UPLOAD`, `PLAY_PRODUCTION`, `APP_STORE_SUBMIT` and
 `RELEASE_HOLD` are repository variables, read by gate jobs that have no
 environment. Jobs without secrets get no environment. A job that would need
 two environments is split, with artifacts passed between the parts.
+
+The phone app's Play track comes from the optional `PLAY_TRACK` variable and
+defaults to `alpha` when it is unset.
 
 ## Promotion to stable
 
