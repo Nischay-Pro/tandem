@@ -30,6 +30,7 @@ import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.Salary
 import app.tandemforactual.data.planning.UkPensionPayees
@@ -171,7 +172,7 @@ internal fun RetirementScreen(
         val periods = mobileSession.planning.jurisdictionPeriods
         val status = mobileSession.planning.maritalStatus
         val currencies = mobileSession.budgetCurrencyConverter(state)
-        val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, currencies.budgetCurrency)
+        val yearlySalary = rememberYearlySalary(mobileSession, state.selectedBudgetId, profiles, currencies)
         val hide = state.privacyModeEnabled
         val relief = mobileSession.planning.ukPensionRelief
         val context =
@@ -197,15 +198,24 @@ internal fun RetirementScreen(
     }
 }
 
-/** The yearly salary entered for the savings rate, in the budget's [currency]. */
+/** The yearly salary entered for the savings rate, in US dollars for a 401(k)'s overall cap; null without one or a rate. */
 @Composable
 private fun rememberYearlySalary(
     mobileSession: TandemMobileSession,
     budgetId: String,
-    currency: String,
+    profiles: List<RetirementProfile>,
+    currencies: BudgetCurrencyConverter,
 ): Salary? {
     val targets by remember(budgetId) { mobileSession.planning.retirementTargets(budgetId) }.collectAsState(null)
-    return targets?.salaryMinor?.let { Salary(it, currency) }
+    val entered = targets ?: return null
+    return RetirementProgress.targetsSalaryIn(
+        K401.currency,
+        profiles,
+        entered,
+        currencies.budgetCurrency,
+        currencies.accountCurrencies,
+        currencies.rates,
+    )
 }
 
 @Composable
@@ -369,7 +379,7 @@ private fun PlanCard(
             Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (!plan.entersOwnLimits || custom) {
                 PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
-                ProgressBar(plan.used(yours, employer).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
+                ProgressBar(RetirementRoom.barUsed(plan, result).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
             }
             if (change != null) LimitReasonNote(change, profile.sharePercent)
             Text(
@@ -569,15 +579,5 @@ internal fun planMoney(
                 .joinToString(",")
                 .reversed()
         }
-    val symbol =
-        when (currency) {
-            "USD" -> "$"
-            "CAD" -> "CA$"
-            "INR" -> "₹"
-            "GBP" -> "£"
-            "EUR" -> "€"
-            "AUD" -> "A$"
-            else -> "$currency "
-        }
-    return (if (minor < 0) "-" else "") + symbol + grouped
+    return (if (minor < 0) "-" else "") + (planCurrencySymbol(currency) ?: "$currency ") + grouped
 }

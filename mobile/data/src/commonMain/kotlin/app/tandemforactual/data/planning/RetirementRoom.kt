@@ -54,7 +54,7 @@ object RetirementRoom {
         }
 
     /** Your part and the employer's: only the employer pays into EPS or a DPSP, so all of it is theirs. */
-    private fun split(
+    internal fun split(
         plan: RetirementPlan,
         totals: YearMovements,
     ): Pair<Long, Long> =
@@ -198,6 +198,15 @@ object RetirementRoom {
     ): PlanPay? =
         profile.salaryMinor?.let { PlanPay(it, PaySource.MATCH) }
             ?: yearlySalary?.takeIf { it.currency == K401.currency }?.let { PlanPay(it.minor, PaySource.YEARLY) }
+
+    /**
+     * What [plan]'s bar shows as used of [room]'s allowance. A 401(k) also runs out of room when the overall cap is reached,
+     * such as through the employer's match, so its bar is the allowance less the room left.
+     */
+    fun barUsed(
+        plan: RetirementPlan,
+        room: PlanYearRoom,
+    ): Long = if (plan == K401) room.allowanceMinor - room.roomMinor else plan.used(room.yoursMinor, room.employerMinor)
 
     /** All employer money put in up to the end of [throughYear], which vesting applies to as a whole. */
     fun employerThrough(

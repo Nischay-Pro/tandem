@@ -65,9 +65,12 @@ class RetirementProgressTest {
                 "i" to listOf(AccountMovement("2026-04-01", 300_000)),
                 "u" to listOf(AccountMovement("2026-05-01", 900_000)),
             )
-        val salary = RetirementProgress.salary(profiles, RetirementTargets(), "EUR")!!
-        assertEquals(Salary(10_000_000, "USD"), salary)
-        val rate = RetirementProgress.savingsRate(profiles, movements, today, salary)
+        val lookup = RetirementProgress.salary(profiles, RetirementTargets(), "EUR", emptyMap(), emptyList())
+        assertEquals(SalaryLookup(Salary(10_000_000, "USD"), emptySet()), lookup)
+        val salary = lookup.salary!!
+        val counted = RetirementProgress.countedMovements(profiles, movements, salary.currency, "EUR", emptyMap(), emptyList())
+        assertEquals(setOf("GBP"), counted.missingRates)
+        val rate = RetirementProgress.savingsRate(profiles, counted.movements, today, salary)
         assertEquals(SavingsRate(800_000, 250_000, 10_000_000, "USD"), rate)
         assertEquals(1_050, rate.basisPoints)
     }
@@ -76,15 +79,16 @@ class RetirementProgressTest {
     fun theSavingsRateUsesThePlanYearAndNeedsASalary() {
         val isa = RetirementProfile(Isa.id, accountIds = listOf("u"))
         val movements = mapOf("u" to listOf(AccountMovement("2025-05-01", 100_000), AccountMovement("2025-03-01", 999)))
-        val entered = RetirementProgress.salary(listOf(salaried, isa), RetirementTargets(salaryMinor = 5_000_000), "GBP")!!
+        val targets = RetirementTargets(salaryMinor = 5_000_000)
+        val entered = RetirementProgress.salary(listOf(salaried, isa), targets, "GBP", emptyMap(), emptyList()).salary!!
         assertEquals(Salary(5_000_000, "GBP"), entered)
         val rate = RetirementProgress.savingsRate(listOf(salaried, isa), movements, "2026-02-10", entered)
         assertEquals(SavingsRate(100_000, 0, 5_000_000, "GBP"), rate)
         assertEquals(200, rate.basisPoints)
         assertEquals(0, RetirementProgress.savingsRate(listOf(salaried), emptyMap(), today, Salary(10_000_000, "USD")).basisPoints)
-        assertNull(RetirementProgress.salary(listOf(salaried.copy(salaryMinor = null)), RetirementTargets(), "USD"))
-        assertNull(RetirementProgress.salary(listOf(salaried.copy(salaryMinor = 0)), RetirementTargets(), "USD"))
-        assertNull(RetirementProgress.salary(emptyList(), RetirementTargets(), "USD"))
+        listOf(listOf(salaried.copy(salaryMinor = null)), listOf(salaried.copy(salaryMinor = 0)), emptyList()).forEach {
+            assertNull(RetirementProgress.salary(it, RetirementTargets(), "USD", emptyMap(), emptyList()).salary)
+        }
     }
 
     @Test
