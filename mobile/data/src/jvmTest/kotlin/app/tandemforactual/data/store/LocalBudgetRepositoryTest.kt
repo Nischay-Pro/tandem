@@ -1138,7 +1138,7 @@ class LocalBudgetRepositoryTest {
                     ).use { it.step() }
                 connection
                     .prepare(
-                        """INSERT INTO budget_records VALUES ('local', 'transaction', '{"cleared":"reconciled","approved":true,"matched":false,"transfer_id":"other"}', '{"cleared":false}', NULL, NULL, NULL, NULL, NULL)""",
+                        """INSERT INTO budget_records VALUES ('local', 'transaction', '{"cleared":true,"reconciled":true,"approved":true,"matched":false,"transfer_id":"other"}', '{"cleared":false}', NULL, NULL, NULL, NULL, NULL)""",
                     ).use { it.step() }
                 connection
                     .prepare(
@@ -1249,7 +1249,7 @@ class LocalBudgetRepositoryTest {
                         transaction(
                             recordId = "remote",
                             bodyJson =
-                                """{"cleared":"reconciled","approved":true,"matched":false,"transfer_id":"other","notes":"remote note","is_parent":true}""",
+                                """{"cleared":true,"reconciled":true,"approved":true,"matched":false,"transfer_id":"other","notes":"remote note","is_parent":true}""",
                         ),
                     ),
                 )
@@ -1482,32 +1482,6 @@ class LocalBudgetRepositoryTest {
 
                 assertEquals("A record generation must match its snapshot page", wrongGeneration?.message)
                 assertEquals("A snapshot page cannot contain duplicate records", duplicateRecords?.message)
-            } finally {
-                database.close()
-            }
-        }
-
-    @Test
-    fun legacyUnclearedStateMapsToFalse() =
-        runBlocking {
-            val database = newDatabase()
-            try {
-                val repository = LocalBudgetRepository(database) { 100L }
-                repository.applySnapshot(
-                    BUDGET,
-                    GENERATION,
-                    "1",
-                    listOf(transaction(bodyJson = """{"cleared":"uncleared"}""")),
-                )
-
-                assertEquals(
-                    false,
-                    repository
-                        .observeSearchableTransactions(BUDGET)
-                        .first()
-                        .single()
-                        .cleared,
-                )
             } finally {
                 database.close()
             }

@@ -3470,7 +3470,6 @@
     <string name="retirement_au_nil_cap">No room: your total super balance of %1$s on 30 June %2$d is at or above the %3$s transfer balance cap, so your non-concessional cap is nil</string>
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_beta_notice">Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice.</string>
-    <string name="retirement_birth_year_notice">Confirm the year you were born so catch-up limits stay right each year</string>
     <string name="retirement_change_accounts">Change accounts</string>
     <string name="retirement_dpsp_pay_cap">A DPSP can’t take more than 18% of your pay for the year either; if that’s lower, enter it under Advanced. What goes in lowers next year’s RRSP room, and the room on your notice of assessment already includes it.</string>
     <string name="retirement_dpsp_payout">A DPSP must pay out your vested money by the end of the year you turn 71.</string>

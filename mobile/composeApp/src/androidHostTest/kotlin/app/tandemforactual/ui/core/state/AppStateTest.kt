@@ -345,24 +345,15 @@ class AppStateTest {
     }
 
     @Test
-    fun theOldWifiOnlySwitchCarriesOverToTheNetworkChoice() {
-        assertEquals(SyncNetwork.WIFI, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "true")) }.syncNetwork)
-        assertEquals(SyncNetwork.ANY, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "false")) }.syncNetwork)
-        assertEquals(SyncNetwork.ANY, SyncNetwork.restore("unknown", null) ?: SyncNetwork.ANY)
+    fun theSyncNetworkChoicePersistsByName() {
+        assertEquals(SyncNetwork.WIFI, AppState().apply { restorePersistentSettings(mapOf("syncNetwork" to "WIFI")) }.syncNetwork)
+        assertEquals(SyncNetwork.ANY, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "true")) }.syncNetwork)
+        assertEquals(SyncNetwork.ANY, SyncNetwork.restore("unknown") ?: SyncNetwork.ANY)
         assertEquals(true, SyncNetwork.WIFI.allows(NetworkKind.UNMETERED))
         assertEquals(false, SyncNetwork.WIFI.allows(NetworkKind.METERED))
         assertEquals(true, SyncNetwork.MOBILE_DATA.allows(NetworkKind.METERED))
         assertEquals(false, SyncNetwork.MOBILE_DATA.allows(NetworkKind.UNMETERED))
         assertEquals(true, SyncNetwork.WIFI.allows(null))
-    }
-
-    @Test
-    fun legacyNotificationSettingMigratesToIndependentAlertPreferences() {
-        val restored = AppState().apply { restorePersistentSettings(mapOf("notifications" to "false")) }
-
-        assertEquals(false, restored.syncReminders)
-        assertEquals(false, restored.conflictReviewAlerts)
-        assertEquals(false, restored.rejectedEditAlerts)
     }
 
     @Test

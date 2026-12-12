@@ -64,7 +64,7 @@ fun WidgetSetupScreen(
     TandemTheme(
         mode,
         AccentChoice.entries.firstOrNull { it.name == preferences["accent"] } ?: AccentChoice.ACTUAL_PURPLE,
-        reduceMotion = preferences["reduceMotionMode"] == "on" || preferences["reduceMotion"] == "true",
+        reduceMotion = preferences["reduceMotionMode"] == "on",
         animateThemeChanges = false,
     ) {
         TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))
