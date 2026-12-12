@@ -219,7 +219,6 @@ internal fun SyncCenterServices(
     onReceiptPhotos: () -> Unit,
     onBudgetPassword: () -> Unit,
 ) {
-    val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
     val startOver = rememberPlanningStartOver(mobileSession, state.selectedBudgetId)
     val backend = mobileSession.planning.syncAccess.backend
@@ -234,55 +233,14 @@ internal fun SyncCenterServices(
         }
     SectionCard(stringResource(Res.string.sync_center_extension), stringResource(Res.string.sync_center_extension_detail)) {
         ListRow(
-            stringResource(
-                when (status) {
-                    PlanningSyncStatus.OFF -> planningSyncOffTitle(backend)
-                    PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
-                    PlanningSyncStatus.WAITING -> planningSyncWaitingTitle(backend)
-                    PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
-                    PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
-                    PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
-                    PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
-                    PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
-                    PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
-                    PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.sync_center_extension_needs_key_move
-                    PlanningSyncStatus.FOLDER_REJECTED -> Res.string.sync_center_folder_rejected
-                    PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.sync_center_folder_access_lost
-                    PlanningSyncStatus.FOLDER_MISSING -> Res.string.sync_center_folder_missing
-                },
-            ),
+            stringResource(planningSyncRowTitle(status, backend)),
             planningSyncRowDetail(status, backend)?.let { stringResource(it) },
             leading =
-                RowLeading.Icon(
-                    if (keyStuck ||
-                        status == PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
-                    ) {
-                        Lucide.KeyRound
-                    } else {
-                        Lucide.Puzzle
-                    },
-                ),
+                RowLeading.Icon(if (keyStuck || status == PlanningSyncStatus.NEEDS_BUDGET_PASSWORD) Lucide.KeyRound else Lucide.Puzzle),
             options =
                 ListRowOptions(
                     showChevron = fix != null,
-                    badge =
-                        when (status) {
-                            PlanningSyncStatus.SYNCED -> {
-                                RowBadge(null, palette.positive, stringResource(Res.string.sync_synced))
-                            }
-
-                            PlanningSyncStatus.OFF -> {
-                                null
-                            }
-
-                            else -> {
-                                RowBadge(
-                                    null,
-                                    palette.warning,
-                                    stringResource(Res.string.sync_needs_attention),
-                                )
-                            }
-                        },
+                    badge = planningSyncBadge(status),
                 ),
             onClick = fix,
         )
@@ -323,6 +281,36 @@ private fun NewRecoveryKeySheet(
         onDismiss = { startOver.showingNewKey = false },
     )
 }
+
+/** The extension sync row's title for [status]. */
+internal fun planningSyncRowTitle(
+    status: PlanningSyncStatus,
+    backend: PlanningSyncBackend,
+): StringResource =
+    when (status) {
+        PlanningSyncStatus.OFF -> planningSyncOffTitle(backend)
+        PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
+        PlanningSyncStatus.WAITING -> planningSyncWaitingTitle(backend)
+        PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
+        PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
+        PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
+        PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
+        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
+        PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
+        PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.sync_center_extension_needs_key_move
+        PlanningSyncStatus.FOLDER_REJECTED -> Res.string.sync_center_folder_rejected
+        PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.sync_center_folder_access_lost
+        PlanningSyncStatus.FOLDER_MISSING -> Res.string.sync_center_folder_missing
+    }
+
+/** Synced, nothing for off, or needs attention for anything else. */
+@Composable
+private fun planningSyncBadge(status: PlanningSyncStatus): RowBadge? =
+    when (status) {
+        PlanningSyncStatus.SYNCED -> RowBadge(null, tandemPalette.positive, stringResource(Res.string.sync_synced))
+        PlanningSyncStatus.OFF -> null
+        else -> RowBadge(null, tandemPalette.warning, stringResource(Res.string.sync_needs_attention))
+    }
 
 /** Whether downloading the budget again can start now: signed in, writable and not mid-sync, as the start-over row asks. */
 internal fun canDownloadAgain(

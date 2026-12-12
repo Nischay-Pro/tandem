@@ -70,12 +70,7 @@ internal fun PlanningRecoveryKeyRows(
     var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
     var unfinished by remember(budgetId) { mutableStateOf(false) }
     val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
-    LaunchedEffect(state.recoveryKeyRequest) {
-        state.recoveryKeyRequest?.let { request ->
-            sheet = if (request == RecoveryKeyRequest.SCAN) RecoveryKeySheetShown.SCAN else RecoveryKeySheetShown.KEY
-        }
-        state.recoveryKeyRequest = null
-    }
+    RecoveryKeyRequests(state) { sheet = it }
     val recoveryKey =
         remember(budgetId, sheet, startOver.showingNewKey, keyVersion) { formatRecoveryKey(planning.keyring.recoveryKey(budgetId)) }
     val saved =
@@ -90,14 +85,7 @@ internal fun PlanningRecoveryKeyRows(
             keyVersion++
         }
     }
-    if (needsKey) {
-        RecoveryKeyEntryActions(
-            stringResource(Res.string.recovery_key_needed),
-            onScan = { sheet = RecoveryKeySheetShown.SCAN },
-            onEnter = { sheet = RecoveryKeySheetShown.KEY },
-        )
-        DividerLine()
-    }
+    if (needsKey) NeededKeyActions { sheet = it }
     RecoveryKeyListRows(needsKey, saved) { sheet = it }
     val stillPending =
         remember(budgetId, unfinished, planning.keyring.startOverMarkVersion(budgetId)) {
@@ -124,7 +112,7 @@ internal fun PlanningRecoveryKeyRows(
                 unfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },
-        canReplace = !state.readOnlyMode,
+        canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted,
         appLockOn = state.biometricLockEnabled,
         onDismiss = { sheet = null },
     )
@@ -133,6 +121,31 @@ internal fun PlanningRecoveryKeyRows(
         keyVersion++
         sheet = null
     }
+}
+
+/** Opens the sheet a notice asked for, once. */
+@Composable
+private fun RecoveryKeyRequests(
+    state: AppState,
+    onSheet: (RecoveryKeySheetShown) -> Unit,
+) {
+    LaunchedEffect(state.recoveryKeyRequest) {
+        state.recoveryKeyRequest?.let { request ->
+            onSheet(if (request == RecoveryKeyRequest.SCAN) RecoveryKeySheetShown.SCAN else RecoveryKeySheetShown.KEY)
+        }
+        state.recoveryKeyRequest = null
+    }
+}
+
+/** Scanning or typing another device's key, while this device needs one. */
+@Composable
+private fun NeededKeyActions(onSheet: (RecoveryKeySheetShown) -> Unit) {
+    RecoveryKeyEntryActions(
+        stringResource(Res.string.recovery_key_needed),
+        onScan = { onSheet(RecoveryKeySheetShown.SCAN) },
+        onEnter = { onSheet(RecoveryKeySheetShown.KEY) },
+    )
+    DividerLine()
 }
 
 /** The QR code for adding another device, and the scanner that reads one from another device. */

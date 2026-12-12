@@ -2967,7 +2967,7 @@
     <string name="planning_sync_backend_webdav">WebDAV folder</string>
     <string name="planning_sync_backend_webdav_detail">Uses the same WebDAV folder and password as Automatic backups. Everything Tandem keeps there is encrypted.</string>
     <string name="planning_sync_backend_webdav_set_up">Set up a WebDAV folder. Automatic backups use the same folder and password.</string>
-    <string name="planning_sync_budget_password_detail">The budget encryption password changed in Actual. Download the budget again in Sync Center and unlock it with the current password.</string>
+    <string name="planning_sync_budget_password_detail">This device doesn’t have the budget’s current encryption password, such as after it changed in Actual. Download the budget again in Sync Center and unlock it with the current password.</string>
     <string name="planning_sync_busy_detail">Tandem’s extension service is busy. They’ll sync on the next try.</string>
     <string name="planning_sync_change_folder">Change folder</string>
     <string name="planning_sync_change_webdav">Change WebDAV folder</string>

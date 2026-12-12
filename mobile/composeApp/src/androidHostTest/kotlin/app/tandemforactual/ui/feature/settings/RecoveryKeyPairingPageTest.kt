@@ -217,6 +217,16 @@ class RecoveryKeyPairingPageTest {
     }
 
     @Test
+    fun anEncryptedBudgetNeverOffersReplacingTheKey() {
+        state.selectedBudgetEncrypted = true
+        show(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
+
+        composeTestRule.onNodeWithText("Enter recovery key").performClick()
+        composeTestRule.onNodeWithText("Key from another device").assertExists()
+        composeTestRule.onNodeWithText("Lost a device? Replace this key").assertDoesNotExist()
+    }
+
+    @Test
     fun aRequestFromANoticeOpensItsSheetOnce() {
         state.recoveryKeyRequest = RecoveryKeyRequest.ENTER
         show(PlanningSyncStatus.NEEDS_RECOVERY_KEY)
