@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -187,11 +188,13 @@ private fun ForecastHeadline(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             pluralStringResource(Res.plurals.insights_forecast_spent_so_far, daysLeft, state.maskedCurrency(forecast.spentMinor), daysLeft),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
     if (forecast.limitMinor > 0) {
@@ -208,11 +211,13 @@ private fun ForecastHeadline(
                     Modifier.weight(1f),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
+                    style = tabularTextStyle,
                 )
                 Text(
                     stringResource(Res.string.insights_forecast_budgeted, state.maskedCurrency(forecast.limitMinor)),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
+                    style = tabularTextStyle,
                 )
             }
         }
@@ -269,6 +274,7 @@ private fun ForecastRow(
                     color = if (category.status == ForecastStatus.ON_TRACK) palette.text else color,
                     fontSize = TandemTypography.body,
                     fontWeight = FontWeight.Medium,
+                    style = tabularTextStyle,
                 )
             },
         ) {
@@ -297,6 +303,7 @@ private fun ForecastRow(
             ).joinToString(" · "),
             color = palette.muted,
             fontSize = TandemTypography.caption,
+            style = tabularTextStyle,
         )
     }
 }

@@ -65,6 +65,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.ListRow
@@ -204,11 +205,13 @@ private fun CashFlowHeadline(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             pluralStringResource(Res.plurals.insights_cash_flow_today, accountCount, state.maskedCurrency(start), accountCount),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
 }
@@ -383,6 +386,7 @@ private fun MonthReviewHeadline(
             lineHeight = TandemTypography.headingLineHeight * 1.2f,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
     }
 }
@@ -417,6 +421,7 @@ private fun WhereItWentSection(
                                 color = palette.text,
                                 fontSize = TandemTypography.body,
                                 fontWeight = FontWeight.Medium,
+                                style = tabularTextStyle,
                             )
                         },
                     ) {
@@ -454,6 +459,7 @@ private fun WhereItWentSection(
                     },
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
+                    style = tabularTextStyle,
                 )
             }
         }

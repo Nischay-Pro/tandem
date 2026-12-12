@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -116,6 +117,7 @@ internal fun AutoAssignSheet(
                 stringResource(Res.string.auto_assign_left, state.maskedCurrency(available)),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
+                style = tabularTextStyle,
             )
             FilterPills(AutoAssignRule.entries.map { it to stringResource(it.label) }, rule, { rule = it })
             Text(stringResource(rule.detail), color = tandemPalette.muted, fontSize = TandemTypography.label)

@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -151,6 +152,7 @@ private fun HoldSheetSummary(
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
+                    style = tabularTextStyle,
                 )
             }
         },

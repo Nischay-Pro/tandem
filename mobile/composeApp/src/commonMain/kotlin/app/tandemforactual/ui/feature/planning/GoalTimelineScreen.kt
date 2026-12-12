@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowAction
@@ -215,6 +216,7 @@ private fun GoalTimelineSummary(
             ),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
 }

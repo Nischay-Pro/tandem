@@ -341,6 +341,7 @@ private fun ReportResult(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             pluralStringResource(
@@ -508,6 +509,7 @@ private fun TableRow(
             fontSize = size,
             fontWeight = weight,
             textAlign = TextAlign.End,
+            style = tabularTextStyle,
         )
     }
 }

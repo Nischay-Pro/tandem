@@ -47,6 +47,7 @@ import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -149,6 +150,7 @@ private fun BudgetEquationText(
         Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
+        style = tabularTextStyle,
     )
 }
 

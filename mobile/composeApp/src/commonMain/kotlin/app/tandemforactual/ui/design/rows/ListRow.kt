@@ -167,15 +167,17 @@ private fun ListRowLeadingTile(
     titleColor: Color,
 ) {
     val palette = tandemPalette
-    val artwork = rememberLeadingArtwork(leading, LocalRowLogos.current)
+    val logos = LocalRowLogos.current
+    val shown = resolvedLeading(leading, logos)
+    val artwork = rememberLeadingArtwork(shown, logos)
     val resolvedPainter =
         when {
             artwork.chosen != null -> null
             artwork.chosenArtworkResource != null -> artwork.chosenArtwork
             else -> artwork.bankIcon ?: artwork.merchantArtwork
         }
-    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(leading, artwork.chosen, LocalRowLogos.current)
-    val tint = (leading as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
+    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(shown, artwork.chosen)
+    val tint = (shown as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     Box {
         Box(
             modifier =
@@ -219,13 +221,13 @@ private fun ListRowLeadingTile(
                     )
                 }
 
-                leading is RowLeading.Flag && leading.code != null -> {
-                    FlagGlyph(leading.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
+                shown is RowLeading.Flag && shown.code != null -> {
+                    FlagGlyph(shown.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
                 }
 
-                leading is RowLeading.Letter -> {
+                shown is RowLeading.Letter -> {
                     Text(
-                        leading.value,
+                        shown.value,
                         modifier = Modifier.clearAndSetSemantics {},
                         color = titleColor,
                         fontSize = if (options.dense) TandemTypography.action else TandemTypography.cardTitle,
@@ -271,11 +273,17 @@ private fun rememberLeadingArtwork(
     )
 }
 
+/** A category row's leading as the Budget screen draws it, from [logos]; any other leading as it is. */
+@Composable
+internal fun resolvedLeading(
+    leading: RowLeading,
+    logos: RowLogos?,
+): RowLeading = (leading as? RowLeading.Category)?.let { logos?.categoryLeading?.invoke(it.id, it.name) } ?: leading
+
 /** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none; never guessed from the row's title. */
 internal fun leadingVector(
     leading: RowLeading,
     chosen: ImageVector?,
-    logos: RowLogos?,
 ): ImageVector? =
     when (leading) {
         RowLeading.None, is RowLeading.Letter -> null
@@ -284,7 +292,7 @@ internal fun leadingVector(
         is RowLeading.Merchant -> leading.fallback ?: Lucide.Store
         is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
-        is RowLeading.Category -> logos?.categoryIcon?.invoke(leading.id, leading.name) ?: financeIcon(leading.name) ?: Lucide.Receipt
+        is RowLeading.Category -> financeIcon(leading.name) ?: Lucide.Receipt
     }
 
 /** The title column with [trailing] centered beside it, or under it once beside it would squeeze a word of the title apart. */

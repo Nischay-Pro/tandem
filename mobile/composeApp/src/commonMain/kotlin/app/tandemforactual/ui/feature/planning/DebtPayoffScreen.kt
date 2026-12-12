@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -276,6 +277,7 @@ private fun DebtPayoffSummary(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             when {
@@ -294,6 +296,7 @@ private fun DebtPayoffSummary(
             },
             color = if (plan == null) palette.negative else palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
 }
@@ -456,6 +459,7 @@ private fun YourDebts(
                     Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
                     color = if (estimate == null) tandemPalette.negative else tandemPalette.muted,
                     fontSize = TandemTypography.label,
+                    style = tabularTextStyle,
                 )
             }
         }

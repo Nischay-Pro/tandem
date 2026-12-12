@@ -51,4 +51,6 @@ internal fun amountAnnotatedString(
 internal val tabularTextStyle: TextStyle
     @Composable get() = LocalTextStyle.current.merge(TABULAR_NUMERALS_STYLE)
 
+internal fun TextStyle.withTabularFigures(): TextStyle = merge(TABULAR_NUMERALS_STYLE)
+
 private val AMOUNT_DECIMAL_SEPARATORS = setOf('.', ',', '\u066b', '\uff0e')

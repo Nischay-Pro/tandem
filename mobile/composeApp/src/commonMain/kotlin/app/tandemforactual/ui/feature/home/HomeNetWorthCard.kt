@@ -50,6 +50,7 @@ import app.tandemforactual.ui.core.state.recentMonthIds
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.badgeSurface
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.money.withTabularFigures
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -180,7 +181,7 @@ private fun NetWorthChangeBadge(
         Text(
             stringResource(Res.string.home_net_worth_change, netWorthChangeText(changeMinor, settings, hideAmounts)),
             color = color,
-            style = TandemTextStyles.label,
+            style = TandemTextStyles.label.withTabularFigures(),
         )
     }
 }

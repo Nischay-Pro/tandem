@@ -183,7 +183,7 @@ internal sealed interface RowLeading {
         val fallback: ImageVector? = null,
     ) : RowLeading
 
-    /** The category's icon as the Budget screen shows it, including the one the user picked. */
+    /** The category's icon as the Budget screen shows it: the user's pick, brand marks included, in the category's colour. */
     data class Category(
         val id: String,
         val name: String,

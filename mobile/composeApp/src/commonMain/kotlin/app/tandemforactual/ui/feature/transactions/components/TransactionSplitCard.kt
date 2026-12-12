@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -242,6 +243,7 @@ private fun SplitAmountField(
                             color = palette.muted,
                             fontSize = TandemTypography.body,
                             lineHeight = TandemTypography.bodyLineHeight,
+                            style = tabularTextStyle,
                         )
                     }
                     inner()

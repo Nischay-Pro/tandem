@@ -21,6 +21,7 @@ import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -172,6 +173,7 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
         color = palette.text,
         fontSize = TandemTypography.cardTitle,
         fontWeight = FontWeight.SemiBold,
+        style = tabularTextStyle,
     )
     val taper = UkPension.tapers.last()
     Text(
@@ -183,6 +185,7 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
         ),
         color = palette.muted,
         fontSize = TandemTypography.label,
+        style = tabularTextStyle,
     )
 }
 

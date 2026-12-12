@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.data.regions.us.pension.SpousalBenefit
 import app.tandemforactual.data.regions.us.pension.SpousalReason
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -122,6 +123,7 @@ internal fun SpousalBenefitFields(
             ),
             color = palette.text,
             fontSize = TandemTypography.label,
+            style = tabularTextStyle,
         )
     }
     Text(stringResource(Res.string.retirement_spousal_file_note), color = palette.muted, fontSize = TandemTypography.label)
@@ -157,7 +159,9 @@ private fun AmountLine(
     weight: FontWeight = FontWeight.Normal,
 ) {
     val palette = tandemPalette
-    LabelAndValue(value = { Text(amount, color = palette.text, fontSize = TandemTypography.body, fontWeight = weight) }) {
+    LabelAndValue(value = {
+        Text(amount, color = palette.text, fontSize = TandemTypography.body, fontWeight = weight, style = tabularTextStyle)
+    }) {
         Text(label, color = palette.text, fontSize = TandemTypography.body, fontWeight = weight)
     }
 }

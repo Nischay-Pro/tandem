@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -181,6 +182,7 @@ private fun MemberHistory(
                     summary,
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.label,
+                    style = tabularTextStyle,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     months.forEach { month ->
