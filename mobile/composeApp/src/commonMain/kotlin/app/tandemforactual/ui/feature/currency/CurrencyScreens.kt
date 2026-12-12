@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.currencyInfo
 import app.tandemforactual.data.planning.rateBetween
 import app.tandemforactual.data.planning.rateHistory
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
+import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.formatConverted
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -219,7 +221,7 @@ private fun ForeignCurrencySections(
                     rate.fetched -> stringResource(Res.string.currency_rate_as_of_fetched, formatLiveDate(rate.asOf))
                     else -> stringResource(Res.string.currency_rate_as_of, formatLiveDate(rate.asOf))
                 },
-                leading = RowLeading.Icon(Lucide.ArrowLeftRight),
+                leading = RowLeading.Flag(currencyInfo(code).flagCode, Lucide.Coins),
                 options =
                     ListRowOptions(
                         badge = if (rate == null) RowBadge(null, palette.warning, stringResource(Res.string.currency_needs_rate)) else null,
