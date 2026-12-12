@@ -64,6 +64,15 @@ class EmailTest(unittest.TestCase):
         self.assertEqual(kinds(f"https://user{AT}bank.com/i.png"), [])
         self.assertEqual(kinds(f"https://user:pass{AT}rates.host.com/v2"), [])
 
+    def test_exempts_emails_only_in_the_gradle_keyring(self) -> None:
+        uid = f"uid    Some Maintainer <maintainer{AT}gmail.com>"
+        keyring = "mobile/gradle/verification-keyring.keys"
+        self.assertEqual(CHECK.scan_text(uid, keyring), [])
+        self.assertEqual(CHECK.scan_text(uid, "mobile/gradle/other.keys"), [(1, "email address")])
+        self.assertEqual(CHECK.scan_text(uid, "app/" + keyring), [(1, "email address")])
+        self.assertEqual(CHECK.scan_text(uid), [(1, "email address")])
+        self.assertEqual(CHECK.scan_text(f"host api.{PERSONAL_DOMAIN}", keyring), [(1, "personal hostname")])
+
 
 class PhoneTest(unittest.TestCase):
     def test_flags_international_numbers(self) -> None:
