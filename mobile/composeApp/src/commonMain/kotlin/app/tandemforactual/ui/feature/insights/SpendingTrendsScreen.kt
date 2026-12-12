@@ -37,7 +37,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -203,7 +202,7 @@ private fun CategoryTrendsSection(
             ListRow(
                 name,
                 stringResource(baselineAmount, state.maskedCurrency(trend.baselineMinor)),
-                leading = RowLeading.Icon(financeIcon(name)),
+                leading = RowLeading.Category(trend.categoryId, name),
                 onClick = { onOpenCategoryActivity(trend.categoryId, name) },
                 trailingContent = {
                     Column(

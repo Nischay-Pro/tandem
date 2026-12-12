@@ -107,25 +107,7 @@ internal fun AppLockGate(
     backTargetRoute: AppRoute? = null,
     backProgress: Float = 0f,
 ) {
-    LaunchedEffect(lockState.unlocked, state.selectedBudgetEncrypted) {
-        if (!lockState.unlocked && state.selectedBudgetEncrypted) state.encryptedPassword = ""
-    }
-    LaunchedEffect(lockState) {
-        snapshotFlow { lockState.timeoutLocks }.drop(1).collect {
-            if (state.selectedBudgetEncrypted) state.encryptedPassword = ""
-        }
-    }
-    LaunchedEffect(mobileSession.budgetPasswordRejection) {
-        val rejection = mobileSession.budgetPasswordRejection
-        if (rejection != null && state.selectedBudgetEncrypted) {
-            state.encryptedPassword = ""
-            if (rejection == "budget_password_incorrect") {
-                val secretId = budgetPasswordSecretId(state.selectedBudgetId)
-                authenticator?.deleteSecret(secretId)
-                authenticator?.forgetPasswordCheck(secretId)
-            }
-        }
-    }
+    ForgetBudgetPasswordWhenLocked(state, mobileSession, authenticator, lockState)
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)
     val lockedBehindBack =
         !budgetLocked && backProgress > 0f && backTargetRoute != null && needsEncryptedBudgetUnlock(state, backTargetRoute)
@@ -172,6 +154,35 @@ internal fun AppLockGate(
                 onChooseBudget,
                 onUnlocked,
             )
+        }
+    }
+}
+
+/** Clears the typed budget password whenever the app locks, and forgets a saved one the server rejected. */
+@Composable
+private fun ForgetBudgetPasswordWhenLocked(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    authenticator: DeviceAuthenticator?,
+    lockState: AppLockState,
+) {
+    LaunchedEffect(lockState.unlocked, state.selectedBudgetEncrypted) {
+        if (!lockState.unlocked && state.selectedBudgetEncrypted) state.encryptedPassword = ""
+    }
+    LaunchedEffect(lockState) {
+        snapshotFlow { lockState.timeoutLocks }.drop(1).collect {
+            if (state.selectedBudgetEncrypted) state.encryptedPassword = ""
+        }
+    }
+    LaunchedEffect(mobileSession.budgetPasswordRejection) {
+        val rejection = mobileSession.budgetPasswordRejection
+        if (rejection != null && state.selectedBudgetEncrypted) {
+            state.encryptedPassword = ""
+            if (rejection == "budget_password_incorrect") {
+                val secretId = budgetPasswordSecretId(state.selectedBudgetId)
+                authenticator?.deleteSecret(secretId)
+                authenticator?.forgetPasswordCheck(secretId)
+            }
         }
     }
 }

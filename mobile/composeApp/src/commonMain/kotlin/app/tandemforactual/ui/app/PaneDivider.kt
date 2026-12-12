@@ -169,5 +169,5 @@ internal fun PaneDivider(
     )
 }
 
-internal val PANE_HANDLE_WIDTH = 20.dp
+internal val PANE_HANDLE_WIDTH = 12.dp
 private const val PANE_KEY_STEP_DP = 24f

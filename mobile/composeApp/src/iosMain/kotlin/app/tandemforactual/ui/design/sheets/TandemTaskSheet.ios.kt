@@ -38,6 +38,7 @@ internal actual fun edgeToEdgeDialogProperties(
 ) = DialogProperties(
     dismissOnBackPress = dismissOnBackPress,
     usePlatformDefaultWidth = false,
+    usePlatformInsets = false,
     useSoftwareKeyboardInset = !keyboardFloating(),
     scrimColor = Color.Transparent,
 )

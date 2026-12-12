@@ -4,9 +4,13 @@ package app.tandemforactual.ui.feature.schedules.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +21,7 @@ import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
@@ -27,6 +32,7 @@ import app.tandemforactual.ui.design.templates.FieldFrame
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -70,6 +76,7 @@ import app.tandemforactual.ui.generated.resources.schedules_weekend_before
 import app.tandemforactual.ui.generated.resources.schedules_weekend_move_to
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import app.tandemforactual.ui.generated.resources.sync_field_date
+import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
@@ -291,9 +298,24 @@ private fun ScheduleDateField(
     onStep: (String) -> Unit,
     onClick: () -> Unit,
 ) {
-    FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
-        Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
-        DayStepButtons(date, onStep)
+    BoxWithConstraints {
+        val inline = maxWidth >= DAY_STEPPERS_INLINE_WIDTH
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
+                Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
+                if (inline) {
+                    DayStepButtons(date, onStep)
+                } else {
+                    Icon(
+                        Lucide.ChevronDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(TandemIconSize.medium),
+                        tint = tandemPalette.muted,
+                    )
+                }
+            }
+            if (!inline) Row(Modifier.align(Alignment.End)) { DayStepButtons(date, onStep) }
+        }
     }
 }
 

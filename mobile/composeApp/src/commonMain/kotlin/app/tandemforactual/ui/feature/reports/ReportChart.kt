@@ -46,7 +46,6 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
 import app.tandemforactual.ui.design.money.amountAnnotatedString
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -90,7 +89,6 @@ internal fun ReportSummary(
                 color = netAmountColor(netWorth),
                 fontSize = if (compact) TandemTypography.amount else TandemTypography.amountField,
                 fontWeight = FontWeight.Bold,
-                style = tabularTextStyle,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 Icon(

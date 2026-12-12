@@ -57,7 +57,7 @@ internal fun TandemTheme(
         LocalReduceMotion provides reduceMotion,
     ) {
         val interFamily = tandemInterFamily()
-        val materialTypography = remember(interFamily) { Typography(defaultFontFamily = interFamily) }
+        val materialTypography = remember(interFamily) { tabularTypography(Typography(defaultFontFamily = interFamily)) }
         val materialColors = tandemMaterialColors(dark, animatedPalette)
         val flatContent: @Composable () -> Unit = {
             CompositionLocalProvider(LocalElevationOverlay provides null, content = content)
@@ -73,6 +73,10 @@ internal fun TandemTheme(
         }
     }
 }
+
+/** Every text style draws figures of equal width, so amounts anywhere line up without opting in. */
+private fun tabularTypography(base: Typography): Typography =
+    base.copy(body1 = base.body1.merge(TABULAR_NUMERALS_STYLE), body2 = base.body2.merge(TABULAR_NUMERALS_STYLE))
 
 /** The palette a theme change animates from and to, with one shared progress for every color. */
 private class PaletteTransition(
@@ -138,6 +142,7 @@ internal fun TandemPalette.lerpTo(
         approveContent = mix(approveContent, target.approveContent),
         decline = mix(decline, target.decline),
         declineContent = mix(declineContent, target.declineContent),
+        scrim = mix(scrim, target.scrim),
         categories = target.categories,
     )
 }

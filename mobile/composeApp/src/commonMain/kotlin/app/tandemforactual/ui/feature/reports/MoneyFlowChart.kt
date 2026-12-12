@@ -55,6 +55,7 @@ import app.tandemforactual.data.flow.FlowLayout
 import app.tandemforactual.data.flow.FlowLayoutSpec
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.layoutMoneyFlow
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -142,7 +143,12 @@ private fun flowGeometry(
                 .size
                 .coerceAtLeast(1)
         val labelWidth = (size.width / columns - NODE_WIDTH.toPx() - LABEL_PADDING.toPx() * 3).roundToInt().coerceAtLeast(1)
-        val style = TextStyle(fontSize = TandemTypography.caption, lineHeight = TandemTypography.tightLineHeight)
+        val style =
+            TextStyle(
+                fontSize = TandemTypography.caption,
+                lineHeight = TandemTypography.tightLineHeight,
+                fontFeatureSettings = TABULAR_NUMERALS,
+            )
         val labels =
             flow.nodes.associate { node ->
                 node.id to measurer.measure(labelText(words, node.id, palette), style, constraints = Constraints(maxWidth = labelWidth))

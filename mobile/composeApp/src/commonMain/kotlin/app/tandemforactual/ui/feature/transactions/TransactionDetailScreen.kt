@@ -56,7 +56,6 @@ import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.NoteText
@@ -233,7 +232,6 @@ private fun TransactionDetailHeader(
                 fontSize = TandemTypography.amount,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                style = tabularTextStyle,
             )
             Icon(
                 imageVector = if (isSyncedToActual) Lucide.CloudCheck else Lucide.CloudOff,

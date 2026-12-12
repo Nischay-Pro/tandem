@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
@@ -110,7 +111,6 @@ import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -341,7 +341,7 @@ private fun MonthlyReviewContent(
                             "${item.category} · ${item.dateLabel}",
                             state.maskedCurrency(item.amountMinorUnits),
                             options = ListRowOptions(showChevron = false),
-                            leading = RowLeading.Payee(item.payee, item.categoryIcon ?: Lucide.Receipt),
+                            leading = RowLeading.Payee(item.payee, state.categoryIconFor(item)),
                         )
                     }
                 }

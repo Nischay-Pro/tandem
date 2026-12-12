@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.planHome
 import app.tandemforactual.ui.core.state.trackingMonthFigures
@@ -72,7 +73,6 @@ import app.tandemforactual.ui.generated.resources.sync_open_label
 import app.tandemforactual.ui.generated.resources.sync_review
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -492,7 +492,7 @@ private fun RecentActivityCard(
                 leading =
                     RowLeading.Payee(
                         item.payee,
-                        item.categoryIcon ?: Lucide.Receipt,
+                        state.categoryIconFor(item),
                     ),
             )
         }

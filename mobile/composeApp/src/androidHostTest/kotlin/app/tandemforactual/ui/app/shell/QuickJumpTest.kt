@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
@@ -106,6 +107,23 @@ class QuickJumpTest {
 
         field.performKeyInput { pressKey(Key.Escape) }
         assertTrue(closed)
+    }
+
+    @Test
+    fun theKeyboardGoKeyRunsTheHighlightedItem() {
+        val ran = mutableListOf<String>()
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                QuickJumpPanel(visible = true, items = items, onClose = {}) { ran += it.title }
+            }
+        }
+        val field = composeTestRule.onNodeWithContentDescription("Search screens, accounts, categories and commands")
+        field.performTextInput("gas")
+        composeTestRule.onNode(selected("Gas and electric")).assertIsDisplayed()
+
+        field.performImeAction()
+
+        assertEquals(listOf("Gas and electric"), ran)
     }
 
     @Test

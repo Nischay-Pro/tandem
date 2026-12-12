@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -83,7 +82,7 @@ internal fun ConflictVersionCard(
                 letterSpacing = TandemTypography.captionLetterSpacing,
             )
         }
-        Text(amount, color = palette.text, fontSize = TandemTypography.amount, fontWeight = FontWeight.Bold, style = tabularTextStyle)
+        Text(amount, color = palette.text, fontSize = TandemTypography.amount, fontWeight = FontWeight.Bold)
         Text(detail, color = palette.muted, fontSize = TandemTypography.compactBody)
     }
 }

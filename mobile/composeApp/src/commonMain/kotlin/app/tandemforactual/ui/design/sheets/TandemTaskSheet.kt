@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dialog
@@ -122,7 +121,8 @@ internal fun TandemTaskSheet(
     } else {
         Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) {
             NoPlatformDialogDim()
-            Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = scrimAlpha()) }) { sheet() }
+            val scrimColor = tandemPalette.scrim
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(scrimColor, alpha = scrimAlpha()) }) { sheet() }
         }
     }
 }
@@ -153,10 +153,11 @@ private fun WindowSheetLayer(
     sheet: @Composable () -> Unit,
 ) {
     TandemBackHandler(enabled = true, onBack = { onBack?.invoke() }, onBackProgress = { _, _ -> })
+    val scrimColor = tandemPalette.scrim
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = scrimAlpha()) }
+            .drawBehind { drawRect(scrimColor, alpha = scrimAlpha()) }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .semantics { dialog() },
     ) {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -288,6 +289,7 @@ private fun QuickJumpField(
                         autoCorrectEnabled = false,
                         imeAction = ImeAction.Go,
                     ),
+                keyboardActions = KeyboardActions(onGo = { onKey(Key.Enter) }),
                 textStyle = TextStyle(color = palette.text, fontSize = TandemTypography.body, lineHeight = TandemTypography.bodyLineHeight),
                 cursorBrush = SolidColor(palette.accent),
                 decorationBox = { inner ->

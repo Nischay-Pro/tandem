@@ -31,7 +31,6 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -71,7 +70,7 @@ internal fun ReportDataTable(
                     ListRow(
                         point.category,
                         trailing = data.money(point.spendingMinor),
-                        leading = RowLeading.Icon(financeIcon(point.category)),
+                        leading = RowLeading.Category(point.categoryId, point.category),
                         onClick = { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
                     )
                 }
