@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.data.planning.AccountMovement
+import app.tandemforactual.data.planning.ConversionRates
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementContributions
@@ -150,16 +149,8 @@ internal fun RetirementScreen(
     }
     val today = platformTodayIsoDate()
     val currentYear = today.take(4).toInt()
-    var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
-    val accountIds = profiles.flatMap { it.accountIds }.distinct()
-    LaunchedEffect(state.selectedBudgetId, accountIds) {
-        movements =
-            mobileSession.insights.loadAccountMovements(
-                state.selectedBudgetId,
-                accountIds,
-                state.encryptedPassword.takeIf { it.isNotBlank() },
-            )
-    }
+    val history = rememberAccountHistory(state, mobileSession, profiles)
+    val movements = history.movements
     val steps = earlierPlanYearSteps(profiles, movements, today)
     var step by rememberSaveable { mutableStateOf(0) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -178,7 +169,7 @@ internal fun RetirementScreen(
         val hide = state.privacyModeEnabled
         val relief = mobileSession.planning.ukPensionRelief
         val context =
-            PlanContext(profiles, liveAccounts, movements, step, today, navigation, hide, status, currencies, yearlySalary, relief)
+            PlanContext(profiles, liveAccounts, history, step, today, navigation, hide, status, currencies, yearlySalary, relief)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -233,7 +224,7 @@ private fun RetirementLink(
 private class PlanContext(
     val profiles: List<RetirementProfile>,
     val liveAccounts: List<LiveAccountSummary>,
-    val movements: Map<String, List<AccountMovement>>,
+    history: AccountHistory,
     val step: Int,
     val today: String,
     val navigation: AppNavigation,
@@ -243,23 +234,38 @@ private class PlanContext(
     val yearlySalary: Salary?,
     val ukRelief: UkReliefSetting?,
 ) {
+    val movements = history.movements
+    val startDates = history.startDates
     val planAccounts = RetirementContributions.linkedPlans(profiles)
     val ukPayees = UkPensionPayees.of(ukRelief, profiles, movements)
 
     /** The plan year to show: [step] plan years from the one [plan] is in today, so an April-to-March plan steps by its own year. */
     fun yearFor(plan: RetirementPlan): Int = plan.planYear(today) + step
 
-    /** The total super balance before [year] for an Australian super [plan]; null for other plans or when it can't be found. */
+    /** The total super balance before [year] for an Australian super [plan]; null for other plans. */
     fun superBalance(
         plan: RetirementPlan,
         year: Int,
-    ): SuperBalance? =
-        if (SuperBalance.isSuper(plan.id)) {
-            val balances = liveAccounts.associate { it.id to it.balanceMinor }
-            SuperBalance.forYear(year, profiles, balances, movements, currencies.accountCurrencies, currencies.rates)
-        } else {
-            null
+    ): SuperBalanceStatus? {
+        if (!SuperBalance.isSuper(plan.id)) return null
+        val dates = startDates
+        val entered = SuperBalance.entered(year, profiles)
+        return when {
+            entered != null -> {
+                SuperBalanceStatus(entered, pending = false)
+            }
+
+            dates == null -> {
+                SuperBalanceStatus(null, pending = true)
+            }
+
+            else -> {
+                val balances = liveAccounts.associate { it.id to it.balanceMinor }
+                val rates = ConversionRates(currencies.accountCurrencies, currencies.rates)
+                SuperBalanceStatus(SuperBalance.forYear(year, profiles, balances, movements, dates, rates), pending = false)
+            }
         }
+    }
 
     /** [plan]'s room in [year], and the total super balance before it for an Australian super plan. */
     fun room(
@@ -267,9 +273,10 @@ private class PlanContext(
         profile: RetirementProfile,
         year: Int,
         years: Map<Int, YearMovements>,
-    ): Pair<PlanYearRoom, SuperBalance?> {
+    ): Pair<PlanYearRoom, SuperBalanceStatus?> {
         val balance = superBalance(plan, year)
-        return RetirementRoom.forYear(plan, profile, year, years, plan.planYear(today), status, yearlySalary, balance?.minor) to balance
+        val known = balance?.balance?.minor
+        return RetirementRoom.forYear(plan, profile, year, years, plan.planYear(today), status, yearlySalary, known) to balance
     }
 
     /** The currency [plan]'s amounts are in: its own, or the first linked account's or budget's for a plan without one. */
@@ -402,7 +409,7 @@ private fun PlanCard(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
-            if (!plan.entersOwnLimits || custom) {
+            if ((!plan.entersOwnLimits || custom) && superBalance?.pending != true) {
                 PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
                 ProgressBar(RetirementRoom.barUsed(plan, result).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
             }

@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -53,6 +54,11 @@ class ActualReaderOptionsTest {
             )
         }
         assertEquals(emptyList(), ActualBudgetReader(db).accountMovements("missing"))
+        assertNull(ActualBudgetReader(db).accountStartDate("missing"))
+        if (account != null) {
+            val start = ActualBudgetReader(db).accountStartDate(account)!!
+            assertTrue(ActualBudgetReader(db).accountMovements(account).all { it.date >= start })
+        }
         val id = db.first("SELECT id FROM transactions WHERE isParent = 0 AND tombstone = 0")!!["id"] as String
         db.execute("UPDATE transactions SET notes = 'Lunch, with \"Sam\"', reconciled = 1, cleared = 1 WHERE id = ?", id)
         val other = db.first("SELECT id FROM transactions WHERE isParent = 0 AND tombstone = 0 AND id != ?", id)?.get("id")

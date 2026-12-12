@@ -19,7 +19,6 @@ import app.tandemforactual.data.planning.PaySource
 import app.tandemforactual.data.planning.PlanPay
 import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementProfile
-import app.tandemforactual.data.planning.SuperBalance
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
@@ -60,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Country rules a plan card explains: the 401(k) cap on everything paid in, UK allowances and relief, Lifetime ISA bonus, super
  * caps, NPS regime, and limits to enter. [withSipp] is a SIPP sharing the card's room. [superBalance] is the total super
- * balance before an Australian year, null when it isn't known.
+ * balance before an Australian year.
  */
 @Composable
 internal fun RegionPlanNotes(
@@ -71,7 +70,7 @@ internal fun RegionPlanNotes(
     custom: Boolean,
     pay: PlanPay?,
     withSipp: Boolean,
-    superBalance: SuperBalance?,
+    superBalance: SuperBalanceStatus?,
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
@@ -82,9 +81,9 @@ internal fun RegionPlanNotes(
         cutoff != null && plan != Lisa -> PlanNote(ageCutoffNote(cutoff))
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
         plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
-        plan == AuSuper -> SuperNotes(profile, year, label, room.carriesForward, superBalance, money, onOpenLimits)
+        plan == AuSuper -> SuperNotes(profile, year, label, room, superBalance, money, onOpenLimits)
         limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
-        plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(year, superBalance, money, onOpenLimits)
+        plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(profile, year, room, superBalance, money, onOpenLimits)
         plan == Nps -> PlanNote(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> PlanNote(stringResource(Res.string.retirement_fhsa_closed))
         plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, pay, money)

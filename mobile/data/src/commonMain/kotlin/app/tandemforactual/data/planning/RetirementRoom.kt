@@ -26,6 +26,8 @@ data class PlanYearRoom(
     val carriesForward: Boolean = false,
     /** No new room: the plan's participation period is over, such as an FHSA after its 15th anniversary. */
     val closed: Boolean = false,
+    /** Your own deposits into super in the year, part of which a deduction claim can make concessional. */
+    val personalMinor: Long = 0,
 )
 
 /** Which salary a 401(k)'s cap on everything paid in uses: the one entered with the match, or the yearly salary. */
@@ -51,7 +53,6 @@ object RetirementRoom {
                     a.withdrawnMinor + b.withdrawnMinor,
                     a.firstDaysOwnMinor + b.firstDaysOwnMinor,
                     a.firstDaysEmployerMinor + b.firstDaysEmployerMinor,
-                    a.deductibleMinor + b.deductibleMinor,
                 )
             }
         }
@@ -64,18 +65,24 @@ object RetirementRoom {
         if (plan == Eps || plan == Dpsp) 0L to totals.ownMinor + totals.employerMinor else totals.ownMinor to totals.employerMinor
 
     /**
-     * Your part and the employer's as [plan]'s cap counts them. Personal super contributions you claim a deduction for are
-     * concessional: they count toward the concessional cap as your part and come off the non-concessional one.
+     * Your part and the employer's as [plan]'s cap counts them. Personal super contributions you claim a deduction for in
+     * [year], up to what you paid in, are concessional: they count toward the concessional cap as your part and come off the
+     * non-concessional one.
      */
     internal fun capped(
         plan: RetirementPlan,
+        profile: RetirementProfile,
+        year: Int,
         totals: YearMovements,
-    ): Pair<Long, Long> =
-        when (plan) {
-            AuSuper -> totals.deductibleMinor to totals.employerMinor
-            AuSuperNonConcessional -> totals.ownMinor - totals.deductibleMinor to totals.employerMinor
+    ): Pair<Long, Long> {
+        val entered = profile.deductionClaim?.takeIf { it.year == year }?.amountMinor ?: 0L
+        val claimed = entered.coerceIn(0L, totals.ownMinor.coerceAtLeast(0L))
+        return when (plan) {
+            AuSuper -> claimed to totals.employerMinor
+            AuSuperNonConcessional -> totals.ownMinor - claimed to totals.employerMinor
             else -> split(plan, totals)
         }
+    }
 
     /**
      * [currentYear] is the plan year today falls in; RRSP notice figures for a later year are ignored.
@@ -120,7 +127,7 @@ object RetirementRoom {
         superBalance: Long?,
     ): PlanYearRoom {
         val totals = years[year] ?: YearMovements()
-        val (yours, employer) = capped(plan, totals)
+        val (yours, employer) = capped(plan, profile, year, totals)
         val own = years.mapValues { it.value.ownMinor }
         val start = profile.roomStart
         val carried =
@@ -164,7 +171,9 @@ object RetirementRoom {
                 AgeCutoff.of(plan, profile.ageIn(year)) != null -> 0
                 else -> allowance - plan.used(yours, employer)
             }
-        return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
+        val personal = if (plan == AuSuper || plan == AuSuperNonConcessional) totals.ownMinor else 0L
+        val carries = ownAllowance != null
+        return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = carries, personalMinor = personal)
     }
 
     private fun fhsaYear(

@@ -3463,6 +3463,8 @@
     <string name="retirement_au_carry_balance_too_high">No unused cap carried forward: your total super balance on 30 June %1$d was %2$s, not under %3$s</string>
     <string name="retirement_au_carry_own">Includes unused cap carried forward, from myGov</string>
     <string name="retirement_au_closed">No room: a super fund can only take non-concessional contributions until 28 days after the end of the month you turn 75.</string>
+    <string name="retirement_au_deduction_add">Claiming a tax deduction for personal contributions? Enter the amount in Plan limits</string>
+    <string name="retirement_au_deduction_own">%1$s of your personal contributions count as concessional, from the deduction you entered</string>
     <string name="retirement_au_guarantee">Super Guarantee: %1$s of your earnings in %2$s</string>
     <string name="retirement_au_nil_cap">No room: your total super balance of %1$s on 30 June %2$d is at or above the %3$s transfer balance cap, so your non-concessional cap is nil</string>
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
@@ -3489,6 +3491,8 @@
     <string name="retirement_limits_au_balance">Total super balance on 30 June %1$d</string>
     <string name="retirement_limits_au_balance_note">Tandem works this out from your linked super accounts. Enter the figure from myGov to use it instead, or when the accounts don’t go back that far. It sets your non-concessional cap and bring-forward, and whether unused concessional cap carries forward.</string>
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
+    <string name="retirement_limits_au_deduction">Personal contributions you’ll claim as a tax deduction in %1$s (notice of intent)</string>
+    <string name="retirement_limits_au_deduction_note">The total of the notices of intent you give your fund for contributions this financial year. Tandem counts it toward the concessional cap instead of the non-concessional cap, up to what you paid in yourself.</string>
     <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
     <string name="retirement_limits_intro">Limits come from each country’s published figures. If a rule changes before Tandem is updated, enter the new limit here. Leave it blank to use the published one.</string>
@@ -3639,7 +3643,7 @@
     <string name="retirement_pensions_uk_change_over">With only your birth year, Tandem uses %1$d. Depending on your birthday, you may reach State Pension age some months sooner; check yours at gov.uk/state-pension-age.</string>
     <string name="retirement_pensions_uk_full">The full new State Pension in %1$s is %2$s a week. Enter your qualifying years to fill in a rough monthly amount; your forecast is more exact.</string>
     <string name="retirement_pensions_uk_years">Qualifying years on your record</string>
-    <string name="retirement_plan_au_super_concessional_description">Before-tax super: your employer’s contributions and salary sacrifice</string>
+    <string name="retirement_plan_au_super_concessional_description">Before-tax super: your employer’s contributions, salary sacrifice and personal contributions you claim as a tax deduction</string>
     <string name="retirement_plan_au_super_non_concessional_description">After-tax super you pay in yourself</string>
     <string name="retirement_plan_ca_dpsp_description">Deferred profit sharing plan; only your employer pays in, and it lowers your RRSP room through a pension adjustment</string>
     <string name="retirement_plan_ca_fhsa_description">First home savings account, $8,000 a year up to $40,000 for life</string>

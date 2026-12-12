@@ -27,6 +27,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_limits_au_balance
 import app.tandemforactual.ui.generated.resources.retirement_limits_au_balance_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_au_carried
+import app.tandemforactual.ui.generated.resources.retirement_limits_au_deduction
+import app.tandemforactual.ui.generated.resources.retirement_limits_au_deduction_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_au_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_adjusted
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_mpaa
@@ -46,8 +48,8 @@ private fun Long?.wholeUnits(): String = this?.let { (it / 100).toString() }.orE
 private fun String.minorUnits(): Long? = toLongOrNull()?.times(100)
 
 /**
- * What's typed for a UK annual allowance, an Australian carried-forward concessional cap and total super balance. [today]
- * sets the tax and financial years they're for.
+ * What's typed for a UK annual allowance, and an Australian carried-forward concessional cap, total super balance and
+ * deduction claim. [today] sets the tax and financial years they're for.
  */
 internal class AllowanceDrafts(
     profiles: List<RetirementProfile>,
@@ -72,13 +74,19 @@ internal class AllowanceDrafts(
             ?.amountMinor
             .wholeUnits(),
     )
-    var balance by mutableStateOf(
+    var balance by mutableStateOf(superFigure(profiles) { it.superBalance })
+    var deduction by mutableStateOf(superFigure(profiles) { it.deductionClaim })
+
+    /** A figure entered for this financial year on any super plan, in whole dollars. */
+    private fun superFigure(
+        profiles: List<RetirementProfile>,
+        figure: (RetirementProfile) -> RoomStart?,
+    ): String =
         profiles
             .filter { SuperBalance.isSuper(it.planId) }
-            .firstNotNullOfOrNull { profile -> profile.superBalance?.takeIf { it.year == superYear } }
+            .firstNotNullOfOrNull { profile -> figure(profile)?.takeIf { it.year == superYear } }
             ?.amountMinor
-            .wholeUnits(),
-    )
+            .wholeUnits()
 
     fun ukInputs(): UkAllowanceInputs =
         UkAllowanceInputs(
@@ -92,12 +100,16 @@ internal class AllowanceDrafts(
     /** [profile] with what's typed here, when it's the profile the figures belong to. */
     fun applyTo(profile: RetirementProfile): RetirementProfile = withBalance(withAllowance(profile))
 
-    /** A super [profile] with the total super balance typed for this financial year, keeping one entered for another. */
+    /** A super [profile] with the balance and deduction claim typed for this financial year, keeping ones entered for another. */
     private fun withBalance(profile: RetirementProfile): RetirementProfile {
         if (!SuperBalance.isSuper(profile.planId)) return profile
-        val entered = balance.minorUnits()?.let { RoomStart(superYear, it) }
-        return profile.copy(superBalance = entered ?: profile.superBalance?.takeIf { it.year != superYear })
+        return profile.copy(
+            superBalance = thisYear(balance) ?: profile.superBalance?.takeIf { it.year != superYear },
+            deductionClaim = thisYear(deduction) ?: profile.deductionClaim?.takeIf { it.year != superYear },
+        )
     }
+
+    private fun thisYear(typed: String): RoomStart? = typed.minorUnits()?.let { RoomStart(superYear, it) }
 
     private fun withAllowance(profile: RetirementProfile): RetirementProfile =
         when (profile.planId) {
@@ -183,6 +195,18 @@ internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
         pounds,
     )
     Text(stringResource(Res.string.retirement_limits_au_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+}
+
+/** Personal super contributions this financial year claimed as a tax deduction, which count as concessional. */
+@Composable
+internal fun SuperDeductionField(drafts: AllowanceDrafts) {
+    TextFieldCard(
+        stringResource(Res.string.retirement_limits_au_deduction, planYearLabel(AuSuper, drafts.superYear).resolve()),
+        drafts.deduction,
+        { drafts.deduction = it.filter(Char::isDigit).take(9) },
+        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+    )
+    Text(stringResource(Res.string.retirement_limits_au_deduction_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
 }
 
 /** The total super balance on the 30 June before this financial year, used over the linked accounts' balance. */
