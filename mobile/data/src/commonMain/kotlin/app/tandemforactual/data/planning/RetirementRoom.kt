@@ -86,13 +86,13 @@ object RetirementRoom {
                         year,
                         start.year,
                         start.amountMinor,
-                        own,
+                        years.mapValues { Tfsa.used(it.value.ownMinor, it.value.employerMinor) },
                         years.mapValues { it.value.withdrawnMinor },
                         profile.birthYear,
                     )
                 }
 
-                plan == Fhsa && (start != null || years.isNotEmpty() || profile.fhsaContributedBefore != null) -> {
+                plan == Fhsa && (fhsaOpened(profile, own) != null || AgeCutoff.of(Fhsa, profile.ageIn(year)) != null) -> {
                     return fhsaYear(profile, year, own, yours, employer)
                 }
 
@@ -100,7 +100,9 @@ object RetirementRoom {
                     null
                 }
             }
-        if (carried != null) return PlanYearRoom(carried + yours, yours, employer, carried.coerceAtLeast(0), carriesForward = true)
+        if (carried != null) {
+            return PlanYearRoom(carried + plan.used(yours, employer), yours, employer, carried.coerceAtLeast(0), carriesForward = true)
+        }
         val ownAllowance = ownAllowance(plan, profile, year, currentYear)
         val allowance = ownAllowance ?: profile.allowance(plan, year, status)
         val room =
@@ -122,16 +124,24 @@ object RetirementRoom {
     ): PlanYearRoom {
         val start = profile.roomStart
         val before = profile.fhsaContributedBefore
-        val opened = listOfNotNull(own.keys.minOrNull(), start?.year, before?.year).min()
-        val open = Fhsa.canPayIn(year, opened, profile.ageIn(year))
+        val opened = fhsaOpened(profile, own)?.takeIf { Fhsa.canPayIn(year, it, profile.ageIn(year)) }
         val left =
-            if (open) {
-                Fhsa.roomLeft(year, opened, own, start?.year, start?.amountMinor, before?.let { it.year to it.amountMinor })
-            } else {
-                -yours
-            }
-        return PlanYearRoom(left + yours, yours, employer, left.coerceAtLeast(0), carriesForward = true, closed = !open)
+            opened?.let {
+                Fhsa.roomLeft(year, it, own, start?.year, start?.amountMinor, before?.let { b -> b.year to b.amountMinor })
+            } ?: -yours
+        return PlanYearRoom(left + yours, yours, employer, left.coerceAtLeast(0), carriesForward = true, closed = opened == null)
     }
+
+    /**
+     * The year the first FHSA was opened: the one entered, or the first year with a deposit or a CRA figure when that's
+     * earlier. Null when none is known.
+     */
+    private fun fhsaOpened(
+        profile: RetirementProfile,
+        own: Map<Int, Long>,
+    ): Int? =
+        listOfNotNull(profile.fhsaOpenedYear, own.keys.minOrNull(), profile.roomStart?.year, profile.fhsaContributedBefore?.year)
+            .minOrNull()
 
     /**
      * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], for

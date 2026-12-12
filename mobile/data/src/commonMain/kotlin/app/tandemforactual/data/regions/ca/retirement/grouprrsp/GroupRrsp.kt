@@ -17,4 +17,6 @@ object GroupRrsp : RetirementPlan() {
     override val sharesRoomWith = Rrsp.id
     override val counts = CountedMoney.ALL
     override val limits = Rrsp.limits
+
+    override fun yearStart(year: Int): Pair<Int, Int> = Rrsp.yearStart(year)
 }

@@ -133,6 +133,7 @@ private fun ageCutoffNote(cutoff: AgeCutoff): String =
             AgeCutoff.LISA_BEFORE_18 -> Res.string.retirement_lisa_before_18
             AgeCutoff.LISA_FROM_50 -> Res.string.retirement_lisa_closed
             AgeCutoff.RRSP_AFTER_71 -> Res.string.retirement_rrsp_closed
+            AgeCutoff.FHSA_AFTER_71 -> Res.string.retirement_fhsa_closed
             AgeCutoff.SUPER_AFTER_75 -> Res.string.retirement_au_closed
         },
     )

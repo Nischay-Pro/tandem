@@ -49,9 +49,10 @@ internal fun planYearSpan(
     plan: RetirementPlan,
     year: Int,
 ): Pair<CalendarDate, CalendarDate> {
-    val nextStart = transactionIsoDate(year + 1, plan.yearStartMonth, plan.yearStartDay)
-    val (endYear, endMonth, endDay) = parseIsoDate(previousIsoDate(nextStart)!!)!!
-    return CalendarDate(year, plan.yearStartMonth, plan.yearStartDay) to CalendarDate(endYear, endMonth, endDay)
+    val (startMonth, startDay) = plan.yearStart(year)
+    val (nextMonth, nextDay) = plan.yearStart(year + 1)
+    val (endYear, endMonth, endDay) = parseIsoDate(previousIsoDate(transactionIsoDate(year + 1, nextMonth, nextDay))!!)!!
+    return CalendarDate(year, startMonth, startDay) to CalendarDate(endYear, endMonth, endDay)
 }
 
 /** [plan]'s [year] as its dates, such as 6 April 2026 – 5 April 2027, in the device's date format. */

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.retirement
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
+import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.india.retirement.ppf.Ppf
 import app.tandemforactual.data.regions.uk.retirement.isa.Isa
@@ -84,5 +85,7 @@ class PlanYearPillsTest {
         assertEquals(listOf(2027, 4, 1, 2028, 3, 31), span(Ppf, Ppf.planYear("2027-04-01")))
         assertEquals(listOf(2026, 1, 1, 2026, 12, 31), span(K401, K401.planYear("2026-12-31")))
         assertEquals(listOf(2027, 1, 1, 2027, 12, 31), span(K401, K401.planYear("2027-01-01")))
+        assertEquals(listOf(2026, 3, 3, 2027, 3, 1), span(Rrsp, 2026))
+        assertEquals(listOf(2027, 3, 2, 2028, 2, 29), span(Rrsp, Rrsp.planYear("2028-02-29")))
     }
 }

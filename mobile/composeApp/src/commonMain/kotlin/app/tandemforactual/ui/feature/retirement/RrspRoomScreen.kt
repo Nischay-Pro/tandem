@@ -42,7 +42,9 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_assessment_not
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_carried_note
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_earned_income
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_contributed
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_opened
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_room
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_first_days
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_intro
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_pension_adjustment
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
@@ -56,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_tit
 import org.jetbrains.compose.resources.stringResource
 
 private val dollars = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+private val yearDigits = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 
 /** Room CRA shows: RRSP room worked out from last year's figures, and TFSA and FHSA room to carry forward from. */
 @Composable
@@ -66,14 +69,17 @@ internal fun RrspRoomScreen(
 ) {
     val submit = rememberSubmitOnce()
     val profiles = mobileSession.planning.retirementProfiles
-    val year = platformTodayIsoDate().take(4).toInt()
+    val today = platformTodayIsoDate()
+    val year = today.take(4).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspDraft = remember { RrspDraft(rrsp?.rrspInputs) }
     val starts = rememberRoomStarts(carried, year)
-    val fhsaBefore = remember { mutableStateOf(carried.firstOrNull { it.planId == Fhsa.id }?.fhsaContributedBefore.dollarsIn(year)) }
+    val fhsa = carried.firstOrNull { it.planId == Fhsa.id }
+    val fhsaBefore = remember { mutableStateOf(fhsa?.fhsaContributedBefore.dollarsIn(year)) }
+    val fhsaOpened = remember { mutableStateOf(fhsa?.fhsaOpenedYear?.toString().orEmpty()) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        if (rrsp != null || carried.isEmpty()) RrspFields(year, rrspDraft)
+        if (rrsp != null || carried.isEmpty()) RrspFields(Rrsp.planYear(today), rrspDraft)
         carried.forEach { profile ->
             val field = starts.getValue(profile.planId)
             TextFieldCard(
@@ -86,6 +92,12 @@ internal fun RrspRoomScreen(
                 dollars,
             )
             if (profile.planId == Fhsa.id) {
+                TextFieldCard(
+                    stringResource(Res.string.retirement_rrsp_fhsa_opened),
+                    fhsaOpened.value,
+                    { fhsaOpened.value = it.filter(Char::isDigit).take(4) },
+                    yearDigits,
+                )
                 TextFieldCard(
                     stringResource(Res.string.retirement_rrsp_fhsa_contributed, year.toString()),
                     fhsaBefore.value,
@@ -105,32 +117,46 @@ internal fun RrspRoomScreen(
         val enabled = !state.readOnlyMode
         TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = enabled, loading = submit.running) {
             val rrspSaved = (rrsp ?: RetirementProfile(Rrsp.id)).copy(rrspInputs = rrspDraft.inputs())
+            val fhsaTyped = FhsaTyped(fhsaBefore.value, fhsaOpened.value)
             val changed =
                 listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +
-                    carried.map { withCraFigures(it, year, starts.getValue(it.planId).value, fhsaBefore.value) }
+                    carried.map { withCraFigures(it, year, starts.getValue(it.planId).value, fhsaTyped) }
             submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
-        if (rrsp?.rrspInputs != null || carried.any { it.roomStart != null || it.fhsaContributedBefore != null }) {
+        val craFigures = carried.any { it.roomStart != null || it.fhsaContributedBefore != null || it.fhsaOpenedYear != null }
+        if (rrsp?.rrspInputs != null || craFigures) {
             UseLimitsButton(enabled && !submit.running) {
                 val cleared =
-                    listOfNotNull(rrsp?.copy(rrspInputs = null)) + carried.map { it.copy(roomStart = null, fhsaContributedBefore = null) }
+                    listOfNotNull(rrsp?.copy(rrspInputs = null)) +
+                        carried.map { it.copy(roomStart = null, fhsaContributedBefore = null, fhsaOpenedYear = null) }
                 submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, cleared)) navigation.back() }
             }
         }
     }
 }
 
-/** [profile] with CRA's room for [year] as typed, and for an FHSA what went in before [year]; a blank field keeps other years. */
+/** An FHSA's figures as typed: what went in before this year, and the year the first FHSA was opened. */
+private data class FhsaTyped(
+    val before: String,
+    val opened: String,
+)
+
+/**
+ * [profile] with CRA's room for [year] as typed, and for an FHSA what went in before [year] and its opening year; a blank
+ * room field keeps other years.
+ */
 private fun withCraFigures(
     profile: RetirementProfile,
     year: Int,
     room: String,
-    fhsaBefore: String,
+    fhsa: FhsaTyped,
 ): RetirementProfile {
     fun RoomStart?.updated(typed: String) = typed.toLongOrNull()?.let { RoomStart(year, it * 100) } ?: this?.takeIf { it.year != year }
+    val isFhsa = profile.planId == Fhsa.id
     return profile.copy(
         roomStart = profile.roomStart.updated(room),
-        fhsaContributedBefore = profile.fhsaContributedBefore.updated(fhsaBefore).takeIf { profile.planId == Fhsa.id },
+        fhsaContributedBefore = profile.fhsaContributedBefore.updated(fhsa.before).takeIf { isFhsa },
+        fhsaOpenedYear = fhsa.opened.toIntOrNull()?.takeIf { isFhsa && it in Fhsa.FIRST_YEAR..year },
     )
 }
 
@@ -241,6 +267,11 @@ private fun RrspFields(
     }
     Text(
         stringResource(Res.string.retirement_rrsp_assessment_note),
+        color = palette.muted,
+        fontSize = TandemTypography.label,
+    )
+    Text(
+        stringResource(Res.string.retirement_rrsp_first_days),
         color = palette.muted,
         fontSize = TandemTypography.label,
     )

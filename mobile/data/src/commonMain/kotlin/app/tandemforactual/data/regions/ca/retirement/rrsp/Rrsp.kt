@@ -1,5 +1,6 @@
 package app.tandemforactual.data.regions.ca.retirement.rrsp
 
+import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.CountedMoney
@@ -7,7 +8,8 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 
 /**
  * The RRSP dollar maximum; a person's own room is 18% of last year's earned income up to this. What an employer pays into
- * your RRSP is a taxable benefit you deduct, so it uses your room too.
+ * your RRSP is a taxable benefit you deduct, so it uses your room too. Contributions in the first 60 days of a year count
+ * toward the year before, as they're reported on that year's return, so an RRSP year is named by its tax year.
  */
 object Rrsp : RetirementPlan() {
     override val id = "ca-rrsp"
@@ -55,6 +57,26 @@ object Rrsp : RetirementPlan() {
             carryForwardMinor
 
     const val LAST_AGE = 71
+    private const val FIRST_DAYS = 60L
+    private const val SATURDAY = 6
+    private const val SUNDAY = 7
+
+    /**
+     * The day after the 60th day of [year], when the RRSP year named [year] starts; a deadline on a weekend moves to the
+     * Monday, as CRA's does.
+     */
+    override fun yearStart(year: Int): Pair<Int, Int> {
+        val deadline = Day.of(year.toLong(), 1, 1).plus(FIRST_DAYS - 1)
+        val start =
+            deadline.plus(
+                when (deadline.weekday) {
+                    SATURDAY -> 3L
+                    SUNDAY -> 2L
+                    else -> 1L
+                },
+            )
+        return start.month.toInt() to start.dayOfMonth.toInt()
+    }
 
     /** Whether you can still pay into your own RRSP in a year you reach [age]: until December 31 of the year you turn 71. */
     fun canPayIn(age: Int): Boolean = age <= LAST_AGE
