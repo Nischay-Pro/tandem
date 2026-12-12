@@ -369,7 +369,7 @@ private fun PlanCard(
             Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             if (!plan.entersOwnLimits || custom) {
                 PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
-                ProgressBar(plan.used(yours, employer).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
+                ProgressBar(RetirementRoom.barUsed(plan, result).toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
             }
             if (change != null) LimitReasonNote(change, profile.sharePercent)
             Text(

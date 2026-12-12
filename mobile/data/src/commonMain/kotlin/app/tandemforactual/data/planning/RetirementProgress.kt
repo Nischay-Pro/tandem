@@ -25,6 +25,12 @@ data class Salary(
     val currency: String,
 )
 
+/** The salary for the savings rate, and the currencies of salaries left out because they have no rate to the budget's. */
+data class SalaryLookup(
+    val salary: Salary?,
+    val missingRates: Set<String>,
+)
+
 /** This plan year's money into the linked plans, yours and your employer's, against a yearly [salaryMinor] in [currency]. */
 data class SavingsRate(
     val ownMinor: Long,
@@ -125,24 +131,62 @@ object RetirementProgress {
         return if (gain <= 0 || currentPercent >= 100) null else SavingWhatIf(monthly, (currentPercent + gain).coerceAtMost(100))
     }
 
-    /** The salary entered with the targets, in the budget's currency, else the largest salary entered for a plan. */
+    /**
+     * The salary entered with the targets, else the largest salary entered for a plan, in the budget's currency. A plan's
+     * salary is in the plan's currency and is converted at the latest rate; one without a rate is left out and named.
+     */
     fun salary(
         profiles: List<RetirementProfile>,
         targets: RetirementTargets,
         budgetCurrency: String,
-    ): Salary? {
-        targets.salaryMinor?.let { return Salary(it, budgetCurrency) }
-        return profiles
-            .mapNotNull { profile ->
-                val salary = profile.salaryMinor?.takeIf { it > 0 } ?: return@mapNotNull null
-                RetirementPlans.byId(profile.planId)?.let { Salary(salary, it.currency) }
-            }.maxByOrNull { it.minor }
+        rates: List<ExchangeRate>,
+    ): SalaryLookup {
+        targets.salaryMinor?.let { return SalaryLookup(Salary(it, budgetCurrency), emptySet()) }
+        val missing = mutableSetOf<String>()
+        val largest =
+            profiles
+                .mapNotNull { profile ->
+                    val minor = profile.salaryMinor?.takeIf { it > 0 } ?: return@mapNotNull null
+                    val currency = RetirementPlans.byId(profile.planId)?.currencyIn(budgetCurrency) ?: return@mapNotNull null
+                    val converted = inCurrency(minor, currency, budgetCurrency, rates)
+                    if (converted == null) missing += currency
+                    converted
+                }.maxOrNull()
+        return SalaryLookup(largest?.let { Salary(it, budgetCurrency) }, missing)
+    }
+
+    private fun inCurrency(
+        minor: Long,
+        from: String,
+        to: String,
+        rates: List<ExchangeRate>,
+    ): Long? = if (from == to) minor else rateBetween(from, to, rates)?.let { convertMinor(minor, it) }
+
+    /**
+     * The linked accounts' movements in [budgetCurrency], for the savings rate. An account without a currency set in
+     * [accountCurrencies] is in its plan's; one whose currency has no rate is left out and named.
+     */
+    fun countedMovements(
+        profiles: List<RetirementProfile>,
+        movements: Map<String, List<AccountMovement>>,
+        budgetCurrency: String,
+        accountCurrencies: Map<String, String>,
+        rates: List<ExchangeRate>,
+    ): ConvertedMovements {
+        val planCurrencies =
+            profiles
+                .flatMap { profile ->
+                    val currency = RetirementPlans.byId(profile.planId)?.currencyIn(budgetCurrency) ?: return@flatMap emptyList()
+                    profile.accountIds.map { it to currency }
+                }.toMap()
+        return movementsIn(budgetCurrency, movements.filterKeys(planCurrencies::containsKey), planCurrencies + accountCurrencies, rates)
     }
 
     /**
-     * Money into the linked plans in the plan year [today] falls in, against [salary]. Only plans in the salary's currency
-     * count, and an account linked to two plans counts once. A SIPP is counted with the workplace pension, as its card
-     * shows. [ukRelief] is the saved UK relief setting.
+     * Money into the linked plans in the plan year [today] falls in, against [salary]; [movements] are in the salary's
+     * currency, as [countedMovements] gives them. An account linked to two plans counts once, and EPS and DPSP deposits are
+     * the employer's. A SIPP is counted with the workplace pension, as its card shows. [ukRelief] is the saved UK relief
+     * setting.
      */
     fun savingsRate(
         profiles: List<RetirementProfile>,
@@ -163,16 +207,15 @@ object RetirementProgress {
         val counted = mutableSetOf<String>()
         val parts =
             plans
-                .filter { (profile, plan) -> plan.currency == salary.currency && profile !in sipps }
+                .filter { (profile, _) -> profile !in sipps }
                 .sortedBy { (_, plan) -> plan != UkPension && plan != Sipp }
                 .map { (profile, plan) ->
                     val folded = if (plan == UkPension) sipps else emptyList()
                     Triple(profile, plan, (listOf(profile) + folded).flatMap { it.accountIds }.filter(counted::add))
                 }.filter { it.third.isNotEmpty() }
                 .map { (_, plan, ids) ->
-                    val year = plan.planYear(today)
                     val totals = RetirementContributions.acrossAccounts(plan, ids, movements, planAccounts, ukPayees)
-                    (totals[year] ?: YearMovements()).let { it.ownMinor to it.employerMinor }
+                    RetirementRoom.split(plan, totals[plan.planYear(today)] ?: YearMovements())
                 }
         return SavingsRate(parts.sumOf { it.first }, parts.sumOf { it.second }, salary.minor, salary.currency)
     }

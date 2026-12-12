@@ -49,11 +49,13 @@ Tap the card to edit your [assumptions](#assumptions). Before they're entered, i
 Tap the card to open **Savings targets**:
 
 - **Target savings rate (%)**: the rate to aim for.
-- **Yearly salary (optional)**: your salary in your budget's currency. Leave it blank to use the salary from your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
+- **Yearly salary (optional)**: your salary in your budget's currency. Leave it blank to use the largest salary entered for a plan, such as your [401(k) employer match](#employer-match-and-vesting). When you enter one, it's used instead.
 
 Tap **Save**. The targets are kept encrypted in Tandem; nothing is written to Actual. They sync like your other planning data and show in change history as **retirement targets**.
 
-Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year. Only plans in your salary's currency count, and an account linked to two plans counts once. Deposits in an account kept in another currency are converted to your salary's currency the same way as on [plan cards](#contribution-room); if a currency has no rate, those accounts are left out and the card says which currency needs one. Without a salary, the card says **Add your yearly salary to see your savings rate.**
+The card's amounts are in your budget's currency. A plan's salary is in the plan's currency, such as US dollars for a 401(k), and is converted at your latest [exchange rate](currencies.md) before the largest is picked. A salary with no rate is never counted one for one: it's left out, and the card says which currency needs a rate.
+
+Contributions are counted the same way as in [Contribution room](#what-counts-as-a-contribution), each plan in its own plan year, and an account linked to two plans counts once. Deposits are converted to your budget's currency the same way as on [plan cards](#contribution-room): from the account's currency when it's set, otherwise from its plan's, which for an EU plan is your budget's. If a currency has no rate, those accounts are left out and the card says which currency needs one. Everything paid into EPS or a DPSP counts as your employer's, since only the employer pays in. Without a salary, the card says **Add your yearly salary to see your savings rate.**
 
 ### Savings by age
 
@@ -150,7 +152,7 @@ Each plan card shows:
 - **Linked to** the Actual accounts, such as **Linked to TD TFSA, Wealthsimple TFSA**, or **No Actual account linked**.
 - **Room left in 2026**: what you can still put in this year.
 - **Your limit**: the year's limit for you, including any catch-up for your age and your [marital status](#marital-status). When your marital status changed it, a line under the bar says why, such as **Halved: married filing separately**.
-- A bar showing how much of your limit you've used.
+- A bar showing how much of your limit you've used. A 401(k)'s bar is full once no room is left, including when everything paid in reaches the overall cap through your employer's match.
 - **$2,000 put in**, or **$2,000 from you and $500 from your employer**. With no linked account: **Link an Actual account to read contributions.**
 
 Room left is your limit minus what counts toward it, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
