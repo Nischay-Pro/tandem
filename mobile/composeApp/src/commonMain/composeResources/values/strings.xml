@@ -3463,9 +3463,10 @@
     <string name="retirement_au_carry_balance_too_high">No unused cap carried forward: your total super balance on 30 June %1$d was %2$s, not under %3$s</string>
     <string name="retirement_au_carry_own">Includes unused cap carried forward, from myGov</string>
     <string name="retirement_au_closed">No room: a super fund can only take non-concessional contributions until 28 days after the end of the month you turn 75.</string>
-    <string name="retirement_au_deduction_add">Claiming a tax deduction for personal contributions? Enter the amount in Plan limits</string>
-    <string name="retirement_au_deduction_own">%1$s of your personal contributions count as concessional, from the deduction you entered</string>
+    <string name="retirement_au_deduction_add">Claiming a tax deduction for personal contributions in %1$s? Enter the amount in Plan limits</string>
+    <string name="retirement_au_deduction_own">%1$s of your personal contributions in %2$s count as concessional, from the deduction you entered</string>
     <string name="retirement_au_guarantee">Super Guarantee: %1$s of your earnings in %2$s</string>
+    <string name="retirement_au_history_failed">Couldn’t load the transactions in your super accounts, so the room, deduction and total super balance aren’t shown</string>
     <string name="retirement_au_nil_cap">No room: your total super balance of %1$s on 30 June %2$d is at or above the %3$s transfer balance cap, so your non-concessional cap is nil</string>
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_beta_notice">Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice.</string>
@@ -3492,7 +3493,7 @@
     <string name="retirement_limits_au_balance_note">Tandem works this out from your linked super accounts. Enter the figure from myGov to use it instead, or when the accounts don’t go back that far. It sets your non-concessional cap and bring-forward, and whether unused concessional cap carries forward.</string>
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
     <string name="retirement_limits_au_deduction">Personal contributions you’ll claim as a tax deduction in %1$s (notice of intent)</string>
-    <string name="retirement_limits_au_deduction_note">The total of the notices of intent you give your fund for contributions this financial year. Tandem counts it toward the concessional cap instead of the non-concessional cap, up to what you paid in yourself.</string>
+    <string name="retirement_limits_au_deduction_note">The total of the notices of intent you give your fund for that financial year’s contributions; you can usually still lodge one for last year. Tandem counts it toward the concessional cap instead of the non-concessional cap, up to what you paid in yourself.</string>
     <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
     <string name="retirement_limits_intro">Limits come from each country’s published figures. If a rule changes before Tandem is updated, enter the new limit here. Leave it blank to use the published one.</string>

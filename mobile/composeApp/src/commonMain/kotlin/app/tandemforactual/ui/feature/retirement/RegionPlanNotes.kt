@@ -58,8 +58,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Country rules a plan card explains: the 401(k) cap on everything paid in, UK allowances and relief, Lifetime ISA bonus, super
- * caps, NPS regime, and limits to enter. [withSipp] is a SIPP sharing the card's room. [superBalance] is the total super
- * balance before an Australian year.
+ * caps, NPS regime, and limits to enter. [withSipp] is a SIPP sharing the card's room. [superCard] is what an Australian
+ * super card shares with the other one.
  */
 @Composable
 internal fun RegionPlanNotes(
@@ -70,7 +70,7 @@ internal fun RegionPlanNotes(
     custom: Boolean,
     pay: PlanPay?,
     withSipp: Boolean,
-    superBalance: SuperBalanceStatus?,
+    superCard: SuperCard?,
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
@@ -81,9 +81,9 @@ internal fun RegionPlanNotes(
         cutoff != null && plan != Lisa -> PlanNote(ageCutoffNote(cutoff))
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
         plan == Lisa -> LisaNotes(year, cutoff, room.yoursMinor, money)
-        plan == AuSuper -> SuperNotes(profile, year, label, room, superBalance, money, onOpenLimits)
+        plan == AuSuper -> SuperNotes(profile, year, label, room, superCard, money, onOpenLimits)
         limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
-        plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(profile, year, room, superBalance, money, onOpenLimits)
+        plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(year, superCard, money, onOpenLimits)
         plan == Nps -> PlanNote(stringResource(Res.string.retirement_in_nps_old_regime))
         plan == Fhsa && room.closed -> PlanNote(stringResource(Res.string.retirement_fhsa_closed))
         plan == K401 && room.employerMinor > 0 -> AdditionsCapNote(year, label, pay, money)

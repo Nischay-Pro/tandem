@@ -74,3 +74,43 @@ data class ConversionRates(
     val accountCurrencies: Map<String, String>,
     val rates: List<ExchangeRate>,
 )
+
+/**
+ * An Australian financial year's figures that every super card shares: the total super balance before it ([balance], null
+ * when it can't be found), your personal contributions across every account linked to a super plan, and the deduction you
+ * claim for them, if entered.
+ */
+data class SuperYear(
+    val balance: SuperBalance?,
+    val personalMinor: Long,
+    val claimMinor: Long?,
+) {
+    /** The claim, up to what you paid in yourself: the part of your personal contributions that is concessional. */
+    val claimedMinor: Long get() = (claimMinor ?: 0L).coerceIn(0L, personalMinor.coerceAtLeast(0L))
+
+    /** Your personal contributions that stay non-concessional. */
+    val nonConcessionalMinor: Long get() = (personalMinor - claimedMinor).coerceAtLeast(0L)
+
+    companion object {
+        /** The deduction claimed for financial [year] in any super plan, or null when none is entered. */
+        fun claim(
+            year: Int,
+            profiles: List<RetirementProfile>,
+        ): Long? = profiles.filter { SuperBalance.isSuper(it.planId) }.firstNotNullOfOrNull { it.deductionClaims[year] }
+
+        /**
+         * Your personal contributions in financial [year] across every account linked to a super plan, each counted once, from
+         * [movements] in Australian dollars. Moves between super accounts are rollovers, not contributions.
+         */
+        fun personal(
+            year: Int,
+            profiles: List<RetirementProfile>,
+            movements: Map<String, List<AccountMovement>>,
+        ): Long {
+            val ids = profiles.filter { SuperBalance.isSuper(it.planId) }.flatMap { it.accountIds }.distinct()
+            val planAccounts = RetirementContributions.linkedPlans(profiles)
+            val totals = RetirementContributions.acrossAccounts(AuSuperNonConcessional, ids, movements, planAccounts, UkPensionPayees())
+            return totals[year]?.ownMinor ?: 0L
+        }
+    }
+}

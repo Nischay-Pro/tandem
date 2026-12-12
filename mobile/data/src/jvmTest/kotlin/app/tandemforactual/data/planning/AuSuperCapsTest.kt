@@ -83,69 +83,120 @@ class AuSuperCapsTest {
         assertTrue(AuSuper.canCarryForward(49_999_999))
         assertFalse(AuSuper.canCarryForward(50_000_000))
         assertFalse(AuSuper.canCarryForward(50_000_001))
-        val carried = RetirementProfile(AuSuper.id, roomStart = RoomStart(2026, 1_000_000), deductionClaim = RoomStart(2026, 400_000))
+        val carried = RetirementProfile(AuSuper.id, roomStart = RoomStart(2026, 1_000_000))
         val years = mapOf(2026 to YearMovements(ownMinor = 1_000_000, employerMinor = 500_000))
-        val withCarry = PlanYearRoom(4_250_000, 400_000, 500_000, 3_350_000, carriesForward = true, personalMinor = 1_000_000)
-        assertEquals(withCarry, RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026))
-        assertEquals(withCarry, RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026, superBalance = 49_999_999))
-        val withoutCarry = PlanYearRoom(3_250_000, 400_000, 500_000, 2_350_000, personalMinor = 1_000_000)
-        assertEquals(withoutCarry, RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026, superBalance = 50_000_000))
-        assertEquals(withoutCarry, RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026, superBalance = 50_000_001))
+
+        fun room(balance: Long?) = RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026, superYear = figures(balance, 400_000))
+        val withCarry = PlanYearRoom(4_250_000, 400_000, 500_000, 3_350_000, carriesForward = true)
+        assertEquals(withCarry, room(null))
+        assertEquals(withCarry, room(49_999_999))
+        val withoutCarry = PlanYearRoom(3_250_000, 400_000, 500_000, 2_350_000)
+        assertEquals(withoutCarry, room(50_000_000))
+        assertEquals(withoutCarry, room(50_000_001))
+        val noFigures = RetirementRoom.forYear(AuSuper, carried, 2026, years, 2026)
+        assertEquals(PlanYearRoom(4_250_000, 0, 500_000, 3_750_000, carriesForward = true), noFigures)
     }
+
+    private fun figures(
+        balance: Long?,
+        claim: Long?,
+        personal: Long = 1_000_000,
+    ) = SuperYear(balance?.let { SuperBalance(it, entered = false) }, personal, claim)
 
     @Test
     fun nonConcessionalCapIsNilFromTheTransferBalanceCap() {
-        val profile = RetirementProfile(AuSuperNonConcessional.id, deductionClaim = RoomStart(2026, 400_000))
+        val profile = RetirementProfile(AuSuperNonConcessional.id)
         val years = mapOf(2026 to YearMovements(ownMinor = 1_000_000, employerMinor = 500_000))
 
-        fun room(balance: Long?) = RetirementRoom.forYear(AuSuperNonConcessional, profile, 2026, years, 2026, superBalance = balance)
-        assertEquals(PlanYearRoom(13_000_000, 600_000, 500_000, 12_400_000, personalMinor = 1_000_000), room(null))
-        assertEquals(PlanYearRoom(13_000_000, 600_000, 500_000, 12_400_000, personalMinor = 1_000_000), room(209_999_999))
-        assertEquals(PlanYearRoom(0, 600_000, 500_000, 0, personalMinor = 1_000_000), room(210_000_000))
-        assertEquals(PlanYearRoom(0, 600_000, 500_000, 0, personalMinor = 1_000_000), room(210_000_001))
+        fun room(balance: Long?) =
+            RetirementRoom.forYear(AuSuperNonConcessional, profile, 2026, years, 2026, superYear = figures(balance, 400_000))
+        assertEquals(PlanYearRoom(13_000_000, 600_000, 500_000, 12_400_000), room(null))
+        assertEquals(PlanYearRoom(13_000_000, 600_000, 500_000, 12_400_000), room(209_999_999))
+        assertEquals(PlanYearRoom(0, 600_000, 500_000, 0), room(210_000_000))
+        assertEquals(PlanYearRoom(0, 600_000, 500_000, 0), room(210_000_001))
+        val noFigures = RetirementRoom.forYear(AuSuperNonConcessional, profile, 2026, years, 2026)
+        assertEquals(PlanYearRoom(13_000_000, 1_000_000, 500_000, 12_000_000), noFigures)
         val entered = profile.copy(limitOverrides = mapOf(2026 to 5_000_000L))
         assertEquals(
-            PlanYearRoom(5_000_000, 600_000, 500_000, 4_400_000, personalMinor = 1_000_000),
-            RetirementRoom.forYear(AuSuperNonConcessional, entered, 2026, years, 2026, superBalance = 210_000_000),
+            PlanYearRoom(5_000_000, 600_000, 500_000, 4_400_000),
+            RetirementRoom.forYear(AuSuperNonConcessional, entered, 2026, years, 2026, superYear = figures(210_000_000, 400_000)),
         )
     }
 
     private val paidIn = mapOf(2026 to YearMovements(ownMinor = 1_000_000, employerMinor = 300_000))
 
-    private fun claimed(
-        amount: Long?,
-        year: Int = 2026,
-    ): Pair<PlanYearRoom, PlanYearRoom> {
-        val claim = amount?.let { RoomStart(year, it) }
-        val concessional = RetirementProfile(AuSuper.id, deductionClaim = claim)
-        val nonConcessional = RetirementProfile(AuSuperNonConcessional.id, deductionClaim = claim)
-        return RetirementRoom.forYear(AuSuper, concessional, 2026, paidIn, 2026) to
-            RetirementRoom.forYear(AuSuperNonConcessional, nonConcessional, 2026, paidIn, 2026)
+    private fun claimed(amount: Long?): Pair<PlanYearRoom, PlanYearRoom> {
+        val superYear = figures(null, amount)
+        val nonConcessional = RetirementProfile(AuSuperNonConcessional.id)
+        return RetirementRoom.forYear(AuSuper, RetirementProfile(AuSuper.id), 2026, paidIn, 2026, superYear = superYear) to
+            RetirementRoom.forYear(AuSuperNonConcessional, nonConcessional, 2026, paidIn, 2026, superYear = superYear)
     }
 
     @Test
     fun aDeductionClaimMovesPersonalContributionsToTheConcessionalCap() {
-        val none =
-            PlanYearRoom(3_250_000, 0, 300_000, 2_950_000, personalMinor = 1_000_000) to
-                PlanYearRoom(13_000_000, 1_000_000, 300_000, 12_000_000, personalMinor = 1_000_000)
+        val none = PlanYearRoom(3_250_000, 0, 300_000, 2_950_000) to PlanYearRoom(13_000_000, 1_000_000, 300_000, 12_000_000)
         assertEquals(none, claimed(null))
-        assertEquals(none, claimed(250_000, year = 2025))
-        val full =
-            PlanYearRoom(3_250_000, 1_000_000, 300_000, 1_950_000, personalMinor = 1_000_000) to
-                PlanYearRoom(13_000_000, 0, 300_000, 13_000_000, personalMinor = 1_000_000)
+        val full = PlanYearRoom(3_250_000, 1_000_000, 300_000, 1_950_000) to PlanYearRoom(13_000_000, 0, 300_000, 13_000_000)
         assertEquals(full, claimed(1_000_000))
         assertEquals(full, claimed(1_500_000))
-        val partial =
-            PlanYearRoom(3_250_000, 250_000, 300_000, 2_700_000, personalMinor = 1_000_000) to
-                PlanYearRoom(13_000_000, 750_000, 300_000, 12_250_000, personalMinor = 1_000_000)
+        val partial = PlanYearRoom(3_250_000, 250_000, 300_000, 2_700_000) to PlanYearRoom(13_000_000, 750_000, 300_000, 12_250_000)
         assertEquals(partial, claimed(250_000))
+        assertEquals(0, figures(null, 500_000, personal = -100).claimedMinor)
+    }
+
+    private val employerInA = AccountMovement("2026-08-01", 2_600_000, payee = "Employer")
+    private val personalInB = AccountMovement("2026-09-01", 2_000_000, payee = "Top up")
+
+    @Test
+    fun aClaimCountsOnceWhicheverPlanLinksTheAccounts() {
+        val profiles =
+            listOf(
+                RetirementProfile(AuSuper.id, accountIds = listOf("a"), deductionClaims = mapOf(2026 to 1_000_000L)),
+                RetirementProfile(AuSuperNonConcessional.id, accountIds = listOf("b"), deductionClaims = mapOf(2026 to 1_000_000L)),
+            )
+        val movements = mapOf("a" to listOf(employerInA), "b" to listOf(personalInB))
+        assertEquals(2_000_000, SuperYear.personal(2026, profiles, movements))
+        val superYear = SuperYear(null, SuperYear.personal(2026, profiles, movements), SuperYear.claim(2026, profiles))
+        val inA = RetirementContributions.byPlanYear(AuSuper, listOf(employerInA), emptyMap())
+        val inB = RetirementContributions.byPlanYear(AuSuperNonConcessional, listOf(personalInB), emptyMap())
+        assertEquals(
+            PlanYearRoom(3_250_000, 1_000_000, 2_600_000, 0),
+            RetirementRoom.forYear(AuSuper, profiles[0], 2026, inA, 2026, superYear = superYear),
+        )
+        assertEquals(
+            PlanYearRoom(13_000_000, 1_000_000, 0, 12_000_000),
+            RetirementRoom.forYear(AuSuperNonConcessional, profiles[1], 2026, inB, 2026, superYear = superYear),
+        )
     }
 
     @Test
-    fun aDeductionClaimLeavesOtherPlansAlone() {
-        val ira = RetirementProfile(Ira.id, deductionClaim = RoomStart(2026, 50_000))
+    fun personalContributionsCoverEverySuperAccountOnce() {
+        val inA = AccountMovement("2026-08-01", 500_000, payee = "Top up")
+        val profiles =
+            listOf(
+                RetirementProfile(AuSuper.id, accountIds = listOf("a", "b")),
+                RetirementProfile(AuSuperNonConcessional.id, accountIds = listOf("b"), deductionClaims = mapOf(2026 to 2_000_000L)),
+                RetirementProfile(Ira.id, accountIds = listOf("c"), deductionClaims = mapOf(2026 to 1L)),
+            )
+        val movements =
+            mapOf(
+                "a" to listOf(inA, AccountMovement("2026-10-01", -300_000, otherAccountId = "b")),
+                "b" to listOf(personalInB, AccountMovement("2026-10-01", 300_000, otherAccountId = "a")),
+                "c" to listOf(AccountMovement("2026-08-01", 900_000)),
+            )
+        val superYear = SuperYear(null, SuperYear.personal(2026, profiles, movements), SuperYear.claim(2026, profiles))
+        assertEquals(SuperYear(null, 2_500_000, 2_000_000), superYear)
+        assertEquals(2_000_000, superYear.claimedMinor)
+        assertEquals(500_000, superYear.nonConcessionalMinor)
+        assertEquals(0, SuperYear.personal(2025, profiles, movements))
+        assertNull(SuperYear.claim(2025, profiles))
+        assertNull(SuperYear.claim(2026, profiles.takeLast(1)))
+    }
+
+    @Test
+    fun otherPlansKeepTheirOwnSplit() {
         val years = mapOf(2026 to YearMovements(ownMinor = 100_000))
-        assertEquals(PlanYearRoom(750_000, 100_000, 0, 650_000), RetirementRoom.forYear(Ira, ira, 2026, years, 2026))
+        assertEquals(PlanYearRoom(750_000, 100_000, 0, 650_000), RetirementRoom.forYear(Ira, RetirementProfile(Ira.id), 2026, years, 2026))
         assertEquals(100_000L to 0L, RetirementRoom.split(AuSuper, years.getValue(2026)))
     }
 
@@ -227,10 +278,11 @@ class AuSuperCapsTest {
 
     @Test
     fun anEnteredBalanceIsSaved() {
-        val profile = RetirementProfile(AuSuper.id, superBalance = RoomStart(2026, 12_345_600), deductionClaim = RoomStart(2026, 500_000))
+        val claims = mapOf(2025 to 1L, 2026 to 500_000L)
+        val profile = RetirementProfile(AuSuper.id, superBalance = RoomStart(2026, 12_345_600), deductionClaims = claims)
         assertEquals(profile, RetirementProfile.fromJson(AuSuper.id, profile.toJson()))
         val empty = RetirementProfile.fromJson(AuSuper.id, RetirementProfile(AuSuper.id).toJson())
         assertNull(empty.superBalance)
-        assertNull(empty.deductionClaim)
+        assertEquals(emptyMap(), empty.deductionClaims)
     }
 }

@@ -124,21 +124,28 @@ class RetirementPresetsScreenTest {
 
     @Test
     fun totalSuperBalanceAndDeductionClaimAreSavedOnEverySuperPlanForThisFinancialYear() {
-        syncProfiles(listOf(RetirementProfile(AuSuperNonConcessional.id), RetirementProfile(AuSuper.id)))
+        val year = AuSuper.planYear(platformTodayIsoDate())
+        val older = mapOf(year - 3 to 100_000L)
+        syncProfiles(
+            listOf(
+                RetirementProfile(AuSuperNonConcessional.id, deductionClaims = older),
+                RetirementProfile(AuSuper.id, deductionClaims = older),
+            ),
+        )
         show { PlanLimitsScreen(state, navigation, session) }
 
         composeTestRule.onNodeWithText("Tandem works this out from your linked super accounts", substring = true).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction())[3].performTextReplacement("1900000")
-        composeTestRule.onAllNodes(hasSetTextAction())[4].performTextReplacement("5000")
+        composeTestRule.onAllNodes(hasSetTextAction())[4].performTextReplacement("3000")
+        composeTestRule.onAllNodes(hasSetTextAction())[5].performTextReplacement("5000")
         composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
-        val year = AuSuper.planYear(platformTodayIsoDate())
         val entered = RoomStart(year, 190_000_000)
-        val claim = RoomStart(year, 500_000)
+        val claims = older + mapOf(year - 1 to 300_000L, year to 500_000L)
         composeTestRule.waitUntil(5_000) {
             val saved = session.planning.retirementProfiles
-            saved.size == 2 && saved.all { it.superBalance == entered && it.deductionClaim == claim }
+            saved.size == 2 && saved.all { it.superBalance == entered && it.deductionClaims == claims }
         }
     }
 

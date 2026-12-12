@@ -75,6 +75,18 @@ class ActualReaderOptionsTest {
     }
 
     @Test
+    fun anAccountStartsAtItsStartingBalance() {
+        val db = fixtureDb()
+        val row = db.first("SELECT id, acct FROM transactions WHERE isParent = 0 AND tombstone = 0 AND amount != 0")!!
+        val account = row["acct"] as String
+        db.execute("UPDATE transactions SET starting_balance_flag = 1, date = 19000101 WHERE id = ?", row["id"])
+        val reader = ActualBudgetReader(db)
+        assertEquals("1900-01-01", reader.accountStartDate(account))
+        assertTrue(reader.accountMovements(account).none { it.date == "1900-01-01" })
+        db.close()
+    }
+
+    @Test
     fun currencyDisplayMatchesActualsCurrencyTable() {
         val db = fixtureDb()
         db.execute("INSERT INTO preferences (id, value) VALUES ('flags.currency', 'true')")

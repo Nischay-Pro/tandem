@@ -128,7 +128,7 @@ Australian plans follow the financial year from July, shown as **FY 2026–27**.
 
 Both can be linked to the same super account: your own deposits count as non-concessional and your employer's as concessional.
 
-Personal contributions you claim a deduction for are concessional once you give your fund a notice of intent. Enter the amount under [Deduction claim](#deduction-claim): Tandem counts it toward the concessional cap as your part and takes it off the non-concessional cap. With personal contributions but no claim entered, the cards say **Claiming a tax deduction for personal contributions? Enter the amount in Plan limits**.
+Personal contributions you claim a deduction for are concessional once you give your fund a notice of intent. Enter the amount under [Deduction claim](#deduction-claim): Tandem counts it toward the concessional cap as your part and takes it off the non-concessional cap. Tandem adds up your personal contributions once across every account linked to either super plan, so it doesn't matter which plan links which account. With personal contributions but no claim entered for this or last financial year, the cards say **Claiming a tax deduction for personal contributions in FY 2026–27? Enter the amount in Plan limits**.
 
 #### Total super balance
 
@@ -147,7 +147,7 @@ For FY 2025–26 the thresholds are $1.76 million, $1.88 million and $2 million,
 
 With a balance of $500,000 or more, the concessional card says **No unused cap carried forward** and uses the yearly cap, even if you entered an amount under [Unused super cap](#unused-super-cap).
 
-If an account's balance on that day can't be found, the cards say **No balance found for your linked super accounts on 30 June 2026** and link to [Plan limits](#total-super-balance-in-plan-limits). Tandem never takes a missing balance as $0. While your transactions load, or if they can't load, the cards leave out the room and the balance notes rather than guess. Until you enter one, the non-concessional card shows the yearly cap without bring-forward, and an unused cap you entered still counts.
+If an account's balance on that day can't be found, the cards say **No balance found for your linked super accounts on 30 June 2026** and link to [Plan limits](#total-super-balance-in-plan-limits). Tandem never takes a missing balance as $0. While your transactions load, the super cards leave out the room, the deduction and the balance notes rather than guess. If they can't load, the cards say **Couldn't load the transactions in your super accounts** instead. Until you enter one, the non-concessional card shows the yearly cap without bring-forward, and an unused cap you entered still counts.
 
 ### Germany
 
@@ -351,7 +351,9 @@ With either super plan, **Plan limits** also asks for your **Total super balance
 
 ### Deduction claim
 
-With either super plan, **Plan limits** also asks for **Personal contributions you'll claim as a tax deduction in FY 2026–27 (notice of intent)**. Enter the total of the notices of intent you give your fund for that year's contributions; it can be part of what you paid in. Tandem counts it toward the concessional cap and takes it off the non-concessional cap, up to the personal contributions in the card's linked accounts, so link both super plans to the same accounts. The cards then say how much of your personal contributions count as concessional. The figure applies to that financial year only.
+With either super plan, **Plan limits** also asks for **Personal contributions you'll claim as a tax deduction (notice of intent)**, with one field for last financial year and one for this one, such as FY 2025–26 and FY 2026–27. You usually give your fund a notice of intent after the year ends, so last year's field stays open until the next year starts. Enter the total of the notices for that year's contributions; it can be part of what you paid in. Leave a field blank for no claim.
+
+Tandem counts the claim toward the concessional cap and takes it off the non-concessional cap, up to your personal contributions that year across every account linked to a super plan. Each year keeps its own figure: entering one year never changes another. The cards then say how much of your personal contributions count as concessional.
 
 ## Public pensions
 
