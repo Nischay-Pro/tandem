@@ -102,19 +102,40 @@ object RetirementRoom {
         yearlySalary: Salary? = null,
         superYear: SuperYear? = null,
     ): PlanYearRoom {
-        val counted =
-            if (plan == Rrsp || plan == GroupRrsp) {
-                RrspFirstDays.attribute(
-                    plan,
-                    years,
-                    { ownAllowance(plan, profile, it, currentYear, null) ?: profile.limitOverrides[it] ?: 0L },
-                    { AgeCutoff.of(plan, profile.ageIn(it)) != null },
-                )
-            } else {
-                years
-            }
+        val counted = if (plan == Rrsp || plan == GroupRrsp) rrspCounted(plan, profile, years, currentYear) else years
         return roomFor(plan, profile, year, counted, currentYear, status, yearlySalary, superYear)
     }
+
+    /**
+     * What went into an RRSP in [year]'s first 60 days that counts toward [year] itself rather than the year before, because
+     * the year before had no room left for it or its room isn't known. CRA still lists these deposits on the year before's
+     * notice as unused contributions when they weren't deducted.
+     */
+    fun rrspFirstDaysKept(
+        plan: RetirementPlan,
+        profile: RetirementProfile,
+        year: Int,
+        years: Map<Int, YearMovements>,
+        currentYear: Int,
+    ): Long {
+        val made = years[year] ?: return 0L
+        val counted = rrspCounted(plan, profile, years.filterKeys { it <= year }, currentYear).getValue(year)
+        val moved = made.ownMinor + made.employerMinor - counted.ownMinor - counted.employerMinor
+        return made.firstDaysOwnMinor + made.firstDaysEmployerMinor - moved
+    }
+
+    private fun rrspCounted(
+        plan: RetirementPlan,
+        profile: RetirementProfile,
+        years: Map<Int, YearMovements>,
+        currentYear: Int,
+    ): Map<Int, YearMovements> =
+        RrspFirstDays.attribute(
+            plan,
+            years,
+            { ownAllowance(plan, profile, it, currentYear, null) ?: profile.limitOverrides[it] ?: 0L },
+            { AgeCutoff.of(plan, profile.ageIn(it)) != null },
+        )
 
     private fun roomFor(
         plan: RetirementPlan,

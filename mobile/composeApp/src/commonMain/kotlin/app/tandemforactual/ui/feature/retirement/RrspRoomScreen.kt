@@ -14,13 +14,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.RrspInputs
+import app.tandemforactual.data.planning.UkPensionPayees
+import app.tandemforactual.data.planning.YearMovements
+import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -51,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_pension_adjust
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_tfsa_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_contributions
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_contributions_kept
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_confirm
@@ -78,12 +86,16 @@ internal fun RrspRoomScreen(
     val rrspYears = listOf(year, year - 1)
     var rrspYear by remember { mutableStateOf(year) }
     val rrspDrafts = remember { rrspYears.associateWith { RrspDraft(rrsp?.rrspInputs?.get(it)) } }
+    val movements = rememberRrspMovements(state, mobileSession, profiles, rrsp)
     val starts = rememberRoomStarts(carried, year)
     val fhsa = carried.firstOrNull { it.planId == Fhsa.id }
     val fhsaBefore = remember { mutableStateOf(fhsa?.fhsaContributedBefore.dollarsIn(year)) }
     val fhsaOpened = remember { mutableStateOf(fhsa?.fhsaOpenedYear?.toString().orEmpty()) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        if (rrsp != null || carried.isEmpty()) RrspFields(rrspYears, rrspYear, { rrspYear = it }, rrspDrafts.getValue(rrspYear))
+        if (rrsp != null || carried.isEmpty()) {
+            val kept = rrsp.firstDaysKept(rrspYear, rrspDrafts, movements, year)
+            RrspFields(rrspYears, rrspYear, { rrspYear = it }, rrspDrafts.getValue(rrspYear), kept)
+        }
         carried.forEach { profile ->
             val field = starts.getValue(profile.planId)
             TextFieldCard(
@@ -151,6 +163,41 @@ private fun Map<Int, RrspInputs>.withDrafts(drafts: Map<Int, RrspDraft>): Map<In
     drafts.entries.fold(this) { figures, (draftYear, draft) ->
         if (draft.changed()) figures.withYear(draftYear, draft.inputs()) else figures
     }
+
+/** RRSP deposits from [year]'s first 60 days that Tandem counts toward [year], with the figures as typed so far. */
+private fun RetirementProfile?.firstDaysKept(
+    year: Int,
+    drafts: Map<Int, RrspDraft>,
+    movements: Map<Int, YearMovements>,
+    currentYear: Int,
+): Long {
+    val profile = this ?: return 0L
+    val plan = RetirementPlans.byId(profile.planId) ?: Rrsp
+    val typed = profile.copy(rrspInputs = profile.rrspInputs.withDrafts(drafts))
+    return RetirementRoom.rrspFirstDaysKept(plan, typed, year, movements, currentYear)
+}
+
+/** Yearly totals across the accounts linked to [rrsp] and the plans that share its room, in Canadian dollars. */
+@Composable
+private fun rememberRrspMovements(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    profiles: List<RetirementProfile>,
+    rrsp: RetirementProfile?,
+): Map<Int, YearMovements> {
+    val sharing = profiles.filter { rrsp != null && RetirementPlans.byId(it.planId)?.usesRoomOf(rrsp.planId) == true }
+    val linked = listOfNotNull(rrsp) + sharing
+    val history = rememberAccountHistory(state, mobileSession, linked)
+    val currencies = mobileSession.budgetCurrencyConverter(state)
+    return remember(history, linked, profiles, currencies) {
+        val plan = rrsp?.let { RetirementPlans.byId(it.planId) } ?: Rrsp
+        val ids = linked.flatMap { it.accountIds }
+        val inIds = history.movements.filterKeys { it in ids }
+        val converted = movementsIn(plan.currency, inIds, currencies.accountCurrencies, currencies.rates)
+        val planAccounts = RetirementContributions.linkedPlans(profiles)
+        RetirementContributions.acrossAccounts(plan, ids, converted.movements, planAccounts, UkPensionPayees())
+    }
+}
 
 /** An FHSA's figures as typed: what went in before this year, and the year the first FHSA was opened. */
 private data class FhsaTyped(
@@ -249,6 +296,7 @@ private fun RrspFields(
     year: Int,
     onYear: (Int) -> Unit,
     draft: RrspDraft,
+    keptMinor: Long,
 ) {
     val palette = tandemPalette
     Text(
@@ -303,7 +351,11 @@ private fun RrspFields(
         fontSize = TandemTypography.label,
     )
     Text(
-        stringResource(Res.string.retirement_rrsp_unused_contributions),
+        if (keptMinor > 0) {
+            stringResource(Res.string.retirement_rrsp_unused_contributions_kept, planMoney(keptMinor, Rrsp.currency), year.toString())
+        } else {
+            stringResource(Res.string.retirement_rrsp_unused_contributions)
+        },
         color = palette.muted,
         fontSize = TandemTypography.label,
     )
