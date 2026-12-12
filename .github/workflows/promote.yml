@@ -151,7 +151,6 @@ jobs:
     if: needs.choose.outputs.version != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    environment: release
     permissions: {}
     outputs:
       play: ${{ vars.PLAY_PRODUCTION }}
@@ -162,11 +161,11 @@ jobs:
 
       - name: Keep Google Play on the testing track
         if: vars.PLAY_PRODUCTION != 'true'
-        run: echo "::notice::PLAY_PRODUCTION isn't true in the release environment; Play stays on the testing track."
+        run: echo "::notice::The PLAY_PRODUCTION repository variable isn't true; Play stays on the testing track."
 
       - name: Keep the App Store on TestFlight
         if: vars.APP_STORE_SUBMIT != 'true'
-        run: echo "::notice::APP_STORE_SUBMIT isn't true in the release environment; iOS stays on the TestFlight public beta."
+        run: echo "::notice::The APP_STORE_SUBMIT repository variable isn't true; iOS stays on the TestFlight public beta."
 
   play_production:
     name: Move ${{ needs.choose.outputs.version }} to Google Play production
@@ -174,7 +173,7 @@ jobs:
     if: needs.store_gate.outputs.play == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    environment: release
+    environment: google-play
     permissions:
       contents: read
     steps:
@@ -197,7 +196,7 @@ jobs:
     if: needs.store_gate.outputs.app_store == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    environment: release
+    environment: app-store
     permissions:
       contents: read
     env:
@@ -229,4 +228,4 @@ jobs:
 
       - name: Skip iOS without an Apple team
         if: env.APPLE_TEAM_ID == ''
-        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so nothing was submitted to the App Store."
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the app-store environment, so nothing was submitted to the App Store."

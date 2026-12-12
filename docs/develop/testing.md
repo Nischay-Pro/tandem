@@ -137,7 +137,7 @@ and commit the new file so new budgets match the server's Actual version.
 
 `ios-device-build.yml` (run by hand) builds a Release app signed for
 development, so it installs only on the iPad registered by the
-`IOS_DEVICE_UDID` secret and accepts presses from the accessibility
+`IOS_DEVICE_UDID` secret in the `ios-device-build` environment and accepts presses from the accessibility
 inspector for driving and profiling it over USB.
 
 - The workflow registers the device and revokes development certificates
