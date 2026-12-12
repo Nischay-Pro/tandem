@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
+import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.SizeF
@@ -73,8 +74,12 @@ internal fun wrappedHeightDp(
     widthDp: Float,
 ): Float {
     val density = context.resources.displayMetrics.density
-    val width = (widthDp * density).toInt().coerceAtLeast(1)
-    val layout = StaticLayout.Builder.obtain(text, 0, text.length, widgetPaint(context, sp, bold), width).build()
+    val width = ((widthDp - WRAP_SLACK_DP) * density).toInt().coerceAtLeast(1)
+    val layout =
+        StaticLayout.Builder
+            .obtain(text, 0, text.length, widgetPaint(context, sp, bold), width)
+            .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+            .build()
     return layout.height / density
 }
 
@@ -151,6 +156,9 @@ private fun widgetPaint(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, context.resources.displayMetrics)
         typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
+
+/** Wraps a little narrower than the TextView, so a line that only just fits on screen counts as wrapping. */
+private const val WRAP_SLACK_DP = 4f
 
 /** The text size of every widget title. */
 internal const val TITLE_SP = 13f
