@@ -48,7 +48,6 @@ import app.tandemforactual.ui.design.templates.DashboardCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.templates.dashboardItems
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -329,7 +328,7 @@ private fun ReportTopCategoryRows(
         ListRow(
             point.category,
             trailing = data.money(point.spendingMinor),
-            leading = RowLeading.Icon(financeIcon(point.category)),
+            leading = RowLeading.Category(point.categoryId, point.category),
             onClick = {
                 if (point.categoryId == otherCategoryId) {
                     onSeeAll()

@@ -70,6 +70,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -398,6 +399,7 @@ private fun PlanCard(
                 },
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
+                style = tabularTextStyle,
             )
             MissingRatesMessage(missingRates)
             if (custom) {
@@ -422,7 +424,7 @@ private fun PlanCard(
             }
             spouseNote(plan, context.status)?.let { note ->
                 val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
-                Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption)
+                Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption, style = tabularTextStyle)
             }
             if (plan == K401) {
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
@@ -467,6 +469,7 @@ private fun EmployerMatchStatus(
                 },
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.Medium,
+            style = tabularTextStyle,
         )
     }
 }
@@ -533,6 +536,7 @@ private fun VestingStatus(
         },
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
+        style = tabularTextStyle,
     )
 }
 

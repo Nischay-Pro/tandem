@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -239,7 +240,21 @@ private fun DebtPayoffControls(
             fontWeight = FontWeight.SemiBold,
         )
         val none = stringResource(Res.string.planning_debt_extra_none)
-        FilterPills(extraSteps.map { it to if (it == 0L) none else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
+        FilterPills(
+            extraSteps.map {
+                it to
+                    if (it ==
+                        0L
+                    ) {
+                        none
+                    } else {
+                        "+${state.formatCurrency(it)}"
+                    }
+            },
+            extra,
+            onExtraChange,
+            amountLabels = true,
+        )
     }
 }
 
@@ -276,6 +291,7 @@ private fun DebtPayoffSummary(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             when {
@@ -294,6 +310,7 @@ private fun DebtPayoffSummary(
             },
             color = if (plan == null) palette.negative else palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
 }
@@ -326,6 +343,7 @@ private fun DebtPayoffComparison(
             saved?.let(state::maskedCurrency) ?: stringResource(Res.string.planning_debt_never_paid_off),
             stringResource(if (saved != null) Res.string.planning_debt_vs_minimums else Res.string.planning_debt_minimums_short),
             Modifier.weight(1f),
+            amount = saved != null,
         )
         if (debtCount > 1) {
             val compare = other?.let { plan.totalInterestMinor - it.totalInterestMinor }
@@ -456,6 +474,7 @@ private fun YourDebts(
                     Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
                     color = if (estimate == null) tandemPalette.negative else tandemPalette.muted,
                     fontSize = TandemTypography.label,
+                    style = tabularTextStyle,
                 )
             }
         }

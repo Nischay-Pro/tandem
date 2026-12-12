@@ -43,6 +43,8 @@ import app.tandemforactual.ui.generated.resources.card_ready_interest_short
 import app.tandemforactual.ui.generated.resources.card_ready_pick_category
 import app.tandemforactual.ui.generated.resources.currency_missing_rates
 import app.tandemforactual.ui.generated.resources.home_cards_all_covered
+import com.composables.icons.lucide.ArrowUpRight
+import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** Debt overview or card payments on Home. */
@@ -105,6 +107,7 @@ internal fun CardReadinessHomeCard(
             ListRow(
                 stringResource(Res.string.card_pay_home_row),
                 stringResource(Res.string.card_pay_home_row_detail),
+                leading = RowLeading.Icon(Lucide.ArrowUpRight),
                 onClick = {
                     CardPaymentLaunch.accountId = card.account.id
                     state.selectedAccountId = card.account.id

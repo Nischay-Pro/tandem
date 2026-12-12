@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -173,7 +174,13 @@ internal fun ConflictValueCard(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(label, color = tandemPalette.muted, fontSize = TandemTypography.micro)
-        Text(amount, color = tandemPalette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.Bold)
+        Text(
+            amount,
+            color = tandemPalette.text,
+            fontSize = TandemTypography.cardTitle,
+            fontWeight = FontWeight.Bold,
+            style = tabularTextStyle,
+        )
     }
 }
 

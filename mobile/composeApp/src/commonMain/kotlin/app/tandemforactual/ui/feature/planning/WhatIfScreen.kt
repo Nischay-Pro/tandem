@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -195,11 +196,13 @@ private fun WhatIfSummary(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             stringResource(Res.string.planning_what_if_in_out, source, state.maskedCurrency(income), state.maskedCurrency(spending)),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
+            style = tabularTextStyle,
         )
     }
 }

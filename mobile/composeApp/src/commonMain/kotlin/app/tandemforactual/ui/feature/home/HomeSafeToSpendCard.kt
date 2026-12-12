@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.money.withTabularFigures
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
@@ -99,7 +100,7 @@ internal fun HomeSafeToSpendCard(
                         pluralStringResource(Res.plurals.home_safe_to_spend_left, figure.daysLeft, left, figure.daysLeft)
                     },
                     color = if (over) palette.negative else palette.muted,
-                    style = TandemTextStyles.label,
+                    style = TandemTextStyles.label.withTabularFigures(),
                 )
             }
             Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)

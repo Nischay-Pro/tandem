@@ -78,7 +78,7 @@ internal fun WhatIfStepRow(
                 WhatIfSteps.CUSTOM_MORE -> onCustom(true)
                 else -> onChange(choice)
             }
-        })
+        }, amountLabels = true)
     }
 }
 

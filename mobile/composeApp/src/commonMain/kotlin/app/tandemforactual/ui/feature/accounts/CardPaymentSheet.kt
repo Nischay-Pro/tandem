@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.ChoiceRow
@@ -62,6 +63,8 @@ import app.tandemforactual.ui.generated.resources.card_pay_no_sources
 import app.tandemforactual.ui.generated.resources.card_pay_set_aside
 import app.tandemforactual.ui.generated.resources.card_pay_statement
 import app.tandemforactual.ui.generated.resources.card_pay_title
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Wallet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -193,6 +196,7 @@ private fun CardPaymentAmounts(
             title,
             state.maskedAccountMoney(suggestion.amountMinor, currency),
             selected = entered == suggestion.amountMinor,
+            subtitleIsAmount = true,
         ) { draft.amountText = state.formatAmount(suggestion.amountMinor) }
     }
     MoneyAmountInput(
@@ -307,7 +311,12 @@ private fun AccountPicker(
     var expanded by remember { mutableStateOf(false) }
     Box {
         val name = options.firstOrNull { it.first == selected }?.second?.let { maskedName(it) }
-        ListRow(title, trailing = name ?: stringResource(Res.string.card_pay_choose_account), onClick = { expanded = true })
+        ListRow(
+            title,
+            trailing = name ?: stringResource(Res.string.card_pay_choose_account),
+            leading = RowLeading.Icon(Lucide.Wallet),
+            onClick = { expanded = true },
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (id, option) ->
                 DropdownMenuItem(onClick = {

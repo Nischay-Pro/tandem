@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -42,6 +43,7 @@ internal fun TransactionPickerRow(
     value: String,
     placeholder: String,
     icon: ImageVector,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -71,6 +73,10 @@ internal fun TransactionPickerRow(
             fontSize = TandemTypography.body,
             fontWeight = if (value.isBlank()) FontWeight.Normal else FontWeight.Medium,
         )
-        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
+        if (trailing != null) {
+            trailing()
+        } else {
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
+        }
     }
 }

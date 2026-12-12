@@ -23,6 +23,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +56,7 @@ import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.feedback.shakeOnReject
 import app.tandemforactual.ui.design.templates.DisplayHeadline
 import app.tandemforactual.ui.design.templates.HeadlineDetail
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -105,31 +107,14 @@ internal fun AppLockGate(
     backTargetRoute: AppRoute? = null,
     backProgress: Float = 0f,
 ) {
-    LaunchedEffect(lockState.unlocked, state.selectedBudgetEncrypted) {
-        if (!lockState.unlocked && state.selectedBudgetEncrypted) state.encryptedPassword = ""
-    }
-    LaunchedEffect(lockState) {
-        snapshotFlow { lockState.timeoutLocks }.drop(1).collect {
-            if (state.selectedBudgetEncrypted) state.encryptedPassword = ""
-        }
-    }
-    LaunchedEffect(mobileSession.budgetPasswordRejection) {
-        val rejection = mobileSession.budgetPasswordRejection
-        if (rejection != null && state.selectedBudgetEncrypted) {
-            state.encryptedPassword = ""
-            if (rejection == "budget_password_incorrect") {
-                val secretId = budgetPasswordSecretId(state.selectedBudgetId)
-                authenticator?.deleteSecret(secretId)
-                authenticator?.forgetPasswordCheck(secretId)
-            }
-        }
-    }
+    ForgetBudgetPasswordWhenLocked(state, mobileSession, authenticator, lockState)
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)
     val lockedBehindBack =
         !budgetLocked && backProgress > 0f && backTargetRoute != null && needsEncryptedBudgetUnlock(state, backTargetRoute)
     val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
     var prompting by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
+    var rejections by remember { mutableIntStateOf(0) }
     val promptTitle = stringResource(Res.string.auth_unlock_tandem)
     val unlockApp: () -> Unit = {
         if (authenticator != null && !prompting) {
@@ -138,6 +123,7 @@ internal fun AppLockGate(
             authenticator.authenticate(promptTitle) { result ->
                 prompting = false
                 if (result == DeviceAuthResult.SUCCESS) lockState.unlock() else failure = result.failureMessage()
+                if (result.rejectsUnlock()) rejections++
             }
         }
     }
@@ -150,6 +136,7 @@ internal fun AppLockGate(
             Lucide.LockKeyhole,
             stringResource(Res.string.auth_tandem_locked),
             stringResource(Res.string.lock_unlock_with, biometricName),
+            rejections = rejections,
         ) {
             FieldErrorMessage(failure?.let { stringResource(it) })
             PrimaryButton(stringResource(Res.string.auth_unlock), onClick = unlockApp)
@@ -167,6 +154,35 @@ internal fun AppLockGate(
                 onChooseBudget,
                 onUnlocked,
             )
+        }
+    }
+}
+
+/** Clears the typed budget password whenever the app locks, and forgets a saved one the server rejected. */
+@Composable
+private fun ForgetBudgetPasswordWhenLocked(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    authenticator: DeviceAuthenticator?,
+    lockState: AppLockState,
+) {
+    LaunchedEffect(lockState.unlocked, state.selectedBudgetEncrypted) {
+        if (!lockState.unlocked && state.selectedBudgetEncrypted) state.encryptedPassword = ""
+    }
+    LaunchedEffect(lockState) {
+        snapshotFlow { lockState.timeoutLocks }.drop(1).collect {
+            if (state.selectedBudgetEncrypted) state.encryptedPassword = ""
+        }
+    }
+    LaunchedEffect(mobileSession.budgetPasswordRejection) {
+        val rejection = mobileSession.budgetPasswordRejection
+        if (rejection != null && state.selectedBudgetEncrypted) {
+            state.encryptedPassword = ""
+            if (rejection == "budget_password_incorrect") {
+                val secretId = budgetPasswordSecretId(state.selectedBudgetId)
+                authenticator?.deleteSecret(secretId)
+                authenticator?.forgetPasswordCheck(secretId)
+            }
         }
     }
 }
@@ -237,6 +253,7 @@ private fun EncryptedBudgetUnlock(
         } else {
             stringResource(Res.string.lock_budget_use_biometrics, state.selectedBudget, biometric)
         },
+        rejections = form.rejections,
     ) {
         if (form.usePassword) {
             PasswordUnlockForm(form, progress.checking, canUseBiometrics, waitSeconds) {
@@ -358,6 +375,7 @@ private fun LockScaffold(
     icon: ImageVector,
     title: String,
     detail: String,
+    rejections: Int,
     content: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
@@ -373,6 +391,7 @@ private fun LockScaffold(
             Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
+                .shakeOnReject(rejections)
                 .verticalScroll(rememberScrollState())
                 .padding(TandemSpacing.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -385,3 +404,6 @@ private fun LockScaffold(
         }
     }
 }
+
+/** Whether the device turned the unlock down, as opposed to it being cancelled or biometrics being unavailable. */
+internal fun DeviceAuthResult.rejectsUnlock(): Boolean = this == DeviceAuthResult.NOT_RECOGNIZED || this == DeviceAuthResult.LOCKED_OUT

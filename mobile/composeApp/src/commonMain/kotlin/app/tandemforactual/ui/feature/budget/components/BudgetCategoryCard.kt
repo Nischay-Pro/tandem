@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -377,6 +378,7 @@ private fun RowScope.CategoryProgressDetails(
                 stringResource(Res.string.budget_spent_of_funds, state.maskedCurrency(spentMinor), state.maskedCurrency(funds)),
                 state.currencyFractionDigitsForDisplay,
             ),
+            style = tabularTextStyle,
             color = palette.muted,
             fontSize = TandemTypography.caption,
         )

@@ -37,8 +37,10 @@ import app.tandemforactual.ui.generated.resources.crypto_account_detail
 import app.tandemforactual.ui.generated.resources.crypto_account_no_value
 import app.tandemforactual.ui.generated.resources.crypto_account_value
 import app.tandemforactual.ui.generated.resources.crypto_balance_updated
+import com.composables.icons.lucide.Bitcoin
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
+import com.composables.icons.lucide.WalletCards
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -70,10 +72,16 @@ internal fun CryptoAccountSection(
         ListRow(
             stringResource(Res.string.crypto_account_value),
             trailing = target?.let(money) ?: stringResource(Res.string.crypto_account_no_value),
+            leading = RowLeading.Icon(Lucide.Bitcoin),
             options = ListRowOptions(showChevron = false, muted = target == null),
         )
         DividerLine()
-        ListRow(stringResource(Res.string.crypto_account_balance), trailing = money(balance), options = ListRowOptions(showChevron = false))
+        ListRow(
+            stringResource(Res.string.crypto_account_balance),
+            trailing = money(balance),
+            options = ListRowOptions(showChevron = false),
+            leading = RowLeading.Icon(Lucide.WalletCards),
+        )
         if (target != null && !state.readOnlyMode) {
             DividerLine()
             CryptoReconcileRow(state, mobileSession, account, (target - balance).takeIf { it != 0L }, money)

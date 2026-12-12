@@ -209,6 +209,10 @@ internal fun AppState.categoryIconFor(
     categoryName: String,
 ): ImageVector = categoryIconChoice(categoryId)?.let(::categoryIconVector) ?: financeIcon(categoryName) ?: Lucide.Receipt
 
+/** A transaction's category icon, honouring the icon chosen for its category. */
+internal fun AppState.categoryIconFor(item: TransactionItem): ImageVector =
+    item.categoryId?.let { categoryIconFor(it, item.category) } ?: item.categoryIcon ?: Lucide.Receipt
+
 internal fun AppState.togglePinnedCategory(categoryId: String) {
     val pinned = pinnedCategoryIds.split('\u001f').filter(String::isNotBlank).toMutableSet()
     val key = categoryPinKey(categoryId)

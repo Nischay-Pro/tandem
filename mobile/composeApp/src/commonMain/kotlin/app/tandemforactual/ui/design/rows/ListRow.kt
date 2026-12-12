@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -64,8 +66,8 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.row_select
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.DrawableResource
@@ -76,7 +78,7 @@ internal fun ListRow(
     title: String,
     subtitle: String? = null,
     trailing: String? = null,
-    leading: RowLeading = RowLeading.Automatic,
+    leading: RowLeading,
     options: ListRowOptions = ListRowOptions(),
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
@@ -148,13 +150,28 @@ internal fun ListRow(
 private fun ListRowTitle(
     title: String,
     color: Color,
-    animate: Boolean,
+    options: ListRowOptions,
     modifier: Modifier = Modifier,
 ) {
-    if (animate) {
-        AnimatedStatusText(title, color, modifier, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+    val tabular = options.titleIsAmount
+    if (options.animateChanges) {
+        AnimatedStatusText(
+            title,
+            color,
+            modifier,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.Medium,
+            tabularFigures = tabular,
+        )
     } else {
-        Text(title, modifier, color = color, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+        Text(
+            title,
+            modifier,
+            color = color,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.Medium,
+            style = if (tabular) tabularTextStyle else LocalTextStyle.current,
+        )
     }
 }
 
@@ -167,15 +184,17 @@ private fun ListRowLeadingTile(
     titleColor: Color,
 ) {
     val palette = tandemPalette
-    val artwork = rememberLeadingArtwork(leading, LocalRowLogos.current)
+    val logos = LocalRowLogos.current
+    val shown = resolvedLeading(leading, logos)
+    val artwork = rememberLeadingArtwork(shown, logos)
     val resolvedPainter =
         when {
             artwork.chosen != null -> null
             artwork.chosenArtworkResource != null -> artwork.chosenArtwork
             else -> artwork.bankIcon ?: artwork.merchantArtwork
         }
-    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(leading, title, artwork.chosen)
-    val tint = (leading as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
+    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(shown, artwork.chosen)
+    val tint = (shown as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     Box {
         Box(
             modifier =
@@ -219,13 +238,13 @@ private fun ListRowLeadingTile(
                     )
                 }
 
-                leading is RowLeading.Flag && leading.code != null -> {
-                    FlagGlyph(leading.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
+                shown is RowLeading.Flag && shown.code != null -> {
+                    FlagGlyph(shown.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
                 }
 
-                leading is RowLeading.Letter -> {
+                shown is RowLeading.Letter -> {
                     Text(
-                        leading.value,
+                        shown.value,
                         modifier = Modifier.clearAndSetSemantics {},
                         color = titleColor,
                         fontSize = if (options.dense) TandemTypography.action else TandemTypography.cardTitle,
@@ -271,20 +290,26 @@ private fun rememberLeadingArtwork(
     )
 }
 
-/** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none. */
-private fun leadingVector(
+/** A category row's leading as the Budget screen draws it, from [logos]; any other leading as it is. */
+@Composable
+internal fun resolvedLeading(
     leading: RowLeading,
-    title: String,
+    logos: RowLogos?,
+): RowLeading = (leading as? RowLeading.Category)?.let { logos?.categoryLeading?.invoke(it.id, it.name) } ?: leading
+
+/** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none; never guessed from the row's title. */
+internal fun leadingVector(
+    leading: RowLeading,
     chosen: ImageVector?,
 ): ImageVector? =
     when (leading) {
-        RowLeading.Automatic -> financeIcon(title) ?: Lucide.CircleDot
         RowLeading.None, is RowLeading.Letter -> null
         is RowLeading.Flag -> leading.fallback.takeIf { flagEmoji(leading.code.orEmpty()).isEmpty() }
-        is RowLeading.Icon -> leading.imageVector ?: financeIcon(title) ?: Lucide.CircleDot
-        is RowLeading.Merchant -> leading.fallback ?: financeIcon(title) ?: Lucide.CircleDot
+        is RowLeading.Icon -> leading.imageVector ?: Lucide.Receipt
+        is RowLeading.Merchant -> leading.fallback ?: Lucide.Store
         is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
+        is RowLeading.Category -> financeIcon(leading.name) ?: Lucide.Receipt
     }
 
 /** The title column with [trailing] centered beside it, or under it once beside it would squeeze a word of the title apart. */
@@ -342,10 +367,10 @@ private fun ListRowText(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         val badge = options.titleBadge
         if (badge == null) {
-            ListRowTitle(title, titleColor, options.animateChanges)
+            ListRowTitle(title, titleColor, options)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                ListRowTitle(title, titleColor, options.animateChanges, Modifier.weight(1f, fill = false))
+                ListRowTitle(title, titleColor, options, Modifier.weight(1f, fill = false))
                 Badge(badge)
             }
         }
@@ -358,12 +383,14 @@ private fun ListRowText(
                     palette.muted,
                     fontSize = TandemTypography.caption,
                     fractionDigits = 2,
+                    tabularFigures = options.subtitleIsAmount,
                 )
             } else {
                 Text(
                     amountAnnotatedString(subtitle),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
+                    style = if (options.subtitleIsAmount) tabularTextStyle else LocalTextStyle.current,
                 )
             }
         }
@@ -388,6 +415,7 @@ private fun ListRowTrailingText(
             fontWeight = FontWeight.SemiBold,
             fractionDigits = 2,
             textAlign = TextAlign.End,
+            tabularFigures = true,
         )
     } else {
         PrivacyAmountText(

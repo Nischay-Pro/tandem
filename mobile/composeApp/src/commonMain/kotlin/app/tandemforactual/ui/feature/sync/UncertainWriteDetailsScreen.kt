@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.Heading
@@ -217,6 +218,7 @@ private fun UncertainWriteAmountCard(
                 color = tandemPalette.text,
                 fontSize = TandemTypography.cardTitle,
                 fontWeight = FontWeight.SemiBold,
+                style = tabularTextStyle,
             )
         }
     }

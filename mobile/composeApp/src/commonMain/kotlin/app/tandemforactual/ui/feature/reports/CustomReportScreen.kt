@@ -56,6 +56,7 @@ import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -340,6 +341,7 @@ private fun ReportResult(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         Text(
             pluralStringResource(
@@ -399,7 +401,12 @@ private fun CustomReportGroups(
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
                         )
-                        Text(state.maskedCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
+                        Text(
+                            state.maskedCurrency(row.totalMinor),
+                            color = palette.text,
+                            fontSize = TandemTypography.compactBody,
+                            style = tabularTextStyle,
+                        )
                     }
                     ProgressBar(
                         kotlin.math.abs(row.totalMinor).toFloat() / largest,
@@ -502,6 +509,7 @@ private fun TableRow(
             fontSize = size,
             fontWeight = weight,
             textAlign = TextAlign.End,
+            style = tabularTextStyle,
         )
     }
 }

@@ -19,6 +19,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.Heading
@@ -39,6 +40,8 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_why
 import app.tandemforactual.ui.generated.resources.sync_remove_edit
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.PencilLine
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -76,6 +79,7 @@ internal fun RejectedWriteScreen(
                     ListRow(
                         stringResource(Res.string.sync_conflict_your_edit),
                         trailing = operationAmountText,
+                        leading = RowLeading.Icon(Lucide.PencilLine),
                     )
                 }
                 BudgetMutationReasonCard(

@@ -4,6 +4,8 @@ package app.tandemforactual.ui.feature.schedules.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -19,7 +21,9 @@ import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DatePickerDialog
+import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -137,6 +141,10 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
         stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
         stringResource(Res.string.date_picker_choose_date),
         draft.dateDraft,
+        onStep = {
+            draft.dateDraft = it
+            draft.clearEditError("startDate")
+        },
     ) {
         draft.datePickerTarget = "start"
     }
@@ -257,6 +265,10 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
             stringResource(Res.string.schedules_end_date),
             stringResource(Res.string.schedules_choose_end_date),
             draft.endDateDraft,
+            onStep = {
+                draft.endDateDraft = it
+                draft.clearEditError("endDate")
+            },
         ) { draft.datePickerTarget = "end" }
         ScheduleFieldError(draft, "endDate")
     }
@@ -283,11 +295,27 @@ private fun ScheduleDateField(
     label: String,
     onClickLabel: String,
     date: String,
+    onStep: (String) -> Unit,
     onClick: () -> Unit,
 ) {
-    FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
-        Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
-        Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
+    BoxWithConstraints {
+        val inline = maxWidth >= DAY_STEPPERS_INLINE_WIDTH
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
+                Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
+                if (inline) {
+                    DayStepButtons(date, onStep)
+                } else {
+                    Icon(
+                        Lucide.ChevronDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(TandemIconSize.medium),
+                        tint = tandemPalette.muted,
+                    )
+                }
+            }
+            if (!inline) Row(Modifier.align(Alignment.End)) { DayStepButtons(date, onStep) }
+        }
     }
 }
 

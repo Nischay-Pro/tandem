@@ -81,7 +81,7 @@ Tap an account to open it. The top shows its icon, name, **On budget** or **Off 
 - **Balance owed** for a credit card, loan or mortgage that owes money.
 - **Balance** otherwise, such as an asset account that has gone negative.
 
-For an account in another currency, the approximate value in the budget's currency is shown under the balance.
+For an account in another currency, the approximate value in the budget's currency is shown under the balance. Other accounts show nothing under it, since the name and budget status are already at the top.
 
 ### Quick actions
 

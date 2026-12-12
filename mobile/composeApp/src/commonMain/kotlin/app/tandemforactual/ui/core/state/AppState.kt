@@ -146,6 +146,8 @@ internal class AppState :
     var conflictChoice by mutableStateOf("")
     var backgroundStyle by mutableStateOf("Solid surface")
     var workspace by mutableStateOf(Workspace())
+    val listPaneFractionState = mutableStateOf<Float?>(null)
+    var listPaneFraction by listPaneFractionState
     var homeLayout by mutableStateOf("Comfortable")
     var budgetShowProgressBars by mutableStateOf(false)
 
@@ -361,6 +363,7 @@ internal class AppState :
             "accent" to accent.name,
             "backgroundStyle" to backgroundStyle,
             "workspace" to workspace.encode(),
+            "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
             "homeLayout" to homeLayout,
             "budgetShowProgressBars" to budgetShowProgressBars.toString(),
             "monthStartDay" to monthStartDay.toString(),
@@ -443,6 +446,7 @@ internal class AppState :
         accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
         backgroundStyle = saved["backgroundStyle"] ?: backgroundStyle
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
+        listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
         homeLayout = saved["homeLayout"] ?: homeLayout
         budgetShowProgressBars = saved["budgetShowProgressBars"]?.toBooleanStrictOrNull() ?: budgetShowProgressBars
         monthStartDay = saved["monthStartDay"]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay

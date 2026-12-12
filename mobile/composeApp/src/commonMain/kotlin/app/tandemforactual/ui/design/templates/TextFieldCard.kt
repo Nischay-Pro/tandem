@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +39,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -141,6 +144,7 @@ private fun TextFieldCardFrame(
                         fontWeight = if (options.large) FontWeight.SemiBold else FontWeight.Normal,
                         fontFamily = if (options.monospace) FontFamily.Monospace else null,
                         textAlign = options.textAlign,
+                        fontFeatureSettings = if (options.holdsAmount) TABULAR_NUMERALS else null,
                     ),
                 cursorBrush = SolidColor(palette.accent),
                 visualTransformation = textFieldVisualTransformation(options, secretRevealed),
@@ -171,6 +175,10 @@ private fun textFieldKeyboardActions(options: TextFieldOptions): KeyboardActions
     val submit = options.onSubmit ?: return options.keyboardActions ?: KeyboardActions.Default
     return KeyboardActions(onDone = { submit() }, onGo = { submit() }, onSearch = { submit() })
 }
+
+/** A large field or one shown with a currency or fraction digits holds an amount, drawn with figures of equal width. */
+private val TextFieldOptions.holdsAmount: Boolean
+    get() = large || !currencySymbol.isNullOrBlank() || amountFractionDigits != null
 
 private fun textFieldVisualTransformation(
     options: TextFieldOptions,
@@ -232,6 +240,7 @@ private fun TextFieldDecoration(
                     fontSize = if (options.large) TandemTypography.keypadNumber else TandemTypography.body,
                     lineHeight = if (options.large) TandemTypography.largeInputLineHeight else TandemTypography.bodyLineHeight,
                     textAlign = options.textAlign,
+                    style = if (options.holdsAmount) tabularTextStyle else LocalTextStyle.current,
                 )
             }
             innerTextField()

@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.homeLayout
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -79,6 +80,8 @@ import app.tandemforactual.ui.generated.resources.theme_mode_dark
 import app.tandemforactual.ui.generated.resources.theme_mode_light
 import app.tandemforactual.ui.generated.resources.theme_mode_pure_black
 import app.tandemforactual.ui.generated.resources.theme_mode_system
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Smartphone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -165,6 +168,7 @@ private fun BackgroundAndMotionSection(state: AppState) {
                     stringResource(Res.string.appearance_reduced_motion_off)
                 },
                 onClick = { state.reduceMotionOverride = null },
+                leading = RowLeading.Icon(Lucide.Smartphone),
             )
         }
     }

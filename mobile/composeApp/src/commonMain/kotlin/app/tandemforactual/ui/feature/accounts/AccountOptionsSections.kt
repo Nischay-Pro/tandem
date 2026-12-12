@@ -61,6 +61,9 @@ import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
+import com.composables.icons.lucide.Tags
+import com.composables.icons.lucide.TextCursorInput
+import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -101,7 +104,12 @@ internal fun AccountOptionsDetails(
     onOpenExchangeRates: () -> Unit,
 ) {
     SectionCard(stringResource(Res.string.header_account)) {
-        ListRow(stringResource(Res.string.accounts_name), stringResource(Res.string.accounts_name_rename_placeholder), account.name)
+        ListRow(
+            stringResource(Res.string.accounts_name),
+            stringResource(Res.string.accounts_name_rename_placeholder),
+            account.name,
+            leading = RowLeading.Icon(Lucide.TextCursorInput),
+        )
         DividerLine()
         AccountKindPicker(account.kind, suggested = !account.kindChosen, enabled = editable, onKindChange = onKindChange)
         DividerLine()
@@ -109,12 +117,18 @@ internal fun AccountOptionsDetails(
             CardNetworkPicker(account.cardNetwork, enabled = editable, onNetworkChange = onNetworkChange)
             DividerLine()
         }
-        ListRow(stringResource(Res.string.accounts_balance), stringResource(Res.string.accounts_current_balance), accountBalance)
+        ListRow(
+            stringResource(Res.string.accounts_balance),
+            stringResource(Res.string.accounts_current_balance),
+            accountBalance,
+            leading = RowLeading.Icon(Lucide.WalletCards),
+        )
         DividerLine()
         ListRow(
             stringResource(Res.string.accounts_budget_status),
             stringResource(Res.string.accounts_scope),
             stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
+            leading = RowLeading.Icon(Lucide.Tags),
         )
         DividerLine()
         ListRow(

@@ -25,7 +25,6 @@ import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PensionEstimate
-import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeyMismatchException
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
@@ -58,6 +57,7 @@ import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -69,6 +69,8 @@ internal class PlanningController(
     private val database: () -> TandemDatabase?,
     internal val writeLock: WriteLock,
     private val nowEpochMillis: () -> Long,
+    /** Budgets this device has open with their Actual key; their planning key follows that key and is never replaced. */
+    val budgetsOpenWithActualKey: StateFlow<Set<String>> = apiClient.budgetsOpenWithKey,
     private val onReadOnly: (ReadOnlyReason) -> Unit,
 ) {
     var keyring = PlanningKeyring(null)
@@ -389,42 +391,34 @@ internal class PlanningController(
         LastPlanningSync.save(database, budgetId, syncStatus)
     }
 
+    fun keyFollowsActual(budgetId: String): Boolean = planningKeyFollowsActual(budgetId, budgetsOpenWithActualKey.value)
+
     /**
      * Replaces the planning key and its recovery key, as after losing a device. Other devices need the new recovery key to
-     * keep syncing; the lost one can't read anything synced afterwards. Returns false when it couldn't be replaced.
+     * keep syncing; the lost one can't read anything synced afterwards.
      */
-    suspend fun replacePlanningKey(budgetId: String): Boolean {
-        if (writableStore(budgetId) == null) return false
-        val dao = database()?.planningRecordDao() ?: return false
-        if (apiClient.budgetSecret(budgetId) != null) return false
-        var replaced = false
+    suspend fun replacePlanningKey(budgetId: String): PlanningKeyReplacement {
+        val dao = database()?.planningRecordDao() ?: return PlanningKeyReplacement.FAILED
+        if (writableStore(budgetId) == null) return PlanningKeyReplacement.READ_ONLY
+        if (keyFollowsActual(budgetId)) return PlanningKeyReplacement.FOLLOWS_ACTUAL_KEY
+        var outcome = PlanningKeyReplacement.SYNC_OFF
         try {
             planningExchangeLock.withLock {
                 route.run(budgetId) { transport ->
-                    replaced =
+                    outcome =
                         withContext(Dispatchers.Default) {
                             val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-                            settleStartOver(keyring, sync, budgetId)
-                            if (keyring.pendingStartOver(budgetId) != null) return@withContext false
-                            val oldRecovery = keyring.recoveryKey(budgetId)
-                            val newRecovery = PlanningCipher.newKey()
-                            val newKey = PlanningCipher.newKey()
-                            keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
-                            keyring.setRecoveryKey(budgetId, newRecovery)
-                            val done = sync.rotate(keyring.key(budgetId), newKey, newRecovery) { keyring.replaceKey(budgetId, it) }
-                            if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
-                            keyring.setPreviousRecoveryKey(budgetId, null)
-                            done
+                            replaceLostDeviceKey(keyring, sync, transport, budgetId)
                         }
                 }
             }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            replaced = false
+            outcome = PlanningKeyReplacement.FAILED
         }
-        if (replaced) sync(budgetId)
-        return replaced
+        if (outcome == PlanningKeyReplacement.REPLACED) sync(budgetId)
+        return outcome
     }
 
     /**

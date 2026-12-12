@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.session.parseRecoveryKey
+import app.tandemforactual.ui.core.ui.LockedRecoveryKey
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -53,6 +54,7 @@ internal fun RecoveryKeySheet(
     onScan: () -> Unit,
     onReplaceKey: () -> Unit,
     canReplace: Boolean,
+    appLockOn: Boolean,
     onDismiss: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -70,13 +72,7 @@ internal fun RecoveryKeySheet(
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
-            Text(
-                recoveryKey,
-                color = palette.text,
-                fontSize = TandemTypography.body,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Medium,
-            )
+            RecoveryKeyText(recoveryKey, appLockOn, visible)
             TextFieldCard(
                 stringResource(Res.string.recovery_key_from_other_device),
                 entered,
@@ -107,20 +103,42 @@ internal fun RecoveryKeySheet(
                 icon = Lucide.ScanQrCode,
                 onClick = onScan,
             )
-            if (canReplace) {
-                ConfirmedDestructiveButton(
-                    label = stringResource(Res.string.recovery_key_lost_device),
-                    confirmation =
-                        DestructiveConfirmation(
-                            title = stringResource(Res.string.recovery_key_lost_device),
-                            message = stringResource(Res.string.recovery_key_replace_warning),
-                            confirmLabel = stringResource(Res.string.recovery_key_replace),
-                            dismissLabel = stringResource(Res.string.setup_cancel),
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
-                    onConfirm = onReplaceKey,
-                )
-            }
+            if (canReplace) ReplaceKeyButton(onReplaceKey)
         }
     }
+}
+
+/** This device's recovery key in groups, behind the app lock check when the app lock is on. */
+@Composable
+private fun RecoveryKeyText(
+    recoveryKey: String,
+    appLockOn: Boolean,
+    visible: Boolean,
+) {
+    LockedRecoveryKey(appLockOn, visible) {
+        Text(
+            recoveryKey,
+            color = tandemPalette.text,
+            fontSize = TandemTypography.body,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+/** Replaces the key after a lost device, once confirmed. */
+@Composable
+private fun ReplaceKeyButton(onReplaceKey: () -> Unit) {
+    ConfirmedDestructiveButton(
+        label = stringResource(Res.string.recovery_key_lost_device),
+        confirmation =
+            DestructiveConfirmation(
+                title = stringResource(Res.string.recovery_key_lost_device),
+                message = stringResource(Res.string.recovery_key_replace_warning),
+                confirmLabel = stringResource(Res.string.recovery_key_replace),
+                dismissLabel = stringResource(Res.string.setup_cancel),
+            ),
+        modifier = Modifier.fillMaxWidth(),
+        onConfirm = onReplaceKey,
+    )
 }

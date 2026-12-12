@@ -18,6 +18,7 @@ import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -82,6 +83,7 @@ private fun UkStatePensionHelp(
         ),
         color = tandemPalette.muted,
         fontSize = TandemTypography.label,
+        style = tabularTextStyle,
     )
     TextFieldCard(
         stringResource(Res.string.retirement_pensions_uk_years),
@@ -113,6 +115,7 @@ private fun AgePensionHelp(
         ),
         color = tandemPalette.muted,
         fontSize = TandemTypography.label,
+        style = tabularTextStyle,
     )
     SecondaryButton(stringResource(Res.string.retirement_pensions_au_use_single), Modifier.fillMaxWidth()) {
         onAmountChange((AuAgePension.monthly(rate.singleMinor) / 100).toString())

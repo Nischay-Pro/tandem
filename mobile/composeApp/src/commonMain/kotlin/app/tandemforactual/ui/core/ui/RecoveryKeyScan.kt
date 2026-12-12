@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,18 +162,11 @@ private fun RecoveryKeyCamera(
     onKey: (ByteArray) -> Unit,
     onUnavailable: () -> Unit,
 ) {
-    var lastCode by remember { mutableStateOf<String?>(null) }
-    var problem by remember { mutableStateOf<StringResource?>(null) }
+    val currentOnKey by rememberUpdatedState(onKey)
+    val scanner = remember(budgetId) { RecoveryKeyScanner(budgetId) { currentOnKey(it) } }
+    val problem = scanner.problem
     QrCodeCamera(
-        onCode = { text ->
-            if (text != lastCode) {
-                lastCode = text
-                when (val scan = readRecoveryKeyQr(text, budgetId)) {
-                    is RecoveryKeyScan.Key -> onKey(scan.key)
-                    else -> problem = scanProblem(scan)
-                }
-            }
-        },
+        onCode = scanner::read,
         onUnavailable = onUnavailable,
         modifier =
             Modifier
@@ -184,6 +178,34 @@ private fun RecoveryKeyCamera(
     Text(stringResource(Res.string.recovery_key_scan_hint), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
     AnimatedReveal(problem != null) {
         problem?.let { InlineMessage(stringResource(it), InlineMessageKind.WARNING) }
+    }
+}
+
+/**
+ * Reads the camera's codes for one budget without keeping their text, which holds the key: a code is read and dropped at
+ * once, and after the first key is taken later frames are ignored.
+ */
+internal class RecoveryKeyScanner(
+    private val budgetId: String,
+    private val onKey: (ByteArray) -> Unit,
+) {
+    var problem by mutableStateOf<StringResource?>(null)
+        private set
+    private var taken = false
+
+    fun read(text: String) {
+        if (taken) return
+        when (val scan = readRecoveryKeyQr(text, budgetId)) {
+            is RecoveryKeyScan.Key -> {
+                taken = true
+                problem = null
+                onKey(scan.key)
+            }
+
+            else -> {
+                problem = scanProblem(scan)
+            }
+        }
     }
 }
 

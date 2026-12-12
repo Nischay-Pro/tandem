@@ -13,10 +13,18 @@ import app.tandemforactual.ui.core.state.isTrackingBudget
 private val MONTH_ROUTES = setOf(AppRoute.BUDGET, AppRoute.CATEGORY_GROUP, AppRoute.CATEGORY_DETAIL)
 
 /** Rows that change the budget wait out read-only mode; some also need an envelope budget or an open category. */
-internal fun ShellContext.canRunShortcut(shortcut: Shortcut): Boolean {
-    val editable = !state.readOnlyMode
-    val envelope = editable && !state.isTrackingBudget
-    return when (shortcut.action) {
+internal fun ShellContext.canRunShortcut(shortcut: Shortcut): Boolean =
+    shortcutRunnable(shortcut.action, state.readOnlyMode, state.isTrackingBudget, route)
+
+internal fun shortcutRunnable(
+    action: ShortcutAction,
+    readOnly: Boolean,
+    tracking: Boolean,
+    route: AppRoute,
+): Boolean {
+    val editable = !readOnly
+    val envelope = editable && !tracking
+    return when (action) {
         ShortcutAction.NEW_TRANSACTION, ShortcutAction.SCAN_RECEIPT -> editable
         ShortcutAction.IMPORT_STATEMENT, ShortcutAction.COPY_LAST_MONTH -> editable
         ShortcutAction.AUTO_ASSIGN, ShortcutAction.HOLD -> envelope

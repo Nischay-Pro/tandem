@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.charts.ChartBand
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -194,6 +195,7 @@ private fun ProjectionHeadline(
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
+            style = tabularTextStyle,
         )
         if (model.flow.spreadMinor > 0) {
             Text(
@@ -204,6 +206,7 @@ private fun ProjectionHeadline(
                 ),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
+                style = tabularTextStyle,
             )
         }
     }
