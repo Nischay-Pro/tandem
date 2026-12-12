@@ -147,20 +147,10 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
     accountId: String,
     targetAccountId: String?,
     encryptionPassword: String?,
-    desiredOrder: List<String> = emptyList(),
-    baseOrder: List<String> = emptyList(),
+    desiredOrder: List<String>,
+    baseOrder: List<String>,
 ): Boolean {
     val payload = buildJsonObject { put("targetAccountId", targetAccountId?.let(::JsonPrimitive) ?: JsonNull) }
-    if (desiredOrder.isEmpty()) {
-        return queue.enqueueOfflineBudgetMutation(
-            budgetId,
-            BudgetReorderKind.MOVE_ACCOUNT,
-            accountId,
-            "accounts",
-            payload,
-            encryptionPassword,
-        )
-    }
     if (budgetId.isBlank() || accountId.isBlank() || host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_budget_action_wrong_account)

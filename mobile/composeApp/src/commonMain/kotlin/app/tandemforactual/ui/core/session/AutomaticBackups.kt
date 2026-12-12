@@ -141,7 +141,7 @@ object AutomaticBackups {
         budgetId: String,
         keep: Int,
     ): List<String> {
-        // Older short-name backups had no budget ID, so leave those ambiguous files untouched.
+        // Only files named with this budget's ID are trimmed; anything else in the folder is left untouched.
         val backup =
             Regex(
                 "${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\\d{4}-\\d{2}-\\d{2}-\\d{4})\\.(zip|tandembackup)",

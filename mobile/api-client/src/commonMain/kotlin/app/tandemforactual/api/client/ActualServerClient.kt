@@ -124,15 +124,8 @@ class ActualServerClient(
 
     suspend fun status(): ActualServerStatus {
         val bootstrap = json(http.get("$base/account/needs-bootstrap")).getValue("data").jsonObject
-        val methodsResponse =
-            try {
-                json(http.get("$base/account/login-methods"))["methods"]?.jsonArray
-            } catch (error: ActualServerException) {
-                if (error.httpStatus != 404) throw error
-                null
-            }
         val methods =
-            methodsResponse?.map {
+            json(http.get("$base/account/login-methods")).getValue("methods").jsonArray.map {
                 val method = it.jsonObject
                 ActualLoginMethod(
                     method.text("method") ?: "password",
@@ -145,10 +138,7 @@ class ActualServerClient(
                 )
             }
         val bootstrapped = (bootstrap["bootstrapped"] as? JsonPrimitive)?.content == "true"
-        return ActualServerStatus(
-            bootstrapped,
-            methods ?: listOf(ActualLoginMethod(bootstrap.text("loginMethod") ?: "password", true, null)),
-        )
+        return ActualServerStatus(bootstrapped, methods)
     }
 
     suspend fun signIn(password: String): String {

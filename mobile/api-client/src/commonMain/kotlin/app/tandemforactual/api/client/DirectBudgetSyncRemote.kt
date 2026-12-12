@@ -204,9 +204,6 @@ class DirectBudgetSyncRemote(
         return result(operation.budgetId, outcome)
     }
 
-    override suspend fun readOperation(operationId: String): RemoteOperationResult =
-        throw BudgetSyncRemoteException("operation_not_found", 404)
-
     override suspend fun readOperation(
         operation: OutboxOperationEntity,
         encryptionPassword: String?,

@@ -305,20 +305,26 @@ private fun buildSharedBill(
     members: List<MemberDraft>,
     settings: BudgetDisplaySettings?,
     saved: List<SharedBill>,
-) = SharedBill(
-    id = existing?.id ?: "shared-${Random.nextLong().toULong().toString(36)}",
-    name = name.trim(),
-    tag = existing?.tag.orEmpty(),
-    members =
-        members.filter { it.name.isNotBlank() }.map { draft ->
-            SharedBillMember(
-                name = draft.name.trim(),
-                tag = draft.tag,
-                shareMinor = parseAmountMinorUnits(draft.share, settings)?.coerceAtLeast(0) ?: 0,
-                matchText = draft.match.trim(),
-                ruleCreated = draft.ruleCreated,
-                everyMonths = draft.everyMonths,
-            )
-        },
-    dueDay = dueDay.toIntOrNull(),
-).let { SharedBills.withEdits(existing, SharedBills.withTags(it, saved), platformTodayIsoDate().take(7)) }
+): SharedBill {
+    val currentMonth = platformTodayIsoDate().take(7)
+    val bill =
+        SharedBill(
+            id = existing?.id ?: "shared-${Random.nextLong().toULong().toString(36)}",
+            name = name.trim(),
+            tag = existing?.tag.orEmpty(),
+            members =
+                members.filter { it.name.isNotBlank() }.map { draft ->
+                    SharedBillMember(
+                        name = draft.name.trim(),
+                        tag = draft.tag,
+                        shareMinor = parseAmountMinorUnits(draft.share, settings)?.coerceAtLeast(0) ?: 0,
+                        matchText = draft.match.trim(),
+                        ruleCreated = draft.ruleCreated,
+                        everyMonths = draft.everyMonths,
+                    )
+                },
+            dueDay = dueDay.toIntOrNull(),
+            startMonth = existing?.startMonth ?: currentMonth,
+        )
+    return SharedBills.withEdits(existing, SharedBills.withTags(bill, saved), currentMonth)
+}

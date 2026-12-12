@@ -124,7 +124,6 @@ class DirectBudgetSyncRemoteTest {
 
                 budget.saveServedProjection("1", "", emptyMap())
                 assertTrue(coordinator.synchronize("group").fullSnapshotApplied)
-                assertEquals("operation_not_found", assertFailsWith<BudgetSyncRemoteException> { remote.readOperation("x") }.errorCode)
                 assertTrue(remote.readSnapshot("group", null).records.isNotEmpty())
                 server.syncFailure = "file-has-reset"
                 assertFailsWith<TandemApiException> { coordinator.synchronize("group") }

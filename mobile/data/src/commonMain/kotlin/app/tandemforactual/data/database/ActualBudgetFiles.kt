@@ -41,7 +41,7 @@ interface ActualBudgetFiles {
 
     val canSeal: Boolean get() = false
 
-    /** What [sealBudget] saved beside an encrypted copy, or null when the copy isn't encrypted or doesn't exist. */
+    /** What [installSealed] saved beside an encrypted copy, or null when the copy isn't encrypted or doesn't exist. */
     fun sealedKeyInfo(budgetId: String): String? = null
 
     fun openSealed(
@@ -56,13 +56,6 @@ interface ActualBudgetFiles {
         key: ByteArray,
         keyInfo: String,
     ): ActualDatabase = throw UnsupportedOperationException("Encrypted budget copies aren't supported here.")
-
-    /** Encrypts the budget's existing, closed plaintext copy under [key], deleting the plaintext and its retired copies. */
-    fun sealBudget(
-        budgetId: String,
-        key: ByteArray,
-        keyInfo: String,
-    ): Unit = throw UnsupportedOperationException("Encrypted budget copies aren't supported here.")
 }
 
 /** Budget ids become file names, so only Actual's id characters are accepted. */

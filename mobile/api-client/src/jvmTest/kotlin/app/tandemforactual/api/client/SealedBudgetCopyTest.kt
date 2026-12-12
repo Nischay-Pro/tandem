@@ -44,23 +44,6 @@ class SealedBudgetCopyTest {
         }
 
     @Test
-    fun aPlaintextCopyFromAnEarlierVersionIsSealedWhenItOpens(): Unit =
-        runBlocking {
-            val server = FakeActualServer()
-            val plain = TempBudgetFiles()
-            val earlier = signedIn(server, plain)
-            earlier.createBudgetPayee("locked", "Kept", "secret")
-            earlier.budget("locked").closeNow()
-            assertTrue(plain.directory.resolve("locked.sqlite").isFile)
-
-            val files = SealingBudgetFiles(plain)
-            val client = signedIn(server, files)
-            assertTrue(client.hasPayee("Kept"))
-            assertFalse(plain.directory.resolve("locked.sqlite").exists())
-            assertNotNull(files.sealedKeyInfo("locked"))
-        }
-
-    @Test
     fun anUnreadableSealedCopyIsDownloadedAgain(): Unit =
         runBlocking {
             val server = FakeActualServer()

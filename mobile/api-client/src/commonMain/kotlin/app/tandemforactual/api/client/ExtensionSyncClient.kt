@@ -123,7 +123,7 @@ class ExtensionSyncClient(
     /** Nothing to do: the service drops the old key's messages in the same step that swaps the key. */
     override suspend fun dropOtherKeys() = Unit
 
-    /** A refusal names the key the service holds, or none when an older service doesn't say. */
+    /** A refusal names the key the service holds, or none when the reply doesn't say. */
     override suspend fun resetKey(
         key: WrappedPlanningKey,
         expectedKeyId: String?,

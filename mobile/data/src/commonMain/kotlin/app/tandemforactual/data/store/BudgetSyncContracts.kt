@@ -154,17 +154,10 @@ interface BudgetSyncRemote {
         encryptionPassword: String?,
     ): RemoteOperationResult
 
-    suspend fun readOperation(operationId: String): RemoteOperationResult
-
-    suspend fun readOperation(
-        operationId: String,
-        encryptionPassword: String?,
-    ): RemoteOperationResult = readOperation(operationId)
-
     suspend fun readOperation(
         operation: OutboxOperationEntity,
         encryptionPassword: String?,
-    ): RemoteOperationResult = readOperation(operation.operationId, encryptionPassword)
+    ): RemoteOperationResult
 
     suspend fun discardUncertainOperation(operationId: String): RemoteOperationResult =
         throw BudgetSyncProtocolException("Server-confirmed removal is unavailable")

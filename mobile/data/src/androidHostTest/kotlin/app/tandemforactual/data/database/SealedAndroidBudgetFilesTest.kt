@@ -72,18 +72,8 @@ class SealedAndroidBudgetFilesTest {
     }
 
     @Test
-    fun sealsAPlaintextCopyInPlaceAndDropsItsPlaintextRetiredCopies() {
-        files.install("budget-2", sqlite("old")).close()
-        files.retire("budget-2", "reset-1")
-        files.install("budget-2", sqlite("old")).close()
-        files.sealBudget("budget-2", key, "info")
-        assertNull(files.open("budget-2"))
-        assertFalse(backup("budget-2-reset-1.sqlite").exists())
-        val sealed = files.openSealed("budget-2", key)!!
-        assertEquals("old", sealed.first("SELECT v FROM t")!!["v"])
-        sealed.close()
-        assertFailsWith<IllegalStateException> { files.sealBudget("budget-3", key, "info") }
-
+    fun filesWithoutSealingCantOpenAnEncryptedCopy() {
+        files.installSealed("budget-2", sqlite("old"), key, "info").close()
         val plainOnly = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
         assertFailsWith<IllegalStateException> { plainOnly.openSealed("budget-2", key) }
     }

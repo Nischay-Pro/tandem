@@ -62,7 +62,7 @@ internal suspend fun TandemMobileSession.restoreStoredSession(): String? {
                 clearStoredCredential()
                 return null
             }
-        if (!acceptAuthenticatedIdentity(restoredDevice, previousSession = null, restoringSavedSession = true)) {
+        if (!acceptAuthenticatedIdentity(restoredDevice, previousSession = null)) {
             credentialStorageError = signInError
             return null
         }
@@ -310,7 +310,6 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
 internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     device: AuthenticatedDevice,
     previousSession: String?,
-    restoringSavedSession: Boolean = false,
 ): Boolean {
     authenticatedDevice = device
     val store = preferencesStore
@@ -340,9 +339,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     val hasUnresolvedWrites = repositories.any { it.hasUnresolvedWrites() }
     val changingOwner = savedOwner != null && savedOwner != owner
     val ownerUnknownWithLocalData =
-        !restoringSavedSession &&
-            savedOwner == null &&
-            (hasAnyLocalBudgetData || hasPendingBudgetChanges || hasUnresolvedWrites)
+        savedOwner == null && (hasAnyLocalBudgetData || hasPendingBudgetChanges || hasUnresolvedWrites)
 
     if ((changingOwner || ownerUnknownWithLocalData) && (hasPendingBudgetChanges || hasUnresolvedWrites)) {
         restorePreviousSessionAfterSignIn(previousSession)

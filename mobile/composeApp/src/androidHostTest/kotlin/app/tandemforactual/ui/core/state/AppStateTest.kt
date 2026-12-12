@@ -72,19 +72,6 @@ class AppStateTest {
     }
 
     @Test
-    fun removedEssentialsLayoutLabelsFallBackToComfortable() {
-        mapOf(
-            "Essentials" to "Comfortable",
-            "Essentials first" to "Comfortable",
-            "Bills first" to "Comfortable",
-        ).forEach { (oldLabel, expectedLabel) ->
-            val restored = AppState().apply { restorePersistentSettings(mapOf("homeLayout" to oldLabel)) }
-
-            assertEquals(expectedLabel, restored.homeLayout)
-        }
-    }
-
-    @Test
     fun mainCloudIndicatorDistinguishesOffSyncedSyncingAndAttentionStates() {
         fun status(
             syncEnabled: Boolean = true,
@@ -460,7 +447,7 @@ class AppStateTest {
     }
 
     @Test
-    fun unsupportedLegacySecurityPreferencesAreNotRestoredOrSaved() {
+    fun unknownPreferencesAreNotRestoredOrSaved() {
         val restored =
             AppState().apply {
                 restorePersistentSettings(

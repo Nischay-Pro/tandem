@@ -106,13 +106,13 @@ class CurrencyConversionTest {
     }
 
     @Test
-    fun keepsEachDatedRateAndReadsOldUndatedRecords(): Unit =
+    fun keepsEachDatedRate(): Unit =
         runBlocking {
             val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
                 val store = PlanningStore(database.planningRecordDao(), "b", PlanningCipher(PlanningCipher.newKey())) { 1L }
                 val old = ExchangeRate("EUR", "USD", "1.05", "2025-12-01")
-                store.put("fx:EUR:USD", ExchangeRate.TYPE, old.toJson())
+                store.save(old)
                 val january = ExchangeRate("EUR", "USD", "1.1", "2026-01-15")
                 val march = ExchangeRate("EUR", "USD", "1.2", "2026-03-10")
                 store.save(january)
@@ -121,9 +121,7 @@ class CurrencyConversionTest {
 
                 val stored = store.exchangeRates().first()
                 assertEquals(3, stored.size)
-                val legacy = stored.single { it.asOf == "2025-12-01" }
-                assertEquals("fx:EUR:USD", legacy.id)
-                assertEquals(old.copy(recordId = "fx:EUR:USD"), legacy)
+                assertEquals(old, stored.single { it.asOf == "2025-12-01" })
                 assertTrue(january in stored)
                 assertEquals("fx:EUR:USD:2026-03-10", stored.single { it.asOf == "2026-03-10" }.id)
                 assertEquals(1.25, rateBetween("EUR", "USD", stored)?.value)
@@ -131,7 +129,7 @@ class CurrencyConversionTest {
                 assertEquals(1.05, rateBetween("EUR", "USD", stored, "2026-01-01")?.value)
                 assertEquals(1.05, rateBetween("EUR", "USD", stored, "2025-01-01")?.value)
 
-                store.deleteExchangeRate(legacy)
+                store.deleteExchangeRate(old)
                 assertEquals(
                     listOf("2026-01-15", "2026-03-10"),
                     store

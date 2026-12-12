@@ -3,6 +3,7 @@ package app.tandemforactual.data.planning
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -25,9 +26,9 @@ class SharedBillTest {
     @Test
     fun roundTripsThroughJson() {
         assertEquals(plan, SharedBill.fromJson("b1", plan.toJson()))
-        assertEquals(SharedBill("b2", "", "", emptyList()), SharedBill.fromJson("b2", JsonObject(emptyMap())))
+        assertNull(SharedBill.fromJson("b2", JsonObject(emptyMap())))
         assertEquals(
-            SharedBill("b3", "x", "x", listOf(SharedBillMember("", "", 0))),
+            SharedBill("b3", "x", "x", listOf(SharedBillMember("", "", 0)), startMonth = "2026-01"),
             SharedBill.fromJson(
                 "b3",
                 JsonObject(
@@ -35,6 +36,7 @@ class SharedBillTest {
                         "name" to JsonPrimitive("x"),
                         "tag" to JsonPrimitive("x"),
                         "members" to JsonArray(listOf(JsonObject(emptyMap()), JsonPrimitive(1))),
+                        "startMonth" to JsonPrimitive("2026-01"),
                     ),
                 ),
             ),
@@ -49,17 +51,23 @@ class SharedBillTest {
         val blank = SharedBillMember("Sam", "", 1)
         val saved =
             listOf(
-                SharedBill("old", "家庭", "shared", listOf(SharedBillMember("Ana", "ana", 1))),
+                SharedBill("old", "家庭", "shared", listOf(SharedBillMember("Ana", "ana", 1)), startMonth = "2026-01"),
                 plan.copy(members = listOf(alex, sam, SharedBillMember("Robin", "robin", 1))),
             )
         val added =
             SharedBills.withTags(
-                SharedBill("new", "电话", "", listOf(blank, blank, SharedBillMember("小明", "", 1), SharedBillMember("ना", "", 1))),
+                plan.copy(
+                    id = "new",
+                    name = "电话",
+                    tag = "",
+                    members = listOf(blank, blank, SharedBillMember("小明", "", 1), SharedBillMember("ना", "", 1)),
+                ),
                 saved,
             )
         assertEquals("shared-2", added.tag)
         assertEquals(listOf("sam", "sam-2", "person", "person-2"), added.members.map { it.tag })
-        val namedLikeAPerson = SharedBills.withTags(SharedBill("new", "Ana", "", listOf(SharedBillMember("Shared", "", 1))), saved)
+        val namedLikeAPerson =
+            SharedBills.withTags(plan.copy(id = "new", name = "Ana", tag = "", members = listOf(SharedBillMember("Shared", "", 1))), saved)
         assertEquals("ana-2", namedLikeAPerson.tag)
         assertEquals("shared-2", namedLikeAPerson.members.single().tag)
         val edited = SharedBills.withTags(plan.copy(members = listOf(alex, blank, SharedBillMember("Att plan", "", 1))), saved)
@@ -96,7 +104,6 @@ class SharedBillTest {
         assertEquals(ShareState.MISSING, SharedBills.month(bill, emptyList(), "2026-10", "2026-11-05").first().state)
         assertEquals(ShareState.MISSING, SharedBills.month(bill.copy(dueDay = null), emptyList(), "2026-11", "2026-11-01").first().state)
         assertEquals(ShareState.NOT_TRACKED, SharedBills.month(bill, emptyList(), "2026-08", "2026-11-20").first().state)
-        assertEquals(ShareState.MISSING, SharedBills.month(bill.copy(startMonth = null), emptyList(), "2026-10", "2026-11-20")[0].state)
         val months = listOf("2026-09", "2026-10", "2026-11")
         assertEquals(2, SharedBills.streak(bill, alex, payments, months, "2026-11-20"))
         assertEquals(2, SharedBills.streak(bill, sam, payments, months, "2026-11-20"))
@@ -152,8 +159,8 @@ class SharedBillTest {
 
     @Test
     fun savingEditsKeepsHistoryAndStartsNewPeopleThisMonth() {
-        val created = SharedBills.withEdits(null, plan.copy(startMonth = null), "2026-11")
-        assertEquals("2026-11", created.startMonth)
+        val created = plan.copy(startMonth = "2026-11")
+        assertEquals(created, SharedBills.withEdits(null, created, "2026-11"))
         val raised = plan.copy(members = listOf(alex.copy(shareMinor = 5_000), sam, SharedBillMember("Kim", "kim", 4_000)))
         val saved = SharedBills.withEdits(plan, raised, "2026-11")
         assertEquals("2026-01", saved.startMonth)
@@ -176,26 +183,10 @@ class SharedBillTest {
         assertEquals(emptyList(), again.members[2].earlierShares)
         val fresh = SharedBills.withEdits(created, created.copy(members = listOf(alex.copy(shareMinor = 9_000))), "2026-11")
         assertEquals(emptyList(), fresh.members.single().earlierShares)
-        val legacy = plan.copy(startMonth = null)
-        assertEquals(null, SharedBills.withEdits(legacy, legacy, "2026-11").startMonth)
         val kim = saved.members[2]
         val kimPaid = listOf(paid("2026-11-02", 4_000, "#att-plan #kim"))
         assertEquals(mapOf("2026-11" to 4_000L), SharedBills.credits(saved, kim, kimPaid))
         assertEquals(ShareState.NOT_TRACKED, SharedBills.month(saved, kimPaid, "2026-10", "2026-11-20")[2].state)
-    }
-
-    @Test
-    fun aBillWithoutAStartMonthCountsFromTheEarliestPaymentEvenForCycles() {
-        val legacy = plan.copy(startMonth = null, dueDay = null, members = listOf(alex.copy(everyMonths = 2)))
-        val member = legacy.members.single()
-        val payments = listOf(paid("2026-06-03", 8_000, "#att-plan #alex"))
-        assertEquals("2026-06", SharedBills.anchor(legacy, member, payments))
-        assertEquals(mapOf("2026-06" to 4_000L, "2026-07" to 4_000L), SharedBills.credits(legacy, member, payments))
-        assertEquals(ShareState.MISSING, SharedBills.month(legacy, payments, "2026-08", "2026-10-01").single().state)
-        assertEquals(ShareState.NOT_YET_DUE, SharedBills.month(legacy, payments, "2026-09", "2026-08-20").single().state)
-        assertEquals(ShareState.NOT_YET_DUE, SharedBills.month(legacy, payments, "2026-10", "2026-10-20").single().state)
-        assertEquals(ShareState.MISSING, SharedBills.month(legacy, payments, "2026-10", "2026-12-01").single().state)
-        assertEquals(null, SharedBills.anchor(legacy, member, emptyList()))
     }
 
     @Test

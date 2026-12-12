@@ -152,7 +152,7 @@ class PlanningStore(
     suspend fun deleteReimbursement(transactionId: String) = delete(transactionId, Reimbursement.TYPE)
 
     fun sharedBills(): Flow<List<SharedBill>> =
-        observe(SharedBill.TYPE).map { list -> list.map { (id, body) -> SharedBill.fromJson(id, body) } }
+        observe(SharedBill.TYPE).map { list -> list.mapNotNull { (id, body) -> SharedBill.fromJson(id, body) } }
 
     suspend fun save(bill: SharedBill) = put(bill.id, SharedBill.TYPE, bill.toJson())
 
@@ -205,7 +205,7 @@ class PlanningStore(
     suspend fun deleteAccountKind(accountId: String) = delete(AccountKindChoice.id(accountId), AccountKindChoice.TYPE)
 
     fun exchangeRates(): Flow<List<ExchangeRate>> =
-        observe(ExchangeRate.TYPE).map { list -> list.map { (id, body) -> ExchangeRate.fromJson(id, body) } }
+        observe(ExchangeRate.TYPE).map { list -> list.map { (_, body) -> ExchangeRate.fromJson(body) } }
 
     suspend fun save(rate: ExchangeRate) = put(rate.id, ExchangeRate.TYPE, rate.toJson())
 

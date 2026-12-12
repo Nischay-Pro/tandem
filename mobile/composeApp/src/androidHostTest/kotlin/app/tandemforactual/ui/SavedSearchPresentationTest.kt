@@ -27,16 +27,16 @@ class SavedSearchPresentationTest {
         }
 
     private suspend fun savedSearchesRoundTrip() {
-        val legacy =
+        val draft =
             SavedActivitySearch(
                 "budget",
                 "Coffee",
                 "cafe",
                 listOf(ActivitySearchFilter(ActivitySearchField.TAG, "treat", "#treat".asUiText())),
             )
-        val saved = legacy.toSavedSearch("s1")
+        val saved = draft.toSavedSearch("s1")
         assertEquals(SavedSearch("s1", "Coffee", "cafe", listOf(SavedSearchFilter("TAG", "treat", "#treat"))), saved)
-        assertEquals(legacy.filters, saved.activityFilters())
+        assertEquals(draft.filters, saved.activityFilters())
         assertEquals(emptyList(), saved.copy(filters = listOf(SavedSearchFilter("GONE", "", ""))).activityFilters())
         assertEquals(listOf("“cafe”".asUiText(), pluralUiText(Res.plurals.activity_saved_search_filters, 1, 1)), saved.summary())
         assertEquals(listOf(uiText(Res.string.activity_search_all_transactions)), SavedSearch("s2", "Empty").summary())

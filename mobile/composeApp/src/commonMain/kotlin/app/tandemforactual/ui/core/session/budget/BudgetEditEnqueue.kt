@@ -35,7 +35,7 @@ internal suspend fun BudgetEditQueue.enqueueBudgetReorder(
     targetId: String?,
     desiredOrder: List<String>,
     encryptionPassword: String?,
-    baseOrder: List<String> = emptyList(),
+    baseOrder: List<String>,
 ): Boolean =
     persistBudgetReorderQueueMutation { queue ->
         val move = QueuedBudgetReorder(budgetId, scopeId, kind, itemId, targetId, desiredOrder, encryptionPassword, baseOrder)

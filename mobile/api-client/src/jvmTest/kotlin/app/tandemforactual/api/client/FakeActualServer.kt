@@ -447,16 +447,6 @@ internal class SealingBudgetFiles(
         plain.remove(budgetId)
         sealed(budgetId).delete()
     }
-
-    override fun sealBudget(
-        budgetId: String,
-        key: ByteArray,
-        keyInfo: String,
-    ) {
-        check(plain.directory.resolve("$budgetId.sqlite").renameTo(sealed(budgetId)))
-        keys[budgetId] = key.copyOf()
-        this.keyInfo[budgetId] = keyInfo
-    }
 }
 
 /** An API key in the shape Actual makes them, which the fake server accepts wherever Actual does. */

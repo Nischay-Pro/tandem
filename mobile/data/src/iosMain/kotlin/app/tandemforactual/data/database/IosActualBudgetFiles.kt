@@ -113,19 +113,6 @@ class IosActualBudgetFiles(
         }
     }
 
-    override fun sealBudget(
-        budgetId: String,
-        key: ByteArray,
-        keyInfo: String,
-    ) = locked {
-        val plain = path(budgetId)
-        check(files.fileExistsAtPath(plain)) { "There's no budget copy to encrypt." }
-        removeStaleStaging()
-        seal(budgetId, plain, key, keyInfo)
-        deleteWithSidecars(plain)
-        retiredCopies(budgetId).filterNot { files.fileExistsAtPath("$it.key") }.forEach(::deleteRetired)
-    }
-
     /** Copies the plaintext database at [source] into the budget's encrypted file, then records [keyInfo] beside it. */
     private fun seal(
         budgetId: String,

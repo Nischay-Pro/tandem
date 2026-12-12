@@ -106,8 +106,9 @@ class ReceiptPhotosTest {
             store.put("no-parts", ReceiptPhotos.TYPE, index("v", parts = 0, size = 1))
             store.put("too-big", ReceiptPhotos.TYPE, index("v", parts = 1, size = ReceiptPhotos.PART_BYTES + 1))
             store.put("too-many", ReceiptPhotos.TYPE, index("v", parts = 65, size = 1))
+            store.put("no-date", ReceiptPhotos.TYPE, JsonObject(index("v", parts = 1, size = 1) - "addedAt"))
 
-            listOf("no-version", "no-parts", "too-big", "too-many").forEach { assertNull(photos.load(it), it) }
+            listOf("no-version", "no-parts", "too-big", "too-many", "no-date").forEach { assertNull(photos.load(it), it) }
             assertEquals(emptyMap(), photos.attached().first())
             assertEquals(0, photos.removeOrphans(0) { emptySet() })
         }
@@ -121,7 +122,6 @@ class ReceiptPhotosTest {
             photos.save("tandem:old", bytes(3))
             clock = 1_050
             photos.save("tandem:new", bytes(3))
-            store.put("tandem:undated", ReceiptPhotos.TYPE, index("v9", parts = 1, size = 1))
             clock = 1_100
             var asked = emptySet<String>()
 
@@ -131,8 +131,8 @@ class ReceiptPhotosTest {
                     setOf("kept")
                 }
 
-            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new", "tandem:undated"), asked)
-            assertEquals(3, removed)
+            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new"), asked)
+            assertEquals(2, removed)
             assertEquals(setOf("kept", "tandem:new"), photos.attached().first().keys)
         }
 
@@ -252,5 +252,12 @@ class ReceiptPhotosTest {
         version: String,
         parts: Int,
         size: Int,
-    ) = JsonObject(mapOf("version" to JsonPrimitive(version), "parts" to JsonPrimitive(parts), "size" to JsonPrimitive(size)))
+    ) = JsonObject(
+        mapOf(
+            "version" to JsonPrimitive(version),
+            "parts" to JsonPrimitive(parts),
+            "size" to JsonPrimitive(size),
+            "addedAt" to JsonPrimitive(1_000L),
+        ),
+    )
 }

@@ -1691,24 +1691,15 @@ class BudgetSyncCoordinatorTest {
             return submitHandler(operation)
         }
 
-        override suspend fun readOperation(operationId: String): RemoteOperationResult = readOperation(operationId, null)
-
         override suspend fun readOperation(
             operation: app.tandemforactual.data.database.OutboxOperationEntity,
             encryptionPassword: String?,
         ): RemoteOperationResult {
             operationBudgets += operation.budgetId
-            return readOperation(operation.operationId, encryptionPassword)
-        }
-
-        override suspend fun readOperation(
-            operationId: String,
-            encryptionPassword: String?,
-        ): RemoteOperationResult {
             operationPolls += 1
             operationPasswords += encryptionPassword
             readOperationError?.let { throw it }
-            return operationHandler(operationId)
+            return operationHandler(operation.operationId)
         }
 
         override suspend fun discardUncertainOperation(operationId: String): RemoteOperationResult {

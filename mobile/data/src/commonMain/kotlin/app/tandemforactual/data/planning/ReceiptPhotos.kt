@@ -241,7 +241,8 @@ class ReceiptPhotos(
         val version = (get(VERSION) as? JsonPrimitive)?.contentOrNull ?: return null
         val parts = (get(PARTS) as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..MAX_PARTS } ?: return null
         val size = (get(SIZE) as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..minOf(parts * PART_BYTES, MAX_PHOTO_BYTES) } ?: return null
-        return Photo(key, version, parts, size, (get(ADDED_AT) as? JsonPrimitive)?.longOrNull ?: 0)
+        val addedAt = (get(ADDED_AT) as? JsonPrimitive)?.longOrNull ?: return null
+        return Photo(key, version, parts, size, addedAt)
     }
 
     companion object {

@@ -447,7 +447,7 @@ internal val REFRESH_FAILED_MESSAGE = uiText(Res.string.session_budget_action_re
 private val batchableOrderKinds =
     setOf(BudgetReorderKind.CATEGORY, BudgetReorderKind.CATEGORY_GROUP, BudgetReorderKind.MOVE_ACCOUNT)
 
-/** A reorder that waits on the device until the next flush. Older moves without a starting order are sent one by one. */
+/** A reorder that waits on the device until the next flush. A move without a starting order is sent on its own. */
 internal fun QueuedBudgetReorder.isOrderDraft(): Boolean = kind in batchableOrderKinds && baseOrder.isNotEmpty()
 
 /** The lists a [BudgetReorderKind.SET_ORDER] entry covers. */
