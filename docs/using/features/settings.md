@@ -17,7 +17,7 @@ While the sample budget is open, a **Sample data** card comes first. The sample 
 - **Remove sample** deletes it and goes back to the start.
 - **Connect to Actual** opens the server address screen so you can sign in to your own server.
 
-The **Budget & sync** section and **Receipt photos** don't show for the sample.
+The **Budget and sync** section and **Receipt photos** don't show for the sample.
 
 ## General
 
@@ -45,7 +45,7 @@ Spending trends and custom reports use this month.
 - **Month starts on**: the day each month starts, from **The 1st (calendar month)** to the 28th. Use it for a budget that runs from payday to payday.
 - **Start on a weekday**: a month that would start on a Saturday or Sunday starts on the Friday before.
 
-## Budget & sync
+## Budget and sync
 
 These rows show only for your own budgets, not the sample.
 
@@ -65,7 +65,7 @@ These rows show only for your own budgets, not the sample.
 
 Under Planning, a note explains rollover. For an envelope budget: "Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from." For a tracking budget: "Without rollover, each month starts from its own plan. With it, a category's leftover or overspending carries forward."
 
-## Privacy & security
+## Privacy and security
 
 - **Security and privacy**: app lock, encryption and hidden amounts. See [App lock](../security/app-lock.md) and [Privacy mode](../security/privacy-mode.md).
 - **Planning recovery key**: shows when extension sync is on and the budget isn't encrypted in Actual. Use it to add another device to your synced planning. See [Extension Sync](../tandem-extension.md#how-encryption-keys-work).
@@ -74,7 +74,7 @@ Under Planning, a note explains rollover. For an envelope budget: "Unused money 
 
 ## Your data
 
-- **Export & backup**: backups, restore and exports. See [Backups & export](../bank-sync/backups.md).
+- **Export and backup**: backups, restore and exports. See [Backups & export](../bank-sync/backups.md).
 - **Local data and storage**: see [below](#local-data-and-storage).
 - **Receipt photos**: shows for your own budgets. See [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
 
@@ -104,7 +104,7 @@ Under **Server**, **Delete from server** removes the shared copy from Actual. It
 
 Other devices can no longer sync the budget, though copies already saved on them may remain. Tandem keeps this device's copy as a dated backup and goes back to the budget list.
 
-## Automation & connections
+## Automation and connections
 
 - **Automation**: see [Automations](../automations/index.md).
 - **Connected services**: see [below](#connected-services).

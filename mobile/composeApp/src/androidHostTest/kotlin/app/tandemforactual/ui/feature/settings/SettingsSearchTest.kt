@@ -26,9 +26,9 @@ class SettingsSearchTest {
     private val entries =
         listOf(
             entry("Appearance", "General", "theme dark light"),
-            entry("Security and privacy", "Privacy & security", "biometric fingerprint face lock"),
-            entry("Export & backup", "Your data", "backup restore csv passphrase"),
-            entry("Sync preferences", "Budget & sync", "background sync wi-fi"),
+            entry("Security and privacy", "Privacy and security", "biometric fingerprint face lock"),
+            entry("Export and backup", "Your data", "backup restore csv passphrase"),
+            entry("Sync preferences", "Budget and sync", "background sync wi-fi"),
         )
 
     @Test
@@ -43,7 +43,7 @@ class SettingsSearchTest {
     @Test
     fun titlesThatStartWithTheQueryComeFirst() {
         val results = matchSettings(listOf(entries[2], entries[3]), "s")
-        assertEquals(listOf("Sync preferences", "Export & backup"), results.map { it.title })
+        assertEquals(listOf("Sync preferences", "Export and backup"), results.map { it.title })
     }
 
     @Test

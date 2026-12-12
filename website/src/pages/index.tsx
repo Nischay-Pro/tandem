@@ -430,7 +430,7 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
           "Compare snowball and avalanche strategies alongside loan and term-deposit tracking.",
       },
       {
-        name: "Retirement & Savings",
+        name: "Retirement and Savings",
         detail:
           "Plan 401(k), IRA, HSA, RRSP room, employer match, plan limits, and public pensions.",
       },
@@ -464,9 +464,9 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
       "Bank sync, statement imports, encrypted backups, and biometric lock, with sign-in that works behind your own proxy.",
     lightSrc: "screenshots/features/automations-banking-security-light.webp",
     darkSrc: "screenshots/features/automations-banking-security-dark.webp",
-    alt: "Tandem Automation, Bank Connections, Security & Privacy, and Export & Backup screens",
+    alt: "Tandem Automation, Bank Connections, Security and Privacy, and Export and Backup screens",
     caption:
-      "Automation · Bank Connections · Security & Privacy · Export & Backup",
+      "Automation · Bank Connections · Security and Privacy · Export and Backup",
     items: [
       {
         name: "5 Bank Sync Providers",

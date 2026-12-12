@@ -87,7 +87,7 @@ The sample budget is always read-only. So is a budget on an Actual server releas
 
 ## Planning recovery key
 
-**Planning recovery key** shows in **Settings** under **Privacy & security** when the open budget isn't encrypted and planning sync is on. It shows this device's key as 8 groups of 8 characters, and screenshots of it are blocked on Android.
+**Planning recovery key** shows in **Settings** under **Privacy and security** when the open budget isn't encrypted and planning sync is on. It shows this device's key as 8 groups of 8 characters, and screenshots of it are blocked on Android.
 
 - To add a device, enter the key from a device you already use under **Key from another device** on the new device and tap **Use this key**. Tandem asks for all 64 characters.
 - **Lost a device? Replace this key** makes a new key. The lost device can't read anything synced from then on, so enter the new key on every device you still use. It works only on a device that still syncs with the current key, and isn't offered while read-only is on.

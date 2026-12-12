@@ -2456,7 +2456,7 @@
     <string name="menu_budget_checkup">Budget checkup</string>
     <string name="menu_budget_checkup_hint">Find things to fix</string>
     <string name="menu_budget_fallback">Budget</string>
-    <string name="menu_budget_settings">Budget &amp; settings</string>
+    <string name="menu_budget_settings">Budget and settings</string>
     <string name="menu_cash_flow">Cash flow</string>
     <string name="menu_cash_flow_hint">Your balance ahead</string>
     <string name="menu_change_history">Change history</string>
@@ -2507,7 +2507,7 @@
     <string name="menu_reports">Reports</string>
     <string name="menu_retail_orders">Match store orders</string>
     <string name="menu_retail_orders_hint">Split purchases by the items in an order history</string>
-    <string name="menu_retirement_savings">Retirement &amp; savings</string>
+    <string name="menu_retirement_savings">Retirement and savings</string>
     <string name="menu_retirement_savings_hint">401(k), IRA, HSA and more</string>
     <string name="menu_rules">Rules</string>
     <plurals name="menu_rules_hint">
@@ -3874,7 +3874,7 @@
     <string name="route_debt_payoff">Debt payoff</string>
     <string name="route_edit_transaction">Edit transaction</string>
     <string name="route_exchange_rates">Currencies</string>
-    <string name="route_export">Export &amp; backup</string>
+    <string name="route_export">Export and backup</string>
     <string name="route_extra_money">Extra money</string>
     <string name="route_first_sync">Preparing budget</string>
     <string name="route_goal_timeline">Goal timeline</string>
@@ -3902,7 +3902,7 @@
     <string name="route_residence">Where you’ve lived</string>
     <string name="route_residence_period">Edit period</string>
     <string name="route_retail_orders">Order matching</string>
-    <string name="route_retirement">Retirement &amp; savings</string>
+    <string name="route_retirement">Retirement and savings</string>
     <string name="route_retirement_limits">Plan limits</string>
     <string name="route_retirement_match">Employer match</string>
     <string name="route_retirement_setup">Retirement accounts</string>
@@ -4942,7 +4942,7 @@
     <string name="settings_budget_rules">Budget rules</string>
     <string name="settings_budget_rules_detail">Rules that categorize transactions</string>
     <string name="settings_connected_services">Connected services</string>
-    <string name="settings_export_backup">Export &amp; backup</string>
+    <string name="settings_export_backup">Export and backup</string>
     <string name="settings_export_backup_detail">Backups, restore and exports</string>
     <string name="settings_getting_started">Getting started</string>
     <string name="settings_getting_started_detail">Tips for using Tandem</string>
@@ -5028,11 +5028,11 @@
     <string name="settings_search_no_results">No settings match “%1$s”</string>
     <string name="settings_search_placeholder">Backup, biometric, sync</string>
     <string name="settings_search_start">Start page and new transactions</string>
-    <string name="settings_section_automation_connections">Automation &amp; connections</string>
+    <string name="settings_section_automation_connections">Automation and connections</string>
     <string name="settings_section_budget">Budget</string>
-    <string name="settings_section_budget_sync">Budget &amp; sync</string>
+    <string name="settings_section_budget_sync">Budget and sync</string>
     <string name="settings_section_general">General</string>
-    <string name="settings_section_privacy">Privacy &amp; security</string>
+    <string name="settings_section_privacy">Privacy and security</string>
     <string name="settings_section_support">Support</string>
     <string name="settings_section_your_data">Your data</string>
     <string name="settings_security">Security and privacy</string>
@@ -5618,7 +5618,7 @@
     <string name="sync_history_fields_more">%1$s and more</string>
     <string name="sync_history_filter_all">All</string>
     <string name="sync_history_filter_other_devices">Other devices</string>
-    <string name="sync_history_filter_setup">Payees &amp; rules</string>
+    <string name="sync_history_filter_setup">Payees and rules</string>
     <string name="sync_history_filter_transactions">Transactions</string>
     <string name="sync_history_hide_details">Hide details</string>
     <string name="sync_history_no">No</string>

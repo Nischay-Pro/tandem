@@ -6,7 +6,7 @@ Everything runs on this device against your local copy of the open budget and sy
 
 ## Security gates
 
-![Tandem Automation, Bank Connections, Security & Privacy, and Export & Backup screens](../../images/screenshots/features/automations-banking-security-light.webp)
+![Tandem Automation, Bank Connections, Security and Privacy, and Export and Backup screens](../../images/screenshots/features/automations-banking-security-light.webp)
 
 Before any automation app or assistant can touch your budget, turn on the access you want in **Settings → Automation**. The page opens by naming who can use it on this device: Shortcuts and Siri on iOS, Tasker and any other automation app on Android, and assistants too from Android 16. Both switches start **off**.
 

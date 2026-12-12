@@ -484,7 +484,7 @@ surfaces:
   setting:watch_quick_add:
     docs: using/widgets/index.md#watch-settings
   settings-entry:automation_title:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#automation-and-connections
   settings-entry:home_customize:
     docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
@@ -521,15 +521,15 @@ surfaces:
     docs: using/features/settings.md#start-and-new-transactions
     label: Start and new transactions
   settings-entry:settings_security:
-    docs: using/features/settings.md#privacy--security
+    docs: using/features/settings.md#privacy-and-security
   settings-entry:settings_server_device:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/settings.md#budget-and-sync
   settings-entry:settings_sync_preferences:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/settings.md#budget-and-sync
   settings-entry:settings_tags:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/settings.md#budget-and-sync
   settings-entry:watch_title:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#automation-and-connections
   share-target:android-open-with:
     docs: using/bank-sync/statement-imports.md#how-to-import-a-statement
   share-target:android-share:
