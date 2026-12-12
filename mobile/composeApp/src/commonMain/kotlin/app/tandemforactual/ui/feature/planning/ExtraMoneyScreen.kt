@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.YearMovements
+import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
@@ -74,7 +75,7 @@ internal fun ExtraMoneyScreen(
     val converter = mobileSession.budgetCurrencyConverter(state)
     val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
     val extra = parseAmountMinorUnits(draft, settings)?.coerceAtLeast(0) ?: 0
-    val matchGain = rememberMatchGain(state, mobileSession, extra)
+    val (matchGain, matchMissingRates) = rememberMatchGain(state, mobileSession, extra)
     val comparison =
         ExtraMoneyGuide.compare(
             extraMinor = extra,
@@ -109,7 +110,9 @@ internal fun ExtraMoneyScreen(
                     InlineMessageKind.INFO,
                 )
             }
-            MissingRatesMessage(converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed)))
+            MissingRatesMessage(
+                (converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed)) + matchMissingRates).distinct().sorted(),
+            )
         },
         secondary = { ExtraMoneyOptions(comparison, { state.maskedCurrency(it) }, navigation.open) },
     )
@@ -126,13 +129,16 @@ internal object WhatIfStart {
     }
 }
 
-/** Employer match gained this year by adding [extraMinor] a month across the 401(k)s with a match set up; null without one. */
+/**
+ * Employer match gained this year by adding [extraMinor] a month across the 401(k)s with a match set up, null without one, and
+ * the currencies of linked accounts left out for want of a rate to US dollars.
+ */
 @Composable
 private fun rememberMatchGain(
     state: AppState,
     session: TandemMobileSession,
     extraMinor: Long,
-): Long? {
+): Pair<Long?, List<String>> {
     val profiles = session.planning.retirementProfiles.filter { it.planId == K401.id && it.match != null && it.salaryMinor != null }
     var movements by remember(state.selectedBudgetId) { mutableStateOf<Map<String, List<AccountMovement>>>(emptyMap()) }
     val planAccounts = RetirementContributions.linkedPlans(session.planning.retirementProfiles)
@@ -141,18 +147,21 @@ private fun rememberMatchGain(
         movements =
             session.insights.loadAccountMovements(state.selectedBudgetId, accountIds, state.encryptedPassword.takeIf { it.isNotBlank() })
     }
-    if (profiles.isEmpty()) return null
+    if (profiles.isEmpty()) return null to emptyList()
+    val currencies = session.budgetCurrencyConverter(state)
+    val converted = movementsIn(K401.currency, movements, currencies.accountCurrencies, currencies.rates)
     val today = platformTodayIsoDate()
     val year = today.take(4).toInt()
     val monthsLeft = 13 - today.substring(5, 7).toInt()
     val gains =
         profiles.map { profile ->
-            val years = RetirementContributions.acrossAccounts(K401, profile.accountIds, movements, planAccounts, UkPensionPayees())
+            val years =
+                RetirementContributions.acrossAccounts(K401, profile.accountIds, converted.movements, planAccounts, UkPensionPayees())
             val totals = years[year] ?: YearMovements()
             val gain: (Long) -> Long = { added -> matchGain(profile, year, totals, added) }
             gain
         }
-    return bestMatchGain(extraMinor * monthsLeft, gains)
+    return bestMatchGain(extraMinor * monthsLeft, gains) to converted.missingRates.toList()
 }
 
 /**

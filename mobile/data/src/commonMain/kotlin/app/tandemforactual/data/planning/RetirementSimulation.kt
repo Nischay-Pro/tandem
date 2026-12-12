@@ -31,7 +31,8 @@ data class RetirementScenario(
 
 /**
  * Savings at the start of each age in [ages], in today's money, across many simulated return paths. [successRate] is the
- * share of paths that paid for every year up to the target age; [typicalDepletionAge] is the middle age the others ran out.
+ * share of paths that paid for every year up to and including the target age; [typicalDepletionAge] is the middle age the
+ * others ran out.
  */
 data class RetirementSimulation(
     val ages: List<Int>,
@@ -48,8 +49,9 @@ data class RetirementSimulation(
 /**
  * A Monte Carlo retirement simulation in today's money. Each year, money going out leaves at the start of the
  * year, the balance then grows by that year's real return, and money coming in arrives at the end of the year. Ages run
- * from the current age up to the year before the target age, so the last balance is the one at the target age. The
- * random source is seeded, so the same scenario always gives the same answer.
+ * from the current age through the target age, so the last balance is what's left after the target age's year. A negative
+ * balance is a debt: it doesn't grow, money coming in pays it off first, and only spending from it counts as running out.
+ * The random source is seeded, so the same scenario always gives the same answer.
  */
 object RetirementSimulations {
     const val DEFAULT_TRIALS = 2_000
@@ -60,7 +62,7 @@ object RetirementSimulations {
         trials: Int = DEFAULT_TRIALS,
         seed: Long = DEFAULT_SEED,
     ): RetirementSimulation {
-        val years = (scenario.targetAge - scenario.currentAge).coerceAtLeast(0)
+        val years = (scenario.targetAge - scenario.currentAge + 1).coerceAtLeast(0)
         val balances = Array(years + 1) { DoubleArray(trials) }
         val depletedAt = mutableListOf<Int>()
         val random = Random(seed)
@@ -72,11 +74,12 @@ object RetirementSimulations {
             balances[0][trial] = balance
             for (year in 0 until years) {
                 balance += flows[year].coerceAtMost(0)
-                if (balance < 0) {
+                if (balance < 0 && flows[year] < 0) {
                     if (depleted == null) depleted = scenario.currentAge + year
                     balance = 0.0
                 }
-                balance = balance * returns.next(random) + flows[year].coerceAtLeast(0)
+                val growth = returns.next(random)
+                balance = (if (balance > 0) balance * growth else balance) + flows[year].coerceAtLeast(0)
                 balances[year + 1][trial] = balance
             }
             depleted?.let { depletedAt += it }
