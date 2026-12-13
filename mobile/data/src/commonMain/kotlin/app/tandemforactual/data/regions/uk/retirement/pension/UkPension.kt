@@ -63,10 +63,7 @@ object UkPension : RetirementPlan() {
         return when {
             rule == null -> standard
             thresholdIncomeMinor <= rule.thresholdIncomeMinor || adjustedIncomeMinor <= rule.adjustedIncomeMinor -> standard
-            else -> {
-                val reductionMinor = ((adjustedIncomeMinor - rule.adjustedIncomeMinor) / TAPER_DIVISOR_MINOR) * POUND_MINOR
-                maxOf(standard - reductionMinor, rule.floorMinor)
-            }
+            else -> maxOf(standard - ((adjustedIncomeMinor - rule.adjustedIncomeMinor) / TAPER_DIVISOR_MINOR) * POUND_MINOR, rule.floorMinor)
         }
     }
 
