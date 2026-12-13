@@ -275,25 +275,7 @@ private fun ReceiptPhotoChoices(
     ChoiceRow(
         stringResource(Res.string.settings_receipts_limit),
         Lucide.Archive,
-        RECEIPT_PHOTO_LIMITS_MB.map { megabytes ->
-            megabytes.toString() to
-                when {
-                    megabytes == 0 -> {
-                        stringResource(Res.string.settings_receipts_limit_none)
-                    }
-
-                    megabytes % BYTES_PER_KILOBYTE == 0 -> {
-                        stringResource(
-                            Res.string.settings_receipts_limit_gb,
-                            megabytes / BYTES_PER_KILOBYTE,
-                        )
-                    }
-
-                    else -> {
-                        stringResource(Res.string.settings_receipts_limit_mb, megabytes)
-                    }
-                }
-        },
+        RECEIPT_PHOTO_LIMITS_MB.map { megabytes -> megabytes.toString() to receiptPhotoLimitLabel(megabytes) },
         settings.limitMegabytes.toString(),
         enabled = editable,
     ) { onChange(settings.copy(limitMegabytes = it.toInt())) }
@@ -314,3 +296,11 @@ private fun ReceiptPhotoChoices(
         leadingIcon = Lucide.Archive,
     ) { onChange(settings.copy(includeInBackups = it)) }
 }
+
+@Composable
+private fun receiptPhotoLimitLabel(megabytes: Int): String =
+    when {
+        megabytes == 0 -> stringResource(Res.string.settings_receipts_limit_none)
+        megabytes % BYTES_PER_KILOBYTE == 0 -> stringResource(Res.string.settings_receipts_limit_gb, megabytes / BYTES_PER_KILOBYTE)
+        else -> stringResource(Res.string.settings_receipts_limit_mb, megabytes)
+    }
