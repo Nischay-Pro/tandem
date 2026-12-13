@@ -90,12 +90,10 @@ object UkPension : RetirementPlan() {
     }
 
     /** What you pay for [grossMinor] to reach the pension under relief at source; your provider claims the rest. */
-    fun netCost(grossMinor: Long): Long =
-        grossMinor.coerceAtLeast(0) * (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS) / WHOLE_BASIS_POINTS
+    fun netCost(grossMinor: Long): Long = grossMinor.coerceAtLeast(0) * (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS) / WHOLE_BASIS_POINTS
 
     /** What reaches the pension for [netMinor] you pay under relief at source, once your provider's claim is added. */
-    fun grossUp(netMinor: Long): Long =
-        netMinor.coerceAtLeast(0) * WHOLE_BASIS_POINTS / (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS)
+    fun grossUp(netMinor: Long): Long = netMinor.coerceAtLeast(0) * WHOLE_BASIS_POINTS / (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS)
 
     private const val POUND_MINOR = 100L
     private const val TAPER_DIVISOR_MINOR = 200L
