@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.forgetSession
-import app.tandemforactual.api.client.revokeCurrentDevice
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
 import app.tandemforactual.data.planning.unsyncedPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore

@@ -59,6 +59,7 @@ class ServerUrlTest {
             "budget.example" to false,
             "https://budget.example:99999" to false,
             "https://budget.example:port" to false,
+            "https://u%zz@budget.example" to false,
         ).forEach { (address, insecure) ->
             assertEquals("invalid-server-url", assertFailsWith<TandemApiException> { parseServerUrl(address, insecure) }.errorCode)
         }
