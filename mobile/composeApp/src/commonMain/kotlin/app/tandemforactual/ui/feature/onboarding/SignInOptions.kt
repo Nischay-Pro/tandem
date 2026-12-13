@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The password field or a note about how this server signs people in. */
 @Composable
-private fun SignInOptions(
+internal fun SignInOptions(
     state: AppState,
     mobileSession: TandemMobileSession,
     passwordActive: Boolean,

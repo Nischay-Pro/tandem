@@ -9,7 +9,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 
-const val MAX_SCHEDULE_NAME_LENGTH = 100
 private const val SCHEDULE_CHANGED = "This schedule changed in Actual. Refresh it before trying again."
 private const val NAME_LENGTH = "Schedule names must be between 1 and 100 characters"
 

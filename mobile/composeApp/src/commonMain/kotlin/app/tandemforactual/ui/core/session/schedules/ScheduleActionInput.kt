@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.schedules
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.MAX_SCHEDULE_NAME_LENGTH
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalScheduleActionOutboxItem
@@ -14,7 +15,6 @@ import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.ENCRYPTED_FIELD
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
-import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
@@ -56,7 +56,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_required))
         return false
     }
-    if (cleanName != null && cleanName.length > MAX_NAME_LENGTH) {
+    if (cleanName != null && cleanName.length > MAX_SCHEDULE_NAME_LENGTH) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_too_long))
         return false
     }

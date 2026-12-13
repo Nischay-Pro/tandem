@@ -140,8 +140,6 @@ class ActualRuleEngine(
     }
 }
 
-const val RULE_PREVIEW_LIMIT = 50
-
 private const val PREVIEW_WINDOW = 5000
 private val RULE_ONLY_FIELDS =
     setOf(

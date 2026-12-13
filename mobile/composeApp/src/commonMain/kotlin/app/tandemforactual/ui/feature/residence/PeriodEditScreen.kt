@@ -151,10 +151,13 @@ private fun PeriodDatesCard(
 ) {
     SectionCard(stringResource(Res.string.residence_dates)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            MonthField(stringResource(Res.string.residence_from), draft.fromYear, draft.fromMonth, { draft.fromYear = it }, {
-                draft.fromMonth =
-                    it
-            })
+            MonthField(
+                stringResource(Res.string.residence_from),
+                draft.fromYear,
+                draft.fromMonth,
+                onYear = { draft.fromYear = it },
+                onMonth = { draft.fromMonth = it },
+            )
             FilterPills(
                 listOf(
                     true to stringResource(Res.string.residence_still_there),
@@ -164,10 +167,13 @@ private fun PeriodDatesCard(
                 { draft.ongoing = it },
             )
             if (!draft.ongoing) {
-                MonthField(stringResource(Res.string.residence_through), draft.toYear, draft.toMonth, { draft.toYear = it }, {
-                    draft.toMonth =
-                        it
-                })
+                MonthField(
+                    stringResource(Res.string.residence_through),
+                    draft.toYear,
+                    draft.toMonth,
+                    onYear = { draft.toYear = it },
+                    onMonth = { draft.toMonth = it },
+                )
             }
             problem?.let { Text(it, color = tandemPalette.warning, fontSize = TandemTypography.label) }
         }
