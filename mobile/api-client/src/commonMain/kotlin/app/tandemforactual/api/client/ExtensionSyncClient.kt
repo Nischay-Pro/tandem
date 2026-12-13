@@ -87,11 +87,6 @@ class ExtensionSyncClient(
         return Json.parseToJsonElement(response.bodyAsText()).jsonObject
     }
 
-    private suspend fun errorCode(response: HttpResponse): String? =
-        runCatching {
-            (Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"] as? JsonObject)?.get("code")?.jsonPrimitive?.content
-        }.getOrNull()
-
     override suspend fun key(): WrappedPlanningKey? {
         val response = request { get("$base/key") { auth() } }
         if (response.status == HttpStatusCode.NotFound) return null
@@ -204,16 +199,6 @@ class ExtensionSyncClient(
         )
     }
 
-    private fun message(body: JsonObject) =
-        SealedPlanningMessage(
-            timestamp = body.text("timestamp"),
-            cell = body.text("cell"),
-            iv = Base64.decode(body.text("iv")),
-            ciphertext = Base64.decode(body.text("ciphertext")),
-        )
-
-    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
-
     companion object {
         /**
          * What this server's extension sync offers; budgets work the same without it. Null when the server couldn't say
@@ -238,7 +223,7 @@ class ExtensionSyncClient(
                         }.getOrDefault(NO_EXTENSION)
                     }
 
-                    response.status.value == 408 || response.status.value == 429 || response.status.value >= 500 -> {
+                    response.status.value in RETRYABLE_STATUSES || response.status.value >= HttpStatusCode.InternalServerError.value -> {
                         null
                     }
 
@@ -253,3 +238,20 @@ class ExtensionSyncClient(
             }
     }
 }
+
+private val RETRYABLE_STATUSES = setOf(408, 429)
+
+private suspend fun errorCode(response: HttpResponse): String? =
+    runCatching {
+        (Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"] as? JsonObject)?.get("code")?.jsonPrimitive?.content
+    }.getOrNull()
+
+private fun message(body: JsonObject) =
+    SealedPlanningMessage(
+        timestamp = body.text("timestamp"),
+        cell = body.text("cell"),
+        iv = Base64.decode(body.text("iv")),
+        ciphertext = Base64.decode(body.text("ciphertext")),
+    )
+
+private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content

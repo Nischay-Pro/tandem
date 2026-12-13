@@ -140,10 +140,10 @@ internal class FakeActualServer {
 
                     "/account/login" -> {
                         val body = (request.body as TextContent).text
-                        if ("\"loginMethod\":\"openid\"" in body) {
-                            openIdReturnUrl = Regex("\"returnUrl\":\"([^\"]+)\"").find(body)?.groupValues?.get(1)
+                        if (""""loginMethod":"openid"""" in body) {
+                            openIdReturnUrl = Regex(""""returnUrl":"([^"]+)"""").find(body)?.groupValues?.get(1)
                             respond("""{"status":"ok","data":{"returnUrl":"https://idp.example/authorize"}}""")
-                        } else if ("\"password\":\"$password\"" in body) {
+                        } else if (""""password":"$password"""" in body) {
                             respond("""{"status":"ok","data":{"token":"session"}}""")
                         } else {
                             respond("""{"status":"error","reason":"invalid-password"}""", HttpStatusCode.BadRequest)
@@ -155,7 +155,7 @@ internal class FakeActualServer {
                             files.trimEnd().removeSuffix("]}") +
                                 uploaded.values.joinToString("") {
                                     """,{"fileId":"${it.fileId}","groupId":"${it.groupId}","name":"${it.name}"${
-                                        it.encryptMeta?.let { ",\"encryptKeyId\":\"key\"" }.orEmpty()
+                                        it.encryptMeta?.let { ""","encryptKeyId":"key"""" }.orEmpty()
                                     }}"""
                                 } + "]}",
                         )
@@ -330,7 +330,7 @@ private suspend fun FakeActualServer.respondSecret(
         if (request.method == HttpMethod.Delete) {
             request.url.encodedPath.substringAfterLast('/')
         } else {
-            Regex("\"name\":\"([^\"]+)\"").find((request.body as TextContent).text)!!.groupValues[1]
+            Regex(""""name":"([^"]+)"""").find((request.body as TextContent).text)!!.groupValues[1]
         }
     val denied =
         when {
@@ -343,7 +343,7 @@ private suspend fun FakeActualServer.respondSecret(
     if (request.method == HttpMethod.Delete) {
         secrets.remove(key)
     } else {
-        secrets[key] = Regex("\"value\":\"([^\"]+)\"").find((request.body as TextContent).text)!!.groupValues[1]
+        secrets[key] = Regex(""""value":"([^"]+)"""").find((request.body as TextContent).text)!!.groupValues[1]
     }
     return scope.respond("""{"status":"ok"}""")
 }

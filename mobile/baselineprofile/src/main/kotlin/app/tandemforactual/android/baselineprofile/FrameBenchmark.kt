@@ -23,15 +23,15 @@ class FrameBenchmark {
     @Test
     fun budgetScroll() =
         frames(Tandem.BUDGET) {
-            repeat(3) { device.scrollContent(down = true) }
-            repeat(3) { device.scrollContent(down = false) }
+            repeat(SCROLLS) { device.scrollContent(down = true) }
+            repeat(SCROLLS) { device.scrollContent(down = false) }
         }
 
     @Test
     fun activityScroll() =
         frames(Tandem.ACTIVITY) {
-            repeat(3) { device.scrollContent(down = true) }
-            repeat(3) { device.scrollContent(down = false) }
+            repeat(SCROLLS) { device.scrollContent(down = true) }
+            repeat(SCROLLS) { device.scrollContent(down = false) }
         }
 
     @Test
@@ -69,3 +69,5 @@ class FrameBenchmark {
         const val ITERATIONS = 5
     }
 }
+
+private const val SCROLLS = 3

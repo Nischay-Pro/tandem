@@ -84,7 +84,7 @@ abstract class TaskerSettingsActivity<I : Any, O : Any, R : TaskerPluginRunner<I
     }
 }
 
-private val TASKER_SYSTEM_VARIABLE = Regex("^%(err|errmsg|caller|priority|tasker_\\w*)(\\(\\))?$", RegexOption.IGNORE_CASE)
+private val TASKER_SYSTEM_VARIABLE = Regex("""^%(err|errmsg|caller|priority|tasker_\w*)(\(\))?$""", RegexOption.IGNORE_CASE)
 
 /** Variables worth typing into a field: Tasker's own error and run-state variables never hold an amount or a name. */
 internal fun inputVariables(variables: Array<String>): List<String> =

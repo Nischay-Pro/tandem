@@ -33,8 +33,8 @@ internal class PendingWebDavUpload(
 
     override fun read(): QueuedWebDavBackup? =
         synchronized(lock) {
-            val lines = runCatching { about.readText() }.getOrNull()?.split("\n", limit = 3) ?: return null
-            if (lines.size != 3 || !bytes.isFile) return null
+            val lines = runCatching { about.readText() }.getOrNull()?.split("\n", limit = QUEUED_FIELDS) ?: return null
+            if (lines.size != QUEUED_FIELDS || !bytes.isFile) return null
             QueuedWebDavBackup(lines[0], lines[1], lines[2])
         }
 
@@ -68,8 +68,16 @@ class AutomaticBackupUploadWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val pending = PendingWebDavUpload(applicationContext)
-        if (runCatching { pending.read() }.getOrElse { return Result.retry() } == null) return Result.success()
-        val database = runCatching { TandemProcess.database(applicationContext) }.getOrElse { return Result.retry() }
+        val queued = runCatching { pending.read() }
+        return when {
+            queued.isFailure -> Result.retry()
+            queued.getOrNull() == null -> Result.success()
+            else -> upload(pending)
+        }
+    }
+
+    private suspend fun upload(pending: PendingWebDavUpload): Result {
+        val database = runCatching { TandemProcess.database(applicationContext) }.getOrNull() ?: return Result.retry()
         val finished =
             uploadQueuedWebDavBackup(
                 AppPreferencesStore(database),
@@ -80,3 +88,5 @@ class AutomaticBackupUploadWorker(
         return if (finished) Result.success() else Result.retry()
     }
 }
+
+private const val QUEUED_FIELDS = 3

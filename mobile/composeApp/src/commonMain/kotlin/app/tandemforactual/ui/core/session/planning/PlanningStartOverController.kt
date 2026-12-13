@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.ServerBudgetEncryption
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.serverEncryption
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected

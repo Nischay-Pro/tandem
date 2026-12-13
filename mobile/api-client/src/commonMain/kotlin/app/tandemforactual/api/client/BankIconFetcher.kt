@@ -41,8 +41,10 @@ class BankIconFetcher private constructor(
     /** The icon for [domain], or null when the site has none Tandem can use; throws when the site can't be reached. */
     suspend fun fetch(domain: String): BankIcon? {
         val host = bankIconHost(domain) ?: return null
-        val origin = Url("https://$host/")
-        iconAt(Url("https://$host/favicon.ico"))?.let { return it }
+        return iconAt(Url("https://$host/favicon.ico")) ?: declaredIcon(Url("https://$host/"))
+    }
+
+    private suspend fun declaredIcon(origin: Url): BankIcon? {
         val (page, html) = download(origin, MAX_PAGE_BYTES) ?: return null
         return declaredIcons(html.decodeToString(), page)
             .take(MAX_CANDIDATES)
@@ -63,19 +65,23 @@ class BankIconFetcher private constructor(
 
     /** The final address and body, following up to a few HTTPS redirects within public hosts. */
     private suspend fun download(
-        start: Url,
+        url: Url,
         limit: Int,
-    ): Pair<Url, ByteArray>? {
-        var url = start
-        repeat(MAX_REDIRECTS + 1) {
-            val outcome = get(url, limit) ?: return null
-            when (outcome) {
-                is Fetched.Body -> return url to outcome.bytes
-                is Fetched.Redirect -> url = safeUrl(outcome.location, url) ?: return null
+        redirectsLeft: Int = MAX_REDIRECTS,
+    ): Pair<Url, ByteArray>? =
+        when (val outcome = get(url, limit)) {
+            null -> {
+                null
+            }
+
+            is Fetched.Body -> {
+                url to outcome.bytes
+            }
+
+            is Fetched.Redirect -> {
+                safeUrl(outcome.location, url)?.takeIf { redirectsLeft > 0 }?.let { download(it, limit, redirectsLeft - 1) }
             }
         }
-        return null
-    }
 
     private suspend fun get(
         url: Url,
@@ -85,7 +91,7 @@ class BankIconFetcher private constructor(
             val status = response.status
             val location = response.headers[HttpHeaders.Location]
             when {
-                status.value in 300..399 && location != null -> {
+                status.value in REDIRECT_STATUSES && location != null -> {
                     Fetched.Redirect(location)
                 }
 
@@ -138,6 +144,9 @@ class BankIconFetcher private constructor(
     }
 }
 
+private val REDIRECT_STATUSES = 300..399
+private const val MAX_LABEL_LENGTH = 63
+private const val HTTPS_PORT = 443
 private val HOST_LABEL = Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
 private val PRIVATE_SUFFIXES = listOf(".local", ".localhost", ".internal", ".lan", ".home", ".arpa")
 
@@ -155,7 +164,7 @@ fun bankIconHost(domain: String): String? {
     val labels = host.split('.')
     return host.takeIf {
         labels.size >= 2 &&
-            labels.all { label -> label.length <= 63 && HOST_LABEL.matches(label) } &&
+            labels.all { label -> label.length <= MAX_LABEL_LENGTH && HOST_LABEL.matches(label) } &&
             labels.last().all { it in 'a'..'z' } &&
             PRIVATE_SUFFIXES.none { suffix -> host.endsWith(suffix) }
     }
@@ -169,16 +178,15 @@ internal fun safeUrl(
     val value = reference.trim().replace("&amp;", "&")
     val absolute =
         when {
-            value.isEmpty() -> return null
+            value.isEmpty() -> null
             value.startsWith("//") -> "https:$value"
             value.contains("://") -> value
             value.startsWith("/") -> "https://${base.host}$value"
-            value.contains(':') -> return null
+            value.contains(':') -> null
             else -> "https://${base.host}${base.encodedPath.substringBeforeLast('/')}/$value"
         }
-    val url = runCatching { Url(absolute) }.getOrNull() ?: return null
-    return url.takeIf {
-        it.protocol == URLProtocol.HTTPS && it.port == 443 && it.user == null && bankIconHost(it.host) == it.host
+    return absolute?.let { runCatching { Url(it) }.getOrNull() }?.takeIf {
+        it.protocol == URLProtocol.HTTPS && it.port == HTTPS_PORT && it.user == null && bankIconHost(it.host) == it.host
     }
 }
 
@@ -211,7 +219,7 @@ private fun attribute(
     name: String,
 ): String? {
     val match =
-        Regex("\\s$name\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOption.IGNORE_CASE).find(tag) ?: return null
+        Regex("""\s$name\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))""", RegexOption.IGNORE_CASE).find(tag) ?: return null
     return match.groupValues
         .drop(2)
         .firstOrNull { it.isNotEmpty() }
@@ -220,12 +228,24 @@ private fun attribute(
 
 /** The image format from the file's first bytes, or null when it isn't an icon Tandem can show safely. */
 internal fun bankIconFormat(bytes: ByteArray): BankIconFormat? {
-    fun startsWith(vararg prefix: Int) = bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it].toByte() }
+    fun startsWith(prefix: IntArray) = bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it].toByte() }
     return when {
-        startsWith(0, 0, 1, 0) -> BankIconFormat.ICO
-        startsWith(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) -> BankIconFormat.PNG
-        startsWith(0xFF, 0xD8, 0xFF) -> BankIconFormat.JPEG
-        bytes.size >= 12 && bytes.decodeToString(0, 4) == "RIFF" && bytes.decodeToString(8, 12) == "WEBP" -> BankIconFormat.WEBP
+        startsWith(ICO_SIGNATURE) -> BankIconFormat.ICO
+        startsWith(PNG_SIGNATURE) -> BankIconFormat.PNG
+        startsWith(JPEG_SIGNATURE) -> BankIconFormat.JPEG
+        isWebp(bytes) -> BankIconFormat.WEBP
         else -> null
     }
 }
+
+private val ICO_SIGNATURE = intArrayOf(0, 0, 1, 0)
+private val PNG_SIGNATURE = intArrayOf(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+private val JPEG_SIGNATURE = intArrayOf(0xFF, 0xD8, 0xFF)
+private const val RIFF_TAG_END = 4
+private const val WEBP_TAG_START = 8
+private const val WEBP_TAG_END = 12
+
+private fun isWebp(bytes: ByteArray) =
+    bytes.size >= WEBP_TAG_END &&
+        bytes.decodeToString(0, RIFF_TAG_END) == "RIFF" &&
+        bytes.decodeToString(WEBP_TAG_START, WEBP_TAG_END) == "WEBP"

@@ -14,7 +14,7 @@ internal fun netWorthWidgetViews(
     manager: AppWidgetManager,
     id: Int,
     summary: NetWorthWidgetSummary?,
-): RemoteViews = sizedWidgetViews(manager, id, SizeF(180f, 110f)) { netWorthViews(context, summary, it) }
+): RemoteViews = sizedWidgetViews(manager, id, fallbackWidthDp = 180f, fallbackHeightDp = 110f) { netWorthViews(context, summary, it) }
 
 /** The widget at one size: the total sized to fit, and the assets and debts line only when there is room for it. */
 internal fun netWorthViews(
@@ -39,25 +39,33 @@ internal fun netWorthViews(
             },
         ),
     )
-    if (summary != null && !hidden) {
-        val total = summary.netWorthMinor
-        val textWidth = sizeDp.width - NET_WORTH_SIDES_DP
-        val amount = fitAmount(context, total?.let { formatBudgetCurrency(it, summary.displaySettings) } ?: "—", TOTAL_SP, textWidth)
-        if (total != null && total < 0) {
-            views.showAmount(R.id.widget_net_worth_negative, R.id.widget_net_worth, amount)
-        } else {
-            views.showAmount(R.id.widget_net_worth, R.id.widget_net_worth_negative, amount)
-        }
-        val detail = netWorthDetail(context, summary)
-        views.setTextViewText(R.id.widget_net_worth_detail, detail)
-        val used = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = textWidth) + amount.heightDp
-        val room = sizeDp.height - NET_WORTH_ENDS_DP - used
-        val fits = wrappedHeightDp(context, detail, DETAIL_SP, bold = false, widthDp = textWidth) <= room
-        views.setViewVisibility(R.id.widget_net_worth_detail, if (fits) View.VISIBLE else View.GONE)
-        val shown = if (total != null && total < 0) R.id.widget_net_worth_negative else R.id.widget_net_worth
-        views.setContentDescription(shown, spokenWith(amount.spoken, if (fits) emptyList() else listOf(detail)))
-    }
+    if (summary != null && !hidden) showNetWorth(context, views, summary, title, sizeDp)
     return views
+}
+
+private fun showNetWorth(
+    context: Context,
+    views: RemoteViews,
+    summary: NetWorthWidgetSummary,
+    title: String,
+    sizeDp: SizeF,
+) {
+    val total = summary.netWorthMinor
+    val textWidth = sizeDp.width - NET_WORTH_SIDES_DP
+    val amount = fitAmount(context, total?.let { formatBudgetCurrency(it, summary.displaySettings) } ?: "—", TOTAL_SP, textWidth)
+    if (total != null && total < 0) {
+        views.showAmount(R.id.widget_net_worth_negative, R.id.widget_net_worth, amount)
+    } else {
+        views.showAmount(R.id.widget_net_worth, R.id.widget_net_worth_negative, amount)
+    }
+    val detail = netWorthDetail(context, summary)
+    views.setTextViewText(R.id.widget_net_worth_detail, detail)
+    val used = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = textWidth) + amount.heightDp
+    val room = sizeDp.height - NET_WORTH_ENDS_DP - used
+    val fits = wrappedHeightDp(context, detail, DETAIL_SP, bold = false, widthDp = textWidth) <= room
+    views.setViewVisibility(R.id.widget_net_worth_detail, if (fits) View.VISIBLE else View.GONE)
+    val shown = if (total != null && total < 0) R.id.widget_net_worth_negative else R.id.widget_net_worth
+    views.setContentDescription(shown, spokenWith(amount.spoken, if (fits) emptyList() else listOf(detail)))
 }
 
 /** "Net worth · Home", or just "Net worth" before a budget is open. */

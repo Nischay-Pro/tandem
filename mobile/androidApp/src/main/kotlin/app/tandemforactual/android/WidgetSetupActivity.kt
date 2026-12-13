@@ -72,18 +72,23 @@ class WidgetSetupActivity : ComponentActivity() {
         kind: SetupKind,
         repository: LocalBudgetRepository,
         preferences: Map<String, String>,
-    ): WidgetSetupContent {
-        if (kind == SetupKind.QUICK_ADD) {
-            accounts = runCatching { widgetAccountChoices(repository, preferences) }.getOrNull().orEmpty()
-            return quickAddContent(this, accounts, WidgetSettings.account(this, widgetId))
+    ): WidgetSetupContent =
+        when (kind) {
+            SetupKind.QUICK_ADD -> {
+                accounts = runCatching { widgetAccountChoices(repository, preferences) }.getOrNull().orEmpty()
+                quickAddContent(this, accounts, WidgetSettings.account(this, widgetId))
+            }
+
+            SetupKind.ACCOUNTS -> {
+                val choices = runCatching { widgetAccountChoices(repository, preferences) }.getOrNull()
+                accountsContent(this, choices, WidgetSettings.accounts(this, widgetId))
+            }
+
+            else -> {
+                val categories = runCatching { widgetCategoryChoices(repository, preferences, LocalDate.now().toString()) }.getOrNull()
+                categoryContent(this, categories, WidgetSettings.categories(this, widgetId))
+            }
         }
-        if (kind == SetupKind.ACCOUNTS) {
-            val choices = runCatching { widgetAccountChoices(repository, preferences) }.getOrNull()
-            return accountsContent(this, choices, WidgetSettings.accounts(this, widgetId))
-        }
-        val categories = runCatching { widgetCategoryChoices(repository, preferences, LocalDate.now().toString()) }.getOrNull()
-        return categoryContent(this, categories, WidgetSettings.categories(this, widgetId))
-    }
 
     private fun save(
         kind: SetupKind,

@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.api.client.WebDavException
 import app.tandemforactual.api.client.WebDavProblem
+import app.tandemforactual.api.client.planningTransport
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.FolderPlanningTransport
 import app.tandemforactual.data.planning.PlanningFolder

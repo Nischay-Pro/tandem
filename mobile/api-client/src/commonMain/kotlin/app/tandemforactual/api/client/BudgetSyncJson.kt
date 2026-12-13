@@ -105,9 +105,9 @@ object BudgetSyncJson {
     /** A schedule posts a fixed amount, or the rounded midpoint of an "is between" range. */
     private fun JsonObject.scheduleAmount(): Long? {
         val range = this["amount"] as? JsonObject ?: return firstLong("amount", "amountMinor")
-        val low = range.firstLong("num1") ?: return null
-        val high = range.firstLong("num2") ?: return null
-        return jsMathRound((low + high) / 2.0).toLong()
+        return range.firstLong("num1")?.let { low ->
+            range.firstLong("num2")?.let { high -> jsMathRound((low + high) / 2.0).toLong() }
+        }
     }
 
     private fun JsonObject.firstString(vararg names: String): String? = names.firstNotNullOfOrNull { name -> optionalString(name) }

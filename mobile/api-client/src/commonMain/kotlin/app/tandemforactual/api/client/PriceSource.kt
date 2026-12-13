@@ -10,7 +10,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import kotlin.math.roundToLong
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -46,7 +45,10 @@ sealed class PriceException(
     class BadResponse : PriceException("The price server sent a response Tandem couldn’t read.")
 }
 
-/** Delayed quotes from Yahoo Finance's public chart endpoint, which needs no key, cookie or crumb. One ticker per request, never retried. */
+/**
+ * Delayed quotes from Yahoo Finance's public chart endpoint, which needs no key, cookie or crumb.
+ * One ticker per request, never retried.
+ */
 class YahooPriceSource private constructor(
     private val http: HttpClient,
     private val root: String,
@@ -60,45 +62,52 @@ class YahooPriceSource private constructor(
     override suspend fun quote(symbol: String): PriceQuote {
         val ticker = symbol.trim().uppercase()
         if (!isTicker(ticker)) throw PriceException.UnknownSymbol()
-        val (status, text) =
-            try {
-                http
-                    .get("$root/v8/finance/chart/${ticker.encodeURLPathPart()}") {
-                        parameter("range", "1d")
-                        parameter("interval", "1d")
-                    }.let { it.status to it.bodyAsText() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                throw PriceException.Unreachable(error)
-            }
-        when {
-            status == HttpStatusCode.TooManyRequests -> throw PriceException.RateLimited()
-            status == HttpStatusCode.NotFound -> throw PriceException.UnknownSymbol()
-            status.value >= 500 -> throw PriceException.Unreachable()
-            !status.isSuccess() -> throw PriceException.BadResponse()
-        }
+        val (status, text) = fetch(ticker)
+        statusFailure(status)?.let { throw it }
         return parse(ticker, text)
     }
+
+    private suspend fun fetch(ticker: String): Pair<HttpStatusCode, String> =
+        requestWork(PriceException::Unreachable) {
+            http
+                .get("$root/v8/finance/chart/${ticker.encodeURLPathPart()}") {
+                    parameter("range", "1d")
+                    parameter("interval", "1d")
+                }.let { it.status to it.bodyAsText() }
+        }
+
+    private fun statusFailure(status: HttpStatusCode): PriceException? =
+        when {
+            status == HttpStatusCode.TooManyRequests -> PriceException.RateLimited()
+            status == HttpStatusCode.NotFound -> PriceException.UnknownSymbol()
+            status.value >= HttpStatusCode.InternalServerError.value -> PriceException.Unreachable()
+            !status.isSuccess() -> PriceException.BadResponse()
+            else -> null
+        }
 
     private fun parse(
         ticker: String,
         text: String,
     ): PriceQuote {
+        val meta = quoteMeta(text)
+        val price =
+            (meta["regularMarketPrice"] as? JsonPrimitive)
+                ?.takeIf { !it.isString }
+                ?.doubleOrNull
+                ?.takeIf { it.isFinite() && it > 0 }
+        val time = (meta["regularMarketTime"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 }
+        val quoted = (meta["currency"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (price == null || time == null || quoted == null) throw PriceException.BadResponse()
+        val (currency, divisor) = SUBUNITS[quoted] ?: (quoted.uppercase() to 1.0)
+        val minor = (price / divisor * HUNDREDTHS).roundToLong()
+        if (!CURRENCY.matches(currency) || minor <= 0) throw PriceException.BadResponse()
+        return PriceQuote(ticker, minor, currency, time)
+    }
+
+    private fun quoteMeta(text: String): JsonObject {
         val chart = (runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("chart") as? JsonObject
         val results = chart?.get("result") as? JsonArray ?: throw PriceException.BadResponse()
-        val meta = (results.firstOrNull() as? JsonObject)?.get("meta") as? JsonObject ?: throw PriceException.UnknownSymbol()
-        val price = (meta["regularMarketPrice"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
-        val time = (meta["regularMarketTime"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
-        val quoted = (meta["currency"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        if (price == null || !price.isFinite() || price <= 0 || time == null || time < 0 || quoted == null) {
-            throw PriceException.BadResponse()
-        }
-        val (currency, divisor) = SUBUNITS[quoted] ?: (quoted.uppercase() to 1.0)
-        if (!CURRENCY.matches(currency)) throw PriceException.BadResponse()
-        val minor = (price / divisor * HUNDREDTHS).roundToLong()
-        if (minor <= 0) throw PriceException.BadResponse()
-        return PriceQuote(ticker, minor, currency, time)
+        return (results.firstOrNull() as? JsonObject)?.get("meta") as? JsonObject ?: throw PriceException.UnknownSymbol()
     }
 
     companion object {
@@ -131,3 +140,7 @@ class YahooPriceSource private constructor(
         }
     }
 }
+
+private val DECIMAL = Regex("""^\d+(\.\d+)?([eE][+-]?\d+)?$""")
+
+internal fun isPositiveDecimal(text: String): Boolean = DECIMAL.matches(text) && text.toDouble().let { it > 0.0 && it.isFinite() }

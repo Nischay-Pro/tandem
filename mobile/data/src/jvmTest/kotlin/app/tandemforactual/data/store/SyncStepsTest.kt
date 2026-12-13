@@ -18,6 +18,7 @@ class SyncStepsTest : BudgetSyncCoordinatorFixtures() {
                     BudgetSyncTransportException(IllegalStateException("offline")),
                     BudgetSyncProtocolException("bad page"),
                     SQLiteException("disk I/O error"),
+                    PlatformSecurityException("bad tag"),
                     IllegalStateException("state"),
                     IllegalArgumentException("argument"),
                     UnsupportedOperationException("unsupported"),

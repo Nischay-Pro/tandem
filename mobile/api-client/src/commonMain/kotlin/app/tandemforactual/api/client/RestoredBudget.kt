@@ -36,29 +36,35 @@ suspend fun TandemApiClient.restoreBudgetAsNew(
     }
 
 /** The backup's database with Actual's sync history, caches and Tandem's own tables removed, and its key details. */
-private fun TandemApiClient.prepareForUpload(
+private suspend fun TandemApiClient.prepareForUpload(
     files: ActualBudgetFiles,
     database: ByteArray,
 ): Pair<ByteArray, ActualKeyInfo?> {
     val scratch = "restore-${newId()}"
     try {
-        val db =
-            if (files.canSeal) {
-                files.installSealed(scratch, database, Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}")
-            } else {
-                files.install(scratch, database)
-            }
-        try {
-            val keyInfo = ActualDirectBudget.storedKeyInfo(db)
-            clearSyncHistory(db)
-            return files.snapshot(scratch) { files.exportPlain(scratch, db, it) } to keyInfo
-        } finally {
-            db.close()
-        }
-    } catch (error: Exception) {
-        throw TandemApiException("backup_unreadable", cause = error)
+        return budgetWork({ TandemApiException("backup_unreadable", cause = it) }) { preparedScratchCopy(files, scratch, database) }
     } finally {
         files.remove(scratch)
+    }
+}
+
+private fun preparedScratchCopy(
+    files: ActualBudgetFiles,
+    scratch: String,
+    database: ByteArray,
+): Pair<ByteArray, ActualKeyInfo?> {
+    val db =
+        if (files.canSeal) {
+            files.installSealed(scratch, database, Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}")
+        } else {
+            files.install(scratch, database)
+        }
+    try {
+        val keyInfo = ActualDirectBudget.storedKeyInfo(db)
+        clearSyncHistory(db)
+        return files.snapshot(scratch) { files.exportPlain(scratch, db, it) } to keyInfo
+    } finally {
+        db.close()
     }
 }
 
@@ -68,7 +74,10 @@ internal fun clearSyncHistory(db: ActualDatabase) {
     db.transaction {
         CLEARED_TABLES.filter(tables::contains).forEach { db.execute("DELETE FROM $it") }
         TOMBSTONED_TABLES.filter(tables::contains).forEach { db.execute("DELETE FROM $it WHERE tombstone = 1") }
-        tables.filter { it.startsWith("tandem_") }.forEach { db.execute("DROP TABLE \"${it.replace("\"", "\"\"")}\"") }
+        tables.filter { it.startsWith("tandem_") }.forEach {
+            val quoted = it.replace("\"", "\"\"")
+            db.execute("""DROP TABLE "$quoted"""")
+        }
     }
 }
 

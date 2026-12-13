@@ -16,7 +16,10 @@ internal fun accountBalancesWidgetViews(
     manager: AppWidgetManager,
     widgetId: Int,
     summary: AccountBalancesWidgetSummary?,
-): RemoteViews = sizedWidgetViews(manager, widgetId, SizeF(180f, 110f)) { accountBalancesViews(context, widgetId, summary, it) }
+): RemoteViews =
+    sizedWidgetViews(manager, widgetId, fallbackWidthDp = 180f, fallbackHeightDp = 110f) {
+        accountBalancesViews(context, widgetId, summary, it)
+    }
 
 /** The widget at one size: as many accounts as fit once their names wrap. */
 internal fun accountBalancesViews(

@@ -16,13 +16,6 @@ object WatchPaths {
 
 object WatchCodec {
     const val MAX_SUMMARY_BYTES = 2048
-    private const val SHORT_NAME = 18
-
-    private val json =
-        Json {
-            ignoreUnknownKeys = true
-            explicitNulls = false
-        }
 
     /** The summary as compact JSON, trimmed until it fits in [MAX_SUMMARY_BYTES]. */
     fun encode(summary: WatchSummary): ByteArray = encodeRaw(fitted(summary))
@@ -56,53 +49,62 @@ object WatchCodec {
 
     fun decodeQueue(text: String?): List<PendingQuickAdd> =
         text?.let { runCatching { json.decodeFromString(PendingQuickAdd.listSerializer, it) }.getOrNull() }.orEmpty()
-
-    private fun encodeRaw(summary: WatchSummary): ByteArray = encodeWith(WatchSummary.serializer(), summary)
-
-    private fun <T> encodeWith(
-        serializer: KSerializer<T>,
-        value: T,
-    ): ByteArray = json.encodeToString(serializer, value).encodeToByteArray()
-
-    private fun <T> decode(
-        serializer: KSerializer<T>,
-        bytes: ByteArray,
-    ): T? = runCatching { json.decodeFromString(serializer, bytes.decodeToString()) }.getOrNull()
-
-    /** Ever smaller versions: fewer recent transactions, then no extras, then shorter names, then fewer categories. */
-    private fun trims(summary: WatchSummary): Sequence<WatchSummary> =
-        sequence {
-            for (keep in WatchSummary.MAX_RECENT downTo 0) {
-                yield(summary.copy(categories = summary.categories.map { it.copy(recent = it.recent.take(keep)) }))
-            }
-            val bare = summary.copy(categories = summary.categories.map { it.copy(recent = emptyList()) })
-            val lean = bare.copy(quickCategories = emptyList(), recentPayees = emptyList())
-            yield(lean)
-            val short = lean.shortened()
-            yield(short)
-            for (keep in short.categories.size - 1 downTo 0) {
-                yield(short.copy(categories = short.categories.take(keep)))
-            }
-        }
-
-    private fun WatchSummary.shortened(): WatchSummary =
-        copy(
-            budgetName = budgetName.short(),
-            accountName = accountName?.short(),
-            categories = categories.map { it.copy(name = it.name.short()) },
-            bills = bills.map { it.copy(name = it.name.short()) },
-            money = money.copy(symbol = money.symbol.take(4)),
-        )
-
-    private fun emptied(summary: WatchSummary): WatchSummary =
-        summary.copy(
-            budgetName = summary.budgetName.short(),
-            accountName = null,
-            categories = emptyList(),
-            quickCategories = emptyList(),
-            recentPayees = emptyList(),
-            bills = emptyList(),
-        )
-
-    private fun String.short(): String = if (length <= SHORT_NAME) this else take(SHORT_NAME - 1).trimEnd() + "…"
 }
+
+private const val MAX_SYMBOL_LENGTH = 4
+private const val SHORT_NAME = 18
+
+private val json =
+    Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    }
+
+private fun encodeRaw(summary: WatchSummary): ByteArray = encodeWith(WatchSummary.serializer(), summary)
+
+private fun <T> encodeWith(
+    serializer: KSerializer<T>,
+    value: T,
+): ByteArray = json.encodeToString(serializer, value).encodeToByteArray()
+
+private fun <T> decode(
+    serializer: KSerializer<T>,
+    bytes: ByteArray,
+): T? = runCatching { json.decodeFromString(serializer, bytes.decodeToString()) }.getOrNull()
+
+/** Ever smaller versions: fewer recent transactions, then no extras, then shorter names, then fewer categories. */
+private fun trims(summary: WatchSummary): Sequence<WatchSummary> =
+    sequence {
+        for (keep in WatchSummary.MAX_RECENT downTo 0) {
+            yield(summary.copy(categories = summary.categories.map { it.copy(recent = it.recent.take(keep)) }))
+        }
+        val bare = summary.copy(categories = summary.categories.map { it.copy(recent = emptyList()) })
+        val lean = bare.copy(quickCategories = emptyList(), recentPayees = emptyList())
+        yield(lean)
+        val short = lean.shortened()
+        yield(short)
+        for (keep in short.categories.size - 1 downTo 0) {
+            yield(short.copy(categories = short.categories.take(keep)))
+        }
+    }
+
+private fun WatchSummary.shortened(): WatchSummary =
+    copy(
+        budgetName = budgetName.short(),
+        accountName = accountName?.short(),
+        categories = categories.map { it.copy(name = it.name.short()) },
+        bills = bills.map { it.copy(name = it.name.short()) },
+        money = money.copy(symbol = money.symbol.take(MAX_SYMBOL_LENGTH)),
+    )
+
+private fun emptied(summary: WatchSummary): WatchSummary =
+    summary.copy(
+        budgetName = summary.budgetName.short(),
+        accountName = null,
+        categories = emptyList(),
+        quickCategories = emptyList(),
+        recentPayees = emptyList(),
+        bills = emptyList(),
+    )
+
+private fun String.short(): String = if (length <= SHORT_NAME) this else take(SHORT_NAME - 1).trimEnd() + "…"

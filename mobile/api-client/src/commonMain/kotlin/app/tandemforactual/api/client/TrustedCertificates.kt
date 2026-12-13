@@ -95,7 +95,7 @@ fun certificateFingerprint(der: ByteArray): String =
     sha256(der).joinToString(":") {
         it
             .toUByte()
-            .toString(16)
+            .toString(HEX_RADIX)
             .padStart(2, '0')
             .uppercase()
     }

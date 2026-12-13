@@ -1,5 +1,7 @@
 package app.tandemforactual.wear.data
 
+import app.tandemforactual.watch.HUNDREDTHS_PER_UNIT
+
 /**
  * An amount typed the way a till takes it: each digit shifts in from the right, so 1, 2, 5, 0 reads 12.50 with two
  * decimals. Turning the crown moves it a whole unit at a time.
@@ -11,7 +13,7 @@ data class AmountEntry(
 ) {
     private val step: Long get() =
         if (fractionDigits <= 0) {
-            100
+            HUNDREDTHS_PER_UNIT
         } else if (fractionDigits == 1) {
             10
         } else {
@@ -28,7 +30,7 @@ data class AmountEntry(
 
     fun backspace(): AmountEntry = copy(minor = (minor / (10 * step)) * step)
 
-    fun turn(units: Int): AmountEntry = copy(minor = (minor + units * 100L).coerceIn(0, MAX_MINOR))
+    fun turn(units: Int): AmountEntry = copy(minor = (minor + units * HUNDREDTHS_PER_UNIT).coerceIn(0, MAX_MINOR))
 
     fun flipSign(): AmountEntry = copy(spending = !spending)
 
@@ -51,9 +53,11 @@ data class AmountEntry(
             val decimals = if (mark >= 0) number.length - mark - 1 else 0
             val whole = if (mark >= 0 && decimals in 1..2) number.substring(0, mark) else number
             val fraction = if (mark >= 0 && decimals in 1..2) number.substring(mark + 1) else ""
-            val units = whole.filter(Char::isDigit).ifEmpty { "0" }.toLongOrNull() ?: return null
-            val hundredths = if (fractionDigits <= 0) 0 else fraction.padEnd(2, '0').take(2).toLong()
-            return (units * 100 + hundredths).takeIf { it in 1..MAX_MINOR }
+            val units = whole.filter(Char::isDigit).ifEmpty { "0" }.toLongOrNull()
+            return units?.let {
+                val hundredths = if (fractionDigits <= 0) 0 else fraction.padEnd(2, '0').take(2).toLong()
+                (it * HUNDREDTHS_PER_UNIT + hundredths).takeIf { minor -> minor in 1..MAX_MINOR }
+            }
         }
     }
 }

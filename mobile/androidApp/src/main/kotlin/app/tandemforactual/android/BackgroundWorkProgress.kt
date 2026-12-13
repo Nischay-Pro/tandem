@@ -25,13 +25,13 @@ internal enum class BackgroundWork(
         "tandem-backups",
         R.string.notification_channel_backups,
         R.string.notification_channel_backups_description,
-        4_301,
+        notificationId = 4_301,
     ),
     SYNC(
         "tandem-background-sync",
         R.string.notification_channel_background_sync,
         R.string.notification_channel_background_sync_description,
-        4_302,
+        notificationId = 4_302,
     ),
 }
 
@@ -48,12 +48,21 @@ internal class BackgroundWorkProgress(
         percent: Int? = null,
     ) {
         val manager = manager ?: return
-        if (AppVisibility.visible || !manager.areNotificationsEnabled()) return clear()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
+        when {
+            AppVisibility.visible || !manager.areNotificationsEnabled() -> clear()
+            !permissionDenied() -> post(manager, title, percent)
         }
+    }
+
+    private fun permissionDenied(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    private fun post(
+        manager: NotificationManager,
+        @StringRes title: Int,
+        percent: Int?,
+    ) {
         manager.createNotificationChannel(
             NotificationChannel(work.channelId, context.getString(work.channelName), NotificationManager.IMPORTANCE_LOW).apply {
                 description = context.getString(work.channelDescription)
@@ -65,7 +74,7 @@ internal class BackgroundWorkProgress(
                 .Builder(context, work.channelId)
                 .setSmallIcon(R.drawable.ic_tandem_notification)
                 .setContentTitle(context.getString(title))
-                .setProgress(100, percent ?: 0, percent == null || percent == 0)
+                .setProgress(PROGRESS_MAX, percent ?: 0, percent == null || percent == 0)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
@@ -77,3 +86,5 @@ internal class BackgroundWorkProgress(
         manager?.cancel(work.notificationId)
     }
 }
+
+private const val PROGRESS_MAX = 100

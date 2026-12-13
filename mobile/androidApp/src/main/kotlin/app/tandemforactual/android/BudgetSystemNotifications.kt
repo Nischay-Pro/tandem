@@ -15,8 +15,9 @@ import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.QuickAction
 import app.tandemforactual.ui.core.session.ReadOnlyAlert
 
+private const val CHANNEL_ID = "tandem-budget-alerts"
+
 internal object BudgetSystemNotifications {
-    private const val CHANNEL_ID = "tandem-budget-alerts"
     private const val SYNC_FAILURE_ID = 4101
     private const val CONFLICT_ID = 4102
     private const val REJECTED_ID = 4103
@@ -33,11 +34,6 @@ internal object BudgetSystemNotifications {
     fun notificationsEnabled(context: Context): Boolean {
         val manager = context.applicationContext.getSystemService(NotificationManager::class.java) ?: return false
         return notificationsEnabled(manager)
-    }
-
-    private fun notificationsEnabled(manager: NotificationManager): Boolean {
-        val channelImportance = manager.getNotificationChannel(CHANNEL_ID)?.importance
-        return deliveryAllowedBySystem(manager.areNotificationsEnabled(), channelImportance)
     }
 
     fun syncFailed(context: Context) {
@@ -123,73 +119,85 @@ internal object BudgetSystemNotifications {
             }
         show(context, LOCAL_ALERT_BASE_ID + alert.kind.ordinal, alert.title, alert.message, link)
     }
-
-    private fun show(
-        context: Context,
-        notificationId: Int,
-        title: String,
-        message: String,
-        link: String? = null,
-    ) {
-        val applicationContext = context.applicationContext
-        val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
-        if (!notificationsEnabled(manager)) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            applicationContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        createChannel(applicationContext, manager)
-        val openApp =
-            PendingIntent.getActivity(
-                applicationContext,
-                notificationId,
-                Intent(applicationContext, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    if (link != null) {
-                        action = Intent.ACTION_VIEW
-                        data = link.toUri()
-                    }
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        val notification =
-            Notification
-                .Builder(applicationContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_tandem_notification)
-                .setContentTitle(title)
-                .setContentText(message)
-                .setStyle(Notification.BigTextStyle().bigText(message))
-                .setContentIntent(openApp)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setPublicVersion(
-                    Notification
-                        .Builder(applicationContext, CHANNEL_ID)
-                        .setSmallIcon(R.drawable.ic_tandem_notification)
-                        .setContentTitle(applicationContext.getString(R.string.notification_channel_budget))
-                        .setContentText(applicationContext.getString(R.string.notification_hidden_details))
-                        .build(),
-                ).build()
-        manager.notify(notificationId, notification)
-    }
-
-    private fun createChannel(
-        context: Context,
-        manager: NotificationManager,
-    ) {
-        val name = context.getString(R.string.notification_channel_budget)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = context.getString(R.string.notification_channel_budget_description)
-            },
-        )
-    }
 }
 
 internal fun deliveryAllowedBySystem(
     appNotificationsEnabled: Boolean,
     channelImportance: Int?,
 ): Boolean = appNotificationsEnabled && channelImportance != NotificationManager.IMPORTANCE_NONE
+
+private fun notificationsEnabled(manager: NotificationManager): Boolean {
+    val channelImportance = manager.getNotificationChannel(CHANNEL_ID)?.importance
+    return deliveryAllowedBySystem(manager.areNotificationsEnabled(), channelImportance)
+}
+
+private fun show(
+    context: Context,
+    notificationId: Int,
+    title: String,
+    message: String,
+    link: String? = null,
+) {
+    val applicationContext = context.applicationContext
+    val manager = applicationContext.getSystemService(NotificationManager::class.java)
+    if (manager != null && notificationsEnabled(manager) && !postPermissionDenied(applicationContext)) {
+        createChannel(applicationContext, manager)
+        manager.notify(notificationId, alertNotification(applicationContext, notificationId, title, message, link))
+    }
+}
+
+private fun postPermissionDenied(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+private fun alertNotification(
+    applicationContext: Context,
+    notificationId: Int,
+    title: String,
+    message: String,
+    link: String?,
+): Notification {
+    val openApp =
+        PendingIntent.getActivity(
+            applicationContext,
+            notificationId,
+            Intent(applicationContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                if (link != null) {
+                    action = Intent.ACTION_VIEW
+                    data = link.toUri()
+                }
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    return Notification
+        .Builder(applicationContext, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_tandem_notification)
+        .setContentTitle(title)
+        .setContentText(message)
+        .setStyle(Notification.BigTextStyle().bigText(message))
+        .setContentIntent(openApp)
+        .setAutoCancel(true)
+        .setOnlyAlertOnce(true)
+        .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .setPublicVersion(
+            Notification
+                .Builder(applicationContext, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_tandem_notification)
+                .setContentTitle(applicationContext.getString(R.string.notification_channel_budget))
+                .setContentText(applicationContext.getString(R.string.notification_hidden_details))
+                .build(),
+        ).build()
+}
+
+private fun createChannel(
+    context: Context,
+    manager: NotificationManager,
+) {
+    val name = context.getString(R.string.notification_channel_budget)
+    manager.createNotificationChannel(
+        NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = context.getString(R.string.notification_channel_budget_description)
+        },
+    )
+}

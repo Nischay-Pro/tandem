@@ -18,12 +18,14 @@ class PaymentNotificationListener : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
 
     override fun onNotificationPosted(notification: StatusBarNotification) {
-        if (notification.packageName == packageName) return
-        val flags = notification.notification.flags
-        if (flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
-        val text = notificationText(notification.notification) ?: return
-        val source = notification.packageName
-        scope.launch { NotificationCaptures.capture(applicationContext, source, text) }
+        val ignored =
+            notification.packageName == packageName ||
+                notification.notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0
+        val text = if (ignored) null else notificationText(notification.notification)
+        if (text != null) {
+            val source = notification.packageName
+            scope.launch { NotificationCaptures.capture(applicationContext, source, text) }
+        }
     }
 
     override fun onDestroy() {

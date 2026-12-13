@@ -65,21 +65,22 @@ suspend fun TandemApiClient.manageBudgetRule(
     idempotencyKeyOverride: String? = null,
 ) {
     edit(budgetId, encryptionPassword) { edits ->
-        when (action) {
-            "edit" -> {
-                edits.updateRule(ruleId, rule ?: throw ActualEditException("A rule needs conditions"))
-            }
+        val refusal =
+            when (action) {
+                "edit" -> {
+                    rule?.let { edits.updateRule(ruleId, it) }
+                    "A rule needs conditions".takeIf { rule == null }
+                }
 
-            "delete" -> {
-                if (!edits.deleteRule(ruleId)) {
-                    throw ActualEditException("This rule belongs to a schedule. Delete the schedule instead.")
+                "delete" -> {
+                    "This rule belongs to a schedule. Delete the schedule instead.".takeUnless { edits.deleteRule(ruleId) }
+                }
+
+                else -> {
+                    "Choose a rule action"
                 }
             }
-
-            else -> {
-                throw ActualEditException("Choose a rule action")
-            }
-        }
+        refusal?.let { throw ActualEditException(it) }
     }
 }
 

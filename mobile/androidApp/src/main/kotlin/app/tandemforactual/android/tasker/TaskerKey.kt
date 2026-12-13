@@ -70,9 +70,9 @@ internal object TaskerKey {
         context: Context,
         given: String?,
     ): Boolean {
-        val packageName = given?.substringBefore(':', "")?.takeIf(String::isNotEmpty) ?: return false
-        val expected = preferences(context).getString(PREFIX + packageName, null) ?: return false
-        return MessageDigest.isEqual(given.substringAfter(':').toByteArray(), expected.toByteArray())
+        val packageName = given?.substringBefore(':', "")?.takeIf(String::isNotEmpty)
+        val expected = packageName?.let { preferences(context).getString(PREFIX + it, null) }
+        return given != null && expected != null && MessageDigest.isEqual(given.substringAfter(':').toByteArray(), expected.toByteArray())
     }
 
     fun check(

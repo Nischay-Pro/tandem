@@ -5,8 +5,8 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * [step]'s result, or the failure it ended with. A sync step fails with the remote's own errors, the local store's and
- * SQLite's, or the state, argument, lookup, cast and arithmetic errors of the code reading the budget. Cancellation and
- * any other error pass through.
+ * SQLite's, key and cipher failures, or the state, argument, lookup, cast and arithmetic errors of the code reading the
+ * budget. Cancellation and any other error pass through.
  */
 internal suspend fun <T> syncStep(step: suspend () -> T): Result<T> =
     try {
@@ -20,6 +20,8 @@ internal suspend fun <T> syncStep(step: suspend () -> T): Result<T> =
     } catch (error: BudgetSyncProtocolException) {
         Result.failure(error)
     } catch (error: SQLiteException) {
+        Result.failure(error)
+    } catch (error: PlatformSecurityException) {
         Result.failure(error)
     } catch (error: IllegalStateException) {
         Result.failure(error)

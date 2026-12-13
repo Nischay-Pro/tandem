@@ -12,28 +12,6 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetWidgetSummary
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
-/** The widget's layouts by the smallest size, in dp, each one needs; the launcher shows the largest that fits. */
-internal enum class BudgetWidgetSize(
-    val minWidthDp: Float,
-    val minHeightDp: Float,
-    val layout: Int,
-    val readySp: Float,
-    val spentSp: Float,
-    val columns: Int,
-) {
-    SMALL(180f, 110f, R.layout.widget_budget_small, 24f, 0f, 1),
-    MEDIUM(250f, 110f, R.layout.widget_budget, 24f, 18f, 2),
-    LARGE(250f, 200f, R.layout.widget_budget_large, 34f, 20f, 1),
-    ;
-
-    companion object {
-        fun of(
-            widthDp: Float,
-            heightDp: Float,
-        ): BudgetWidgetSize = entries.lastOrNull { widthDp >= it.minWidthDp && heightDp >= it.minHeightDp } ?: SMALL
-    }
-}
-
 /** One widget's views: a size map the launcher picks from on Android 12+, or the layout its reported size fits before that. */
 internal fun budgetWidgetViews(
     context: Context,
@@ -74,26 +52,33 @@ internal fun budgetViews(
             },
         ),
     )
-    if (!locked) {
-        val ready = summary.readyToAssignMinor
-        val negative = ready != null && ready < 0
-        val columnWidth = budgetColumnDp(size)
-        val readyText = fitAmount(context, formatAmount(ready, summary.displaySettings), size.readySp, columnWidth)
-        views.setTextViewText(
-            R.id.widget_ready_label,
-            context.getString(if (summary.tracking) R.string.widget_saved_this_month else R.string.widget_ready_to_assign),
-        )
-        if (negative) {
-            views.showAmount(R.id.widget_ready_negative, R.id.widget_ready, readyText)
-        } else {
-            views.showAmount(R.id.widget_ready, R.id.widget_ready_negative, readyText)
-        }
-        if (size != BudgetWidgetSize.SMALL) {
-            val spent = formatAmount(summary.spentMinor, summary.displaySettings)
-            views.setAmount(R.id.widget_spent, fitAmount(context, spent, size.spentSp, columnWidth))
-        }
-    }
+    if (!locked) showAmounts(views, context, summary, size)
     return views
+}
+
+private fun showAmounts(
+    views: RemoteViews,
+    context: Context,
+    summary: BudgetWidgetSummary,
+    size: BudgetWidgetSize,
+) {
+    val ready = summary.readyToAssignMinor
+    val negative = ready != null && ready < 0
+    val columnWidth = budgetColumnDp(size)
+    val readyText = fitAmount(context, formatAmount(ready, summary.displaySettings), size.readySp, columnWidth)
+    views.setTextViewText(
+        R.id.widget_ready_label,
+        context.getString(if (summary.tracking) R.string.widget_saved_this_month else R.string.widget_ready_to_assign),
+    )
+    if (negative) {
+        views.showAmount(R.id.widget_ready_negative, R.id.widget_ready, readyText)
+    } else {
+        views.showAmount(R.id.widget_ready, R.id.widget_ready_negative, readyText)
+    }
+    if (size != BudgetWidgetSize.SMALL) {
+        val spent = formatAmount(summary.spentMinor, summary.displaySettings)
+        views.setAmount(R.id.widget_spent, fitAmount(context, spent, size.spentSp, columnWidth))
+    }
 }
 
 /** The width, in dp, each amount column of [size] has, less the gap between columns. */

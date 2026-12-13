@@ -135,15 +135,12 @@ class WebDavClient(
         url: String,
         configure: HttpRequestBuilder.() -> Unit = {},
     ): HttpResponse =
-        try {
+        requestWork({ WebDavException(null, WebDavProblem.UNREACHABLE) }) {
             http.request(url) {
                 this.method = method
                 header("Authorization", "Basic " + Base64.encode("$username:$password".encodeToByteArray()))
                 configure()
             }
-        } catch (error: Exception) {
-            if (error is kotlin.coroutines.cancellation.CancellationException) throw error
-            throw WebDavException(null, WebDavProblem.UNREACHABLE)
         }
 
     override fun close() = http.close()

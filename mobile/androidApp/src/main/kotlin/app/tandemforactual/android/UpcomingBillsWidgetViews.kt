@@ -22,7 +22,7 @@ internal fun upcomingBillsWidgetViews(
     manager: AppWidgetManager,
     id: Int,
     summary: UpcomingBillsWidgetSummary?,
-): RemoteViews = sizedWidgetViews(manager, id, SizeF(250f, 180f)) { upcomingBillsViews(context, summary, it) }
+): RemoteViews = sizedWidgetViews(manager, id, fallbackWidthDp = 250f, fallbackHeightDp = 180f) { upcomingBillsViews(context, summary, it) }
 
 /** The widget at one size: as many bills as fit once their names wrap. */
 internal fun upcomingBillsViews(
