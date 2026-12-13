@@ -37,6 +37,9 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -87,7 +90,7 @@ internal fun currencySymbolTransformation(
     addSpace: Boolean,
     fractionDigits: Int = 0,
 ): VisualTransformation {
-    val separator = if (addSpace) "\u202F" else ""
+    val separator = if (addSpace) NARROW_NO_BREAK_SPACE else ""
     return VisualTransformation { value ->
         val original = value.text
         if (original.isEmpty()) {
@@ -135,8 +138,8 @@ internal fun transactionTypeColor(
     type: String,
     palette: TandemPalette,
 ) = when (type) {
-    "Income" -> palette.positive
-    "Transfer" -> palette.accent
+    INCOME -> palette.positive
+    TRANSFER -> palette.accent
     else -> palette.negative
 }
 

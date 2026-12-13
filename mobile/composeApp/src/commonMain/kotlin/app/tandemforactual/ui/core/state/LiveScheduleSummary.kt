@@ -2,6 +2,26 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.ACTIONS_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
+import app.tandemforactual.ui.core.AMOUNT_RANGE_MINOR_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.FIELDS_FIELD
+import app.tandemforactual.ui.core.IS_OPERATOR
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.NUM1_FIELD
+import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.OPTIONS_FIELD
+import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.POSTS_TRANSACTION_FIELD
+import app.tandemforactual.ui.core.RULE_FIELD_KEY
+import app.tandemforactual.ui.core.SET_OPERATOR
+import app.tandemforactual.ui.core.START_FIELD
+import app.tandemforactual.ui.core.VALUE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -35,30 +55,30 @@ internal fun queuedScheduleSummary(
     unnamed: String,
 ): LiveScheduleSummary? {
     val payload = runCatching { Json.parseToJsonElement(action.patchJson).jsonObject }.getOrNull() ?: return null
-    val fields = payload["fields"] as? JsonObject ?: return null
-    val date: JsonElement = fields["date"] ?: return null
-    val start = (date as? JsonObject)?.stringValue("start") ?: (date as? JsonPrimitive)?.contentOrNull ?: return null
+    val fields = payload[FIELDS_FIELD] as? JsonObject ?: return null
+    val date: JsonElement = fields[DATE_FIELD] ?: return null
+    val start = (date as? JsonObject)?.stringValue(START_FIELD) ?: (date as? JsonPrimitive)?.contentOrNull ?: return null
     val range =
-        (fields["amountRangeMinor"] as? JsonObject)?.let { value ->
-            val low = value.longValue("num1")
-            val high = value.longValue("num2")
+        (fields[AMOUNT_RANGE_MINOR_FIELD] as? JsonObject)?.let { value ->
+            val low = value.longValue(NUM1_FIELD)
+            val high = value.longValue(NUM2_FIELD)
             if (low != null && high != null) low to high else null
         }
-    val payeeId = fields.stringValue("payeeId")
-    val accountId = fields.stringValue("accountId")
+    val payeeId = fields.stringValue(PAYEE_ID_FIELD)
+    val accountId = fields.stringValue(ACCOUNT_ID_FIELD)
     return LiveScheduleSummary(
         id = action.recordId,
-        name = fields.stringValue("name") ?: payeeId?.let(payees::get) ?: unnamed,
+        name = fields.stringValue(NAME_FIELD) ?: payeeId?.let(payees::get) ?: unnamed,
         nextDate = start,
         dateValueJson = date.toString(),
         accountId = accountId,
         accountName = accountId?.let(accounts::get),
         payeeId = payeeId,
-        amountMinor = if (range == null) fields.longValue("amountMinor") else null,
+        amountMinor = if (range == null) fields.longValue(AMOUNT_MINOR_FIELD) else null,
         amountRangeMinor = range,
-        amountOp = fields.stringValue("amountOp") ?: "is",
+        amountOp = fields.stringValue(AMOUNT_OP_FIELD) ?: IS_OPERATOR,
         canSkip = false,
-        postsTransaction = fields.booleanValue("postsTransaction") == true,
+        postsTransaction = fields.booleanValue(POSTS_TRANSACTION_FIELD) == true,
     )
 }
 
@@ -68,8 +88,10 @@ internal fun scheduleCategoryId(
     ruleId: String?,
 ): String? {
     val rule = ruleRecords.firstOrNull { it.recordId == ruleId }?.recordBody() ?: return null
-    return (rule["actions"] as? JsonArray)
+    return (rule[ACTIONS_FIELD] as? JsonArray)
         ?.mapNotNull { it as? JsonObject }
-        ?.firstOrNull { it.stringValue("op") == "set" && it.stringValue("field") == "category" && it["options"] !is JsonObject }
-        ?.stringValue("value")
+        ?.firstOrNull {
+            it.stringValue(OP_FIELD) == SET_OPERATOR && it.stringValue(RULE_FIELD_KEY) == CATEGORY_FIELD &&
+                it[OPTIONS_FIELD] !is JsonObject
+        }?.stringValue(VALUE_FIELD)
 }

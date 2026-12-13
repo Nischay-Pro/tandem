@@ -4,6 +4,15 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
 import app.tandemforactual.data.planning.resolveAccountKind
+import app.tandemforactual.ui.core.ACCOUNT_GROUP_ID_FIELD
+import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
+import app.tandemforactual.ui.core.CARRYOVER_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.OFFBUDGET_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -53,7 +62,8 @@ internal fun JsonObject.longValue(name: String): Long? =
 internal fun JsonObject.booleanValue(name: String): Boolean? = (this[name] as? JsonPrimitive)?.booleanOrNull
 
 /** Whether an account record is off budget; its transactions carry no category. */
-internal fun JsonObject?.isOffBudgetAccount(): Boolean = this?.booleanValue("offbudget") == true || this?.booleanValue("offBudget") == true
+internal fun JsonObject?.isOffBudgetAccount(): Boolean =
+    this?.booleanValue(OFFBUDGET_FIELD) == true || this?.booleanValue("offBudget") == true
 
 internal fun budgetMonthCategoryCarryover(
     remoteJson: String?,
@@ -63,12 +73,12 @@ internal fun budgetMonthCategoryCarryover(
         remoteJson
             ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
             ?: return null
-    val groups = month["categoryGroups"] as? JsonArray ?: return null
+    val groups = month[CATEGORY_GROUPS_FIELD] as? JsonArray ?: return null
     for (groupElement in groups) {
-        val categories = (groupElement as? JsonObject)?.get("categories") as? JsonArray ?: continue
+        val categories = (groupElement as? JsonObject)?.get(CATEGORIES_FIELD) as? JsonArray ?: continue
         for (categoryElement in categories) {
             val category = categoryElement as? JsonObject ?: continue
-            if (category.stringValue("id") == categoryId) return category.booleanValue("carryover")
+            if (category.stringValue(ID_FIELD) == categoryId) return category.booleanValue(CARRYOVER_FIELD)
         }
     }
     return null
@@ -85,18 +95,18 @@ internal fun liveAccountSummaries(
     val groupNames = accountGroupRecords.associate { it.recordId to (it.recordName() ?: it.recordId) }
     return accountRecords.mapNotNull { record ->
         val body = record.recordBody() ?: return@mapNotNull null
-        val accountGroupId = body.stringValue("account_group_id") ?: body.stringValue("accountGroupId")
+        val accountGroupId = body.stringValue("account_group_id") ?: body.stringValue(ACCOUNT_GROUP_ID_FIELD)
         val name = nameOverrides[record.recordId] ?: record.recordName() ?: return@mapNotNull null
-        val kind = resolveAccountKind(accountKinds[record.recordId], name, body.stringValue("official_name"), body.stringValue("type"))
+        val kind = resolveAccountKind(accountKinds[record.recordId], name, body.stringValue("official_name"), body.stringValue(TYPE_FIELD))
         LiveAccountSummary(
             id = record.recordId,
             name = name,
-            balanceMinor = body.longValue("balance_current"),
+            balanceMinor = body.longValue(BALANCE_CURRENT_COLUMN),
             kind = kind.kind,
             kindChosen = kind.chosen,
             cardNetwork = cardNetworks[record.recordId]?.takeIf { kind.kind == AccountKind.CREDIT_CARD },
-            offBudget = body.booleanValue("offbudget") ?: body.booleanValue("offBudget") ?: false,
-            closed = closedOverrides[record.recordId] ?: body.booleanValue("closed") ?: false,
+            offBudget = body.booleanValue(OFFBUDGET_FIELD) ?: body.booleanValue("offBudget") ?: false,
+            closed = closedOverrides[record.recordId] ?: body.booleanValue(CLOSED_FIELD) ?: false,
             accountGroupId = accountGroupId,
             accountGroupName = accountGroupId?.let(groupNames::get),
             sortOrder = body.doubleValue("sort_order"),

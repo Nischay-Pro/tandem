@@ -1,6 +1,5 @@
 package app.tandemforactual.ui.core.platform
 
-import app.tandemforactual.ui.core.MAX_CRASH_REPORTS
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.iosVersionName
 import app.tandemforactual.ui.core.session.CrashReports
@@ -73,3 +72,5 @@ class IosCrashReports : CrashReports {
 }
 
 internal fun shareTextOnIos(text: String) = presentShareSheet(listOf(text))
+
+private const val MAX_CRASH_REPORTS = 5

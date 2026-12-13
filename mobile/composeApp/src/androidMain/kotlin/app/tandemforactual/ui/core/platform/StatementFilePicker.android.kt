@@ -9,8 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import app.tandemforactual.ui.core.BINARY_MIME_TYPE
+import app.tandemforactual.ui.core.DEFAULT_STATEMENT_FILE_NAME
+import app.tandemforactual.ui.core.INTUIT_QFX_MIME_TYPE
 import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
+import app.tandemforactual.ui.core.OFX_MIME_TYPE
+import app.tandemforactual.ui.core.QFX_MIME_TYPE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
@@ -47,10 +52,10 @@ internal actual fun rememberStatementFilePicker(
                 arrayOf(
                     "text/*",
                     "application/json",
-                    "application/octet-stream",
-                    "application/x-ofx",
-                    "application/x-qfx",
-                    "application/vnd.intu.qfx",
+                    BINARY_MIME_TYPE,
+                    OFX_MIME_TYPE,
+                    QFX_MIME_TYPE,
+                    INTUIT_QFX_MIME_TYPE,
                 ),
             )
         }
@@ -62,7 +67,7 @@ internal fun readStatementFile(
     uri: android.net.Uri,
     binary: Boolean = false,
 ): PickedStatementFile {
-    val name = resolver.displayName(uri) ?: "statement.csv"
+    val name = resolver.displayName(uri) ?: DEFAULT_STATEMENT_FILE_NAME
     return try {
         val limit = if (binary) MAX_BINARY_FILE_BYTES else MAX_STATEMENT_IMPORT_BYTES
         val bytes =

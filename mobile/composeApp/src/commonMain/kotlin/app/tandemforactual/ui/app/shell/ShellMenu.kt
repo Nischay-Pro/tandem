@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import app.tandemforactual.ui.app.AppMenu
 import app.tandemforactual.ui.app.appMenuItems
 import app.tandemforactual.ui.app.navigationRoutes
+import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
@@ -29,7 +31,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     val mobileSession = ctx.mobileSession
     val navigation = ctx.navigation
     val payeeRecords = mobileSession.payeeRecords
-    val payeeCount = remember(payeeRecords) { payeeRecords.count { it.recordBody()?.stringValue("transfer_acct") == null } }
+    val payeeCount = remember(payeeRecords) { payeeRecords.count { it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == null } }
     val openFromMenu: (AppRoute) -> Unit = ctx::openFromMenu
     AppMenu(
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
@@ -61,7 +63,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     navigation.newTransaction(null)
                 },
                 onManageBanks = {
-                    state.accountsRequestedAction = "banks"
+                    state.accountsRequestedAction = LINKED_BANKS_ACCOUNTS_ACTION
                     openFromMenu(AppRoute.ACCOUNTS)
                 },
                 onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },

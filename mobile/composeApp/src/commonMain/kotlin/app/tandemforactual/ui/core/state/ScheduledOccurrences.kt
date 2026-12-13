@@ -2,7 +2,9 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.SCHEDULE_FIELD
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.parseIsoDate
 
@@ -64,6 +66,6 @@ private fun linkedTransactionDates(records: List<BudgetRecordEntity>): Map<Strin
         .mapNotNull { record ->
             if (record.localDeleted || record.remoteDeleted) return@mapNotNull null
             val body = record.recordBody() ?: return@mapNotNull null
-            val schedule = body.stringValue("schedule") ?: return@mapNotNull null
-            body.stringValue("date")?.let { schedule to it }
+            val schedule = body.stringValue(SCHEDULE_FIELD) ?: return@mapNotNull null
+            body.stringValue(DATE_FIELD)?.let { schedule to it }
         }.groupBy({ it.first }, { it.second })

@@ -12,6 +12,17 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CATEGORY_RECORD
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.PAYEE_RECORD
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
@@ -42,11 +53,11 @@ suspend fun undoAutomatedTransaction(
     val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
     val pending =
         repository.readPendingWrites(budgetId).filter {
-            it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+            it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
         }
     val unsentCreate =
         pending.singleOrNull()?.takeIf {
-            it.action == LocalWriteAction.CREATE.name && it.status == "queued" && it.serverOperationId == null
+            it.action == LocalWriteAction.CREATE.name && it.status == QUEUED_STATUS && it.serverOperationId == null
         }
     if (unsentCreate != null) {
         repository.discardWrite(unsentCreate.operationId)
@@ -62,7 +73,7 @@ private suspend fun deleteSyncedTransaction(
     hasPending: Boolean,
     nowEpochMs: Long,
 ): AutomationUndo {
-    val synced = repository.findRecord(budgetId, "transaction", transactionId)?.takeUnless { it.remoteDeleted }
+    val synced = repository.findRecord(budgetId, TRANSACTION_RECORD, transactionId)?.takeUnless { it.remoteDeleted }
     val base = synced?.remoteJson
     val revision = synced?.remoteRevision
     if (hasPending || base == null || revision == null) {
@@ -74,12 +85,12 @@ private suspend fun deleteSyncedTransaction(
             operationId = operationId,
             idempotencyKey = operationId,
             budgetId = budgetId,
-            recordType = "transaction",
+            recordType = TRANSACTION_RECORD,
             recordId = transactionId,
             action = LocalWriteAction.DELETE,
             baseRevision = revision,
             baseSnapshotJson = base,
-            patchJson = "{}",
+            patchJson = EMPTY_JSON_OBJECT,
             optimisticJson = null,
             createdAtEpochMs = nowEpochMs,
         ),
@@ -112,9 +123,9 @@ suspend fun automationChoices(
 ): AutomationChoices {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     return AutomationChoices(
-        accounts = repository.offered(budgetId, "account").map { it.name }.distinct(),
-        categories = repository.offered(budgetId, "category").map { it.name }.distinct(),
-        payees = repository.offered(budgetId, "payee").map { it.name }.distinct(),
+        accounts = repository.offered(budgetId, ACCOUNT_RECORD).map { it.name }.distinct(),
+        categories = repository.offered(budgetId, CATEGORY_RECORD).map { it.name }.distinct(),
+        payees = repository.offered(budgetId, PAYEE_RECORD).map { it.name }.distinct(),
     )
 }
 
@@ -125,9 +136,9 @@ suspend fun automationRecords(
 ): AutomationRecords {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     return AutomationRecords(
-        repository.offered(budgetId, "account"),
-        repository.offered(budgetId, "category"),
-        repository.offered(budgetId, "payee"),
+        repository.offered(budgetId, ACCOUNT_RECORD),
+        repository.offered(budgetId, CATEGORY_RECORD),
+        repository.offered(budgetId, PAYEE_RECORD),
     )
 }
 
@@ -139,9 +150,9 @@ private suspend fun LocalBudgetRepository.offered(
         .filter { record ->
             val body = record.recordBody()
             when (recordType) {
-                "payee" -> body?.stringValue("transfer_acct") == null
-                "category" -> body?.booleanValue("hidden") != true
-                else -> body?.booleanValue("closed") != true
+                PAYEE_FIELD -> body?.stringValue(TRANSFER_ACCT_COLUMN) == null
+                CATEGORY_FIELD -> body?.booleanValue(HIDDEN_FIELD) != true
+                else -> body?.booleanValue(CLOSED_FIELD) != true
             }
         }.mapNotNull { record -> record.recordName()?.let { AutomationRecord(record.recordId, it) } }
         .sortedBy { it.name.lowercase() }

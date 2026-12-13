@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.recordBody
@@ -63,7 +64,7 @@ internal fun noteWithPendingEdit(
     pending: Map<String, String>,
     record: BudgetRecordEntity?,
     id: String,
-): String = pending[id] ?: record?.recordBody()?.stringValue("note").orEmpty()
+): String = pending[id] ?: record?.recordBody()?.stringValue(NOTE_FIELD).orEmpty()
 
 /** What a note belongs to: the sheet's [title], the [subject] shown under it, and how a draft is saved. */
 internal class NoteEditor(

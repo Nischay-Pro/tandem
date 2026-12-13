@@ -8,6 +8,9 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WatchQuickAddRefusal
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchQuickAddRefusal
+import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
@@ -69,7 +72,7 @@ private suspend fun addToSharedBudget(
     whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome?,
     budgetId: String,
 ): WatchQuickAddOutcome {
-    val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true")
     val unlocked = if (target.encrypted) WatchPairing.unlockedBudget(budgetId) else null
     val database =
         try {
@@ -94,7 +97,7 @@ private suspend fun addToSharedBudget(
                 writeLock = PreferenceWriteLock(mainDatabase),
             )
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
-        val message = if (added.repeated) null else added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true")
+        val message = if (added.repeated) null else added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY] == "true")
         if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
@@ -121,7 +124,7 @@ suspend fun sealFromWatch(
     entryDateIso: String,
     nowEpochMs: Long,
 ): WatchQuickAddOutcome {
-    val input = entry.input(preferences["lastTransactionAccountId"], entryDateIso)
+    val input = entry.input(preferences[LAST_TRANSACTION_ACCOUNT_ID_KEY], entryDateIso)
     val sealed =
         try {
             sealAutomatedTransaction(

@@ -5,6 +5,7 @@ import app.tandemforactual.ui.app.accountDetailKey
 import app.tandemforactual.ui.app.activityDetailKey
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.listDetailPage
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.state.AppRoute
@@ -82,7 +83,7 @@ internal class ShellNavigator(
             state.newTransactionCategoryId = ""
             state.transactionDate = platformTodayIsoDate()
             state.newTransactionInitialDate = state.transactionDate
-            state.transactionType = "Spending"
+            state.transactionType = SPENDING
             state.transactionNotes = ""
             state.transactionSplit = null
             state.selectedTransactionRecordId = ""

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
 import app.tandemforactual.ui.core.state.booleanValue
@@ -168,7 +169,7 @@ internal fun conflictReasonMessage(
         }
 
         else -> {
-            if (action == "DELETE" && conflictingFields.isNotEmpty()) {
+            if (action == LocalWriteAction.DELETE.name && conflictingFields.isNotEmpty()) {
                 stringResource(Res.string.sync_conflict_reason_delete_versus_edit)
             } else if (conflictingFields.isNotEmpty()) {
                 changedFieldReason(conflictingFields)

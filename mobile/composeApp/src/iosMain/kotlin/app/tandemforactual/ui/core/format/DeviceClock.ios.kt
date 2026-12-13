@@ -1,10 +1,12 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.APPLE_REFERENCE_DATE_UNIX_SECONDS
+import app.tandemforactual.ui.core.ISO_DATE_PATTERN
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.MINUTES_PER_HOUR
 import app.tandemforactual.ui.core.MIN_MILLIS_UNTIL_NEXT_DAY
+import app.tandemforactual.ui.core.POSIX_LOCALE_ID
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitHour
@@ -35,12 +37,12 @@ internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long):
 internal actual fun platformTodayIsoDate(): String = formatIsoDate(NSDate())
 
 private fun formatIsoDate(date: NSDate): String {
-    val locale = NSLocale(localeIdentifier = "en_US_POSIX")
+    val locale = NSLocale(localeIdentifier = POSIX_LOCALE_ID)
     return withDateFormatter("date:iso", {
         NSDateFormatter().apply {
             this.locale = locale
             calendar = gregorianCalendar()
-            dateFormat = "yyyy-MM-dd"
+            dateFormat = ISO_DATE_PATTERN
         }
     }) { it.stringFromDate(date) }
 }

@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.knownTransactionKeys
 import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.SessionHost
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -87,7 +88,7 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
     return receiptPhotoAction(none) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
         val expired = removeExpired(photos, photos.settings().first())
-        if (repository.countVisibleRecords(budgetId, "transaction") == 0L) return@receiptPhotoAction expired
+        if (repository.countVisibleRecords(budgetId, TRANSACTION_RECORD) == 0L) return@receiptPhotoAction expired
         photos.adoptActualIds { repository.actualTransactionIds(budgetId, it) }
         photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) }
         expired

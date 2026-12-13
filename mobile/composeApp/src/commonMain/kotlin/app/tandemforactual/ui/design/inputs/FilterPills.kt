@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.EU_FLAG_REGION
 import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -108,7 +109,7 @@ internal fun <T> PillGrid(
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
     val flagged = options.any { flagEmoji(flag(it.first).orEmpty()).isNotEmpty() }
-    val flagWidth = if (flagged) measurer.measure(flagEmoji("EU"), style).size.width else 0
+    val flagWidth = if (flagged) measurer.measure(flagEmoji(EU_FLAG_REGION), style).size.width else 0
     val longestWord =
         options.maxOfOrNull { (_, label) -> label.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } } ?: 0
     val flagRoom = if (flagged) TandemSpacing.extraSmall else 0.dp

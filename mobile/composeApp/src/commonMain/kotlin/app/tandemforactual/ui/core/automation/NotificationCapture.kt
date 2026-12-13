@@ -10,6 +10,9 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
@@ -128,7 +131,7 @@ internal fun notificationPaymentInput(
     accounts: List<Pair<String, String>>,
 ): AutomationTransactionInput {
     val amount = payment.amountMinor ?: 0L
-    val plain = "${amount / 100}.${(amount % 100).toString().padStart(2, '0')}"
+    val plain = "${amount / HUNDREDTHS_PER_UNIT}.${(amount % HUNDREDTHS_PER_UNIT).toString().padStart(2, '0')}"
     return AutomationTransactionInput(
         amount = if (payment.isIncome) "+$plain" else "-$plain",
         payee = payment.payeeHint,
@@ -165,8 +168,8 @@ suspend fun captureNotificationPayment(
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { nowEpochMs }
     val accounts =
         repository
-            .findRecords(budgetId, "account")
-            .filterNot { it.recordBody()?.booleanValue("closed") == true }
+            .findRecords(budgetId, ACCOUNT_RECORD)
+            .filterNot { it.recordBody()?.booleanValue(CLOSED_FIELD) == true }
             .mapNotNull { account -> account.recordName()?.let { account.recordId to it } }
     val input = notificationPaymentInput(payment, accounts)
     val filled = if (input.account == null) input.copy(account = watchAccount(repository, budgetId, preferences)?.first) else input

@@ -8,7 +8,9 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.readSyncState
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
@@ -160,7 +162,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     refreshServerCapabilities()
     schedules.retryQueuedScheduleActions()
     lastSyncSummary = summary
-    val transactionCount = localRepository.countVisibleRecords(budgetId, "transaction").coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    val transactionCount = localRepository.countVisibleRecords(budgetId, TRANSACTION_RECORD).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     if (!background) syncPresentation = syncPresentation.saving(transactionCount)
     when {
         !background || summary.changedAnything() -> loadLocalRecords(budgetId)
@@ -211,7 +213,7 @@ private fun TandemMobileSession.reportApiSyncFailure(
     background: Boolean,
     error: TandemApiException,
 ) {
-    isServerReachable = error.errorCode != "address_unreachable"
+    isServerReachable = error.errorCode != ADDRESS_UNREACHABLE_ERROR_CODE
     isUsingLocalServer = apiClient.isUsingLocalServer
     budgetPasswordRejection = error.errorCode.takeIf { it in BUDGET_PASSWORD_ERROR_CODES }
     presentSync(

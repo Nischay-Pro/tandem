@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -63,7 +64,7 @@ internal fun ScheduleActionsSheet(
             schedule,
             onDismissRequest = { if (!busy) sheet.confirmingDelete = false },
             onConfirm = {
-                runScheduleAction(state, mobileSession, scope, schedule, "delete") { deleted ->
+                runScheduleAction(state, mobileSession, scope, schedule, DELETE_ACTION) { deleted ->
                     sheet.confirmingDelete = false
                     if (deleted) sheet.close()
                 }

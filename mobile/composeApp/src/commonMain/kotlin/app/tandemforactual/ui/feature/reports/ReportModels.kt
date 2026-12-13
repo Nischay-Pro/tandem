@@ -3,11 +3,13 @@ import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.ReportMonth
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatReportPercentage
 import app.tandemforactual.ui.core.format.formatShortMonth
@@ -115,7 +117,7 @@ internal fun createReportWindow(
     val months = (count - 1 downTo 0).map { offset -> reportMonthId(shiftReportMonth(end, -offset)) }
     val start = parseReportMonth(months.first()) ?: return null
     val firstDate = "${months.first()}-01"
-    val lastDay = reportDaysInMonth(end.year, end.month)
+    val lastDay = daysInMonth(end.year, end.month)
     val throughDate = "${months.last()}-${lastDay.toString().padStart(2, '0')}"
     return ReportWindow(firstDate, throughDate, reportMonthId(start), reportMonthId(end), months)
 }
@@ -189,7 +191,7 @@ internal fun reportMonthsBetween(
 ): List<String> {
     val start = parseReportMonth(startMonthId) ?: return emptyList()
     val end = parseReportMonth(endMonthId) ?: return emptyList()
-    if (start.year * 12 + start.month > end.year * 12 + end.month) return emptyList()
+    if (start.year * MONTHS_PER_YEAR + start.month > end.year * MONTHS_PER_YEAR + end.month) return emptyList()
     val result = mutableListOf<String>()
     var current = start
     while (current.year < end.year || (current.year == end.year && current.month <= end.month)) {
@@ -207,7 +209,7 @@ internal fun shiftReportMonthId(
 /** A window covering just [monthId], for opening one month's transactions from a chart. */
 internal fun reportMonthWindow(monthId: String): ReportWindow? =
     parseReportMonth(monthId)?.let { month ->
-        val lastDay = reportDaysInMonth(month.year, month.month).toString().padStart(2, '0')
+        val lastDay = daysInMonth(month.year, month.month).toString().padStart(2, '0')
         ReportWindow("$monthId-01", "$monthId-$lastDay", monthId, monthId, listOf(monthId))
     }
 
@@ -342,16 +344,6 @@ private fun shiftReportMonth(
     month: ReportMonth,
     offset: Int,
 ): ReportMonth {
-    val index = month.year * 12 + month.month - 1 + offset
-    return ReportMonth(index / 12, index.mod(12) + 1)
+    val index = month.year * MONTHS_PER_YEAR + month.month - 1 + offset
+    return ReportMonth(index / MONTHS_PER_YEAR, index.mod(MONTHS_PER_YEAR) + 1)
 }
-
-private fun reportDaysInMonth(
-    year: Int,
-    month: Int,
-): Int =
-    when (month) {
-        2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
-        4, 6, 9, 11 -> 30
-        else -> 31
-    }

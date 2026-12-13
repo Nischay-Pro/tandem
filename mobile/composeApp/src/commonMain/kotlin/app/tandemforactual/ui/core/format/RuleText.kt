@@ -2,8 +2,27 @@ package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.ACTIONS_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
+import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
+import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.MASKED_NAME
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.NUM1_FIELD
+import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.OPTIONS_FIELD
+import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.RULE_FIELD_KEY
+import app.tandemforactual.ui.core.STAGE_FIELD
+import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
@@ -80,37 +99,37 @@ import kotlinx.serialization.json.longOrNull
 
 private val ruleFieldLabels =
     mapOf(
-        "payee" to Res.string.sync_field_payee,
-        "imported_payee" to Res.string.sync_history_field_imported_description,
-        "notes" to Res.string.sync_field_notes,
-        "account" to Res.string.sync_field_account,
-        "category" to Res.string.sync_field_category,
-        "amount" to Res.string.sync_field_amount,
+        PAYEE_FIELD to Res.string.sync_field_payee,
+        IMPORTED_PAYEE_COLUMN to Res.string.sync_history_field_imported_description,
+        NOTES_FIELD to Res.string.sync_field_notes,
+        ACCOUNT_FIELD to Res.string.sync_field_account,
+        CATEGORY_FIELD to Res.string.sync_field_category,
+        AMOUNT_FIELD to Res.string.sync_field_amount,
     )
 
 private val ruleFieldNouns =
     mapOf(
-        "payee" to Res.string.sync_conflict_field_payee,
-        "imported_payee" to Res.string.rules_noun_imported_payee,
-        "notes" to Res.string.sync_conflict_field_notes,
-        "account" to Res.string.sync_conflict_field_account,
-        "category" to Res.string.sync_conflict_field_category,
-        "amount" to Res.string.sync_conflict_field_amount,
+        PAYEE_FIELD to Res.string.sync_conflict_field_payee,
+        IMPORTED_PAYEE_COLUMN to Res.string.rules_noun_imported_payee,
+        NOTES_FIELD to Res.string.sync_conflict_field_notes,
+        ACCOUNT_FIELD to Res.string.sync_conflict_field_account,
+        CATEGORY_FIELD to Res.string.sync_conflict_field_category,
+        AMOUNT_FIELD to Res.string.sync_conflict_field_amount,
     )
 
 private val ruleSetTemplates =
     mapOf(
-        "payee" to Res.string.rules_action_set_payee_to,
-        "imported_payee" to Res.string.rules_action_set_imported_payee_to,
-        "notes" to Res.string.rules_action_set_notes_to,
-        "account" to Res.string.rules_action_set_account_to,
-        "category" to Res.string.rules_action_set_category_to,
-        "amount" to Res.string.rules_action_set_amount_to,
+        PAYEE_FIELD to Res.string.rules_action_set_payee_to,
+        IMPORTED_PAYEE_COLUMN to Res.string.rules_action_set_imported_payee_to,
+        NOTES_FIELD to Res.string.rules_action_set_notes_to,
+        ACCOUNT_FIELD to Res.string.rules_action_set_account_to,
+        CATEGORY_FIELD to Res.string.rules_action_set_category_to,
+        AMOUNT_FIELD to Res.string.rules_action_set_amount_to,
     )
 
 private val ruleOperators =
     mapOf(
-        "is" to (Res.string.rules_op_is to Res.string.rules_condition_is),
+        IS_OPERATOR to (Res.string.rules_op_is to Res.string.rules_condition_is),
         "isNot" to (Res.string.rules_op_is_not to Res.string.rules_condition_is_not),
         "oneOf" to (Res.string.rules_op_one_of to Res.string.rules_condition_one_of),
         "notOneOf" to (Res.string.rules_op_not_one_of to Res.string.rules_condition_not_one_of),
@@ -118,7 +137,7 @@ private val ruleOperators =
         "doesNotContain" to (Res.string.rules_op_does_not_contain to Res.string.rules_condition_does_not_contain),
         "matches" to (Res.string.rules_op_matches to Res.string.rules_condition_matches),
         "isapprox" to (Res.string.rules_op_about to Res.string.rules_condition_about),
-        "isbetween" to (Res.string.rules_op_between to Res.string.rules_condition_between),
+        IS_BETWEEN_OPERATOR to (Res.string.rules_op_between to Res.string.rules_condition_between),
         "gt" to (Res.string.rules_op_more_than to Res.string.rules_condition_more_than),
         "gte" to (Res.string.rules_op_at_least to Res.string.rules_condition_at_least),
         "lt" to (Res.string.rules_op_less_than to Res.string.rules_condition_less_than),
@@ -148,13 +167,13 @@ internal fun ruleNamesByField(
     payeeRecords: List<BudgetRecordEntity>,
 ): Map<String, Map<String, String>> =
     mapOf(
-        "account" to accountRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
-        "category" to categoryRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
+        ACCOUNT_FIELD to accountRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
+        CATEGORY_FIELD to categoryRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
         "category_group" to categoryGroupRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
-        "payee" to payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
+        PAYEE_FIELD to payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
     )
 
-private val ruleNameFields = setOf("payee", "imported_payee", "account", "category", "category_group")
+private val ruleNameFields = setOf(PAYEE_FIELD, IMPORTED_PAYEE_COLUMN, ACCOUNT_FIELD, CATEGORY_FIELD, "category_group")
 
 /** What Privacy Mode hides in rule text: amounts, and the names rules refer to while names are hidden too. */
 internal data class RulePrivacy(
@@ -175,12 +194,12 @@ internal fun ruleText(
     displaySettings: BudgetDisplaySettings?,
     privacy: RulePrivacy = RulePrivacy(),
 ): RuleText {
-    val conditions = (body?.get("conditions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-    val actions = (body?.get("actions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    val conditions = (body?.get(CONDITIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    val actions = (body?.get(ACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val stage =
-        when (body?.stringValue("stage")) {
+        when (body?.stringValue(STAGE_FIELD)) {
             "pre" -> uiText(Res.string.rules_runs_first)
-            "post" -> uiText(Res.string.rules_runs_last)
+            POST_ACTION -> uiText(Res.string.rules_runs_last)
             else -> null
         }
     val values = RuleValueText(namesByField, displaySettings, privacy)
@@ -209,7 +228,7 @@ internal class RuleValueText(
         raw: JsonPrimitive?,
     ): String? {
         val content = raw?.contentOrNull ?: return null
-        val amount = raw.longOrNull?.takeIf { wireField == "amount" }
+        val amount = raw.longOrNull?.takeIf { wireField == AMOUNT_FIELD }
         return when {
             amount != null && privacy.hideAmounts -> HIDDEN_AMOUNT
             amount != null -> formatCurrency(amount, displaySettings)
@@ -222,8 +241,8 @@ internal class RuleValueText(
         wireField: String?,
         raw: JsonObject,
     ): UiText? {
-        val low = primitive(wireField, raw["num1"] as? JsonPrimitive) ?: return null
-        val high = primitive(wireField, raw["num2"] as? JsonPrimitive) ?: return null
+        val low = primitive(wireField, raw[NUM1_FIELD] as? JsonPrimitive) ?: return null
+        val high = primitive(wireField, raw[NUM2_FIELD] as? JsonPrimitive) ?: return null
         return uiText(Res.string.session_list_and, low, high)
     }
 }
@@ -237,15 +256,15 @@ internal fun ruleConditionSummary(
 ): UiText =
     conditions
         .map { condition ->
-            val wireField = condition.stringValue("field")
-            val options = condition["options"] as? JsonObject
+            val wireField = condition.stringValue(RULE_FIELD_KEY)
+            val options = condition[OPTIONS_FIELD] as? JsonObject
             val field =
                 when {
-                    wireField == "amount" && options?.stringValue("outflow") == "true" -> uiText(Res.string.schedules_money_out)
-                    wireField == "amount" && options?.stringValue("inflow") == "true" -> uiText(Res.string.schedules_money_in)
+                    wireField == AMOUNT_FIELD && options?.stringValue("outflow") == "true" -> uiText(Res.string.schedules_money_out)
+                    wireField == AMOUNT_FIELD && options?.stringValue("inflow") == "true" -> uiText(Res.string.schedules_money_in)
                     else -> ruleFieldLabel(wireField)
                 }
-            ruleCondition(field, condition.stringValue("op") ?: "is", values.text(wireField, condition["value"]))
+            ruleCondition(field, condition.stringValue(OP_FIELD) ?: IS_OPERATOR, values.text(wireField, condition[VALUE_FIELD]))
         }.joinedWithDots() ?: uiText(Res.string.rules_every_transaction)
 
 private fun ruleCondition(
@@ -267,9 +286,9 @@ internal fun ruleActionSummary(
 ): UiText =
     actions
         .map { action ->
-            val wireField = action.stringValue("field")
-            val value = values.text(wireField, action["value"] as? JsonPrimitive) ?: "".asUiText()
-            when (action.stringValue("op")) {
+            val wireField = action.stringValue(RULE_FIELD_KEY)
+            val value = values.text(wireField, action[VALUE_FIELD] as? JsonPrimitive) ?: "".asUiText()
+            when (action.stringValue(OP_FIELD)) {
                 "append-notes" -> uiText(Res.string.rules_action_append_notes_value, value)
                 "prepend-notes" -> uiText(Res.string.rules_action_prepend_notes_value, value)
                 "delete-transaction" -> uiText(Res.string.templates_delete_transaction)
@@ -285,8 +304,8 @@ private fun setAction(
 ): UiText {
     val template = ruleSetTemplates[wireField]
     return when {
-        wireField == "cleared" && value == "true".asUiText() -> uiText(Res.string.activity_bulk_mark_cleared)
-        wireField == "cleared" -> uiText(Res.string.rules_action_mark_not_cleared)
+        wireField == CLEARED_FIELD && value == "true".asUiText() -> uiText(Res.string.activity_bulk_mark_cleared)
+        wireField == CLEARED_FIELD -> uiText(Res.string.rules_action_mark_not_cleared)
         template != null -> uiText(template, value)
         else -> uiText(Res.string.budget_undo_set, ruleFieldNoun(wireField), value)
     }

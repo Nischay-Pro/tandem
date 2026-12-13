@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
 import app.tandemforactual.data.database.encryptedTandemDatabasePath
 import app.tandemforactual.data.database.unlockEncryptedTandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
+import app.tandemforactual.ui.core.BYTE_MASK
 import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
@@ -147,8 +148,6 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         fun serialize(): String = "$fileName|${salt.joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }}"
 
         companion object {
-            private const val BYTE_MASK = 0xff
-
             fun parse(value: String): VaultEntry? {
                 val parts = value.split("|").takeIf { it.size == 2 && it[1].length % 2 == 0 } ?: return null
                 val salt = runCatching { parts[1].chunked(2).map { it.toInt(HEX_RADIX).toByte() }.toByteArray() }.getOrNull() ?: return null

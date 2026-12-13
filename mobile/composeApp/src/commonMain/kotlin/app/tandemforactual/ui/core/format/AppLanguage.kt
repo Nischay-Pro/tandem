@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.ENGLISH_LANGUAGE_CODE
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.Badge
@@ -69,7 +70,7 @@ internal data class AppLanguage(
 /** Languages offered in the picker; a translation lives in composeResources/values-<tag>/strings.xml. */
 internal val APP_LANGUAGES =
     listOf(
-        AppLanguage("en", "English", Res.string.language_name_en),
+        AppLanguage(ENGLISH_LANGUAGE_CODE, "English", Res.string.language_name_en),
         AppLanguage("en-GB", "English (UK)", Res.string.language_name_en_gb),
         AppLanguage("cs", "Čeština", Res.string.language_name_cs),
         AppLanguage("da", "Dansk", Res.string.language_name_da),

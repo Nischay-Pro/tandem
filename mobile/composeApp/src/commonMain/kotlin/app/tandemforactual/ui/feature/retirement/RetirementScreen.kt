@@ -49,6 +49,9 @@ import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.YEARS_PER_CENTURY
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -356,7 +359,7 @@ internal fun planYearLabel(
     if (plan.yearStartMonth == 1) {
         year.toString().asUiText()
     } else {
-        uiText(Res.string.retirement_financial_year, year.toString(), ((year + 1) % 100).toString().padStart(2, '0'))
+        uiText(Res.string.retirement_financial_year, year.toString(), ((year + 1) % YEARS_PER_CENTURY).toString().padStart(2, '0'))
     }
 
 @Composable
@@ -427,7 +430,7 @@ private fun PlanCard(
                 Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption, style = tabularTextStyle)
             }
             if (plan == K401) {
-                val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
+                val asOf = if (year == context.today.take(YEAR_LENGTH).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(years, year), ::money)
             }
         }
@@ -545,7 +548,7 @@ internal fun planMoney(
     minor: Long,
     currency: String,
 ): String {
-    val digits = (kotlin.math.abs(minor) / 100).toString()
+    val digits = (kotlin.math.abs(minor) / HUNDREDTHS_PER_UNIT).toString()
     val grouped =
         if (currency == "INR" && digits.length > 3) {
             digits

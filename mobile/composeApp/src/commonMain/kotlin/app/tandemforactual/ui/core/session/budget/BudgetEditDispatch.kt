@@ -9,6 +9,24 @@ import app.tandemforactual.api.client.setBudgetAccountNote
 import app.tandemforactual.api.client.setBudgetCategoryGroupNote
 import app.tandemforactual.api.client.setBudgetMonthNote
 import app.tandemforactual.api.client.setBudgetType
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.ACTION_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.ENABLED_FIELD
+import app.tandemforactual.ui.core.FORCE_FIELD
+import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.NOTE_FIELD
+import app.tandemforactual.ui.core.ORDER_FIELD
+import app.tandemforactual.ui.core.REVIEWED_FIELD
+import app.tandemforactual.ui.core.TARGET_ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.TRANSFER_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -122,8 +140,8 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
                 host.apiClient.setBudgetCategoryAmount(
                     request.budgetId,
                     request.itemId,
-                    payload.requiredString("month"),
-                    payload.requiredLong("amountMinor"),
+                    payload.requiredString(MONTH_FIELD),
+                    payload.requiredLong(AMOUNT_MINOR_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -135,8 +153,8 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
                 host.apiClient.setBudgetCategoryCarryover(
                     request.budgetId,
                     request.itemId,
-                    payload.requiredString("month"),
-                    payload.requiredBoolean("enabled"),
+                    payload.requiredString(MONTH_FIELD),
+                    payload.requiredBoolean(ENABLED_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -147,7 +165,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             sendQueued(request, Res.string.session_mutation_failed_copy_budget_month) {
                 host.apiClient.copyBudgetMonth(
                     request.budgetId,
-                    payload.requiredString("month"),
+                    payload.requiredString(MONTH_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -159,7 +177,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             sendQueued(request, Res.string.session_mutation_failed_apply_budget_template) {
                 host.apiClient.applyBudgetTemplate(
                     request.budgetId,
-                    payload.requiredString("month"),
+                    payload.requiredString(MONTH_FIELD),
                     assignments,
                     request.encryptionPassword,
                     request.operationId,
@@ -190,8 +208,8 @@ private suspend fun BudgetEditQueue.sendGoalTemplates(request: QueuedBudgetReord
     ) {
         host.apiClient.applyBudgetGoalTemplates(
             request.budgetId,
-            payload.requiredString("month"),
-            payload.requiredBoolean("force"),
+            payload.requiredString(MONTH_FIELD),
+            payload.requiredBoolean(FORCE_FIELD),
             payload.goalTemplateCategoryIds(),
             payload.goalTemplateSkippedIds(),
             request.encryptionPassword,
@@ -213,8 +231,8 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
             ) {
                 host.apiClient.holdBudgetForNextMonth(
                     request.budgetId,
-                    payload.requiredString("month"),
-                    payload.requiredLong("amountMinor"),
+                    payload.requiredString(MONTH_FIELD),
+                    payload.requiredLong(AMOUNT_MINOR_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -231,7 +249,7 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
             ) {
                 host.apiClient.resetBudgetHold(
                     request.budgetId,
-                    payload.requiredString("month"),
+                    payload.requiredString(MONTH_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -248,10 +266,10 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
             ) {
                 host.apiClient.moveMoneyBetweenCategories(
                     request.budgetId,
-                    payload.requiredString("month"),
-                    payload.requiredString("fromCategoryId"),
-                    payload.requiredString("toCategoryId"),
-                    payload.requiredLong("amountMinor"),
+                    payload.requiredString(MONTH_FIELD),
+                    payload.requiredString(FROM_CATEGORY_ID_FIELD),
+                    payload.requiredString(TO_CATEGORY_ID_FIELD),
+                    payload.requiredLong(AMOUNT_MINOR_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -277,8 +295,8 @@ private suspend fun BudgetEditQueue.sendAccountEdit(request: QueuedBudgetReorder
                 host.apiClient.closeBudgetAccount(
                     request.budgetId,
                     request.itemId,
-                    payload.optionalString("transferAccountId"),
-                    payload.optionalString("transferCategoryId"),
+                    payload.optionalString(TRANSFER_ACCOUNT_ID_FIELD),
+                    payload.optionalString(TRANSFER_CATEGORY_ID_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -296,7 +314,7 @@ private suspend fun BudgetEditQueue.sendAccountEdit(request: QueuedBudgetReorder
                 host.apiClient.renameBudgetAccount(
                     request.budgetId,
                     request.itemId,
-                    payload.requiredString("name"),
+                    payload.requiredString(NAME_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -329,7 +347,7 @@ private suspend fun BudgetEditQueue.sendAccountOrderEdit(request: QueuedBudgetRe
     when (request.kind) {
         BudgetReorderKind.SET_ORDER -> {
             val order =
-                request.requirePayload()["order"] as? JsonObject
+                request.requirePayload()[ORDER_FIELD] as? JsonObject
                     ?: throw IllegalStateException("A saved reorder could not be read.")
             host.feedback.performBudgetAction(
                 request.budgetId,
@@ -357,7 +375,7 @@ private suspend fun BudgetEditQueue.sendAccountOrderEdit(request: QueuedBudgetRe
                 host.apiClient.moveBudgetAccount(
                     request.budgetId,
                     request.itemId,
-                    payload.optionalString("targetAccountId"),
+                    payload.optionalString(TARGET_ACCOUNT_ID_FIELD),
                     request.encryptionPassword,
                     request.operationId,
                 )
@@ -371,7 +389,7 @@ private suspend fun BudgetEditQueue.sendAccountOrderEdit(request: QueuedBudgetRe
 
 /** A note saved in Actual's notes table; the item id is the category, group or account id, or the `YYYY-MM` month. */
 private suspend fun BudgetEditQueue.sendNote(request: QueuedBudgetReorder): Boolean {
-    val note = request.requirePayload().requiredString("note")
+    val note = request.requirePayload().requiredString(NOTE_FIELD)
     val budgetId = request.budgetId
     val id = request.itemId
     val password = request.encryptionPassword
@@ -398,7 +416,7 @@ private suspend fun BudgetEditQueue.sendBudgetType(request: QueuedBudgetReorder)
     ) {
         host.apiClient.setBudgetType(
             request.budgetId,
-            payload.requiredString("type"),
+            payload.requiredString(TYPE_FIELD),
             request.encryptionPassword,
             request.operationId,
         )
@@ -423,11 +441,11 @@ private suspend fun BudgetEditQueue.sendPayeeEdit(request: QueuedBudgetReorder):
                 host.apiClient.manageBudgetPayee(
                     request.budgetId,
                     request.itemId,
-                    payload.requiredString("action"),
-                    payload.optionalString("name"),
-                    payload.optionalString("targetPayeeId"),
+                    payload.requiredString(ACTION_FIELD),
+                    payload.optionalString(NAME_FIELD),
+                    payload.optionalString(TARGET_PAYEE_ID_FIELD),
                     request.encryptionPassword,
-                    payload.optionalString("categoryId"),
+                    payload.optionalString(CATEGORY_ID_FIELD),
                     request.operationId,
                 )
             }
@@ -444,11 +462,11 @@ private suspend fun BudgetEditQueue.sendPayeeEdit(request: QueuedBudgetReorder):
             ) {
                 host.apiClient.importBudgetAccountTransactions(
                     request.budgetId,
-                    payload.requiredString("accountId"),
+                    payload.requiredString(ACCOUNT_ID_FIELD),
                     imported,
                     request.encryptionPassword,
                     request.operationId,
-                    reviewed = payload.flag("reviewed"),
+                    reviewed = payload.flag(REVIEWED_FIELD),
                 )
             }
         }

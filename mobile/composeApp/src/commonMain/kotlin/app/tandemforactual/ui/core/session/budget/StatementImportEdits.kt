@@ -8,6 +8,18 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetAccountLedger
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
+import app.tandemforactual.ui.core.MATCH_ID_FIELD
+import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_ROWS
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
+import app.tandemforactual.ui.core.REVIEWED_FIELD
+import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
@@ -26,7 +38,7 @@ internal suspend fun BudgetEdits.statementLedger(
     to: String,
     encryptionPassword: String?,
 ): List<StatementLedgerTransaction> {
-    if (budgetId.isBlank() || !host.apiClient.isAuthenticated) throw TandemApiException("sign_in_required")
+    if (budgetId.isBlank() || !host.apiClient.isAuthenticated) throw TandemApiException(SIGN_IN_REQUIRED_ERROR_CODE)
     return host.apiClient.withExclusiveSession {
         host.apiClient.budgetAccountLedger(budgetId, accountId, from, to, encryptionPassword)
     }
@@ -44,19 +56,19 @@ internal suspend fun BudgetEdits.importStatementTransactions(
     }
     val payload =
         buildJsonObject {
-            put("accountId", accountId)
-            put("reviewed", true)
+            put(ACCOUNT_ID_FIELD, accountId)
+            put(REVIEWED_FIELD, true)
             put(
-                "transactions",
+                TRANSACTIONS_FIELD,
                 JsonArray(
                     transactions.map { transaction ->
                         buildJsonObject {
-                            put("date", transaction.date)
-                            put("amountMinor", transaction.amountMinor)
-                            put("payeeName", transaction.payeeName)
-                            transaction.notes?.let { put("notes", it) }
-                            put("importedId", transaction.importedId)
-                            transaction.matchId?.let { put("matchId", it) }
+                            put(DATE_FIELD, transaction.date)
+                            put(AMOUNT_MINOR_FIELD, transaction.amountMinor)
+                            put(PAYEE_NAME_FIELD, transaction.payeeName)
+                            transaction.notes?.let { put(NOTES_FIELD, it) }
+                            put(IMPORTED_ID_FIELD, transaction.importedId)
+                            transaction.matchId?.let { put(MATCH_ID_FIELD, it) }
                         }
                     },
                 ),
@@ -76,8 +88,6 @@ internal suspend fun BudgetEdits.importStatementTransactions(
 internal suspend fun BudgetEdits.deviceWriteHistory(budgetId: String): List<OutboxOperationEntity> =
     host.repository
         ?.budgetWrites(budgetId)
-        ?.filter { it.recordType == "transaction" }
+        ?.filter { it.recordType == TRANSACTION_RECORD }
         ?.sortedByDescending { it.updatedAtEpochMs }
         .orEmpty()
-
-private const val MAX_STATEMENT_IMPORT_ROWS = 1_000

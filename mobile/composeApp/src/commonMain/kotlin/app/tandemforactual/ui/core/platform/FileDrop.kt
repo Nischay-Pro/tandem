@@ -2,6 +2,11 @@ package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.BINARY_MIME_TYPE
+import app.tandemforactual.ui.core.INTUIT_QFX_MIME_TYPE
+import app.tandemforactual.ui.core.OFX_MIME_TYPE
+import app.tandemforactual.ui.core.PLAIN_TEXT_MIME_TYPE
+import app.tandemforactual.ui.core.QFX_MIME_TYPE
 
 private val STATEMENT_EXTENSIONS = setOf("csv", "tsv", "ofx", "qfx", "qif")
 private val STATEMENT_MIME_TYPES =
@@ -11,13 +16,13 @@ private val STATEMENT_MIME_TYPES =
         "text/tab-separated-values",
         "application/csv",
         "application/ofx",
-        "application/x-ofx",
-        "application/x-qfx",
-        "application/vnd.intu.qfx",
+        OFX_MIME_TYPE,
+        QFX_MIME_TYPE,
+        INTUIT_QFX_MIME_TYPE,
         "application/qif",
         "application/x-qif",
     )
-private val UNTYPED_MIME_TYPES = setOf("application/octet-stream", "text/plain")
+private val UNTYPED_MIME_TYPES = setOf(BINARY_MIME_TYPE, PLAIN_TEXT_MIME_TYPE)
 
 /** A photo goes to the receipt reader and a CSV, TSV, OFX, QFX or QIF file to the statement import; anything else is refused. */
 internal fun droppedFileKind(

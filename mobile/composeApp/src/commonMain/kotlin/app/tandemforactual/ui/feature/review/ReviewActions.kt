@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
@@ -51,7 +52,7 @@ internal suspend fun TandemMobileSession.setReviewCategory(
         amountText = formatAmount(abs(item.amountMinorUnits), state.budgetDisplaySettings),
         notes = item.notes,
         originalAmountMinor = item.amountMinorUnits,
-        transactionType = if (item.amountMinorUnits > 0) "Income" else "Expense",
+        transactionType = if (item.amountMinorUnits > 0) INCOME else "Expense",
         displaySettings = state.budgetDisplaySettings,
         accountId = item.accountId,
         payeeId = item.payeeId,

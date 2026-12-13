@@ -6,7 +6,21 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalScheduleActionOutboxItem
 import app.tandemforactual.data.store.enqueueScheduleAction
+import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.ENCRYPTED_FIELD
+import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
+import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -38,7 +52,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
     expectedNextDate: String? = null,
 ): Boolean {
     val cleanName = name?.trim()
-    if (action == "rename" && cleanName.isNullOrBlank()) {
+    if (action == RENAME_ACTION && cleanName.isNullOrBlank()) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_required))
         return false
     }
@@ -46,15 +60,15 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_too_long))
         return false
     }
-    if (action in setOf("post", "skip") && expectedNextDate.isNullOrBlank()) {
+    if (action in setOf(POST_ACTION, SKIP_ACTION) && expectedNextDate.isNullOrBlank()) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_refresh_first))
         return false
     }
-    if (action !in setOf("post", "skip", "edit", "create", "delete")) {
+    if (action !in setOf(POST_ACTION, SKIP_ACTION, EDIT_ACTION, CREATE_ACTION, DELETE_ACTION)) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_unsupported))
         return false
     }
-    if (action in setOf("edit", "create") && fields == null) {
+    if (action in setOf(EDIT_ACTION, CREATE_ACTION) && fields == null) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_save_failed))
         return false
     }
@@ -102,11 +116,11 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
     }
     val payload =
         buildJsonObject {
-            expectedNextDate?.let { put("expectedNextDate", it) }
-            name?.let { put("name", it) }
-            fields?.let { put("fields", it) }
-            put("cacheOwner", cacheOwner)
-            put("encrypted", !encryptionPassword.isNullOrBlank())
+            expectedNextDate?.let { put(EXPECTED_NEXT_DATE_FIELD, it) }
+            name?.let { put(NAME_FIELD, it) }
+            fields?.let { put(FIELDS_FIELD, it) }
+            put(CACHE_OWNER_FIELD, cacheOwner)
+            put(ENCRYPTED_FIELD, !encryptionPassword.isNullOrBlank())
         }.toString()
     return saveScheduleAction(
         localRepository,
@@ -135,7 +149,7 @@ private suspend fun ScheduleActionController.saveScheduleAction(
             refreshScheduleActionQueue(budgetId)
             host.reportBudgetActionMessage(null)
             scheduleActionRetrySignal += 1
-            operation.status in setOf("queued", "sending", "committed")
+            operation.status in setOf(QUEUED_STATUS, SENDING_STATUS, COMMITTED_STATUS)
         },
     ) { error ->
         host.reportBudgetActionMessage(

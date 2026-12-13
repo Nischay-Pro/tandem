@@ -2,7 +2,10 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.AT_FIELD
+import app.tandemforactual.ui.core.EXTERNAL_FIELD
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.SOURCE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -52,9 +55,9 @@ internal class AutomationLog(
                 buildJsonObject {
                     put("transaction", it.transactionId)
                     put("operation", it.operationId)
-                    put("external", it.externalId?.let(::JsonPrimitive) ?: JsonNull)
-                    put("source", it.source)
-                    put("at", it.atEpochMs)
+                    put(EXTERNAL_FIELD, it.externalId?.let(::JsonPrimitive) ?: JsonNull)
+                    put(SOURCE_FIELD, it.source)
+                    put(AT_FIELD, it.atEpochMs)
                 }
             },
         ).toString()
@@ -68,9 +71,9 @@ internal class AutomationLog(
             AutomatedWrite(
                 transactionId = text("transaction") ?: return@mapNotNull null,
                 operationId = text("operation") ?: return@mapNotNull null,
-                externalId = text("external"),
-                source = text("source") ?: return@mapNotNull null,
-                atEpochMs = (item["at"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null,
+                externalId = text(EXTERNAL_FIELD),
+                source = text(SOURCE_FIELD) ?: return@mapNotNull null,
+                atEpochMs = (item[AT_FIELD] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null,
             )
         }
     }

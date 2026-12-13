@@ -6,6 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -39,13 +43,14 @@ internal fun rememberBudgetTransactions(
 internal fun TandemMobileSession.incomeCategoryIds(): Set<String> {
     val incomeGroups =
         categoryGroupRecords
-            .filter { it.recordBody()?.booleanValue("is_income") == true }
+            .filter { it.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true }
             .mapTo(mutableSetOf()) { it.recordId }
     return categoryRecords
         .filter { record ->
             val body = record.recordBody()
-            body?.booleanValue("is_income") == true ||
-                (body?.stringValue("group") ?: body?.stringValue("cat_group") ?: body?.stringValue("group_id")) in incomeGroups
+            body?.booleanValue(IS_INCOME_COLUMN) == true ||
+                (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(CAT_GROUP_COLUMN) ?: body?.stringValue(GROUP_ID_COLUMN)) in
+                incomeGroups
         }.mapTo(mutableSetOf()) { it.recordId }
 }
 

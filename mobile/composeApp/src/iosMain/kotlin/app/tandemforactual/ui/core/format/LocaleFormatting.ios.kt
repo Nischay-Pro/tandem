@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.NOON_HOUR
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
@@ -101,7 +102,7 @@ internal fun calendarDate(
             this.year = year.toLong()
             this.month = month.toLong()
             this.day = day.toLong()
-            hour = 12
+            hour = NOON_HOUR.toLong()
         }
     return IosFormatterCache.withGregorian { it.dateFromComponents(components) } ?: NSDate()
 }

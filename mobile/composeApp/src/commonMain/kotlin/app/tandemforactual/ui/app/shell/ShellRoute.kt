@@ -36,6 +36,8 @@ import app.tandemforactual.ui.app.FloatingTransactionAction
 import app.tandemforactual.ui.app.LocalWindowHinge
 import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.app.showsBottomNavigation
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
@@ -338,7 +340,7 @@ private fun routeFloatingActions(
     val pendingSyncOperation =
         mobileSession.pendingWrites.firstOrNull {
             it.operationId == state.selectedConflictOperationId &&
-                (it.status == "queued" || (it.status == "sending" && mobileSession.isSyncing))
+                (it.status == QUEUED_STATUS || (it.status == SENDING_STATUS && mobileSession.isSyncing))
         }
     return FloatingActionsShown(
         sync = visibleRoute == AppRoute.UNCERTAIN_WRITE && pendingSyncOperation != null,

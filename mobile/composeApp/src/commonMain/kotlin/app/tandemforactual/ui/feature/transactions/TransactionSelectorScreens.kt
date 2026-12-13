@@ -20,7 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -118,7 +121,7 @@ internal fun TransactionTypePicker(
             expanded = true
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            (if (allowTransfer) listOf("Spending", "Income", "Transfer") else listOf("Spending", "Income")).forEach { choice ->
+            (if (allowTransfer) listOf(SPENDING, INCOME, TRANSFER) else listOf(SPENDING, INCOME)).forEach { choice ->
                 DropdownMenuItem(
                     onClick = {
                         expanded = false
@@ -141,9 +144,9 @@ internal fun TransactionTypePicker(
 @Composable
 internal fun transactionTypeLabel(type: String): String =
     when (type) {
-        "Income" -> stringResource(Res.string.transactions_type_income)
-        "Transfer" -> stringResource(Res.string.transactions_type_transfer)
-        "Spending" -> stringResource(Res.string.transactions_type_spending)
+        INCOME -> stringResource(Res.string.transactions_type_income)
+        TRANSFER -> stringResource(Res.string.transactions_type_transfer)
+        SPENDING -> stringResource(Res.string.transactions_type_spending)
         else -> type
     }
 

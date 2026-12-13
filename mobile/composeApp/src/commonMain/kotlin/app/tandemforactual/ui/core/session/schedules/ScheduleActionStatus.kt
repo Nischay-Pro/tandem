@@ -1,6 +1,19 @@
 package app.tandemforactual.ui.core.session.schedules
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SKIP_ACTION
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -25,35 +38,37 @@ import org.jetbrains.compose.resources.StringResource
 internal fun scheduleActionStatusText(operation: OutboxOperationEntity): UiText {
     val actionLabel =
         when (operation.action) {
-            "skip" -> uiText(Res.string.sync_schedule_action_skip)
-            "post" -> uiText(Res.string.sync_schedule_action_post)
-            "edit" -> uiText(Res.string.sync_schedule_action_edit)
-            "create" -> uiText(Res.string.sync_schedule_action_create)
-            "delete" -> uiText(Res.string.session_schedule_action_delete)
+            SKIP_ACTION -> uiText(Res.string.sync_schedule_action_skip)
+            POST_ACTION -> uiText(Res.string.sync_schedule_action_post)
+            EDIT_ACTION -> uiText(Res.string.sync_schedule_action_edit)
+            CREATE_ACTION -> uiText(Res.string.sync_schedule_action_create)
+            DELETE_ACTION -> uiText(Res.string.session_schedule_action_delete)
             else -> uiText(Res.string.session_schedule_action_other)
         }
     return when (operation.status) {
-        "queued" -> {
-            if (operation.lastErrorCode in setOf("invalid_device_credential", "sign_in_required", "sign_in_expired")) {
+        QUEUED_STATUS -> {
+            if (operation.lastErrorCode in
+                setOf(INVALID_DEVICE_CREDENTIAL_ERROR_CODE, SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE)
+            ) {
                 uiText(Res.string.session_schedule_status_sign_in)
             } else {
                 uiText(Res.string.session_schedule_status_queued, actionLabel)
             }
         }
 
-        "sending" -> {
+        SENDING_STATUS -> {
             uiText(Res.string.session_schedule_status_sending, actionLabel)
         }
 
-        "uncertain" -> {
+        UNCERTAIN_STATUS -> {
             uiText(Res.string.session_schedule_status_uncertain, actionLabel)
         }
 
-        "conflict" -> {
+        CONFLICT_STATUS -> {
             uiText(Res.string.session_schedule_status_conflict)
         }
 
-        "rejected" -> {
+        REJECTED_STATUS -> {
             uiText(Res.string.session_schedule_status_rejected, actionLabel)
         }
 
@@ -74,8 +89,8 @@ internal enum class ScheduleStatusAction(
 
 internal fun scheduleActionStatusAction(operation: OutboxOperationEntity): ScheduleStatusAction? =
     when {
-        operation.status == "uncertain" -> ScheduleStatusAction.CHECK_STATUS
-        operation.status == "queued" && operation.attemptCount == 0 -> ScheduleStatusAction.UNDO
-        operation.status == "queued" -> ScheduleStatusAction.RETRY
+        operation.status == UNCERTAIN_STATUS -> ScheduleStatusAction.CHECK_STATUS
+        operation.status == QUEUED_STATUS && operation.attemptCount == 0 -> ScheduleStatusAction.UNDO
+        operation.status == QUEUED_STATUS -> ScheduleStatusAction.RETRY
         else -> null
     }

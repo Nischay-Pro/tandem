@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -63,7 +64,7 @@ internal fun BudgetDisplaySettings?.amountOptions() =
     TextFieldOptions(
         placeholder = "0",
         currencySymbol = this?.currencySymbol ?: "$",
-        currencySymbolAfter = this?.currencySymbolPosition == "after",
+        currencySymbolAfter = this?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
         currencySymbolSpace = this?.currencySpaceBetweenAmountAndSymbol == true,
         amountFractionDigits = this?.currencyFractionDigits ?: 2,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

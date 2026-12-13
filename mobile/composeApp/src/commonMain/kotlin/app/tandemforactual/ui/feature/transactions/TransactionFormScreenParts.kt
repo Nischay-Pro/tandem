@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.transactions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.AppState
 
 internal fun selectTransactionType(
@@ -11,13 +12,13 @@ internal fun selectTransactionType(
 ) {
     val previousType = state.transactionType
     if (previousType != type) {
-        if (type == "Transfer") {
+        if (type == TRANSFER) {
             state.transactionSplit = null
             state.transactionPayee = ""
             state.newTransactionPayeeId = ""
             state.transactionCategory = ""
             state.newTransactionCategoryId = ""
-        } else if (previousType == "Transfer") {
+        } else if (previousType == TRANSFER) {
             state.transactionPayee = ""
             state.newTransactionPayeeId = ""
         }

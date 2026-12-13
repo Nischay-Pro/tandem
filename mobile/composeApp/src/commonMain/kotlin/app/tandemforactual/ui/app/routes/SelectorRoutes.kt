@@ -21,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.app.recentPayeeGroup
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.TOMBSTONE_FIELD
+import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
@@ -84,7 +88,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                 with(ctx) {
                     val scope = rememberCoroutineScope()
                     val isLiveBudget = state.selectedBudgetId.isNotBlank()
-                    val selectingTransferDestination = isLiveBudget && state.transactionType == "Transfer"
+                    val selectingTransferDestination = isLiveBudget && state.transactionType == TRANSFER
                     val noPayee = stringResource(Res.string.accounts_no_payee)
                     val toAccount = stringResource(Res.string.selector_to_account)
                     val recentTitle = stringResource(Res.string.selector_recent)
@@ -92,7 +96,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         remember(mobileSession.payeeRecords) {
                             mobileSession.payeeRecords.filterNot { record ->
                                 val body = record.recordBody()
-                                record.localDeleted || record.remoteDeleted || body?.booleanValue("tombstone") == true
+                                record.localDeleted || record.remoteDeleted || body?.booleanValue(TOMBSTONE_FIELD) == true
                             }
                         }
                     val values =
@@ -103,7 +107,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             } else if (selectingTransferDestination) {
                                 activePayees
                                     .mapNotNull { record ->
-                                        val destinationId = record.recordBody()?.stringValue("transfer_acct")
+                                        val destinationId = record.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)
                                         val name = record.recordName()
                                         if (destinationId.isNullOrBlank() ||
                                             destinationId == state.newTransactionAccountId ||
@@ -118,7 +122,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             } else {
                                 listOf(SelectorItem("", noPayee)) +
                                     activePayees
-                                        .filter { it.recordBody()?.stringValue("transfer_acct").isNullOrBlank() }
+                                        .filter { it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN).isNullOrBlank() }
                                         .mapNotNull { record -> record.recordName()?.let { SelectorItem(record.recordId, it) } }
                                         .distinctBy { it.id }
                             }
@@ -224,7 +228,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
             @Composable { ctx ->
                 with(ctx) {
                     val isLiveBudget = state.selectedBudgetId.isNotBlank()
-                    val income = state.transactionType == "Income"
+                    val income = state.transactionType == INCOME
                     val groupFirst = if (income) Res.string.selector_add_income_group_first else Res.string.selector_add_expense_group_first
                     val chooseGroup = stringResource(Res.string.selector_choose_group)
                     val pickerLabels =

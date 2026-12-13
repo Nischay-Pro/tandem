@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.APPLE_REFERENCE_DATE_UNIX_SECONDS
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+import app.tandemforactual.ui.core.MINUTES_PER_HOUR
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
@@ -51,8 +52,8 @@ internal actual fun platformFormatTimeOfDay(minuteOfDay: Int): String {
             year = 2001
             month = 1
             day = 1
-            hour = (minuteOfDay / 60).toLong()
-            minute = (minuteOfDay % 60).toLong()
+            hour = (minuteOfDay / MINUTES_PER_HOUR).toLong()
+            minute = (minuteOfDay % MINUTES_PER_HOUR).toLong()
         }
     val date = IosFormatterCache.withGregorian { it.dateFromComponents(components) } ?: NSDate()
     val locale = appFormattingLocale()

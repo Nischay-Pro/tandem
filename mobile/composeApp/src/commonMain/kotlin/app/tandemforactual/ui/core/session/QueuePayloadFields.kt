@@ -1,6 +1,21 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.StatementImportItem
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_IDS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
+import app.tandemforactual.ui.core.MATCH_ID_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
+import app.tandemforactual.ui.core.SKIPPED_CATEGORY_IDS_FIELD
+import app.tandemforactual.ui.core.TARGET_ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCOUNT_ID_FIELD
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -10,29 +25,29 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 internal fun JsonObject.requiredAssignments(): List<Pair<String, Long>> =
-    (this["assignments"] as? JsonArray)
+    (this[ASSIGNMENTS_FIELD] as? JsonArray)
         ?.mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
-            val categoryId = item.stringValue("categoryId") ?: return@mapNotNull null
-            val amountMinor = item["amountMinor"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val categoryId = item.stringValue(CATEGORY_ID_FIELD) ?: return@mapNotNull null
+            val amountMinor = item[AMOUNT_MINOR_FIELD]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
             categoryId to amountMinor
         }.orEmpty()
 
 internal fun JsonObject.goalTemplateCategoryIds(): List<String>? =
-    (this["categoryIds"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    (this[CATEGORY_IDS_FIELD] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 internal fun JsonObject.goalTemplateSkippedIds(): Set<String> =
-    (this["skippedCategoryIds"] as? JsonArray)?.mapNotNullTo(mutableSetOf()) { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+    (this[SKIPPED_CATEGORY_IDS_FIELD] as? JsonArray)?.mapNotNullTo(mutableSetOf()) { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 
 internal fun JsonObject.requiredStatementItems(): List<StatementImportItem> =
-    (this["transactions"] as? JsonArray)
+    (this[TRANSACTIONS_FIELD] as? JsonArray)
         ?.mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
-            val date = item.stringValue("date") ?: return@mapNotNull null
-            val amount = item["amountMinor"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
-            val payeeName = item.stringValue("payeeName") ?: return@mapNotNull null
-            val importedId = item.stringValue("importedId") ?: return@mapNotNull null
-            StatementImportItem(date, amount, payeeName, item.optionalString("notes"), importedId, item.optionalString("matchId"))
+            val date = item.stringValue(DATE_FIELD) ?: return@mapNotNull null
+            val amount = item[AMOUNT_MINOR_FIELD]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            val payeeName = item.stringValue(PAYEE_NAME_FIELD) ?: return@mapNotNull null
+            val importedId = item.stringValue(IMPORTED_ID_FIELD) ?: return@mapNotNull null
+            StatementImportItem(date, amount, payeeName, item.optionalString(NOTES_FIELD), importedId, item.optionalString(MATCH_ID_FIELD))
         }.orEmpty()
 
 internal fun rewriteAccountIds(
@@ -62,4 +77,4 @@ internal fun rewriteAccountIds(
         }
     }
 
-internal val ACCOUNT_REFERENCE_FIELDS = setOf("account", "accountId", "targetAccountId", "transferAccountId")
+internal val ACCOUNT_REFERENCE_FIELDS = setOf(ACCOUNT_FIELD, ACCOUNT_ID_FIELD, TARGET_ACCOUNT_ID_FIELD, TRANSFER_ACCOUNT_ID_FIELD)

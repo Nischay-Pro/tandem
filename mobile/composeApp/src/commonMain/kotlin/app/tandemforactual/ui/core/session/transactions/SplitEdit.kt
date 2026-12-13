@@ -7,7 +7,18 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IS_PARENT_FIELD
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
@@ -60,8 +71,8 @@ internal suspend fun TransactionController.updateSplit(
     val pendingForRecord =
         localRepository
             .readPendingWrites(budgetId)
-            .filter { it.recordType == "transaction" && it.recordId == edit.parentId }
-    val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf("sending", "uncertain", "conflict") }
+            .filter { it.recordType == TRANSACTION_RECORD && it.recordId == edit.parentId }
+    val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) }
     if (blockingWrite != null) {
         host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
         return false
@@ -72,7 +83,7 @@ internal suspend fun TransactionController.updateSplit(
         return false
     }
     val editingLocalCreate = queuedCreate != null
-    val current = localRepository.findRecord(budgetId, "transaction", edit.parentId)
+    val current = localRepository.findRecord(budgetId, TRANSACTION_RECORD, edit.parentId)
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
     if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
@@ -103,14 +114,14 @@ private suspend fun TransactionController.saveSplitEdit(
     return savingTransaction(
         {
             run {
-                val optimistic = JsonObject(request.base + patch + ("isParent" to JsonPrimitive(edit.lines.isNotEmpty())))
+                val optimistic = JsonObject(request.base + patch + (IS_PARENT_FIELD to JsonPrimitive(edit.lines.isNotEmpty())))
                 val operationId = Uuid.random().toString()
                 localRepository.enqueueWrite(
                     LocalWriteRequest(
                         operationId = operationId,
                         idempotencyKey = operationId,
                         budgetId = budgetId,
-                        recordType = "transaction",
+                        recordType = TRANSACTION_RECORD,
                         recordId = edit.parentId,
                         action = if (request.editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
                         baseRevision = request.revision,
@@ -154,35 +165,35 @@ internal fun splitEditPatch(
 ): JsonObject =
     buildJsonObject {
         val existingLineNotes =
-            (base["subtransactions"] as? JsonArray)
+            (base[SUBTRANSACTIONS_FIELD] as? JsonArray)
                 .orEmpty()
                 .mapNotNull { element ->
                     val line = element as? JsonObject ?: return@mapNotNull null
-                    val id = (line["id"] as? JsonPrimitive)?.content ?: return@mapNotNull null
-                    val notes = line["notes"]?.takeUnless { it == JsonNull } ?: return@mapNotNull null
+                    val id = (line[ID_FIELD] as? JsonPrimitive)?.content ?: return@mapNotNull null
+                    val notes = line[NOTES_FIELD]?.takeUnless { it == JsonNull } ?: return@mapNotNull null
                     id to notes
                 }.toMap()
         put(
-            "subtransactions",
+            SUBTRANSACTIONS_FIELD,
             JsonArray(
                 edit.lines.map { line ->
                     buildJsonObject {
                         line.id?.let { id ->
-                            put("id", id)
-                            existingLineNotes[id]?.let { put("notes", it) }
+                            put(ID_FIELD, id)
+                            existingLineNotes[id]?.let { put(NOTES_FIELD, it) }
                         }
-                        put("amount", line.amountMinor)
-                        put("category", line.categoryId)
+                        put(AMOUNT_FIELD, line.amountMinor)
+                        put(CATEGORY_FIELD, line.categoryId)
                     }
                 },
             ),
         )
-        if ((base["amount"] as? JsonPrimitive)?.longOrNull != edit.amountMinor) put("amount", edit.amountMinor)
+        if ((base[AMOUNT_FIELD] as? JsonPrimitive)?.longOrNull != edit.amountMinor) put(AMOUNT_FIELD, edit.amountMinor)
         val notes = edit.notes.trim().ifEmpty { null }
-        if ((base["notes"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content != notes) put("notes", notes)
-        if ((base["payee"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content != edit.payeeId) put("payee", edit.payeeId)
+        if ((base[NOTES_FIELD] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content != notes) put(NOTES_FIELD, notes)
+        if ((base[PAYEE_FIELD] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content != edit.payeeId) put(PAYEE_FIELD, edit.payeeId)
         when {
-            edit.lines.isEmpty() -> put("category", edit.unsplitCategoryId)
-            base["category"].let { it != null && it != JsonNull } -> put("category", JsonNull)
+            edit.lines.isEmpty() -> put(CATEGORY_FIELD, edit.unsplitCategoryId)
+            base[CATEGORY_FIELD].let { it != null && it != JsonNull } -> put(CATEGORY_FIELD, JsonNull)
         }
     }

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.navigation
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -15,7 +16,7 @@ internal fun openNeedsReview(
     when {
         transactionReview != null -> {
             state.selectedConflictOperationId = transactionReview.operationId
-            navigation.open(if (transactionReview.status == "conflict") AppRoute.CONFLICT_REVIEW else AppRoute.UNCERTAIN_WRITE)
+            navigation.open(if (transactionReview.status == CONFLICT_STATUS) AppRoute.CONFLICT_REVIEW else AppRoute.UNCERTAIN_WRITE)
             true
         }
 

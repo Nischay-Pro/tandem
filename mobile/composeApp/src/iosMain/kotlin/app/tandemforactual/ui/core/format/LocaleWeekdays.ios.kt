@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.FULL_WEEKDAY_PATTERN
+import app.tandemforactual.ui.core.NARROW_WEEKDAY_PATTERN
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitWeekday
 import platform.Foundation.NSDateFormatter
@@ -28,7 +30,7 @@ internal actual fun platformWeekdayName(
         NSDateFormatter().apply {
             this.locale = locale
             calendar = gregorianCalendar()
-            dateFormat = "EEEEE"
+            dateFormat = NARROW_WEEKDAY_PATTERN
         }
     }) { it.stringFromDate(calendarDate(year, month, day)) }
 }
@@ -43,7 +45,7 @@ internal actual fun platformFullWeekdayName(
         NSDateFormatter().apply {
             this.locale = locale
             calendar = gregorianCalendar()
-            dateFormat = "EEEE"
+            dateFormat = FULL_WEEKDAY_PATTERN
         }
     }) { it.stringFromDate(calendarDate(year, month, day)) }
 }

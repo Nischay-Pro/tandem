@@ -14,6 +14,7 @@ import app.tandemforactual.data.regions.global.retirement.LimitReason
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -95,7 +96,7 @@ internal fun maritalOptions(filingStatus: Boolean): List<Pair<MaritalStatus, Str
     }
 
 /** A typed share of the family limit, in percent and at most all of it, or null when blank. */
-internal fun parsedShare(text: String): Int? = text.toIntOrNull()?.coerceAtMost(100)
+internal fun parsedShare(text: String): Int? = text.toIntOrNull()?.coerceAtMost(PERCENT)
 
 /** Why the limit shown differs from one person's published limit, such as "Halved: married filing separately". */
 @Composable

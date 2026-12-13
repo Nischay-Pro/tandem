@@ -1,6 +1,13 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
+import app.tandemforactual.ui.core.APOSTROPHE_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_IN_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
+import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
+import app.tandemforactual.ui.core.SPACE_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
@@ -34,9 +41,9 @@ internal actual fun platformFormatCurrency(
     val shown = roundForDisplay(minorUnits, if (displaySettings.hideFraction) 0 else fractionDigits)
     val amount = formatBudgetNumber(BigDecimal.valueOf(shown).abs(), displaySettings, fractionDigits)
     val symbol = displaySettings.currencySymbol
-    val separator = if (displaySettings.currencySpaceBetweenAmountAndSymbol) "\u202F" else ""
+    val separator = if (displaySettings.currencySpaceBetweenAmountAndSymbol) NARROW_NO_BREAK_SPACE else ""
     val formatted =
-        if (displaySettings.currencySymbolPosition == "after") {
+        if (displaySettings.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION) {
             "$amount$separator$symbol"
         } else {
             "$symbol$separator$amount"
@@ -81,7 +88,7 @@ internal actual fun platformParseDecimalMinorUnits(
 ): Long? {
     val locale = numberLocale(displaySettings)
     val symbols = DecimalFormatSymbols.getInstance(locale)
-    val secondaryGroupingSize = if (displaySettings?.numberFormat == "comma-dot-in") 2 else 3
+    val secondaryGroupingSize = if (displaySettings?.numberFormat == COMMA_DOT_IN_NUMBER_FORMAT) 2 else 3
     val digits = typedAmountDigits(displaySettings.currencyFractionDigits())
     return parseStrictMinorUnits(
         value = value,
@@ -133,11 +140,11 @@ private fun budgetNumberFormat(
 
 private fun numberLocale(displaySettings: BudgetDisplaySettings?): Locale =
     when (displaySettings?.numberFormat) {
-        "comma-dot" -> Locale.US
-        "dot-comma" -> Locale.GERMANY
-        "space-comma" -> Locale.FRANCE
-        "apostrophe-dot" -> Locale.forLanguageTag("de-CH")
-        "comma-dot-in" -> Locale.forLanguageTag("en-IN")
+        COMMA_DOT_NUMBER_FORMAT -> Locale.US
+        DOT_COMMA_NUMBER_FORMAT -> Locale.GERMANY
+        SPACE_COMMA_NUMBER_FORMAT -> Locale.FRANCE
+        APOSTROPHE_DOT_NUMBER_FORMAT -> Locale.forLanguageTag("de-CH")
+        COMMA_DOT_IN_NUMBER_FORMAT -> Locale.forLanguageTag("en-IN")
         else -> Locale.getDefault()
     }
 

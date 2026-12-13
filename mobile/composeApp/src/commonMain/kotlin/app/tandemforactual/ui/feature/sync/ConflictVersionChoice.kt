@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.generated.resources.Res
@@ -51,7 +52,7 @@ internal fun ConflictVersionChoice(
 
     fun amountOf(version: JsonObject?): String =
         (version?.get("amount") as? JsonPrimitive)?.longOrNull?.let(state::maskedSignedCurrency) ?: unavailable
-    val thisDeviceKeepable = operation.action == "DELETE" || record?.remoteDeleted != true
+    val thisDeviceKeepable = operation.action == LocalWriteAction.DELETE.name || record?.remoteDeleted != true
     LaunchedEffect(operation.operationId, thisDeviceKeepable) {
         if (!thisDeviceKeepable) review.keepThisDevice = false
     }
@@ -59,10 +60,17 @@ internal fun ConflictVersionChoice(
     val categoryLabel = stringResource(Res.string.sync_field_category)
     ConflictVersionCard(
         label = stringResource(Res.string.sync_conflict_this_device),
-        amount = if (operation.action == "DELETE") stringResource(Res.string.sync_value_delete) else amountOf(keptVersion),
+        amount =
+            if (operation.action ==
+                LocalWriteAction.DELETE.name
+            ) {
+                stringResource(Res.string.sync_value_delete)
+            } else {
+                amountOf(keptVersion)
+            },
         detail =
             when {
-                operation.action == "DELETE" -> {
+                operation.action == LocalWriteAction.DELETE.name -> {
                     stringResource(Res.string.sync_conflict_remove_from_actual)
                 }
 

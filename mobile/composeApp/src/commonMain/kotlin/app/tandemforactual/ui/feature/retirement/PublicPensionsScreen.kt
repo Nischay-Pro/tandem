@@ -19,6 +19,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -86,7 +87,7 @@ internal fun PublicPensionsScreen(
         remember {
             mutableStateMapOf<String, String>().apply {
                 saved.forEach { (id, e) ->
-                    if (e.monthlyMinor > 0) put(id, (e.monthlyMinor / 100).toString())
+                    if (e.monthlyMinor > 0) put(id, (e.monthlyMinor / HUNDREDTHS_PER_UNIT).toString())
                 }
             }
         }
@@ -130,7 +131,7 @@ internal fun PublicPensionsScreen(
             val changed =
                 pensions
                     .associate { pension ->
-                        val typed = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
+                        val typed = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(HUNDREDTHS_PER_UNIT)
                         val monthly = typed ?: 0L.takeIf { pension.id == SocialSecurity.ID && spouseBenefit != null }
                         val age = ages[pension.id] ?: defaultStartAge(pension, birthYear)
                         pension.id to monthly?.let { m -> age?.let { PensionEstimate(pension.id, m, it) } }

@@ -25,7 +25,10 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
+import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
 import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
 import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
@@ -112,7 +115,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
     } catch (_: EncryptedDatabaseUnavailableException) {
         IosBackgroundSyncAlerts(taskSucceeded = false)
     } catch (error: TandemApiException) {
-        if (error.errorCode == "invalid_device_credential") {
+        if (error.errorCode == INVALID_DEVICE_CREDENTIAL_ERROR_CODE) {
             run.apiClient?.let { client -> runCatching { client.forgetSession() } }
             runCatching { credentialStore.clear() }
         }
@@ -135,7 +138,7 @@ private class BackgroundSyncRun(
 
     suspend fun sync(afterAutomation: Boolean): IosBackgroundSyncAlerts {
         val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
-        if (preferences["backgroundSyncEnabled"] != "true" && !afterAutomation) return skipped()
+        if (preferences[BACKGROUND_SYNC_ENABLED_KEY] != "true" && !afterAutomation) return skipped()
         val policy = NotificationPolicy.read(preferences)
         syncRemindersEnabled = policy.allows(AlertKind.SYNC_FAILURE, platformMinuteOfDay())
         return syncSharedBudget(preferences, policy)
@@ -222,7 +225,7 @@ private suspend fun applySealedInbox(
 /** A share of the roughly 30 seconds an app refresh task gets, after budget and bank sync. */
 private fun iosBackgroundPlanningSync() =
     BackgroundPlanningSync(
-        IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")),
+        IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN)),
         webDavPassword = { IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)).read() },
         openFolder = iosPlanningFolders.open,
         timeLimit = 10.toDuration(DurationUnit.SECONDS),
@@ -251,7 +254,7 @@ private suspend fun syncWithBanks(
         return summary
     }
     try {
-        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
         client.runBudgetBankSync(budgetId, password, BankSyncSignFlips.read(budgetDatabase, keys, budgetId))
     } catch (_: TandemApiException) {
     }
@@ -268,7 +271,7 @@ private suspend fun postOtherDeviceChanges(
 ) {
     val policy = NotificationPolicy.read(preferences)
     if (!policy.allows(AlertKind.OTHER_DEVICE_CHANGES, platformMinuteOfDay())) return
-    val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    val keys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
     OtherDeviceChangeNotices.alert(database, budgetDatabase, keys, client, budgetId, password)?.let {
         postIosLocalAlert(policy.forBudget(it, password != null))
     }
@@ -309,10 +312,10 @@ private suspend fun postSyncAlerts(
         upcomingBillsAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }
     if (policy.allows(AlertKind.CARD_DUE, minute)) {
-        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
         CardDueReminders.alert(database, budgetDatabase, keys, repository, budgetId, today, policy, format)?.let(post)
     }
-    val planningKeys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    val planningKeys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
     ReceiptPhotoReminders
         .alert(database, budgetDatabase, planningKeys, budgetId, Clock.System.now().toEpochMilliseconds())
         ?.takeIf { policy.allows(AlertKind.RECEIPT_PHOTOS, minute) }

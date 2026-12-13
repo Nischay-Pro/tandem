@@ -12,6 +12,13 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_NOT_FOUND_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.ApiFailureContext
@@ -86,7 +93,7 @@ internal class ConflictController(
             retryQueuedBudgetMutations = false,
         ) ?: return false
         val operation = host.repository?.readPendingWrites(budgetId)?.firstOrNull { it.operationId == operationId }
-        val confirmed = operation?.status == "conflict"
+        val confirmed = operation?.status == CONFLICT_STATUS
         if (confirmed) serverConfirmedConflictOperationId = operationId
         return confirmed
     }
@@ -113,7 +120,7 @@ internal class ConflictController(
                 reportConflictResolution(operationId, uiText(Res.string.session_conflict_storage_unavailable))
             }
 
-            localRepository.readPendingWrites(budgetId).none { it.operationId == operationId && it.status == "conflict" } -> {
+            localRepository.readPendingWrites(budgetId).none { it.operationId == operationId && it.status == CONFLICT_STATUS } -> {
                 reportConflictResolution(operationId, uiText(Res.string.session_conflict_no_longer_needs_review))
                 host.loadLocalRecords(budgetId)
             }
@@ -162,9 +169,9 @@ internal class ConflictController(
         if (host.refuseWriteInReadOnlyMode()) return
         val localRepository = host.repository ?: return
         val operation = localRepository.findWrite(operationId)
-        val uncertain = operation?.status == "uncertain" && operation.recordType != "budget-mutation"
+        val uncertain = operation?.status == UNCERTAIN_STATUS && operation.recordType != BUDGET_MUTATION_RECORD
         when {
-            operation != null && uncertain && operation.recordType == "transaction" -> {
+            operation != null && uncertain && operation.recordType == TRANSACTION_RECORD -> {
                 discardUncertainTransactionWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
             }
 
@@ -197,11 +204,11 @@ internal class ConflictController(
             recoverExpected(
                 {
                     val result = host.apiClient.withExclusiveSession { coordinator.discardUncertainWrite(budgetId, operationId) }
-                    if (result.status == RemoteOperationStatus.REJECTED && result.errorCode == "discarded-by-user") {
+                    if (result.status == RemoteOperationStatus.REJECTED && result.errorCode == DISCARDED_BY_USER_ERROR_CODE) {
                         host.loadLocalRecords(budgetId)
                         uncertainCheck.operation = localRepository.findWrite(operationId)
                         uncertainCheck.operationId = operationId
-                        host.reportTransactionWriteMessage(discardedPendingWriteMessage("uncertain"))
+                        host.reportTransactionWriteMessage(discardedPendingWriteMessage(UNCERTAIN_STATUS))
                         return
                     }
                     val summary =
@@ -213,7 +220,7 @@ internal class ConflictController(
                         )
                     uncertainCheck.operation = localRepository.findWrite(operationId)
                     uncertainCheck.operationId = operationId
-                    if (uncertainCheck.operation?.status == "uncertain") {
+                    if (uncertainCheck.operation?.status == UNCERTAIN_STATUS) {
                         uncertainCheck.fail(
                             operationId,
                             if (summary == null) {
@@ -247,8 +254,8 @@ internal class ConflictController(
         val localRepository = host.repository ?: return
         val waiting =
             when (localRepository.findWrite(operationId)?.status) {
-                "uncertain" -> localRepository.requeueUncertainWrite(operationId)
-                "queued" -> true
+                UNCERTAIN_STATUS -> localRepository.requeueUncertainWrite(operationId)
+                QUEUED_STATUS -> true
                 else -> false
             }
         if (waiting) {
@@ -280,7 +287,7 @@ internal class ConflictController(
         }
 
         uncertainCheck.operationId = operationId
-        summary.operationStatusErrorCode?.takeIf { it != "operation_not_found" }?.let { statusErrorCode ->
+        summary.operationStatusErrorCode?.takeIf { it != OPERATION_NOT_FOUND_ERROR_CODE }?.let { statusErrorCode ->
             uncertainCheck.fail(
                 operationId,
                 apiFailureMessage(
@@ -351,7 +358,7 @@ private suspend fun SessionHost.discardWaitingWrite(
     localRepository: LocalBudgetRepository,
     operation: OutboxOperationEntity?,
 ) {
-    val budgetMutation = operation?.recordType == "budget-mutation"
+    val budgetMutation = operation?.recordType == BUDGET_MUTATION_RECORD
     when {
         budgetMutation && !budgetQueue.restoreBudgetReorderQueue() -> {
             reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
@@ -365,7 +372,7 @@ private suspend fun SessionHost.discardWaitingWrite(
         else -> {
             if (budgetMutation) {
                 budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
-                if (operation.status != "uncertain") budgetQueue.retryQueuedBudgetReorders()
+                if (operation.status != UNCERTAIN_STATUS) budgetQueue.retryQueuedBudgetReorders()
             }
             loadLocalRecords(budgetId)
             reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))

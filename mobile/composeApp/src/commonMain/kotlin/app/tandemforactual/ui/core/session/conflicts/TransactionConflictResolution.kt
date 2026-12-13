@@ -11,7 +11,14 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DELETED_RECORD_REVISION
+import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -137,7 +144,7 @@ internal class TransactionConflictResolution(
         val confirmed = waiting && sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
         val confirmedOperation =
             if (confirmed) {
-                store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }?.takeIf { it.status == "conflict" }
+                store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }?.takeIf { it.status == CONFLICT_STATUS }
             } else {
                 null
             }
@@ -230,7 +237,7 @@ internal class TransactionConflictResolution(
             action = action,
             baseRevision = revision,
             baseSnapshotJson = baseJson,
-            patchJson = if (action == LocalWriteAction.DELETE) "{}" else checkNotNull(patch).toString(),
+            patchJson = if (action == LocalWriteAction.DELETE) EMPTY_JSON_OBJECT else checkNotNull(patch).toString(),
             optimisticJson = rebased?.toString(),
             createdAtEpochMs = nowEpochMillis(),
             optimisticProjection = rebased?.toProjection(),
@@ -243,7 +250,7 @@ internal class TransactionConflictResolution(
         summary: BudgetSyncSummary?,
     ): UiText =
         when (resolvedWrite?.status) {
-            "committed" -> {
+            COMMITTED_STATUS -> {
                 if (action == LocalWriteAction.DELETE) {
                     uiText(Res.string.session_conflict_confirmed_deletion)
                 } else {
@@ -251,19 +258,19 @@ internal class TransactionConflictResolution(
                 }
             }
 
-            "queued" -> {
+            QUEUED_STATUS -> {
                 uiText(Res.string.session_conflict_unconfirmed)
             }
 
-            "conflict" -> {
+            CONFLICT_STATUS -> {
                 uiText(Res.string.session_conflict_another_difference)
             }
 
-            "uncertain", "sending" -> {
+            UNCERTAIN_STATUS, SENDING_STATUS -> {
                 uiText(Res.string.session_conflict_check_status)
             }
 
-            "rejected" -> {
+            REJECTED_STATUS -> {
                 if (resolvedWrite.lastErrorCode == "split-child-field-not-editable") {
                     uiText(Res.string.session_conflict_split_child)
                 } else {
@@ -294,7 +301,7 @@ private sealed interface ConflictReview {
 }
 
 private fun List<OutboxOperationEntity>.isConflict(operationId: String): Boolean =
-    firstOrNull { it.operationId == operationId }?.status == "conflict"
+    firstOrNull { it.operationId == operationId }?.status == CONFLICT_STATUS
 
 internal fun conflictReviewRevision(record: BudgetRecordEntity): String? =
     record.remoteRevision ?: DELETED_RECORD_REVISION.takeIf { record.remoteDeleted }

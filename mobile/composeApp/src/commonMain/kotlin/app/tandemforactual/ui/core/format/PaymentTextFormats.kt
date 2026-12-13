@@ -124,14 +124,14 @@ internal fun readPaymentText(
 
         fun group(name: String): String? = runCatching { match.groups[name]?.value?.trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
 
-        val amount = group("amount")?.let(::sharedAmountHundredths) ?: return@firstNotNullOfOrNull null
+        val amount = group(PaymentPart.AMOUNT.group)?.let(::sharedAmountHundredths) ?: return@firstNotNullOfOrNull null
         ReadPayment(
             amountMinor = amount,
-            isIncome = group("type")?.let(INCOME_TYPE::containsMatchIn) ?: format.income ?: false,
-            payee = group("payee")?.trimEnd('.', ',', '-', '*'),
-            accountDigits = group("account"),
-            dateText = group("date"),
-            reference = group("ref"),
+            isIncome = group(PaymentPart.DIRECTION.group)?.let(INCOME_TYPE::containsMatchIn) ?: format.income ?: false,
+            payee = group(PaymentPart.PAYEE.group)?.trimEnd('.', ',', '-', '*'),
+            accountDigits = group(PaymentPart.ACCOUNT.group),
+            dateText = group(PaymentPart.DATE.group),
+            reference = group(PaymentPart.REFERENCE.group),
         )
     }
 

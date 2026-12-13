@@ -17,7 +17,9 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import app.tandemforactual.ui.core.BACKUP_PASSPHRASE_KEYCHAIN
 import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
 import app.tandemforactual.ui.core.platform.IosCrashReports
 import app.tandemforactual.ui.core.platform.IosDeviceAuthenticator
 import app.tandemforactual.ui.core.platform.IosDeviceCredentialStore
@@ -98,7 +100,7 @@ private fun createTandemViewController(
                                 app.tandemforactual.data.database
                                     .IosActualBudgetFiles()
                             },
-                        planningKeyStore = remember { IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")) },
+                        planningKeyStore = remember { IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN)) },
                         backgroundBudgetKeyStore = remember { iosBackgroundBudgetKeyStore() },
                         deviceName = UIDevice.currentDevice.name.ifBlank { UIDevice.currentDevice.model },
                         database = database,
@@ -142,7 +144,7 @@ private fun IosPlatformLocals(
     val backupSecrets =
         remember {
             BackupSecrets(
-                IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")),
+                IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_PASSPHRASE_KEYCHAIN)),
                 IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)),
             )
         }

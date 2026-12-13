@@ -4,22 +4,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import app.tandemforactual.ui.core.NOON_HOUR
 import java.text.Format
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
-
-private const val NOON_HOUR = 12
-
-internal data class FormatKey(
-    val kind: String,
-    val locale: Locale,
-    val zone: String? = null,
-    val detail: String? = null,
-    val digits: Int = 0,
-)
 
 private val cachedFormats =
     object : ThreadLocal<MutableMap<FormatKey, Format>>() {

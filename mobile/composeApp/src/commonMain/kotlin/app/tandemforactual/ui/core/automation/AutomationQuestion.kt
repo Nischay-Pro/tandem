@@ -9,10 +9,17 @@ import app.tandemforactual.data.store.dueSchedules
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.ui.core.BALANCE_FIELD
+import app.tandemforactual.ui.core.BUDGETED_FIELD
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.DAY_START
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.SPENT_FIELD
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -77,9 +84,9 @@ suspend fun answerAutomationQuestion(
     val sentence =
         when (ask) {
             "left" -> readAutomationBudget(database, budgetId, read, todayIso).leftToSpend(category).sentence
-            "spent" -> spentAnswer(database, budgetId, read, todayIso, whenText)
-            "budgeted" -> budgetedAnswer(database, budgetId, read, todayIso, whenText)
-            "balance" -> balanceAnswer(database, budgetId, question.account, todayIso)
+            SPENT_FIELD -> spentAnswer(database, budgetId, read, todayIso, whenText)
+            BUDGETED_FIELD -> budgetedAnswer(database, budgetId, read, todayIso, whenText)
+            BALANCE_FIELD -> balanceAnswer(database, budgetId, question.account, todayIso)
             "ready" -> readyAnswer(database, budgetId, read, todayIso, whenText)
             "overspent" -> overspentAnswer(database, budgetId, month, whenText)
             "bills" -> billsAnswer(database, budgetId, todayIso)
@@ -99,7 +106,7 @@ private suspend fun rangedAnswer(
 ): AutomationAnswer {
     if (ask == "overspent") return automationOverBudget(database, budgetId, question.period, todayIso).answer
     val spending = automationPeriodSpending(database, budgetId, question.category, question.period, todayIso)
-    if (ask == "spent") return spending.answer
+    if (ask == SPENT_FIELD) return spending.answer
     val amount = formatCurrency(spending.total.budgetedMinor, spending.displaySettings)
     val sentence =
         spending.category?.let { getString(Res.string.automation_answer_budgeted_category, amount, it, spending.periodLabel) }
@@ -163,15 +170,15 @@ private suspend fun overspentAnswer(
     whenText: String,
 ): String {
     val body =
-        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, "budget-month", month)?.recordBody()
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.recordBody()
             ?: return getString(Res.string.automation_month_missing, reportMonthLabel(month))
     val over =
-        (body["categoryGroups"] as? JsonArray)
+        (body[CATEGORY_GROUPS_FIELD] as? JsonArray)
             .orEmpty()
             .mapNotNull { it as? JsonObject }
-            .flatMap { group -> (group["categories"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
-            .filter { (it.longValue("balance") ?: 0L) < 0 }
-            .mapNotNull { it.stringValue("name") }
+            .flatMap { group -> (group[CATEGORIES_FIELD] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
+            .filter { (it.longValue(BALANCE_FIELD) ?: 0L) < 0 }
+            .mapNotNull { it.stringValue(NAME_FIELD) }
     return when (over.size) {
         0 -> getString(Res.string.automation_answer_none_over, whenText)
         1 -> getString(Res.string.automation_answer_one_over, over.single(), whenText)
@@ -205,5 +212,5 @@ private fun dayLabel(date: String): String =
         CalendarDate(date.take(YEAR_LENGTH).toInt(), date.substring(MONTH_START, MONTH_LENGTH).toInt(), date.substring(DAY_START).toInt()),
     )
 
-private val RANGED_ASKS = setOf("spent", "budgeted", "overspent")
+private val RANGED_ASKS = setOf(SPENT_FIELD, BUDGETED_FIELD, "overspent")
 private const val BILL_DAYS = DAYS_PER_WEEK

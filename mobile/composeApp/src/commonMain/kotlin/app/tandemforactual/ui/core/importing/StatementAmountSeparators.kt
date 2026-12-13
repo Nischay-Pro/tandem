@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.APOSTROPHE_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_IN_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
+import app.tandemforactual.ui.core.SPACE_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.THOUSANDS_GROUP_SIZE
 import app.tandemforactual.ui.generated.resources.Res
@@ -110,15 +115,15 @@ private fun thousandsGroupMark(
 
 private fun decimalSeparatorFor(numberFormat: String?): Char? =
     when (numberFormat) {
-        "comma-dot", "comma-dot-in", "apostrophe-dot" -> '.'
-        "dot-comma", "space-comma" -> ','
+        COMMA_DOT_NUMBER_FORMAT, COMMA_DOT_IN_NUMBER_FORMAT, APOSTROPHE_DOT_NUMBER_FORMAT -> '.'
+        DOT_COMMA_NUMBER_FORMAT, SPACE_COMMA_NUMBER_FORMAT -> ','
         else -> null
     }
 
 private fun groupingSeparatorFor(numberFormat: String?): Char? =
     when (numberFormat) {
-        "comma-dot", "comma-dot-in" -> ','
-        "dot-comma" -> '.'
+        COMMA_DOT_NUMBER_FORMAT, COMMA_DOT_IN_NUMBER_FORMAT -> ','
+        DOT_COMMA_NUMBER_FORMAT -> '.'
         else -> null
     }
 

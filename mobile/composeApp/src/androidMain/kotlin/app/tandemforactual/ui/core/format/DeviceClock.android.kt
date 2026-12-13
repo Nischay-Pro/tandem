@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.ISO_DATE_PATTERN
 import app.tandemforactual.ui.core.MINUTES_PER_HOUR
 import app.tandemforactual.ui.core.MIN_MILLIS_UNTIL_NEXT_DAY
 import java.util.Calendar
@@ -29,6 +30,6 @@ internal fun millisUntilNextLocalMidnight(
 }
 
 internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String =
-    patternFormat("yyyy-MM-dd", Locale.US).format(Date(epochMilliseconds))
+    patternFormat(ISO_DATE_PATTERN, Locale.US).format(Date(epochMilliseconds))
 
 internal actual fun platformTodayIsoDate(): String = platformIsoDateAtEpochMilliseconds(System.currentTimeMillis())

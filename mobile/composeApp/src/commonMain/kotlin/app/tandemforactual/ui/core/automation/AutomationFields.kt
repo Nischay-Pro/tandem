@@ -3,6 +3,8 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.cleanMerchantText
 import app.tandemforactual.data.store.learnPayeeBoilerplate
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
@@ -36,7 +38,7 @@ private fun openAccount(
     account: BudgetRecordEntity,
     name: String,
 ): BudgetRecordEntity {
-    if (account.recordBody()?.booleanValue("closed") == true) {
+    if (account.recordBody()?.booleanValue(CLOSED_FIELD) == true) {
         throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_closed, account.recordName() ?: name))
     }
     return account
@@ -77,7 +79,7 @@ internal fun transferPayee(
     if (destination.recordId == account.recordId) {
         throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_transfer_same))
     }
-    return payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue("transfer_acct") == destination.recordId }
+    return payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == destination.recordId }
         ?: throw AutomationException(
             AutomationErrorCode.ACCOUNT,
             uiText(Res.string.automation_transfer_unknown, destination.recordName() ?: destination.recordId),
@@ -90,7 +92,7 @@ internal fun automationPayee(
     text: String,
 ): BudgetRecordEntity? {
     val payee = payees.matching(text) ?: return null
-    if (!payee.recordBody()?.stringValue("transfer_acct").isNullOrBlank()) {
+    if (!payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN).isNullOrBlank()) {
         throw AutomationException(AutomationErrorCode.PAYEE, uiText(Res.string.automation_transfer_payee))
     }
     return payee

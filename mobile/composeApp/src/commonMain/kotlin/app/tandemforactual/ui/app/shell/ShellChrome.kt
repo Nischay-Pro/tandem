@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
+import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
 import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
@@ -202,7 +203,7 @@ internal fun ShellHeader(
     val conflictOperation =
         if (headerRoute == AppRoute.CONFLICT_REVIEW) {
             mobileSession.pendingWrites
-                .firstOrNull { it.operationId == state.selectedConflictOperationId && it.status == "conflict" }
+                .firstOrNull { it.operationId == state.selectedConflictOperationId && it.status == CONFLICT_STATUS }
         } else {
             null
         }

@@ -2,6 +2,9 @@ package app.tandemforactual.ui.core.state
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 
@@ -85,7 +88,7 @@ private fun newTransactionHasChanges(
         state.transactionCategory.isNotBlank() ||
         state.newTransactionCategoryId.isNotBlank() ||
         state.transactionDate != state.newTransactionInitialDate ||
-        state.transactionType != "Spending" ||
+        state.transactionType != SPENDING ||
         state.transactionNotes.isNotBlank() ||
         state.transactionSplit != null ||
         state.transactionReceiptPhoto != null
@@ -128,7 +131,7 @@ internal fun restoreTransactionFormBaseline(
             state.transactionCategory = ""
             state.newTransactionCategoryId = ""
             state.transactionDate = state.newTransactionInitialDate
-            state.transactionType = "Spending"
+            state.transactionType = SPENDING
             state.transactionNotes = ""
             state.transactionSplit = null
             state.transactionReceiptPhoto = null
@@ -166,7 +169,7 @@ private fun transactionTypeForSelection(
     amountMinor: Long?,
 ): String =
     when {
-        isTransfer -> "Transfer"
-        (amountMinor ?: 0L) < 0 -> "Spending"
-        else -> "Income"
+        isTransfer -> TRANSFER
+        (amountMinor ?: 0L) < 0 -> SPENDING
+        else -> INCOME
     }

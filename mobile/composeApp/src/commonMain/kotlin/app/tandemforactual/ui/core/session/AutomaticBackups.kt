@@ -7,9 +7,14 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.ui.core.BUDGET_ID_FIELD
+import app.tandemforactual.ui.core.BYTE_MASK
+import app.tandemforactual.ui.core.FORMAT_FIELD
 import app.tandemforactual.ui.core.HEX_RADIX
+import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -128,7 +133,6 @@ object AutomaticBackups {
     private const val SLUG_LENGTH = 40
     private const val FNV_OFFSET_BASIS = 0x811c9dc5
     private const val FNV_PRIME = 0x01000193
-    private const val BYTE_MASK = 0xff
     private const val HASH_HEX_DIGITS = 8
 
     /**
@@ -246,9 +250,9 @@ internal fun planningBackupJson(
     source: PlanningBackupSource,
 ): String =
     buildJsonObject {
-        put("format", PLANNING_BACKUP_FORMAT)
+        put(FORMAT_FIELD, PLANNING_BACKUP_FORMAT)
         put("version", 1)
-        put("budgetId", source.budgetId)
+        put(BUDGET_ID_FIELD, source.budgetId)
         put("budgetName", source.budgetName)
         put("createdOn", source.createdOn)
         put(
@@ -256,8 +260,8 @@ internal fun planningBackupJson(
             JsonArray(
                 records.map { (id, type, body) ->
                     buildJsonObject {
-                        put("id", id)
-                        put("type", type)
+                        put(ID_FIELD, id)
+                        put(TYPE_FIELD, type)
                         put("body", body)
                     }
                 },

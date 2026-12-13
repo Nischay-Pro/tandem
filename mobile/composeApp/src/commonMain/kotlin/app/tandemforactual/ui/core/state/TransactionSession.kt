@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 
@@ -26,7 +27,7 @@ internal fun AppState.clearTransactionSession() {
     newTransactionCategoryId = ""
     transactionDate = platformTodayIsoDate()
     newTransactionInitialDate = ""
-    transactionType = "Spending"
+    transactionType = SPENDING
     transactionNotes = ""
     selectedTransactionAmountMinor = null
     selectedTransactionNotes = ""

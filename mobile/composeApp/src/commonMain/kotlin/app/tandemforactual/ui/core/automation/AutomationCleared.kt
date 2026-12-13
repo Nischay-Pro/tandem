@@ -9,6 +9,11 @@ import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.IS_CHILD_FIELD
+import app.tandemforactual.ui.core.PARENT_ID_FIELD
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
@@ -38,19 +43,19 @@ suspend fun markAutomatedTransactionCleared(
 ): Boolean {
     writeLock.requireAutomationWritable(budgetId)
     val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
-    val record = repository.findRecord(budgetId, "transaction", transactionId)
+    val record = repository.findRecord(budgetId, TRANSACTION_RECORD, transactionId)
     val body =
         record?.takeUnless { it.remoteDeleted }?.recordBody()
             ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, uiText(Res.string.automation_error_not_on_device))
     val waiting =
         repository.readPendingWrites(budgetId).any {
-            it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+            it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
         }
     val base = record.remoteJson
     val revision = record.remoteRevision
     clearRefusal(body, unsynced = waiting || base == null || revision.isNullOrBlank())?.let { throw refused(it) }
-    if (body.booleanValue("cleared") == true) return false
-    val patch = JsonObject(mapOf("cleared" to JsonPrimitive(true)))
+    if (body.booleanValue(CLEARED_FIELD) == true) return false
+    val patch = JsonObject(mapOf(CLEARED_FIELD to JsonPrimitive(true)))
     val optimistic = JsonObject(body + patch)
     val operationId = Uuid.random().toString()
     repository.enqueueWrite(
@@ -58,7 +63,7 @@ suspend fun markAutomatedTransactionCleared(
             operationId = operationId,
             idempotencyKey = operationId,
             budgetId = budgetId,
-            recordType = "transaction",
+            recordType = TRANSACTION_RECORD,
             recordId = transactionId,
             action = LocalWriteAction.UPDATE,
             baseRevision = revision,
@@ -81,12 +86,12 @@ private fun clearRefusal(
             Res.string.automation_clear_unsynced
         }
 
-        body.booleanValue("reconciled") == true -> {
+        body.booleanValue(RECONCILED_FIELD) == true -> {
             Res.string.automation_clear_reconciled
         }
 
-        listOf("isChild", "is_child").any { body.booleanValue(it) == true } ||
-            listOf("parentId", "parent_id").any { body.stringValue(it) != null } -> {
+        listOf(IS_CHILD_FIELD, "is_child").any { body.booleanValue(it) == true } ||
+            listOf(PARENT_ID_FIELD, "parent_id").any { body.stringValue(it) != null } -> {
             Res.string.automation_clear_split
         }
 

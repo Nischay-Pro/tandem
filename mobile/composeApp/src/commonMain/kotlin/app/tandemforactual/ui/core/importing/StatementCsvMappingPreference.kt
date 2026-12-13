@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.BUDGET_ID_FIELD
+import app.tandemforactual.ui.core.SERVER_URL_KEY
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -26,9 +29,9 @@ internal fun decodeStatementCsvMappingPreferences(serialized: String): List<Stat
     return root
         .mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
-            val serverUrl = item.stringValue("serverUrl")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val budgetId = item.stringValue("budgetId")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val accountId = item.stringValue("accountId")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val serverUrl = item.stringValue(SERVER_URL_KEY)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val budgetId = item.stringValue(BUDGET_ID_FIELD)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val accountId = item.stringValue(ACCOUNT_ID_FIELD)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val headers =
                 (item["headers"] as? JsonArray)
                     ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -72,9 +75,9 @@ internal fun encodeStatementCsvMappingPreferences(preferences: List<StatementCsv
             .forEach { preference ->
                 add(
                     buildJsonObject {
-                        put("budgetId", preference.budgetId)
-                        put("serverUrl", preference.serverUrl)
-                        put("accountId", preference.accountId)
+                        put(BUDGET_ID_FIELD, preference.budgetId)
+                        put(SERVER_URL_KEY, preference.serverUrl)
+                        put(ACCOUNT_ID_FIELD, preference.accountId)
                         put("headers", buildJsonArray { preference.headers.forEach { add(JsonPrimitive(it)) } })
                         put("dateOrder", preference.dateOrder.name)
                         put(

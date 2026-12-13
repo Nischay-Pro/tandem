@@ -1,6 +1,31 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.BALANCE_FIELD
+import app.tandemforactual.ui.core.BUDGETED_FIELD
+import app.tandemforactual.ui.core.CARRYOVER_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.DELETED_FIELD
+import app.tandemforactual.ui.core.ENABLED_FIELD
+import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.IS_INCOME_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.SPENT_FIELD
+import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
+import app.tandemforactual.ui.core.TOTAL_BUDGETED_FIELD
+import app.tandemforactual.ui.core.TOTAL_SPENT_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_FIELD
+import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import kotlinx.serialization.json.Json
@@ -86,7 +111,7 @@ private class LiveBudgetMonthBuilder(
     var assignedDelta = 0L
 
     fun build(): LiveBudgetMonthSummary {
-        val monthId = month.stringValue("month") ?: monthRecord.recordId
+        val monthId = month.stringValue(MONTH_FIELD) ?: monthRecord.recordId
         val matchingPlanMutations = pendingBudgetMutations.filter { it.isForBudgetMonth(monthId) }
         val originalAssignments = originalAssignments()
         if (matchingPlanMutations.isNotEmpty()) replayPlanMutations(matchingPlanMutations, originalAssignments)
@@ -100,33 +125,33 @@ private class LiveBudgetMonthBuilder(
         addPendingCategories(groupsWithPendingCategories)
         return LiveBudgetMonthSummary(
             toBudgetMinor =
-                month.longValue("toBudget")?.minus(assignedDelta)?.plus(
+                month.longValue(TO_BUDGET_FIELD)?.minus(assignedDelta)?.plus(
                     heldForNextMonthOverride?.let { (month.longValue("forNextMonth") ?: 0L) - it } ?: 0L,
                 ),
             incomeAvailableMinor = month.longValue("incomeAvailable"),
             totalBudgetedMinor =
-                month.longValue("totalBudgeted")?.let {
-                    if (month.longValue("toBudget") != null) it - assignedDelta else it + assignedDelta
+                month.longValue(TOTAL_BUDGETED_FIELD)?.let {
+                    if (month.longValue(TO_BUDGET_FIELD) != null) it - assignedDelta else it + assignedDelta
                 },
-            totalSpentMinor = month.longValue("totalSpent"),
+            totalSpentMinor = month.longValue(TOTAL_SPENT_FIELD),
             groups = groupsWithPendingCategories,
             heldForNextMonthMinor = heldForNextMonthOverride ?: month.longValue("forNextMonth"),
             heldForNextMonthPending = heldForNextMonthPending,
             totalIncomeMinor = month.longValue("totalIncome"),
             lastMonthOverspentMinor = month.longValue("lastMonthOverspent"),
-            totalBalanceMinor = month.longValue("totalBalance")?.plus(assignedDelta),
+            totalBalanceMinor = month.longValue(TOTAL_BALANCE_FIELD)?.plus(assignedDelta),
         )
     }
 
     fun originalAssignments(): Map<String, Long> =
-        (month["categoryGroups"] as? JsonArray)
+        (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
             ?.flatMap { element ->
                 val group = element as? JsonObject ?: return@flatMap emptyList()
-                (group["categories"] as? JsonArray)
+                (group[CATEGORIES_FIELD] as? JsonArray)
                     ?.mapNotNull { categoryElement ->
                         val category = categoryElement as? JsonObject ?: return@mapNotNull null
-                        val id = category.stringValue("id") ?: return@mapNotNull null
-                        id to (category.longValue("budgeted") ?: category.longValue("assigned") ?: 0L)
+                        val id = category.stringValue(ID_FIELD) ?: return@mapNotNull null
+                        id to (category.longValue(BUDGETED_FIELD) ?: category.longValue("assigned") ?: 0L)
                     }.orEmpty()
             }.orEmpty()
             .toMap()
@@ -141,7 +166,7 @@ private class LiveBudgetMonthBuilder(
             val payload = move.payloadJson?.let(::parseQueuedBudgetPayload) ?: return@forEach
             when (move.kind) {
                 BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
-                    replayedHold = (replayedHold ?: 0L) + (payload.longValue("amountMinor") ?: 0L)
+                    replayedHold = (replayedHold ?: 0L) + (payload.longValue(AMOUNT_MINOR_FIELD) ?: 0L)
                     heldForNextMonthPending = true
                 }
 
@@ -165,7 +190,7 @@ private class LiveBudgetMonthBuilder(
     ) {
         when (move.kind) {
             BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-                payload.longValue("amountMinor")?.let { amount ->
+                payload.longValue(AMOUNT_MINOR_FIELD)?.let { amount ->
                     replayedAssignments[move.itemId] = amount
                     effectiveBudgetOverrides[move.itemId] = amount
                     pendingCategoryIds += move.itemId
@@ -185,7 +210,7 @@ private class LiveBudgetMonthBuilder(
             }
 
             BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
-                payload.booleanValue("enabled")?.let { enabled ->
+                payload.booleanValue(ENABLED_FIELD)?.let { enabled ->
                     effectiveCarryoverOverrides[move.itemId] = enabled
                     pendingCategoryIds += move.itemId
                 }
@@ -199,9 +224,9 @@ private class LiveBudgetMonthBuilder(
         payload: JsonObject,
         replayedAssignments: MutableMap<String, Long>,
     ) {
-        val fromCategoryId = payload.stringValue("fromCategoryId") ?: return
-        val toCategoryId = payload.stringValue("toCategoryId") ?: return
-        val amount = payload.longValue("amountMinor") ?: return
+        val fromCategoryId = payload.stringValue(FROM_CATEGORY_ID_FIELD) ?: return
+        val toCategoryId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return
+        val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return
         replayedAssignments[fromCategoryId] = (replayedAssignments[fromCategoryId] ?: 0L) - amount
         replayedAssignments[toCategoryId] = (replayedAssignments[toCategoryId] ?: 0L) + amount
         effectiveBudgetOverrides[fromCategoryId] = replayedAssignments.getValue(fromCategoryId)
@@ -211,27 +236,27 @@ private class LiveBudgetMonthBuilder(
     }
 
     fun monthGroups(): List<LiveCategoryGroupSummary> =
-        (month["categoryGroups"] as? JsonArray)
+        (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
             ?.mapNotNull { element ->
                 val group = element as? JsonObject ?: return@mapNotNull null
-                if (categoryGroupVisibilityOverrides[group.stringValue("id").orEmpty()] ?: group.booleanValue("hidden") == true) {
+                if (categoryGroupVisibilityOverrides[group.stringValue(ID_FIELD).orEmpty()] ?: group.booleanValue(HIDDEN_FIELD) == true) {
                     return@mapNotNull null
                 }
-                val groupId = group.stringValue("id") ?: return@mapNotNull null
+                val groupId = group.stringValue(ID_FIELD) ?: return@mapNotNull null
                 val categories =
-                    (group["categories"] as? JsonArray)
+                    (group[CATEGORIES_FIELD] as? JsonArray)
                         ?.mapNotNull { categoryElement -> monthCategory(group, groupId, categoryElement) }
                         .orEmpty()
                 LiveCategoryGroupSummary(
                     id = groupId,
-                    name = categoryGroupNameOverrides[groupId] ?: groupNames[groupId] ?: group.stringValue("name") ?: groupId,
+                    name = categoryGroupNameOverrides[groupId] ?: groupNames[groupId] ?: group.stringValue(NAME_FIELD) ?: groupId,
                     categories = categories,
                     isIncome =
                         group.isIncomeGroup()
                             ?: categoryGroupRecords
                                 .firstOrNull { it.recordId == groupId }
                                 ?.recordBody()
-                                ?.booleanValue("is_income")
+                                ?.booleanValue(IS_INCOME_COLUMN)
                             ?: false,
                 )
             }.orEmpty()
@@ -242,7 +267,7 @@ private class LiveBudgetMonthBuilder(
         categoryElement: JsonElement,
     ): LiveCategorySummary? {
         val category = categoryElement as? JsonObject ?: return null
-        val categoryId = category.stringValue("id") ?: return null
+        val categoryId = category.stringValue(ID_FIELD) ?: return null
         if (categoryId in deletedCategoryIds) return null
         if (categoryGroupIdOverrides[categoryId]?.let { it != groupId } == true) return null
         if (category.isHiddenCategory(categoryVisibilityOverrides[categoryId])) return null
@@ -250,11 +275,11 @@ private class LiveBudgetMonthBuilder(
         val assigned = effectiveBudgetOverrides[categoryId] ?: originalAssigned
         if (group.isIncomeGroup() != true) assignedDelta += assigned - originalAssigned
         val activity = category.activityMinor()
-        val originalBalance = category.longValue("balance") ?: (originalAssigned + activity)
+        val originalBalance = category.longValue(BALANCE_FIELD) ?: (originalAssigned + activity)
         return LiveCategorySummary(
             id = categoryId,
             name =
-                categoryNameOverrides[categoryId] ?: categoryNames[categoryId] ?: category.stringValue("name")
+                categoryNameOverrides[categoryId] ?: categoryNames[categoryId] ?: category.stringValue(NAME_FIELD)
                     ?: categoryId,
             assignedMinor = assigned,
             activityMinor = activity,
@@ -271,8 +296,8 @@ private class LiveBudgetMonthBuilder(
             if (categoryBody.isHiddenCategory(categoryVisibilityOverrides[record.recordId])) return@forEach
             val groupId =
                 categoryGroupIdOverrides[record.recordId]
-                    ?: categoryBody.stringValue("group")
-                    ?: categoryBody.stringValue("group_id")
+                    ?: categoryBody.stringValue(GROUP_FIELD)
+                    ?: categoryBody.stringValue(GROUP_ID_COLUMN)
                     ?: return@forEach
             val groupIndex = recordOnlyGroupIndex(completeGroups, groupId) ?: return@forEach
             val group = completeGroups[groupIndex]
@@ -301,8 +326,8 @@ private class LiveBudgetMonthBuilder(
         val groupRecord = categoryGroupRecords.firstOrNull { it.recordId == groupId } ?: return null
         val groupBody = groupRecord.recordBody()
         if (categoryGroupVisibilityOverrides[groupId] == true ||
-            groupBody?.booleanValue("hidden") == true ||
-            groupBody?.booleanValue("deleted") == true
+            groupBody?.booleanValue(HIDDEN_FIELD) == true ||
+            groupBody?.booleanValue(DELETED_FIELD) == true
         ) {
             return null
         }
@@ -311,7 +336,7 @@ private class LiveBudgetMonthBuilder(
                 id = groupId,
                 name = categoryGroupNameOverrides[groupId] ?: groupNames[groupId] ?: groupId,
                 categories = emptyList(),
-                isIncome = groupBody?.booleanValue("is_income") ?: groupBody?.booleanValue("isIncome") ?: false,
+                isIncome = groupBody?.booleanValue(IS_INCOME_COLUMN) ?: groupBody?.booleanValue(IS_INCOME_FIELD) ?: false,
             )
         return completeGroups.lastIndex
     }
@@ -365,15 +390,15 @@ private fun movedCategorySummary(
     body: JsonObject?,
     pendingCategoryIds: Set<String>,
 ): LiveCategorySummary {
-    val assigned = movedCategory?.assignedMinor ?: body?.longValue("budgeted") ?: body?.longValue("assigned") ?: 0
-    val activity = movedCategory?.activityMinor ?: body?.longValue("activity") ?: body?.longValue("spent") ?: 0
+    val assigned = movedCategory?.assignedMinor ?: body?.longValue(BUDGETED_FIELD) ?: body?.longValue("assigned") ?: 0
+    val activity = movedCategory?.activityMinor ?: body?.longValue("activity") ?: body?.longValue(SPENT_FIELD) ?: 0
     return LiveCategorySummary(
         id = categoryId,
         name = name,
         assignedMinor = assigned,
         activityMinor = activity,
         balanceMinor = movedCategory?.balanceMinor ?: assigned + activity,
-        carryover = movedCategory?.carryover ?: body?.booleanValue("carryover") ?: false,
+        carryover = movedCategory?.carryover ?: body?.booleanValue(CARRYOVER_FIELD) ?: false,
         pendingChanges = movedCategory?.pendingChanges ?: categoryId in pendingCategoryIds,
     )
 }
@@ -388,15 +413,15 @@ private fun MutableList<LiveCategoryGroupSummary>.removeCategory(categoryId: Str
 }
 
 private fun JsonObject.isHiddenCategory(visibilityOverride: Boolean?): Boolean =
-    (visibilityOverride ?: booleanValue("hidden") ?: false) || booleanValue("deleted") == true
+    (visibilityOverride ?: booleanValue(HIDDEN_FIELD) ?: false) || booleanValue(DELETED_FIELD) == true
 
-private fun JsonObject.carryover(override: Boolean?): Boolean = override ?: booleanValue("carryover") ?: false
+private fun JsonObject.carryover(override: Boolean?): Boolean = override ?: booleanValue(CARRYOVER_FIELD) ?: false
 
-private fun JsonObject.assignedMinor(): Long = longValue("budgeted") ?: longValue("assigned") ?: 0L
+private fun JsonObject.assignedMinor(): Long = longValue(BUDGETED_FIELD) ?: longValue("assigned") ?: 0L
 
-private fun JsonObject.activityMinor(): Long = longValue("activity") ?: longValue("spent") ?: longValue("received") ?: 0L
+private fun JsonObject.activityMinor(): Long = longValue("activity") ?: longValue(SPENT_FIELD) ?: longValue("received") ?: 0L
 
-private fun JsonObject.isIncomeGroup(): Boolean? = booleanValue("is_income") ?: booleanValue("isIncome")
+private fun JsonObject.isIncomeGroup(): Boolean? = booleanValue(IS_INCOME_COLUMN) ?: booleanValue(IS_INCOME_FIELD)
 
 private fun parseQueuedBudgetPayload(payload: String): JsonObject? =
     runCatching { Json.parseToJsonElement(payload) as? JsonObject }.getOrNull()
@@ -414,14 +439,14 @@ private val pendingBudgetPlanMutationKinds =
 
 private fun QueuedBudgetReorder.isForBudgetMonth(monthId: String): Boolean {
     if (kind !in pendingBudgetPlanMutationKinds) return false
-    return payloadJson?.let(::parseQueuedBudgetPayload)?.stringValue("month") == monthId
+    return payloadJson?.let(::parseQueuedBudgetPayload)?.stringValue(MONTH_FIELD) == monthId
 }
 
 private fun JsonObject.assignmentEntries(): List<Pair<String, Long>> =
-    (this["assignments"] as? JsonArray)
+    (this[ASSIGNMENTS_FIELD] as? JsonArray)
         ?.mapNotNull { element ->
             val assignment = element as? JsonObject ?: return@mapNotNull null
-            val categoryId = assignment.stringValue("categoryId") ?: return@mapNotNull null
-            val amountMinor = assignment.longValue("amountMinor") ?: return@mapNotNull null
+            val categoryId = assignment.stringValue(CATEGORY_ID_FIELD) ?: return@mapNotNull null
+            val amountMinor = assignment.longValue(AMOUNT_MINOR_FIELD) ?: return@mapNotNull null
             categoryId to amountMinor
         }.orEmpty()

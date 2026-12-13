@@ -1,7 +1,10 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.SharedTransactionText
+import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.matchAccountByDigits
 import app.tandemforactual.ui.core.format.matchSharedPayee
@@ -174,10 +177,8 @@ private fun validDate(
     val y = year.toIntOrNull() ?: return null
     val m = month.toIntOrNull() ?: return null
     val d = day.toIntOrNull() ?: return null
-    if (y !in 2000..2099 || m !in 1..12) return null
-    val leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
-    val days = intArrayOf(31, if (leap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[m - 1]
-    if (d !in 1..days) return null
+    if (y !in 2000..2099 || m !in 1..MONTHS_PER_YEAR) return null
+    if (d !in 1..daysInMonth(y, m)) return null
     return "$y-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
 }
 
@@ -273,7 +274,7 @@ internal suspend fun fillNewTransaction(
     unmatchedNote: String? = payeeHint,
 ) {
     amountMinor?.let { state.transactionAmount = state.formatAmount(it) }
-    if (isIncome) state.transactionType = "Income"
+    if (isIncome) state.transactionType = INCOME
     date?.let { state.transactionDate = it }
     val payees = mobileSession.payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
     val payee = matchSharedPayee(payeeHint, payees)

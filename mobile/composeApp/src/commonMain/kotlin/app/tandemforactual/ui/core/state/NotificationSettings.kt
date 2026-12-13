@@ -6,6 +6,9 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.QuietHours
 import app.tandemforactual.ui.core.APP_ICON_BADGE_PREFERENCE
+import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
+import app.tandemforactual.ui.core.REJECTED_EDIT_ALERTS_KEY
+import app.tandemforactual.ui.core.SYNC_REMINDERS_KEY
 
 /** The alert switches and limits under Settings → Notifications, saved with the app's settings. */
 internal interface NotificationSettings {
@@ -60,9 +63,9 @@ internal class NotificationSettingsState : NotificationSettings {
 
 internal fun NotificationSettings.notificationPreferences(): Map<String, String> =
     mapOf(
-        "syncReminders" to syncReminders.toString(),
-        "conflictReviewAlerts" to conflictReviewAlerts.toString(),
-        "rejectedEditAlerts" to rejectedEditAlerts.toString(),
+        SYNC_REMINDERS_KEY to syncReminders.toString(),
+        CONFLICT_REVIEW_ALERTS_KEY to conflictReviewAlerts.toString(),
+        REJECTED_EDIT_ALERTS_KEY to rejectedEditAlerts.toString(),
         "overspendingAlerts" to overspendingAlerts.toString(),
         "uncategorizedAlerts" to uncategorizedAlerts.toString(),
         APP_ICON_BADGE_PREFERENCE to appIconBadge.toString(),
@@ -81,9 +84,9 @@ internal fun NotificationSettings.notificationPreferences(): Map<String, String>
     )
 
 internal fun NotificationSettings.restoreNotificationSettings(saved: Map<String, String>) {
-    syncReminders = saved.restoredBoolean("syncReminders", syncReminders)
-    conflictReviewAlerts = saved.restoredBoolean("conflictReviewAlerts", conflictReviewAlerts)
-    rejectedEditAlerts = saved.restoredBoolean("rejectedEditAlerts", rejectedEditAlerts)
+    syncReminders = saved.restoredBoolean(SYNC_REMINDERS_KEY, syncReminders)
+    conflictReviewAlerts = saved.restoredBoolean(CONFLICT_REVIEW_ALERTS_KEY, conflictReviewAlerts)
+    rejectedEditAlerts = saved.restoredBoolean(REJECTED_EDIT_ALERTS_KEY, rejectedEditAlerts)
     overspendingAlerts = saved.restoredBoolean("overspendingAlerts", overspendingAlerts)
     uncategorizedAlerts = saved.restoredBoolean("uncategorizedAlerts", uncategorizedAlerts)
     appIconBadge = saved.restoredBoolean(APP_ICON_BADGE_PREFERENCE, appIconBadge)

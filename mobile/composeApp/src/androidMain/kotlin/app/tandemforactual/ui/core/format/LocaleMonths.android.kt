@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.core.format
 
 import android.text.format.DateFormat as AndroidDateFormat
+import app.tandemforactual.ui.core.FULL_MONTH_NAME_PATTERN
 import app.tandemforactual.ui.core.MONTH_NAME_REFERENCE_YEAR
+import app.tandemforactual.ui.core.SHORT_MONTH_NAME_PATTERN
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.GregorianCalendar
@@ -31,7 +33,7 @@ internal actual fun platformFormatMonthName(
     month: Int,
     abbreviated: Boolean,
 ): String {
-    val pattern = if (abbreviated) "LLL" else "LLLL"
+    val pattern = if (abbreviated) SHORT_MONTH_NAME_PATTERN else FULL_MONTH_NAME_PATTERN
     return patternFormat(pattern, Locale.getDefault(), gregorian = true).format(calendarDate(MONTH_NAME_REFERENCE_YEAR, month, 1))
 }
 

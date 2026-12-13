@@ -5,6 +5,26 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
+import app.tandemforactual.ui.core.IS_CHILD_FIELD
+import app.tandemforactual.ui.core.IS_PARENT_FIELD
+import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PARENT_ID_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.SCHEDULE_FIELD
+import app.tandemforactual.ui.core.STARTING_BALANCE_FIELD
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -12,15 +32,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-private const val BUDGET_MONTH_LENGTH = "yyyy-MM".length
-
-/** Account and applicable transaction fields after filtering and validation. */
-internal data class ValidatedNewTransactionTarget(
-    val account: BudgetRecordEntity,
-    val categoryId: String?,
-    val splitLines: List<Pair<Long, String>>?,
-)
 
 internal fun TransactionController.prepareNewTransactionWriteRequest(
     budgetId: String,
@@ -72,13 +83,13 @@ private fun newTransactionPatch(
     notes: String,
 ): JsonObject =
     buildJsonObject {
-        put("account", account.recordId)
-        put("amount", amount)
-        put("date", date)
-        put("payee", payeeId?.let(::JsonPrimitive) ?: JsonNull)
-        put("category", requestedCategoryId?.let(::JsonPrimitive) ?: JsonNull)
-        put("notes", notes)
-        put("cleared", false)
+        put(ACCOUNT_FIELD, account.recordId)
+        put(AMOUNT_FIELD, amount)
+        put(DATE_FIELD, date)
+        put(PAYEE_FIELD, payeeId?.let(::JsonPrimitive) ?: JsonNull)
+        put(CATEGORY_FIELD, requestedCategoryId?.let(::JsonPrimitive) ?: JsonNull)
+        put(NOTES_FIELD, notes)
+        put(CLEARED_FIELD, false)
     }
 
 private fun newTransactionOptimistic(
@@ -91,24 +102,24 @@ private fun newTransactionOptimistic(
     notes: String,
 ): JsonObject =
     buildJsonObject {
-        put("id", transactionId)
-        put("account", account.recordId)
-        put("amount", amount)
-        put("date", date)
-        put("payee", payeeId?.let(::JsonPrimitive) ?: JsonNull)
-        put("category", categoryId?.let(::JsonPrimitive) ?: JsonNull)
-        put("notes", notes)
-        put("cleared", false)
-        put("reconciled", JsonNull)
-        put("importedId", JsonNull)
-        put("importedPayee", JsonNull)
-        put("startingBalance", JsonNull)
-        put("schedule", JsonNull)
-        put("transferId", JsonNull)
-        put("isParent", false)
-        put("isChild", false)
-        put("parentId", JsonNull)
-        put("subtransactions", JsonArray(emptyList()))
+        put(ID_FIELD, transactionId)
+        put(ACCOUNT_FIELD, account.recordId)
+        put(AMOUNT_FIELD, amount)
+        put(DATE_FIELD, date)
+        put(PAYEE_FIELD, payeeId?.let(::JsonPrimitive) ?: JsonNull)
+        put(CATEGORY_FIELD, categoryId?.let(::JsonPrimitive) ?: JsonNull)
+        put(NOTES_FIELD, notes)
+        put(CLEARED_FIELD, false)
+        put(RECONCILED_FIELD, JsonNull)
+        put(IMPORTED_ID_FIELD, JsonNull)
+        put(IMPORTED_PAYEE_FIELD, JsonNull)
+        put(STARTING_BALANCE_FIELD, JsonNull)
+        put(SCHEDULE_FIELD, JsonNull)
+        put(TRANSFER_ID_FIELD, JsonNull)
+        put(IS_PARENT_FIELD, false)
+        put(IS_CHILD_FIELD, false)
+        put(PARENT_ID_FIELD, JsonNull)
+        put(SUBTRANSACTIONS_FIELD, JsonArray(emptyList()))
     }
 
 private fun TransactionController.newTransactionWriteRequest(
@@ -127,7 +138,7 @@ private fun TransactionController.newTransactionWriteRequest(
         operationId = operationId,
         idempotencyKey = operationId,
         budgetId = budgetId,
-        recordType = "transaction",
+        recordType = TRANSACTION_RECORD,
         recordId = transactionId,
         action = LocalWriteAction.CREATE,
         baseRevision = null,
@@ -142,7 +153,7 @@ private fun TransactionController.newTransactionWriteRequest(
                 categoryId = requestedCategoryId,
                 payeeId = payeeId,
                 amountMinor = amount,
-                budgetMonth = date.take(BUDGET_MONTH_LENGTH),
+                budgetMonth = date.take(MONTH_LENGTH),
             ),
     )
 
@@ -151,8 +162,8 @@ private fun splitLinesJson(lines: List<Pair<Long, String>>): JsonArray =
     JsonArray(
         lines.map { (amount, category) ->
             buildJsonObject {
-                put("amount", amount)
-                put("category", category)
+                put(AMOUNT_FIELD, amount)
+                put(CATEGORY_FIELD, category)
             }
         },
     )
@@ -163,5 +174,5 @@ private fun JsonObject.withSplit(split: JsonArray?): JsonObject =
     ) {
         this
     } else {
-        JsonObject(this + ("subtransactions" to split))
+        JsonObject(this + (SUBTRANSACTIONS_FIELD to split))
     }

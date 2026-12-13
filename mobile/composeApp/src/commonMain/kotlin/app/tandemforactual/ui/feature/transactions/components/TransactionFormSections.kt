@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.notesWithForeignAmount
 import app.tandemforactual.data.planning.notesWithoutForeignAmount
 import app.tandemforactual.data.planning.parseForeignAmountNote
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
@@ -245,7 +246,7 @@ internal fun TransactionFormDetailsCard(
     val chooseSource = stringResource(Res.string.transactions_choose_source_account)
     val chooseDestination = stringResource(Res.string.transactions_choose_destination_account)
     SectionCard(title = "") {
-        if (state.transactionType == "Transfer") {
+        if (state.transactionType == TRANSFER) {
             TransactionPickerRow(state.transactionAccount, chooseSource, Lucide.WalletCards) {
                 onDismissKeypad()
                 pickers.showAccountPicker = true

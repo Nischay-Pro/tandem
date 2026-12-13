@@ -12,7 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -42,9 +45,9 @@ internal class EditTransactionBaseline(
     var originalAmountMinor by mutableStateOf(state.selectedTransactionAmountMinor)
     var originalTransactionType by mutableStateOf(
         when {
-            state.selectedTransactionIsTransfer -> "Transfer"
-            (state.selectedTransactionAmountMinor ?: 0L) < 0 -> "Spending"
-            else -> "Income"
+            state.selectedTransactionIsTransfer -> TRANSFER
+            (state.selectedTransactionAmountMinor ?: 0L) < 0 -> SPENDING
+            else -> INCOME
         },
     )
     var originalNotes by mutableStateOf(state.selectedTransactionNotes)
@@ -94,7 +97,7 @@ private fun EditTransactionDetails(
     amountMinorUnits: Long,
     onDismissKeypad: () -> Unit,
 ) {
-    val splittable = state.transactionType != "Transfer" && !offBudget
+    val splittable = state.transactionType != TRANSFER && !offBudget
     if (splittable && state.transactionSplit == null) TransactionToolsRow { TransactionSplitButton(state, onDismissKeypad) }
     TransactionFormDetailsCard(
         state,

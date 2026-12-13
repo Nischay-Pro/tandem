@@ -6,6 +6,8 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
 import kotlinx.coroutines.CancellationException
 
 /** A folder automatic backups are saved in, as the platform reaches it. */
@@ -105,8 +107,8 @@ private suspend fun attempt(
     val budgetId =
         sharedBudgetId(preferences) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET)
     val storedSession = platform.storedSession() ?: return AutomaticBackupResult.skipped(BackupProblem.SIGNED_OUT)
-    val name = preferences["selectedBudget"]?.takeIf { it.isNotBlank() } ?: "Budget"
-    val budget = BackupBudget(budgetId, name, preferences["selectedBudgetEncrypted"] == "true")
+    val name = preferences[SELECTED_BUDGET_KEY]?.takeIf { it.isNotBlank() } ?: "Budget"
+    val budget = BackupBudget(budgetId, name, preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true")
     val client = platform.apiClient()
     return try {
         attemptWith(client, settings, budget, storedSession, database, platform, now)

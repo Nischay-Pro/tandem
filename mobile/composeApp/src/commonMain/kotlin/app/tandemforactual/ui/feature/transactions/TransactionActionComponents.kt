@@ -1,6 +1,8 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.transactions
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.state.AppState
 
@@ -31,7 +33,7 @@ internal fun AppState.addAgainDraft(): AddAgainDraft? {
 
 internal fun AppState.applyAddAgain(draft: AddAgainDraft) {
     transactionAmount = formatAmount(kotlin.math.abs(draft.amountMinor))
-    transactionType = if (draft.amountMinor < 0) "Spending" else "Income"
+    transactionType = if (draft.amountMinor < 0) SPENDING else INCOME
     newTransactionPayeeId = draft.payeeId
     transactionPayee = draft.payeeName
     newTransactionCategoryId = draft.categoryId

@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
@@ -256,7 +257,13 @@ private fun transactionChangeSummary(
     val change =
         changes.take(2).joinToString(" · ").ifBlank {
             stringResource(
-                if (operation.action == "DELETE") Res.string.sync_change_delete_transaction else Res.string.sync_change_transaction_edit,
+                if (operation.action ==
+                    LocalWriteAction.DELETE.name
+                ) {
+                    Res.string.sync_change_delete_transaction
+                } else {
+                    Res.string.sync_change_transaction_edit
+                },
             )
         }
     return listOfNotNull(change, transactionIdentity(operation, transaction, state, mobileSession)).joinToString(" · ")

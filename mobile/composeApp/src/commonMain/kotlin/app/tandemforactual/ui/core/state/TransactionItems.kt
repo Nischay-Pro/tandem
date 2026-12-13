@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.design.templates.financeIcon
@@ -112,5 +113,5 @@ internal data class SelectorGroup(
 internal fun String?.hasSplitLines(): Boolean =
     this != null &&
         runCatching {
-            (Json.parseToJsonElement(this).jsonObject["subtransactions"] as? JsonArray)?.isNotEmpty() == true
+            (Json.parseToJsonElement(this).jsonObject[SUBTRANSACTIONS_FIELD] as? JsonArray)?.isNotEmpty() == true
         }.getOrDefault(false)

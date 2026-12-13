@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.app
 
+import app.tandemforactual.ui.core.AMOUNT_LINK_PARAMETER
+
 private const val PERCENT_ESCAPE_LENGTH = 3
 
 /** What a shortcut or automation asked a new transaction to start with, from `?amount=12.50&payee=Corner%20Cafe`. */
@@ -22,7 +24,7 @@ internal data class QuickAddDraft(
         private val AMOUNT = Regex("""(\d{1,12})(?:\.(\d{1,6}))?""")
 
         fun fromLink(link: String): QuickAddDraft? {
-            val amount = quickAddParameter(link, "amount")
+            val amount = quickAddParameter(link, AMOUNT_LINK_PARAMETER)
             val payee = quickAddParameter(link, "payee")?.take(100)
             val draft = QuickAddDraft(amount, payee)
             return draft.takeIf { it.amount != null || it.payee != null }

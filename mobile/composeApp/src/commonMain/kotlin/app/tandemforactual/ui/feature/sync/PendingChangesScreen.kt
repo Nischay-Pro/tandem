@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -377,9 +378,7 @@ private fun pendingTransactionSummary(
             if (patch?.containsKey("notes") == true) add(stringResource(Res.string.sync_change_note_changed))
         }
     return details.take(2).joinToString(" · ").ifBlank {
-        if (operation.action ==
-            "DELETE"
-        ) {
+        if (operation.action == LocalWriteAction.DELETE.name) {
             stringResource(Res.string.sync_value_delete)
         } else {
             transaction?.let { state.maskedSignedCurrency(it.amountMinorUnits) }.orEmpty()

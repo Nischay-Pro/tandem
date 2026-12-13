@@ -1,7 +1,14 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
+import app.tandemforactual.ui.core.APOSTROPHE_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_IN_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
+import app.tandemforactual.ui.core.SPACE_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import kotlin.math.abs
 import kotlin.math.pow
@@ -31,9 +38,9 @@ internal actual fun platformFormatCurrency(
     val shown = roundForDisplay(minorUnits, if (displaySettings.hideFraction) 0 else fractionDigits)
     val amount = formatBudgetNumber(abs(shown.toDouble()), displaySettings, fractionDigits)
     val symbol = displaySettings.currencySymbol
-    val separator = if (displaySettings.currencySpaceBetweenAmountAndSymbol) "\u202F" else ""
+    val separator = if (displaySettings.currencySpaceBetweenAmountAndSymbol) NARROW_NO_BREAK_SPACE else ""
     val formatted =
-        if (displaySettings.currencySymbolPosition == "after") {
+        if (displaySettings.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION) {
             "$amount$separator$symbol"
         } else {
             "$symbol$separator$amount"
@@ -90,7 +97,7 @@ internal actual fun platformParseDecimalMinorUnits(
         }
     val decimalSeparator = symbols.decimalSeparator.firstOrNull() ?: return null
     val groupingSeparator = symbols.groupingSeparator.firstOrNull() ?: return null
-    val secondaryGroupingSize = if (displaySettings?.numberFormat == "comma-dot-in") 2 else 3
+    val secondaryGroupingSize = if (displaySettings?.numberFormat == COMMA_DOT_IN_NUMBER_FORMAT) 2 else 3
     return parseStrictMinorUnits(
         value = value,
         fractionDigits = fractionDigits,
@@ -135,11 +142,11 @@ private fun formatBudgetNumber(
 
 private fun numberLocale(displaySettings: BudgetDisplaySettings?): NSLocale =
     when (displaySettings?.numberFormat) {
-        "comma-dot" -> NSLocale(localeIdentifier = "en_US")
-        "dot-comma" -> NSLocale(localeIdentifier = "de_DE")
-        "space-comma" -> NSLocale(localeIdentifier = "fr_FR")
-        "apostrophe-dot" -> NSLocale(localeIdentifier = "de_CH")
-        "comma-dot-in" -> NSLocale(localeIdentifier = "en_IN")
+        COMMA_DOT_NUMBER_FORMAT -> NSLocale(localeIdentifier = "en_US")
+        DOT_COMMA_NUMBER_FORMAT -> NSLocale(localeIdentifier = "de_DE")
+        SPACE_COMMA_NUMBER_FORMAT -> NSLocale(localeIdentifier = "fr_FR")
+        APOSTROPHE_DOT_NUMBER_FORMAT -> NSLocale(localeIdentifier = "de_CH")
+        COMMA_DOT_IN_NUMBER_FORMAT -> NSLocale(localeIdentifier = "en_IN")
         else -> appFormattingLocale()
     }
 

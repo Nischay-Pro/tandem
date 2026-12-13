@@ -3,6 +3,10 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.PreferenceWriteLock
+import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ID_KEY
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
@@ -151,7 +155,7 @@ object IosAutomation {
         IosAutomationAdded(
             target.budgetId,
             added.transactionId,
-            added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true"),
+            added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY] == "true"),
             added.repeated,
             added.sealed,
             added.held,
@@ -233,8 +237,8 @@ object IosAutomation {
     private suspend fun budgetTarget(budgetId: String): AutomationTarget {
         val preferences = AppPreferencesStore(iosTandemDatabase).read()
         val encrypted =
-            if (budgetId == preferences["selectedBudgetId"]) {
-                preferences["selectedBudgetEncrypted"] == "true"
+            if (budgetId == preferences[SELECTED_BUDGET_ID_KEY]) {
+                preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true"
             } else {
                 AutomationBudgets.decode(preferences).firstOrNull { it.id == budgetId }?.encrypted == true
             }
@@ -305,7 +309,7 @@ object IosAutomationReads {
             val records =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
-                    val hidden = preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true"
+                    val hidden = preferences[BIOMETRIC_LOCK_ENABLED_KEY] == "true" || preferences[PRIVACY_MODE_ENABLED_KEY] == "true"
                     val target = automationNamesTarget(preferences).takeIf { AutomationAccess.readsAllowed(preferences) && !hidden }
                     target?.let { automationRecords(iosTandemDatabase, it.budgetId) }
                 }.getOrNull()
@@ -325,7 +329,7 @@ object IosAutomationReads {
             val records =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
-                    val budgetId = budget?.let { AutomationBudgets.find(preferences, it).id } ?: preferences["selectedBudgetId"]
+                    val budgetId = budget?.let { AutomationBudgets.find(preferences, it).id } ?: preferences[SELECTED_BUDGET_ID_KEY]
                     val readable = budgetId?.let { iosReadablePassword(it) } != null
                     val target = automationNamesTarget(preferences, encryptedReadable = readable, budgetId = budgetId)
                     target?.let { withReadableBudget(it) { database -> automationRecords(database, it.budgetId) } }

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session.planning
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.planning.keyFor
+import app.tandemforactual.ui.core.TANDEM_ID_PREFIX
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.Dispatchers
@@ -10,8 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-
-private const val TANDEM_ID_PREFIX = "tandem:"
 
 /** The keys a transaction's photo can be kept under: its id, then the Tandem id it was added with, which Actual keeps. */
 internal fun receiptPhotoKeys(

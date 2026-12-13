@@ -15,8 +15,26 @@ import app.tandemforactual.data.store.markScheduleActionConflict
 import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.markScheduleActionUncertain
 import app.tandemforactual.data.store.returnScheduleActionToQueue
+import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
+import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.ENCRYPTED_FIELD
+import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
+import app.tandemforactual.ui.core.FIELDS_FIELD
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
+import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
+import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -96,9 +114,9 @@ internal class ScheduleActionSender(
         cacheOwner: String?,
     ): Boolean {
         val payload = queuedPayload(request) ?: return false
-        val expectedOwner = payload["cacheOwner"]?.jsonPrimitive?.contentOrNull
+        val expectedOwner = payload[CACHE_OWNER_FIELD]?.jsonPrimitive?.contentOrNull
         if (expectedOwner.isNullOrBlank() || expectedOwner != cacheOwner) return false
-        return payload["encrypted"]?.jsonPrimitive?.booleanOrNull != true ||
+        return payload[ENCRYPTED_FIELD]?.jsonPrimitive?.booleanOrNull != true ||
             !host.scheduleActionEncryptionPasswords[request.budgetId].isNullOrBlank()
     }
 
@@ -122,13 +140,13 @@ internal class ScheduleActionSender(
         if (!host.isCurrentIdentityCacheOwner() || !canSendNow(request, host.activeBudgetCacheOwner())) return Prepared.Wait
         val payload = queuedPayload(request) ?: return Prepared.Wait
         val encryptionPassword = host.scheduleActionEncryptionPasswords[request.budgetId]
-        val expectedNextDate = payload["expectedNextDate"]?.jsonPrimitive?.contentOrNull
-        val fields = payload["fields"] as? JsonObject
+        val expectedNextDate = payload[EXPECTED_NEXT_DATE_FIELD]?.jsonPrimitive?.contentOrNull
+        val fields = payload[FIELDS_FIELD] as? JsonObject
         val validAction =
             when (request.action) {
-                "post", "skip" -> !expectedNextDate.isNullOrBlank()
-                "edit", "create" -> fields != null
-                "delete" -> true
+                POST_ACTION, SKIP_ACTION -> !expectedNextDate.isNullOrBlank()
+                EDIT_ACTION, CREATE_ACTION -> fields != null
+                DELETE_ACTION -> true
                 else -> false
             }
         if (!validAction) {
@@ -142,7 +160,7 @@ internal class ScheduleActionSender(
             return Prepared.Skip
         }
         controller.refreshScheduleActionQueue(request.budgetId)
-        val name = payload["name"]?.jsonPrimitive?.contentOrNull
+        val name = payload[NAME_FIELD]?.jsonPrimitive?.contentOrNull
         return Prepared.Ready(localRepository, name, encryptionPassword, expectedNextDate, fields)
     }
 
@@ -158,7 +176,7 @@ internal class ScheduleActionSender(
                 if (error is TandemApiException) {
                     recordFailure(localRepository, request, error)
                 } else {
-                    localRepository.returnScheduleActionToQueue(request.operationId, "network-error")
+                    localRepository.returnScheduleActionToQueue(request.operationId, NETWORK_ERROR_CODE)
                     host.markServerReachable(false)
                     controller.refreshScheduleActionQueue(request.budgetId)
                     true
@@ -199,17 +217,18 @@ internal class ScheduleActionSender(
     ): Boolean {
         val pause =
             when {
-                error.errorCode == "schedule_changed" -> {
-                    localRepository.markScheduleActionConflict(request.operationId, "schedule_changed")
+                error.errorCode == SCHEDULE_CHANGED_ERROR_CODE -> {
+                    localRepository.markScheduleActionConflict(request.operationId, SCHEDULE_CHANGED_ERROR_CODE)
                     false
                 }
 
-                error.errorCode in setOf("invalid_device_credential", "sign_in_required", "sign_in_expired") -> {
+                error.errorCode in setOf(INVALID_DEVICE_CREDENTIAL_ERROR_CODE, SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE) -> {
                     localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode)
                     true
                 }
 
-                error.errorCode in setOf("operation_uncertain", "operation_in_progress", "operation_result_unavailable") -> {
+                error.errorCode in
+                    setOf(OPERATION_UNCERTAIN_ERROR_CODE, OPERATION_IN_PROGRESS_ERROR_CODE, OPERATION_RESULT_UNAVAILABLE_ERROR_CODE) -> {
                     localRepository.markScheduleActionUncertain(request.operationId, error.errorCode)
                     false
                 }

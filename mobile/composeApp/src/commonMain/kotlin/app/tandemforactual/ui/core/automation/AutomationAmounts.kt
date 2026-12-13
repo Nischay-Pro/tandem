@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AMOUNT_SIGN_CHARACTERS
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
@@ -29,7 +31,7 @@ internal fun automationAmount(
 
 private fun signedAmountText(text: String?): String {
     val value = automationInput(text) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
-    if (value.first() !in "+-−") {
+    if (value.first() !in AMOUNT_SIGN_CHARACTERS) {
         throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
     }
     return value
@@ -55,7 +57,7 @@ internal fun automationPlainAmount(
             },
         )
     }
-    val magnitude = whole.toLong() * 100 + kept.padEnd(2, '0').toLong()
+    val magnitude = whole.toLong() * HUNDREDTHS_PER_UNIT + kept.padEnd(2, '0').toLong()
     return checkedAmount(if (sign == "-") -magnitude else magnitude, settings)
 }
 
@@ -84,6 +86,6 @@ private fun checkedAmount(
 /** A transfer's amount without a sign moves money out of the account, to the account it's transferred to. */
 internal fun AutomationTransactionInput.signedForTransfer(): AutomationTransactionInput {
     val text = automationInput(amount)
-    if (automationInput(transferTo) == null || text == null || text.first() in "+-−") return this
+    if (automationInput(transferTo) == null || text == null || text.first() in AMOUNT_SIGN_CHARACTERS) return this
     return copy(amount = "-$text")
 }

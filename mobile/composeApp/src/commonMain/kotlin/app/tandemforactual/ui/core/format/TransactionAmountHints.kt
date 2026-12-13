@@ -1,6 +1,11 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.APOSTROPHE_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_IN_NUMBER_FORMAT
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
+import app.tandemforactual.ui.core.SPACE_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_amount_format_hint
 import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
@@ -28,8 +33,8 @@ private fun wrongDecimalSeparatorError(
 ): UiText? {
     val decimalSeparator =
         when (numberFormat) {
-            "dot-comma", "space-comma" -> ','
-            "comma-dot", "apostrophe-dot", "comma-dot-in" -> '.'
+            DOT_COMMA_NUMBER_FORMAT, SPACE_COMMA_NUMBER_FORMAT -> ','
+            COMMA_DOT_NUMBER_FORMAT, APOSTROPHE_DOT_NUMBER_FORMAT, COMMA_DOT_IN_NUMBER_FORMAT -> '.'
             else -> null
         }
     val wrongDecimalSeparator = decimalSeparator?.let { if (it == '.') ',' else '.' }

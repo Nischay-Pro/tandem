@@ -5,7 +5,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.data.store.removeBudget
-import app.tandemforactual.ui.core.ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -61,3 +61,5 @@ internal suspend fun TandemMobileSession.mainBudgetWrites(budgetId: String): Lis
 internal suspend fun TandemMobileSession.removeBudgetFromMainStorage(budgetId: String) {
     mainStorage?.repository?.removeBudget(budgetId)
 }
+
+private const val ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS = 3 * MILLIS_PER_SECOND

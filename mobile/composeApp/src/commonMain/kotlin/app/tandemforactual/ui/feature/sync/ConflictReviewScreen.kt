@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.parseLocalWriteConflictDetails
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
@@ -131,7 +132,7 @@ private fun ConflictReviewContent(
         canResolveReviewedVersion &&
             !state.readOnlyMode &&
             !mobileSession.isSavingTransaction &&
-            (operation.action == "DELETE" || record?.remoteDeleted != true)
+            (operation.action == LocalWriteAction.DELETE.name || record?.remoteDeleted != true)
     val keepActualEnabled = canResolveReviewedVersion && !state.readOnlyMode && !mobileSession.isSavingTransaction
     val actualLabel = stringResource(if (serverConfirmed) Res.string.sync_conflict_actual else Res.string.sync_conflict_last_synced_actual)
     ConflictVersionChoice(

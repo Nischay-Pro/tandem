@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.SCOPES_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -185,7 +186,7 @@ internal fun QueuedBudgetReorder.orderBatchScopes(): List<String> =
                         .parseToJsonElement(it)
                         .jsonObject
                 }.getOrNull()
-            }?.get("scopes")
+            }?.get(SCOPES_FIELD)
             ?.let { it as? JsonArray }
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             .orEmpty()

@@ -1,10 +1,12 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.EURO_CURRENCY_CODE
+
 /** The currencies offered first wherever a currency is picked. */
 internal val COMMON_CURRENCIES =
     listOf(
         "USD",
-        "EUR",
+        EURO_CURRENCY_CODE,
         "GBP",
         "CAD",
         "AUD",

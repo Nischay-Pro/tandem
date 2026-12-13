@@ -25,6 +25,9 @@ import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.data.regions.us.retirement.k401.MatchBand
 import app.tandemforactual.data.regions.us.retirement.k401.MatchTier
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
+import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -83,11 +86,29 @@ private class TierDraft(
     fun toTier(): MatchTier? {
         val rate = rate.toIntOrNull() ?: return null
         val size = size.toLongOrNull() ?: return null
-        return MatchTier(rate * 100, band, if (band == MatchBand.AMOUNT) size * 100 else size * 100)
+        return MatchTier(
+            rate * BASIS_POINTS_PER_PERCENT,
+            band,
+            if (band ==
+                MatchBand.AMOUNT
+            ) {
+                size * HUNDREDTHS_PER_UNIT
+            } else {
+                size * BASIS_POINTS_PER_PERCENT
+            },
+        )
     }
 
     companion object {
-        fun of(tier: MatchTier) = TierDraft((tier.rateBasisPoints / 100).toString(), tier.band, (tier.size / 100).toString())
+        fun of(tier: MatchTier) =
+            TierDraft(
+                (tier.rateBasisPoints / BASIS_POINTS_PER_PERCENT).toString(),
+                tier.band,
+                (
+                    tier.size /
+                        tier.band.unitsPerWhole()
+                ).toString(),
+            )
     }
 }
 
@@ -105,7 +126,11 @@ internal fun MatchEditorScreen(
     val tiers = rememberTierDrafts(profile.match)
     var salary by remember { mutableStateOf(wholeUnits(profile.salaryMinor)) }
     var cap by remember { mutableStateOf(wholeUnits(profile.match?.capMinor)) }
-    var percent by remember { mutableStateOf(profile.contributionBasisPoints?.let { (it / 100).toString() }.orEmpty()) }
+    var percent by remember {
+        mutableStateOf(
+            profile.contributionBasisPoints?.let { (it / BASIS_POINTS_PER_PERCENT).toString() }.orEmpty(),
+        )
+    }
     val steps = rememberStepDrafts(profile.match?.vesting)
     val vesting = Vesting(steps.mapNotNull { it.toStep() })
     var joined by remember {
@@ -120,12 +145,12 @@ internal fun MatchEditorScreen(
     val match =
         EmployerMatch(
             tiers.mapNotNull { it.toTier() },
-            cap.toLongOrNull()?.times(100),
+            cap.toLongOrNull()?.times(HUNDREDTHS_PER_UNIT),
             vesting,
             joined.toIntOrNull()?.takeIf { vesting != Vesting.IMMEDIATE },
             joinedMonth?.takeIf { vesting != Vesting.IMMEDIATE },
         )
-    val salaryMinor = salary.toLongOrNull()?.times(100)
+    val salaryMinor = salary.toLongOrNull()?.times(HUNDREDTHS_PER_UNIT)
     val edits = Triple(match, salaryMinor, percent)
     val baseline = remember { edits }
     UnsavedChangesGuard(state, AppRoute.RETIREMENT_MATCH, edits != baseline)
@@ -157,7 +182,7 @@ internal fun MatchEditorScreen(
                         profile.copy(
                             match = match.takeIf { it.tiers.isNotEmpty() },
                             salaryMinor = salaryMinor,
-                            contributionBasisPoints = percent.toIntOrNull()?.times(100),
+                            contributionBasisPoints = percent.toIntOrNull()?.times(BASIS_POINTS_PER_PERCENT),
                         ),
                     )
                 if (saved) {
@@ -198,7 +223,9 @@ private fun MatchSaveButton(
     )
 }
 
-private fun wholeUnits(minor: Long?): String = minor?.let { (it / 100).toString() }.orEmpty()
+private fun wholeUnits(minor: Long?): String = minor?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty()
+
+private fun MatchBand.unitsPerWhole(): Long = if (this == MatchBand.AMOUNT) HUNDREDTHS_PER_UNIT else BASIS_POINTS_PER_PERCENT.toLong()
 
 /** Starts the tiers from a common formula, showing which one they match. */
 @Composable
@@ -289,7 +316,7 @@ private fun MatchPreviewCard(
     match: EmployerMatch,
 ) {
     val palette = tandemPalette
-    val planned = percent.toLongOrNull()?.let { salaryMinor * it / 100 } ?: 0
+    val planned = percent.toLongOrNull()?.let { salaryMinor * it / PERCENT } ?: 0
     val result = K401.match(year, profile.ageIn(year), salaryMinor, planned, match)
     val full = match.fullMatchAt(salaryMinor)
     SectionCard(stringResource(Res.string.retirement_match_preview, year.toString()), null) {

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
 import app.tandemforactual.ui.core.DECIMAL_BASE
 import app.tandemforactual.ui.core.PARSE_ERROR_EXCERPT_LENGTH
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
@@ -27,7 +28,7 @@ internal fun parseMoney(
     if (trimmed.isBlank()) throw StatementImportParseException(Res.string.accounts_import_amount_missing)
     val (negative, unsigned) = signedAmountText(trimmed)
     val numeric = amountMarks(unsigned, value, trimmed)
-    val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat ?: DEFAULT_NUMBER_FORMAT, trimmed)
+    val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat ?: COMMA_DOT_NUMBER_FORMAT, trimmed)
     val split = decimalSeparator?.let(numeric::lastIndexOf) ?: -1
     val wholeText = if (split >= 0) numeric.substring(0, split) else numeric
     val fractionDigits = if (split >= 0) numeric.substring(split + 1).filter(Char::isDigit) else ""
@@ -125,6 +126,5 @@ internal fun invalidAmount(
     message: StringResource = Res.string.accounts_import_amount_unreadable,
 ) = StatementImportParseException(message, value.take(PARSE_ERROR_EXCERPT_LENGTH))
 
-private const val DEFAULT_NUMBER_FORMAT = "comma-dot"
 private val apostropheMarks = setOf('\'', '’')
 private val apostropheGrouped = Regex("""^\d{1,3}(?:['’]\d{3})+(?:[.,]\d+)?$""")

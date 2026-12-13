@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.WATCH_SHOWN_BUDGET
 import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.watch.WatchState
@@ -24,7 +25,7 @@ suspend fun refreshWatch(
     publish: suspend (WatchSummary?) -> Unit,
 ) {
     val preferences = AppPreferencesStore(database).read()
-    val waitsForUnlock = preferences["biometricLockEnabled"] == "true" && WatchSettings.from(preferences).summaryAfterUnlock
+    val waitsForUnlock = preferences[BIOMETRIC_LOCK_ENABLED_KEY] == "true" && WatchSettings.from(preferences).summaryAfterUnlock
     if (!afterUnlock && waitsForUnlock) return
     val summary = watchSummary(database, preferences, todayIso, nowEpochMs, openBudget)
     val keepsShown =

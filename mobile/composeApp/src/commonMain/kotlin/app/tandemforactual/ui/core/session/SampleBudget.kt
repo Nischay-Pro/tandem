@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.EMPTY_BUDGET
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sample_budget_envelope
@@ -23,7 +24,7 @@ internal enum class SampleBudget(
     val title: StringResource,
 ) {
     ENVELOPE("envelope", Res.string.session_sample_budget_envelope),
-    TRACKING("tracking", Res.string.session_sample_budget_tracking),
+    TRACKING(TRACKING_BUDGET_TYPE, Res.string.session_sample_budget_tracking),
     ;
 
     val budgetId: String get() = DEMO_BUDGET_PREFIX + variant

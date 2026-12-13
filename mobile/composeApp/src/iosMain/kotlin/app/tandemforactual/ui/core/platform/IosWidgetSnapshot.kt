@@ -7,6 +7,8 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WidgetSnapshotText
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.widgetSnapshotJson
+import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.generated.resources.Res
@@ -36,7 +38,7 @@ fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
                 try {
                     widgetSnapshotJson(
                         LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { Clock.System.now().toEpochMilliseconds() },
-                        if (vault == null) preferences else preferences - "selectedBudgetEncrypted",
+                        if (vault == null) preferences else preferences - SELECTED_BUDGET_ENCRYPTED_KEY,
                         platformTodayIsoDate(),
                         widgetSnapshotText(),
                         ::formatBudgetCurrency,
@@ -62,7 +64,7 @@ private suspend fun widgetSnapshotText() =
 
 /** An encrypted budget's vault, opened only when the person turned on widget amounts and its password is kept; otherwise Locked. */
 private suspend fun readableVault(preferences: Map<String, String>): TandemDatabase? {
-    if (preferences["selectedBudgetEncrypted"] != "true" || preferences["encryptedWidgetAmounts"] != "true") return null
+    if (preferences[SELECTED_BUDGET_ENCRYPTED_KEY] != "true" || preferences[ENCRYPTED_WIDGET_AMOUNTS_KEY] != "true") return null
     val budgetId = sharedBudgetId(preferences) ?: return null
     return iosReadablePassword(budgetId)?.let { IosEncryptedBudgetVault().open(budgetId, it) }
 }

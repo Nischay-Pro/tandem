@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.api.client.readServerVersions
 import app.tandemforactual.data.actual.ActualRelease
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 
 /** The first version of each Actual release Tandem supports, oldest first. */
 internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.entries.map { it.firstVersion }
@@ -11,7 +12,6 @@ internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.entries.map { it.firstVer
 internal val MINIMUM_ACTUAL_VERSION = SUPPORTED_ACTUAL_RELEASES.first()
 
 private const val FIRST_CALENDAR_YEAR = 2024
-private const val MONTHS_IN_YEAR = 12
 private val THREE_PART_VERSION = Regex("""(\d{1,9})\.(\d{1,9})\.(\d{1,9})""")
 private val TANDEM_VERSION = Regex("""(\d{4})\.([1-9]\d?)\.(0|[1-9]\d{0,8})(?:-nightly\.(\d{1,9})|(-local))?""")
 
@@ -55,7 +55,7 @@ internal fun parseReleaseVersion(text: String?): ReleaseVersion? {
 /** A release, nightly or local Tandem version; anything else is unknown. */
 internal fun parseTandemBuild(text: String?): TandemBuild? {
     val (year, month, patch, run, local) = text?.trim()?.let(TANDEM_VERSION::matchEntire)?.destructured ?: return null
-    if (year.toInt() < FIRST_CALENDAR_YEAR || month.toInt() > MONTHS_IN_YEAR) return null
+    if (year.toInt() < FIRST_CALENDAR_YEAR || month.toInt() > MONTHS_PER_YEAR) return null
     return TandemBuild(ReleaseVersion(year.toInt(), month.toInt(), patch.toInt()), run.toIntOrNull(), local.isNotEmpty())
 }
 

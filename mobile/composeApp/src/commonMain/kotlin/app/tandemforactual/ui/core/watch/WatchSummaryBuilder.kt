@@ -19,7 +19,20 @@ import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchMonthCategories
 import app.tandemforactual.data.store.watchShownCategories
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
 import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.PAYEE_RECORD
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
+import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
@@ -59,12 +72,12 @@ suspend fun watchSummary(
 ): WatchSummary? {
     val budgetId = sharedBudgetId(preferences) ?: return null
     val settings = WatchSettings.from(preferences)
-    val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true")
     val locked =
         WatchSummary(
             version = WatchSummary.VERSION,
             state = WatchState.LOCKED,
-            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
+            budgetName = preferences[SELECTED_BUDGET_KEY]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
             quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
         )
@@ -85,7 +98,7 @@ suspend fun watchSummary(
                 preferences,
                 todayIso,
             )
-        return if (preferences["privacyModeEnabled"] == "true") visible.withoutAmounts() else visible
+        return if (preferences[PRIVACY_MODE_ENABLED_KEY] == "true") visible.withoutAmounts() else visible
     } finally {
         if (database !== mainDatabase) database.close()
     }
@@ -104,12 +117,12 @@ suspend fun watchSummaryFromOpenSession(
         WatchSummary(
             version = WatchSummary.VERSION,
             state = WatchState.LOCKED,
-            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
+            budgetName = preferences[SELECTED_BUDGET_KEY]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
             quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
         )
     val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
-    return if (preferences["privacyModeEnabled"] == "true") visible.withoutAmounts() else visible
+    return if (preferences[PRIVACY_MODE_ENABLED_KEY] == "true") visible.withoutAmounts() else visible
 }
 
 /** The names an Apple Watch summary falls back on, in the device language. */
@@ -135,24 +148,24 @@ private suspend fun visibleSummary(
     preferences: Map<String, String>,
     todayIso: String,
 ): WatchSummary {
-    val month = repository.findRecord(budgetId, "budget-month", todayIso.take(7))?.recordBody()
+    val month = repository.findRecord(budgetId, BUDGET_MONTH_RECORD, todayIso.take(7))?.recordBody()
     val categories = month?.let(::watchMonthCategories).orEmpty()
     val byId = categories.associateBy { it.id }
     val pinned = watchShownCategories(categories, preferences, budgetId)
     val recent =
         repository
-            .findRecords(budgetId, "transaction", fromDate = ActualDates.addDays(todayIso, -RECENT_DAYS))
+            .findRecords(budgetId, TRANSACTION_RECORD, fromDate = ActualDates.addDays(todayIso, -RECENT_DAYS))
             .filter { it.transfer != true && !it.isParent && it.amountMinor != null }
             .sortedByDescending { it.recordDate }
     val payees = payeeNames(repository, budgetId, recent)
     val noPayee = getString(Res.string.accounts_no_payee)
     val pinnedIds = pinned.map { it.id }.toSet()
-    val allowance = month?.longValue("totalBalance")?.let { dailyAllowance(it, todayIso) }
+    val allowance = month?.longValue(TOTAL_BALANCE_FIELD)?.let { dailyAllowance(it, todayIso) }
     return base.copy(
         state = WatchState.VISIBLE,
         syncedAtEpochMs = repository.readSyncState(budgetId)?.lastSyncedAtEpochMs,
-        toBudgetMinor = month?.longValue("toBudget"),
-        leftToSpendMinor = month?.longValue("totalBalance"),
+        toBudgetMinor = month?.longValue(TO_BUDGET_FIELD),
+        leftToSpendMinor = month?.longValue(TOTAL_BALANCE_FIELD),
         perDayMinor = allowance?.perDayMinor,
         daysLeft = allowance?.daysLeft,
         perDayFirst = settings.perDayFirst,
@@ -199,7 +212,7 @@ private suspend fun payeeNames(
 ): Map<String, String> {
     val ids = transactions.mapNotNull { it.payeeId }.distinct()
     return repository
-        .findRecordsByIds(budgetId, "payee", ids)
+        .findRecordsByIds(budgetId, PAYEE_RECORD, ids)
         .mapNotNull { payee -> payee.recordName()?.let { payee.recordId to it } }
         .toMap()
 }
@@ -212,11 +225,12 @@ internal suspend fun watchAccount(
 ): Pair<String, String>? {
     val open =
         repository
-            .findRecords(budgetId, "account")
-            .filterNot { it.recordBody()?.booleanValue("closed") == true }
-    val account = open.firstOrNull { it.recordId == preferences["lastTransactionAccountId"] } ?: open.firstOrNull()
+            .findRecords(budgetId, ACCOUNT_RECORD)
+            .filterNot { it.recordBody()?.booleanValue(CLOSED_FIELD) == true }
+    val account = open.firstOrNull { it.recordId == preferences[LAST_TRANSACTION_ACCOUNT_ID_KEY] } ?: open.firstOrNull()
     account ?: return null
-    return account.recordId to (account.recordName() ?: account.recordBody()?.stringValue("name") ?: getString(Res.string.header_account))
+    return account.recordId to
+        (account.recordName() ?: account.recordBody()?.stringValue(NAME_FIELD) ?: getString(Res.string.header_account))
 }
 
 /** The budget's symbol, separators and decimals, read off how Tandem writes a sample amount. */
@@ -226,7 +240,7 @@ internal fun watchMoneyFormat(settings: BudgetDisplaySettings?): WatchMoneyForma
     val digits = if (settings?.hideFraction == true) 0 else (settings?.currencyFractionDigits ?: 2).coerceIn(0, 2)
     return WatchMoneyFormat(
         symbol = settings?.currencySymbol.orEmpty(),
-        symbolAfter = settings?.currencySymbolPosition == "after",
+        symbolAfter = settings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
         space = settings?.currencySpaceBetweenAmountAndSymbol == true,
         fractionDigits = digits,
         group = separators.dropLast(1).take(1).ifEmpty { "," },

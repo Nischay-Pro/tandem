@@ -1,7 +1,12 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -28,9 +33,9 @@ import kotlinx.coroutines.CancellationException
 
 /** What the form will save into categories; transfers and off-budget accounts touch none. */
 internal fun AppState.formCategoryEntries(mobileSession: TandemMobileSession): List<CategoryEntry> {
-    if (transactionType == "Transfer" || mobileSession.isOffBudget(newTransactionAccountId)) return emptyList()
+    if (transactionType == TRANSFER || mobileSession.isOffBudget(newTransactionAccountId)) return emptyList()
     val month = transactionDate.take(MONTH_LENGTH)
-    val income = transactionType == "Income"
+    val income = transactionType == INCOME
     val split = transactionSplit
     val amount = parseAmountMinorUnits(transactionAmount)?.let { kotlin.math.abs(it) }
     val category = newTransactionCategoryId.takeIf(String::isNotBlank)
@@ -127,12 +132,12 @@ internal class CategorySaveNotice(
         ): CategorySaveNotice? {
             val (main, others) = mainCategory(after) ?: return null
             val record = mobileSession.categoryRecords.firstOrNull { it.recordId == main.categoryId } ?: return null
-            if (record.recordBody()?.booleanValue("is_income") == true) return null
+            if (record.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true) return null
             val change = categoryChange(main.categoryId, main.month, before, after)
             val account =
                 accountChange?.let { (accountId, amount) ->
                     val record = mobileSession.accountRecords.firstOrNull { it.recordId == accountId }
-                    val balance = record?.recordBody()?.longValue("balance_current") ?: return@let null
+                    val balance = record?.recordBody()?.longValue(BALANCE_CURRENT_COLUMN) ?: return@let null
                     (record.recordName() ?: return@let null) to balance + amount
                 }
             return CategorySaveNotice(budgetId, main, others, change, mobileSession.budgetMonthJson(budgetId, main.month), account)
@@ -145,7 +150,7 @@ private suspend fun TandemMobileSession.budgetMonthJson(
     month: String,
 ): String? =
     try {
-        repository?.findRecord(budgetId, "budget-month", month)?.let { it.localJson ?: it.remoteJson }
+        repository?.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.let { it.localJson ?: it.remoteJson }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

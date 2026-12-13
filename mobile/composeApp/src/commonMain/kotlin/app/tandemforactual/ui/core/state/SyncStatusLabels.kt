@@ -2,8 +2,18 @@
 
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
+import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
 import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -67,9 +77,9 @@ internal fun mainCloudStatusAccessibilityDescription(
     status: MainCloudStatus,
     pendingWriteStatuses: Collection<String>,
 ): UiText {
-    val conflictCount = pendingWriteStatuses.count { it == "conflict" }
-    val uncertainCount = pendingWriteStatuses.count { it == "uncertain" }
-    val rejectedCount = pendingWriteStatuses.count { it == "rejected" }
+    val conflictCount = pendingWriteStatuses.count { it == CONFLICT_STATUS }
+    val uncertainCount = pendingWriteStatuses.count { it == UNCERTAIN_STATUS }
+    val rejectedCount = pendingWriteStatuses.count { it == REJECTED_STATUS }
     val reviewCount = conflictCount + uncertainCount + rejectedCount
     if (reviewCount == 0) {
         return when (status) {
@@ -114,7 +124,7 @@ internal fun resolveMainCloudStatus(
     hasPendingBudgetChanges: Boolean = false,
     budgetChangesWaitingForConnection: Boolean = false,
 ): MainCloudStatus {
-    val hasWriteNeedingReview = pendingWriteStatuses.any { it in setOf("conflict", "uncertain", "rejected") }
+    val hasWriteNeedingReview = pendingWriteStatuses.any { it in setOf(CONFLICT_STATUS, UNCERTAIN_STATUS, REJECTED_STATUS) }
     if (hasWriteNeedingReview) return MainCloudStatus.ERROR
     if (isSyncing || persistedSyncStatus == "SYNCING") return MainCloudStatus.SYNCING
     if (budgetChangesWaitingForConnection) return MainCloudStatus.ERROR
@@ -123,7 +133,7 @@ internal fun resolveMainCloudStatus(
     if (hasSyncError || persistedSyncStatus in setOf("FAILED", "NEEDS_FULL_SYNC")) {
         return MainCloudStatus.ERROR
     }
-    if (pendingWriteStatuses.any { it in setOf("queued", "sending") } || hasPendingBudgetChanges) return MainCloudStatus.WAITING
+    if (pendingWriteStatuses.any { it in setOf(QUEUED_STATUS, SENDING_STATUS) } || hasPendingBudgetChanges) return MainCloudStatus.WAITING
     return if (hasSuccessfulSync) MainCloudStatus.SYNCED else MainCloudStatus.ERROR
 }
 
@@ -133,8 +143,8 @@ internal fun deviceWriteActionLabel(
     subject: Any,
 ): UiText =
     when (action) {
-        "CREATE" -> uiText(Res.string.sync_history_added, subject)
-        "DELETE" -> uiText(Res.string.sync_history_deleted, subject)
+        LocalWriteAction.CREATE.name -> uiText(Res.string.sync_history_added, subject)
+        LocalWriteAction.DELETE.name -> uiText(Res.string.sync_history_deleted, subject)
         else -> uiText(Res.string.sync_history_edited, subject)
     }
 
@@ -143,15 +153,49 @@ internal fun deviceWriteStatusLabel(
     lastErrorCode: String?,
 ): UiText =
     when (status) {
-        "committed" -> uiText(Res.string.sync_write_sent)
-        "queued" -> uiText(Res.string.transaction_sync_waiting)
-        "sending" -> uiText(Res.string.sync_write_sending)
-        "discarded" -> uiText(if (lastErrorCode == "discarded-by-user") Res.string.sync_write_undone else Res.string.sync_write_discarded)
-        "superseded" -> uiText(Res.string.sync_write_superseded)
-        "rejected" -> uiText(Res.string.sync_rejected_title)
-        "conflict" -> uiText(Res.string.sync_needs_review)
-        "uncertain" -> uiText(Res.string.transaction_sync_unconfirmed)
-        else -> uiText(Res.string.sync_write_status_unknown)
+        COMMITTED_STATUS -> {
+            uiText(Res.string.sync_write_sent)
+        }
+
+        QUEUED_STATUS -> {
+            uiText(Res.string.transaction_sync_waiting)
+        }
+
+        SENDING_STATUS -> {
+            uiText(Res.string.sync_write_sending)
+        }
+
+        DISCARDED_STATUS -> {
+            uiText(
+                if (lastErrorCode ==
+                    DISCARDED_BY_USER_ERROR_CODE
+                ) {
+                    Res.string.sync_write_undone
+                } else {
+                    Res.string.sync_write_discarded
+                },
+            )
+        }
+
+        "superseded" -> {
+            uiText(Res.string.sync_write_superseded)
+        }
+
+        REJECTED_STATUS -> {
+            uiText(Res.string.sync_rejected_title)
+        }
+
+        CONFLICT_STATUS -> {
+            uiText(Res.string.sync_needs_review)
+        }
+
+        UNCERTAIN_STATUS -> {
+            uiText(Res.string.transaction_sync_unconfirmed)
+        }
+
+        else -> {
+            uiText(Res.string.sync_write_status_unknown)
+        }
     }
 
 /** Short status shown under the budget name, so sync state reads at a glance without opening Sync Center. */
@@ -162,8 +206,8 @@ internal fun headerSyncCaption(
     nowEpochMs: Long,
     formatMoment: (Long, Long) -> String = ::formatMomentAtEpochMilliseconds,
 ): UiText? {
-    val needsReview = pendingWriteStatuses.count { it in setOf("conflict", "uncertain", "rejected") }
-    val waiting = pendingWriteStatuses.count { it in setOf("queued", "sending") }
+    val needsReview = pendingWriteStatuses.count { it in setOf(CONFLICT_STATUS, UNCERTAIN_STATUS, REJECTED_STATUS) }
+    val waiting = pendingWriteStatuses.count { it in setOf(QUEUED_STATUS, SENDING_STATUS) }
     return when {
         needsReview > 0 -> {
             pluralUiText(Res.plurals.activity_sync_needs_review, needsReview, needsReview)
@@ -215,7 +259,7 @@ internal fun headerSyncCaption(
 
 private fun minutesAgoCaption(minutes: Int): UiText = pluralUiText(Res.plurals.sync_caption_minutes_ago, minutes, minutes)
 
-internal val UNSYNCED_TRANSACTION_WRITE_STATUSES = setOf("queued", "sending", "uncertain", "conflict", "rejected")
+internal val UNSYNCED_TRANSACTION_WRITE_STATUSES = setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
 
 /** Edits Actual hasn't accepted yet, without the committed, discarded and superseded history. */
 internal fun List<OutboxOperationEntity>.unsentWrites(): List<OutboxOperationEntity> =
@@ -223,17 +267,17 @@ internal fun List<OutboxOperationEntity>.unsentWrites(): List<OutboxOperationEnt
 
 /** Transaction conflicts, the only kind the conflict review screen can resolve. */
 internal fun List<OutboxOperationEntity>.transactionConflicts(): List<OutboxOperationEntity> =
-    filter { it.recordType == "transaction" && it.status == "conflict" }
+    filter { it.recordType == TRANSACTION_RECORD && it.status == CONFLICT_STATUS }
 
 internal fun writeStatusLabel(status: String): StringResource =
     when (status) {
-        "queued" -> Res.string.budget_waiting_to_sync
-        "sending" -> Res.string.sync_uncertain_heading_sending
-        "uncertain" -> Res.string.sync_uncertain_heading_unknown
-        "conflict" -> Res.string.sync_needs_review
-        "rejected" -> Res.string.sync_rejected_title
-        "committed" -> Res.string.sync_write_saved
-        "discarded" -> Res.string.sync_write_discarded
+        QUEUED_STATUS -> Res.string.budget_waiting_to_sync
+        SENDING_STATUS -> Res.string.sync_uncertain_heading_sending
+        UNCERTAIN_STATUS -> Res.string.sync_uncertain_heading_unknown
+        CONFLICT_STATUS -> Res.string.sync_needs_review
+        REJECTED_STATUS -> Res.string.sync_rejected_title
+        COMMITTED_STATUS -> Res.string.sync_write_saved
+        DISCARDED_STATUS -> Res.string.sync_write_discarded
         else -> Res.string.sync_mutation_summary_change
     }
 

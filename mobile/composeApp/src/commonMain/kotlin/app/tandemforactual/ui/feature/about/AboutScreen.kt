@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.SUPPORTED_ACTUAL_SERVER_VERSION
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.session.LocalCrashReports
 import app.tandemforactual.ui.core.session.LocalShareText
@@ -161,3 +160,5 @@ private fun CrashReportsSection() {
         }
     }
 }
+
+private const val SUPPORTED_ACTUAL_SERVER_VERSION = "26.12.0"

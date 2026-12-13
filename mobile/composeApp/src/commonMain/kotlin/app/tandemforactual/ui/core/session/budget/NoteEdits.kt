@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.budget
 
+import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -10,7 +11,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryNote(
     categoryId: String,
     note: String,
     encryptionPassword: String?,
-): Boolean = queueNote(budgetId, BudgetReorderKind.SET_CATEGORY_NOTE, categoryId, "categories", note, encryptionPassword)
+): Boolean = queueNote(budgetId, BudgetReorderKind.SET_CATEGORY_NOTE, categoryId, CATEGORIES_SCOPE, note, encryptionPassword)
 
 internal suspend fun BudgetEdits.setBudgetCategoryGroupNote(
     budgetId: String,
@@ -35,8 +36,6 @@ internal suspend fun BudgetEdits.setBudgetMonthNote(
     monthLabel: String? = null,
 ): Boolean = queueNote(budgetId, BudgetReorderKind.SET_MONTH_NOTE, month, NOTES_SCOPE, note, encryptionPassword, monthLabel)
 
-private const val NOTES_SCOPE = "notes"
-
 private suspend fun BudgetEdits.queueNote(
     budgetId: String,
     kind: BudgetReorderKind,
@@ -51,7 +50,11 @@ private suspend fun BudgetEdits.queueNote(
         kind,
         itemId,
         scopeId,
-        buildJsonObject { put("note", note.trim()) },
+        buildJsonObject { put(NOTE_FIELD, note.trim()) },
         encryptionPassword,
         name,
     )
+
+private const val NOTES_SCOPE = "notes"
+
+private const val CATEGORIES_SCOPE = "categories"

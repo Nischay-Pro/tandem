@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatMonth
@@ -87,9 +88,9 @@ internal fun DatePickerDialog(
     var visibleMonth by rememberSaveable(initialDate) { mutableStateOf(selected.second) }
     val month =
         DatePickerMonth(visibleYear, visibleMonth) { step ->
-            val index = visibleYear * 12 + visibleMonth - 1 + step
-            visibleYear = index / 12
-            visibleMonth = index % 12 + 1
+            val index = visibleYear * MONTHS_PER_YEAR + visibleMonth - 1 + step
+            visibleYear = index / MONTHS_PER_YEAR
+            visibleMonth = index % MONTHS_PER_YEAR + 1
         }
     val wideWindow = currentWindowSizeInfo().widthClass >= WindowWidthClass.MEDIUM
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {

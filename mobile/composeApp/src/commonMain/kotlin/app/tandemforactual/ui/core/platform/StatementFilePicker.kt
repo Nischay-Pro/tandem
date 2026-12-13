@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.BYTE_MASK
 import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 
 private const val BITS_PER_BYTE = 8
@@ -43,7 +44,7 @@ internal fun decodeStatementBytes(bytes: ByteArray): String =
                 )
             buildString(bytes.size) {
                 bytes.forEach { byte ->
-                    val value = byte.toInt() and 0xFF
+                    val value = byte.toInt() and BYTE_MASK
                     append(windows1252[value] ?: value.toChar())
                 }
             }
@@ -52,14 +53,14 @@ internal fun decodeStatementBytes(bytes: ByteArray): String =
 /** Text saved as UTF-16, as spreadsheet apps' “Unicode text” exports are, told apart by its byte-order mark or its zero bytes. */
 private fun decodeUtf16(bytes: ByteArray): String? {
     if (bytes.size < 2) return null
-    val first = bytes[0].toInt() and 0xFF
-    val second = bytes[1].toInt() and 0xFF
+    val first = bytes[0].toInt() and BYTE_MASK
+    val second = bytes[1].toInt() and BYTE_MASK
     val bigEndian = utf16BigEndian(bytes, first, second) ?: return null
     val start = if (first + second == BOM_HIGH_BYTE + BOM_LOW_BYTE) 2 else 0
     val units = (bytes.size - start) / 2
     return CharArray(units) { index ->
-        val high = bytes[start + index * 2].toInt() and 0xFF
-        val low = bytes[start + index * 2 + 1].toInt() and 0xFF
+        val high = bytes[start + index * 2].toInt() and BYTE_MASK
+        val low = bytes[start + index * 2 + 1].toInt() and BYTE_MASK
         (if (bigEndian) (high shl BITS_PER_BYTE) or low else (low shl BITS_PER_BYTE) or high).toChar()
     }.concatToString()
 }

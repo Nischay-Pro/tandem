@@ -31,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -390,7 +392,7 @@ private fun AppHeaderActions(
     val palette = tandemPalette
     when (route) {
         AppRoute.CHOOSE_PAYEE -> {
-            if (state.selectedBudgetId.isNotBlank() && state.transactionType != "Transfer") {
+            if (state.selectedBudgetId.isNotBlank() && state.transactionType != TRANSFER) {
                 TandemIconButton(
                     Lucide.Tags,
                     stringResource(Res.string.route_manage_payees),
@@ -489,7 +491,7 @@ private fun AccountsHeaderActions(
             },
             onManageBanks = {
                 headerMenuExpanded = false
-                state.accountsRequestedAction = "banks"
+                state.accountsRequestedAction = LINKED_BANKS_ACCOUNTS_ACTION
             },
             onSwitchBudget = {
                 headerMenuExpanded = false

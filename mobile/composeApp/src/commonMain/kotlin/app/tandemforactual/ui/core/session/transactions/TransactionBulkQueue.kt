@@ -9,6 +9,7 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.enqueueWrites
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
@@ -73,7 +74,7 @@ private suspend fun TransactionController.undoBulk(
         val write = repository.findWrite(step.operationId)
         val undone =
             write != null &&
-                write.status == "queued" &&
+                write.status == QUEUED_STATUS &&
                 write.serverOperationId == null &&
                 recoverExpected(
                     {

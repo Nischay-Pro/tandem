@@ -1,6 +1,10 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.DATE_PARTS
+import app.tandemforactual.ui.core.DAYS_PER_COMMON_YEAR
+import app.tandemforactual.ui.core.DAYS_PER_ERA
+import app.tandemforactual.ui.core.LEAP_CENTURY_EVERY
+import app.tandemforactual.ui.core.LEAP_YEAR_EVERY
 import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.YEARS_PER_CENTURY
@@ -14,8 +18,6 @@ private const val NOVEMBER = 11
 private const val FEBRUARY_DAYS = 28
 private const val LEAP_FEBRUARY_DAYS = 29
 private const val SHORT_MONTH_DAYS = 30
-private const val LEAP_YEAR_EVERY = 4
-private const val LEAP_CENTURY_EVERY = 400
 
 internal fun parseIsoDate(value: String): Triple<Int, Int, Int>? {
     val parts = value.split('-')
@@ -56,6 +58,20 @@ internal fun daysInMonth(
         APRIL, JUNE, SEPTEMBER, NOVEMBER -> SHORT_MONTH_DAYS
         else -> MAX_DAYS_PER_MONTH
     }
+
+/** Days since 0000-03-01 in the proleptic Gregorian calendar. */
+internal fun civilDayNumber(
+    year: Int,
+    month: Int,
+    day: Int,
+): Long {
+    val adjustedYear = if (month <= FEBRUARY) year - 1 else year
+    val era = (if (adjustedYear >= 0) adjustedYear else adjustedYear - (LEAP_CENTURY_EVERY - 1)) / LEAP_CENTURY_EVERY
+    val yearOfEra = adjustedYear - era * LEAP_CENTURY_EVERY
+    val dayOfYear = (153 * (month + (if (month > FEBRUARY) -3 else 9)) + 2) / 5 + day - 1
+    val dayOfEra = yearOfEra * DAYS_PER_COMMON_YEAR + yearOfEra / LEAP_YEAR_EVERY - yearOfEra / YEARS_PER_CENTURY + dayOfYear
+    return era.toLong() * DAYS_PER_ERA + dayOfEra
+}
 
 private fun isLeapYear(year: Int): Boolean =
     year % LEAP_YEAR_EVERY == 0 && (year % YEARS_PER_CENTURY != 0 || year % LEAP_CENTURY_EVERY == 0)

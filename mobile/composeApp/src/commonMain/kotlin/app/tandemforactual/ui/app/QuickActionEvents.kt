@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.app
 
 import app.tandemforactual.ui.core.APP_LINK_PREFIX
+import app.tandemforactual.ui.core.MOVE_MONEY_SHORTCUT
+import app.tandemforactual.ui.core.NEW_TRANSACTION_SHORTCUT
+import app.tandemforactual.ui.core.SCAN_RECEIPT_SHORTCUT
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,11 +13,11 @@ enum class QuickAction(
     val slug: String,
 ) {
     ADD_TRANSACTION("add-transaction"),
-    SCAN_RECEIPT("scan-receipt"),
+    SCAN_RECEIPT(SCAN_RECEIPT_SHORTCUT),
     BUDGET_CHECKUP("budget-checkup"),
     ACCOUNTS("accounts"),
     REVIEW_TRANSACTIONS("review-transactions"),
-    MOVE_MONEY("move-money"),
+    MOVE_MONEY(MOVE_MONEY_SHORTCUT),
     BILL("bill"),
     SUBSCRIPTIONS("subscriptions"),
     READ_ONLY("read-only"),
@@ -51,7 +54,7 @@ enum class QuickAction(
 private val FEATURE_ALIASES =
     mapOf(
         "transaction" to QuickAction.ADD_TRANSACTION,
-        "new-transaction" to QuickAction.ADD_TRANSACTION,
+        NEW_TRANSACTION_SHORTCUT to QuickAction.ADD_TRANSACTION,
         "receipt" to QuickAction.SCAN_RECEIPT,
         "checkup" to QuickAction.BUDGET_CHECKUP,
         "account" to QuickAction.ACCOUNTS,

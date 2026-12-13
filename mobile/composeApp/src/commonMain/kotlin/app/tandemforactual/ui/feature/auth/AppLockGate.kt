@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.BiometricKind
@@ -275,11 +276,11 @@ private fun rememberRetryWaitSeconds(
     LaunchedEffect(retryAtMillis) {
         while (mobileSession.nowEpochMillis() < retryAtMillis) {
             nowMillis = mobileSession.nowEpochMillis()
-            delay(1_000)
+            delay(MILLIS_PER_SECOND)
         }
         nowMillis = mobileSession.nowEpochMillis()
     }
-    return ((retryAtMillis - nowMillis + 999) / 1_000).coerceAtLeast(0)
+    return ((retryAtMillis - nowMillis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND).coerceAtLeast(0)
 }
 
 /** Password field, biometrics opt-in and unlock button. */

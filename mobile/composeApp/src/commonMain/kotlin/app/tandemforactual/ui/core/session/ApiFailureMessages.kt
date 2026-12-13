@@ -3,7 +3,25 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
+import app.tandemforactual.ui.core.INVALID_CREDENTIALS_ERROR_CODE
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_NOT_FOUND_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
+import app.tandemforactual.ui.core.RATE_LIMITED_ERROR_CODE
+import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
+import app.tandemforactual.ui.core.SERVER_TIMEOUT_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
@@ -78,8 +96,8 @@ internal fun apiFailureMessage(
     val fixed = fixedFailureMessages[errorCode]
     return when {
         fixed != null -> uiText(fixed)
-        errorCode == "address_unreachable" || errorCode == "network-error" -> unreachableMessage(host, deviceOffline)
-        errorCode == "invalid_request" -> invalidRequestMessage(context)
+        errorCode == ADDRESS_UNREACHABLE_ERROR_CODE || errorCode == NETWORK_ERROR_CODE -> unreachableMessage(host, deviceOffline)
+        errorCode == INVALID_REQUEST_ERROR_CODE -> invalidRequestMessage(context)
         errorCode == "not_found" -> notFoundMessage(context)
         else -> statusFailureMessage(apiFailureHttpStatus(errorCode, httpStatus), fallback)
     }
@@ -92,15 +110,15 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "certificate_untrusted" to Res.string.session_api_certificate_untrusted,
         "actual_unavailable" to Res.string.session_api_actual_unavailable,
         "server_unavailable" to Res.string.session_api_server_unavailable,
-        "rate_limited" to Res.string.session_api_rate_limited,
+        RATE_LIMITED_ERROR_CODE to Res.string.session_api_rate_limited,
         "tandem_not_ready" to Res.string.session_api_tandem_not_ready,
-        "server_timeout" to Res.string.session_api_server_timeout,
+        SERVER_TIMEOUT_ERROR_CODE to Res.string.session_api_server_timeout,
         "tandem_route_unavailable" to Res.string.session_api_tandem_route_unavailable,
-        "invalid_credentials" to Res.string.session_api_invalid_credentials,
+        INVALID_CREDENTIALS_ERROR_CODE to Res.string.session_api_invalid_credentials,
         "invalid_budget_password" to Res.string.session_api_invalid_budget_password,
-        "invalid_device_credential" to Res.string.session_api_invalid_device_credential,
-        "sign_in_expired" to Res.string.session_api_invalid_device_credential,
-        "sign_in_required" to Res.string.session_api_sign_in_required,
+        INVALID_DEVICE_CREDENTIAL_ERROR_CODE to Res.string.session_api_invalid_device_credential,
+        SIGN_IN_EXPIRED_ERROR_CODE to Res.string.session_api_invalid_device_credential,
+        SIGN_IN_REQUIRED_ERROR_CODE to Res.string.session_api_sign_in_required,
         "api_key_not_allowed" to Res.string.session_api_key_not_allowed,
         "permission_denied" to Res.string.session_api_key_bank_permission,
         "file_access_denied" to Res.string.session_api_key_budget_access,
@@ -110,20 +128,20 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "statement_preview_failed" to Res.string.session_api_statement_preview_failed,
         "actual_operation_failed" to Res.string.session_api_actual_operation_failed,
         "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
-        "budget_password_required" to Res.string.session_api_budget_password_required,
-        "budget_password_incorrect" to Res.string.session_api_invalid_budget_password,
+        BUDGET_PASSWORD_REQUIRED_ERROR_CODE to Res.string.session_api_budget_password_required,
+        BUDGET_PASSWORD_INCORRECT_ERROR_CODE to Res.string.session_api_invalid_budget_password,
         "budget_password_attempts_exceeded" to Res.string.session_api_budget_password_attempts_exceeded,
-        "operation_uncertain" to Res.string.session_api_operation_uncertain,
-        "operation_in_progress" to Res.string.session_api_operation_in_progress,
-        "operation_not_found" to Res.string.session_api_operation_not_found,
+        OPERATION_UNCERTAIN_ERROR_CODE to Res.string.session_api_operation_uncertain,
+        OPERATION_IN_PROGRESS_ERROR_CODE to Res.string.session_api_operation_in_progress,
+        OPERATION_NOT_FOUND_ERROR_CODE to Res.string.session_api_operation_not_found,
         "file_has_reset" to Res.string.session_api_sync_history_reset,
         "out_of_sync" to Res.string.session_api_sync_history_reset,
         "file_has_new_key" to Res.string.session_api_file_has_new_key,
         "budget_unavailable" to Res.string.session_api_budget_unavailable,
-        "schedule_changed" to Res.string.session_api_schedule_changed,
-        "operation_rejected" to Res.string.session_api_operation_rejected,
-        "idempotency_key_reused" to Res.string.session_api_idempotency_key_reused,
-        "operation_result_unavailable" to Res.string.session_saved_not_refreshed,
+        SCHEDULE_CHANGED_ERROR_CODE to Res.string.session_api_schedule_changed,
+        OPERATION_REJECTED_ERROR_CODE to Res.string.session_api_operation_rejected,
+        IDEMPOTENCY_KEY_REUSED_ERROR_CODE to Res.string.session_api_idempotency_key_reused,
+        OPERATION_RESULT_UNAVAILABLE_ERROR_CODE to Res.string.session_saved_not_refreshed,
     )
 
 /** Tells a device with no network apart from a server that doesn't answer. */
@@ -175,7 +193,7 @@ internal fun TandemApiException.indicatesTandemReachable(): Boolean = errorCode.
 internal fun BudgetSyncRemoteException.indicatesTandemReachable(): Boolean = errorCode.indicatesTandemReachable(httpStatus)
 
 private fun String.indicatesTandemReachable(httpStatus: Int?): Boolean =
-    httpStatus != null && this !in setOf("network-error", "address_unreachable", "actual_only", "http-404")
+    httpStatus != null && this !in setOf(NETWORK_ERROR_CODE, ADDRESS_UNREACHABLE_ERROR_CODE, "actual_only", "http-404")
 
 internal enum class SyncRecovery(
     val label: StringResource,
@@ -197,7 +215,7 @@ internal fun syncRecovery(
             SyncRecovery.RETRY
         }
 
-        "invalid_device_credential", "sign_in_expired", "sign_in_required", IDENTITY_MISMATCH_ERROR_CODE -> {
+        INVALID_DEVICE_CREDENTIAL_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE, SIGN_IN_REQUIRED_ERROR_CODE, IDENTITY_MISMATCH_ERROR_CODE -> {
             SyncRecovery.SIGN_IN
         }
 

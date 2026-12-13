@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.ui.core.DEFAULT_STATEMENT_FILE_NAME
 import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
 import app.tandemforactual.ui.core.format.uiText
@@ -69,7 +70,7 @@ private class StatementDocumentPickerDelegate(
     ) {
         val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
         val path = url.path ?: return
-        val filename = url.lastPathComponent ?: "statement.csv"
+        val filename = url.lastPathComponent ?: DEFAULT_STATEMENT_FILE_NAME
         scope.launch {
             val file = withContext(Dispatchers.Default) { readStatementFile(path, filename, binary) }
             withContext(Dispatchers.Main) { onPicked(file) }

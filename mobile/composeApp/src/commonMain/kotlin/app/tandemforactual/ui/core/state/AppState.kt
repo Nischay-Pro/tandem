@@ -9,8 +9,28 @@ import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
+import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
+import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
+import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
+import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
+import app.tandemforactual.ui.core.HAS_COMPLETED_SYNC_ONBOARDING_KEY
+import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
 import app.tandemforactual.ui.core.MENU_PINS_UNSET
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.PINNED_CATEGORY_IDS_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.READ_ONLY_MODE_KEY
+import app.tandemforactual.ui.core.REJECTED_EDIT_ALERTS_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ID_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
+import app.tandemforactual.ui.core.SERVER_URL_KEY
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.SYNC_NETWORK_KEY
+import app.tandemforactual.ui.core.SYNC_ON_OPEN_KEY
+import app.tandemforactual.ui.core.SYNC_REMINDERS_KEY
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.automation.NotificationCapture
@@ -56,10 +76,10 @@ private fun Map<String, String>.restoredString(
 
 private fun AppState.budgetSessionSettings(): Map<String, String> =
     mapOf(
-        "selectedBudget" to selectedBudget,
-        "selectedBudgetId" to selectedBudgetId,
-        "selectedBudgetEncrypted" to selectedBudgetEncrypted.toString(),
-        "serverUrl" to serverUrl,
+        SELECTED_BUDGET_KEY to selectedBudget,
+        SELECTED_BUDGET_ID_KEY to selectedBudgetId,
+        SELECTED_BUDGET_ENCRYPTED_KEY to selectedBudgetEncrypted.toString(),
+        SERVER_URL_KEY to serverUrl,
         "cachedBudgetCatalogJson" to cachedBudgetCatalogJson,
         "reportsMonthId" to reportsMonthId,
         "selectedReportKindName" to selectedReportKindName,
@@ -75,11 +95,11 @@ private fun AppState.budgetSessionSettings(): Map<String, String> =
     )
 
 private fun AppState.restoreBudgetSession(saved: Map<String, String>) {
-    selectedBudget = saved.restoredString("selectedBudget", selectedBudget)
-    selectedBudgetId = saved.restoredString("selectedBudgetId", selectedBudgetId)
-    selectedBudgetEncrypted = saved.restoredBoolean("selectedBudgetEncrypted", selectedBudgetEncrypted)
+    selectedBudget = saved.restoredString(SELECTED_BUDGET_KEY, selectedBudget)
+    selectedBudgetId = saved.restoredString(SELECTED_BUDGET_ID_KEY, selectedBudgetId)
+    selectedBudgetEncrypted = saved.restoredBoolean(SELECTED_BUDGET_ENCRYPTED_KEY, selectedBudgetEncrypted)
     serverUrl =
-        saved["serverUrl"]
+        saved[SERVER_URL_KEY]
             ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }
             ?: serverUrl
     cachedBudgetCatalogJson = saved.restoredString("cachedBudgetCatalogJson", cachedBudgetCatalogJson)
@@ -98,7 +118,7 @@ private fun AppState.restoreBudgetSession(saved: Map<String, String>) {
 private fun AppState.restoreDeviceHistory(saved: Map<String, String>) {
     unlockFailureCount = saved["unlockFailureCount"]?.toIntOrNull()?.coerceAtLeast(0) ?: unlockFailureCount
     localServerUrl = saved.restoredString("localServerUrl", localServerUrl)
-    lastTransactionAccountId = saved.restoredString("lastTransactionAccountId", lastTransactionAccountId)
+    lastTransactionAccountId = saved.restoredString(LAST_TRANSACTION_ACCOUNT_ID_KEY, lastTransactionAccountId)
     recentServerUrls = saved.restoredString("recentServerUrls", recentServerUrls)
     unlockRetryAtEpochMillis = saved["unlockRetryAtEpochMillis"]?.toLongOrNull()?.coerceAtLeast(0L) ?: unlockRetryAtEpochMillis
 }
@@ -192,7 +212,7 @@ internal class AppState :
     var transactionDate by mutableStateOf(formatLiveDate(platformTodayIsoDate()))
     var newTransactionInitialDate by mutableStateOf("")
     var transactionsAddedInARow by mutableStateOf(0)
-    var transactionType by mutableStateOf("Spending")
+    var transactionType by mutableStateOf(SPENDING)
     var transactionNotes by mutableStateOf("")
     var transactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
 
@@ -332,8 +352,8 @@ internal class AppState :
         if (mode != interfaceMode && modeSwitchTarget == null) modeSwitchTarget = mode
     }
 
-    var experienceSettingsJson by mutableStateOf("{}")
-    var backupLogJson by mutableStateOf("{}")
+    var experienceSettingsJson by mutableStateOf(EMPTY_JSON_OBJECT)
+    var backupLogJson by mutableStateOf(EMPTY_JSON_OBJECT)
 
     /** Personalization for the open budget; null until the person has decided, so setup can ask once. */
     val experience: ExperienceSettings? get() = decodeExperienceSettings(experienceSettingsJson)[selectedBudgetId]
@@ -405,7 +425,7 @@ internal class AppState :
             "budgetHideSpentCategories" to budgetHideSpentCategories.toString(),
             "budgetStatusColors" to budgetStatusColors.toString(),
             "budgetGroupTotals" to budgetGroupTotals.toString(),
-            "privacyModeEnabled" to privacyModeEnabled.toString(),
+            PRIVACY_MODE_ENABLED_KEY to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
             "investmentPricesEnabled" to investmentPricesEnabled.toString(),
             "cryptoPricesEnabled" to cryptoPricesEnabled.toString(),
@@ -425,13 +445,13 @@ internal class AppState :
             NotificationCapture.APPS to notificationCaptureApps,
             AutomationBudgets.PREFERENCE to automationBudgets,
             "collapsedBudgetSections" to collapsedBudgetSections,
-            "pinnedCategoryIds" to pinnedCategoryIds,
+            PINNED_CATEGORY_IDS_KEY to pinnedCategoryIds,
             "menuPins" to menuPins,
             "categoryIconOverrides" to categoryIconOverrides,
-            "readOnlyMode" to lockEditing.toString(),
-            "actualUnsupported" to actualUnsupported.toString(),
+            READ_ONLY_MODE_KEY to lockEditing.toString(),
+            ACTUAL_UNSUPPORTED_KEY to actualUnsupported.toString(),
             "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
-            "biometricLockEnabled" to biometricLockEnabled.toString(),
+            BIOMETRIC_LOCK_ENABLED_KEY to biometricLockEnabled.toString(),
             "appLockDelay" to appLockDelay.name,
         ) + budgetSessionSettings() + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
@@ -442,7 +462,7 @@ internal class AppState :
                 "backupLogJson" to backupLogJson,
                 "unlockFailureCount" to unlockFailureCount.toString(),
                 "localServerUrl" to localServerUrl,
-                "lastTransactionAccountId" to lastTransactionAccountId,
+                LAST_TRANSACTION_ACCOUNT_ID_KEY to lastTransactionAccountId,
                 "recentServerUrls" to recentServerUrls,
                 "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
             ) + notificationPreferences()
@@ -455,8 +475,8 @@ internal class AppState :
     }
 
     private fun restoreEditingLock(saved: Map<String, String>) {
-        lockEditing = saved.restoredBoolean("readOnlyMode", lockEditing)
-        actualUnsupported = saved.restoredBoolean("actualUnsupported", actualUnsupported)
+        lockEditing = saved.restoredBoolean(READ_ONLY_MODE_KEY, lockEditing)
+        actualUnsupported = saved.restoredBoolean(ACTUAL_UNSUPPORTED_KEY, actualUnsupported)
     }
 
     fun restorePersistentSettings(saved: Map<String, String>) {
@@ -472,7 +492,7 @@ internal class AppState :
         budgetHideSpentCategories = saved.restoredBoolean("budgetHideSpentCategories", budgetHideSpentCategories)
         budgetStatusColors = saved.restoredBoolean("budgetStatusColors", budgetStatusColors)
         budgetGroupTotals = saved.restoredBoolean("budgetGroupTotals", budgetGroupTotals)
-        privacyModeEnabled = saved.restoredBoolean("privacyModeEnabled", privacyModeEnabled)
+        privacyModeEnabled = saved.restoredBoolean(PRIVACY_MODE_ENABLED_KEY, privacyModeEnabled)
         restoreConnections(saved)
         hideAmountsGesture = saved.restoredBoolean("hideAmountsGesture", hideAmountsGesture)
         hideAmountsShake = saved.restoredBoolean("hideAmountsShake", hideAmountsShake)
@@ -485,12 +505,12 @@ internal class AppState :
         restoreAutomationSettings(saved)
         watchSettings = WatchSettings.from(saved)
         collapsedBudgetSections = saved.restoredString("collapsedBudgetSections", collapsedBudgetSections)
-        pinnedCategoryIds = saved.restoredString("pinnedCategoryIds", pinnedCategoryIds)
+        pinnedCategoryIds = saved.restoredString(PINNED_CATEGORY_IDS_KEY, pinnedCategoryIds)
         menuPins = saved.restoredString("menuPins", menuPins)
         categoryIconOverrides = saved.restoredString("categoryIconOverrides", categoryIconOverrides)
         restoreEditingLock(saved)
         hasDismissedBudgetHint = saved.restoredBoolean("hasDismissedBudgetHint", hasDismissedBudgetHint)
-        biometricLockEnabled = saved.restoredBoolean("biometricLockEnabled", biometricLockEnabled)
+        biometricLockEnabled = saved.restoredBoolean(BIOMETRIC_LOCK_ENABLED_KEY, biometricLockEnabled)
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
         restoreBudgetSession(saved)
         reduceMotionOverride =
@@ -536,9 +556,9 @@ internal class AppState :
                     mapOf(
                         "theme" to state.theme.name,
                         "accent" to state.accent.name,
-                        "selectedBudget" to state.selectedBudget,
-                        "selectedBudgetId" to state.selectedBudgetId,
-                        "selectedBudgetEncrypted" to state.selectedBudgetEncrypted,
+                        SELECTED_BUDGET_KEY to state.selectedBudget,
+                        SELECTED_BUDGET_ID_KEY to state.selectedBudgetId,
+                        SELECTED_BUDGET_ENCRYPTED_KEY to state.selectedBudgetEncrypted,
                         "cachedBudgetCatalogJson" to state.cachedBudgetCatalogJson,
                         "selectedMonth" to state.selectedMonth,
                         "selectedMonthId" to state.selectedMonthId,
@@ -565,7 +585,7 @@ internal class AppState :
                         "selectedTransactionNotes" to state.selectedTransactionNotes,
                         "selectedTransactionIsTransfer" to state.selectedTransactionIsTransfer,
                         "selectedConflictOperationId" to state.selectedConflictOperationId,
-                        "serverUrl" to state.serverUrl,
+                        SERVER_URL_KEY to state.serverUrl,
                         "transactionAmount" to state.transactionAmount,
                         "transactionAccount" to state.transactionAccount,
                         "newTransactionAccountId" to state.newTransactionAccountId,
@@ -588,24 +608,24 @@ internal class AppState :
                         "workspace" to state.workspace.encode(),
                         "homeLayout" to state.homeLayout,
                         "budgetShowProgressBars" to state.budgetShowProgressBars,
-                        "privacyModeEnabled" to state.privacyModeEnabled,
+                        PRIVACY_MODE_ENABLED_KEY to state.privacyModeEnabled,
                         "collapsedBudgetSections" to state.collapsedBudgetSections,
-                        "pinnedCategoryIds" to state.pinnedCategoryIds,
+                        PINNED_CATEGORY_IDS_KEY to state.pinnedCategoryIds,
                         "categoryIconOverrides" to state.categoryIconOverrides,
-                        "readOnlyMode" to state.lockEditing,
-                        "actualUnsupported" to state.actualUnsupported,
+                        READ_ONLY_MODE_KEY to state.lockEditing,
+                        ACTUAL_UNSUPPORTED_KEY to state.actualUnsupported,
                         "hasDismissedBudgetHint" to state.hasDismissedBudgetHint,
-                        "biometricLockEnabled" to state.biometricLockEnabled,
+                        BIOMETRIC_LOCK_ENABLED_KEY to state.biometricLockEnabled,
                         "reduceMotionOverride" to state.reduceMotionOverride,
-                        "syncOnOpen" to state.syncOnOpen,
+                        SYNC_ON_OPEN_KEY to state.syncOnOpen,
                         "appLanguage" to state.appLanguage,
-                        "backgroundSyncEnabled" to state.backgroundSyncEnabled,
-                        "encryptedWidgetAmounts" to state.encryptedWidgetAmounts,
-                        "syncNetwork" to state.syncNetwork.name,
-                        "hasCompletedSyncOnboarding" to state.hasCompletedSyncOnboarding,
-                        "syncReminders" to state.syncReminders,
-                        "conflictReviewAlerts" to state.conflictReviewAlerts,
-                        "rejectedEditAlerts" to state.rejectedEditAlerts,
+                        BACKGROUND_SYNC_ENABLED_KEY to state.backgroundSyncEnabled,
+                        ENCRYPTED_WIDGET_AMOUNTS_KEY to state.encryptedWidgetAmounts,
+                        SYNC_NETWORK_KEY to state.syncNetwork.name,
+                        HAS_COMPLETED_SYNC_ONBOARDING_KEY to state.hasCompletedSyncOnboarding,
+                        SYNC_REMINDERS_KEY to state.syncReminders,
+                        CONFLICT_REVIEW_ALERTS_KEY to state.conflictReviewAlerts,
+                        REJECTED_EDIT_ALERTS_KEY to state.rejectedEditAlerts,
                         "scrollPositions" to state.scrollPositions.entries.joinToString("|") { "${it.key}:${it.value}" },
                         "lazyScrollPositions" to
                             state.lazyScrollPositions.entries.joinToString("|") { "${it.key}:${it.value.first},${it.value.second}" },
@@ -615,9 +635,9 @@ internal class AppState :
                     AppState().apply {
                         theme = ThemeMode.entries.firstOrNull { it.name == saved["theme"] } ?: theme
                         accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
-                        selectedBudget = saved["selectedBudget"] as? String ?: selectedBudget
-                        selectedBudgetId = saved["selectedBudgetId"] as? String ?: selectedBudgetId
-                        selectedBudgetEncrypted = saved["selectedBudgetEncrypted"] as? Boolean ?: selectedBudgetEncrypted
+                        selectedBudget = saved[SELECTED_BUDGET_KEY] as? String ?: selectedBudget
+                        selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
+                        selectedBudgetEncrypted = saved[SELECTED_BUDGET_ENCRYPTED_KEY] as? Boolean ?: selectedBudgetEncrypted
                         cachedBudgetCatalogJson = saved["cachedBudgetCatalogJson"] as? String ?: cachedBudgetCatalogJson
                         selectedMonth = saved["selectedMonth"] as? String ?: selectedMonth
                         selectedMonthId = saved["selectedMonthId"] as? String ?: selectedMonthId
@@ -649,7 +669,7 @@ internal class AppState :
                         selectedTransactionIsTransfer = saved["selectedTransactionIsTransfer"] as? Boolean ?: selectedTransactionIsTransfer
                         selectedConflictOperationId = saved["selectedConflictOperationId"] as? String ?: selectedConflictOperationId
                         serverUrl =
-                            (saved["serverUrl"] as? String)
+                            (saved[SERVER_URL_KEY] as? String)
                                 ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }
                                 ?: serverUrl
                         transactionAmount = saved["transactionAmount"] as? String ?: transactionAmount
@@ -676,25 +696,25 @@ internal class AppState :
                         workspace = (saved["workspace"] as? String)?.let(Workspace::decode) ?: workspace
                         homeLayout = saved["homeLayout"] as? String ?: homeLayout
                         budgetShowProgressBars = saved["budgetShowProgressBars"] as? Boolean ?: budgetShowProgressBars
-                        privacyModeEnabled = saved["privacyModeEnabled"] as? Boolean ?: privacyModeEnabled
+                        privacyModeEnabled = saved[PRIVACY_MODE_ENABLED_KEY] as? Boolean ?: privacyModeEnabled
                         collapsedBudgetSections = saved["collapsedBudgetSections"] as? String ?: collapsedBudgetSections
-                        pinnedCategoryIds = saved["pinnedCategoryIds"] as? String ?: pinnedCategoryIds
+                        pinnedCategoryIds = saved[PINNED_CATEGORY_IDS_KEY] as? String ?: pinnedCategoryIds
                         categoryIconOverrides = saved["categoryIconOverrides"] as? String ?: categoryIconOverrides
-                        lockEditing = saved["readOnlyMode"] as? Boolean ?: lockEditing
-                        actualUnsupported = saved["actualUnsupported"] as? Boolean ?: actualUnsupported
+                        lockEditing = saved[READ_ONLY_MODE_KEY] as? Boolean ?: lockEditing
+                        actualUnsupported = saved[ACTUAL_UNSUPPORTED_KEY] as? Boolean ?: actualUnsupported
                         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"] as? Boolean ?: hasDismissedBudgetHint
-                        biometricLockEnabled = saved["biometricLockEnabled"] as? Boolean ?: biometricLockEnabled
-                        selectedBudgetId = saved["selectedBudgetId"] as? String ?: selectedBudgetId
+                        biometricLockEnabled = saved[BIOMETRIC_LOCK_ENABLED_KEY] as? Boolean ?: biometricLockEnabled
+                        selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                         reduceMotionOverride = saved["reduceMotionOverride"] as? Boolean
-                        syncOnOpen = saved["syncOnOpen"] as? Boolean ?: syncOnOpen
+                        syncOnOpen = saved[SYNC_ON_OPEN_KEY] as? Boolean ?: syncOnOpen
                         appLanguage = saved["appLanguage"] as? String ?: appLanguage
-                        backgroundSyncEnabled = saved["backgroundSyncEnabled"] as? Boolean ?: backgroundSyncEnabled
-                        encryptedWidgetAmounts = saved["encryptedWidgetAmounts"] as? Boolean ?: encryptedWidgetAmounts
-                        syncNetwork = SyncNetwork.restore(saved["syncNetwork"] as? String) ?: syncNetwork
-                        hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"] as? Boolean ?: hasCompletedSyncOnboarding
-                        syncReminders = saved["syncReminders"] as? Boolean ?: syncReminders
-                        conflictReviewAlerts = saved["conflictReviewAlerts"] as? Boolean ?: conflictReviewAlerts
-                        rejectedEditAlerts = saved["rejectedEditAlerts"] as? Boolean ?: rejectedEditAlerts
+                        backgroundSyncEnabled = saved[BACKGROUND_SYNC_ENABLED_KEY] as? Boolean ?: backgroundSyncEnabled
+                        encryptedWidgetAmounts = saved[ENCRYPTED_WIDGET_AMOUNTS_KEY] as? Boolean ?: encryptedWidgetAmounts
+                        syncNetwork = SyncNetwork.restore(saved[SYNC_NETWORK_KEY] as? String) ?: syncNetwork
+                        hasCompletedSyncOnboarding = saved[HAS_COMPLETED_SYNC_ONBOARDING_KEY] as? Boolean ?: hasCompletedSyncOnboarding
+                        syncReminders = saved[SYNC_REMINDERS_KEY] as? Boolean ?: syncReminders
+                        conflictReviewAlerts = saved[CONFLICT_REVIEW_ALERTS_KEY] as? Boolean ?: conflictReviewAlerts
+                        rejectedEditAlerts = saved[REJECTED_EDIT_ALERTS_KEY] as? Boolean ?: rejectedEditAlerts
                         scrollPositions.putAll(decodeScrollPositions(saved["scrollPositions"] as? String))
                         lazyScrollPositions.putAll(decodeLazyScrollPositions(saved["lazyScrollPositions"] as? String))
                     }

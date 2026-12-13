@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.app.shell
 
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
@@ -64,14 +66,14 @@ internal class BudgetActions(
     ) {
         val transactionId = state.selectedTransactionRecordId
         val originalAmount = state.selectedTransactionAmountMinor
-        val convertingSplitToTransfer = state.transactionType == "Transfer" && state.selectedTransactionSplit != null
+        val convertingSplitToTransfer = state.transactionType == TRANSFER && state.selectedTransactionSplit != null
         if (convertingSplitToTransfer &&
             (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate)
         ) {
             mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
         }
-        if (state.transactionType != "Transfer" && (state.transactionSplit != null || state.selectedTransactionSplit != null)) {
+        if (state.transactionType != TRANSFER && (state.transactionSplit != null || state.selectedTransactionSplit != null)) {
             return saveSplit(onComplete)
         }
         val canWrite = !state.readOnlyMode && !mobileSession.isSavingTransaction
@@ -126,7 +128,7 @@ internal class BudgetActions(
             mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
         }
-        val income = state.transactionType == "Income"
+        val income = state.transactionType == INCOME
         val edit =
             SplitEdit(
                 parentId = state.selectedTransactionRecordId,
@@ -168,7 +170,7 @@ internal class BudgetActions(
                 originalAmountMinor = originalAmount,
                 wasTransfer = state.selectedTransactionIsTransfer,
             )
-        state.selectedTransactionIsTransfer = state.transactionType == "Transfer"
+        state.selectedTransactionIsTransfer = state.transactionType == TRANSFER
         state.selectedTransactionNotes = state.transactionNotes
         state.selectedTransactionAccountId = state.newTransactionAccountId
         state.selectedTransactionPayeeId = state.newTransactionPayeeId
@@ -200,7 +202,7 @@ internal class BudgetActions(
             val signedAmountText =
                 enteredAmount?.let { amount ->
                     val unsignedAmount = kotlin.math.abs(amount)
-                    state.formatAmount(if (state.transactionType == "Income") unsignedAmount else -unsignedAmount)
+                    state.formatAmount(if (state.transactionType == INCOME) unsignedAmount else -unsignedAmount)
                 } ?: state.transactionAmount
             val after = state.formCategoryEntries(mobileSession)
             val receiptPhoto = state.transactionReceiptPhoto
@@ -209,7 +211,7 @@ internal class BudgetActions(
                 val accountChange =
                     enteredAmount?.let { amount ->
                         val unsigned = kotlin.math.abs(amount)
-                        state.newTransactionAccountId to if (state.transactionType == "Income") unsigned else -unsigned
+                        state.newTransactionAccountId to if (state.transactionType == INCOME) unsigned else -unsigned
                     }
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, emptyList(), after, accountChange)
                 val created =
@@ -217,18 +219,18 @@ internal class BudgetActions(
                         budgetId = state.selectedBudgetId,
                         accountId = state.newTransactionAccountId,
                         payeeId = formPayeeId(),
-                        categoryId = state.newTransactionCategoryId.takeIf { it.isNotBlank() && state.transactionType != "Transfer" },
+                        categoryId = state.newTransactionCategoryId.takeIf { it.isNotBlank() && state.transactionType != TRANSFER },
                         amountText = signedAmountText,
                         dateText = state.transactionDate,
                         notes = state.transactionNotes,
                         encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
                         displaySettings = state.budgetDisplaySettings,
-                        isTransfer = state.transactionType == "Transfer",
+                        isTransfer = state.transactionType == TRANSFER,
                         confirmedFutureDate = confirmedFutureDate,
                         splitLines =
                             state.transactionSplit
-                                ?.takeIf { state.transactionType != "Transfer" }
-                                ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == "Income"),
+                                ?.takeIf { state.transactionType != TRANSFER }
+                                ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
                         rulesSetCategory = !state.keepCategoryOverRules,
                         transactionId = transactionId,
                     )
