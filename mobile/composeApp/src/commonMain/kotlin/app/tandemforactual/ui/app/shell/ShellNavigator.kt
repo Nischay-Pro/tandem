@@ -218,6 +218,9 @@ internal class ShellNavigator(
                     } else if (backStack.size > 1) {
                         // Button back runs the same route pair and progress transform as predictive back.
                         startBackButtonTransition()
+                    } else if (backStack.lastOrNull()?.route == AppRoute.BUDGET_CHOOSER) {
+                        shell.routeTransitionDirection = -1f
+                        backStack[backStack.lastIndex] = newRouteEntry(AppRoute.SIGN_IN)
                     }
                 }
             }
