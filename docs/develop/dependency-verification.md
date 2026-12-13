@@ -53,9 +53,11 @@ in the `tandem-bot` environment, which only the workflow's commit job uses, and
 that job mints a short-lived token only after every script has run.
 **Required CI** accepts the status only when the App posted it: any workflow
 can post statuses as `github-actions[bot]`, but only this job holds the App's
-key. Because an App's push starts workflows like a person's, the metadata
-commit gets its normal pull request checks, CodeQL included, without anyone
-approving them. A new commit gets its status before it reaches the branch, so
+key. Required CI also fails if anything under `.github/` other than that commit
+job mentions `TANDEM_BOT_` or the `tandem-bot` environment
+(`scripts/check-bot-key-usage.py`). Because an App's push starts workflows like
+a person's, the metadata commit gets its normal pull request checks, CodeQL
+included, without anyone approving them. A new commit gets its status before it reaches the branch, so
 those checks already see it. When nothing needed committing, the job reruns the
 failed jobs of that commit's CI so they see the new status.
 

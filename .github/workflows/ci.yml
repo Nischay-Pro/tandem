@@ -106,7 +106,9 @@ jobs:
         run: python3 scripts/check-prerelease-dependencies.py
 
       - name: Test the Gradle dependency checksum scripts
-        run: python3 -m unittest discover -s scripts/tests -p 'test_gradle_*.py'
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_gradle_*.py'
+          python3 -m unittest discover -s scripts/tests -p 'test_bot_key_usage.py'
 
       - name: Test the PR type labels and release notes cleanup
         run: |
@@ -1043,7 +1045,7 @@ jobs:
 
       # The verification metadata may only gain entries, and only the regeneration workflow writes it: a pull request
       # that changes what Gradle resolves needs that workflow's status on its head commit.
-      - name: Require regenerated Gradle checksums and allow only additions to them
+      - name: Require regenerated Gradle checksums, allow only additions to them and keep the bot key in place
         if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1071,7 +1073,7 @@ jobs:
           base="$RUNNER_TEMP/verification-base"
           mkdir -p "$base"
           # The base branch's scripts judge the change, so a pull request can't loosen its own checks.
-          for script in gradle-verification-metadata.py gradle-dependency-proof.py; do
+          for script in gradle-verification-metadata.py gradle-dependency-proof.py check-bot-key-usage.py; do
             if git cat-file -e "$SCRIPTS_REF:scripts/$script" 2>/dev/null; then
               git show "$SCRIPTS_REF:scripts/$script" > "$base/$script"
             else
@@ -1082,6 +1084,7 @@ jobs:
           git show "$BASE_SHA:$metadata" > "$base/metadata.xml"
           git show "$BASE_SHA:$keyring" > "$base/keyring.keys"
           git show "origin/$DEFAULT_BRANCH:$metadata" > "$base/main.xml"
+          python3 -I "$base/check-bot-key-usage.py" .
           python3 -I "$base/gradle-verification-metadata.py" guard "$metadata" --base "$base/metadata.xml" \
             --main "$base/main.xml" --keyring "$keyring" --base-keyring "$base/keyring.keys"
           if [[ "$EVENT_NAME" != merge_group ]]; then
