@@ -14,6 +14,7 @@ import app.tandemforactual.data.regions.global.retirement.LimitReason
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
+import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -73,7 +74,7 @@ internal fun MaritalStatusFields(
     TextFieldCard(
         stringResource(Res.string.retirement_setup_hsa_share),
         hsaShare,
-        { onHsaShareChange(it.filter(Char::isDigit).take(3)) },
+        { onHsaShareChange(it.filter(Char::isDigit).take(MAX_PERCENT_DIGITS)) },
         TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
     )
     Text(stringResource(Res.string.retirement_setup_hsa_share_detail), color = palette.muted, fontSize = TandemTypography.caption)

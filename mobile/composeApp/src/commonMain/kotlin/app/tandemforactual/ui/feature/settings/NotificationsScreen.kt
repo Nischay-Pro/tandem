@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.QuietHours
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.platform.appIconBadgeSupported
 import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
@@ -106,55 +107,64 @@ internal fun NotificationsScreen(
         val askOnEnable: (Boolean) -> Unit = { on ->
             if (on && notificationPermissionEnabled != true) onRequestNotificationPermission?.invoke()
         }
-        SectionCard(stringResource(Res.string.notifications_sync_and_safety)) {
-            ToggleRow(
-                stringResource(Res.string.notifications_sync_reminders),
-                stringResource(Res.string.notifications_sync_reminders_detail),
-                state.syncReminders,
-            ) {
-                state.syncReminders = it
-                askOnEnable(it)
-            }
-            DividerLine()
-            ToggleRow(
-                stringResource(Res.string.notifications_needs_review),
-                stringResource(Res.string.notifications_needs_review_detail),
-                state.conflictReviewAlerts,
-            ) {
-                state.conflictReviewAlerts = it
-                askOnEnable(it)
-            }
-            DividerLine()
-            ToggleRow(
-                stringResource(Res.string.notifications_rejected_edits),
-                stringResource(Res.string.notifications_rejected_edits_detail),
-                state.rejectedEditAlerts,
-            ) {
-                state.rejectedEditAlerts = it
-                askOnEnable(it)
-            }
-            DividerLine()
-            ToggleRow(
-                stringResource(Res.string.notifications_other_devices),
-                stringResource(Res.string.notifications_other_devices_detail),
-                state.otherDeviceChangeAlerts,
-            ) {
-                state.otherDeviceChangeAlerts = it
-                askOnEnable(it)
-            }
-            DividerLine()
-            ToggleRow(
-                stringResource(Res.string.notifications_bank_sync),
-                stringResource(Res.string.notifications_bank_sync_detail),
-                state.bankSyncAlerts,
-            ) {
-                state.bankSyncAlerts = it
-                askOnEnable(it)
-            }
-        }
+        SyncAndSafetySection(state, askOnEnable)
         MoneyAlertsSection(state, askOnEnable)
         QuietHoursSection(state)
         if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
+    }
+}
+
+/** Sync reminders and alerts about edits that need attention. */
+@Composable
+private fun SyncAndSafetySection(
+    state: AppState,
+    askOnEnable: (Boolean) -> Unit,
+) {
+    SectionCard(stringResource(Res.string.notifications_sync_and_safety)) {
+        ToggleRow(
+            stringResource(Res.string.notifications_sync_reminders),
+            stringResource(Res.string.notifications_sync_reminders_detail),
+            state.syncReminders,
+        ) {
+            state.syncReminders = it
+            askOnEnable(it)
+        }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.notifications_needs_review),
+            stringResource(Res.string.notifications_needs_review_detail),
+            state.conflictReviewAlerts,
+        ) {
+            state.conflictReviewAlerts = it
+            askOnEnable(it)
+        }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.notifications_rejected_edits),
+            stringResource(Res.string.notifications_rejected_edits_detail),
+            state.rejectedEditAlerts,
+        ) {
+            state.rejectedEditAlerts = it
+            askOnEnable(it)
+        }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.notifications_other_devices),
+            stringResource(Res.string.notifications_other_devices_detail),
+            state.otherDeviceChangeAlerts,
+        ) {
+            state.otherDeviceChangeAlerts = it
+            askOnEnable(it)
+        }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.notifications_bank_sync),
+            stringResource(Res.string.notifications_bank_sync_detail),
+            state.bankSyncAlerts,
+        ) {
+            state.bankSyncAlerts = it
+            askOnEnable(it)
+        }
     }
 }
 
@@ -251,35 +261,44 @@ private fun MoneyAlertsSection(
                 askOnEnable(it)
             }
         }
+        LargeTransactionAlerts(state, askOnEnable)
+    }
+}
+
+/** Large-transaction alerts with their threshold, and amounts in alerts for encrypted budgets. */
+@Composable
+private fun LargeTransactionAlerts(
+    state: AppState,
+    askOnEnable: (Boolean) -> Unit,
+) {
+    DividerLine()
+    ToggleRow(
+        stringResource(Res.string.notifications_large_transactions),
+        stringResource(Res.string.notifications_large_transactions_detail, state.formatCurrency(state.largeTransactionMinor)),
+        state.largeTransactionAlerts,
+    ) {
+        state.largeTransactionAlerts = it
+        askOnEnable(it)
+    }
+    RevealedOption(state.largeTransactionAlerts) {
+        FilterPills(
+            LARGE_TRANSACTION_STEPS.map { it to state.formatCurrency(it) },
+            state.largeTransactionMinor,
+            { state.largeTransactionMinor = it },
+            amountLabels = true,
+        )
+    }
+    if (state.selectedBudgetEncrypted) {
         DividerLine()
         ToggleRow(
-            stringResource(Res.string.notifications_large_transactions),
-            stringResource(Res.string.notifications_large_transactions_detail, state.formatCurrency(state.largeTransactionMinor)),
-            state.largeTransactionAlerts,
-        ) {
-            state.largeTransactionAlerts = it
-            askOnEnable(it)
-        }
-        RevealedOption(state.largeTransactionAlerts) {
-            FilterPills(
-                LARGE_TRANSACTION_STEPS.map { it to state.formatCurrency(it) },
-                state.largeTransactionMinor,
-                { state.largeTransactionMinor = it },
-                amountLabels = true,
-            )
-        }
-        if (state.selectedBudgetEncrypted) {
-            DividerLine()
-            ToggleRow(
-                stringResource(Res.string.notifications_encrypted_details),
-                if (state.encryptedAlertDetails) {
-                    stringResource(Res.string.notifications_encrypted_details_on)
-                } else {
-                    stringResource(Res.string.notifications_encrypted_details_off)
-                },
-                state.encryptedAlertDetails,
-            ) { state.encryptedAlertDetails = it }
-        }
+            stringResource(Res.string.notifications_encrypted_details),
+            if (state.encryptedAlertDetails) {
+                stringResource(Res.string.notifications_encrypted_details_on)
+            } else {
+                stringResource(Res.string.notifications_encrypted_details_off)
+            },
+            state.encryptedAlertDetails,
+        ) { state.encryptedAlertDetails = it }
     }
 }
 
@@ -298,7 +317,7 @@ private fun BillAlertOptions(
         askOnEnable(it)
     }
     RevealedOption(state.upcomingBillAlerts) {
-        FilterPills(listOf(1, 3, 7).map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
+        FilterPills(BILL_LEAD_DAY_CHOICES.map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
     }
     AnimatedReveal(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
         Column {
@@ -352,6 +371,8 @@ private fun QuietHoursSection(state: AppState) {
         }
     }
 }
+
+private val BILL_LEAD_DAY_CHOICES = listOf(1, 3, DAYS_PER_WEEK)
 
 private val LARGE_TRANSACTION_STEPS = listOf(10_000L, 25_000L, 50_000L, 100_000L)
 

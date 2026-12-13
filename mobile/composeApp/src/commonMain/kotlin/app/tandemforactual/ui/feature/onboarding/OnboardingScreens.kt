@@ -29,13 +29,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.api.client.isLocalHttpHost
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.LanguageButton
-import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -50,8 +47,6 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_section_budget
-import app.tandemforactual.ui.generated.resources.setup_address_home_network
-import app.tandemforactual.ui.generated.resources.setup_address_used_before
 import app.tandemforactual.ui.generated.resources.setup_back
 import app.tandemforactual.ui.generated.resources.setup_back_to_previous_setup_step
 import app.tandemforactual.ui.generated.resources.setup_done
@@ -59,23 +54,22 @@ import app.tandemforactual.ui.generated.resources.setup_first_sync
 import app.tandemforactual.ui.generated.resources.setup_opening_your_budget
 import app.tandemforactual.ui.generated.resources.setup_optional
 import app.tandemforactual.ui.generated.resources.setup_progress_step
-import app.tandemforactual.ui.generated.resources.setup_public_http_warning
-import app.tandemforactual.ui.generated.resources.setup_secure_connection
 import app.tandemforactual.ui.generated.resources.setup_server
 import app.tandemforactual.ui.generated.resources.setup_sign_in
 import app.tandemforactual.ui.generated.resources.setup_step_count
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+private const val LOADING_INDICATOR_DELAY_MILLIS = 300L
 
 @Composable
 internal fun StartupScreen() {
     val palette = tandemPalette
     var showLoadingIndicator by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(300)
+        delay(LOADING_INDICATOR_DELAY_MILLIS)
         showLoadingIndicator = true
     }
     Column(
@@ -142,7 +136,7 @@ internal fun SetupStepHeader(
                     },
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
             ) {
-                repeat(4) { index ->
+                repeat(stepNames.size) { index ->
                     Box(
                         Modifier
                             .width(17.dp)
@@ -155,146 +149,6 @@ internal fun SetupStepHeader(
         }
     }
 }
-
-internal data class ServerAddressSuggestion(
-    val address: String,
-    val detail: StringResource,
-    val recent: Boolean,
-)
-
-internal fun completeServerAddress(value: String): String {
-    val address = value.trim().trimEnd('/')
-    if (address.isEmpty() || "://" in address) return address
-    val host =
-        address
-            .substringBefore('/')
-            .let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBeforeLast(':') }
-    return (if (isLocalHttpHost(host)) "http://" else "https://") + address
-}
-
-internal fun recentServerAddresses(saved: String): List<String> = saved.lines().map(String::trim).filter(String::isNotEmpty)
-
-internal fun rememberRecentServerAddress(
-    saved: String,
-    address: String,
-): String {
-    val cleaned = address.trim().trimEnd('/')
-    if (cleaned.isEmpty()) return saved
-    return (listOf(cleaned) + recentServerAddresses(saved).filterNot { it.equals(cleaned, ignoreCase = true) })
-        .take(MAX_RECENT_SERVER_ADDRESSES)
-        .joinToString("\n")
-}
-
-internal fun serverAddressSuggestions(
-    input: String,
-    recent: List<String>,
-): List<ServerAddressSuggestion> {
-    val typed = input.trim().trimEnd('/')
-    val needle = typed.substringAfter("://").lowercase()
-    val recentMatches =
-        recent
-            .filter { !it.equals(typed, ignoreCase = true) && it.substringAfter("://").lowercase().contains(needle) }
-            .map { ServerAddressSuggestion(it, Res.string.setup_address_used_before, recent = true) }
-    val completed = completeServerAddress(typed)
-    val completion =
-        if (typed.isNotEmpty() && "://" !in typed && serverAddressIsValid(completed)) {
-            ServerAddressSuggestion(
-                completed,
-                if (completed.startsWith("http://")) Res.string.setup_address_home_network else Res.string.setup_secure_connection,
-                recent = false,
-            )
-        } else {
-            null
-        }
-    return (recentMatches + listOfNotNull(completion)).distinctBy { it.address.lowercase() }.take(MAX_SERVER_ADDRESS_SUGGESTIONS)
-}
-
-private const val MAX_RECENT_SERVER_ADDRESSES = 5
-
-private const val MAX_SERVER_ADDRESS_SUGGESTIONS = 3
-
-/** The signed-in server's address to put back once the person leaves a server change without signing in there. */
-internal fun abandonedServerAddressFix(
-    route: AppRoute,
-    typed: String,
-    connected: String?,
-): String? {
-    if (route == AppRoute.SERVER_ADDRESS || route == AppRoute.SIGN_IN) return null
-    val address = connected?.let(::cleanServerAddress)?.takeIf(String::isNotEmpty) ?: return null
-    return address.takeUnless { it.trimEnd('/').equals(typed.trim().trimEnd('/'), ignoreCase = true) }
-}
-
-internal fun cleanServerAddress(value: String): String =
-    value.trim().takeUnless { it.equals("https://budget.example.com", ignoreCase = true) }.orEmpty()
-
-internal fun serverAddressIsValid(value: String): Boolean {
-    val address = value.trim()
-    if (address.isBlank() || address.any(Char::isWhitespace)) return false
-    val scheme =
-        when {
-            address.startsWith("https://", ignoreCase = true) -> "https"
-            address.startsWith("http://", ignoreCase = true) -> "http"
-            else -> return false
-        }
-    val authority =
-        address
-            .substring(scheme.length + 3)
-            .substringBefore('/')
-            .substringBefore('?')
-            .substringBefore('#')
-    if (authority.isBlank() || '@' in authority) return false
-    val host: String
-    val portText: String?
-    if (authority.startsWith("[")) {
-        val closingBracket = authority.indexOf(']')
-        if (closingBracket <= 1) return false
-        host = authority.substring(1, closingBracket)
-        val suffix = authority.substring(closingBracket + 1)
-        if (suffix.isNotEmpty() && !suffix.startsWith(':')) return false
-        portText = suffix.takeIf { it.isNotEmpty() }?.drop(1)
-        if (host.any { !(it.isDigit() || it.lowercaseChar() in 'a'..'f' || it == ':' || it == '.') }) return false
-    } else {
-        if (authority.count { it == ':' } > 1) return false
-        val separator = authority.lastIndexOf(':')
-        host = if (separator >= 0) authority.substring(0, separator) else authority
-        portText = if (separator >= 0) authority.substring(separator + 1) else null
-        if (host.isBlank() || host.startsWith('.') || host.endsWith('.') || ".." in host) return false
-        if (host.any { !(it.isLetterOrDigit() || it == '.' || it == '-') }) return false
-    }
-    if (portText != null && (portText.isEmpty() || portText.toIntOrNull()?.let { it in 1..65535 } != true)) return false
-    return host.isNotBlank()
-}
-
-internal fun shouldCheckActualLoginMethods(
-    serverUrl: String,
-    serverUrlFocused: Boolean,
-): Boolean = serverAddressIsValid(serverUrl) && !serverUrlFocused
-
-internal fun serverAddressMayBeInsecure(value: String): Boolean {
-    val address = value.trim().lowercase()
-    if (!address.startsWith("http://")) return false
-    val authority =
-        address
-            .removePrefix("http://")
-            .substringBefore('/')
-            .substringBefore('?')
-            .substringBefore('#')
-    val host =
-        (if (authority.startsWith("[")) authority.substringAfter('[').substringBefore(']') else authority.substringBefore(':'))
-            .removePrefix("www.")
-            .trim()
-    if (host.isBlank()) return false
-    if (isLocalHttpHost(host)) return false
-    if (host == "localhost" || host.endsWith(".localhost")) return false
-    return true
-}
-
-internal fun signInHttpTransportWarning(serverUrl: String): UiText? =
-    if (serverAddressMayBeInsecure(serverUrl)) {
-        uiText(Res.string.setup_public_http_warning)
-    } else {
-        null
-    }
 
 @Composable
 internal fun SignInTransportWarning(serverUrl: String) {

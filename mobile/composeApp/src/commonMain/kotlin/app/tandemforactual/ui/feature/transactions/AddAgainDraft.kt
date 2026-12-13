@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:function-naming")
-
 package app.tandemforactual.ui.feature.transactions
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.SPENDING

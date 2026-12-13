@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
+import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
@@ -92,7 +93,7 @@ internal val RECEIPT_PHOTO_KEEP_MONTHS = listOf(0, 3, 6, 12, 24)
 internal val RECEIPT_PHOTO_LIMITS_MB = listOf(100, 250, 500, 1_024, 0)
 
 /** The receipt photos [serverBytes] of extension sync storage hold, since a photo takes about 16/9 of its size once sealed and encoded. */
-internal fun receiptPhotoServerRoom(serverBytes: Long): Long = serverBytes / 16 * 9
+internal fun receiptPhotoServerRoom(serverBytes: Long): Long = serverBytes / SEALED_SIZE_NUMERATOR * SEALED_SIZE_DENOMINATOR
 
 /**
  * Whether photos kept up to [limitMegabytes] (0 for no limit) could outgrow what the server's extension sync stores for
@@ -101,13 +102,13 @@ internal fun receiptPhotoServerRoom(serverBytes: Long): Long = serverBytes / 16 
 internal fun receiptPhotosOutgrowServer(
     limitMegabytes: Int,
     serverBytes: Long?,
-): Boolean = serverBytes != null && (limitMegabytes == 0 || limitMegabytes * 1_048_576L > receiptPhotoServerRoom(serverBytes))
+): Boolean = serverBytes != null && (limitMegabytes == 0 || limitMegabytes * BYTES_PER_MEGABYTE > receiptPhotoServerRoom(serverBytes))
 
 /** What the photos take now and roughly what 100 more would, from their average size or the chosen size's target. */
 internal fun receiptPhotoEstimate(
     usage: ReceiptPhotoUsage,
     quality: ReceiptPhotoQuality,
-): Long = 100 * if (usage.count > 0) usage.bytes / usage.count else receiptPhotoTargetBytes(quality).toLong()
+): Long = ESTIMATED_PHOTO_COUNT * if (usage.count > 0) usage.bytes / usage.count else receiptPhotoTargetBytes(quality).toLong()
 
 /** Receipt photos belong to one of your own budgets: never the sample, and not while no budget is open. */
 internal fun receiptPhotosAvailable(budgetId: String): Boolean = budgetId.isNotBlank() && !isDemoBudgetId(budgetId)
@@ -226,13 +227,11 @@ private fun ReceiptPhotosSection(
 }
 
 @Composable
-private fun ReceiptPhotoChoices(
-    state: AppState,
+private fun QualityAndColourChoices(
     settings: ReceiptPhotoSettings,
-    serverBytes: Long?,
+    editable: Boolean,
     onChange: (ReceiptPhotoSettings) -> Unit,
 ) {
-    val editable = !state.readOnlyMode
     DividerLine()
     ChoiceRow(
         stringResource(Res.string.settings_receipts_quality),
@@ -256,6 +255,17 @@ private fun ReceiptPhotoChoices(
         if (settings.colour) "colour" else "grey",
         enabled = editable,
     ) { onChange(settings.copy(colour = it == "colour")) }
+}
+
+@Composable
+private fun ReceiptPhotoChoices(
+    state: AppState,
+    settings: ReceiptPhotoSettings,
+    serverBytes: Long?,
+    onChange: (ReceiptPhotoSettings) -> Unit,
+) {
+    val editable = !state.readOnlyMode
+    QualityAndColourChoices(settings, editable, onChange)
     DividerLine()
     ChoiceRow(
         stringResource(Res.string.settings_receipts_age),
@@ -304,3 +314,9 @@ private fun receiptPhotoLimitLabel(megabytes: Int): String =
         megabytes % BYTES_PER_KILOBYTE == 0 -> stringResource(Res.string.settings_receipts_limit_gb, megabytes / BYTES_PER_KILOBYTE)
         else -> stringResource(Res.string.settings_receipts_limit_mb, megabytes)
     }
+
+private const val SEALED_SIZE_NUMERATOR = 16
+
+private const val SEALED_SIZE_DENOMINATOR = 9
+
+private const val ESTIMATED_PHOTO_COUNT = 100

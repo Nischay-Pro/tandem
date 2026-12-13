@@ -74,6 +74,7 @@ import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_unknown
 import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_title
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -183,20 +184,36 @@ private fun uncertainWriteMessage(
     isChecked: Boolean,
     isSyncing: Boolean,
 ): String =
+    checkError
+        ?: stringResource(uncertainStatusMessage(status, isChecked, isSyncing) ?: uncertainCheckMessage(isNotFound, isChecked, isSyncing))
+
+private fun uncertainStatusMessage(
+    status: String,
+    isChecked: Boolean,
+    isSyncing: Boolean,
+): StringResource? =
     when {
-        checkError != null -> checkError
-        status == COMMITTED_STATUS -> stringResource(Res.string.sync_uncertain_message_committed)
-        status == CONFLICT_STATUS -> stringResource(Res.string.sync_uncertain_message_conflict)
-        status == REJECTED_STATUS -> stringResource(Res.string.sync_uncertain_message_rejected)
-        status == DISCARDED_STATUS -> stringResource(Res.string.sync_uncertain_message_discarded)
-        status == QUEUED_STATUS && isChecked -> stringResource(Res.string.sync_uncertain_message_queued_checked)
-        status == QUEUED_STATUS -> stringResource(Res.string.sync_uncertain_message_queued)
-        status == SENDING_STATUS && isSyncing -> stringResource(Res.string.sync_uncertain_message_sending_now)
-        status == SENDING_STATUS -> stringResource(Res.string.sync_uncertain_message_sending)
-        isNotFound -> stringResource(Res.string.sync_uncertain_message_not_found)
-        isChecked -> stringResource(Res.string.sync_uncertain_message_checked)
-        isSyncing -> stringResource(Res.string.sync_uncertain_message_checking)
-        else -> stringResource(Res.string.sync_uncertain_message_unknown)
+        status == COMMITTED_STATUS -> Res.string.sync_uncertain_message_committed
+        status == CONFLICT_STATUS -> Res.string.sync_uncertain_message_conflict
+        status == REJECTED_STATUS -> Res.string.sync_uncertain_message_rejected
+        status == DISCARDED_STATUS -> Res.string.sync_uncertain_message_discarded
+        status == QUEUED_STATUS && isChecked -> Res.string.sync_uncertain_message_queued_checked
+        status == QUEUED_STATUS -> Res.string.sync_uncertain_message_queued
+        status == SENDING_STATUS && isSyncing -> Res.string.sync_uncertain_message_sending_now
+        status == SENDING_STATUS -> Res.string.sync_uncertain_message_sending
+        else -> null
+    }
+
+private fun uncertainCheckMessage(
+    isNotFound: Boolean,
+    isChecked: Boolean,
+    isSyncing: Boolean,
+): StringResource =
+    when {
+        isNotFound -> Res.string.sync_uncertain_message_not_found
+        isChecked -> Res.string.sync_uncertain_message_checked
+        isSyncing -> Res.string.sync_uncertain_message_checking
+        else -> Res.string.sync_uncertain_message_unknown
     }
 
 /** The transaction's payee, date and the amount this device saved. */

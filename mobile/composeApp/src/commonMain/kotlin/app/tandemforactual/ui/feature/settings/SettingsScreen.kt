@@ -11,8 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.isDemoBudgetId
-import app.tandemforactual.ui.core.format.APP_LANGUAGES
-import app.tandemforactual.ui.core.format.LanguagePickerSheet
 import app.tandemforactual.ui.core.format.LocalAppLanguage
 import app.tandemforactual.ui.core.platform.watchPaired
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -32,7 +30,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.DashboardCard
 import app.tandemforactual.ui.design.templates.PageGrid
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -46,8 +43,6 @@ import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_about_detail
 import app.tandemforactual.ui.generated.resources.settings_appearance
-import app.tandemforactual.ui.generated.resources.settings_balance_after_save
-import app.tandemforactual.ui.generated.resources.settings_balance_after_save_detail
 import app.tandemforactual.ui.generated.resources.settings_budget_preferences
 import app.tandemforactual.ui.generated.resources.settings_budget_preferences_detail
 import app.tandemforactual.ui.generated.resources.settings_budget_rules
@@ -57,10 +52,6 @@ import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_export_backup_detail
 import app.tandemforactual.ui.generated.resources.settings_getting_started
 import app.tandemforactual.ui.generated.resources.settings_getting_started_detail
-import app.tandemforactual.ui.generated.resources.settings_keep_category_over_rules
-import app.tandemforactual.ui.generated.resources.settings_keep_category_over_rules_detail
-import app.tandemforactual.ui.generated.resources.settings_language
-import app.tandemforactual.ui.generated.resources.settings_language_device
 import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_local_data_detail
 import app.tandemforactual.ui.generated.resources.settings_manage_payees
@@ -71,12 +62,6 @@ import app.tandemforactual.ui.generated.resources.settings_permissions
 import app.tandemforactual.ui.generated.resources.settings_permissions_detail
 import app.tandemforactual.ui.generated.resources.settings_personalize_detail
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
-import app.tandemforactual.ui.generated.resources.settings_reset_personalization
-import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm
-import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm_message
-import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm_title
-import app.tandemforactual.ui.generated.resources.settings_reset_personalization_detail
-import app.tandemforactual.ui.generated.resources.settings_reset_personalization_dismiss
 import app.tandemforactual.ui.generated.resources.settings_section_automation_connections
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
 import app.tandemforactual.ui.generated.resources.settings_section_general
@@ -101,12 +86,10 @@ import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Smartphone
@@ -190,7 +173,6 @@ private fun SettingsPageRow(
     )
 }
 
-/** Appearance, language, notifications and how Home and the app are laid out. */
 @Composable
 private fun GeneralSection(
     state: AppState,
@@ -204,18 +186,7 @@ private fun GeneralSection(
             AppRoute.APPEARANCE,
             navigation,
         )
-        LocalAppLanguage.current?.let { language ->
-            var choosingLanguage by remember { mutableStateOf(false) }
-            DividerLine()
-            ListRow(
-                stringResource(Res.string.settings_language),
-                APP_LANGUAGES.firstOrNull { it.tag == language.current }?.nativeName
-                    ?: stringResource(Res.string.settings_language_device),
-                leading = RowLeading.Icon(Lucide.Languages),
-                onClick = { choosingLanguage = true },
-            )
-            LanguagePickerSheet(choosingLanguage, language) { choosingLanguage = false }
-        }
+        LocalAppLanguage.current?.let { LanguageRow(it) }
         DividerLine()
         SettingsPageRow(
             stringResource(Res.string.settings_notifications),
@@ -247,47 +218,10 @@ private fun GeneralSection(
             (state.modeSwitchTarget ?: state.interfaceMode) == InterfaceMode.ADVANCED,
             leadingIcon = Lucide.SlidersHorizontal,
         ) { state.switchInterfaceMode(if (it) InterfaceMode.ADVANCED else InterfaceMode.MINIMAL) }
-        DividerLine()
-        ToggleRow(
-            stringResource(Res.string.settings_balance_after_save),
-            stringResource(Res.string.settings_balance_after_save_detail),
-            state.balanceAfterSaveEnabled,
-            leadingIcon = Lucide.WalletCards,
-        ) { state.balanceAfterSaveEnabled = it }
-        DividerLine()
-        ToggleRow(
-            stringResource(Res.string.settings_keep_category_over_rules),
-            stringResource(Res.string.settings_keep_category_over_rules_detail),
-            state.keepCategoryOverRules,
-            leadingIcon = Lucide.ListChecks,
-        ) { state.keepCategoryOverRules = it }
+        EntryToggles(state)
         if (state.experience != null) {
             DividerLine()
             ResetPersonalizationRow(state)
-        }
-    }
-}
-
-@Composable
-internal fun ResetPersonalizationRow(state: AppState) {
-    var confirming by remember { mutableStateOf(false) }
-    ListRow(
-        stringResource(Res.string.settings_reset_personalization),
-        stringResource(Res.string.settings_reset_personalization_detail),
-        leading = RowLeading.Icon(Lucide.RotateCcw),
-        options = ListRowOptions(showChevron = false),
-        onClick = { confirming = true },
-    )
-    if (confirming) {
-        DestructiveConfirmationDialog(
-            title = stringResource(Res.string.settings_reset_personalization_confirm_title),
-            message = stringResource(Res.string.settings_reset_personalization_confirm_message),
-            confirmLabel = stringResource(Res.string.settings_reset_personalization_confirm),
-            dismissLabel = stringResource(Res.string.settings_reset_personalization_dismiss),
-            onDismissRequest = { confirming = false },
-        ) {
-            confirming = false
-            state.resetExperience()
         }
     }
 }

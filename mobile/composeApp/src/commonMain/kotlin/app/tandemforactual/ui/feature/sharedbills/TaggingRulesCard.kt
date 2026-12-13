@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.SharedBill
+import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
@@ -79,30 +80,9 @@ internal fun TaggingRulesCard(
                 ) {
                     working = true
                     scope.launch {
-                        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-                        val done =
-                            pending.filter {
-                                session.budgetEdits.createBudgetRule(
-                                    state.selectedBudgetId,
-                                    SharedBills.rule(bill, it),
-                                    password,
-                                )
-                            }
-                        val members = bill.members.map { member -> if (member in done) member.copy(ruleCreated = true) else member }
-                        session.planning.saveSharedBill(state.selectedBudgetId, bill.copy(members = members))
+                        val done = createTaggingRules(state, session, bill, pending)
                         working = false
-                        report(
-                            if (done.size == pending.size) {
-                                getString(Res.string.shared_bills_tagging_created) to InlineMessageKind.SUCCESS
-                            } else {
-                                getPluralString(
-                                    Res.plurals.shared_bills_tagging_partial,
-                                    pending.size,
-                                    done.size,
-                                    pending.size,
-                                ) to InlineMessageKind.WARNING
-                            },
-                        )
+                        report(taggingOutcome(done.size, pending.size))
                     }
                 }
             }
@@ -116,3 +96,39 @@ internal fun TaggingRulesCard(
         }
     }
 }
+
+/** Creates the tagging rule of each of [pending] and marks the members whose rule was made; returns those members. */
+private suspend fun createTaggingRules(
+    state: AppState,
+    session: TandemMobileSession,
+    bill: SharedBill,
+    pending: List<SharedBillMember>,
+): List<SharedBillMember> {
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val done =
+        pending.filter {
+            session.budgetEdits.createBudgetRule(
+                state.selectedBudgetId,
+                SharedBills.rule(bill, it),
+                password,
+            )
+        }
+    val members = bill.members.map { member -> if (member in done) member.copy(ruleCreated = true) else member }
+    session.planning.saveSharedBill(state.selectedBudgetId, bill.copy(members = members))
+    return done
+}
+
+private suspend fun taggingOutcome(
+    created: Int,
+    pending: Int,
+): Pair<String, InlineMessageKind> =
+    if (created == pending) {
+        getString(Res.string.shared_bills_tagging_created) to InlineMessageKind.SUCCESS
+    } else {
+        getPluralString(
+            Res.plurals.shared_bills_tagging_partial,
+            pending,
+            created,
+            pending,
+        ) to InlineMessageKind.WARNING
+    }

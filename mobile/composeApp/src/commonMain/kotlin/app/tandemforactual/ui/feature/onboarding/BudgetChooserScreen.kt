@@ -80,14 +80,10 @@ internal fun BudgetChooserScreen(
         }
     }
     val selectedBudget = selectableBudgets.firstOrNull { it.budgetId == chooserSelectedBudgetId }
-    val cachedBudgetSelected = selectedBudget?.let { budget -> cachedCatalog.any { it.budgetId == budget.budgetId } } == true
+    val cachedBudgetSelected = isCachedBudget(selectedBudget, cachedCatalog)
     val selectedBudgetIsAvailable = selectedBudget != null
     val vaultAvailable = LocalEncryptedBudgetVault.current != null
-    val needsEncryptionPassword =
-        budgetPasswordRequired(
-            isEncrypted = selectedBudget?.isEncrypted == true,
-            hasUnlockedPassword = selectedBudget?.budgetId == state.selectedBudgetId && state.encryptedPassword.isNotBlank(),
-        )
+    val needsEncryptionPassword = needsBudgetPassword(selectedBudget, state)
 
     fun chooseBudget(budget: BudgetCatalogItem) {
         chooserSelectedBudgetId = budget.budgetId
@@ -125,6 +121,20 @@ internal fun BudgetChooserScreen(
         },
     )
 }
+
+private fun isCachedBudget(
+    budget: BudgetCatalogItem?,
+    cachedCatalog: List<BudgetCatalogItem>,
+): Boolean = budget != null && cachedCatalog.any { it.budgetId == budget.budgetId }
+
+private fun needsBudgetPassword(
+    budget: BudgetCatalogItem?,
+    state: AppState,
+): Boolean =
+    budgetPasswordRequired(
+        isEncrypted = budget?.isEncrypted == true,
+        hasUnlockedPassword = budget?.budgetId == state.selectedBudgetId && state.encryptedPassword.isNotBlank(),
+    )
 
 @Composable
 private fun rememberCachedCatalog(
@@ -192,14 +202,13 @@ private fun BudgetChoices(
         selectableBudgets.isNotEmpty() -> {
             selectableBudgets.forEach { budget ->
                 val isOnServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
-                val detail =
-                    when {
-                        !isOnServer && budget.isEncrypted -> stringResource(Res.string.setup_encrypted_budget_saved_on_this)
-                        !isOnServer -> stringResource(Res.string.setup_saved_on_this_device)
-                        budget.isEncrypted -> stringResource(Res.string.setup_encrypted_actual_budget)
-                        else -> stringResource(Res.string.setup_available_on_this_server)
-                    }
-                ChoiceRow(budget.name, detail, selected = chooserSelectedBudgetId == budget.budgetId) { onChoose(budget) }
+                ChoiceRow(
+                    budget.name,
+                    budgetDetail(isOnServer, budget.isEncrypted),
+                    selected = chooserSelectedBudgetId == budget.budgetId,
+                ) {
+                    onChoose(budget)
+                }
             }
         }
 
@@ -208,28 +217,54 @@ private fun BudgetChoices(
         }
 
         mobileSession.budgets.isEmpty() && mobileSession.isAuthenticated -> {
-            mobileSession.budgetError?.let { error ->
-                InlineMessage(error.resolve(), InlineMessageKind.ERROR)
-            }
-                ?: EmptyStateCard(
-                    stringResource(Res.string.setup_no_budgets_available),
-                    stringResource(Res.string.setup_ask_the_budget_owner_to),
-                )
-            SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRefreshBudgets)
-            SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
+            NoServerBudgets(mobileSession, onRefreshBudgets, onSignIn)
         }
 
         mobileSession.budgets.isEmpty() -> {
-            SurfaceCard {
-                Column(
-                    Modifier.padding(TandemSpacing.large),
-                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                ) {
-                    LabelText(stringResource(Res.string.setup_sign_in_first))
-                    BodyText(stringResource(Res.string.setup_connect_this_device_to_your))
-                }
-            }
-            SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
+            SignInFirst(onSignIn)
         }
     }
+}
+
+@Composable
+private fun budgetDetail(
+    isOnServer: Boolean,
+    isEncrypted: Boolean,
+): String =
+    when {
+        !isOnServer && isEncrypted -> stringResource(Res.string.setup_encrypted_budget_saved_on_this)
+        !isOnServer -> stringResource(Res.string.setup_saved_on_this_device)
+        isEncrypted -> stringResource(Res.string.setup_encrypted_actual_budget)
+        else -> stringResource(Res.string.setup_available_on_this_server)
+    }
+
+@Composable
+private fun NoServerBudgets(
+    mobileSession: TandemMobileSession,
+    onRefreshBudgets: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    mobileSession.budgetError?.let { error ->
+        InlineMessage(error.resolve(), InlineMessageKind.ERROR)
+    }
+        ?: EmptyStateCard(
+            stringResource(Res.string.setup_no_budgets_available),
+            stringResource(Res.string.setup_ask_the_budget_owner_to),
+        )
+    SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRefreshBudgets)
+    SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
+}
+
+@Composable
+private fun SignInFirst(onSignIn: () -> Unit) {
+    SurfaceCard {
+        Column(
+            Modifier.padding(TandemSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        ) {
+            LabelText(stringResource(Res.string.setup_sign_in_first))
+            BodyText(stringResource(Res.string.setup_connect_this_device_to_your))
+        }
+    }
+    SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
 }

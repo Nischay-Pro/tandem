@@ -85,32 +85,7 @@ internal fun ServerAddressScreen(
                 stringResource(Res.string.setup_connect_to_your_server),
                 stringResource(Res.string.setup_enter_the_address_you_use),
             )
-            TextFieldCard(
-                stringResource(Res.string.setup_server_url),
-                state.serverUrl,
-                { changeServerAddress(state, it) },
-                TextFieldOptions(
-                    placeholder = "budget.example.com",
-                    keyboardOptions =
-                        KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Go,
-                        ),
-                    keyboardActions = KeyboardActions(onGo = { continueToSignIn() }),
-                    leadingIcon = if (canContinue) (if (secureAddress) Lucide.Lock else Lucide.LockOpen) else null,
-                    leadingIconTint = if (secureAddress) tandemPalette.positive else tandemPalette.negative,
-                    leadingIconDescription =
-                        if (secureAddress) {
-                            stringResource(
-                                Res.string.setup_secure_connection,
-                            )
-                        } else {
-                            stringResource(Res.string.setup_not_secure)
-                        },
-                ),
-            )
+            ServerAddressField(state, canContinue, secureAddress, onGo = continueToSignIn)
             AnimatedReveal(visible = serverAddressLooksWrong(state.serverUrl)) {
                 InlineMessage(stringResource(Res.string.setup_server_address_invalid), InlineMessageKind.WARNING)
             }
@@ -123,6 +98,41 @@ internal fun ServerAddressScreen(
                 continueToSignIn()
             }
         },
+    )
+}
+
+@Composable
+private fun ServerAddressField(
+    state: AppState,
+    canContinue: Boolean,
+    secureAddress: Boolean,
+    onGo: () -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.setup_server_url),
+        state.serverUrl,
+        { changeServerAddress(state, it) },
+        TextFieldOptions(
+            placeholder = "budget.example.com",
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Go,
+                ),
+            keyboardActions = KeyboardActions(onGo = { onGo() }),
+            leadingIcon = if (canContinue) (if (secureAddress) Lucide.Lock else Lucide.LockOpen) else null,
+            leadingIconTint = if (secureAddress) tandemPalette.positive else tandemPalette.negative,
+            leadingIconDescription =
+                if (secureAddress) {
+                    stringResource(
+                        Res.string.setup_secure_connection,
+                    )
+                } else {
+                    stringResource(Res.string.setup_not_secure)
+                },
+        ),
     )
 }
 

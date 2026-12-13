@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
 import app.tandemforactual.data.orders.spreadProportionally
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 
@@ -42,18 +43,25 @@ internal fun parseReceiptItems(lines: List<String>): List<ReceiptLineItem> {
     val items = mutableListOf<ReceiptLineItem>()
     for (raw in lines) {
         val line = raw.trim()
-        val price = money.findAll(line).lastOrNull() ?: continue
-        val label = line.substring(0, price.range.first)
-        if (itemsEnd.containsMatchIn(label)) {
-            if (items.isNotEmpty()) break
-            continue
-        }
-        if (notAnItem.containsMatchIn(label) || isCredit(line, price.range)) continue
-        val name = itemName(label) ?: continue
-        val amount = (price.groupValues[1].filter(Char::isDigit).toLongOrNull() ?: continue) * 100 + price.groupValues[2].toLong()
-        if (amount > 0) items += ReceiptLineItem(name, amount)
+        val price = money.findAll(line).lastOrNull()
+        val label = price?.let { line.substring(0, it.range.first) }
+        if (label != null && itemsEnd.containsMatchIn(label) && items.isNotEmpty()) break
+        if (price != null && label != null) receiptLineItem(line, label, price)?.let { items += it }
     }
     return items
+}
+
+private fun receiptLineItem(
+    line: String,
+    label: String,
+    price: MatchResult,
+): ReceiptLineItem? {
+    val skipped = itemsEnd.containsMatchIn(label) || notAnItem.containsMatchIn(label) || isCredit(line, price.range)
+    val name = itemName(label)
+    val whole = price.groupValues[1].filter(Char::isDigit).toLongOrNull()
+    if (skipped || name == null || whole == null) return null
+    val amount = whole * HUNDREDTHS_PER_UNIT + price.groupValues[2].toLong()
+    return if (amount > 0) ReceiptLineItem(name, amount) else null
 }
 
 /** A price written as a credit: `-1.00`, `1.00-` or `(1.00)`. */

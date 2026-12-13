@@ -74,33 +74,13 @@ internal fun SwitchBudgetScreen(
                 if (index > 0) DividerLine()
                 val current = budget.budgetId == state.selectedBudgetId
                 val onServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
-                ListRow(
-                    budget.name,
-                    when {
-                        budget.isEncrypted && !onServer -> stringResource(Res.string.setup_encrypted_saved_on_this_device)
-                        budget.isEncrypted -> stringResource(Res.string.setup_encrypted)
-                        !onServer -> stringResource(Res.string.setup_saved_on_this_device)
-                        else -> stringResource(Res.string.setup_on_this_server)
-                    },
-                    if (current) stringResource(Res.string.setup_open) else null,
-                    leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards),
-                    options = ListRowOptions(trailingColor = tandemPalette.accent),
-                    onClick = {
-                        when {
-                            current && !(budget.isEncrypted && state.encryptedPassword.isBlank()) -> {
-                                navigation.back()
-                            }
-
-                            budget.isEncrypted && !vaultAvailable && !(current && state.encryptedPassword.isNotBlank()) -> {
-                                onPrepareBudgetUnlock(budget)
-                            }
-
-                            else -> {
-                                onOpenSelectedBudget(budget)
-                            }
-                        }
-                    },
-                )
+                SwitchBudgetRow(budget, current, onServer) {
+                    when (switchAction(budget, current, state.encryptedPassword, vaultAvailable)) {
+                        SwitchAction.BACK -> navigation.back()
+                        SwitchAction.UNLOCK -> onPrepareBudgetUnlock(budget)
+                        SwitchAction.OPEN -> onOpenSelectedBudget(budget)
+                    }
+                }
             }
         }
         when {
@@ -119,6 +99,42 @@ internal fun SwitchBudgetScreen(
             )
         }
     }
+}
+
+private enum class SwitchAction { BACK, UNLOCK, OPEN }
+
+private fun switchAction(
+    budget: BudgetCatalogItem,
+    current: Boolean,
+    encryptedPassword: String,
+    vaultAvailable: Boolean,
+): SwitchAction =
+    when {
+        current && !(budget.isEncrypted && encryptedPassword.isBlank()) -> SwitchAction.BACK
+        budget.isEncrypted && !vaultAvailable && !(current && encryptedPassword.isNotBlank()) -> SwitchAction.UNLOCK
+        else -> SwitchAction.OPEN
+    }
+
+@Composable
+private fun SwitchBudgetRow(
+    budget: BudgetCatalogItem,
+    current: Boolean,
+    onServer: Boolean,
+    onClick: () -> Unit,
+) {
+    ListRow(
+        budget.name,
+        when {
+            budget.isEncrypted && !onServer -> stringResource(Res.string.setup_encrypted_saved_on_this_device)
+            budget.isEncrypted -> stringResource(Res.string.setup_encrypted)
+            !onServer -> stringResource(Res.string.setup_saved_on_this_device)
+            else -> stringResource(Res.string.setup_on_this_server)
+        },
+        if (current) stringResource(Res.string.setup_open) else null,
+        leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards),
+        options = ListRowOptions(trailingColor = tandemPalette.accent),
+        onClick = onClick,
+    )
 }
 
 /** Loading, or why there are no budgets to choose, with a way to try again or connect, or to start one. */

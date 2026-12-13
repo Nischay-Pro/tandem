@@ -180,17 +180,17 @@ internal object AmountTextScanner {
     ): Int {
         val raw = code.startsWith("\"\"\"", start)
         var index = start + if (raw) 3 else 1
-        while (index < code.length) {
-            index =
-                when {
-                    raw && code.startsWith("\"\"\"", index) -> return index + 3
-                    !raw && code[index] == '\\' -> index + 2
-                    !raw && code[index] == '"' -> return index + 1
-                    code.startsWith("\${", index) -> skipBalanced(code, index + 1)
-                    else -> index + 1
-                }
+        var end = -1
+        while (end < 0 && index < code.length) {
+            when {
+                raw && code.startsWith("\"\"\"", index) -> end = index + 3
+                !raw && code[index] == '\\' -> index += 2
+                !raw && code[index] == '"' -> end = index + 1
+                code.startsWith("\${", index) -> index = skipBalanced(code, index + 1)
+                else -> index++
+            }
         }
-        return index
+        return if (end < 0) index else end
     }
 
     private fun skipChar(
@@ -267,8 +267,7 @@ internal object AmountTextScanner {
         var index = start
         while (index < code.length) {
             val char = code[index]
-            if (char in ")]}" && depth == 0) return index
-            if (char == '\n' && depth == 0 && endsStatement(code, start, index)) return index
+            if (depth == 0 && closesStatement(code, start, index)) return index
             if (char in "([{") depth++
             if (char in ")]}") depth--
             index =
@@ -280,6 +279,12 @@ internal object AmountTextScanner {
         }
         return index
     }
+
+    private fun closesStatement(
+        code: String,
+        start: Int,
+        index: Int,
+    ): Boolean = code[index] in ")]}" || (code[index] == '\n' && endsStatement(code, start, index))
 
     private fun endsStatement(
         code: String,

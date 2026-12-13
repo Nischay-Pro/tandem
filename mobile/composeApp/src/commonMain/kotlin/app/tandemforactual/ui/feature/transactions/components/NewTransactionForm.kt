@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
-import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -90,17 +89,7 @@ private fun NewTransactionFormContent(
         keypad = foreign.keypad(state, layout, editing = false, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
-            TransactionAmountHeader(
-                state,
-                mobileSession,
-                amountMinorUnits,
-                amountEntry.keypadVisible,
-                budgetAmountPreview,
-                (transactionAmountInputErrorMessage(state, parsedAmountMinorUnits) ?: amountEntry.amountEntryMessage)?.resolve(),
-                foreign,
-                onShowKeypad = { amountEntry.keypadVisible = true },
-                onDismissKeypad = dismissKeypad,
-            )
+            TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmountMinorUnits, dismissKeypad)
             NewTransactionTools(state, mobileSession, offBudget, receiptScan, dismissKeypad)
             val splitting = state.transactionSplit != null && state.transactionType != TRANSFER && !offBudget
             val category = save.categoryField(state)

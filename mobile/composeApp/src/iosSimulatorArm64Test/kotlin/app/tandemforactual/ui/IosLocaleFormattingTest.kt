@@ -182,35 +182,7 @@ class IosLocaleFormattingTest {
                         "$numberFormat rejects decimal mark for whole currency",
                     )
                 } else {
-                    val fractionalDigits = "123".take(minOf(fractionDigits, 2))
-                    val validAmount = "12${decimalMark}$fractionalDigits"
-                    val expectedMinorUnits = "12${fractionalDigits.padEnd(2, '0')}".toLong()
-                    val groupingMarkAsDecimal = "12${groupingMark}${fractionalDigits.take(2)}"
-                    assertEquals(
-                        expectedMinorUnits,
-                        platformParseDecimalMinorUnits(validAmount, displaySettings),
-                        "$numberFormat/$fractionDigits typed decimal",
-                    )
-                    assertEquals(
-                        "1234567$fractionalDigits".toLong(),
-                        platformParseDecimalMinorUnits(
-                            "1${groupingMark}234${groupingMark}567${decimalMark}$fractionalDigits",
-                            displaySettings,
-                        ),
-                        "$numberFormat/$fractionDigits typed grouping and decimal",
-                    )
-                    assertNull(
-                        platformParseDecimalMinorUnits(groupingMarkAsDecimal, displaySettings),
-                        "$numberFormat/$fractionDigits grouping mark is not a decimal",
-                    )
-                    assertNull(
-                        platformParseDecimalMinorUnits("12${decimalMark}${fractionalDigits}0", displaySettings),
-                        "$numberFormat/$fractionDigits excess fractional digit",
-                    )
-                    assertNull(
-                        platformParseDecimalMinorUnits("1234${groupingMark}567${decimalMark}$fractionalDigits", displaySettings),
-                        "$numberFormat/$fractionDigits malformed grouped decimal",
-                    )
+                    assertParsesTypedDecimals(numberFormat, decimalMark, groupingMark, displaySettings)
                 }
             }
         }
@@ -400,6 +372,44 @@ class IosLocaleFormattingTest {
         assertEquals(uiText(Res.string.bank_not_synced_yet), accountListSubtitle(checking, null))
         assertEquals(uiText(Res.string.accounts_subtitle_off_budget, synced), accountListSubtitle(offBudget, 1_794_087_360_000))
         assertEquals(uiText(Res.string.accounts_closed_label), accountListSubtitle(closed, 1_794_087_360_000))
+    }
+
+    private fun assertParsesTypedDecimals(
+        numberFormat: String,
+        decimalMark: Char,
+        groupingMark: Char,
+        displaySettings: BudgetDisplaySettings,
+    ) {
+        val fractionDigits = displaySettings.currencyFractionDigits
+        val fractionalDigits = "123".take(minOf(fractionDigits, 2))
+        val validAmount = "12${decimalMark}$fractionalDigits"
+        val expectedMinorUnits = "12${fractionalDigits.padEnd(2, '0')}".toLong()
+        val groupingMarkAsDecimal = "12${groupingMark}${fractionalDigits.take(2)}"
+        assertEquals(
+            expectedMinorUnits,
+            platformParseDecimalMinorUnits(validAmount, displaySettings),
+            "$numberFormat/$fractionDigits typed decimal",
+        )
+        assertEquals(
+            "1234567$fractionalDigits".toLong(),
+            platformParseDecimalMinorUnits(
+                "1${groupingMark}234${groupingMark}567${decimalMark}$fractionalDigits",
+                displaySettings,
+            ),
+            "$numberFormat/$fractionDigits typed grouping and decimal",
+        )
+        assertNull(
+            platformParseDecimalMinorUnits(groupingMarkAsDecimal, displaySettings),
+            "$numberFormat/$fractionDigits grouping mark is not a decimal",
+        )
+        assertNull(
+            platformParseDecimalMinorUnits("12${decimalMark}${fractionalDigits}0", displaySettings),
+            "$numberFormat/$fractionDigits excess fractional digit",
+        )
+        assertNull(
+            platformParseDecimalMinorUnits("1234${groupingMark}567${decimalMark}$fractionalDigits", displaySettings),
+            "$numberFormat/$fractionDigits malformed grouped decimal",
+        )
     }
 
     private fun settings(

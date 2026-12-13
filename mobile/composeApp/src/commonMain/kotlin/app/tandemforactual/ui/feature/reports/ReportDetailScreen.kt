@@ -44,6 +44,9 @@ import app.tandemforactual.ui.generated.resources.reports_no_data
 import app.tandemforactual.ui.generated.resources.reports_no_data_detail
 import org.jetbrains.compose.resources.stringResource
 
+private const val CHART_WEIGHT = 3f
+private const val TABLE_WEIGHT = 2f
+
 @Composable
 internal fun ReportDetailScreen(
     kind: ReportKind,
@@ -61,14 +64,7 @@ internal fun ReportDetailScreen(
     val today = platformTodayIsoDate()
     val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds)
     if (state.selectedBudgetId.isBlank()) {
-        Column(Modifier.fillMaxSize().padding(TandemSpacing.screen)) {
-            EmptyStateCard(
-                stringResource(Res.string.accounts_choose_a_budget),
-                stringResource(Res.string.reports_choose_budget_detail),
-                actionLabel = stringResource(Res.string.reports_choose_budget),
-                onAction = onEmptyAction,
-            )
-        }
+        NoBudgetChosen(onEmptyAction)
         return
     }
     if (window == null) {
@@ -115,6 +111,18 @@ internal fun ReportDetailScreen(
     }
 }
 
+@Composable
+private fun NoBudgetChosen(onChoose: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(TandemSpacing.screen)) {
+        EmptyStateCard(
+            stringResource(Res.string.accounts_choose_a_budget),
+            stringResource(Res.string.reports_choose_budget_detail),
+            actionLabel = stringResource(Res.string.reports_choose_budget),
+            onAction = onChoose,
+        )
+    }
+}
+
 /** The chart beside its table on wide windows, the chart getting the larger share. */
 @Composable
 private fun ReportDetailColumns(
@@ -122,8 +130,8 @@ private fun ReportDetailColumns(
     table: @Composable () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.Top) {
-        Box(Modifier.weight(3f).semantics { isTraversalGroup = true }) { chart() }
-        Box(Modifier.weight(2f).semantics { isTraversalGroup = true }) { table() }
+        Box(Modifier.weight(CHART_WEIGHT).semantics { isTraversalGroup = true }) { chart() }
+        Box(Modifier.weight(TABLE_WEIGHT).semantics { isTraversalGroup = true }) { table() }
     }
 }
 

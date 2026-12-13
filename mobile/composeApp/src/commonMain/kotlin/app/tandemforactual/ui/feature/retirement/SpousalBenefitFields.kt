@@ -8,18 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.data.regions.us.pension.SpousalBenefit
 import app.tandemforactual.data.regions.us.pension.SpousalReason
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_MONTHLY_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -48,23 +45,6 @@ import app.tandemforactual.ui.generated.resources.retirement_spousal_top_up
 import app.tandemforactual.ui.generated.resources.retirement_spousal_unreduced
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** The spouse's Social Security benefit as typed: whole dollars a month and an optional birth year. */
-internal class SpouseDraft(
-    saved: SpouseBenefit?,
-) {
-    var monthly by mutableStateOf(saved?.let { (it.monthlyMinor / HUNDREDTHS_PER_UNIT).toString() }.orEmpty())
-    var birthYear by mutableStateOf(saved?.birthYear?.toString().orEmpty())
-
-    val birthYearOrNull: Int? get() = birthYear.toIntOrNull()?.takeIf { it in 1900..2100 }
-
-    fun toBenefit(): SpouseBenefit? =
-        monthly
-            .toLongOrNull()
-            ?.takeIf {
-                it > 0
-            }?.let { SpouseBenefit(it * HUNDREDTHS_PER_UNIT, birthYearOrNull) }
-}
 
 /** A full retirement age in months as words: "67", or "66 and 10 months". */
 @Composable
@@ -99,7 +79,7 @@ internal fun SpousalBenefitFields(
     TextFieldCard(
         stringResource(Res.string.retirement_spousal_spouse_monthly),
         draft.monthly,
-        { draft.monthly = it.filter(Char::isDigit).take(7) },
+        { draft.monthly = it.filter(Char::isDigit).take(MAX_MONTHLY_AMOUNT_DIGITS) },
         TextFieldOptions(placeholder = stringResource(Res.string.retirement_optional), keyboardOptions = number),
     )
     TextFieldCard(

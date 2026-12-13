@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
@@ -28,6 +27,7 @@ import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -39,9 +39,6 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.money.tabularTextStyle
-import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
-import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -59,16 +56,8 @@ import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_first_days
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_intro
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_pension_adjustment
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_tfsa_room
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_contributions
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_contributions_kept
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_room
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_confirm
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_dismiss
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_message
-import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits_title
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_year_choice
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,32 +89,7 @@ internal fun RrspRoomScreen(
             val kept = rrsp.firstDaysKept(rrspYear, rrspDrafts, movements, year)
             RrspFields(rrspYears, rrspYear, { rrspYear = it }, rrspDrafts.getValue(rrspYear), kept)
         }
-        carried.forEach { profile ->
-            val field = starts.getValue(profile.planId)
-            TextFieldCard(
-                stringResource(
-                    if (profile.planId == Tfsa.id) Res.string.retirement_rrsp_tfsa_room else Res.string.retirement_rrsp_fhsa_room,
-                    year.toString(),
-                ),
-                field.value,
-                { field.value = it.filter(Char::isDigit).take(9) },
-                dollars,
-            )
-            if (profile.planId == Fhsa.id) {
-                TextFieldCard(
-                    stringResource(Res.string.retirement_rrsp_fhsa_opened),
-                    fhsaOpened.value,
-                    { fhsaOpened.value = it.filter(Char::isDigit).take(YEAR_LENGTH) },
-                    yearDigits,
-                )
-                TextFieldCard(
-                    stringResource(Res.string.retirement_rrsp_fhsa_contributed, year.toString()),
-                    fhsaBefore.value,
-                    { fhsaBefore.value = it.filter(Char::isDigit).take(9) },
-                    dollars,
-                )
-            }
-        }
+        carried.forEach { profile -> CarriedRoomFields(profile, year, starts.getValue(profile.planId), fhsaOpened, fhsaBefore) }
         if (carried.isNotEmpty()) {
             Text(
                 stringResource(Res.string.retirement_rrsp_carried_note),
@@ -144,8 +108,7 @@ internal fun RrspRoomScreen(
                     carried.map { withCraFigures(it, year, starts.getValue(it.planId).value, fhsaTyped) }
             submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
         }
-        val craFigures = carried.any { it.roomStart != null || it.fhsaContributedBefore != null || it.fhsaOpenedYear != null }
-        if (rrsp?.rrspInputs?.isNotEmpty() == true || craFigures) {
+        if (rrsp?.rrspInputs?.isNotEmpty() == true || carried.any(::hasCraFigures)) {
             UseLimitsButton(enabled && !submit.running) {
                 val cleared =
                     listOfNotNull(rrsp?.copy(rrspInputs = emptyMap())) +
@@ -155,6 +118,42 @@ internal fun RrspRoomScreen(
         }
     }
 }
+
+@Composable
+private fun CarriedRoomFields(
+    profile: RetirementProfile,
+    year: Int,
+    field: MutableState<String>,
+    fhsaOpened: MutableState<String>,
+    fhsaBefore: MutableState<String>,
+) {
+    TextFieldCard(
+        stringResource(
+            if (profile.planId == Tfsa.id) Res.string.retirement_rrsp_tfsa_room else Res.string.retirement_rrsp_fhsa_room,
+            year.toString(),
+        ),
+        field.value,
+        { field.value = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
+        dollars,
+    )
+    if (profile.planId == Fhsa.id) {
+        TextFieldCard(
+            stringResource(Res.string.retirement_rrsp_fhsa_opened),
+            fhsaOpened.value,
+            { fhsaOpened.value = it.filter(Char::isDigit).take(YEAR_LENGTH) },
+            yearDigits,
+        )
+        TextFieldCard(
+            stringResource(Res.string.retirement_rrsp_fhsa_contributed, year.toString()),
+            fhsaBefore.value,
+            { fhsaBefore.value = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
+            dollars,
+        )
+    }
+}
+
+private fun hasCraFigures(profile: RetirementProfile): Boolean =
+    profile.roomStart != null || profile.fhsaContributedBefore != null || profile.fhsaOpenedYear != null
 
 /** These notice figures with [year]'s replaced by [inputs], or removed when the fields are blank; other years stay as they are. */
 internal fun Map<Int, RrspInputs>.withYear(
@@ -237,25 +236,6 @@ private fun RoomStart?.dollarsIn(year: Int): String =
         .orEmpty()
 
 @Composable
-private fun UseLimitsButton(
-    enabled: Boolean,
-    onConfirm: () -> Unit,
-) {
-    ConfirmedDestructiveButton(
-        stringResource(Res.string.retirement_rrsp_use_limits),
-        DestructiveConfirmation(
-            stringResource(Res.string.retirement_rrsp_use_limits_title),
-            stringResource(Res.string.retirement_rrsp_use_limits_message),
-            stringResource(Res.string.retirement_rrsp_use_limits_confirm),
-            stringResource(Res.string.retirement_rrsp_use_limits_dismiss),
-        ),
-        Modifier.fillMaxWidth(),
-        enabled = enabled,
-        onConfirm = onConfirm,
-    )
-}
-
-@Composable
 private fun rememberRoomStarts(
     carried: List<RetirementProfile>,
     year: Int,
@@ -321,37 +301,22 @@ private fun RrspFields(
     TextFieldCard(
         stringResource(Res.string.retirement_rrsp_earned_income, (year - 1).toString()),
         draft.income,
-        { draft.income = it.filter(Char::isDigit).take(9) },
+        { draft.income = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         dollars,
     )
     TextFieldCard(
         stringResource(Res.string.retirement_rrsp_pension_adjustment),
         draft.adjustment,
-        { draft.adjustment = it.filter(Char::isDigit).take(9) },
+        { draft.adjustment = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         dollars,
     )
     TextFieldCard(
         stringResource(Res.string.retirement_rrsp_unused_room),
         draft.carried,
-        { draft.carried = it.filter(Char::isDigit).take(9) },
+        { draft.carried = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         dollars,
     )
-    draft.inputs()?.let { entered ->
-        Text(
-            stringResource(
-                Res.string.retirement_rrsp_room_for,
-                year.toString(),
-                planMoney(
-                    Rrsp.personalRoom(year, entered.earnedIncomeMinor, entered.pensionAdjustmentMinor, entered.carryForwardMinor),
-                    Rrsp.currency,
-                ),
-            ),
-            color = palette.text,
-            fontSize = TandemTypography.cardTitle,
-            fontWeight = FontWeight.SemiBold,
-            style = tabularTextStyle,
-        )
-    }
+    RrspRoomFor(draft.inputs(), year)
     Text(
         stringResource(Res.string.retirement_rrsp_assessment_note),
         color = palette.muted,
@@ -362,14 +327,5 @@ private fun RrspFields(
         color = palette.muted,
         fontSize = TandemTypography.label,
     )
-    Text(
-        if (keptMinor > 0) {
-            stringResource(Res.string.retirement_rrsp_unused_contributions_kept, planMoney(keptMinor, Rrsp.currency), year.toString())
-        } else {
-            stringResource(Res.string.retirement_rrsp_unused_contributions)
-        },
-        color = palette.muted,
-        fontSize = TandemTypography.label,
-        style = tabularTextStyle,
-    )
+    UnusedContributionsNote(keptMinor, year)
 }

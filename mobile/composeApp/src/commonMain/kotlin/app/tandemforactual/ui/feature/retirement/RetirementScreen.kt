@@ -2,11 +2,7 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -15,12 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.ConversionRates
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PlanYearRoom
@@ -38,28 +30,20 @@ import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
-import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
-import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
-import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
-import app.tandemforactual.data.regions.de.retirement.riester.Riester
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
-import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.INR_CURRENCY_CODE
-import app.tandemforactual.ui.core.MONTH_LENGTH
-import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.YEARS_PER_CENTURY
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.displayName
-import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -72,16 +56,13 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
-import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -92,26 +73,8 @@ import app.tandemforactual.ui.generated.resources.retirement_change_accounts
 import app.tandemforactual.ui.generated.resources.retirement_empty_detail
 import app.tandemforactual.ui.generated.resources.retirement_empty_title
 import app.tandemforactual.ui.generated.resources.retirement_financial_year
-import app.tandemforactual.ui.generated.resources.retirement_from_you_and_employer
 import app.tandemforactual.ui.generated.resources.retirement_limits_note
-import app.tandemforactual.ui.generated.resources.retirement_limits_unpublished
-import app.tandemforactual.ui.generated.resources.retirement_link_account
-import app.tandemforactual.ui.generated.resources.retirement_linked_to
-import app.tandemforactual.ui.generated.resources.retirement_match_on_track
-import app.tandemforactual.ui.generated.resources.retirement_match_set_up
-import app.tandemforactual.ui.generated.resources.retirement_match_still_available
-import app.tandemforactual.ui.generated.resources.retirement_no_account_linked
 import app.tandemforactual.ui.generated.resources.retirement_not_living_here
-import app.tandemforactual.ui.generated.resources.retirement_put_in
-import app.tandemforactual.ui.generated.resources.retirement_room_fhsa_own
-import app.tandemforactual.ui.generated.resources.retirement_room_rrsp_own
-import app.tandemforactual.ui.generated.resources.retirement_room_rrsp_work_out
-import app.tandemforactual.ui.generated.resources.retirement_room_tfsa_add
-import app.tandemforactual.ui.generated.resources.retirement_room_tfsa_own
-import app.tandemforactual.ui.generated.resources.retirement_shared_room
-import app.tandemforactual.ui.generated.resources.retirement_using_your_limit
-import app.tandemforactual.ui.generated.resources.retirement_vested_so_far
-import app.tandemforactual.ui.generated.resources.retirement_vested_so_far_until
 import app.tandemforactual.ui.generated.resources.route_relocation
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plane
@@ -134,21 +97,7 @@ internal fun RetirementScreen(
     val profiles = mobileSession.planning.retirementProfiles.filter { RetirementPlans.byId(it.planId) != null }
     val palette = tandemPalette
     if (profiles.isEmpty()) {
-        PageColumn(verticalSpacing = TandemSpacing.large) {
-            RetirementBetaNotice()
-            EmptyStateCard(
-                stringResource(Res.string.retirement_empty_title),
-                stringResource(Res.string.retirement_empty_detail),
-            )
-            TandemActionButton(
-                stringResource(Res.string.home_set_up),
-                TandemActionButtonTone.PRIMARY,
-                Modifier.fillMaxWidth(),
-                icon = Lucide.Settings2,
-            ) {
-                navigation.open(AppRoute.RETIREMENT_SETUP)
-            }
-        }
+        RetirementEmpty(navigation)
         return
     }
     val today = platformTodayIsoDate()
@@ -191,6 +140,25 @@ internal fun RetirementScreen(
             color = palette.muted,
             fontSize = TandemTypography.label,
         )
+    }
+}
+
+@Composable
+private fun RetirementEmpty(navigation: AppNavigation) {
+    PageColumn(verticalSpacing = TandemSpacing.large) {
+        RetirementBetaNotice()
+        EmptyStateCard(
+            stringResource(Res.string.retirement_empty_title),
+            stringResource(Res.string.retirement_empty_detail),
+        )
+        TandemActionButton(
+            stringResource(Res.string.home_set_up),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Settings2,
+        ) {
+            navigation.open(AppRoute.RETIREMENT_SETUP)
+        }
     }
 }
 
@@ -391,37 +359,16 @@ private fun PlanCard(
     val status = RoomStatus.of(plan, profile, year, result, pay?.minor)
     SectionCard(
         plan.displayName,
-        accountName?.let { stringResource(Res.string.retirement_linked_to, it) } ?: stringResource(Res.string.retirement_no_account_linked),
+        linkedAccountText(accountName),
     ) {
         SectionCardBody {
             Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
             val showsRoom = (!plan.entersOwnLimits || custom) && (superCard == null || superCard.load == HistoryLoad.LOADED)
             PlanRoomStatus(status, roomFigures(plan, result, status, label, ::money).takeIf { showsRoom })
             if (change != null && status.showsLimit()) LimitReasonNote(change, profile.sharePercent)
-            Text(
-                when {
-                    accountName == null -> stringResource(Res.string.retirement_link_account)
-                    employer > 0 -> stringResource(Res.string.retirement_from_you_and_employer, money(yours), money(employer))
-                    else -> stringResource(Res.string.retirement_put_in, money(yours))
-                },
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-                style = tabularTextStyle,
-            )
+            PutInLine(accountName, yours, employer, ::money)
             MissingRatesMessage(missingRates)
-            if (custom) {
-                Text(
-                    stringResource(Res.string.retirement_using_your_limit, label),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            } else if (!lookup.published && !plan.entersOwnLimits) {
-                Text(
-                    stringResource(Res.string.retirement_limits_unpublished, label, planYearLabel(plan, lookup.limit.year).resolve()),
-                    color = palette.warning,
-                    fontSize = TandemTypography.caption,
-                )
-            }
+            LimitSourceNote(plan, lookup, custom, label)
             if (plan == K401) EmployerMatchStatus(year, profile, yours, ::money) { context.navigation.open(AppRoute.RETIREMENT_MATCH) }
             PlanRoomNotes(plan, result.carriesForward && !custom, sharedWith.map { it.displayName }) {
                 context.navigation.open(AppRoute.RRSP_ROOM)
@@ -429,122 +376,13 @@ private fun PlanCard(
             RegionPlanNotes(plan, profile, year, result, custom, pay, Sipp in sharedWith, superCard, ::money) {
                 context.navigation.open(AppRoute.RETIREMENT_LIMITS)
             }
-            spouseNote(plan, context.status)?.let { note ->
-                val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
-                Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption, style = tabularTextStyle)
-            }
+            PlanSpouseNote(plan, context.status, year)
             if (plan == K401) {
                 val asOf = if (year == yearOf(context.today).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(years, year), ::money)
             }
         }
     }
-}
-
-/** Whether the full 401(k) employer match is on track, tapping through to edit the match. */
-@Composable
-private fun EmployerMatchStatus(
-    year: Int,
-    profile: RetirementProfile,
-    yours: Long,
-    money: (Long) -> String,
-    onEditMatch: () -> Unit,
-) {
-    val palette = tandemPalette
-    val match = profile.match
-    val salary = profile.salaryMinor
-    val result = if (match != null && salary != null) K401.match(year, profile.ageIn(year), salary, yours, match) else null
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MIN_TOUCH_TARGET)
-            .clip(RoundedCornerShape(TandemShapes.control))
-            .clickable(role = Role.Button, onClick = onEditMatch),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            when {
-                result == null -> stringResource(Res.string.retirement_match_set_up)
-                result.missedMinor > 0 -> stringResource(Res.string.retirement_match_still_available, money(result.missedMinor))
-                else -> stringResource(Res.string.retirement_match_on_track)
-            },
-            color =
-                when {
-                    result == null -> palette.accent
-                    result.missedMinor > 0 -> palette.warning
-                    else -> palette.positive
-                },
-            fontSize = TandemTypography.compactBody,
-            fontWeight = FontWeight.Medium,
-            style = tabularTextStyle,
-        )
-    }
-}
-
-/** Which plans share this room, and for RRSP, TFSA and FHSA, a link to enter the room CRA shows. */
-@Composable
-private fun PlanRoomNotes(
-    plan: RetirementPlan,
-    ownRoom: Boolean,
-    sharedWith: List<String>,
-    onEditRoom: () -> Unit,
-) {
-    val palette = tandemPalette
-    if (sharedWith.isNotEmpty()) {
-        Text(
-            stringResource(Res.string.retirement_shared_room, sharedWith.joinToString()),
-            color = palette.muted,
-            fontSize = TandemTypography.caption,
-        )
-    }
-    val rrspRoom = plan == Rrsp || plan.sharesRoomWith == Rrsp.id
-    val prompt =
-        when {
-            rrspRoom && ownRoom -> stringResource(Res.string.retirement_room_rrsp_own)
-            rrspRoom -> stringResource(Res.string.retirement_room_rrsp_work_out)
-            plan == Tfsa && ownRoom -> stringResource(Res.string.retirement_room_tfsa_own)
-            plan == Tfsa -> stringResource(Res.string.retirement_room_tfsa_add)
-            plan == Fhsa && ownRoom -> stringResource(Res.string.retirement_room_fhsa_own)
-            else -> null
-        } ?: return
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = MIN_TOUCH_TARGET)
-            .clip(RoundedCornerShape(TandemShapes.control))
-            .clickable(role = Role.Button, onClick = onEditRoom),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            prompt,
-            color = palette.accent,
-            fontSize = TandemTypography.compactBody,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-/** How much of the employer's money, from every year so far, is yours yet when the match vests over time. */
-@Composable
-private fun VestingStatus(
-    match: EmployerMatch?,
-    asOf: String,
-    employerMinor: Long,
-    money: (Long) -> String,
-) {
-    if (employerMinor <= 0) return
-    val vested = match?.vestedBasisPoints(asOf)?.takeIf { it < 10_000 } ?: return
-    val fully = match.fullyVestedMonth?.let { formatMonth(yearOf(it).toInt(), it.substring(MONTH_START, MONTH_LENGTH).toInt()) }
-    Text(
-        if (fully == null) {
-            stringResource(Res.string.retirement_vested_so_far, money(employerMinor * vested / 10_000), money(employerMinor))
-        } else {
-            stringResource(Res.string.retirement_vested_so_far_until, money(employerMinor * vested / 10_000), money(employerMinor), fully)
-        },
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.caption,
-        style = tabularTextStyle,
-    )
 }
 
 /** Whole-unit amounts in the plan's own currency, grouped the way that country writes them. */

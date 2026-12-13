@@ -50,6 +50,8 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val OLDEST_AGE = 120
 
+private const val AGE_DIGITS = 3
+
 /** The fields of the assumptions sheet as typed. */
 internal class OutlookFields(
     outlook: RetirementOutlook?,
@@ -145,13 +147,13 @@ internal fun RetirementOutlookSheet(
             TextFieldCard(
                 stringResource(Res.string.retirement_outlook_retire_at),
                 fields.retirementAge,
-                { fields.retirementAge = it.take(3) },
+                { fields.retirementAge = it.take(AGE_DIGITS) },
                 number,
             )
             TextFieldCard(
                 stringResource(Res.string.retirement_outlook_plan_to),
                 fields.targetAge,
-                { fields.targetAge = it.take(3) },
+                { fields.targetAge = it.take(AGE_DIGITS) },
                 number,
             )
             TextFieldCard(

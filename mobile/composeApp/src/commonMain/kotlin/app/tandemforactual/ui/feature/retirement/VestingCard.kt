@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
+import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.YEAR_LENGTH
@@ -104,23 +105,7 @@ internal fun AdvancedMatchCard(
     val palette = tandemPalette
     var open by remember { mutableStateOf(steps.isNotEmpty()) }
     SurfaceCard {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.padding(TandemSpacing.large),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-        ) {
-            Icon(Lucide.Settings, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(Res.string.retirement_advanced),
-                    color = palette.text,
-                    fontSize = TandemTypography.action,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(stringResource(Res.string.retirement_vesting_schedule), color = palette.muted, fontSize = TandemTypography.compactBody)
-            }
-            Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
-        }
+        AdvancedMatchHeader(open) { open = !open }
         AnimatedVisibility(open) {
             Column(
                 Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.large),
@@ -145,27 +130,56 @@ internal fun AdvancedMatchCard(
                     },
                 )
                 VestingSteps(steps)
-                if (steps.isNotEmpty()) {
-                    TextFieldCard(stringResource(Res.string.retirement_vesting_year_joined), joined.year, {
-                        joined.onYear(it.filter(Char::isDigit).take(YEAR_LENGTH))
-                    }, digits)
-                    Text(
-                        stringResource(Res.string.retirement_vesting_month_joined),
-                        color = palette.muted,
-                        fontSize = TandemTypography.label,
-                    )
-                    PillGrid(
-                        (1..MONTHS_PER_YEAR).map<Int, Pair<Int?, String>> {
-                            it to formatShortMonthName(it)
-                        },
-                        joined.month,
-                        joined.onMonth,
-                        columns = 4,
-                    )
-                }
+                if (steps.isNotEmpty()) JoinedFields(joined)
             }
         }
     }
+}
+
+@Composable
+private fun AdvancedMatchHeader(
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    val palette = tandemPalette
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).padding(TandemSpacing.large),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        Icon(Lucide.Settings, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(Res.string.retirement_advanced),
+                color = palette.text,
+                fontSize = TandemTypography.action,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(stringResource(Res.string.retirement_vesting_schedule), color = palette.muted, fontSize = TandemTypography.compactBody)
+        }
+        Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
+    }
+}
+
+@Composable
+private fun JoinedFields(joined: JoinedDate) {
+    val palette = tandemPalette
+    TextFieldCard(stringResource(Res.string.retirement_vesting_year_joined), joined.year, {
+        joined.onYear(it.filter(Char::isDigit).take(YEAR_LENGTH))
+    }, digits)
+    Text(
+        stringResource(Res.string.retirement_vesting_month_joined),
+        color = palette.muted,
+        fontSize = TandemTypography.label,
+    )
+    PillGrid(
+        (1..MONTHS_PER_YEAR).map<Int, Pair<Int?, String>> {
+            it to formatShortMonthName(it)
+        },
+        joined.month,
+        joined.onMonth,
+        columns = 4,
+    )
 }
 
 /** Each step as years of service and the share that's yours, with a button to add another. */
@@ -185,7 +199,7 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
                 TextFieldCard(
                     stringResource(Res.string.retirement_vesting_yours_percent),
                     step.percent,
-                    { step.percent = it.filter(Char::isDigit).take(3) },
+                    { step.percent = it.filter(Char::isDigit).take(MAX_PERCENT_DIGITS) },
                     digits,
                 )
             }

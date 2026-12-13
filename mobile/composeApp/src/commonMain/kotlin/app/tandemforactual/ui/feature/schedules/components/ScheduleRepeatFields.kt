@@ -84,6 +84,9 @@ import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+private const val INTERVAL_DIGITS = 3
+private const val OCCURRENCES_DIGITS = 6
+
 private val FREQUENCIES =
     listOf(
         "once" to Res.string.schedules_repeat_once,
@@ -128,7 +131,7 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
             stringResource(intervalLabel(draft.frequencyDraft)),
             draft.intervalDraft,
             {
-                draft.intervalDraft = it.filter(Char::isDigit).take(3)
+                draft.intervalDraft = it.filter(Char::isDigit).take(INTERVAL_DIGITS)
                 draft.clearEditError("interval")
             },
             TextFieldOptions(
@@ -254,7 +257,7 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
             stringResource(Res.string.schedules_number_of_repeats),
             draft.endOccurrencesDraft,
             {
-                draft.endOccurrencesDraft = it.filter(Char::isDigit).take(6)
+                draft.endOccurrencesDraft = it.filter(Char::isDigit).take(OCCURRENCES_DIGITS)
                 draft.clearEditError("occurrences")
             },
             TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),

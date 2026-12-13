@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.ISO_DATE
 import app.tandemforactual.ui.core.RATE_INPUT_MAX_LENGTH
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
@@ -57,13 +58,6 @@ import app.tandemforactual.ui.generated.resources.deposit_terms_save
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
-
-/** A deposit form field that needs fixing, and what to say about it. */
-internal class DepositTermsProblem(
-    val text: StringResource,
-) : IllegalArgumentException()
 
 /** The deposit the form describes, or the first thing to fix. */
 internal fun depositTermsFrom(

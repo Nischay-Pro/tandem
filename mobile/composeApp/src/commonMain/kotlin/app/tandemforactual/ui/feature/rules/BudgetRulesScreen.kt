@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -97,43 +98,52 @@ internal fun BudgetRulesScreen(
         item(key = "budget-rules-summary") {
             RulesCountRow(searchQuery.isBlank(), visibleRules.size, summaries.size, canAddRules) { onOpenRule("") }
         }
-        when {
-            summaries.isEmpty() -> {
-                item(key = "budget-rules-empty") {
-                    SurfaceCard {
-                        EmptyState(
-                            stringResource(Res.string.rules_none),
-                            stringResource(Res.string.rules_none_detail),
-                            modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
-                        )
-                    }
+        ruleItems(summaries.isEmpty(), visibleRules, selectedRuleId, onOpenRule)
+    }
+}
+
+private fun LazyListScope.ruleItems(
+    noRules: Boolean,
+    visibleRules: List<RuleSummary>,
+    selectedRuleId: String?,
+    onOpenRule: (String) -> Unit,
+) {
+    when {
+        noRules -> {
+            item(key = "budget-rules-empty") {
+                SurfaceCard {
+                    EmptyState(
+                        stringResource(Res.string.rules_none),
+                        stringResource(Res.string.rules_none_detail),
+                        modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
+                    )
                 }
             }
+        }
 
-            visibleRules.isEmpty() -> {
-                item(key = "budget-rules-no-matches") {
-                    SurfaceCard {
-                        EmptyState(
-                            stringResource(Res.string.rules_none_matching),
-                            modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
-                        )
-                    }
+        visibleRules.isEmpty() -> {
+            item(key = "budget-rules-no-matches") {
+                SurfaceCard {
+                    EmptyState(
+                        stringResource(Res.string.rules_none_matching),
+                        modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
+                    )
                 }
             }
+        }
 
-            else -> {
-                items(visibleRules.size, key = { index -> visibleRules[index].id }) { index ->
-                    val rule = visibleRules[index]
-                    SurfaceCard(highlighted = rule.id == selectedRuleId) {
-                        ListRow(
-                            rule.conditions.resolve(),
-                            rule.actions.resolve(),
-                            rule.stage?.resolve(),
-                            leading = RowLeading.Icon(Lucide.ListChecks),
-                            options = ListRowOptions(trailingColor = tandemPalette.muted),
-                            onClick = { onOpenRule(rule.id) },
-                        )
-                    }
+        else -> {
+            items(visibleRules.size, key = { index -> visibleRules[index].id }) { index ->
+                val rule = visibleRules[index]
+                SurfaceCard(highlighted = rule.id == selectedRuleId) {
+                    ListRow(
+                        rule.conditions.resolve(),
+                        rule.actions.resolve(),
+                        rule.stage?.resolve(),
+                        leading = RowLeading.Icon(Lucide.ListChecks),
+                        options = ListRowOptions(trailingColor = tandemPalette.muted),
+                        onClick = { onOpenRule(rule.id) },
+                    )
                 }
             }
         }

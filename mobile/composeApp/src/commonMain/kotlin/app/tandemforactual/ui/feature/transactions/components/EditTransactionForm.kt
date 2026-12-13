@@ -12,11 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
-import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.TRANSFER
-import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -38,50 +35,12 @@ import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
-/** The selected transaction as last saved, and whether "Saved" feedback is showing. */
-internal class EditTransactionBaseline(
-    state: AppState,
-) {
-    var originalAmountMinor by mutableStateOf(state.selectedTransactionAmountMinor)
-    var originalTransactionType by mutableStateOf(
-        when {
-            state.selectedTransactionIsTransfer -> TRANSFER
-            (state.selectedTransactionAmountMinor ?: 0L) < 0 -> SPENDING
-            else -> INCOME
-        },
-    )
-    var originalNotes by mutableStateOf(state.selectedTransactionNotes)
-    var savedFeedback by mutableStateOf(false)
-
-    fun hasChanges(
-        state: AppState,
-        parsedAmount: Long?,
-    ): Boolean {
-        val baselineAmount = originalAmountMinor?.let { kotlin.math.abs(it) }
-        return parsedAmount != baselineAmount ||
-            state.transactionType != originalTransactionType ||
-            state.transactionNotes != originalNotes ||
-            state.newTransactionAccountId != state.selectedTransactionAccountId ||
-            state.newTransactionPayeeId != state.selectedTransactionPayeeId ||
-            state.newTransactionCategoryId != state.selectedTransactionCategoryId ||
-            state.transactionDate != state.selectedTransactionDate ||
-            state.transactionSplit != state.selectedTransactionSplit
-    }
-
-    fun markSaved(state: AppState) {
-        originalAmountMinor = state.selectedTransactionAmountMinor
-        originalTransactionType = state.transactionType
-        originalNotes = state.selectedTransactionNotes
-        savedFeedback = true
-    }
-}
-
 /** Shows the saved tick briefly after a save. */
 @Composable
 private fun SavedFeedbackTimer(baseline: EditTransactionBaseline) {
     LaunchedEffect(baseline.savedFeedback) {
         if (baseline.savedFeedback) {
-            delay(900)
+            delay(SAVED_FEEDBACK_MILLIS)
             baseline.savedFeedback = false
         }
     }
@@ -173,17 +132,7 @@ private fun EditTransactionFormContent(
         keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
-            TransactionAmountHeader(
-                state,
-                mobileSession,
-                amountMinorUnits,
-                amountEntry.keypadVisible,
-                budgetAmountPreview,
-                (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve(),
-                foreign,
-                onShowKeypad = { amountEntry.keypadVisible = true },
-                onDismissKeypad = dismissKeypad,
-            )
+            TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad)
             EditTransactionDetails(
                 state,
                 navigation,
@@ -272,3 +221,5 @@ private fun EditTransactionAccountPicker(
         onDismiss = { pickers.showAccountPicker = false },
     )
 }
+
+private const val SAVED_FEEDBACK_MILLIS = 900L

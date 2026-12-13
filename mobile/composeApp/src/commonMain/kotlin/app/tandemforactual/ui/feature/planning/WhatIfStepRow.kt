@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
@@ -40,8 +41,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SlidersHorizontal
 import org.jetbrains.compose.resources.stringResource
 
-internal enum class WhatIfRow { INCOME, SPENDING }
-
 /** One row of change amounts, with a custom decrease at the start and a custom increase at the end. */
 @Composable
 internal fun WhatIfStepRow(
@@ -59,17 +58,8 @@ internal fun WhatIfStepRow(
     fun amount(change: Long) = formatCurrency(kotlin.math.abs(change), wholeAmountSettings(change, state.budgetDisplaySettings))
 
     fun label(change: Long) = if (change == 0L) noChange else (if (change > 0) "+" else "−") + amount(change)
-    val isCustom = value !in steps
-    val options =
-        listOf(WhatIfSteps.CUSTOM_LESS to if (isCustom && value < 0) label(value) else customLess) +
-            steps.map { it to label(it) } +
-            (WhatIfSteps.CUSTOM_MORE to if (isCustom && value > 0) label(value) else customMore)
-    val selected =
-        when {
-            !isCustom -> value
-            value < 0 -> WhatIfSteps.CUSTOM_LESS
-            else -> WhatIfSteps.CUSTOM_MORE
-        }
+    val options = stepOptions(steps, value, customLess, customMore, ::label)
+    val selected = selectedStep(steps, value)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(title, color = tandemPalette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
         FilterPills(options, selected, { choice ->
@@ -82,11 +72,34 @@ internal fun WhatIfStepRow(
     }
 }
 
+private fun stepOptions(
+    steps: List<Long>,
+    value: Long,
+    customLess: String,
+    customMore: String,
+    label: (Long) -> String,
+): List<Pair<Long, String>> {
+    val isCustom = value !in steps
+    return listOf(WhatIfSteps.CUSTOM_LESS to if (isCustom && value < 0) label(value) else customLess) +
+        steps.map { it to label(it) } +
+        (WhatIfSteps.CUSTOM_MORE to if (isCustom && value > 0) label(value) else customMore)
+}
+
+private fun selectedStep(
+    steps: List<Long>,
+    value: Long,
+): Long =
+    when {
+        value in steps -> value
+        value < 0 -> WhatIfSteps.CUSTOM_LESS
+        else -> WhatIfSteps.CUSTOM_MORE
+    }
+
 /** Drops the fraction digits from [change] when it is a whole amount, in whatever format the budget uses. */
 internal fun wholeAmountSettings(
     change: Long,
     settings: BudgetDisplaySettings?,
-): BudgetDisplaySettings? = settings?.takeIf { change % 100 == 0L }?.copy(hideFraction = true) ?: settings
+): BudgetDisplaySettings? = settings?.takeIf { change % HUNDREDTHS_PER_UNIT == 0L }?.copy(hideFraction = true) ?: settings
 
 /** Asks for a custom monthly change; [increase] is null while the dialog is closed. */
 @Composable

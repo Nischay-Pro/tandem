@@ -23,7 +23,9 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
+import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -106,7 +108,7 @@ internal fun DrawScope.drawReport(
     val netWorth = { if (cache != null) cache.netWorth else netWorthPaths(data, axisValues, size, frame) }
     if (showMonthlyGuides) {
         val guideCount = axisValues?.size?.coerceAtLeast(2) ?: 5
-        (0 until guideCount).forEach { tick ->
+        for (tick in 0 until guideCount) {
             val y = frame.chartTop + frame.chartHeight * tick / (guideCount - 1).toFloat()
             drawLine(palette.border, Offset(inset, y), Offset(size.width - inset, y), 1.dp.toPx())
         }
@@ -134,12 +136,20 @@ private fun DrawScope.drawCategoryRing(
     val diameter = minOf(size.width, size.height) - inset * 2
     val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
     if (total <= 0L) {
-        drawArc(palette.border, -90f, 360f, false, topLeft, Size(diameter, diameter), style = Stroke(26.dp.toPx()))
+        drawArc(
+            palette.border,
+            RING_START_DEGREES,
+            FULL_TURN_DEGREES,
+            false,
+            topLeft,
+            Size(diameter, diameter),
+            style = Stroke(26.dp.toPx()),
+        )
         return
     }
-    var startAngle = -90f
+    var startAngle = RING_START_DEGREES
     values.forEachIndexed { index, value ->
-        val sweep = value.toDouble().div(total).toFloat() * 360f * sweepScale
+        val sweep = value.toDouble().div(total).toFloat() * FULL_TURN_DEGREES * sweepScale
         if (sweep <= 0f) return@forEachIndexed
         drawArc(
             color =

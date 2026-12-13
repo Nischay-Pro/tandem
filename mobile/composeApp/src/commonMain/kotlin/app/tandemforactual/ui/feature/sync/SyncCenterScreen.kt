@@ -69,14 +69,7 @@ internal fun SyncCenterScreen(
     onSyncNow: () -> Unit,
 ) {
     if (state.selectedBudgetId.isBlank()) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.sync_choose_budget_title),
-                stringResource(Res.string.sync_center_choose_budget_detail),
-                actionLabel = stringResource(Res.string.sync_choose_budget_action),
-                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
-            )
-        }
+        NoBudgetChosen(navigation)
         return
     }
     val work = syncCenterWork(state, mobileSession)
@@ -128,6 +121,18 @@ internal fun SyncCenterScreen(
         syncCenterDetailItems(budgetOverview, bankLinks, mobileSession, navigation, state) { confirmingDownload = true }
     }
     if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, scope) { confirmingDownload = false }
+}
+
+@Composable
+private fun NoBudgetChosen(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.sync_choose_budget_title),
+            stringResource(Res.string.sync_center_choose_budget_detail),
+            actionLabel = stringResource(Res.string.sync_choose_budget_action),
+            onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+        )
+    }
 }
 
 @Composable

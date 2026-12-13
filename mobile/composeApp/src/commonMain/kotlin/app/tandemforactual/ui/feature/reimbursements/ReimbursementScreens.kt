@@ -96,7 +96,7 @@ internal fun ReimbursementsScreen(
                                 showChevron = false,
                                 badge =
                                     RowBadge(Lucide.Clock, tandemPalette.warning, stringResource(Res.string.reimbursement_claim_soon))
-                                        .takeIf { item.claimDueBy(ActualDates.addDays(today, 30)) },
+                                        .takeIf { item.claimDueBy(ActualDates.addDays(today, CLAIM_SOON_DAYS)) },
                             ),
                         onClick =
                             if (state.readOnlyMode) {
@@ -203,3 +203,5 @@ private fun claimLabel(
         stringResource(Res.string.reimbursement_claim_by_date, formatLiveDate(deadline))
     }
 }
+
+private const val CLAIM_SOON_DAYS = 30

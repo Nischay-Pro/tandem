@@ -5,7 +5,6 @@ package app.tandemforactual.ui.feature.retirement
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementProfile
-import app.tandemforactual.data.planning.SuperYear
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.BringForward
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
@@ -25,16 +24,6 @@ import app.tandemforactual.ui.generated.resources.retirement_au_history_failed
 import app.tandemforactual.ui.generated.resources.retirement_au_nil_cap
 import app.tandemforactual.ui.generated.resources.retirement_au_preservation
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * What an Australian super card shares with the other one: the year's figures once the accounts' history is in ([year] is
- * null until [load] is loaded), and whether a deduction claim for the year can still be entered.
- */
-internal data class SuperCard(
-    val year: SuperYear?,
-    val load: HistoryLoad,
-    val claimable: Boolean,
-)
 
 /**
  * The concessional card's notes: the Super Guarantee rate, unused cap carried forward while the balance allows it, a

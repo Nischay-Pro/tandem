@@ -53,13 +53,6 @@ import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_payee
 import org.jetbrains.compose.resources.stringResource
 
-/** The choices the schedule form offers, as id-name pairs. */
-internal class ScheduleFormOptions(
-    val accounts: List<Pair<String, String>>,
-    val payees: List<Pair<String, String>>,
-    val categories: List<Pair<String, String>>,
-)
-
 /** The schedule form: name, direction and amount, account, payee, category, repetition and auto-add, then save or cancel. */
 @Composable
 internal fun ScheduleEditForm(

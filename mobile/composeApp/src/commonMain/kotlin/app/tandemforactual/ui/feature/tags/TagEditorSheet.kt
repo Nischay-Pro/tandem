@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,40 +69,6 @@ import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Which tag the editor is open for, a new one when [target] is [NEW], and the details being typed. */
-@Stable
-internal class TagEditorState {
-    var target by mutableStateOf<BudgetTag?>(null)
-    var draft by mutableStateOf(TagDraft("", null, ""))
-    var confirmingDelete by mutableStateOf(false)
-
-    val isNew get() = target === NEW
-
-    fun openNew() {
-        draft = TagDraft("", null, "")
-        confirmingDelete = false
-        target = NEW
-    }
-
-    fun openExisting(tag: BudgetTag) {
-        draft = TagDraft(tag.name, tag.color, tag.description.orEmpty(), tag.hidden)
-        confirmingDelete = false
-        target = tag
-    }
-
-    fun close() {
-        target = null
-        confirmingDelete = false
-    }
-
-    companion object {
-        val NEW = BudgetTag("", "", null, null, false)
-    }
-}
-
-@Composable
-internal fun rememberTagEditorState(budgetId: String): TagEditorState = remember(budgetId) { TagEditorState() }
-
 /** Creates or edits a tag the way Actual's tag page does: name, color, description and whether it is hidden. */
 @Composable
 internal fun TagEditorSheet(
@@ -122,17 +87,9 @@ internal fun TagEditorSheet(
     val draft = editor.draft
     val name = noteTagName(draft.name)
     val taken = name != null && tags.any { it.name == name && it.id != shownTarget?.id }
-    val changed =
-        target == null || editor.isNew || draft != TagDraft(target.name, target.color, target.description.orEmpty(), target.hidden)
-    val hasChanges =
-        if (editor.isNew) {
-            draft.name.isNotBlank() || draft.color != null || draft.description.isNotBlank() || draft.hidden
-        } else {
-            target != null && draft != TagDraft(target.name, target.color, target.description.orEmpty(), target.hidden)
-        }
-    val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { editor.close() }
+    val requestDismiss = rememberDiscardChangesGuard(hasChanges = editor.hasChanges) { editor.close() }
     val guardedClose = { if (!busy) requestDismiss() }
-    val canSave = !state.readOnlyMode && !busy && name != null && !taken && changed
+    val canSave = !state.readOnlyMode && !busy && name != null && !taken && editor.changed
     TandemTaskSheet(visible = target != null, onDismissRequest = guardedClose, onDismissed = { shownTarget = null }) {
         SheetCard(
             maxWidth = 480.dp,
@@ -146,15 +103,7 @@ internal fun TagEditorSheet(
             actions = {
                 TagEditorActions(editor, shownIsNew, canSave, busy, state.readOnlyMode, guardedClose) {
                     val tagId = target?.id ?: return@TagEditorActions
-                    scope.launch {
-                        val saved =
-                            if (editor.isNew) {
-                                mobileSession.budgetEdits.createBudgetTag(state.selectedBudgetId, draft, password)
-                            } else {
-                                mobileSession.budgetEdits.saveBudgetTag(state.selectedBudgetId, tagId, draft, password)
-                            }
-                        if (saved) editor.close()
-                    }
+                    scope.launch { saveTag(editor, mobileSession, state.selectedBudgetId, tagId, password) }
                 }
             },
         ) {
@@ -162,13 +111,30 @@ internal fun TagEditorSheet(
             budgetActionFeedbackMessage(mobileSession)
         }
     }
-    if (target != null && !editor.isNew && editor.confirmingDelete) {
-        DeleteTagDialog(target, busy, state.readOnlyMode, onDismiss = { editor.confirmingDelete = false }) {
+    editor.deleting?.let { tag ->
+        DeleteTagDialog(tag, busy, state.readOnlyMode, onDismiss = { editor.confirmingDelete = false }) {
             scope.launch {
-                if (mobileSession.budgetEdits.deleteBudgetTag(state.selectedBudgetId, target.id, password)) editor.close()
+                if (mobileSession.budgetEdits.deleteBudgetTag(state.selectedBudgetId, tag.id, password)) editor.close()
             }
         }
     }
+}
+
+private suspend fun saveTag(
+    editor: TagEditorState,
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    tagId: String,
+    password: String?,
+) {
+    val draft = editor.draft
+    val saved =
+        if (editor.isNew) {
+            mobileSession.budgetEdits.createBudgetTag(budgetId, draft, password)
+        } else {
+            mobileSession.budgetEdits.saveBudgetTag(budgetId, tagId, draft, password)
+        }
+    if (saved) editor.close()
 }
 
 @Composable

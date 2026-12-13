@@ -74,6 +74,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** How far a card must travel, as a share of its width, before letting go decides it. */
+private const val MAX_SWIPE_TILT_DEGREES = 8f
+
+private const val SWIPE_EXIT_WIDTHS = 1.4f
+
 private const val SWIPE_THRESHOLD = 0.32f
 
 /**
@@ -106,7 +110,7 @@ internal fun ReviewCard(
                 .fillMaxSize()
                 .graphicsLayer {
                     translationX = offset.value
-                    rotationZ = if (reduceMotion) 0f else progress * 8f
+                    rotationZ = if (reduceMotion) 0f else progress * MAX_SWIPE_TILT_DEGREES
                 }.pointerInput(item.recordId, reduceMotion) {
                     val settle: AnimationSpec<Float> = if (reduceMotion) snap() else spring()
                     detectHorizontalDragGestures(
@@ -117,7 +121,7 @@ internal fun ReviewCard(
                             scope.launch {
                                 if (decided) {
                                     offset.animateTo(
-                                        if (toRight) cardWidth * 1.4f else -cardWidth * 1.4f,
+                                        if (toRight) cardWidth * SWIPE_EXIT_WIDTHS else -cardWidth * SWIPE_EXIT_WIDTHS,
                                         tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS),
                                     )
                                     if (toRight) accept() else skip()

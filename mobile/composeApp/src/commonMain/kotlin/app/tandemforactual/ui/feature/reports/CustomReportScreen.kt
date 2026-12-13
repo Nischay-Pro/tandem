@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,24 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import app.tandemforactual.data.actual.ActualDates
-import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
-import app.tandemforactual.data.planning.CustomReports
-import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.planning.ReportFlow
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
-import app.tandemforactual.data.planning.ReportRow
-import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
-import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
-import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -78,14 +67,11 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.bank_show
-import app.tandemforactual.ui.generated.resources.home_total
 import app.tandemforactual.ui.generated.resources.reports_chart
-import app.tandemforactual.ui.generated.resources.reports_count
 import app.tandemforactual.ui.generated.resources.reports_custom_enter_dates
 import app.tandemforactual.ui.generated.resources.reports_custom_more_in_table
 import app.tandemforactual.ui.generated.resources.reports_custom_nothing_matches
 import app.tandemforactual.ui.generated.resources.reports_custom_nothing_matches_detail
-import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
 import app.tandemforactual.ui.generated.resources.reports_custom_summary
 import app.tandemforactual.ui.generated.resources.reports_delete
 import app.tandemforactual.ui.generated.resources.reports_delete_message
@@ -99,13 +85,13 @@ import app.tandemforactual.ui.generated.resources.reports_noun_account
 import app.tandemforactual.ui.generated.resources.reports_noun_category
 import app.tandemforactual.ui.generated.resources.reports_noun_payee
 import app.tandemforactual.ui.generated.resources.reports_period
-import app.tandemforactual.ui.generated.resources.reports_share
-import app.tandemforactual.ui.generated.resources.reports_table
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+private const val MIN_TREND_MONTHS = 3
 
 /** Builds a report from a period, a grouping and filters, shows it as a chart and a table, and saves it by name. */
 @OptIn(ExperimentalUuidApi::class)
@@ -126,18 +112,9 @@ internal fun CustomReportScreen(
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
-    val converter = mobileSession.budgetCurrencyConverter(state)
-    val records = rememberBudgetTransactions(state, mobileSession)
-    val transactions = remember(records, converter) { records?.let { converter.transactionsInBudgetCurrency(it) } }
     val names = mobileSession.rememberRecordNames()
-    val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
-    val today = platformTodayIsoDate()
-    val customValid = draft.range != ReportRange.CUSTOM || (draft.startDate.isIsoDate() && draft.endDate.isIsoDate())
-    val monthStart = state.monthStart
-    val result =
-        remember(draft, transactions, income, today, customValid, monthStart) {
-            if (customValid) transactions?.let { runInPeriods(draft, it, income, today, monthStart) } else null
-        }
+    val customValid = draft.customDatesValid()
+    val result = rememberCustomReportResult(state, mobileSession, draft)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(draft, names, { draft = it }, { picking = it })
         CustomReportOutcome(state, draft, names, customValid, result)
@@ -166,13 +143,7 @@ internal fun CustomReportScreen(
         ReportFilterChoiceSheet(kind, names, draft, { picking = null }) { draft = it }
     }
     if (confirmDelete && saved != null) {
-        DestructiveConfirmationDialog(
-            stringResource(Res.string.reports_delete_title, saved.name),
-            stringResource(Res.string.reports_delete_message),
-            stringResource(Res.string.reports_delete),
-            stringResource(Res.string.accounts_cancel),
-            onDismissRequest = { confirmDelete = false },
-        ) {
+        DeleteReportDialog(saved, onDismiss = { confirmDelete = false }) {
             confirmDelete = false
             submit.attempt {
                 if (mobileSession.planning.deleteCustomReport(state.selectedBudgetId, saved.id)) {
@@ -182,6 +153,40 @@ internal fun CustomReportScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rememberCustomReportResult(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    draft: CustomReport,
+): CustomReportResult? {
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val records = rememberBudgetTransactions(state, mobileSession)
+    val transactions = remember(records, converter) { records?.let { converter.transactionsInBudgetCurrency(it) } }
+    val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
+    val today = platformTodayIsoDate()
+    val customValid = draft.customDatesValid()
+    val monthStart = state.monthStart
+    return remember(draft, transactions, income, today, customValid, monthStart) {
+        if (customValid) transactions?.let { runInPeriods(draft, it, income, today, monthStart) } else null
+    }
+}
+
+@Composable
+private fun DeleteReportDialog(
+    saved: CustomReport,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        stringResource(Res.string.reports_delete_title, saved.name),
+        stringResource(Res.string.reports_delete_message),
+        stringResource(Res.string.reports_delete),
+        stringResource(Res.string.accounts_cancel),
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable
@@ -359,7 +364,7 @@ private fun ReportResult(
         )
     }
     if (report.interval == ReportInterval.NONE) {
-        if (result.months.size >= 3) {
+        if (result.months.size >= MIN_TREND_MONTHS) {
             CustomReportTrend(
                 state,
                 report,
@@ -429,95 +434,6 @@ private fun CustomReportGroups(
 }
 
 @Composable
-private fun ReportTable(
-    state: AppState,
-    report: CustomReport,
-    result: CustomReportResult,
-    names: RecordNames,
-) {
-    val palette = tandemPalette
-    val shares = if (report.flow == ReportFlow.NET) null else customReportShareColumn(result.rows.map(ReportRow::totalMinor))
-    SectionCard(stringResource(Res.string.reports_table), null) {
-        Column(Modifier.fillMaxWidth()) {
-            val shareLabel = stringResource(Res.string.reports_share)
-            TableRow(
-                stringResource(report.grouping.label),
-                stringResource(Res.string.reports_count),
-                shares?.let { shareLabel },
-                stringResource(Res.string.home_total),
-                header = true,
-            )
-            result.rows.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, row ->
-                DividerLine()
-                TableRow(
-                    names.group(report.grouping, row.key),
-                    row.count.toString(),
-                    shares?.rows?.get(index),
-                    state.maskedCurrency(row.totalMinor),
-                )
-            }
-            DividerLine()
-            TableRow(
-                stringResource(Res.string.home_total),
-                result.count.toString(),
-                shares?.total,
-                state.maskedCurrency(result.totalMinor),
-                header = true,
-            )
-            if (result.rows.size > MAX_REPORT_TABLE_ROWS) {
-                Text(
-                    stringResource(Res.string.reports_custom_showing_top, MAX_REPORT_TABLE_ROWS, result.rows.size),
-                    Modifier.padding(TandemSpacing.large),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TableRow(
-    name: String,
-    count: String,
-    share: String?,
-    total: String,
-    header: Boolean = false,
-) {
-    val palette = tandemPalette
-    val color = if (header) palette.muted else palette.text
-    val size = if (header) TandemTypography.caption else TandemTypography.compactBody
-    val weight = if (header) FontWeight.SemiBold else FontWeight.Normal
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
-        Text(name, Modifier.weight(1f), color = color, fontSize = size, fontWeight = weight)
-        Text(count, Modifier.widthIn(min = 44.dp), color = color, fontSize = size, fontWeight = weight, textAlign = TextAlign.End)
-        share?.let {
-            Text(
-                it,
-                Modifier.widthIn(min = 44.dp),
-                color = color,
-                fontSize = size,
-                fontWeight = weight,
-                textAlign = TextAlign.End,
-            )
-        }
-        Text(
-            total,
-            Modifier.widthIn(min = 88.dp),
-            color = color,
-            fontSize = size,
-            fontWeight = weight,
-            textAlign = TextAlign.End,
-            style = tabularTextStyle,
-        )
-    }
-}
-
-@Composable
 private fun groupNoun(
     grouping: ReportGrouping,
     count: Int = 2,
@@ -527,33 +443,3 @@ private fun groupNoun(
         ReportGrouping.PAYEE -> pluralStringResource(Res.plurals.reports_noun_payee, count)
         ReportGrouping.ACCOUNT -> pluralStringResource(Res.plurals.reports_noun_account, count)
     }
-
-/** The report being edited: the saved one, else the one just named and still on its way to the list, else a new one. */
-internal fun customReportDraft(
-    selectedId: String,
-    saved: CustomReport?,
-    justSaved: CustomReport?,
-): CustomReport = saved ?: justSaved?.takeIf { it.id == selectedId } ?: CustomReport("", "")
-
-/**
- * Runs [report] with months starting on the chosen day, reporting the real first and last day it covers; a report
- * between two fixed dates keeps the real dates.
- */
-internal fun runInPeriods(
-    report: CustomReport,
-    transactions: List<SearchableBudgetTransaction>,
-    incomeCategoryIds: Set<String>,
-    today: String,
-    monthStart: MonthStart,
-): CustomReportResult {
-    val start =
-        monthStart.takeIf { report.range != ReportRange.CUSTOM } ?: return CustomReports.run(report, transactions, incomeCategoryIds, today)
-    val periodToday = start.periodDate(today)
-    val result = CustomReports.run(report, start.inPeriods(transactions), incomeCategoryIds, periodToday)
-    val to =
-        when (result.to) {
-            periodToday -> today
-            else -> ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(monthIdOf(result.to), 1)), -1)
-        }
-    return result.copy(from = start.startOf(monthIdOf(result.from)), to = to)
-}

@@ -187,6 +187,24 @@ private fun candidateSubtitle(
 }
 
 @Composable
+private fun PaymentAccountChoice(
+    accounts: List<LiveAccountSummary>,
+    accountId: String,
+    onChoose: (String) -> Unit,
+) {
+    if (accounts.isEmpty()) {
+        Text(
+            stringResource(Res.string.shared_bills_add_account_first),
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.label,
+        )
+    } else {
+        Text(stringResource(Res.string.shared_bills_account), color = tandemPalette.muted, fontSize = TandemTypography.label)
+        FilterPills(accounts.map { it.id to it.name }, accountId, onChoose)
+    }
+}
+
+@Composable
 private fun RecordPayment(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -232,16 +250,7 @@ private fun RecordPayment(
                 date.ifBlank { null },
                 stringResource(Res.string.date_picker_choose_date),
             ) { date = it.orEmpty() }
-            if (accounts.isEmpty()) {
-                Text(
-                    stringResource(Res.string.shared_bills_add_account_first),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.label,
-                )
-            } else {
-                Text(stringResource(Res.string.shared_bills_account), color = tandemPalette.muted, fontSize = TandemTypography.label)
-                FilterPills(accounts.map { it.id to it.name }, accountId, { accountId = it })
-            }
+            PaymentAccountChoice(accounts, accountId) { accountId = it }
         }
     }
     val amountMinor = cashPaymentMinor(amount, settings)

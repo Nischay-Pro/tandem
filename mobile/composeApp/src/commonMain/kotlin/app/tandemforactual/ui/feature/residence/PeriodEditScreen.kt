@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.MONTH_START
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -69,47 +71,15 @@ internal fun PeriodEditScreen(
     navigation: AppNavigation,
 ) {
     val existing = mobileSession.planning.jurisdictionPeriods.firstOrNull { it.id == state.selectedJurisdictionPeriodId }
-    val thisMonth = platformTodayIsoDate().take(7)
-    var kind by remember(existing?.id) { mutableStateOf(existing?.kind ?: PeriodKind.RESIDENCE) }
-    var region by remember(existing?.id) { mutableStateOf(existing?.region ?: Region.US) }
-    var fromYear by remember(existing?.id) { mutableStateOf((existing?.from ?: thisMonth).take(4)) }
-    var fromMonth by remember(existing?.id) { mutableStateOf((existing?.from ?: thisMonth).drop(5).toInt()) }
-    var ongoing by remember(existing?.id) { mutableStateOf(existing?.through == null) }
-    var toYear by remember(existing?.id) { mutableStateOf((existing?.through ?: thisMonth).take(4)) }
-    var toMonth by remember(existing?.id) { mutableStateOf((existing?.through ?: thisMonth).drop(5).toInt()) }
-    val from = monthId(fromYear, fromMonth)
-    val through = if (ongoing) null else monthId(toYear, toMonth)
-    val problem =
-        when {
-            from == null -> stringResource(Res.string.residence_problem_start_year)
-            !ongoing && through == null -> stringResource(Res.string.residence_problem_end_year)
-            through != null && through < from -> stringResource(Res.string.residence_problem_end_before_start)
-            else -> null
-        }
+    val draft = remember(existing?.id) { PeriodDraft(existing, platformTodayIsoDate().take(7)) }
+    val from = draft.from
+    val through = draft.through
+    val problem = periodProblem(from, through, draft.ongoing)
     val newId = remember(existing?.id) { "period-${Random.nextLong().toULong().toString(36)}" }
     val submit = rememberSubmitOnce()
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        SectionCard(stringResource(Res.string.residence_period)) {
-            Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                FilterPills(PeriodKind.entries.map { it to it.displayLabel() }, kind, { kind = it })
-                PillGrid(countries.map { it to it.displayName() }, region, { region = it }, columns = 2, flag = { it.flagCode })
-            }
-        }
-        SectionCard(stringResource(Res.string.residence_dates)) {
-            Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                MonthField(stringResource(Res.string.residence_from), fromYear, fromMonth, { fromYear = it }, { fromMonth = it })
-                FilterPills(
-                    listOf(
-                        true to stringResource(Res.string.residence_still_there),
-                        false to stringResource(Res.string.residence_ended),
-                    ),
-                    ongoing,
-                    { ongoing = it },
-                )
-                if (!ongoing) MonthField(stringResource(Res.string.residence_through), toYear, toMonth, { toYear = it }, { toMonth = it })
-                problem?.let { Text(it, color = tandemPalette.warning, fontSize = TandemTypography.label) }
-            }
-        }
+        PeriodPlaceCard(draft)
+        PeriodDatesCard(draft, problem)
         TandemActionButton(
             stringResource(Res.string.debt_terms_save),
             TandemActionButtonTone.PRIMARY,
@@ -117,11 +87,11 @@ internal fun PeriodEditScreen(
             enabled = problem == null && from != null && !state.readOnlyMode,
             loading = submit.running,
         ) {
-            val period = JurisdictionPeriod(existing?.id ?: newId, kind, region, from!!, through)
+            val period = JurisdictionPeriod(existing?.id ?: newId, draft.kind, draft.region, from!!, through)
             submit.attempt {
                 val planning = mobileSession.planning
                 if (planning.saveJurisdictionPeriods(state.selectedBudgetId, listOf(period))) {
-                    planning.addRegion(state.selectedBudgetId, region)
+                    planning.addRegion(state.selectedBudgetId, draft.region)
                     navigation.back()
                 }
             }
@@ -132,6 +102,80 @@ internal fun PeriodEditScreen(
                     if (mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)) navigation.back()
                 }
             }
+        }
+    }
+}
+
+private class PeriodDraft(
+    existing: JurisdictionPeriod?,
+    thisMonth: String,
+) {
+    var kind by mutableStateOf(existing?.kind ?: PeriodKind.RESIDENCE)
+    var region by mutableStateOf(existing?.region ?: Region.US)
+    var fromYear by mutableStateOf((existing?.from ?: thisMonth).take(YEAR_LENGTH))
+    var fromMonth by mutableStateOf((existing?.from ?: thisMonth).drop(MONTH_START).toInt())
+    var ongoing by mutableStateOf(existing?.through == null)
+    var toYear by mutableStateOf((existing?.through ?: thisMonth).take(YEAR_LENGTH))
+    var toMonth by mutableStateOf((existing?.through ?: thisMonth).drop(MONTH_START).toInt())
+    val from: String? get() = monthId(fromYear, fromMonth)
+    val through: String? get() = if (ongoing) null else monthId(toYear, toMonth)
+}
+
+@Composable
+private fun periodProblem(
+    from: String?,
+    through: String?,
+    ongoing: Boolean,
+): String? =
+    when {
+        from == null -> stringResource(Res.string.residence_problem_start_year)
+        !ongoing && through == null -> stringResource(Res.string.residence_problem_end_year)
+        through != null && through < from -> stringResource(Res.string.residence_problem_end_before_start)
+        else -> null
+    }
+
+@Composable
+private fun PeriodPlaceCard(draft: PeriodDraft) {
+    SectionCard(stringResource(Res.string.residence_period)) {
+        Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+            FilterPills(PeriodKind.entries.map { it to it.displayLabel() }, draft.kind, { draft.kind = it })
+            PillGrid(countries.map { it to it.displayName() }, draft.region, { draft.region = it }, columns = 2, flag = { it.flagCode })
+        }
+    }
+}
+
+@Composable
+private fun PeriodDatesCard(
+    draft: PeriodDraft,
+    problem: String?,
+) {
+    SectionCard(stringResource(Res.string.residence_dates)) {
+        Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+            MonthField(
+                stringResource(Res.string.residence_from),
+                draft.fromYear,
+                draft.fromMonth,
+                onYear = { draft.fromYear = it },
+                onMonth = { draft.fromMonth = it },
+            )
+            FilterPills(
+                listOf(
+                    true to stringResource(Res.string.residence_still_there),
+                    false to stringResource(Res.string.residence_ended),
+                ),
+                draft.ongoing,
+                { draft.ongoing = it },
+            )
+            if (!draft.ongoing) {
+                MonthField(
+                    stringResource(Res.string.residence_through),
+                    draft.toYear,
+                    draft.toMonth,
+                    onYear = { draft.toYear = it },
+                    onMonth = { draft.toMonth = it },
+                )
+            }
+            problem?.let { Text(it, color = tandemPalette.warning, fontSize = TandemTypography.label) }
         }
     }
 }

@@ -11,24 +11,15 @@ import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.data.planning.rateBetween
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.parseIsoDate
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.previousIsoDate
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.core.session.planning.LocalExchangeRateSource
 import app.tandemforactual.ui.core.state.AppState
 import kotlinx.coroutines.CancellationException
-
-/** What finding a rate may use: whether fetching is on and the device online, the rate server, and the rates saved in Tandem. */
-internal class RateLookupContext(
-    val fetching: ExchangeRateFetching,
-    val offline: Boolean,
-    val openSource: (String) -> ExchangeRateSource,
-    val savedRates: List<ExchangeRate>,
-    val today: String,
-)
 
 /**
  * Finds the rate for the transaction's day: fetched when fetching is on and the device online, otherwise the rate saved
@@ -42,11 +33,7 @@ internal suspend fun ForeignAmountEntry.findRate(
     val foreign = foreignTo(account) ?: return
     val date = state.transactionDate.takeIf { parseIsoDate(it) != null } ?: context.today
     val key = rateKeyFor(foreign, account.code, date)
-    if (personChoseRate()) {
-        if (rateKey != key) forgetFoundRate()
-        return
-    }
-    if (origin == RateOrigin.FETCHED && rateKey == key) return
+    if (keepsCurrentRate(key)) return
     if (!context.fetching.enabled || context.offline) {
         lookup = if (context.fetching.enabled) RateLookup.OFFLINE else RateLookup.OFF
         useSavedRate(foreign, account, date, key, context.savedRates)
@@ -108,6 +95,14 @@ internal fun ForeignRateLookupEffect(
     }
 }
 
+private fun ForeignAmountEntry.keepsCurrentRate(key: String): Boolean {
+    if (personChoseRate()) {
+        if (rateKey != key) forgetFoundRate()
+        return true
+    }
+    return origin == RateOrigin.FETCHED && rateKey == key
+}
+
 private fun ForeignAmountEntry.personChoseRate(): Boolean =
     origin == RateOrigin.TYPED || origin == RateOrigin.CHARGED || origin == RateOrigin.KEPT
 
@@ -123,4 +118,4 @@ private fun ForeignAmountEntry.useSavedRate(
     useRate(rate, RateOrigin.SAVED, key, stored.asOf)
 }
 
-private fun weekBefore(date: String): String = (1..7).fold(date) { day, _ -> previousIsoDate(day) ?: day }
+private fun weekBefore(date: String): String = (1..DAYS_PER_WEEK).fold(date) { day, _ -> previousIsoDate(day) ?: day }

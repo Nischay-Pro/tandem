@@ -26,6 +26,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
@@ -38,41 +39,16 @@ class OfflineTransactionEditConsolidationTest {
         runBlocking {
             val database = newDatabase()
             try {
-                val repository = LocalBudgetRepository(database) { 100L }
-                repository.applyFullSnapshot(
-                    budgetId = BUDGET,
-                    generation = GENERATION,
-                    cursor = "cursor-1",
-                    expectedCheckpoint = null,
-                    records = listOf(originalTransaction()),
-                )
+                val repository = seededRepository(database)
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
 
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "11.00",
-                        notes = "first offline edit",
-                        originalAmountMinor = -1_000L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("11.00", "first offline edit", -1_000L))
                 val first = repository.readPendingWrites(BUDGET).single()
                 val sending = repository.claimNextWrite(BUDGET)
                 assertEquals(first.operationId, sending?.operationId)
                 repository.returnWriteToQueue(first.operationId, "network-unavailable")
 
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "12.00",
-                        notes = "revised while offline",
-                        originalAmountMinor = -1_100L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("12.00", "revised while offline", -1_100L))
 
                 val waiting = repository.readPendingWrites(BUDGET).single()
                 val patch = Json.parseToJsonElement(waiting.patchJson).jsonObject
@@ -87,36 +63,10 @@ class OfflineTransactionEditConsolidationTest {
                 assertEquals(first.idempotencyKey, waiting.idempotencyKey)
                 assertEquals(1, waiting.attemptCount)
                 assertEquals("queued", waiting.status)
-                assertEquals(
-                    -1_200L,
-                    patch
-                        .getValue("amount")
-                        .jsonPrimitive
-                        .content
-                        .toLong(),
-                )
-                assertEquals(
-                    "revised while offline",
-                    patch
-                        .getValue("notes")
-                        .jsonPrimitive
-                        .content,
-                )
-                assertEquals(
-                    -1_200L,
-                    optimistic
-                        .getValue("amount")
-                        .jsonPrimitive
-                        .content
-                        .toLong(),
-                )
-                assertEquals(
-                    "revised while offline",
-                    optimistic
-                        .getValue("notes")
-                        .jsonPrimitive
-                        .content,
-                )
+                assertEquals(-1_200L, patch.long("amount"))
+                assertEquals("revised while offline", patch.text("notes"))
+                assertEquals(-1_200L, optimistic.long("amount"))
+                assertEquals("revised while offline", optimistic.text("notes"))
             } finally {
                 database.close()
             }
@@ -127,36 +77,12 @@ class OfflineTransactionEditConsolidationTest {
         runBlocking {
             val database = newDatabase()
             try {
-                val repository = LocalBudgetRepository(database) { 100L }
-                repository.applyFullSnapshot(
-                    budgetId = BUDGET,
-                    generation = GENERATION,
-                    cursor = "cursor-1",
-                    expectedCheckpoint = null,
-                    records = listOf(originalTransaction()),
-                )
+                val repository = seededRepository(database)
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "11.00",
-                        notes = "first edit",
-                        originalAmountMinor = -1_000L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("11.00", "first edit", -1_000L))
                 repository.claimNextWrite(BUDGET)
 
-                val saved =
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "12.00",
-                        notes = "second edit",
-                        originalAmountMinor = -1_100L,
-                        transactionType = "Spending",
-                    )
+                val saved = session.edit("12.00", "second edit", -1_100L)
 
                 assertFalse(saved)
                 assertEquals(blockedTransactionEditMessage("sending"), session.transactionWriteMessage)
@@ -172,25 +98,9 @@ class OfflineTransactionEditConsolidationTest {
         runBlocking {
             val database = newDatabase()
             try {
-                val repository = LocalBudgetRepository(database) { 100L }
-                repository.applyFullSnapshot(
-                    budgetId = BUDGET,
-                    generation = GENERATION,
-                    cursor = "cursor-1",
-                    expectedCheckpoint = null,
-                    records = listOf(originalTransaction()),
-                )
+                val repository = seededRepository(database)
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "11.00",
-                        notes = "first offline edit",
-                        originalAmountMinor = -1_000L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("11.00", "first offline edit", -1_000L))
                 val first = repository.readPendingWrites(BUDGET).single()
                 repository.claimNextWrite(BUDGET)
                 repository.returnWriteToQueue(first.operationId, "network-unavailable")
@@ -209,16 +119,7 @@ class OfflineTransactionEditConsolidationTest {
                     records = listOf(updatedActual),
                 )
 
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "14.00",
-                        notes = "revised after pull",
-                        originalAmountMinor = -1_100L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("14.00", "revised after pull", -1_100L))
 
                 val merged = repository.readPendingWrites(BUDGET).single()
                 val patch = Json.parseToJsonElement(merged.patchJson).jsonObject
@@ -228,23 +129,9 @@ class OfflineTransactionEditConsolidationTest {
                         .jsonObject
                 assertEquals(first.operationId, merged.operationId)
                 assertEquals("revision-2", merged.baseRevision)
-                assertEquals(
-                    -1_500L,
-                    rebasedSnapshot
-                        .getValue("amount")
-                        .jsonPrimitive
-                        .content
-                        .toLong(),
-                )
-                assertEquals(
-                    -1_400L,
-                    patch
-                        .getValue("amount")
-                        .jsonPrimitive
-                        .content
-                        .toLong(),
-                )
-                assertEquals("revised after pull", patch.getValue("notes").jsonPrimitive.content)
+                assertEquals(-1_500L, rebasedSnapshot.long("amount"))
+                assertEquals(-1_400L, patch.long("amount"))
+                assertEquals("revised after pull", patch.text("notes"))
             } finally {
                 database.close()
             }
@@ -255,39 +142,14 @@ class OfflineTransactionEditConsolidationTest {
         runBlocking {
             val database = newDatabase()
             try {
-                val repository = LocalBudgetRepository(database) { 100L }
-                repository.applyFullSnapshot(
-                    budgetId = BUDGET,
-                    generation = GENERATION,
-                    cursor = "cursor-1",
-                    expectedCheckpoint = null,
-                    records = listOf(originalTransaction()),
-                )
+                val repository = seededRepository(database)
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "11.00",
-                        notes = "offline edit",
-                        originalAmountMinor = -1_000L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("11.00", "offline edit", -1_000L))
                 val first = repository.readPendingWrites(BUDGET).single()
                 repository.claimNextWrite(BUDGET)
                 repository.returnWriteToQueue(first.operationId, "network-unavailable")
 
-                assertTrue(
-                    session.transactions.updateTransaction(
-                        budgetId = BUDGET,
-                        transactionId = TRANSACTION_ID,
-                        amountText = "10.00",
-                        notes = "original",
-                        originalAmountMinor = -1_100L,
-                        transactionType = "Spending",
-                    ),
-                )
+                assertTrue(session.edit("10.00", "original", -1_100L))
 
                 assertEquals("discarded", repository.findWrite(first.operationId)?.status)
                 val restored = repository.findRecord(BUDGET, "transaction", TRANSACTION_ID)
@@ -301,6 +163,36 @@ class OfflineTransactionEditConsolidationTest {
                 database.close()
             }
         }
+
+    private suspend fun seededRepository(database: TandemDatabase): LocalBudgetRepository {
+        val repository = LocalBudgetRepository(database) { 100L }
+        repository.applyFullSnapshot(
+            budgetId = BUDGET,
+            generation = GENERATION,
+            cursor = "cursor-1",
+            expectedCheckpoint = null,
+            records = listOf(originalTransaction()),
+        )
+        return repository
+    }
+
+    private suspend fun TandemMobileSession.edit(
+        amountText: String,
+        notes: String,
+        originalAmountMinor: Long,
+    ): Boolean =
+        transactions.updateTransaction(
+            budgetId = BUDGET,
+            transactionId = TRANSACTION_ID,
+            amountText = amountText,
+            notes = notes,
+            originalAmountMinor = originalAmountMinor,
+            transactionType = "Spending",
+        )
+
+    private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+
+    private fun JsonObject.long(key: String): Long = text(key).toLong()
 
     private fun newDatabase(): TandemDatabase =
         Room

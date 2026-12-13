@@ -65,21 +65,7 @@ internal fun FormulaResultText(
         NoteText(stringResource(Res.string.reports_dashboard_formula_unsupported, outcome.function))
         return
     }
-    val text =
-        when (outcome) {
-            is FormulaOutcome.Value -> {
-                formulaText(outcome.value, displaySettings)
-            }
-
-            is FormulaOutcome.Failed -> {
-                outcome.error?.let { stringResource(Res.string.reports_dashboard_formula_error, it.name) }
-                    ?: stringResource(Res.string.reports_dashboard_formula_start)
-            }
-
-            is FormulaOutcome.Unsupported -> {
-                ""
-            }
-        }
+    val text = outcomeText(outcome, displaySettings)
     val palette = tandemPalette
     val color = formulaColor(current.color, palette) ?: if (outcome is FormulaOutcome.Failed) palette.negative else palette.text
     val number = (outcome as? FormulaOutcome.Value)?.value is FormulaValue.Number
@@ -95,6 +81,26 @@ internal fun FormulaResultText(
         fractionDigits = if (number) displaySettings?.currencyFractionDigits ?: 2 else 0,
     )
 }
+
+@Composable
+private fun outcomeText(
+    outcome: FormulaOutcome,
+    displaySettings: BudgetDisplaySettings?,
+): String =
+    when (outcome) {
+        is FormulaOutcome.Value -> {
+            formulaText(outcome.value, displaySettings)
+        }
+
+        is FormulaOutcome.Failed -> {
+            outcome.error?.let { stringResource(Res.string.reports_dashboard_formula_error, it.name) }
+                ?: stringResource(Res.string.reports_dashboard_formula_start)
+        }
+
+        is FormulaOutcome.Unsupported -> {
+            ""
+        }
+    }
 
 /** A result as Actual's formula card shows it: numbers as money, text as written, nothing for an empty cell. */
 internal fun formulaText(
@@ -126,16 +132,22 @@ internal fun formulaColor(
     palette: TandemPalette,
 ): Color? {
     val value = color?.trim() ?: return null
-    if (value.startsWith("theme:")) {
-        val role = value.removePrefix("theme:").lowercase()
-        return when {
-            "error" in role || "negative" in role -> palette.negative
-            "warning" in role -> palette.warning
-            "notice" in role || "success" in role || "positive" in role -> palette.positive
-            "subdued" in role -> palette.muted
-            else -> palette.text
-        }
+    return if (value.startsWith("theme:")) themeColor(value.removePrefix("theme:").lowercase(), palette) else hexColor(value)
+}
+
+private fun themeColor(
+    role: String,
+    palette: TandemPalette,
+): Color =
+    when {
+        "error" in role || "negative" in role -> palette.negative
+        "warning" in role -> palette.warning
+        "notice" in role || "success" in role || "positive" in role -> palette.positive
+        "subdued" in role -> palette.muted
+        else -> palette.text
     }
+
+private fun hexColor(value: String): Color? {
     val hex = value.removePrefix("#").takeIf { value.startsWith("#") && (it.length == 3 || it.length == 6) } ?: return null
     val full = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
     val rgb = full.toLongOrNull(16) ?: return null

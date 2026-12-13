@@ -93,7 +93,7 @@ private fun SharedBillSummary(
     ) {
         LoadingContent(
             LoadState.of(month),
-            loading = { SkeletonRows(count = bill.members.size.coerceIn(1, 4)) },
+            loading = { SkeletonRows(count = bill.members.size.coerceIn(1, MAX_LOADING_MEMBER_ROWS)) },
         ) { shares ->
             Column {
                 shares.forEachIndexed { index, entry ->
@@ -115,3 +115,5 @@ private fun SharedBillSummary(
         }
     }
 }
+
+private const val MAX_LOADING_MEMBER_ROWS = 4

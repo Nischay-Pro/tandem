@@ -14,10 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -70,29 +72,7 @@ internal fun PlanLimitsScreen(
             fontSize = TandemTypography.compactBody,
         )
         FilterPills(listOf(0, 1).map { it to planYearPillLabel(it).resolve() }, step, { step = it })
-        profiles.forEach { profile ->
-            val plan = RetirementPlans.byId(profile.planId)!!
-            val year = plan.planYear(today) + step
-            val lookup = plan.limitFor(year)
-            val change = profile.limitChange(plan, year, status)
-            val published = planMoney(profile.publishedAllowance(plan, year, status), plan.currency)
-            TextFieldCard(
-                stringResource(Res.string.retirement_limits_field, plan.displayName, planYearLabel(plan, year).resolve()),
-                drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty(),
-                { drafts[plan.id] = it.filter(Char::isDigit).take(9) },
-                TextFieldOptions(
-                    placeholder =
-                        when {
-                            plan.entersOwnLimits -> stringResource(Res.string.retirement_limits_none)
-                            lookup.published -> stringResource(Res.string.retirement_limits_published, published)
-                            else -> stringResource(Res.string.retirement_limits_last_known, published)
-                        },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                ),
-            )
-            Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
-            if (change != null) LimitReasonNote(change, profile.sharePercent)
-        }
+        profiles.forEach { profile -> PlanLimitField(profile, step, today, status, drafts) }
         if (allowances.uk != null) {
             UkAllowanceFields(allowances)
             val ukProfiles = all.filter { it.planId == UkPension.id || it.planId == Sipp.id }
@@ -123,6 +103,38 @@ internal fun PlanLimitsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PlanLimitField(
+    profile: RetirementProfile,
+    step: Int,
+    today: String,
+    status: MaritalStatus?,
+    drafts: MutableMap<String, String>,
+) {
+    val palette = tandemPalette
+    val plan = RetirementPlans.byId(profile.planId)!!
+    val year = plan.planYear(today) + step
+    val lookup = plan.limitFor(year)
+    val change = profile.limitChange(plan, year, status)
+    val published = planMoney(profile.publishedAllowance(plan, year, status), plan.currency)
+    TextFieldCard(
+        stringResource(Res.string.retirement_limits_field, plan.displayName, planYearLabel(plan, year).resolve()),
+        drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty(),
+        { drafts[plan.id] = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
+        TextFieldOptions(
+            placeholder =
+                when {
+                    plan.entersOwnLimits -> stringResource(Res.string.retirement_limits_none)
+                    lookup.published -> stringResource(Res.string.retirement_limits_published, published)
+                    else -> stringResource(Res.string.retirement_limits_last_known, published)
+                },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        ),
+    )
+    Text(planYearDates(plan, year), color = palette.muted, fontSize = TandemTypography.caption)
+    if (change != null) LimitReasonNote(change, profile.sharePercent)
 }
 
 /** [profile] with the limit typed for the plan year [step] years after today's, or without one when the field was cleared. */

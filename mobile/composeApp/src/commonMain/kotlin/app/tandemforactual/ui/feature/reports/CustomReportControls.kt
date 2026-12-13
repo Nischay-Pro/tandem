@@ -109,4 +109,4 @@ internal fun ControlLabel(text: String) {
     )
 }
 
-internal fun String?.isIsoDate() = this != null && Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(this)
+internal fun String?.isIsoDate() = this != null && Regex("""^\d{4}-\d{2}-\d{2}$""").matches(this)

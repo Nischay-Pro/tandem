@@ -132,29 +132,34 @@ internal data class ScheduleDraftValues(
 
     companion object {
         fun decode(saved: List<*>): ScheduleDraftValues {
-            fun text(index: Int) = saved[index] as String
+            val fields = saved.iterator()
+
+            fun text() = fields.next() as String
+
+            fun flag() = fields.next() as Boolean
             return ScheduleDraftValues(
-                text(0),
-                text(1),
-                text(2),
-                text(3),
-                saved[4] as Boolean,
-                text(5),
-                text(6),
-                text(7),
-                text(8),
-                text(9),
-                text(10),
-                text(11).split(',').mapNotNull { entry ->
-                    val parts = entry.split(':')
-                    parts.getOrNull(1)?.toIntOrNull()?.let { SchedulePattern(parts[0], it) }
-                },
-                saved[12] as Boolean,
-                text(13),
-                text(14),
-                text(15),
-                text(16),
-                saved[17] as Boolean,
+                name = text(),
+                amount = text(),
+                amountMax = text(),
+                amountRule = text(),
+                outflow = flag(),
+                accountId = text(),
+                payeeId = text(),
+                categoryId = text(),
+                date = text(),
+                frequency = text(),
+                interval = text(),
+                patterns =
+                    text().split(',').mapNotNull { entry ->
+                        val parts = entry.split(':')
+                        parts.getOrNull(1)?.toIntOrNull()?.let { SchedulePattern(parts[0], it) }
+                    },
+                skipWeekend = flag(),
+                weekendMode = text(),
+                endMode = text(),
+                endOccurrences = text(),
+                endDate = text(),
+                postsTransaction = flag(),
             )
         }
     }

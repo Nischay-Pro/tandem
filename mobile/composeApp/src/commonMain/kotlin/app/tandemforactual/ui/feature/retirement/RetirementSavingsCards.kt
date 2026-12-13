@@ -31,6 +31,7 @@ import app.tandemforactual.data.planning.SavingsMilestone
 import app.tandemforactual.data.planning.SavingsRate
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.TENTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.yearOf
@@ -70,6 +71,10 @@ import app.tandemforactual.ui.generated.resources.retirement_rate_target
 import app.tandemforactual.ui.generated.resources.retirement_rate_title
 import org.jetbrains.compose.resources.stringResource
 
+private const val BASIS_POINTS_PER_TENTH_PERCENT = BASIS_POINTS_PER_PERCENT / TENTHS_PER_UNIT
+
+private const val HUNDREDTHS_PER_TENTH = 10
+
 /** A rate in basis points as people write it: 15%, or 10.5% with one decimal when it isn't whole. */
 internal fun percentText(basisPoints: Int): String =
     if (basisPoints % BASIS_POINTS_PER_PERCENT ==
@@ -77,11 +82,12 @@ internal fun percentText(basisPoints: Int): String =
     ) {
         "${basisPoints / BASIS_POINTS_PER_PERCENT}%"
     } else {
-        "${basisPoints / BASIS_POINTS_PER_PERCENT}.${basisPoints % BASIS_POINTS_PER_PERCENT / 10}%"
+        "${basisPoints / BASIS_POINTS_PER_PERCENT}.${basisPoints % BASIS_POINTS_PER_PERCENT / BASIS_POINTS_PER_TENTH_PERCENT}%"
     }
 
 /** A multiple in hundredths with one decimal, rounded: 245 is 2.5. */
-internal fun multipleText(hundredths: Int): String = ((hundredths + 5) / 10).let { "${it / 10}.${it % 10}" }
+internal fun multipleText(hundredths: Int): String =
+    ((hundredths + HUNDREDTHS_PER_TENTH / 2) / HUNDREDTHS_PER_TENTH).let { "${it / TENTHS_PER_UNIT}.${it % TENTHS_PER_UNIT}" }
 
 /** What the savings cards show, worked out from the plans, their accounts and the stored targets. */
 internal class SavingsProgress(

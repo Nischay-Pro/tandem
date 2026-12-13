@@ -30,6 +30,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -62,14 +64,11 @@ import app.tandemforactual.ui.generated.resources.reports_view_category_activity
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingUp
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log10
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
+
+private const val COMPACT_BUDGETED_ROWS = 5
 
 @Composable
 internal fun ReportSummary(
@@ -80,55 +79,7 @@ internal fun ReportSummary(
 ) {
     if (kind == ReportKind.NET_WORTH) {
         val point = selectedNetWorthIndex?.let(data.netWorth::getOrNull) ?: data.netWorth.lastOrNull() ?: return
-        val assets = point.allAccountsAssetsMinor
-        val debts = point.allAccountsDebtsMinor
-        val netWorth = assets - debts
-        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            Text(
-                amountAnnotatedString(
-                    data.money(netWorth),
-                    data.displaySettings?.currencyFractionDigits ?: 2,
-                ),
-                color = netAmountColor(netWorth),
-                fontSize = if (compact) TandemTypography.amount else TandemTypography.amountField,
-                fontWeight = FontWeight.Bold,
-                style = tabularTextStyle,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(
-                    Lucide.TrendingUp,
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemIconSize.medium),
-                    tint = tandemPalette.positive,
-                )
-                Text(
-                    amountAnnotatedString(
-                        stringResource(Res.string.reports_assets_amount, data.money(assets)),
-                        data.displaySettings?.currencyFractionDigits ?: 2,
-                    ),
-                    style = tabularTextStyle,
-                    color = tandemPalette.positive,
-                    fontSize = TandemTypography.caption,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(
-                    Lucide.CreditCard,
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemIconSize.medium),
-                    tint = tandemPalette.negative,
-                )
-                Text(
-                    amountAnnotatedString(
-                        stringResource(Res.string.reports_debts_amount, data.money(debts)),
-                        data.displaySettings?.currencyFractionDigits ?: 2,
-                    ),
-                    style = tabularTextStyle,
-                    color = tandemPalette.negative,
-                    fontSize = TandemTypography.caption,
-                )
-            }
-        }
+        NetWorthSummary(point, data, compact)
     } else {
         Text(
             amountAnnotatedString(reportSummary(kind, data).resolve(), data.displaySettings?.currencyFractionDigits ?: 2),
@@ -137,6 +88,54 @@ internal fun ReportSummary(
             fontSize = if (compact) TandemTypography.body else TandemTypography.action,
             lineHeight = if (compact) TandemTypography.bodyLineHeight else TandemTypography.actionLineHeight,
             fontWeight = if (compact) FontWeight.Normal else FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun NetWorthSummary(
+    point: NetWorthPoint,
+    data: ReportDataBundle,
+    compact: Boolean,
+) {
+    val assets = point.allAccountsAssetsMinor
+    val debts = point.allAccountsDebtsMinor
+    val netWorth = assets - debts
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+        Text(
+            amountAnnotatedString(
+                data.money(netWorth),
+                data.displaySettings?.currencyFractionDigits ?: 2,
+            ),
+            color = netAmountColor(netWorth),
+            fontSize = if (compact) TandemTypography.amount else TandemTypography.amountField,
+            fontWeight = FontWeight.Bold,
+            style = tabularTextStyle,
+        )
+        NetWorthPart(Lucide.TrendingUp, stringResource(Res.string.reports_assets_amount, data.money(assets)), tandemPalette.positive, data)
+        NetWorthPart(Lucide.CreditCard, stringResource(Res.string.reports_debts_amount, data.money(debts)), tandemPalette.negative, data)
+    }
+}
+
+@Composable
+private fun NetWorthPart(
+    icon: ImageVector,
+    text: String,
+    color: Color,
+    data: ReportDataBundle,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.medium),
+            tint = color,
+        )
+        Text(
+            amountAnnotatedString(text, data.displaySettings?.currencyFractionDigits ?: 2),
+            style = tabularTextStyle,
+            color = color,
+            fontSize = TandemTypography.caption,
         )
     }
 }
@@ -156,7 +155,7 @@ internal fun ReportChart(
         }
 
         ReportKind.BUDGETED_AND_SPENT -> {
-            BudgetedSpentChart(data, if (compact) 5 else null) { categoryId, category ->
+            BudgetedSpentChart(data, if (compact) COMPACT_BUDGETED_ROWS else null) { categoryId, category ->
                 drillDown.openActivity(categoryId, category, drillDown.window)
             }
         }
@@ -324,32 +323,6 @@ internal fun reportAxisValue(
     data: ReportDataBundle,
 ): String = if (data.hideAmounts) HIDDEN_AMOUNT else formatCompactReportCurrency(amountMinor, data.displaySettings)
 
-internal fun reportChartAxisValues(
-    kind: ReportKind,
-    data: ReportDataBundle,
-): List<Long> {
-    if (kind == ReportKind.NET_WORTH) {
-        val values = data.netWorth.map(NetWorthPoint::allAccountsMinor)
-        if (values.isEmpty()) return listOf(0L, 0L, 0L, 0L, 0L)
-        val (minimum, maximum) = netWorthValueRange(values)
-        return roundedReportAxisValues(minimum, maximum)
-    }
-    val values =
-        monthlyPoints(kind, data).map { point ->
-            if (kind == ReportKind.SPENDING_OVER_TIME) point.spendingMinor else maxOf(point.incomeMinor, point.spendingMinor)
-        }
-    val maximum = values.maxOrNull()?.coerceAtLeast(1L) ?: 1L
-    return roundedReportAxisValues(0.0, maximum.toDouble())
-}
-
-internal fun netWorthValueRange(values: List<Long>): Pair<Double, Double> {
-    val observedMin = (values.minOrNull() ?: 0L).toDouble()
-    val observedMax = (values.maxOrNull() ?: 0L).toDouble()
-    val observedSpread = observedMax - observedMin
-    val padding = if (observedSpread == 0.0) maxOf(abs(observedMin) * 0.05, 1.0) else maxOf(observedSpread * 0.08, 1.0)
-    return (observedMin - padding) to (observedMax + padding)
-}
-
 @Composable
 internal fun ReportMonthAxis(
     monthIds: List<String>,
@@ -370,32 +343,4 @@ internal fun ReportMonthAxis(
             )
         }
     }
-}
-
-internal fun roundedReportAxisValues(
-    minimum: Double,
-    maximum: Double,
-    intervalCount: Int = 4,
-): List<Long> {
-    require(intervalCount > 0)
-    val low = minOf(minimum, maximum)
-    val high = maxOf(minimum, maximum)
-    if (low == 0.0 && high == 0.0) return List(intervalCount + 1) { 0L }
-
-    val rawStep = ((high - low) / intervalCount).coerceAtLeast(1.0)
-    val magnitude = 10.0.pow(floor(log10(rawStep)))
-    val normalizedStep = rawStep / magnitude
-    val roundedStep =
-        when {
-            normalizedStep <= 1.0 -> 1.0
-            normalizedStep <= 2.0 -> 2.0
-            normalizedStep <= 2.5 -> 2.5
-            normalizedStep <= 5.0 -> 5.0
-            else -> 10.0
-        } * magnitude
-    val step = roundedStep.coerceAtLeast(1.0)
-    val first = floor(low / step) * step
-    val last = ceil(high / step) * step
-    val tickCount = ((last - first) / step).toInt() + 1
-    return (0 until tickCount).map { index -> (last - index * step).toLong() }
 }

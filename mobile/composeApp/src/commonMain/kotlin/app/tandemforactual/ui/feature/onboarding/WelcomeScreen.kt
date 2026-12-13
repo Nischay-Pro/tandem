@@ -60,6 +60,14 @@ import app.tandemforactual.ui.generated.resources.setup_try_sample_data
 import app.tandemforactual.ui.generated.resources.setup_your_budget_everywhere
 import org.jetbrains.compose.resources.stringResource
 
+private const val RESTING_ALPHA = 0.8f
+
+private const val BREATH_ALPHA_RANGE = 0.2f
+
+private const val RESTING_SCALE = 0.94f
+
+private const val BREATH_SCALE_RANGE = 0.06f
+
 @Composable
 internal fun WelcomeScreen(
     state: AppState,
@@ -141,9 +149,9 @@ private fun WelcomeBrand(modifier: Modifier = Modifier) {
             Modifier
                 .size(96.dp)
                 .graphicsLayer {
-                    alpha = 0.8f + 0.2f * emphasis
-                    scaleX = 0.94f + 0.06f * emphasis
-                    scaleY = 0.94f + 0.06f * emphasis
+                    alpha = RESTING_ALPHA + BREATH_ALPHA_RANGE * emphasis
+                    scaleX = RESTING_SCALE + BREATH_SCALE_RANGE * emphasis
+                    scaleY = RESTING_SCALE + BREATH_SCALE_RANGE * emphasis
                 },
         )
         Spacer(Modifier.height(TandemSpacing.small))

@@ -75,43 +75,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** One change a duplicate group makes: a payee merged into the one kept, or the kept payee given the tidy name. */
-internal sealed interface PayeeCleanupStep {
-    data class Merge(
-        val payeeId: String,
-        val intoId: String,
-    ) : PayeeCleanupStep
-
-    data class Rename(
-        val payeeId: String,
-        val name: String,
-    ) : PayeeCleanupStep
-
-    data class Delete(
-        val payeeId: String,
-    ) : PayeeCleanupStep
-}
-
-/** Every other member merged into the kept payee, then the kept payee renamed when its name isn't the suggested one. */
-internal fun payeeCleanupSteps(group: PayeeDuplicateGroup): List<PayeeCleanupStep> {
-    val keep = group.members.first { it.id == group.keepId }
-    val merges = group.members.filter { it.id != keep.id }.map { PayeeCleanupStep.Merge(it.id, keep.id) }
-    return merges + listOfNotNull(PayeeCleanupStep.Rename(keep.id, group.name).takeIf { keep.name != group.name })
-}
-
-/** Identifies a group by its members, so a group marked as not duplicates stays hidden until its members change. */
-internal fun payeeGroupKey(group: PayeeDuplicateGroup): String =
-    group.members
-        .map { it.id }
-        .sorted()
-        .joinToString(",")
-
-internal fun decodePayeeGroupKeys(stored: String?): Set<String> = stored?.split("\n")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
-
-internal fun encodePayeeGroupKeys(keys: Set<String>): String = keys.sorted().joinToString("\n")
-
-private fun notDuplicatesKey(budgetId: String): String = "internal:payee-not-duplicates:$budgetId"
-
 /** Payees that look like the same merchant, each group merged into its most used payee with Actual's own merge. */
 @Composable
 internal fun PayeeCleanupSheet(
@@ -157,18 +120,10 @@ internal fun PayeeCleanupSheet(
             DuplicateGroups(groups, usages.orEmpty(), enabled, { confirmMerge = it }) { group ->
                 saveHidden((dismissed ?: emptySet()) + payeeGroupKey(group))
             }
-            dismissed?.takeIf { it.isNotEmpty() }?.let { hidden ->
-                TandemActionButton(
-                    pluralStringResource(Res.plurals.rules_cleanup_show_hidden, hidden.size, hidden.size),
-                    TandemActionButtonTone.NEUTRAL,
-                    enabled = enabled,
-                ) {
-                    saveHidden(emptySet())
-                }
-            }
+            dismissed?.takeIf { it.isNotEmpty() }?.let { hidden -> ShowHiddenGroupsButton(hidden.size, enabled) { saveHidden(emptySet()) } }
             counts?.let { used ->
                 UnusedPayeesCard(unusedPayees(payees, used, inRules), enabled) { unused ->
-                    runSteps(unused.map { PayeeCleanupStep.Delete(it.first) }, state, mobileSession, scope)
+                    runPayeeCleanupSteps(unused.map { PayeeCleanupStep.Delete(it.first) }, state, mobileSession, scope)
                 }
             }
             PayeeRuleSuggestionsCard(payees, inRules, enabled, state, mobileSession, scope)
@@ -179,10 +134,24 @@ internal fun PayeeCleanupSheet(
         MergeGroupsDialog(chosen, enabled, onDismiss = { confirmMerge = null }) {
             if (confirmMerge != null) {
                 confirmMerge = null
-                merge(chosen, state, mobileSession, scope)
+                mergePayeeGroups(chosen, state, mobileSession, scope)
             }
         }
     }
+}
+
+@Composable
+private fun ShowHiddenGroupsButton(
+    hiddenCount: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    TandemActionButton(
+        pluralStringResource(Res.plurals.rules_cleanup_show_hidden, hiddenCount, hiddenCount),
+        TandemActionButtonTone.NEUTRAL,
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -310,39 +279,5 @@ internal fun UnusedPayeesCard(
         }
     }
 }
-
-private fun merge(
-    groups: List<PayeeDuplicateGroup>,
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
-) = runSteps(groups.flatMap(::payeeCleanupSteps), state, mobileSession, scope)
-
-private fun runSteps(
-    steps: List<PayeeCleanupStep>,
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
-) {
-    val budgetId = state.selectedBudgetId
-    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val edits = mobileSession.budgetEdits
-    scope.launch {
-        for (step in steps) {
-            if (!edits.apply(step, budgetId, password)) break
-        }
-    }
-}
-
-private suspend fun BudgetEdits.apply(
-    step: PayeeCleanupStep,
-    budgetId: String,
-    password: String?,
-): Boolean =
-    when (step) {
-        is PayeeCleanupStep.Merge -> manageBudgetPayee(budgetId, step.payeeId, MERGE_ACTION, null, step.intoId, password)
-        is PayeeCleanupStep.Rename -> manageBudgetPayee(budgetId, step.payeeId, RENAME_ACTION, step.name, null, password)
-        is PayeeCleanupStep.Delete -> manageBudgetPayee(budgetId, step.payeeId, DELETE_ACTION, null, null, password)
-    }
 
 private const val MAX_UNUSED_SHOWN = 5

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.FormulaQuery
 import app.tandemforactual.data.store.FormulaTimeFrameMode
 import app.tandemforactual.data.store.newFormulaQuery
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -197,7 +198,7 @@ private fun NewQueryRow(
 }
 
 /** A query saved with a month for its date, read as the month's first day. */
-private fun String.asDay() = if (length == 7) "$this-01" else this
+private fun String.asDay() = if (length == MONTH_LENGTH) "$this-01" else this
 
 private val FormulaTimeFrameMode.label: StringResource
     get() =

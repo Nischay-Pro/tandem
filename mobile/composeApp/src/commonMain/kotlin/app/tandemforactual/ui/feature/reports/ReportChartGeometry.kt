@@ -11,6 +11,8 @@ internal val ReportMaxBarWidth = 28.dp
 internal const val REPORT_MIN_VISIBLE_MONTHS = 6
 internal const val REPORT_MAX_VISIBLE_MONTHS = 24
 private const val REPORT_BAR_STAGGER = 0.4f
+private const val SLOT_CENTER = 0.5f
+private const val MAX_BAR_SLOT_SHARE = 0.5f
 
 /**
  * How far bar [index] of [count] has grown when the chart is [reveal] of the way in: each bar starts a little after
@@ -34,7 +36,7 @@ internal fun reportSlotCenterX(
     index: Int,
     count: Int,
     width: Float,
-): Float = width / count.coerceAtLeast(1) * (index + 0.5f)
+): Float = width / count.coerceAtLeast(1) * (index + SLOT_CENTER)
 
 internal fun reportValueY(
     value: Double,
@@ -98,7 +100,7 @@ internal fun reportAxisLabelTop(
 internal fun reportSpendingBarWidth(
     slotWidth: Float,
     density: Float,
-): Float = minOf(slotWidth * 0.5f, ReportMaxBarWidth.value * density)
+): Float = minOf(slotWidth * MAX_BAR_SLOT_SHARE, ReportMaxBarWidth.value * density)
 
 /** Where one month's income and spending bars sit: a centred pair, each bar capped like a spending bar. */
 internal class ReportBarPair(

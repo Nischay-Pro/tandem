@@ -20,6 +20,7 @@ import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -46,6 +47,8 @@ import app.tandemforactual.ui.generated.resources.retirement_limits_uk_result
 import app.tandemforactual.ui.generated.resources.retirement_limits_uk_threshold
 import app.tandemforactual.ui.generated.resources.retirement_optional
 import org.jetbrains.compose.resources.stringResource
+
+private const val MAX_BALANCE_DIGITS = 10
 
 private fun Long?.wholeUnits(): String = this?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty()
 
@@ -141,13 +144,13 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
     TextFieldCard(
         stringResource(Res.string.retirement_limits_uk_threshold, label),
         drafts.threshold,
-        { drafts.threshold = it.filter(Char::isDigit).take(9) },
+        { drafts.threshold = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
     )
     TextFieldCard(
         stringResource(Res.string.retirement_limits_uk_adjusted, label),
         drafts.adjusted,
-        { drafts.adjusted = it.filter(Char::isDigit).take(9) },
+        { drafts.adjusted = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
     )
     Text(stringResource(Res.string.retirement_limits_uk_mpaa), color = palette.muted, fontSize = TandemTypography.label)
@@ -196,7 +199,7 @@ internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
     TextFieldCard(
         stringResource(Res.string.retirement_limits_au_carried, planYearLabel(AuSuper, drafts.superYear).resolve()),
         drafts.carried,
-        { drafts.carried = it.filter(Char::isDigit).take(9) },
+        { drafts.carried = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         pounds,
     )
     Text(stringResource(Res.string.retirement_limits_au_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
@@ -209,7 +212,7 @@ internal fun SuperDeductionFields(drafts: AllowanceDrafts) {
         TextFieldCard(
             stringResource(Res.string.retirement_limits_au_deduction, planYearLabel(AuSuper, year).resolve()),
             drafts.deductions[year].orEmpty(),
-            { drafts.deductions[year] = it.filter(Char::isDigit).take(9) },
+            { drafts.deductions[year] = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
             pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
         )
     }
@@ -222,7 +225,7 @@ internal fun SuperBalanceField(drafts: AllowanceDrafts) {
     TextFieldCard(
         stringResource(Res.string.retirement_limits_au_balance, drafts.superYear),
         drafts.balance,
-        { drafts.balance = it.filter(Char::isDigit).take(10) },
+        { drafts.balance = it.filter(Char::isDigit).take(MAX_BALANCE_DIGITS) },
         pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
     )
     Text(stringResource(Res.string.retirement_limits_au_balance_note), color = tandemPalette.muted, fontSize = TandemTypography.label)

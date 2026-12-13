@@ -88,6 +88,28 @@ internal fun ConflictReviewScreen(
     }
 }
 
+/** What Actual has for the record, or null when Actual deleted it or it can't be read. */
+private fun actualConflictVersion(record: BudgetRecordEntity?): JsonObject? =
+    if (record?.remoteDeleted != true) {
+        record?.remoteJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    } else {
+        null
+    }
+
+@Composable
+private fun keptCategoryName(
+    operation: OutboxOperationEntity,
+    keptVersion: JsonObject?,
+    deviceVersion: JsonObject?,
+    names: ConflictFieldNameLookup,
+    liveTransactions: List<TransactionItem>,
+    mobileSession: TandemMobileSession,
+): String =
+    when {
+        keptVersion != null && keptVersion !== deviceVersion -> conflictCategoryValue(keptVersion, names.categories)
+        else -> conflictCategoryName(operation, deviceVersion, liveTransactions, mobileSession)
+    }
+
 /** Review of one open conflict: summary, server status, the two versions to choose from, and the resolve action. */
 @Composable
 private fun ConflictReviewContent(
@@ -108,12 +130,7 @@ private fun ConflictReviewContent(
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject }.getOrNull()
     val userEditedFields = patch?.keys
     val actualDeleted = record?.remoteDeleted == true
-    val actualVersion =
-        if (!actualDeleted) {
-            record?.remoteJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-        } else {
-            null
-        }
+    val actualVersion = actualConflictVersion(record)
     val names = conflictNameLookup(mobileSession)
     val comparisons = conflictReviewComparisons(state, names, deviceVersion, actualVersion, userEditedFields)
     val keptVersion = conflictKeptVersion(deviceVersion, actualVersion, patch)
@@ -129,12 +146,8 @@ private fun ConflictReviewContent(
         onCheckAgain = { review.serverCheckAttempt += 1 },
         onReviewLatest = { review.reviewedRevision = latestRevision },
     )
-    val keepThisDeviceEnabled =
-        canResolveReviewedVersion &&
-            !state.readOnlyMode &&
-            !mobileSession.isSavingTransaction &&
-            (operation.action == LocalWriteAction.DELETE.name || record?.remoteDeleted != true)
     val keepActualEnabled = canResolveReviewedVersion && !state.readOnlyMode && !mobileSession.isSavingTransaction
+    val keepThisDeviceEnabled = keepActualEnabled && (operation.action == LocalWriteAction.DELETE.name || record?.remoteDeleted != true)
     val actualLabel = stringResource(if (serverConfirmed) Res.string.sync_conflict_actual else Res.string.sync_conflict_last_synced_actual)
     ConflictVersionChoice(
         operation = operation,
@@ -144,11 +157,7 @@ private fun ConflictReviewContent(
         actualVersion = actualVersion,
         actualDeleted = actualDeleted,
         userEditedFields = userEditedFields,
-        keptCategoryName =
-            when {
-                keptVersion != null && keptVersion !== deviceVersion -> conflictCategoryValue(keptVersion, names.categories)
-                else -> conflictCategoryName(operation, deviceVersion, liveTransactions, mobileSession)
-            },
+        keptCategoryName = keptCategoryName(operation, keptVersion, deviceVersion, names, liveTransactions, mobileSession),
         actualCategoryName = actualCategoryName ?: stringResource(Res.string.sync_value_unavailable),
         actualLabel = actualLabel,
         keepThisDeviceEnabled = keepThisDeviceEnabled,
