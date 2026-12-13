@@ -77,11 +77,8 @@ internal suspend fun <T> callActual(
     block: suspend () -> T,
 ): T {
     val refusalsBefore = requestHost?.let(TrustedCertificates::refusalsFor)
-    return try {
-        withContext(Dispatchers.IO) { block() }
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
+    return runCatching { withContext(Dispatchers.IO) { block() } }.getOrElse { error ->
+        if (error is CancellationException || error !is Exception) throw error
         throw actualFailure(error, platformTimeoutDetector) {
             requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore
         }

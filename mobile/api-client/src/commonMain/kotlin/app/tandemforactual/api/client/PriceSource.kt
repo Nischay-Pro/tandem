@@ -69,15 +69,14 @@ class YahooPriceSource private constructor(
     }
 
     private suspend fun fetch(ticker: String): Pair<HttpStatusCode, String> =
-        try {
+        runCatching {
             http
                 .get("$root/v8/finance/chart/${ticker.encodeURLPathPart()}") {
                     parameter("range", "1d")
                     parameter("interval", "1d")
                 }.let { it.status to it.bodyAsText() }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
+        }.getOrElse { error ->
+            if (error is CancellationException || error !is Exception) throw error
             throw PriceException.Unreachable(error)
         }
 

@@ -455,16 +455,12 @@ class ActualServerClient(
         readBody: suspend () -> String,
     ): ActualServerException {
         val text =
-            try {
-                readBody()
-            } catch (error: ClosedByteChannelException) {
-                currentCoroutineContext().ensureActive()
-                val cause = error.cause
-                if (cause is CancellationException) throw cause
-                ""
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
+            runCatching { readBody() }.getOrElse { error ->
+                if (error is ClosedByteChannelException) {
+                    currentCoroutineContext().ensureActive()
+                    (error.cause as? CancellationException)?.let { throw it }
+                }
+                if (error is CancellationException || error !is Exception) throw error
                 ""
             }
         val reason =

@@ -1,5 +1,7 @@
 package app.tandemforactual.wear.data
 
+import app.tandemforactual.watch.HUNDREDTHS_PER_UNIT
+
 /**
  * An amount typed the way a till takes it: each digit shifts in from the right, so 1, 2, 5, 0 reads 12.50 with two
  * decimals. Turning the crown moves it a whole unit at a time.
@@ -11,7 +13,7 @@ data class AmountEntry(
 ) {
     private val step: Long get() =
         if (fractionDigits <= 0) {
-            100
+            HUNDREDTHS_PER_UNIT
         } else if (fractionDigits == 1) {
             10
         } else {
@@ -28,7 +30,7 @@ data class AmountEntry(
 
     fun backspace(): AmountEntry = copy(minor = (minor / (10 * step)) * step)
 
-    fun turn(units: Int): AmountEntry = copy(minor = (minor + units * 100L).coerceIn(0, MAX_MINOR))
+    fun turn(units: Int): AmountEntry = copy(minor = (minor + units * HUNDREDTHS_PER_UNIT).coerceIn(0, MAX_MINOR))
 
     fun flipSign(): AmountEntry = copy(spending = !spending)
 
@@ -59,5 +61,3 @@ data class AmountEntry(
         }
     }
 }
-
-private const val HUNDREDTHS_PER_UNIT = 100

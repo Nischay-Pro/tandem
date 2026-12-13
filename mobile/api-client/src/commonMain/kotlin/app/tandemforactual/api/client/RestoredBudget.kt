@@ -42,23 +42,32 @@ private fun TandemApiClient.prepareForUpload(
 ): Pair<ByteArray, ActualKeyInfo?> {
     val scratch = "restore-${newId()}"
     try {
-        val db =
-            if (files.canSeal) {
-                files.installSealed(scratch, database, Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}")
-            } else {
-                files.install(scratch, database)
-            }
-        try {
-            val keyInfo = ActualDirectBudget.storedKeyInfo(db)
-            clearSyncHistory(db)
-            return files.snapshot(scratch) { files.exportPlain(scratch, db, it) } to keyInfo
-        } finally {
-            db.close()
+        return runCatching { preparedScratchCopy(files, scratch, database) }.getOrElse { error ->
+            if (error !is Exception) throw error
+            throw TandemApiException("backup_unreadable", cause = error)
         }
-    } catch (error: Exception) {
-        throw TandemApiException("backup_unreadable", cause = error)
     } finally {
         files.remove(scratch)
+    }
+}
+
+private fun preparedScratchCopy(
+    files: ActualBudgetFiles,
+    scratch: String,
+    database: ByteArray,
+): Pair<ByteArray, ActualKeyInfo?> {
+    val db =
+        if (files.canSeal) {
+            files.installSealed(scratch, database, Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}")
+        } else {
+            files.install(scratch, database)
+        }
+    try {
+        val keyInfo = ActualDirectBudget.storedKeyInfo(db)
+        clearSyncHistory(db)
+        return files.snapshot(scratch) { files.exportPlain(scratch, db, it) } to keyInfo
+    } finally {
+        db.close()
     }
 }
 

@@ -43,7 +43,7 @@ internal fun DeviceAuthResult.failureMessage(): StringResource? =
         DeviceAuthResult.UNAVAILABLE -> Res.string.device_auth_unavailable
     }
 
-interface DeviceAuthenticator {
+interface DeviceAuthenticator : DevicePasswordChecks {
     fun isAvailable(): Boolean
 
     fun biometricKind(): BiometricKind = BiometricKind.ANY
@@ -72,6 +72,14 @@ interface DeviceAuthenticator {
 
     fun deleteSecret(id: String) = Unit
 
+    fun deleteAllSecrets() = Unit
+
+    /** Deletes every saved secret and password check, when this device's data is erased. */
+    fun eraseAllSecrets() = deleteAllSecrets()
+}
+
+/** Salted hashes of budget passwords kept on this device, so a password can be checked offline. */
+interface DevicePasswordChecks {
     fun rememberPasswordCheck(
         id: String,
         password: String,
@@ -83,11 +91,6 @@ interface DeviceAuthenticator {
     ): Boolean? = null
 
     fun forgetPasswordCheck(id: String) = Unit
-
-    fun deleteAllSecrets() = Unit
-
-    /** Deletes every saved secret and password check, when this device's data is erased. */
-    fun eraseAllSecrets() = deleteAllSecrets()
 }
 
 internal val LocalDeviceAuthenticator = staticCompositionLocalOf<DeviceAuthenticator?> { null }

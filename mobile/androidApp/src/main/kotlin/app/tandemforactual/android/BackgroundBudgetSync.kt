@@ -131,25 +131,22 @@ class BackgroundBudgetSyncWorker(
         val attempt = SyncAttempt()
         val progress = BackgroundWorkProgress(applicationContext, BackgroundWork.SYNC)
         return try {
-            syncIfDue(database, credentialStore, progress, attempt)
-            Result.success()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: TandemApiException) {
-            announceFailureToTasker(database, attempt.preferences, error)
-            apiFailureResult(error, attempt.client, credentialStore, attempt.preferences)
-        } catch (error: BudgetSyncRemoteException) {
-            if (syncFailureAlertAllowed(attempt.preferences)) {
-                BudgetSystemNotifications.syncFailed(applicationContext)
+            runCatching {
+                syncIfDue(database, credentialStore, progress, attempt)
+                Result.success()
+            }.getOrElse { error ->
+                if (error is CancellationException || error !is Exception) throw error
+                if (error is TandemApiException) {
+                    announceFailureToTasker(database, attempt.preferences, error)
+                    apiFailureResult(error, attempt.client, credentialStore, attempt.preferences)
+                } else {
+                    if (syncFailureAlertAllowed(attempt.preferences)) {
+                        BudgetSystemNotifications.syncFailed(applicationContext)
+                    }
+                    announceFailureToTasker(database, attempt.preferences, error)
+                    if (error is BudgetSyncRemoteException) error.httpStatus.toWorkResult() else Result.retry()
+                }
             }
-            announceFailureToTasker(database, attempt.preferences, error)
-            error.httpStatus.toWorkResult()
-        } catch (error: Exception) {
-            if (syncFailureAlertAllowed(attempt.preferences)) {
-                BudgetSystemNotifications.syncFailed(applicationContext)
-            }
-            announceFailureToTasker(database, attempt.preferences, error)
-            Result.retry()
         } finally {
             attempt.client?.close()
             progress.clear()

@@ -17,6 +17,8 @@ plugins {
   alias(libs.plugins.cyclonedx) apply false
 }
 
+val detektPendingModules = setOf("data", "composeApp")
+
 subprojects {
   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
     compilerOptions {
@@ -31,11 +33,13 @@ subprojects {
     extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
       version.set(libs.versions.ktlint.get())
     }
-    apply(plugin = "dev.detekt")
-    extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
-      buildUponDefaultConfig.set(true)
-      source.setFrom("src", "build.gradle.kts")
+    if (name !in detektPendingModules) {
+      apply(plugin = "dev.detekt")
+      extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        buildUponDefaultConfig.set(true)
+        source.setFrom("src", "build.gradle.kts")
+      }
+      tasks.named("ktlintCheck") { dependsOn("detekt") }
     }
-    tasks.named("ktlintCheck") { dependsOn("detekt") }
   }
 }

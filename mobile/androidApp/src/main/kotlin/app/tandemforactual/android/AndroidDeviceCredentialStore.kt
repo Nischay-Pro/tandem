@@ -96,10 +96,8 @@ internal class AndroidDeviceCredentialStore(
         if (storedKey is SecretKey) return storedKey
 
         val strongBox = prefersStrongBox(Build.VERSION.SDK_INT, hasStrongBox())
-        return try {
-            generateKey(strongBox)
-        } catch (error: Exception) {
-            if (!strongBox) throw error
+        return runCatching { generateKey(strongBox) }.getOrElse { error ->
+            if (!strongBox || error !is Exception) throw error
             generateKey(strongBox = false)
         }
     }

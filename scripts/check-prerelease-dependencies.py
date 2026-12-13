@@ -21,7 +21,7 @@ PACKAGE_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies", "
 # stable release ships.
 ALLOWED: frozenset[str] = frozenset({
     # No stable detekt supports Kotlin 2.4; remove once detekt 2.0.0 stable ships.
-    "mobile/gradle/libs.versions.toml: detekt 2.0.0-alpha.7",
+    "mobile/gradle/libs.versions.toml: detekt 2.0.0-alpha.8",
 })
 
 PRERELEASE_TOKEN = re.compile(

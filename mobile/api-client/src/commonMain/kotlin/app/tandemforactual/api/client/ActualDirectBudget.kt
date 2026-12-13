@@ -568,12 +568,9 @@ class ActualDirectBudget private constructor(
             downloaded: Boolean,
             key: ActualBudgetKey?,
         ): ActualDirectBudget =
-            try {
-                ActualDirectBudget(db, server, fileId, groupId, now, newId, downloaded, key)
-            } catch (error: Throwable) {
-                runCatching { db.close() }
-                throw error
-            }
+            runCatching { ActualDirectBudget(db, server, fileId, groupId, now, newId, downloaded, key) }
+                .onFailure { runCatching { db.close() } }
+                .getOrThrow()
     }
 
     /**
@@ -608,13 +605,8 @@ private const val QUERY_CHUNK = 500
 
 /** A bank download's apply failure other than cancellation, returned so the sync can go on to the next account. */
 private fun bankApplyFailure(apply: () -> Unit): Exception? =
-    try {
-        apply()
-        null
-    } catch (error: UnsupportedRuleException) {
-        error
-    } catch (error: Exception) {
-        if (error is CancellationException) throw error
+    runCatching(apply).exceptionOrNull()?.let { error ->
+        if (error is CancellationException || error !is Exception) throw error
         error
     }
 

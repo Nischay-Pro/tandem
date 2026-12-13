@@ -18,19 +18,17 @@ import androidx.fragment.app.FragmentActivity
 import app.tandemforactual.ui.core.security.BiometricKind
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.security.DevicePasswordChecks
 import java.security.KeyStore
-import java.security.MessageDigest
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 
 class AndroidDeviceAuthenticator(
     private val activity: FragmentActivity,
-) : DeviceAuthenticator {
+) : DeviceAuthenticator,
+    DevicePasswordChecks by AndroidPasswordChecks(activity) {
     private val secrets by lazy { activity.getSharedPreferences(SECRETS_FILE, Context.MODE_PRIVATE) }
 
     override fun isAvailable(): Boolean =
@@ -71,9 +69,9 @@ class AndroidDeviceAuthenticator(
         onResult: (Boolean) -> Unit,
     ) {
         val cipher =
-            cipherOrNull { Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) } }
+            cipherOrNull(::deleteAllSecrets) { Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) } }
                 ?: return onResult(false)
-        prompt(cryptoPromptInfo(title), BiometricPrompt.CryptoObject(cipher)) { result ->
+        prompt(activity.cryptoPromptInfo(title), BiometricPrompt.CryptoObject(cipher)) { result ->
             val authorized = result?.cryptoObject?.cipher ?: return@prompt onResult(false)
             val stored =
                 runCatching {
@@ -96,12 +94,12 @@ class AndroidDeviceAuthenticator(
         val iv = secrets.getString(ivKey(id), null)
         if (data == null || iv == null) return onResult(null)
         val cipher =
-            cipherOrNull {
+            cipherOrNull(::deleteAllSecrets) {
                 Cipher.getInstance(TRANSFORMATION).apply {
                     init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(GCM_TAG_BITS, decode(iv)))
                 }
             } ?: return onResult(null)
-        prompt(cryptoPromptInfo(title), BiometricPrompt.CryptoObject(cipher)) { result ->
+        prompt(activity.cryptoPromptInfo(title), BiometricPrompt.CryptoObject(cipher)) { result ->
             val authorized = result?.cryptoObject?.cipher ?: return@prompt onResult(null)
             onResult(runCatching { authorized.doFinal(decode(data)).decodeToString() }.getOrNull())
         }
@@ -127,41 +125,6 @@ class AndroidDeviceAuthenticator(
         secrets.edit { clear() }
         runCatching { keyStore().deleteEntry(KEY_ALIAS) }
     }
-
-    override fun rememberPasswordCheck(
-        id: String,
-        password: String,
-    ) {
-        val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
-        secrets.edit { putString(checkKey(id), "${encode(salt)}:${encode(derive(password, salt))}") }
-    }
-
-    override fun matchesPasswordCheck(
-        id: String,
-        password: String,
-    ): Boolean? {
-        val parts =
-            secrets
-                .getString(checkKey(id), null)
-                ?.split(":")
-                ?.takeIf { it.size == 2 }
-                ?.map(::decode)
-        return parts?.let { (salt, hash) -> MessageDigest.isEqual(derive(password, salt), hash) }
-    }
-
-    override fun forgetPasswordCheck(id: String) {
-        secrets.edit { remove(checkKey(id)) }
-    }
-
-    private fun cipherOrNull(create: () -> Cipher): Cipher? =
-        try {
-            create()
-        } catch (_: KeyPermanentlyInvalidatedException) {
-            deleteAllSecrets()
-            null
-        } catch (_: Exception) {
-            null
-        }
 
     private fun prompt(
         info: BiometricPrompt.PromptInfo,
@@ -190,15 +153,28 @@ class AndroidDeviceAuthenticator(
             )
         if (crypto == null) biometricPrompt.authenticate(info) else biometricPrompt.authenticate(info, crypto)
     }
-
-    private fun cryptoPromptInfo(title: String): BiometricPrompt.PromptInfo =
-        BiometricPrompt.PromptInfo
-            .Builder()
-            .setTitle(title)
-            .setAllowedAuthenticators(BIOMETRIC_STRONG)
-            .setNegativeButtonText(activity.getString(android.R.string.cancel))
-            .build()
 }
+
+private fun cipherOrNull(
+    onInvalidated: () -> Unit,
+    create: () -> Cipher,
+): Cipher? =
+    try {
+        create()
+    } catch (_: KeyPermanentlyInvalidatedException) {
+        onInvalidated()
+        null
+    } catch (_: Exception) {
+        null
+    }
+
+private fun FragmentActivity.cryptoPromptInfo(title: String): BiometricPrompt.PromptInfo =
+    BiometricPrompt.PromptInfo
+        .Builder()
+        .setTitle(title)
+        .setAllowedAuthenticators(BIOMETRIC_STRONG)
+        .setNegativeButtonText(getString(android.R.string.cancel))
+        .build()
 
 /** The one biometric this device has, or [BiometricKind.ANY] when it has several or none it can name. */
 internal fun biometricKindFor(
@@ -230,20 +206,6 @@ internal fun biometricPromptFailure(errorCode: Int): DeviceAuthResult =
             DeviceAuthResult.UNAVAILABLE
         }
     }
-
-private fun derive(
-    password: String,
-    salt: ByteArray,
-): ByteArray {
-    val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, HASH_BITS)
-    return try {
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-    } finally {
-        spec.clearPassword()
-    }
-}
-
-private fun checkKey(id: String) = "$id$CHECK_SUFFIX"
 
 private fun secretKey(): SecretKey {
     (keyStore().getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
@@ -282,10 +244,5 @@ private fun decode(value: String) = Base64.decode(value, Base64.NO_WRAP)
 private const val APP_LOCK_AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val KEY_ALIAS = "tandem-budget-passwords"
-private const val SECRETS_FILE = "tandem_biometric_secrets"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val GCM_TAG_BITS = 128
-private const val CHECK_SUFFIX = ".check"
-private const val SALT_BYTES = 16
-private const val PBKDF2_ITERATIONS = 310_000
-private const val HASH_BITS = 256

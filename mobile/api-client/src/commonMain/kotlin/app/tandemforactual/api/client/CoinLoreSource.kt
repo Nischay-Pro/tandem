@@ -108,13 +108,12 @@ class CoinLoreSource private constructor(
         path: String,
         parameters: Array<out Pair<String, String>>,
     ): Pair<HttpStatusCode, String> =
-        try {
+        runCatching {
             http
                 .get("$DEFAULT_URL/$path") { parameters.forEach { (name, value) -> parameter(name, value) } }
                 .let { it.status to it.bodyAsText() }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
+        }.getOrElse { error ->
+            if (error is CancellationException || error !is Exception) throw error
             throw PriceException.Unreachable(error)
         }
 

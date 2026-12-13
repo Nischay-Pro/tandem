@@ -30,12 +30,7 @@ internal fun parseServerUrl(
             .substringBefore('?')
             .substringBefore('#')
             .isNotBlank()
-    val url =
-        try {
-            Url(address)
-        } catch (error: Exception) {
-            throw TandemApiException("invalid-server-url", cause = error)
-        }
+    val url = urlOrInvalid(address)
     val secure = url.protocol.name == "https"
     val allowedLocalHttp = allowInsecurePrivateNetwork && url.protocol.name == "http" && isLocalHttpHost(url.host)
     val hasHost = hasExplicitHost && url.host.isNotBlank()
@@ -46,6 +41,12 @@ internal fun parseServerUrl(
     }
     return url
 }
+
+private fun urlOrInvalid(address: String): Url =
+    runCatching { Url(address) }.getOrElse { error ->
+        if (error !is Exception) throw error
+        throw TandemApiException("invalid-server-url", cause = error)
+    }
 
 fun isLocalHttpHost(value: String): Boolean {
     val host =
