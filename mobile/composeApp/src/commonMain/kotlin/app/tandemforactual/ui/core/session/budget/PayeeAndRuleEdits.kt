@@ -7,9 +7,11 @@ import app.tandemforactual.api.client.manageBudgetRule
 import app.tandemforactual.data.store.latestCategoryForPayee
 import app.tandemforactual.ui.core.ACTION_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
@@ -155,9 +157,9 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
 private fun payeeChangeKind(action: String): BudgetReorderKind? =
     when (action) {
         RENAME_ACTION -> BudgetReorderKind.RENAME_PAYEE
-        "merge" -> BudgetReorderKind.MERGE_PAYEE
+        MERGE_ACTION -> BudgetReorderKind.MERGE_PAYEE
         DELETE_ACTION -> BudgetReorderKind.DELETE_PAYEE
-        "default-category" -> BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY
+        DEFAULT_CATEGORY_ACTION -> BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY
         else -> null
     }
 
@@ -178,7 +180,7 @@ private fun BudgetEdits.refusesPayeeChange(
                 Res.string.session_payee_name_too_long
             }
 
-            action == "merge" && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId) -> {
+            action == MERGE_ACTION && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId) -> {
                 Res.string.session_payee_merge_target_required
             }
 

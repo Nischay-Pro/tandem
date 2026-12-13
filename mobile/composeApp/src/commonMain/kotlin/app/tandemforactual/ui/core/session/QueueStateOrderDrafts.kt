@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.BASE_ORDER_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
@@ -159,7 +160,7 @@ private fun orderChangesJson(changes: Map<Pair<BudgetReorderKind, String>, Pair<
             )
         }
         changes.entries.firstOrNull { it.key.first == BudgetReorderKind.MOVE_ACCOUNT }?.let { (_, lists) ->
-            put("accounts", orderChangeJson(lists.first, lists.second))
+            put(ACCOUNTS_SCOPE, orderChangeJson(lists.first, lists.second))
         }
     }
 

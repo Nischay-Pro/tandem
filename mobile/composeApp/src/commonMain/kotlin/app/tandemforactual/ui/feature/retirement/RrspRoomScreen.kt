@@ -28,8 +28,10 @@ import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -82,7 +84,7 @@ internal fun RrspRoomScreen(
 ) {
     val submit = rememberSubmitOnce()
     val profiles = mobileSession.planning.retirementProfiles
-    val year = platformTodayIsoDate().take(4).toInt()
+    val year = yearOf(platformTodayIsoDate()).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspYears = listOf(year, year - 1)
@@ -113,7 +115,7 @@ internal fun RrspRoomScreen(
                 TextFieldCard(
                     stringResource(Res.string.retirement_rrsp_fhsa_opened),
                     fhsaOpened.value,
-                    { fhsaOpened.value = it.filter(Char::isDigit).take(4) },
+                    { fhsaOpened.value = it.filter(Char::isDigit).take(YEAR_LENGTH) },
                     yearDigits,
                 )
                 TextFieldCard(

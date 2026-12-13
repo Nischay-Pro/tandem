@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.maskedAccountMoney
@@ -225,7 +226,7 @@ private fun StatementBalanceField(
                 TextFieldOptions(
                     placeholder = state.formatAccountMoney(0, accountCurrency),
                     currencySymbol = currencySettings?.currencySymbol?.takeIf { usesBudgetCurrency && it.isNotBlank() },
-                    currencySymbolAfter = currencySettings?.currencySymbolPosition == "after",
+                    currencySymbolAfter = currencySettings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
                     currencySymbolSpace = currencySettings?.currencySpaceBetweenAmountAndSymbol == true,
                     amountFractionDigits = currencySettings?.currencyFractionDigits ?: 2,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

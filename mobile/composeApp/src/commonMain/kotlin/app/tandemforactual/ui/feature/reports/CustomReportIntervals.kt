@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -85,7 +86,7 @@ internal fun reportIntervalLabel(
 
         ReportInterval.QUARTERLY -> {
             val quarter = (key.drop(5).toIntOrNull() ?: 1).let { (it - 1) / 3 + 1 }
-            uiText(Res.string.reports_quarter_short, quarter, key.take(4).takeLast(2))
+            uiText(Res.string.reports_quarter_short, quarter, yearOf(key).takeLast(2))
         }
 
         else -> {

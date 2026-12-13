@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -19,7 +21,7 @@ internal fun looksLikeStatementDate(cell: String): Boolean =
 internal fun looksLikeStatementAmount(cell: String): Boolean =
     cell.any(Char::isDigit) &&
         !looksLikeStatementDate(cell) &&
-        listOf("comma-dot", "dot-comma").any { format -> runCatching { parseMoney(cell, 2, format) }.isSuccess }
+        listOf(COMMA_DOT_NUMBER_FORMAT, DOT_COMMA_NUMBER_FORMAT).any { format -> runCatching { parseMoney(cell, 2, format) }.isSuccess }
 
 private val CSV_DELIMITERS = listOf(',', ';', '\t', '|')
 

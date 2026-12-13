@@ -3,15 +3,18 @@ package app.tandemforactual.ui.core.platform
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.BINARY_MIME_TYPE
+import app.tandemforactual.ui.core.CSV_EXTENSION
+import app.tandemforactual.ui.core.CSV_MIME_TYPE
 import app.tandemforactual.ui.core.INTUIT_QFX_MIME_TYPE
 import app.tandemforactual.ui.core.OFX_MIME_TYPE
 import app.tandemforactual.ui.core.PLAIN_TEXT_MIME_TYPE
 import app.tandemforactual.ui.core.QFX_MIME_TYPE
+import app.tandemforactual.ui.core.QIF_EXTENSION
 
-private val STATEMENT_EXTENSIONS = setOf("csv", "tsv", "ofx", "qfx", "qif")
+private val STATEMENT_EXTENSIONS = setOf(CSV_EXTENSION, "tsv", "ofx", "qfx", QIF_EXTENSION)
 private val STATEMENT_MIME_TYPES =
     setOf(
-        "text/csv",
+        CSV_MIME_TYPE,
         "text/comma-separated-values",
         "text/tab-separated-values",
         "application/csv",

@@ -25,7 +25,8 @@ suspend fun refreshWatch(
     publish: suspend (WatchSummary?) -> Unit,
 ) {
     val preferences = AppPreferencesStore(database).read()
-    val waitsForUnlock = preferences[BIOMETRIC_LOCK_ENABLED_KEY] == "true" && WatchSettings.from(preferences).summaryAfterUnlock
+    val waitsForUnlock =
+        preferences[BIOMETRIC_LOCK_ENABLED_KEY]?.toBooleanStrictOrNull() == true && WatchSettings.from(preferences).summaryAfterUnlock
     if (!afterUnlock && waitsForUnlock) return
     val summary = watchSummary(database, preferences, todayIso, nowEpochMs, openBudget)
     val keepsShown =

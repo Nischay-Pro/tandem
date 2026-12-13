@@ -12,7 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.FloatingAction
 import app.tandemforactual.ui.app.FloatingActionClearance
+import app.tandemforactual.ui.core.CATEGORY_RECORD
+import app.tandemforactual.ui.core.DELETED_FIELD
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.UNSELECTED_GROUP_DELETE_DESTINATION
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.session.DragReorderState
@@ -105,7 +111,7 @@ internal fun CategoryGroupScreen(
         )
         return
     }
-    val isTrackingBudget = isLiveBudget && state.budgetDisplaySettings?.budgetType == "tracking"
+    val isTrackingBudget = isLiveBudget && state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
     val groups = liveBudgetMonth?.groups.orEmpty()
     val selectedGroupId = mobileSession.budgetQueue.resolveCategoryGroupId(state.selectedBudgetId, state.selectedCategoryGroupId)
     val group = groups.firstOrNull { it.id == selectedGroupId } ?: groups.firstOrNull()
@@ -185,7 +191,7 @@ private fun CategoryGroupUsageSheet(
                         mobileSession.categoryRecords
                             .filter { record ->
                                 val body = record.recordBody()
-                                (body?.stringValue("group") ?: body?.stringValue("group_id")) == group.id
+                                (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group.id
                             }.map { it.recordId }
                     openRulesUsing(state, navigation, listOf(group.id) + group.categories.map { it.id } + categoryIds, group.name)
                 },
@@ -229,7 +235,7 @@ private fun rememberHiddenCategoryLists(
         ) {
             val visibilityOverrides = mobileSession.budgetQueue.categoryGroupVisibilityOverridesFor(state.selectedBudgetId)
             mobileSession.categoryGroupRecords.filter { record ->
-                visibilityOverrides[record.recordId] ?: (record.recordBody()?.booleanValue("hidden") == true)
+                visibilityOverrides[record.recordId] ?: (record.recordBody()?.booleanValue(HIDDEN_FIELD) == true)
             }
         }
     val categoryVisibilityOverrides = mobileSession.budgetQueue.categoryVisibilityOverridesFor(state.selectedBudgetId)
@@ -239,8 +245,8 @@ private fun rememberHiddenCategoryLists(
             mobileSession.categoryRecords.filter { record ->
                 val body = record.recordBody()
                 record.recordId !in deletedCategoryIds &&
-                    (categoryVisibilityOverrides[record.recordId] ?: body?.booleanValue("hidden") ?: false) &&
-                    (body?.stringValue("group") ?: body?.stringValue("group_id")) == group?.id
+                    (categoryVisibilityOverrides[record.recordId] ?: body?.booleanValue(HIDDEN_FIELD) ?: false) &&
+                    (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group?.id
             }
         }
     val queuedHiddenCategoryMoves = mobileSession.budgetQueue.budgetReorderMovesFor(state.selectedBudgetId, hiddenCategoryScopeId)
@@ -312,9 +318,9 @@ private fun DeleteCategoryGroupDialog(
             group.categories.isNotEmpty() ||
                 mobileSession.categoryRecords.any { record ->
                     val body = record.recordBody()
-                    record.recordType == "category" &&
-                        body?.booleanValue("deleted") != true &&
-                        (body?.stringValue("group") ?: body?.stringValue("group_id")) == group.id
+                    record.recordType == CATEGORY_RECORD &&
+                        body?.booleanValue(DELETED_FIELD) != true &&
+                        (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group.id
                 }
         }
     DestructiveConfirmationDialog(

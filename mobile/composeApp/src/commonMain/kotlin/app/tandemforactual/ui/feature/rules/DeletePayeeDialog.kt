@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.rules
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
@@ -60,7 +61,7 @@ internal fun DeletePayeeDialog(
                     mobileSession.budgetEdits.manageBudgetPayee(
                         state.selectedBudgetId,
                         selectedPayee.first,
-                        "delete",
+                        DELETE_ACTION,
                         null,
                         null,
                         state.encryptedPassword.takeIf { it.isNotBlank() },

@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
 import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.CardDueReminders
@@ -138,7 +139,7 @@ private class BackgroundSyncRun(
 
     suspend fun sync(afterAutomation: Boolean): IosBackgroundSyncAlerts {
         val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
-        if (preferences[BACKGROUND_SYNC_ENABLED_KEY] != "true" && !afterAutomation) return skipped()
+        if (preferences[BACKGROUND_SYNC_ENABLED_KEY]?.toBooleanStrictOrNull() != true && !afterAutomation) return skipped()
         val policy = NotificationPolicy.read(preferences)
         syncRemindersEnabled = policy.allows(AlertKind.SYNC_FAILURE, platformMinuteOfDay())
         return syncSharedBudget(preferences, policy)
@@ -296,7 +297,7 @@ private suspend fun postSyncAlerts(
     val policy = NotificationPolicy.read(preferences)
     val overspending =
         if (choices.overspending) {
-            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, platformTodayIsoDate().take(7))
+            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, monthIdOf(platformTodayIsoDate()))
             policy.overspendingForBudget(message, choices.encrypted)
         } else {
             null

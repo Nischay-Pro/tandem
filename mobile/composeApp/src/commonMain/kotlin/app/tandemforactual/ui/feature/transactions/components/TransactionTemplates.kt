@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.TRANSFER
@@ -90,7 +91,7 @@ internal fun AppState.applyTemplate(
     transactionCategory = template.categoryName.orEmpty()
     val account =
         accounts.firstOrNull { record ->
-            record.recordId == template.accountId && !record.localDeleted && record.recordBody()?.booleanValue("closed") != true
+            record.recordId == template.accountId && !record.localDeleted && record.recordBody()?.booleanValue(CLOSED_FIELD) != true
         }
     account?.recordName()?.let { name ->
         newTransactionAccountId = account.recordId

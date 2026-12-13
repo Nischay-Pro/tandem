@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -179,7 +180,7 @@ private fun ForgetBudgetPasswordWhenLocked(
         val rejection = mobileSession.budgetPasswordRejection
         if (rejection != null && state.selectedBudgetEncrypted) {
             state.encryptedPassword = ""
-            if (rejection == "budget_password_incorrect") {
+            if (rejection == BUDGET_PASSWORD_INCORRECT_ERROR_CODE) {
                 val secretId = budgetPasswordSecretId(state.selectedBudgetId)
                 authenticator?.deleteSecret(secretId)
                 authenticator?.forgetPasswordCheck(secretId)
@@ -218,7 +219,7 @@ private fun EncryptedBudgetUnlock(
                 rememberWithBiometrics = hasStoredPassword || state.biometricLockEnabled,
                 error =
                     when (mobileSession.budgetPasswordRejection) {
-                        "budget_password_incorrect" -> uiText(Res.string.unlock_budget_password_rejected)
+                        BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.unlock_budget_password_rejected)
                         else -> null
                     },
             )

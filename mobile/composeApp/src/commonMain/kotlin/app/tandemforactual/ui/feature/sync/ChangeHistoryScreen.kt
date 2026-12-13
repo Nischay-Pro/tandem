@@ -38,6 +38,9 @@ import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.PlanningHistory
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformFormatTimeAtEpochMilliseconds
@@ -260,7 +263,7 @@ private fun changeLabel(
 ): String {
     val source =
         set.rows.firstNotNullOfOrNull { row ->
-            row.current["financial_id"]?.let(sources::get)?.takeIf { row.dataset == "transactions" }
+            row.current["financial_id"]?.let(sources::get)?.takeIf { row.dataset == TRANSACTIONS_FIELD }
         }
     return listOfNotNull(changeDeviceLabel(set.node, thisDevice, deviceNames), source).joinToString(" · ")
 }
@@ -277,7 +280,7 @@ private fun visibleChangeSets(
         }.filter { set ->
             when (filter) {
                 ChangeFilter.ALL -> true
-                ChangeFilter.TRANSACTIONS -> set.rows.any { it.dataset == "transactions" }
+                ChangeFilter.TRANSACTIONS -> set.rows.any { it.dataset == TRANSACTIONS_FIELD }
                 ChangeFilter.BUDGET -> set.rows.any { it.dataset in BUDGET_DATASETS }
                 ChangeFilter.SETUP -> set.rows.any { it.dataset in SETUP_DATASETS }
                 ChangeFilter.OTHER_DEVICES -> set.node != history?.deviceNode
@@ -490,10 +493,10 @@ private const val MAX_DETAIL_ROWS = 6
 
 private fun datasetIcon(dataset: String): ImageVector =
     when (dataset) {
-        "transactions" -> Lucide.Receipt
+        TRANSACTIONS_FIELD -> Lucide.Receipt
         "payees", "payee_mapping" -> Lucide.Store
-        "categories", "category_groups", "category_mapping" -> Lucide.Tags
-        "accounts" -> Lucide.WalletCards
+        CATEGORIES_FIELD, "category_groups", "category_mapping" -> Lucide.Tags
+        ACCOUNTS_SCOPE -> Lucide.WalletCards
         "rules" -> Lucide.Wand
         "schedules" -> Lucide.CalendarClock
         "dashboard" -> Lucide.LayoutDashboard

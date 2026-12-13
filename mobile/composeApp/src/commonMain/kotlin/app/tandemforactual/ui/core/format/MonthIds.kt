@@ -6,7 +6,7 @@ import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.YEAR_LENGTH
 
-internal fun currentMonthId(): String = platformTodayIsoDate().take(MONTH_LENGTH).takeIf { it.length == MONTH_LENGTH } ?: "2026-05"
+internal fun currentMonthId(): String = monthIdOf(platformTodayIsoDate()).takeIf { it.length == MONTH_LENGTH } ?: "2026-05"
 
 internal fun currentMonthLabel(): String {
     val parts = currentMonthId().split('-')
@@ -30,7 +30,7 @@ internal data class ReportMonth(
 
 internal fun parseReportMonth(monthId: String): ReportMonth? {
     if (monthId.length != MONTH_LENGTH || monthId[YEAR_LENGTH] != '-') return null
-    val year = monthId.take(YEAR_LENGTH).toIntOrNull() ?: return null
+    val year = yearOf(monthId).toIntOrNull() ?: return null
     val month = monthId.takeLast(2).toIntOrNull() ?: return null
     return ReportMonth(year, month).takeIf { year in 1..MAX_YEAR && month in 1..MONTHS_PER_YEAR }
 }
@@ -40,7 +40,7 @@ internal fun monthFromNow(
     today: String,
     offset: Int,
 ): String {
-    val index = today.take(YEAR_LENGTH).toInt() * MONTHS_PER_YEAR + today.substring(MONTH_START, MONTH_LENGTH).toInt() - 1 + offset
+    val index = yearOf(today).toInt() * MONTHS_PER_YEAR + today.substring(MONTH_START, MONTH_LENGTH).toInt() - 1 + offset
     return platformFormatMonth(index / MONTHS_PER_YEAR, index % MONTHS_PER_YEAR + 1, abbreviated = false)
 }
 

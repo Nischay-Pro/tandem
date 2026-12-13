@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.transactionIsoDate
 
 internal fun daysInSearchMonth(
@@ -14,7 +15,7 @@ internal fun daysInSearchMonth(
 internal fun searchDateMonthId(dateQuery: ActivitySearchDateQuery): String? {
     val start = dateQuery.startInclusive ?: return null
     val end = dateQuery.endInclusive ?: return null
-    val monthId = start.take(7)
+    val monthId = monthIdOf(start)
     val parts = monthId.split('-')
     val year = parts.getOrNull(0)?.toIntOrNull() ?: return null
     val month = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it in 1..12 } ?: return null

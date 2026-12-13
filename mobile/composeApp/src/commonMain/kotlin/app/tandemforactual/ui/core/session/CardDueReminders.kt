@@ -16,11 +16,11 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
 import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
@@ -51,12 +51,12 @@ internal fun nextDueDate(
     today: String,
 ): String {
     fun on(monthId: String) = "$monthId-${dueDay.coerceAtMost(daysInMonth(monthId) ?: dueDay).toString().padStart(2, '0')}"
-    val month = today.take(MONTH_LENGTH)
+    val month = monthIdOf(today)
     val thisMonth = on(month)
     return if (thisMonth >= today) {
         thisMonth
     } else {
-        on(ActualDates.addDays("$month-28", DAYS_FROM_28TH_INTO_NEXT_MONTH).take(MONTH_LENGTH))
+        on(monthIdOf(ActualDates.addDays("$month-28", DAYS_FROM_28TH_INTO_NEXT_MONTH)))
     }
 }
 

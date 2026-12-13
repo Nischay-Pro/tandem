@@ -4,8 +4,11 @@ import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.BANK_SYNC_FAILED_ERROR_CODE
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_ATTEMPTS_EXCEEDED
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.FILE_ACCESS_DENIED_ERROR_CODE
 import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_CREDENTIALS_ERROR_CODE
@@ -20,6 +23,7 @@ import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
 import app.tandemforactual.ui.core.RATE_LIMITED_ERROR_CODE
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
 import app.tandemforactual.ui.core.SERVER_TIMEOUT_ERROR_CODE
+import app.tandemforactual.ui.core.SERVER_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
@@ -109,7 +113,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         READ_ONLY_ERROR to Res.string.session_read_only_mode,
         "certificate_untrusted" to Res.string.session_api_certificate_untrusted,
         "actual_unavailable" to Res.string.session_api_actual_unavailable,
-        "server_unavailable" to Res.string.session_api_server_unavailable,
+        SERVER_UNAVAILABLE_ERROR_CODE to Res.string.session_api_server_unavailable,
         RATE_LIMITED_ERROR_CODE to Res.string.session_api_rate_limited,
         "tandem_not_ready" to Res.string.session_api_tandem_not_ready,
         SERVER_TIMEOUT_ERROR_CODE to Res.string.session_api_server_timeout,
@@ -121,8 +125,8 @@ private val fixedFailureMessages: Map<String, StringResource> =
         SIGN_IN_REQUIRED_ERROR_CODE to Res.string.session_api_sign_in_required,
         "api_key_not_allowed" to Res.string.session_api_key_not_allowed,
         "permission_denied" to Res.string.session_api_key_bank_permission,
-        "file_access_denied" to Res.string.session_api_key_budget_access,
-        "bank_sync_failed" to Res.string.session_api_bank_sync_failed,
+        FILE_ACCESS_DENIED_ERROR_CODE to Res.string.session_api_key_budget_access,
+        BANK_SYNC_FAILED_ERROR_CODE to Res.string.session_api_bank_sync_failed,
         "bank_sync_busy" to Res.string.session_api_bank_sync_busy,
         "duplicate_imported_id" to Res.string.session_api_duplicate_imported_id,
         "statement_preview_failed" to Res.string.session_api_statement_preview_failed,
@@ -130,7 +134,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
         BUDGET_PASSWORD_REQUIRED_ERROR_CODE to Res.string.session_api_budget_password_required,
         BUDGET_PASSWORD_INCORRECT_ERROR_CODE to Res.string.session_api_invalid_budget_password,
-        "budget_password_attempts_exceeded" to Res.string.session_api_budget_password_attempts_exceeded,
+        BUDGET_PASSWORD_ATTEMPTS_EXCEEDED to Res.string.session_api_budget_password_attempts_exceeded,
         OPERATION_UNCERTAIN_ERROR_CODE to Res.string.session_api_operation_uncertain,
         OPERATION_IN_PROGRESS_ERROR_CODE to Res.string.session_api_operation_in_progress,
         OPERATION_NOT_FOUND_ERROR_CODE to Res.string.session_api_operation_not_found,

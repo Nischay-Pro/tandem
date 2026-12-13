@@ -16,7 +16,6 @@ import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.ID_FIELD
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.SPENT_FIELD
 import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
@@ -24,6 +23,7 @@ import app.tandemforactual.ui.core.TOTAL_BUDGETED_FIELD
 import app.tandemforactual.ui.core.TOTAL_SPENT_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_FIELD
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
@@ -119,9 +119,9 @@ suspend fun readAutomationBudget(
     todayIso: String,
 ): AutomationBudgetNumbers {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val month = automationInput(input.month) ?: todayIso.take(MONTH_LENGTH)
+    val month = automationInput(input.month) ?: monthIdOf(todayIso)
     if (!MONTH.matches(month)) {
-        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(MONTH_LENGTH)))
+        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, monthIdOf(todayIso)))
     }
     val body =
         repository.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.recordBody()

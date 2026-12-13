@@ -64,7 +64,11 @@ private suspend fun widgetSnapshotText() =
 
 /** An encrypted budget's vault, opened only when the person turned on widget amounts and its password is kept; otherwise Locked. */
 private suspend fun readableVault(preferences: Map<String, String>): TandemDatabase? {
-    if (preferences[SELECTED_BUDGET_ENCRYPTED_KEY] != "true" || preferences[ENCRYPTED_WIDGET_AMOUNTS_KEY] != "true") return null
+    if (preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() != true ||
+        preferences[ENCRYPTED_WIDGET_AMOUNTS_KEY]?.toBooleanStrictOrNull() != true
+    ) {
+        return null
+    }
     val budgetId = sharedBudgetId(preferences) ?: return null
     return iosReadablePassword(budgetId)?.let { IosEncryptedBudgetVault().open(budgetId, it) }
 }

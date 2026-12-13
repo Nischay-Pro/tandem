@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.TOMBSTONE_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -51,8 +54,8 @@ internal fun rememberManagedPayees(payeeRecords: List<BudgetRecordEntity>): List
                 val body = record.recordBody()
                 record.localDeleted ||
                     record.remoteDeleted ||
-                    body?.booleanValue("tombstone") == true ||
-                    body?.stringValue("transfer_acct") != null
+                    body?.booleanValue(TOMBSTONE_FIELD) == true ||
+                    body?.stringValue(TRANSFER_ACCT_COLUMN) != null
             }.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
             .distinctBy { it.first }
             .sortedBy { it.second.lowercase() }
@@ -68,8 +71,8 @@ internal fun rememberPayeeCategoryOptions(categoryRecords: List<BudgetRecordEnti
                 .filterNot { record ->
                     record.localDeleted ||
                         record.remoteDeleted ||
-                        record.recordBody()?.booleanValue("tombstone") == true ||
-                        record.recordBody()?.booleanValue("hidden") == true
+                        record.recordBody()?.booleanValue(TOMBSTONE_FIELD) == true ||
+                        record.recordBody()?.booleanValue(HIDDEN_FIELD) == true
                 }.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
                 .sortedBy { it.second.lowercase() }
     }

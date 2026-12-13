@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.LEAP_CENTURY_EVERY
 import app.tandemforactual.ui.core.LEAP_YEAR_EVERY
 import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.YEARS_PER_CENTURY
 import app.tandemforactual.ui.core.YEAR_LENGTH
 
@@ -84,3 +85,7 @@ internal fun transactionIsoDate(
 
 internal fun displayTransactionDate(value: String): String =
     parseIsoDate(value)?.let { (year, month, day) -> formatDate(CalendarDate(year, month, day)) } ?: value
+
+internal fun monthIdOf(isoDate: String): String = isoDate.take(MONTH_LENGTH)
+
+internal fun yearOf(isoDate: String): String = isoDate.take(YEAR_LENGTH)

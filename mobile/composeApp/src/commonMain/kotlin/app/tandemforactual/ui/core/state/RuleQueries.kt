@@ -5,8 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.ACTIONS_FIELD
+import app.tandemforactual.ui.core.AND_CONDITIONS_OP
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
+import app.tandemforactual.ui.core.CONDITIONS_OP_FIELD
+import app.tandemforactual.ui.core.DEFAULT_STAGE
+import app.tandemforactual.ui.core.DESCRIPTION_FIELD
 import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
@@ -54,7 +58,8 @@ private fun BudgetRecordEntity.liveDefaultRuleBody(): JsonObject? {
     val body = recordBody() ?: return null
     val stage = body[STAGE_FIELD]?.jsonPrimitive?.contentOrNull
     val isDefaultAndRule =
-        body.booleanValue(TOMBSTONE_FIELD) != true && (stage == null || stage == "default") && body.stringValue("conditionsOp") == "and"
+        body.booleanValue(TOMBSTONE_FIELD) != true && (stage == null || stage == DEFAULT_STAGE) &&
+            body.stringValue(CONDITIONS_OP_FIELD) == AND_CONDITIONS_OP
     return body.takeIf { isDefaultAndRule }
 }
 
@@ -101,4 +106,4 @@ private fun payeeValues(value: JsonElement?): List<String> =
         else -> emptyList()
     }
 
-private val PAYEE_FIELDS = setOf(PAYEE_FIELD, "description")
+private val PAYEE_FIELDS = setOf(PAYEE_FIELD, DESCRIPTION_FIELD)

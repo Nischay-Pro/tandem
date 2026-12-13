@@ -20,11 +20,12 @@ import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.SPENT_FIELD
-import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatShortDate
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.reportMonthLabel
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
@@ -76,7 +77,7 @@ suspend fun answerAutomationQuestion(
     val period = questionPeriod(question.period, todayIso)
     val ranged = period !is QuestionPeriod.Month
     val month = period.months.last()
-    val whenText = periodLabel(QuestionPeriod.Month(month, current = month == todayIso.take(7)))
+    val whenText = periodLabel(QuestionPeriod.Month(month, current = month == monthIdOf(todayIso)))
     val category = automationInput(question.category)
     val read = AutomationReadInput(category = category, month = month)
     val ask = question.ask.trim().lowercase()
@@ -209,7 +210,7 @@ private suspend fun billsAnswer(
 
 private fun dayLabel(date: String): String =
     formatShortDate(
-        CalendarDate(date.take(YEAR_LENGTH).toInt(), date.substring(MONTH_START, MONTH_LENGTH).toInt(), date.substring(DAY_START).toInt()),
+        CalendarDate(yearOf(date).toInt(), date.substring(MONTH_START, MONTH_LENGTH).toInt(), date.substring(DAY_START).toInt()),
     )
 
 private val RANGED_ASKS = setOf(SPENT_FIELD, BUDGETED_FIELD, "overspent")

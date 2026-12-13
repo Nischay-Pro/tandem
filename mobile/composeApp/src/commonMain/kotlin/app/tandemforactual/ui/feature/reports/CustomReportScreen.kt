@@ -36,6 +36,7 @@ import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
 import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -552,7 +553,7 @@ internal fun runInPeriods(
     val to =
         when (result.to) {
             periodToday -> today
-            else -> ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(result.to.take(7), 1)), -1)
+            else -> ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(monthIdOf(result.to), 1)), -1)
         }
-    return result.copy(from = start.startOf(result.from.take(7)), to = to)
+    return result.copy(from = start.startOf(monthIdOf(result.from)), to = to)
 }

@@ -6,6 +6,13 @@ import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.generated.resources.Res
@@ -51,7 +58,7 @@ internal fun ConflictVersionChoice(
     val unavailable = stringResource(Res.string.sync_value_unavailable)
 
     fun amountOf(version: JsonObject?): String =
-        (version?.get("amount") as? JsonPrimitive)?.longOrNull?.let(state::maskedSignedCurrency) ?: unavailable
+        (version?.get(AMOUNT_FIELD) as? JsonPrimitive)?.longOrNull?.let(state::maskedSignedCurrency) ?: unavailable
     val thisDeviceKeepable = operation.action == LocalWriteAction.DELETE.name || record?.remoteDeleted != true
     LaunchedEffect(operation.operationId, thisDeviceKeepable) {
         if (!thisDeviceKeepable) review.keepThisDevice = false
@@ -109,13 +116,13 @@ private fun conflictEditedFieldLabels(userEditedFields: Set<String>?): List<Stri
         .orEmpty()
         .mapNotNull { field ->
             when (field) {
-                "amount" -> stringResource(Res.string.sync_field_amount)
-                "category" -> stringResource(Res.string.sync_field_category)
-                "payee" -> stringResource(Res.string.sync_field_payee)
-                "date" -> stringResource(Res.string.sync_field_date)
-                "notes" -> stringResource(Res.string.sync_field_notes)
-                "account" -> stringResource(Res.string.sync_field_account)
-                "cleared" -> stringResource(Res.string.sync_field_cleared)
+                AMOUNT_FIELD -> stringResource(Res.string.sync_field_amount)
+                CATEGORY_FIELD -> stringResource(Res.string.sync_field_category)
+                PAYEE_FIELD -> stringResource(Res.string.sync_field_payee)
+                DATE_FIELD -> stringResource(Res.string.sync_field_date)
+                NOTES_FIELD -> stringResource(Res.string.sync_field_notes)
+                ACCOUNT_FIELD -> stringResource(Res.string.sync_field_account)
+                CLEARED_FIELD -> stringResource(Res.string.sync_field_cleared)
                 else -> null
             }
         }.distinct()

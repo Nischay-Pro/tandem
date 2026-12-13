@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.banking
 
+import app.tandemforactual.ui.core.GB_COUNTRY_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -41,7 +42,7 @@ import app.tandemforactual.ui.generated.resources.bank_country_sk
 /** Names for the countries European bank providers serve. */
 internal fun countryName(code: String): UiText =
     mapOf(
-        "GB" to Res.string.bank_country_gb,
+        GB_COUNTRY_CODE to Res.string.bank_country_gb,
         "DE" to Res.string.bank_country_de,
         "FR" to Res.string.bank_country_fr,
         "ES" to Res.string.bank_country_es,

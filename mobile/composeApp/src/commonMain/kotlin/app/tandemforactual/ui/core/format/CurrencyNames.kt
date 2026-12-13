@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.planning.CurrencyInfo
-import app.tandemforactual.ui.core.EURO_CURRENCY_CODE
+import app.tandemforactual.ui.core.EUR_CURRENCY_CODE
 import app.tandemforactual.ui.core.EU_FLAG_REGION
 
 /** The currency's name in the device language, or null when the device doesn't know it. */
@@ -21,7 +21,7 @@ internal val CurrencyInfo.flagCode: String?
     get() {
         val issuer = code.take(2)
         return when {
-            code == EURO_CURRENCY_CODE -> EU_FLAG_REGION
+            code == EUR_CURRENCY_CODE -> EU_FLAG_REGION
             issuer in countryCodes -> issuer
             else -> countryCodes.singleOrNull()
         }

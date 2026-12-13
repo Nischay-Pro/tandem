@@ -29,6 +29,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -364,18 +376,18 @@ private fun pendingTransactionSummary(
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
     val details =
         buildList {
-            patch?.longValue("amount")?.let { add(state.maskedSignedCurrency(it)) }
-            val categoryId = patch?.stringValue("category") ?: patch?.stringValue("categoryId")
+            patch?.longValue(AMOUNT_FIELD)?.let { add(state.maskedSignedCurrency(it)) }
+            val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)
             categoryId?.let { id ->
                 add(
                     mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
                         ?: stringResource(Res.string.sync_value_uncategorized),
                 )
             }
-            val payeeId = patch?.stringValue("payee") ?: patch?.stringValue("payeeId")
+            val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
             payeeId?.let { id -> add(mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id) }
-            patch?.stringValue("date")?.let { add(formatLiveDate(it)) }
-            if (patch?.containsKey("notes") == true) add(stringResource(Res.string.sync_change_note_changed))
+            patch?.stringValue(DATE_FIELD)?.let { add(formatLiveDate(it)) }
+            if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_note_changed))
         }
     return details.take(2).joinToString(" · ").ifBlank {
         if (operation.action == LocalWriteAction.DELETE.name) {
@@ -394,11 +406,11 @@ private fun pendingScheduleSummary(
 ): String =
     listOfNotNull(
         when (action) {
-            "skip" -> stringResource(Res.string.sync_schedule_action_skip)
-            "post" -> stringResource(Res.string.sync_schedule_action_post)
-            "edit" -> stringResource(Res.string.sync_schedule_action_edit)
-            "create" -> stringResource(Res.string.sync_schedule_action_create)
-            "delete" -> stringResource(Res.string.sync_value_delete)
+            SKIP_ACTION -> stringResource(Res.string.sync_schedule_action_skip)
+            POST_ACTION -> stringResource(Res.string.sync_schedule_action_post)
+            EDIT_ACTION -> stringResource(Res.string.sync_schedule_action_edit)
+            CREATE_ACTION -> stringResource(Res.string.sync_schedule_action_create)
+            DELETE_ACTION -> stringResource(Res.string.sync_value_delete)
             else -> null
         },
         schedule?.amountMinor?.let(state::maskedCurrency),

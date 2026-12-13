@@ -6,6 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.planning.PendingPlanningChange
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
@@ -35,23 +42,24 @@ internal fun syncCenterWork(
     val transactionsNeedingReview =
         mobileSession.pendingWrites.filter {
             it.budgetId == state.selectedBudgetId &&
-                it.recordType == "transaction" &&
-                it.status in setOf("conflict", "uncertain", "rejected")
+                it.recordType == TRANSACTION_RECORD &&
+                it.status in setOf(CONFLICT_STATUS, UNCERTAIN_STATUS, REJECTED_STATUS)
         }
     val transactionsWaiting =
         mobileSession.pendingWrites.filter {
-            it.budgetId == state.selectedBudgetId && it.recordType == "transaction" && it.status in setOf("queued", "sending")
+            it.budgetId == state.selectedBudgetId && it.recordType == TRANSACTION_RECORD &&
+                it.status in setOf(QUEUED_STATUS, SENDING_STATUS)
         }
     val budgetMutations = mobileSession.budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId)
     val budgetMutationReviews = mobileSession.budgetQueue.budgetMutationReviewsFor(state.selectedBudgetId)
     val scheduleActions =
         mobileSession.pendingWrites.filter {
             it.budgetId == state.selectedBudgetId &&
-                it.recordType == "schedule-action" &&
-                it.status in setOf("queued", "sending", "uncertain", "conflict", "rejected")
+                it.recordType == SCHEDULE_ACTION_RECORD &&
+                it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
         }
-    val schedulesNeedingReview = scheduleActions.filter { it.status in setOf("uncertain", "conflict", "rejected") }
-    val schedulesWaiting = scheduleActions.filter { it.status in setOf("queued", "sending") }
+    val schedulesNeedingReview = scheduleActions.filter { it.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS) }
+    val schedulesWaiting = scheduleActions.filter { it.status in setOf(QUEUED_STATUS, SENDING_STATUS) }
     return SyncCenterWork(
         transactionsNeedingReview,
         transactionsWaiting,

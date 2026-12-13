@@ -2,6 +2,18 @@ package app.tandemforactual.ui.feature.banking
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.bank.BankProvider
+import app.tandemforactual.ui.core.BRL_CURRENCY_CODE
+import app.tandemforactual.ui.core.CAD_CURRENCY_CODE
+import app.tandemforactual.ui.core.CZK_CURRENCY_CODE
+import app.tandemforactual.ui.core.DKK_CURRENCY_CODE
+import app.tandemforactual.ui.core.EUR_CURRENCY_CODE
+import app.tandemforactual.ui.core.GBP_CURRENCY_CODE
+import app.tandemforactual.ui.core.HUF_CURRENCY_CODE
+import app.tandemforactual.ui.core.INR_CURRENCY_CODE
+import app.tandemforactual.ui.core.NZD_CURRENCY_CODE
+import app.tandemforactual.ui.core.PLN_CURRENCY_CODE
+import app.tandemforactual.ui.core.SEK_CURRENCY_CODE
+import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -11,19 +23,19 @@ import app.tandemforactual.ui.generated.resources.session_list_comma
 
 private val CURRENCY_REGIONS =
     mapOf(
-        "USD" to Region.US,
-        "CAD" to Region.CA,
-        "EUR" to Region.EU,
-        "GBP" to Region.UK,
-        "BRL" to Region.BR,
-        "NZD" to Region.NZ,
-        "INR" to Region.IN,
-        "CZK" to Region.EU,
-        "DKK" to Region.EU,
-        "HUF" to Region.EU,
-        "PLN" to Region.EU,
+        USD_CURRENCY_CODE to Region.US,
+        CAD_CURRENCY_CODE to Region.CA,
+        EUR_CURRENCY_CODE to Region.EU,
+        GBP_CURRENCY_CODE to Region.UK,
+        BRL_CURRENCY_CODE to Region.BR,
+        NZD_CURRENCY_CODE to Region.NZ,
+        INR_CURRENCY_CODE to Region.IN,
+        CZK_CURRENCY_CODE to Region.EU,
+        DKK_CURRENCY_CODE to Region.EU,
+        HUF_CURRENCY_CODE to Region.EU,
+        PLN_CURRENCY_CODE to Region.EU,
         "RON" to Region.EU,
-        "SEK" to Region.EU,
+        SEK_CURRENCY_CODE to Region.EU,
     )
 
 /** Where the budget's banks most likely are, from its currency; empty when the currency doesn't say. */

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
@@ -117,7 +118,7 @@ private fun rememberBudgetMonthSummaries(
     val repository = mobileSession.repository
     val watching = monthIds.isNotEmpty()
     val records by remember(repository, budgetId, watching) {
-        if (repository == null || !watching) emptyRecords() else repository.observeRecords(budgetId, "budget-month")
+        if (repository == null || !watching) emptyRecords() else repository.observeRecords(budgetId, BUDGET_MONTH_RECORD)
     }.collectAsState(emptyList())
     val queue = mobileSession.budgetQueue
     val pending = queue.pendingBudgetMutationsFor(budgetId)

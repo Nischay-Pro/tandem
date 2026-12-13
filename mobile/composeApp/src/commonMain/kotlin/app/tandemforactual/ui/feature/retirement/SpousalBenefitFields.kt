@@ -21,6 +21,7 @@ import app.tandemforactual.data.regions.us.pension.SpousalBenefit
 import app.tandemforactual.data.regions.us.pension.SpousalReason
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -104,7 +105,7 @@ internal fun SpousalBenefitFields(
     TextFieldCard(
         stringResource(Res.string.retirement_spousal_spouse_birth_year),
         draft.birthYear,
-        { draft.birthYear = it.filter(Char::isDigit).take(4) },
+        { draft.birthYear = it.filter(Char::isDigit).take(YEAR_LENGTH) },
         TextFieldOptions(placeholder = stringResource(Res.string.retirement_optional), keyboardOptions = number),
     )
     draft.birthYearOrNull?.let { year ->

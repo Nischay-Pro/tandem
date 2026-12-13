@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.format
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.GB_COUNTRY_CODE
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_country_cz
 import app.tandemforactual.ui.generated.resources.bank_country_de
@@ -50,7 +51,7 @@ internal val Region.flagCode: String?
     get() =
         when (this) {
             Region.GLOBAL -> null
-            Region.UK -> "GB"
+            Region.UK -> GB_COUNTRY_CODE
             else -> name
         }
 

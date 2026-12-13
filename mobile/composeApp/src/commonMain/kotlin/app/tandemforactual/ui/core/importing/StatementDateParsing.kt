@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.PARSE_ERROR_EXCERPT_LENGTH
 import app.tandemforactual.ui.core.YEARS_PER_CENTURY
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_date_invalid
 import app.tandemforactual.ui.generated.resources.accounts_import_date_unreadable
@@ -25,7 +26,7 @@ internal fun parseStatementDate(
         return result.also { validateDate(it, value) }
     }
     if (numericText.length >= COMPACT_DATE_LENGTH && numericText.take(COMPACT_DATE_LENGTH).all(Char::isDigit)) {
-        val year = numericText.take(YEAR_LENGTH)
+        val year = yearOf(numericText)
         val month = numericText.substring(YEAR_LENGTH, COMPACT_MONTH_END)
         val day = numericText.substring(COMPACT_MONTH_END, COMPACT_DATE_LENGTH)
         return "$year-$month-$day".also { validateDate(it, value) }

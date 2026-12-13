@@ -13,12 +13,10 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
-import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CATEGORY_RECORD
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.HIDDEN_FIELD
-import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_RECORD
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -150,8 +148,8 @@ private suspend fun LocalBudgetRepository.offered(
         .filter { record ->
             val body = record.recordBody()
             when (recordType) {
-                PAYEE_FIELD -> body?.stringValue(TRANSFER_ACCT_COLUMN) == null
-                CATEGORY_FIELD -> body?.booleanValue(HIDDEN_FIELD) != true
+                PAYEE_RECORD -> body?.stringValue(TRANSFER_ACCT_COLUMN) == null
+                CATEGORY_RECORD -> body?.booleanValue(HIDDEN_FIELD) != true
                 else -> body?.booleanValue(CLOSED_FIELD) != true
             }
         }.mapNotNull { record -> record.recordName()?.let { AutomationRecord(record.recordId, it) } }

@@ -13,6 +13,8 @@ import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
+import app.tandemforactual.ui.core.BANK_SYNC_FAILED_ERROR_CODE
+import app.tandemforactual.ui.core.FILE_ACCESS_DENIED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -243,7 +245,7 @@ internal fun providerFailure(
     provider: BankProvider,
     error: Throwable,
 ): UiText =
-    if (provider == SimpleFin && (error as? TandemApiException)?.errorCode == "bank_sync_failed") {
+    if (provider == SimpleFin && (error as? TandemApiException)?.errorCode == BANK_SYNC_FAILED_ERROR_CODE) {
         uiText(Res.string.bank_simplefin_token_rejected)
     } else {
         uiText(Res.string.bank_provider_unreachable, provider.displayName)
@@ -252,6 +254,6 @@ internal fun providerFailure(
 internal fun credentialFailure(error: Throwable): UiText =
     when ((error as? TandemApiException)?.errorCode) {
         "not_admin" -> uiText(Res.string.bank_credentials_not_admin)
-        "file_access_denied" -> uiText(Res.string.bank_credentials_not_owner)
+        FILE_ACCESS_DENIED_ERROR_CODE -> uiText(Res.string.bank_credentials_not_owner)
         else -> uiText(Res.string.bank_server_unreachable_retry)
     }

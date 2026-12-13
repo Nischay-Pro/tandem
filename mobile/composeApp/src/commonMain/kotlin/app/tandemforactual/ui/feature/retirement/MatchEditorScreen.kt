@@ -28,7 +28,9 @@ import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -155,7 +157,7 @@ internal fun MatchEditorScreen(
     val baseline = remember { edits }
     UnsavedChangesGuard(state, AppRoute.RETIREMENT_MATCH, edits != baseline)
     val palette = tandemPalette
-    val year = platformTodayIsoDate().take(4).toInt()
+    val year = yearOf(platformTodayIsoDate()).toInt()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             stringResource(Res.string.retirement_match_intro),
@@ -325,14 +327,14 @@ private fun MatchPreviewCard(
                 stringResource(
                     Res.string.retirement_match_you_put_in,
                     "${percent.ifBlank { "0" }}%",
-                    planMoney(result.employeeMinor, "USD"),
+                    planMoney(result.employeeMinor, USD_CURRENCY_CODE),
                 ),
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 style = tabularTextStyle,
             )
             Text(
-                stringResource(Res.string.retirement_match_employer_adds, planMoney(result.employerMinor, "USD")),
+                stringResource(Res.string.retirement_match_employer_adds, planMoney(result.employerMinor, USD_CURRENCY_CODE)),
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.SemiBold,
@@ -340,7 +342,11 @@ private fun MatchPreviewCard(
             )
             Text(
                 if (result.missedMinor > 0) {
-                    stringResource(Res.string.retirement_match_put_in_more, planMoney(full, "USD"), planMoney(result.missedMinor, "USD"))
+                    stringResource(
+                        Res.string.retirement_match_put_in_more,
+                        planMoney(full, USD_CURRENCY_CODE),
+                        planMoney(result.missedMinor, USD_CURRENCY_CODE),
+                    )
                 } else {
                     stringResource(Res.string.retirement_match_full)
                 },

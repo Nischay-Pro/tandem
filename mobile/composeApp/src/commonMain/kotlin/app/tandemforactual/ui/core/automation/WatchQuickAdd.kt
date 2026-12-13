@@ -61,7 +61,7 @@ suspend fun addWatchQuickAdd(
         )
     return try {
         val added =
-            if (preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true") {
+            if (preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true) {
                 sealAutomatedTransaction(database, inbox, budgetId, input, WATCH_SOURCE, todayIso, nowEpochMs)
             } else {
                 addAutomatedTransaction(database, budgetId, input, WATCH_SOURCE, todayIso, nowEpochMs)
@@ -73,7 +73,7 @@ suspend fun addWatchQuickAdd(
                 if (added.repeated) {
                     getString(Res.string.watch_quick_add_repeated)
                 } else {
-                    added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY] == "true")
+                    added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true)
                 },
         )
     } catch (error: AutomationException) {

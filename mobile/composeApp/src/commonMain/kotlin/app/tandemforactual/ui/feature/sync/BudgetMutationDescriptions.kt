@@ -6,6 +6,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.ENABLED_FIELD
+import app.tandemforactual.ui.core.FORCE_FIELD
+import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
+import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -124,7 +136,7 @@ internal fun budgetMutationItemName(
     val budgetType =
         if (mutation != null && mutation.kind == BudgetReorderKind.SET_BUDGET_TYPE) {
             stringResource(
-                if (mutationPayload(mutation)?.stringValue("type") == "tracking") {
+                if (mutationPayload(mutation)?.stringValue(TYPE_FIELD) == TRACKING_BUDGET_TYPE) {
                     Res.string.sync_mutation_budget_type_item_tracking
                 } else {
                     Res.string.sync_mutation_budget_type_item_envelope
@@ -134,7 +146,7 @@ internal fun budgetMutationItemName(
             null
         }
     val imported =
-        (mutation?.takeIf { it.kind == BudgetReorderKind.IMPORT_STATEMENT }?.let(::mutationPayload)?.get("transactions") as? JsonArray)
+        (mutation?.takeIf { it.kind == BudgetReorderKind.IMPORT_STATEMENT }?.let(::mutationPayload)?.get(TRANSACTIONS_FIELD) as? JsonArray)
             ?.size
             ?.let { pluralStringResource(Res.plurals.sync_mutation_import_transaction_count, it, formatInteger(it)) }
     return storedName ?: monthName ?: budgetType ?: imported ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
@@ -148,21 +160,21 @@ internal fun budgetMutationChangeTitle(
     mobileSession: TandemMobileSession,
 ): String {
     val payload = mutationPayload(mutation)
-    val month = budgetMutationMonthLabel(payload?.stringValue("month"))
+    val month = budgetMutationMonthLabel(payload?.stringValue(MONTH_FIELD))
     val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
     val categoryName: (String?) -> String = { id ->
         id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
     }
-    val target = payload?.longValue("amountMinor")?.let(state::maskedCurrency)
+    val target = payload?.longValue(AMOUNT_MINOR_FIELD)?.let(state::maskedCurrency)
     val money = target ?: stringResource(Res.string.sync_mutation_money_fallback)
-    val newName = payload?.stringValue("name") ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_fallback)
+    val newName = payload?.stringValue(NAME_FIELD) ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_fallback)
     return when (mutation.kind) {
         BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
             stringResource(Res.string.sync_mutation_change_assign, money, itemName).withMonth(month)
         }
 
         BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
-            val carry = payload?.booleanValue("enabled") == true
+            val carry = payload?.booleanValue(ENABLED_FIELD) == true
             stringResource(if (carry) Res.string.sync_mutation_change_carry_on else Res.string.sync_mutation_change_carry_off, itemName)
                 .withMonth(month)
         }
@@ -171,8 +183,8 @@ internal fun budgetMutationChangeTitle(
             stringResource(
                 Res.string.sync_mutation_change_move_money,
                 money,
-                categoryName(payload?.stringValue("fromCategoryId")),
-                categoryName(payload?.stringValue("toCategoryId")),
+                categoryName(payload?.stringValue(FROM_CATEGORY_ID_FIELD)),
+                categoryName(payload?.stringValue(TO_CATEGORY_ID_FIELD)),
             ).withMonth(month)
         }
 
@@ -182,7 +194,7 @@ internal fun budgetMutationChangeTitle(
         }
 
         BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> {
-            val count = (payload?.get("assignments") as? kotlinx.serialization.json.JsonArray)?.size
+            val count = (payload?.get(ASSIGNMENTS_FIELD) as? kotlinx.serialization.json.JsonArray)?.size
             (
                 count?.let { pluralStringResource(Res.plurals.sync_mutation_change_apply_template_count, it, it) }
                     ?: stringResource(Res.string.sync_mutation_change_apply_template)
@@ -190,7 +202,7 @@ internal fun budgetMutationChangeTitle(
         }
 
         BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
-            val force = payload?.booleanValue("force") == true
+            val force = payload?.booleanValue(FORCE_FIELD) == true
             stringResource(if (force) Res.string.sync_mutation_change_overwrite else Res.string.sync_mutation_change_apply_templates)
                 .withMonth(month)
         }
@@ -254,18 +266,18 @@ private fun budgetStructureChangeTitle(
         }
 
         BudgetReorderKind.RENAME_ACCOUNT -> {
-            stringResource(Res.string.sync_mutation_change_rename_account, payload?.stringValue("name") ?: mutation.name ?: itemName)
+            stringResource(Res.string.sync_mutation_change_rename_account, payload?.stringValue(NAME_FIELD) ?: mutation.name ?: itemName)
         }
 
         BudgetReorderKind.RENAME_PAYEE -> {
-            stringResource(Res.string.sync_mutation_change_rename_payee, payload?.stringValue("name") ?: mutation.name ?: itemName)
+            stringResource(Res.string.sync_mutation_change_rename_payee, payload?.stringValue(NAME_FIELD) ?: mutation.name ?: itemName)
         }
 
         BudgetReorderKind.MERGE_PAYEE -> {
             stringResource(
                 Res.string.sync_mutation_change_merge_payee,
                 itemName,
-                payload?.stringValue("targetPayeeId") ?: stringResource(Res.string.sync_mutation_another_payee),
+                payload?.stringValue(TARGET_PAYEE_ID_FIELD) ?: stringResource(Res.string.sync_mutation_another_payee),
             )
         }
 
@@ -277,7 +289,7 @@ private fun budgetStructureChangeTitle(
         }
 
         BudgetReorderKind.SET_BUDGET_TYPE -> {
-            stringResource(Res.string.sync_mutation_change_budget_type, budgetTypeName(payload?.stringValue("type")))
+            stringResource(Res.string.sync_mutation_change_budget_type, budgetTypeName(payload?.stringValue(TYPE_FIELD)))
         }
 
         else -> {
@@ -365,16 +377,16 @@ internal fun budgetMutationPendingSummary(
     return when (mutation.kind) {
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {
             val amount =
-                payload?.longValue("amountMinor")?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_mutation_money_label)
-            val from = categoryName(payload?.stringValue("fromCategoryId"))
-            val to = categoryName(payload?.stringValue("toCategoryId"))
+                payload?.longValue(AMOUNT_MINOR_FIELD)?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_mutation_money_label)
+            val from = categoryName(payload?.stringValue(FROM_CATEGORY_ID_FIELD))
+            val to = categoryName(payload?.stringValue(TO_CATEGORY_ID_FIELD))
             "$amount · $from → $to"
         }
 
         BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            val target = payload?.longValue("amountMinor")
+            val target = payload?.longValue(AMOUNT_MINOR_FIELD)
             val before =
-                payload?.stringValue("month")?.let { monthId ->
+                payload?.stringValue(MONTH_FIELD)?.let { monthId ->
                     budgetCategoryAssignedMinorFromLastSync(mobileSession, mutation.itemId, monthId)
                 }
             val change =
@@ -388,10 +400,10 @@ internal fun budgetMutationPendingSummary(
 
         BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
             val before =
-                payload?.stringValue("month")?.let { monthId ->
+                payload?.stringValue(MONTH_FIELD)?.let { monthId ->
                     budgetCategoryCarryoverFromLastSync(mobileSession, mutation.itemId, monthId)
                 }
-            val after = payload?.booleanValue("enabled")
+            val after = payload?.booleanValue(ENABLED_FIELD)
             val on = stringResource(Res.string.sync_mutation_on)
             val off = stringResource(Res.string.sync_mutation_off)
             if (before != null && after != null) {
@@ -419,7 +431,7 @@ internal fun budgetMutationPendingSummary(
         -> {
             stringResource(
                 Res.string.sync_mutation_summary_rename,
-                payload?.stringValue("name") ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_short),
+                payload?.stringValue(NAME_FIELD) ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_short),
             )
         }
 
@@ -481,7 +493,8 @@ private fun budgetMutationOtherSummary(
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
             stringResource(
                 Res.string.sync_mutation_summary_hold,
-                payload?.longValue("amountMinor")?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback),
+                payload?.longValue(AMOUNT_MINOR_FIELD)?.let(state::maskedCurrency)
+                    ?: stringResource(Res.string.sync_mutation_money_fallback),
             )
         }
 
@@ -516,7 +529,7 @@ private fun budgetMutationOtherSummary(
         }
 
         BudgetReorderKind.SET_BUDGET_TYPE -> {
-            stringResource(Res.string.sync_mutation_summary_switch, budgetTypeName(payload?.stringValue("type")))
+            stringResource(Res.string.sync_mutation_summary_switch, budgetTypeName(payload?.stringValue(TYPE_FIELD)))
         }
 
         else -> {
@@ -526,4 +539,12 @@ private fun budgetMutationOtherSummary(
 
 @Composable
 private fun budgetTypeName(type: String?): String =
-    stringResource(if (type == "tracking") Res.string.sync_mutation_budget_type_tracking else Res.string.sync_mutation_budget_type_envelope)
+    stringResource(
+        if (type ==
+            TRACKING_BUDGET_TYPE
+        ) {
+            Res.string.sync_mutation_budget_type_tracking
+        } else {
+            Res.string.sync_mutation_budget_type_envelope
+        },
+    )

@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.ACTIVITY_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
@@ -151,7 +153,7 @@ private class LiveBudgetMonthBuilder(
                     ?.mapNotNull { categoryElement ->
                         val category = categoryElement as? JsonObject ?: return@mapNotNull null
                         val id = category.stringValue(ID_FIELD) ?: return@mapNotNull null
-                        id to (category.longValue(BUDGETED_FIELD) ?: category.longValue("assigned") ?: 0L)
+                        id to (category.longValue(BUDGETED_FIELD) ?: category.longValue(ASSIGNED_FIELD) ?: 0L)
                     }.orEmpty()
             }.orEmpty()
             .toMap()
@@ -390,8 +392,8 @@ private fun movedCategorySummary(
     body: JsonObject?,
     pendingCategoryIds: Set<String>,
 ): LiveCategorySummary {
-    val assigned = movedCategory?.assignedMinor ?: body?.longValue(BUDGETED_FIELD) ?: body?.longValue("assigned") ?: 0
-    val activity = movedCategory?.activityMinor ?: body?.longValue("activity") ?: body?.longValue(SPENT_FIELD) ?: 0
+    val assigned = movedCategory?.assignedMinor ?: body?.longValue(BUDGETED_FIELD) ?: body?.longValue(ASSIGNED_FIELD) ?: 0
+    val activity = movedCategory?.activityMinor ?: body?.longValue(ACTIVITY_FIELD) ?: body?.longValue(SPENT_FIELD) ?: 0
     return LiveCategorySummary(
         id = categoryId,
         name = name,
@@ -417,9 +419,9 @@ private fun JsonObject.isHiddenCategory(visibilityOverride: Boolean?): Boolean =
 
 private fun JsonObject.carryover(override: Boolean?): Boolean = override ?: booleanValue(CARRYOVER_FIELD) ?: false
 
-private fun JsonObject.assignedMinor(): Long = longValue(BUDGETED_FIELD) ?: longValue("assigned") ?: 0L
+private fun JsonObject.assignedMinor(): Long = longValue(BUDGETED_FIELD) ?: longValue(ASSIGNED_FIELD) ?: 0L
 
-private fun JsonObject.activityMinor(): Long = longValue("activity") ?: longValue(SPENT_FIELD) ?: longValue("received") ?: 0L
+private fun JsonObject.activityMinor(): Long = longValue(ACTIVITY_FIELD) ?: longValue(SPENT_FIELD) ?: longValue("received") ?: 0L
 
 private fun JsonObject.isIncomeGroup(): Boolean? = booleanValue(IS_INCOME_COLUMN) ?: booleanValue(IS_INCOME_FIELD)
 

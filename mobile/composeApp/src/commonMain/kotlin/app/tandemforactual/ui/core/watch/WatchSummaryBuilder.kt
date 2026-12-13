@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.editingLocked
 import app.tandemforactual.ui.core.state.longValue
@@ -72,7 +73,7 @@ suspend fun watchSummary(
 ): WatchSummary? {
     val budgetId = sharedBudgetId(preferences) ?: return null
     val settings = WatchSettings.from(preferences)
-    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true")
+    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
     val locked =
         WatchSummary(
             version = WatchSummary.VERSION,
@@ -98,7 +99,7 @@ suspend fun watchSummary(
                 preferences,
                 todayIso,
             )
-        return if (preferences[PRIVACY_MODE_ENABLED_KEY] == "true") visible.withoutAmounts() else visible
+        return if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true) visible.withoutAmounts() else visible
     } finally {
         if (database !== mainDatabase) database.close()
     }
@@ -122,7 +123,7 @@ suspend fun watchSummaryFromOpenSession(
             quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
         )
     val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
-    return if (preferences[PRIVACY_MODE_ENABLED_KEY] == "true") visible.withoutAmounts() else visible
+    return if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true) visible.withoutAmounts() else visible
 }
 
 /** The names an Apple Watch summary falls back on, in the device language. */
@@ -148,7 +149,7 @@ private suspend fun visibleSummary(
     preferences: Map<String, String>,
     todayIso: String,
 ): WatchSummary {
-    val month = repository.findRecord(budgetId, BUDGET_MONTH_RECORD, todayIso.take(7))?.recordBody()
+    val month = repository.findRecord(budgetId, BUDGET_MONTH_RECORD, monthIdOf(todayIso))?.recordBody()
     val categories = month?.let(::watchMonthCategories).orEmpty()
     val byId = categories.associateBy { it.id }
     val pinned = watchShownCategories(categories, preferences, budgetId)

@@ -91,7 +91,7 @@ private suspend fun rejectedRename(
 ): RenameTarget {
     val operation =
         localRepository.findWrite(operationId)?.takeIf {
-            it.budgetId == budgetId && it.status == REJECTED_STATUS && it.action == "RENAME_CATEGORY"
+            it.budgetId == budgetId && it.status == REJECTED_STATUS && it.action == BudgetReorderKind.RENAME_CATEGORY.name
         }
     val request =
         operation?.let { rejected ->

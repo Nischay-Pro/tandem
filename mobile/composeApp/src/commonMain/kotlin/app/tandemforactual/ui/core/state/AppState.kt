@@ -9,9 +9,11 @@ import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.ui.core.ACCENT_KEY
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
 import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
+import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
@@ -22,6 +24,9 @@ import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PINNED_CATEGORY_IDS_KEY
 import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
 import app.tandemforactual.ui.core.READ_ONLY_MODE_KEY
+import app.tandemforactual.ui.core.REDUCE_MOTION_MODE_KEY
+import app.tandemforactual.ui.core.REDUCE_MOTION_ON
+import app.tandemforactual.ui.core.REDUCE_MOTION_OVERRIDE_KEY
 import app.tandemforactual.ui.core.REJECTED_EDIT_ALERTS_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_ID_KEY
@@ -31,6 +36,7 @@ import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.SYNC_NETWORK_KEY
 import app.tandemforactual.ui.core.SYNC_ON_OPEN_KEY
 import app.tandemforactual.ui.core.SYNC_REMINDERS_KEY
+import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.automation.NotificationCapture
@@ -90,7 +96,7 @@ private fun AppState.budgetSessionSettings(): Map<String, String> =
         "reportsNetWorthRange" to reportsNetWorthRange,
         "budgetTemplatesJson" to budgetTemplatesJson,
         "statementCsvMappingsJson" to statementCsvMappingsJson,
-        "reduceMotionMode" to (reduceMotionOverride?.let { if (it) "on" else "off" } ?: "system"),
+        REDUCE_MOTION_MODE_KEY to (reduceMotionOverride?.let { if (it) REDUCE_MOTION_ON else REDUCE_MOTION_OFF } ?: "system"),
         "appLanguage" to appLanguage,
     )
 
@@ -230,7 +236,7 @@ internal class AppState :
     var workspace by mutableStateOf(Workspace())
     val listPaneFractionState = mutableStateOf<Float?>(null)
     var listPaneFraction by listPaneFractionState
-    var homeLayout by mutableStateOf("Comfortable")
+    var homeLayout by mutableStateOf(COMFORTABLE_HOME_LAYOUT)
     var budgetShowProgressBars by mutableStateOf(false)
 
     /** Photos chosen as account icons, kept on this device only: Base64 JPEG by "budget id/account id". */
@@ -413,8 +419,8 @@ internal class AppState :
 
     fun persistentSettings(): Map<String, String> =
         mapOf(
-            "theme" to theme.name,
-            "accent" to accent.name,
+            THEME_KEY to theme.name,
+            ACCENT_KEY to accent.name,
             "backgroundStyle" to backgroundStyle,
             "workspace" to workspace.encode(),
             "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
@@ -480,8 +486,8 @@ internal class AppState :
     }
 
     fun restorePersistentSettings(saved: Map<String, String>) {
-        theme = ThemeMode.entries.firstOrNull { it.name == saved["theme"] } ?: theme
-        accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
+        theme = ThemeMode.entries.firstOrNull { it.name == saved[THEME_KEY] } ?: theme
+        accent = AccentChoice.entries.firstOrNull { it.name == saved[ACCENT_KEY] } ?: accent
         backgroundStyle = saved.restoredString("backgroundStyle", backgroundStyle)
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
         listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
@@ -514,9 +520,9 @@ internal class AppState :
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
         restoreBudgetSession(saved)
         reduceMotionOverride =
-            when (saved["reduceMotionMode"]) {
-                "on" -> true
-                "off" -> false
+            when (saved[REDUCE_MOTION_MODE_KEY]) {
+                REDUCE_MOTION_ON -> true
+                REDUCE_MOTION_OFF -> false
                 "system" -> null
                 else -> reduceMotionOverride
             }
@@ -554,8 +560,8 @@ internal class AppState :
                 save = { state ->
                     // Actual and budget passwords must stay out of saved instance state.
                     mapOf(
-                        "theme" to state.theme.name,
-                        "accent" to state.accent.name,
+                        THEME_KEY to state.theme.name,
+                        ACCENT_KEY to state.accent.name,
                         SELECTED_BUDGET_KEY to state.selectedBudget,
                         SELECTED_BUDGET_ID_KEY to state.selectedBudgetId,
                         SELECTED_BUDGET_ENCRYPTED_KEY to state.selectedBudgetEncrypted,
@@ -616,7 +622,7 @@ internal class AppState :
                         ACTUAL_UNSUPPORTED_KEY to state.actualUnsupported,
                         "hasDismissedBudgetHint" to state.hasDismissedBudgetHint,
                         BIOMETRIC_LOCK_ENABLED_KEY to state.biometricLockEnabled,
-                        "reduceMotionOverride" to state.reduceMotionOverride,
+                        REDUCE_MOTION_OVERRIDE_KEY to state.reduceMotionOverride,
                         SYNC_ON_OPEN_KEY to state.syncOnOpen,
                         "appLanguage" to state.appLanguage,
                         BACKGROUND_SYNC_ENABLED_KEY to state.backgroundSyncEnabled,
@@ -633,8 +639,8 @@ internal class AppState :
                 },
                 restore = { saved ->
                     AppState().apply {
-                        theme = ThemeMode.entries.firstOrNull { it.name == saved["theme"] } ?: theme
-                        accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
+                        theme = ThemeMode.entries.firstOrNull { it.name == saved[THEME_KEY] } ?: theme
+                        accent = AccentChoice.entries.firstOrNull { it.name == saved[ACCENT_KEY] } ?: accent
                         selectedBudget = saved[SELECTED_BUDGET_KEY] as? String ?: selectedBudget
                         selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                         selectedBudgetEncrypted = saved[SELECTED_BUDGET_ENCRYPTED_KEY] as? Boolean ?: selectedBudgetEncrypted
@@ -705,7 +711,7 @@ internal class AppState :
                         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"] as? Boolean ?: hasDismissedBudgetHint
                         biometricLockEnabled = saved[BIOMETRIC_LOCK_ENABLED_KEY] as? Boolean ?: biometricLockEnabled
                         selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
-                        reduceMotionOverride = saved["reduceMotionOverride"] as? Boolean
+                        reduceMotionOverride = saved[REDUCE_MOTION_OVERRIDE_KEY] as? Boolean
                         syncOnOpen = saved[SYNC_ON_OPEN_KEY] as? Boolean ?: syncOnOpen
                         appLanguage = saved["appLanguage"] as? String ?: appLanguage
                         backgroundSyncEnabled = saved[BACKGROUND_SYNC_ENABLED_KEY] as? Boolean ?: backgroundSyncEnabled
@@ -722,3 +728,5 @@ internal class AppState :
             )
     }
 }
+
+private const val REDUCE_MOTION_OFF = "off"

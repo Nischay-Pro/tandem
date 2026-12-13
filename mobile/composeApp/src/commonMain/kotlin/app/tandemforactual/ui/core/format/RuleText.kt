@@ -5,21 +5,37 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.ACTIONS_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.APPEND_NOTES_ACTION
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
+import app.tandemforactual.ui.core.CONTAINS_OPERATOR
+import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
+import app.tandemforactual.ui.core.GTE_OPERATOR
+import app.tandemforactual.ui.core.GT_OPERATOR
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
+import app.tandemforactual.ui.core.INFLOW_FIELD
+import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
+import app.tandemforactual.ui.core.IS_NOT_OPERATOR
 import app.tandemforactual.ui.core.IS_OPERATOR
+import app.tandemforactual.ui.core.LTE_OPERATOR
+import app.tandemforactual.ui.core.LT_OPERATOR
 import app.tandemforactual.ui.core.MASKED_NAME
+import app.tandemforactual.ui.core.MATCHES_OPERATOR
 import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.NUM1_FIELD
 import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.OPTIONS_FIELD
 import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.OUTFLOW_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
-import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.POST_STAGE
+import app.tandemforactual.ui.core.PREPEND_NOTES_ACTION
+import app.tandemforactual.ui.core.PRE_STAGE
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.STAGE_FIELD
 import app.tandemforactual.ui.core.VALUE_FIELD
@@ -130,18 +146,18 @@ private val ruleSetTemplates =
 private val ruleOperators =
     mapOf(
         IS_OPERATOR to (Res.string.rules_op_is to Res.string.rules_condition_is),
-        "isNot" to (Res.string.rules_op_is_not to Res.string.rules_condition_is_not),
-        "oneOf" to (Res.string.rules_op_one_of to Res.string.rules_condition_one_of),
-        "notOneOf" to (Res.string.rules_op_not_one_of to Res.string.rules_condition_not_one_of),
-        "contains" to (Res.string.rules_op_contains to Res.string.rules_condition_contains),
-        "doesNotContain" to (Res.string.rules_op_does_not_contain to Res.string.rules_condition_does_not_contain),
-        "matches" to (Res.string.rules_op_matches to Res.string.rules_condition_matches),
-        "isapprox" to (Res.string.rules_op_about to Res.string.rules_condition_about),
+        IS_NOT_OPERATOR to (Res.string.rules_op_is_not to Res.string.rules_condition_is_not),
+        ONE_OF_OPERATOR to (Res.string.rules_op_one_of to Res.string.rules_condition_one_of),
+        NOT_ONE_OF_OPERATOR to (Res.string.rules_op_not_one_of to Res.string.rules_condition_not_one_of),
+        CONTAINS_OPERATOR to (Res.string.rules_op_contains to Res.string.rules_condition_contains),
+        DOES_NOT_CONTAIN_OPERATOR to (Res.string.rules_op_does_not_contain to Res.string.rules_condition_does_not_contain),
+        MATCHES_OPERATOR to (Res.string.rules_op_matches to Res.string.rules_condition_matches),
+        ISAPPROX_OPERATOR to (Res.string.rules_op_about to Res.string.rules_condition_about),
         IS_BETWEEN_OPERATOR to (Res.string.rules_op_between to Res.string.rules_condition_between),
-        "gt" to (Res.string.rules_op_more_than to Res.string.rules_condition_more_than),
-        "gte" to (Res.string.rules_op_at_least to Res.string.rules_condition_at_least),
-        "lt" to (Res.string.rules_op_less_than to Res.string.rules_condition_less_than),
-        "lte" to (Res.string.rules_op_at_most to Res.string.rules_condition_at_most),
+        GT_OPERATOR to (Res.string.rules_op_more_than to Res.string.rules_condition_more_than),
+        GTE_OPERATOR to (Res.string.rules_op_at_least to Res.string.rules_condition_at_least),
+        LT_OPERATOR to (Res.string.rules_op_less_than to Res.string.rules_condition_less_than),
+        LTE_OPERATOR to (Res.string.rules_op_at_most to Res.string.rules_condition_at_most),
     )
 
 private fun plainFieldName(wireField: String?): String? = wireField?.replace('_', ' ')
@@ -198,8 +214,8 @@ internal fun ruleText(
     val actions = (body?.get(ACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val stage =
         when (body?.stringValue(STAGE_FIELD)) {
-            "pre" -> uiText(Res.string.rules_runs_first)
-            POST_ACTION -> uiText(Res.string.rules_runs_last)
+            PRE_STAGE -> uiText(Res.string.rules_runs_first)
+            POST_STAGE -> uiText(Res.string.rules_runs_last)
             else -> null
         }
     val values = RuleValueText(namesByField, displaySettings, privacy)
@@ -260,8 +276,16 @@ internal fun ruleConditionSummary(
             val options = condition[OPTIONS_FIELD] as? JsonObject
             val field =
                 when {
-                    wireField == AMOUNT_FIELD && options?.stringValue("outflow") == "true" -> uiText(Res.string.schedules_money_out)
-                    wireField == AMOUNT_FIELD && options?.stringValue("inflow") == "true" -> uiText(Res.string.schedules_money_in)
+                    wireField == AMOUNT_FIELD && options
+                        ?.stringValue(
+                            OUTFLOW_FIELD,
+                        )?.toBooleanStrictOrNull() == true -> uiText(Res.string.schedules_money_out)
+
+                    wireField == AMOUNT_FIELD && options
+                        ?.stringValue(
+                            INFLOW_FIELD,
+                        )?.toBooleanStrictOrNull() == true -> uiText(Res.string.schedules_money_in)
+
                     else -> ruleFieldLabel(wireField)
                 }
             ruleCondition(field, condition.stringValue(OP_FIELD) ?: IS_OPERATOR, values.text(wireField, condition[VALUE_FIELD]))
@@ -289,8 +313,8 @@ internal fun ruleActionSummary(
             val wireField = action.stringValue(RULE_FIELD_KEY)
             val value = values.text(wireField, action[VALUE_FIELD] as? JsonPrimitive) ?: "".asUiText()
             when (action.stringValue(OP_FIELD)) {
-                "append-notes" -> uiText(Res.string.rules_action_append_notes_value, value)
-                "prepend-notes" -> uiText(Res.string.rules_action_prepend_notes_value, value)
+                APPEND_NOTES_ACTION -> uiText(Res.string.rules_action_append_notes_value, value)
+                PREPEND_NOTES_ACTION -> uiText(Res.string.rules_action_prepend_notes_value, value)
                 "delete-transaction" -> uiText(Res.string.templates_delete_transaction)
                 "link-schedule" -> uiText(Res.string.rules_action_link_schedule)
                 "set-split-amount" -> uiText(Res.string.transactions_split_transaction)
@@ -304,7 +328,7 @@ private fun setAction(
 ): UiText {
     val template = ruleSetTemplates[wireField]
     return when {
-        wireField == CLEARED_FIELD && value == "true".asUiText() -> uiText(Res.string.activity_bulk_mark_cleared)
+        wireField == CLEARED_FIELD && value == true.toString().asUiText() -> uiText(Res.string.activity_bulk_mark_cleared)
         wireField == CLEARED_FIELD -> uiText(Res.string.rules_action_mark_not_cleared)
         template != null -> uiText(template, value)
         else -> uiText(Res.string.budget_undo_set, ruleFieldNoun(wireField), value)

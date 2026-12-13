@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.BUDGET_ID_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -19,15 +24,15 @@ internal fun encodeBudgetTemplates(templates: List<BudgetTemplate>): String =
     JsonArray(
         templates.takeLast(40).map { template ->
             buildJsonObject {
-                put("budgetId", template.budgetId)
-                put("name", template.name.take(60))
+                put(BUDGET_ID_FIELD, template.budgetId)
+                put(NAME_FIELD, template.name.take(60))
                 put(
-                    "assignments",
+                    ASSIGNMENTS_FIELD,
                     JsonArray(
                         template.assignments.take(500).map { (categoryId, amountMinor) ->
                             buildJsonObject {
-                                put("categoryId", categoryId)
-                                put("amountMinor", amountMinor)
+                                put(CATEGORY_ID_FIELD, categoryId)
+                                put(AMOUNT_MINOR_FIELD, amountMinor)
                             }
                         },
                     ),
@@ -46,17 +51,17 @@ internal fun decodeBudgetTemplates(serialized: String): List<BudgetTemplate> {
     return root
         .mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
-            val budgetId = item.text("budgetId")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val name = item.text("name")?.take(60)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val budgetId = item.text(BUDGET_ID_FIELD)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val name = item.text(NAME_FIELD)?.take(60)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val assignments =
-                (item["assignments"] as? JsonArray)
+                (item[ASSIGNMENTS_FIELD] as? JsonArray)
                     .orEmpty()
                     .take(500)
                     .mapNotNull { assignmentElement ->
                         val assignment = assignmentElement as? JsonObject ?: return@mapNotNull null
-                        val categoryId = assignment.text("categoryId")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                        val categoryId = assignment.text(CATEGORY_ID_FIELD)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
                         val amount =
-                            (assignment["amountMinor"] as? JsonPrimitive)
+                            (assignment[AMOUNT_MINOR_FIELD] as? JsonPrimitive)
                                 ?.longOrNull
                                 ?.takeIf { it >= 0 } ?: return@mapNotNull null
                         categoryId to amount

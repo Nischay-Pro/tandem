@@ -12,6 +12,8 @@ import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
+import app.tandemforactual.ui.core.OFF_BUDGET_FIELD
+import app.tandemforactual.ui.core.SORT_ORDER_COLUMN
 import app.tandemforactual.ui.core.TYPE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -63,7 +65,7 @@ internal fun JsonObject.booleanValue(name: String): Boolean? = (this[name] as? J
 
 /** Whether an account record is off budget; its transactions carry no category. */
 internal fun JsonObject?.isOffBudgetAccount(): Boolean =
-    this?.booleanValue(OFFBUDGET_FIELD) == true || this?.booleanValue("offBudget") == true
+    this?.booleanValue(OFFBUDGET_FIELD) == true || this?.booleanValue(OFF_BUDGET_FIELD) == true
 
 internal fun budgetMonthCategoryCarryover(
     remoteJson: String?,
@@ -105,11 +107,11 @@ internal fun liveAccountSummaries(
             kind = kind.kind,
             kindChosen = kind.chosen,
             cardNetwork = cardNetworks[record.recordId]?.takeIf { kind.kind == AccountKind.CREDIT_CARD },
-            offBudget = body.booleanValue(OFFBUDGET_FIELD) ?: body.booleanValue("offBudget") ?: false,
+            offBudget = body.booleanValue(OFFBUDGET_FIELD) ?: body.booleanValue(OFF_BUDGET_FIELD) ?: false,
             closed = closedOverrides[record.recordId] ?: body.booleanValue(CLOSED_FIELD) ?: false,
             accountGroupId = accountGroupId,
             accountGroupName = accountGroupId?.let(groupNames::get),
-            sortOrder = body.doubleValue("sort_order"),
+            sortOrder = body.doubleValue(SORT_ORDER_COLUMN),
         )
     }
 }

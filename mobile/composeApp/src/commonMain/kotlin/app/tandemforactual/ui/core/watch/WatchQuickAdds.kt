@@ -72,7 +72,7 @@ private suspend fun addToSharedBudget(
     whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome?,
     budgetId: String,
 ): WatchQuickAddOutcome {
-    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true")
+    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
     val unlocked = if (target.encrypted) WatchPairing.unlockedBudget(budgetId) else null
     val database =
         try {
@@ -97,7 +97,15 @@ private suspend fun addToSharedBudget(
                 writeLock = PreferenceWriteLock(mainDatabase),
             )
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
-        val message = if (added.repeated) null else added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY] == "true")
+        val message =
+            if (added.repeated) {
+                null
+            } else {
+                added.notificationSummary(
+                    hideAmounts =
+                        preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                )
+            }
         if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {

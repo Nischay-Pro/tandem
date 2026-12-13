@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.design.rows.NoteText
@@ -115,7 +116,7 @@ internal fun rememberSankeyCards(
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }
         if (cards.isEmpty()) return@produceState
-        repository.observeRecords(budgetId, "transaction").collect {
+        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
             val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
             value =
                 withContext(Dispatchers.Default) {

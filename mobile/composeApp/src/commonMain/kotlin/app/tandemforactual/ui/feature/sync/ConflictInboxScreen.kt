@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -124,7 +125,7 @@ private fun conflictInboxItems(
         .map { operation ->
             val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
             val snapshot = conflictSnapshot(operation)
-            val categoryId = snapshot?.stringValue("category")
+            val categoryId = snapshot?.stringValue(CATEGORY_FIELD)
             val categoryName =
                 transaction?.category
                     ?: categoryId?.let { id ->

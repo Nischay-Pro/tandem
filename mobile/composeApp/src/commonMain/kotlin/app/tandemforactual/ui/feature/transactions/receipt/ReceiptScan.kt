@@ -1,8 +1,10 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.format.SharedTransactionText
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.formatAmount
@@ -202,7 +204,7 @@ internal suspend fun fillFromSharedText(
             .filterNot { it.localDeleted || it.remoteDeleted }
             .map { record ->
                 val body = record.recordBody()
-                KnownPayment(record.recordDate, body?.stringValue("notes"), body?.stringValue("importedId"))
+                KnownPayment(record.recordDate, body?.stringValue(NOTES_FIELD), body?.stringValue(IMPORTED_ID_FIELD))
             }
     findByReference(reference, known)?.let { match ->
         mobileSession.reportTransactionWriteMessage(

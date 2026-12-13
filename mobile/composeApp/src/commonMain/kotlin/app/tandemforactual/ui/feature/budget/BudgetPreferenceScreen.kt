@@ -9,6 +9,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.currencyInfo
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.formatFirstWeekday
 import app.tandemforactual.ui.core.format.platformCurrencyCode
@@ -77,7 +78,7 @@ internal fun BudgetPreferencesScreen(
     mobileSession: TandemMobileSession,
 ) {
     val currencyCode = state.budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
-    val isTrackingBudget = state.budgetDisplaySettings?.budgetType == "tracking"
+    val isTrackingBudget = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
     PageColumn {
         SectionCard(
             stringResource(Res.string.budget_pref_number_format),

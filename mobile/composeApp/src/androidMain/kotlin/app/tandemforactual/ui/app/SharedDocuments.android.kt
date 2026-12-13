@@ -11,6 +11,7 @@ import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
 import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
 import app.tandemforactual.ui.core.PLAIN_TEXT_MIME_TYPE
+import app.tandemforactual.ui.core.RECEIPTS_CACHE_FOLDER
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -127,7 +128,7 @@ private fun drawPage(
         val bitmap = Bitmap.createBitmap(PDF_PAGE_WIDTH, height, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.WHITE)
         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        val folder = File(context.cacheDir, "receipts").apply { mkdirs() }
+        val folder = File(context.cacheDir, RECEIPTS_CACHE_FOLDER).apply { mkdirs() }
         val file = File(folder, "order-${System.currentTimeMillis()}.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
         bitmap.recycle()

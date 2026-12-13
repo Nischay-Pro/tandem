@@ -155,7 +155,7 @@ object IosAutomation {
         IosAutomationAdded(
             target.budgetId,
             added.transactionId,
-            added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY] == "true"),
+            added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true),
             added.repeated,
             added.sealed,
             added.held,
@@ -238,7 +238,7 @@ object IosAutomation {
         val preferences = AppPreferencesStore(iosTandemDatabase).read()
         val encrypted =
             if (budgetId == preferences[SELECTED_BUDGET_ID_KEY]) {
-                preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true"
+                preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true
             } else {
                 AutomationBudgets.decode(preferences).firstOrNull { it.id == budgetId }?.encrypted == true
             }
@@ -309,7 +309,9 @@ object IosAutomationReads {
             val records =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
-                    val hidden = preferences[BIOMETRIC_LOCK_ENABLED_KEY] == "true" || preferences[PRIVACY_MODE_ENABLED_KEY] == "true"
+                    val hidden =
+                        preferences[BIOMETRIC_LOCK_ENABLED_KEY]?.toBooleanStrictOrNull() == true ||
+                            preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true
                     val target = automationNamesTarget(preferences).takeIf { AutomationAccess.readsAllowed(preferences) && !hidden }
                     target?.let { automationRecords(iosTandemDatabase, it.budgetId) }
                 }.getOrNull()

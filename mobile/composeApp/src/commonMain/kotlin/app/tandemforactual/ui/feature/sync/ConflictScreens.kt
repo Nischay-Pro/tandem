@@ -23,6 +23,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.OPERATION_NOT_FOUND_ERROR_CODE
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.TransactionItem
@@ -99,7 +112,7 @@ internal fun conflictReplacementForRecord(
         null
     } else {
         pendingWrites.firstOrNull {
-            it.status == "conflict" && it.recordId == recordId && it.operationId != selectedOperationId
+            it.status == CONFLICT_STATUS && it.recordId == recordId && it.operationId != selectedOperationId
         }
     }
 
@@ -111,8 +124,8 @@ internal fun conflictPayeeTitle(
     val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
     if (transaction != null) return transaction.payee
     val snapshot = conflictSnapshot(operation) ?: return null
-    return snapshot.stringValue("importedPayee")?.takeIf(String::isNotBlank)
-        ?: snapshot.stringValue("payee")?.let { payeeId ->
+    return snapshot.stringValue(IMPORTED_PAYEE_FIELD)?.takeIf(String::isNotBlank)
+        ?: snapshot.stringValue(PAYEE_FIELD)?.let { payeeId ->
             mobileSession.payeeRecords.firstOrNull { it.recordId == payeeId }?.recordName()
         }
 }
@@ -120,11 +133,12 @@ internal fun conflictPayeeTitle(
 internal fun canOfferUncertainWriteRecoveryActions(
     operationStatus: String,
     statusCheckFinished: Boolean,
-): Boolean = statusCheckFinished && operationStatus == "uncertain"
+): Boolean = statusCheckFinished && operationStatus == UNCERTAIN_STATUS
 
-internal fun isUncertainWriteOperationNotFound(errorCode: String?): Boolean = errorCode == "operation_not_found"
+internal fun isUncertainWriteOperationNotFound(errorCode: String?): Boolean = errorCode == OPERATION_NOT_FOUND_ERROR_CODE
 
-internal fun isBudgetMutationReviewable(status: String): Boolean = status in setOf("queued", "sending", "uncertain", "conflict", "rejected")
+internal fun isBudgetMutationReviewable(status: String): Boolean =
+    status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
 
 @Composable
 internal fun uncertainWriteRemovalWarning(
@@ -281,21 +295,21 @@ internal fun transactionDetailRows(
         val value = version?.get(field) as? JsonPrimitive ?: return null
         if (value.contentOrNull == null) return null
         return when (field) {
-            "payee" -> value.contentOrNull?.let { payeeName(it) ?: unknownPayee }
-            "account" -> value.contentOrNull?.let { accountName(it) ?: unknownAccount }
-            "category" -> value.contentOrNull?.let { categoryName(it) ?: uncategorized }
-            "amount" -> value.longOrNull?.let(formatAmount)
-            "date" -> value.contentOrNull?.let(::formatLiveDate)
+            PAYEE_FIELD -> value.contentOrNull?.let { payeeName(it) ?: unknownPayee }
+            ACCOUNT_FIELD -> value.contentOrNull?.let { accountName(it) ?: unknownAccount }
+            CATEGORY_FIELD -> value.contentOrNull?.let { categoryName(it) ?: uncategorized }
+            AMOUNT_FIELD -> value.longOrNull?.let(formatAmount)
+            DATE_FIELD -> value.contentOrNull?.let(::formatLiveDate)
             else -> value.contentOrNull?.takeIf(String::isNotBlank)
         }
     }
     return listOf(
-        "payee" to stringResource(Res.string.sync_field_payee),
-        "account" to stringResource(Res.string.sync_field_account),
-        "date" to stringResource(Res.string.sync_field_date),
-        "amount" to stringResource(Res.string.sync_field_amount),
-        "category" to stringResource(Res.string.sync_field_category),
-        "notes" to stringResource(Res.string.sync_field_notes),
+        PAYEE_FIELD to stringResource(Res.string.sync_field_payee),
+        ACCOUNT_FIELD to stringResource(Res.string.sync_field_account),
+        DATE_FIELD to stringResource(Res.string.sync_field_date),
+        AMOUNT_FIELD to stringResource(Res.string.sync_field_amount),
+        CATEGORY_FIELD to stringResource(Res.string.sync_field_category),
+        NOTES_FIELD to stringResource(Res.string.sync_field_notes),
     ).mapNotNull { (field, label) ->
         val value = text(current, field)
         val edited = field in editedFields

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -168,7 +169,7 @@ private fun rememberBulkHistory(
     val repository = mobileSession.repository
     if (!open || repository == null) return@produceState
     val wanted = bulkHistoryMonths(targets)
-    val records = repository.observeRecords(state.selectedBudgetId, "budget-month").first()
+    val records = repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).first()
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
     value =

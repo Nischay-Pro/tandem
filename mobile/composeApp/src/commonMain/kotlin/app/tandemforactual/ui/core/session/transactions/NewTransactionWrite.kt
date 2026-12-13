@@ -15,7 +15,6 @@ import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
 import app.tandemforactual.ui.core.IS_CHILD_FIELD
 import app.tandemforactual.ui.core.IS_PARENT_FIELD
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
@@ -25,6 +24,7 @@ import app.tandemforactual.ui.core.STARTING_BALANCE_FIELD
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
+import app.tandemforactual.ui.core.format.monthIdOf
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -153,7 +153,7 @@ private fun TransactionController.newTransactionWriteRequest(
                 categoryId = requestedCategoryId,
                 payeeId = payeeId,
                 amountMinor = amount,
-                budgetMonth = date.take(MONTH_LENGTH),
+                budgetMonth = monthIdOf(date),
             ),
     )
 

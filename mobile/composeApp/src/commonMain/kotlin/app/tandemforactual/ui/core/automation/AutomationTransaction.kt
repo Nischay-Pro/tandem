@@ -32,7 +32,6 @@ import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
 import app.tandemforactual.ui.core.IS_CHILD_FIELD
 import app.tandemforactual.ui.core.IS_PARENT_FIELD
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
@@ -46,6 +45,7 @@ import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.transactions.BulkSelection
 import app.tandemforactual.ui.core.session.transactions.currentBody
@@ -318,7 +318,7 @@ private fun writeRequest(
                 categoryId = categoryId,
                 payeeId = payeeId,
                 amountMinor = resolved.amountMinor,
-                budgetMonth = resolved.date.take(MONTH_LENGTH),
+                budgetMonth = monthIdOf(resolved.date),
             ),
     )
 }

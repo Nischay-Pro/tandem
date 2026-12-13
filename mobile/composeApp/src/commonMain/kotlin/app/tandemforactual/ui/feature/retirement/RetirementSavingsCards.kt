@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.retirementTargets
 import app.tandemforactual.ui.core.session.planning.saveRetirementTargets
@@ -171,7 +172,7 @@ private fun rememberSavingsProgress(
         val accounts = converter.accountCurrencies
         val rates = converter.rates
         val lookup = RetirementCurrencies.salary(profiles, targets, budget, accounts, rates)
-        val age = profiles.firstNotNullOfOrNull { it.ageIn(today.take(4).toInt()) }
+        val age = profiles.firstNotNullOfOrNull { it.ageIn(yearOf(today).toInt()) }
         val salary = lookup.salary
         val counted = salary?.let { RetirementCurrencies.countedMovements(profiles, movements, it.currency, budget, accounts, rates) }
         val rate = salary?.let { RetirementProgress.savingsRate(profiles, counted?.movements.orEmpty(), today, it, relief) }

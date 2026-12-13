@@ -24,6 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatInteger
@@ -439,7 +442,7 @@ internal fun rememberRuleChoices(mobileSession: TandemMobileSession): RuleChoice
     return remember(payees, accounts, categories) {
         fun List<BudgetRecordEntity>.named() =
             mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.sortedBy { it.second.lowercase() }
-        RuleChoices(mapOf("payee" to payees.named(), "account" to accounts.named(), "category" to categories.named()))
+        RuleChoices(mapOf(PAYEE_FIELD to payees.named(), ACCOUNT_FIELD to accounts.named(), CATEGORY_FIELD to categories.named()))
     }
 }
 

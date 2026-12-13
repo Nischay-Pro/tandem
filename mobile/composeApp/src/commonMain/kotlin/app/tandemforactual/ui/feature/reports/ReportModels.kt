@@ -3,8 +3,19 @@ import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
+import app.tandemforactual.ui.core.ASSIGNED_FIELD
+import app.tandemforactual.ui.core.BUDGETED_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.DELETED_FIELD
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.IS_INCOME_FIELD
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
+import app.tandemforactual.ui.core.YEARS_PER_CENTURY
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.ReportMonth
 import app.tandemforactual.ui.core.format.UiText
@@ -14,6 +25,7 @@ import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatReportPercentage
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
@@ -43,8 +55,8 @@ internal fun categoryChartPoints(categories: List<CategorySpendingPoint>): List<
     val visible =
         spending
             .filter { it.spendingMinor.toDouble() / total.toDouble() >= 0.04 }
-            .take(7)
-            .ifEmpty { spending.take(7) }
+            .take(MAX_VISIBLE_SPENDING_CATEGORIES)
+            .ifEmpty { spending.take(MAX_VISIBLE_SPENDING_CATEGORIES) }
     val visibleIds = visible.mapTo(mutableSetOf(), CategorySpendingPoint::categoryId)
     val otherAmount =
         spending
@@ -84,7 +96,7 @@ internal data class MonthlySpendingAverage(
 
 internal fun monthlySpendingAverage(
     points: List<MonthlyMoneyPoint>,
-    currentMonthId: String = platformTodayIsoDate().take(7),
+    currentMonthId: String = monthIdOf(platformTodayIsoDate()),
 ): MonthlySpendingAverage? {
     val withData = points.dropWhile { it.incomeMinor == 0L && it.spendingMinor == 0L }
     val complete = withData.filter { it.monthId < currentMonthId }
@@ -140,14 +152,14 @@ internal fun createReportWindow(
 
 private fun createYearToDateWindow(todayIsoDate: String): ReportWindow? {
     val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
-    val todayMonthId = today.take(7)
+    val todayMonthId = monthIdOf(today)
     val year = parseReportMonth(todayMonthId)?.year ?: return null
     val startMonthId = "${year.toString().padStart(4, '0')}-01"
     return ReportWindow("$startMonthId-01", today, startMonthId, todayMonthId, reportMonthsBetween(startMonthId, todayMonthId))
 }
 
 private fun createLastYearWindow(todayIsoDate: String): ReportWindow? {
-    val year = parseReportMonth(todayIsoDate.take(7))?.year?.minus(1) ?: return null
+    val year = parseReportMonth(monthIdOf(todayIsoDate))?.year?.minus(1) ?: return null
     val paddedYear = year.toString().padStart(4, '0')
     return createReportWindow("$paddedYear-12", ReportPeriodMode.RANGE, 12)
 }
@@ -158,7 +170,7 @@ internal fun netWorthReportWindow(
     todayIsoDate: String,
     availableMonthIds: List<String>,
 ): ReportWindow? =
-    rangePreset.monthCount?.let { count -> createReportWindow(todayIsoDate.take(7), ReportPeriodMode.RANGE, count) }
+    rangePreset.monthCount?.let { count -> createReportWindow(monthIdOf(todayIsoDate), ReportPeriodMode.RANGE, count) }
         ?: createReportHistoryWindow(availableMonthIds, todayIsoDate)
 
 internal fun createReportHistoryWindow(
@@ -166,7 +178,7 @@ internal fun createReportHistoryWindow(
     todayIsoDate: String,
 ): ReportWindow? {
     val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
-    val todayMonthId = today.take(7)
+    val todayMonthId = monthIdOf(today)
     if (parseReportMonth(todayMonthId) == null) return null
     val startMonthId =
         availableMonthIds
@@ -229,8 +241,17 @@ internal fun reportMonthAxisLabel(
     parseReportMonth(monthId)?.let {
         val name = formatShortMonthName(it.month)
         when {
-            withYear || it.month == 1 -> uiText(Res.string.reports_month_short_year, name, (it.year % 100).toString().padStart(2, '0'))
-            else -> name.asUiText()
+            withYear || it.month == 1 -> {
+                uiText(
+                    Res.string.reports_month_short_year,
+                    name,
+                    (it.year % YEARS_PER_CENTURY).toString().padStart(2, '0'),
+                )
+            }
+
+            else -> {
+                name.asUiText()
+            }
         }
     } ?: monthId.asUiText()
 
@@ -285,20 +306,20 @@ internal fun budgetedSpentPoints(
     budgetMonthRecords
         .asSequence()
         .filter { window.covers(it.recordId, selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
-        .mapNotNull { record -> record.recordBody()?.get("categoryGroups") as? JsonArray }
+        .mapNotNull { record -> record.recordBody()?.get(CATEGORY_GROUPS_FIELD) as? JsonArray }
         .flatMap { it.asSequence() }
         .mapNotNull { it as? JsonObject }
         .forEach { group ->
-            val groupExcluded = group.booleanValue("hidden") == true || group.isIncomeGroup()
-            (group["categories"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.forEach { category ->
-                val categoryId = category.stringValue("id") ?: return@forEach
-                if (groupExcluded || category.booleanValue("hidden") == true || category.booleanValue("deleted") == true) {
+            val groupExcluded = group.booleanValue(HIDDEN_FIELD) == true || group.isIncomeGroup()
+            (group[CATEGORIES_FIELD] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.forEach { category ->
+                val categoryId = category.stringValue(ID_FIELD) ?: return@forEach
+                if (groupExcluded || category.booleanValue(HIDDEN_FIELD) == true || category.booleanValue(DELETED_FIELD) == true) {
                     excluded += categoryId
                     return@forEach
                 }
-                val assigned = category.longValue("budgeted") ?: category.longValue("assigned") ?: 0L
+                val assigned = category.longValue(BUDGETED_FIELD) ?: category.longValue(ASSIGNED_FIELD) ?: 0L
                 budgeted[categoryId] = (budgeted[categoryId] ?: 0L) + assigned
-                category.stringValue("name")?.let { resolvedNames[categoryId] = it }
+                category.stringValue(NAME_FIELD)?.let { resolvedNames[categoryId] = it }
             }
         }
     excluded.removeAll(budgeted.keys)
@@ -323,7 +344,7 @@ private fun ReportWindow.covers(
     selectedMonthIds: Set<String>,
 ): Boolean = if (allDates) monthId <= endMonthId else monthId in selectedMonthIds
 
-private fun JsonObject.isIncomeGroup(): Boolean = booleanValue("is_income") ?: booleanValue("isIncome") ?: false
+private fun JsonObject.isIncomeGroup(): Boolean = booleanValue(IS_INCOME_COLUMN) ?: booleanValue(IS_INCOME_FIELD) ?: false
 
 internal fun netWorthPoints(
     accountDays: List<AccountDayAggregate>,
@@ -347,3 +368,5 @@ private fun shiftReportMonth(
     val index = month.year * MONTHS_PER_YEAR + month.month - 1 + offset
     return ReportMonth(index / MONTHS_PER_YEAR, index.mod(MONTHS_PER_YEAR) + 1)
 }
+
+private const val MAX_VISIBLE_SPENDING_CATEGORIES = 7

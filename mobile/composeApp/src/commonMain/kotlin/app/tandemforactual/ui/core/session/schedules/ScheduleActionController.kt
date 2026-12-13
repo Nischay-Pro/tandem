@@ -13,6 +13,7 @@ import app.tandemforactual.data.store.retryScheduleActionCheck
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -118,7 +119,7 @@ internal class ScheduleActionController(
         host.sessionScope.launch {
             val localRepository = host.repository ?: return@launch
             val operation = localRepository.findWrite(operationId) ?: return@launch
-            if (operation.recordType != "schedule-action" || operation.status != UNCERTAIN_STATUS) return@launch
+            if (operation.recordType != SCHEDULE_ACTION_RECORD || operation.status != UNCERTAIN_STATUS) return@launch
             runCatching { localRepository.retryScheduleActionCheck(operationId) }
             refreshScheduleActionQueue(operation.budgetId)
             scheduleActionRetrySignal += 1

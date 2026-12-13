@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.ADD_ACCOUNTS_ACTION
 import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.AppRoute
@@ -487,7 +488,7 @@ private fun AccountsHeaderActions(
             onDismiss = { headerMenuExpanded = false },
             onAddAccount = {
                 headerMenuExpanded = false
-                state.accountsRequestedAction = "add"
+                state.accountsRequestedAction = ADD_ACCOUNTS_ACTION
             },
             onManageBanks = {
                 headerMenuExpanded = false

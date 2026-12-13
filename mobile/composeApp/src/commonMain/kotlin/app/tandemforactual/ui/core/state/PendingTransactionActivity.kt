@@ -6,11 +6,11 @@ import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.format.monthIdOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -44,7 +44,7 @@ private fun JsonObject.categoryAmounts(
     monthId: String,
     offBudgetAccountIds: Set<String>,
 ): List<Pair<String, Long>> {
-    if (stringValue(DATE_FIELD)?.take(MONTH_LENGTH) != monthId || stringValue(ACCOUNT_FIELD) in offBudgetAccountIds) return emptyList()
+    if (stringValue(DATE_FIELD)?.let(::monthIdOf) != monthId || stringValue(ACCOUNT_FIELD) in offBudgetAccountIds) return emptyList()
     val lines = (this[SUBTRANSACTIONS_FIELD] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     return lines.ifEmpty { listOf(this) }.mapNotNull { line ->
         val category = line.stringValue(CATEGORY_FIELD) ?: return@mapNotNull null

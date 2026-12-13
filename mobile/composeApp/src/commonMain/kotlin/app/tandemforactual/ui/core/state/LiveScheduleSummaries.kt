@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.FIELDS_FIELD
+import app.tandemforactual.ui.core.FREQUENCY_FIELD
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -105,7 +106,7 @@ private fun baseScheduleSummary(
         amountMinor = if (amountRange == null) body.longValue(AMOUNT_FIELD) else null,
         amountRangeMinor = amountRange,
         amountOp = body.stringValue(AMOUNT_OP_FIELD) ?: IS_OPERATOR,
-        canSkip = dateObject?.stringValue("frequency") != null,
+        canSkip = dateObject?.stringValue(FREQUENCY_FIELD) != null,
         ruleId = body.stringValue("rule"),
         postsTransaction = body.booleanValue("posts_transaction") == true,
     )
@@ -136,7 +137,7 @@ private fun LiveScheduleSummary.withQueuedEdit(
             },
         amountRangeMinor = if (isAmountRange) amountRange else null,
         amountOp = fields.stringValue(AMOUNT_OP_FIELD) ?: amountOp,
-        canSkip = dateObject?.stringValue("frequency") != null,
+        canSkip = dateObject?.stringValue(FREQUENCY_FIELD) != null,
         postsTransaction = fields.booleanValue(POSTS_TRANSACTION_FIELD) ?: postsTransaction,
     )
 }

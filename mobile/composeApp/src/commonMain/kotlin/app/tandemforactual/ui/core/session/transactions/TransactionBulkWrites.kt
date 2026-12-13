@@ -106,7 +106,7 @@ private suspend fun LocalBudgetRepository.splitParentOf(
     record: BudgetRecordEntity,
     body: JsonObject,
 ): BudgetRecordEntity? {
-    if ((body[IS_CHILD_FIELD] as? JsonPrimitive)?.content != "true") return null
+    if ((body[IS_CHILD_FIELD] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() != true) return null
     val parentId = body.stringValue(PARENT_ID_FIELD) ?: return null
     findRecord(budgetId, TRANSACTION_RECORD, parentId)?.takeUnless { it.remoteDeleted || it.localDeleted }?.let { return it }
     return findRecords(

@@ -108,7 +108,7 @@ private suspend fun attempt(
         sharedBudgetId(preferences) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET)
     val storedSession = platform.storedSession() ?: return AutomaticBackupResult.skipped(BackupProblem.SIGNED_OUT)
     val name = preferences[SELECTED_BUDGET_KEY]?.takeIf { it.isNotBlank() } ?: "Budget"
-    val budget = BackupBudget(budgetId, name, preferences[SELECTED_BUDGET_ENCRYPTED_KEY] == "true")
+    val budget = BackupBudget(budgetId, name, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
     val client = platform.apiClient()
     return try {
         attemptWith(client, settings, budget, storedSession, database, platform, now)

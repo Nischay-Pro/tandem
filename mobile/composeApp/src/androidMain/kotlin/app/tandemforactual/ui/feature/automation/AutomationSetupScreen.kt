@@ -18,6 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.ACCENT_KEY
+import app.tandemforactual.ui.core.REDUCE_MOTION_OVERRIDE_KEY
+import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.inputs.FilterPills
@@ -70,11 +73,11 @@ fun AutomationSetupScreen(
     onClose: () -> Unit,
     onSave: (Map<String, String>) -> Unit,
 ) {
-    val mode = ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM
+    val mode = ThemeMode.entries.firstOrNull { it.name == preferences[THEME_KEY] } ?: ThemeMode.SYSTEM
     TandemTheme(
         mode,
-        AccentChoice.entries.firstOrNull { it.name == preferences["accent"] } ?: AccentChoice.ACTUAL_PURPLE,
-        reduceMotion = preferences["reduceMotionOverride"] == "true",
+        AccentChoice.entries.firstOrNull { it.name == preferences[ACCENT_KEY] } ?: AccentChoice.ACTUAL_PURPLE,
+        reduceMotion = preferences[REDUCE_MOTION_OVERRIDE_KEY]?.toBooleanStrictOrNull() == true,
         animateThemeChanges = false,
     ) {
         TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))

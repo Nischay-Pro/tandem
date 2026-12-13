@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -198,7 +199,7 @@ private fun newTransactionTargetIsValid(
             mobileSession.payeeRecords
                 .firstOrNull { it.recordId == state.newTransactionPayeeId }
                 ?.recordBody()
-                ?.stringValue("transfer_acct")
+                ?.stringValue(TRANSFER_ACCT_COLUMN)
         }
     val split = state.transactionSplit
     return when {

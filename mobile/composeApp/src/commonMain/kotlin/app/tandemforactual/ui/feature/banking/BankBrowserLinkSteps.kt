@@ -33,6 +33,12 @@ import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.SERVER_TIMEOUT_ERROR_CODE
+import app.tandemforactual.ui.core.SERVER_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.TIMEOUT_LINK_FAILURE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -250,7 +256,7 @@ internal fun WaitingStep(
 
             is BrowserLinkStatus.Failed -> {
                 onFailed(
-                    if (status.reason == "timeout") {
+                    if (status.reason == TIMEOUT_LINK_FAILURE) {
                         uiText(Res.string.bank_link_timeout)
                     } else {
                         bankLinkFailureMessage(provider, status.reason)
@@ -354,11 +360,11 @@ private fun bankLinkFailureMessage(
             uiText(Res.string.bank_provider_not_configured, provider.displayName)
         }
 
-        code in setOf("sign_in_required", "sign_in_expired", "unauthorized") -> {
+        code in setOf(SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE, "unauthorized") -> {
             uiText(Res.string.bank_link_sign_in)
         }
 
-        code in setOf("address_unreachable", "server_timeout", "server_unavailable") -> {
+        code in setOf(ADDRESS_UNREACHABLE_ERROR_CODE, SERVER_TIMEOUT_ERROR_CODE, SERVER_UNAVAILABLE_ERROR_CODE) -> {
             uiText(Res.string.bank_server_unreachable)
         }
 

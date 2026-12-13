@@ -7,6 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import app.tandemforactual.data.store.cleanPayeeName
 import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.CONTAINS_OPERATOR
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
@@ -93,7 +96,7 @@ private fun commonCleanedText(texts: List<ImportedText>): String? {
 internal fun PayeeRuleSuggestion.toRuleDraft(): RuleDraft =
     RuleDraft(
         stage = RuleStage.PRE,
-        conditions = listOf(RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "contains", text = match)),
+        conditions = listOf(RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, CONTAINS_OPERATOR, text = match)),
         actions = listOf(RuleActionDraft(RuleActionKind.SET_PAYEE, id = payeeId)),
     )
 
@@ -110,7 +113,7 @@ internal fun PayeeRuleSuggestionsCard(
     val budgetId = state.selectedBudgetId
     val suggestions by produceState<List<PayeeRuleSuggestion>>(emptyList(), budgetId, payees, inRules, mobileSession.databaseGeneration) {
         val repository = mobileSession.repository ?: return@produceState
-        val records = repository.observeRecords(budgetId, "transaction").first()
+        val records = repository.observeRecords(budgetId, TRANSACTION_RECORD).first()
         value =
             withContext(Dispatchers.Default) {
                 val history =
@@ -118,7 +121,7 @@ internal fun PayeeRuleSuggestionsCard(
                         val payeeId = record.payeeId ?: return@mapNotNull null
                         record
                             .recordBody()
-                            ?.stringValue("importedPayee")
+                            ?.stringValue(IMPORTED_PAYEE_FIELD)
                             ?.takeIf { it.isNotBlank() }
                             ?.let { ImportedText(payeeId, it) }
                     }

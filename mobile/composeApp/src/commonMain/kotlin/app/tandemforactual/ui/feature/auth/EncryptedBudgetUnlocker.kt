@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
@@ -151,7 +152,7 @@ internal class EncryptedBudgetUnlocker(
                 null
             }
         if (synced) withContext(Dispatchers.Default) { authenticator?.rememberPasswordCheck(secretId, candidate) }
-        if (mobileSession.budgetPasswordRejection == "budget_password_incorrect") authenticator?.forgetPasswordCheck(secretId)
+        if (mobileSession.budgetPasswordRejection == BUDGET_PASSWORD_INCORRECT_ERROR_CODE) authenticator?.forgetPasswordCheck(secretId)
         progress.checking = false
         if (!encryptedBudgetUnlockAccepted(synced, mobileSession.isServerReachable, offlineCheck)) {
             if (!mobileSession.isServerReachable && offlineCheck == null) {

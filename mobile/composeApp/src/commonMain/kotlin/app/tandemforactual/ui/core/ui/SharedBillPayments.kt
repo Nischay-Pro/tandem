@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.data.planning.TaggedPayment
-import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -19,7 +19,7 @@ internal const val HISTORY_MONTHS = 6
 
 /** The last [HISTORY_MONTHS] months, oldest first, as yyyy-MM. */
 internal fun recentMonths(today: String = platformTodayIsoDate()): List<String> =
-    (HISTORY_MONTHS - 1 downTo 0).map { back -> SpendingInsights.shiftMonth(today.take(MONTH_LENGTH), -back) }
+    (HISTORY_MONTHS - 1 downTo 0).map { back -> SpendingInsights.shiftMonth(monthIdOf(today), -back) }
 
 /** Tags changed on this device that the budget file hasn't caught up with yet, by budget and bill tag. */
 internal object PendingBillTags {

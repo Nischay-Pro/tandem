@@ -12,6 +12,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.MERGE_ACTION
+import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
 import app.tandemforactual.ui.core.navigation.openRulesUsing
@@ -128,15 +132,15 @@ internal fun ManagePayeeSheet(
                 },
             ) {
                 when (payee.mode) {
-                    "default-category" -> {
+                    DEFAULT_CATEGORY_ACTION -> {
                         defaultCategoryContent()
                     }
 
-                    "rename" -> {
+                    RENAME_ACTION -> {
                         RenamePayeeSection(payee, selectedPayee, state, mobileSession, scope)
                     }
 
-                    "merge" -> {
+                    MERGE_ACTION -> {
                         MergePayeeSection(payee, selectedPayee, payees, mobileSession)
                     }
 
@@ -148,7 +152,7 @@ internal fun ManagePayeeSheet(
                         )
                     }
 
-                    "delete" -> {
+                    DELETE_ACTION -> {
                         Text(
                             stringResource(Res.string.rules_confirm_delete_in_alert),
                             color = tandemPalette.muted,
@@ -188,10 +192,10 @@ private fun ManagePayeeSheetHeader(
     TandemModalHeader(
         title =
             when (mode) {
-                "rename" -> stringResource(Res.string.rules_rename_payee)
-                "merge", "confirm-merge" -> stringResource(Res.string.sync_mutation_summary_merge_payee)
-                "default-category" -> stringResource(Res.string.rules_default_category)
-                "delete" -> stringResource(Res.string.rules_delete_payee)
+                RENAME_ACTION -> stringResource(Res.string.rules_rename_payee)
+                MERGE_ACTION, "confirm-merge" -> stringResource(Res.string.sync_mutation_summary_merge_payee)
+                DEFAULT_CATEGORY_ACTION -> stringResource(Res.string.rules_default_category)
+                DELETE_ACTION -> stringResource(Res.string.rules_delete_payee)
                 "usage" -> stringResource(Res.string.usage_where_used)
                 else -> payeeName
             },
@@ -199,7 +203,7 @@ private fun ManagePayeeSheetHeader(
         enabled = enabled,
         leadingIcon =
             when (mode) {
-                "rename" -> Lucide.Pencil
+                RENAME_ACTION -> Lucide.Pencil
                 "usage" -> Lucide.Link
                 else -> Lucide.Tags
             },
@@ -230,7 +234,7 @@ private fun RenamePayeeSection(
                 mobileSession.budgetEdits.manageBudgetPayee(
                     state.selectedBudgetId,
                     selectedPayee.first,
-                    "rename",
+                    RENAME_ACTION,
                     payee.nameDraft,
                     null,
                     state.encryptedPassword.takeIf { it.isNotBlank() },
@@ -298,7 +302,7 @@ private fun ManagePayeeMenu(
             onClick = {
                 payee.defaultCategoryDraft = selectedDefaultCategoryId.orEmpty()
                 mobileSession.feedback.clearBudgetActionMessage()
-                payee.mode = "default-category"
+                payee.mode = DEFAULT_CATEGORY_ACTION
             },
         )
     }
@@ -311,7 +315,7 @@ private fun ManagePayeeMenu(
     ) {
         payee.nameDraft = selectedPayee.second
         mobileSession.feedback.clearBudgetActionMessage()
-        payee.mode = "rename"
+        payee.mode = RENAME_ACTION
     }
     TandemActionButton(
         stringResource(Res.string.rules_merge_into_another),
@@ -321,7 +325,7 @@ private fun ManagePayeeMenu(
         enabled = !state.readOnlyMode && payees.size > 1,
     ) {
         mobileSession.feedback.clearBudgetActionMessage()
-        payee.mode = "merge"
+        payee.mode = MERGE_ACTION
     }
     TandemActionButton(
         stringResource(Res.string.rules_delete),
@@ -331,7 +335,7 @@ private fun ManagePayeeMenu(
         enabled = !state.readOnlyMode,
     ) {
         mobileSession.feedback.clearBudgetActionMessage()
-        payee.mode = "delete"
+        payee.mode = DELETE_ACTION
     }
 }
 

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auto_assign_rule_assigned_last_month
 import app.tandemforactual.ui.generated.resources.auto_assign_rule_assigned_last_month_detail
@@ -89,7 +90,7 @@ internal fun planAutoAssign(
 
 /** The month before [monthId], as "yyyy-MM". */
 internal fun monthBefore(monthId: String): String {
-    val year = monthId.take(4).toInt()
+    val year = yearOf(monthId).toInt()
     val month = monthId.drop(5).take(2).toInt()
     return if (month == 1) "${year - 1}-12" else "$year-${(month - 1).toString().padStart(2, '0')}"
 }

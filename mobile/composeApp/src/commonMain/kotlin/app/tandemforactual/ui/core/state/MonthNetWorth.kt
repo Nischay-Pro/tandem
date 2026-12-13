@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.parseReportMonth
 
 /** What the accounts held at the end of a month, positive balances as assets and negative ones as debts. */
@@ -27,7 +28,7 @@ internal fun netWorthByMonth(
     todayIsoDate: String,
     converter: BudgetCurrencyConverter,
 ): List<MonthNetWorth> {
-    val todayMonthId = todayIsoDate.take(7)
+    val todayMonthId = monthIdOf(todayIsoDate)
     val targetMonths = monthIds.filter { it <= todayMonthId }.sortedDescending()
     if (targetMonths.isEmpty()) return emptyList()
     val balances =
@@ -62,7 +63,7 @@ internal fun recentMonthIds(
     todayIsoDate: String,
     count: Int,
 ): List<String> {
-    val today = parseReportMonth(todayIsoDate.take(7)) ?: return emptyList()
+    val today = parseReportMonth(monthIdOf(todayIsoDate)) ?: return emptyList()
     val current = today.year * MONTHS_PER_YEAR + today.month - 1
     return (count - 1 downTo 0).map { offset ->
         val index = current - offset

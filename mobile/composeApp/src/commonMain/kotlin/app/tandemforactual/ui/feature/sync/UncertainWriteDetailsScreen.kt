@@ -18,6 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DISCARDED_STATUS
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
@@ -106,7 +113,7 @@ internal fun UncertainWriteDetailsScreen(
             ReviewOutcomeCard(
                 title = heading,
                 explanation = message,
-                isRejected = operation.status == "rejected" || checkErrorForOperation != null,
+                isRejected = operation.status == REJECTED_STATUS || checkErrorForOperation != null,
             )
             UncertainWriteAmountCard(state, operation, transaction)
             UncertainWriteActions(
@@ -154,15 +161,15 @@ private fun uncertainWriteHeading(
     stringResource(
         when {
             checkError != null -> Res.string.sync_uncertain_heading_check_failed
-            status == "committed" -> Res.string.sync_uncertain_heading_committed
-            status == "conflict" -> Res.string.sync_needs_review
-            status == "rejected" -> Res.string.sync_rejected_title
-            status == "discarded" -> Res.string.sync_uncertain_heading_discarded
-            status == "queued" -> Res.string.sync_uncertain_heading_queued
-            status == "sending" -> Res.string.sync_uncertain_heading_sending
+            status == COMMITTED_STATUS -> Res.string.sync_uncertain_heading_committed
+            status == CONFLICT_STATUS -> Res.string.sync_needs_review
+            status == REJECTED_STATUS -> Res.string.sync_rejected_title
+            status == DISCARDED_STATUS -> Res.string.sync_uncertain_heading_discarded
+            status == QUEUED_STATUS -> Res.string.sync_uncertain_heading_queued
+            status == SENDING_STATUS -> Res.string.sync_uncertain_heading_sending
             isNotFound -> Res.string.sync_uncertain_heading_not_found
             isChecked -> Res.string.sync_uncertain_heading_unknown
-            status == "uncertain" -> Res.string.sync_uncertain_heading_unknown
+            status == UNCERTAIN_STATUS -> Res.string.sync_uncertain_heading_unknown
             isSyncing -> Res.string.sync_uncertain_heading_checking
             else -> Res.string.sync_uncertain_heading_unknown
         },
@@ -178,14 +185,14 @@ private fun uncertainWriteMessage(
 ): String =
     when {
         checkError != null -> checkError
-        status == "committed" -> stringResource(Res.string.sync_uncertain_message_committed)
-        status == "conflict" -> stringResource(Res.string.sync_uncertain_message_conflict)
-        status == "rejected" -> stringResource(Res.string.sync_uncertain_message_rejected)
-        status == "discarded" -> stringResource(Res.string.sync_uncertain_message_discarded)
-        status == "queued" && isChecked -> stringResource(Res.string.sync_uncertain_message_queued_checked)
-        status == "queued" -> stringResource(Res.string.sync_uncertain_message_queued)
-        status == "sending" && isSyncing -> stringResource(Res.string.sync_uncertain_message_sending_now)
-        status == "sending" -> stringResource(Res.string.sync_uncertain_message_sending)
+        status == COMMITTED_STATUS -> stringResource(Res.string.sync_uncertain_message_committed)
+        status == CONFLICT_STATUS -> stringResource(Res.string.sync_uncertain_message_conflict)
+        status == REJECTED_STATUS -> stringResource(Res.string.sync_uncertain_message_rejected)
+        status == DISCARDED_STATUS -> stringResource(Res.string.sync_uncertain_message_discarded)
+        status == QUEUED_STATUS && isChecked -> stringResource(Res.string.sync_uncertain_message_queued_checked)
+        status == QUEUED_STATUS -> stringResource(Res.string.sync_uncertain_message_queued)
+        status == SENDING_STATUS && isSyncing -> stringResource(Res.string.sync_uncertain_message_sending_now)
+        status == SENDING_STATUS -> stringResource(Res.string.sync_uncertain_message_sending)
         isNotFound -> stringResource(Res.string.sync_uncertain_message_not_found)
         isChecked -> stringResource(Res.string.sync_uncertain_message_checked)
         isSyncing -> stringResource(Res.string.sync_uncertain_message_checking)
@@ -266,7 +273,7 @@ private fun UncertainWriteActions(
             )
         }
 
-        status == "uncertain" -> {
+        status == UNCERTAIN_STATUS -> {
             PrimaryButton(
                 stringResource(if (isChecked) Res.string.sync_check_again else Res.string.sync_check_status),
                 enabled = !isSyncing,
@@ -274,11 +281,11 @@ private fun UncertainWriteActions(
             ) { onCheckStatus() }
         }
 
-        status == "queued" -> {
+        status == QUEUED_STATUS -> {
             Spacer(Modifier.height(72.dp))
         }
 
-        status == "sending" -> {
+        status == SENDING_STATUS -> {
             PrimaryButton(
                 stringResource(if (isSyncing) Res.string.sync_uncertain_heading_sending else Res.string.sync_check_status),
                 enabled = !isSyncing,
@@ -288,11 +295,11 @@ private fun UncertainWriteActions(
             }
         }
 
-        status == "conflict" -> {
+        status == CONFLICT_STATUS -> {
             PrimaryButton(stringResource(Res.string.sync_review), onClick = onReviewConflict)
         }
 
-        status == "rejected" -> {
+        status == REJECTED_STATUS -> {
             PrimaryButton(stringResource(Res.string.sync_review_change), onClick = onReviewRejected)
         }
 

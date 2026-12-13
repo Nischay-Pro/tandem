@@ -50,17 +50,21 @@ import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.INR_CURRENCY_CODE
+import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.YEARS_PER_CENTURY
-import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.retirementTargets
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -148,7 +152,7 @@ internal fun RetirementScreen(
         return
     }
     val today = platformTodayIsoDate()
-    val currentYear = today.take(4).toInt()
+    val currentYear = yearOf(today).toInt()
     val history = rememberAccountHistory(state, mobileSession, profiles)
     val movements = history.movements
     val steps = earlierPlanYearSteps(profiles, movements, today)
@@ -174,7 +178,7 @@ internal fun RetirementScreen(
             .entries
             .sortedBy { (region, _) -> order.indexOf(region.name).let { if (it < 0) Int.MAX_VALUE else it } }
             .forEach { (region, regionProfiles) ->
-                RegionPlans(region, regionProfiles, JurisdictionTimeline.livesOutside(periods, region, today.take(7)), context)
+                RegionPlans(region, regionProfiles, JurisdictionTimeline.livesOutside(periods, region, monthIdOf(today)), context)
             }
         RetirementLink(Res.string.retirement_change_accounts, Lucide.Settings2) { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementLink(Res.string.retirement_advanced, Lucide.Settings) { navigation.open(AppRoute.RETIREMENT_LIMITS) }
@@ -430,7 +434,7 @@ private fun PlanCard(
                 Text(stringResource(note, minimum), color = palette.muted, fontSize = TandemTypography.caption, style = tabularTextStyle)
             }
             if (plan == K401) {
-                val asOf = if (year == context.today.take(YEAR_LENGTH).toInt()) context.today else "$year-12-31"
+                val asOf = if (year == yearOf(context.today).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(years, year), ::money)
             }
         }
@@ -530,7 +534,7 @@ private fun VestingStatus(
 ) {
     if (employerMinor <= 0) return
     val vested = match?.vestedBasisPoints(asOf)?.takeIf { it < 10_000 } ?: return
-    val fully = match.fullyVestedMonth?.let { formatMonth(it.take(4).toInt(), it.substring(5, 7).toInt()) }
+    val fully = match.fullyVestedMonth?.let { formatMonth(yearOf(it).toInt(), it.substring(MONTH_START, MONTH_LENGTH).toInt()) }
     Text(
         if (fully == null) {
             stringResource(Res.string.retirement_vested_so_far, money(employerMinor * vested / 10_000), money(employerMinor))
@@ -550,7 +554,7 @@ internal fun planMoney(
 ): String {
     val digits = (kotlin.math.abs(minor) / HUNDREDTHS_PER_UNIT).toString()
     val grouped =
-        if (currency == "INR" && digits.length > 3) {
+        if (currency == INR_CURRENCY_CODE && digits.length > 3) {
             digits
                 .dropLast(3)
                 .reversed()

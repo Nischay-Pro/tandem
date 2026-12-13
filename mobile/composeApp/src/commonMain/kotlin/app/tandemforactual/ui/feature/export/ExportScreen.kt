@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.ui.core.CSV_MIME_TYPE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -152,7 +153,7 @@ private fun ExportCsvDialog(
                         working = false
                         onDone()
                         csv
-                            .onSuccess { share(exportFileName(state.selectedBudget, range, today), "text/csv", it.encodeToByteArray()) }
+                            .onSuccess { share(exportFileName(state.selectedBudget, range, today), CSV_MIME_TYPE, it.encodeToByteArray()) }
                             .onFailure { report(csvExportFailure(it) to InlineMessageKind.ERROR) }
                     }
                 }

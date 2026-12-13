@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -271,7 +272,7 @@ internal class TransactionConflictResolution(
             }
 
             REJECTED_STATUS -> {
-                if (resolvedWrite.lastErrorCode == "split-child-field-not-editable") {
+                if (resolvedWrite.lastErrorCode == SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE) {
                     uiText(Res.string.session_conflict_split_child)
                 } else {
                     uiText(Res.string.session_conflict_kept_previous)

@@ -2,23 +2,36 @@ package app.tandemforactual.ui.feature.retirement
 
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.ui.core.AUD_CURRENCY_CODE
+import app.tandemforactual.ui.core.BRL_CURRENCY_CODE
+import app.tandemforactual.ui.core.CAD_CURRENCY_CODE
+import app.tandemforactual.ui.core.CZK_CURRENCY_CODE
+import app.tandemforactual.ui.core.DKK_CURRENCY_CODE
+import app.tandemforactual.ui.core.EUR_CURRENCY_CODE
+import app.tandemforactual.ui.core.GBP_CURRENCY_CODE
+import app.tandemforactual.ui.core.HUF_CURRENCY_CODE
+import app.tandemforactual.ui.core.INR_CURRENCY_CODE
+import app.tandemforactual.ui.core.NZD_CURRENCY_CODE
+import app.tandemforactual.ui.core.PLN_CURRENCY_CODE
+import app.tandemforactual.ui.core.SEK_CURRENCY_CODE
+import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 
 private val currencyRegions =
     mapOf(
-        "USD" to Region.US,
-        "CAD" to Region.CA,
-        "GBP" to Region.UK,
-        "EUR" to Region.EU,
-        "BRL" to Region.BR,
-        "NZD" to Region.NZ,
-        "INR" to Region.IN,
-        "AUD" to Region.AU,
-        "CZK" to Region.CZ,
-        "DKK" to Region.DK,
-        "HUF" to Region.HU,
-        "PLN" to Region.PL,
+        USD_CURRENCY_CODE to Region.US,
+        CAD_CURRENCY_CODE to Region.CA,
+        GBP_CURRENCY_CODE to Region.UK,
+        EUR_CURRENCY_CODE to Region.EU,
+        BRL_CURRENCY_CODE to Region.BR,
+        NZD_CURRENCY_CODE to Region.NZ,
+        INR_CURRENCY_CODE to Region.IN,
+        AUD_CURRENCY_CODE to Region.AU,
+        CZK_CURRENCY_CODE to Region.CZ,
+        DKK_CURRENCY_CODE to Region.DK,
+        HUF_CURRENCY_CODE to Region.HU,
+        PLN_CURRENCY_CODE to Region.PL,
         "RON" to Region.RO,
-        "SEK" to Region.SE,
+        SEK_CURRENCY_CODE to Region.SE,
     )
 
 /** Where you've lived first, then the budget's currency, leaving out countries already picked. */

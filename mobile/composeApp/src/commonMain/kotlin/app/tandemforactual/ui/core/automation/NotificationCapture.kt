@@ -43,7 +43,7 @@ object NotificationCapture {
     const val SEEN = "internal:notification-capture-seen"
     const val SOURCE = "Notification"
 
-    fun enabled(preferences: Map<String, String>): Boolean = preferences[ENABLED] == "true"
+    fun enabled(preferences: Map<String, String>): Boolean = preferences[ENABLED]?.toBooleanStrictOrNull() == true
 
     fun decodeApps(text: String?): Set<String> =
         text

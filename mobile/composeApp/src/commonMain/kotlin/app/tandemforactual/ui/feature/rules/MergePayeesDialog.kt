@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.rules
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
@@ -52,7 +53,7 @@ internal fun MergePayeesDialog(
         dismissLabel = stringResource(Res.string.rules_choose_another),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && mergeTarget != null,
         onDismissRequest = {
-            if (!mobileSession.isPerformingBudgetAction) payee.mode = "merge"
+            if (!mobileSession.isPerformingBudgetAction) payee.mode = MERGE_ACTION
         },
         onConfirm = {
             scope.launch {
@@ -60,12 +61,12 @@ internal fun MergePayeesDialog(
                     mobileSession.budgetEdits.manageBudgetPayee(
                         state.selectedBudgetId,
                         selectedPayee.first,
-                        "merge",
+                        MERGE_ACTION,
                         null,
                         mergeTarget?.first,
                         state.encryptedPassword.takeIf { it.isNotBlank() },
                     )
-                if (merged) payee.sheetVisible = false else payee.mode = "merge"
+                if (merged) payee.sheetVisible = false else payee.mode = MERGE_ACTION
             }
         },
     )

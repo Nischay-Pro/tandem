@@ -10,7 +10,9 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.IS_CHILD_COLUMN
 import app.tandemforactual.ui.core.IS_CHILD_FIELD
+import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -90,8 +92,8 @@ private fun clearRefusal(
             Res.string.automation_clear_reconciled
         }
 
-        listOf(IS_CHILD_FIELD, "is_child").any { body.booleanValue(it) == true } ||
-            listOf(PARENT_ID_FIELD, "parent_id").any { body.stringValue(it) != null } -> {
+        listOf(IS_CHILD_FIELD, IS_CHILD_COLUMN).any { body.booleanValue(it) == true } ||
+            listOf(PARENT_ID_FIELD, PARENT_ID_COLUMN).any { body.stringValue(it) != null } -> {
             Res.string.automation_clear_split
         }
 

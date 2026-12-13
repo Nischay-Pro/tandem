@@ -3,6 +3,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.deleteAccountKind
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.ACCOUNT_GROUP_ID_FIELD
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -223,5 +224,3 @@ internal suspend fun BudgetEdits.remapQueuedAccountReferences(
         queue.budgetReorderQueueState = next
     }
 }
-
-private const val ACCOUNTS_SCOPE = "accounts"

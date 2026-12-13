@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.formulaNumberFormat
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readDashboards
 import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.FormulaCardSave
@@ -177,7 +178,7 @@ private fun rememberFormulaResults(
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.formula != null }
         if (cards.isEmpty()) return@produceState
         val format = formulaNumberFormat(displaySettings)
-        repository.observeRecords(budgetId, "transaction").collect {
+        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
             val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
             value =
                 withContext(Dispatchers.Default) {

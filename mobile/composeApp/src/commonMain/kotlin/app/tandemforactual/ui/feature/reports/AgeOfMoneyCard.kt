@@ -34,9 +34,11 @@ import app.tandemforactual.data.flow.AgeOfMoney
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readAgeOfMoney
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.ReportInsight
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -94,7 +96,7 @@ private fun rememberAgeOfMoney(
     produceState<LoadState<AgeOfMoney>>(LoadState.Loading, budgetId, mobileSession.repository, attempt) {
         val repository = mobileSession.repository ?: return@produceState
         repository
-            .observeRecords(budgetId, "transaction")
+            .observeRecords(budgetId, TRANSACTION_RECORD)
             .map {
                 val age = withContext(Dispatchers.Default) { repository.readAgeOfMoney(budgetId, platformTodayIsoDate(), TREND_MONTHS) }
                 LoadState.of(age) { it.days == null }
@@ -213,7 +215,7 @@ private fun ageOfMoneyMonth(
     month: String,
     short: Boolean,
 ): String {
-    val year = month.take(4).toInt()
+    val year = yearOf(month).toInt()
     val number = month.substring(5, 7).toInt()
     return if (short) formatShortMonth(year, number) else formatMonth(year, number)
 }

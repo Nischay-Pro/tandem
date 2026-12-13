@@ -29,6 +29,7 @@ import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -146,7 +147,7 @@ internal fun AdvancedMatchCard(
                 VestingSteps(steps)
                 if (steps.isNotEmpty()) {
                     TextFieldCard(stringResource(Res.string.retirement_vesting_year_joined), joined.year, {
-                        joined.onYear(it.filter(Char::isDigit).take(4))
+                        joined.onYear(it.filter(Char::isDigit).take(YEAR_LENGTH))
                     }, digits)
                     Text(
                         stringResource(Res.string.retirement_vesting_month_joined),
