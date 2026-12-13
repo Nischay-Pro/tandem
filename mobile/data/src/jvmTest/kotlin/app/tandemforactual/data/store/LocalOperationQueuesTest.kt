@@ -207,8 +207,8 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 assertEquals("queued", database.outboxDao().find(retryLater.operationId)?.status)
                 assertTrue(repository.beginBudgetMutation(retryLater.operationId))
                 repository.markBudgetMutationRejected(retryLater.operationId, "http-400")
-                assertEquals("rejected", repository.readPendingWrites(BUDGET).single().status)
                 assertFailsWith<InvalidLocalWriteException> { repository.completeBudgetMutation(retryLater.operationId) }
+                assertEquals("rejected", repository.readPendingWrites(BUDGET).single().status)
             } finally {
                 database.close()
             }
