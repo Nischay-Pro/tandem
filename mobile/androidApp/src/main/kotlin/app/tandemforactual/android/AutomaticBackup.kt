@@ -199,9 +199,13 @@ private class BackupFolder(
         bytes: ByteArray,
     ): Uri {
         val document = checkNotNull(DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name))
-        runCatching { checkNotNull(resolver.openOutputStream(document)).use { it.write(bytes) } }
-            .onFailure { runCatching { DocumentsContract.deleteDocument(resolver, document) } }
-            .getOrThrow()
+        var written = false
+        try {
+            checkNotNull(resolver.openOutputStream(document)).use { it.write(bytes) }
+            written = true
+        } finally {
+            if (!written) runCatching { DocumentsContract.deleteDocument(resolver, document) }
+        }
         return document
     }
 

@@ -1,0 +1,77 @@
+package app.tandemforactual.api.client
+
+import androidx.sqlite.SQLiteException
+import app.tandemforactual.data.store.BudgetSyncProtocolException
+import app.tandemforactual.data.store.BudgetSyncRemoteException
+import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
+
+/**
+ * The failure [block] ended with, or null when it finished. Budget work fails with Tandem's and Actual's own errors,
+ * network and database failures, or the argument, state, lookup, cast and arithmetic errors of the code reading a
+ * budget. Cancellation passes through.
+ */
+internal suspend fun budgetWorkFailure(block: suspend () -> Unit): Exception? =
+    try {
+        block()
+        null
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: TandemApiException) {
+        error
+    } catch (error: ActualServerException) {
+        error
+    } catch (error: BudgetSyncRemoteException) {
+        error
+    } catch (error: BudgetSyncProtocolException) {
+        error
+    } catch (error: IOException) {
+        error
+    } catch (error: SQLiteException) {
+        error
+    } catch (error: IllegalStateException) {
+        error
+    } catch (error: IllegalArgumentException) {
+        error
+    } catch (error: UnsupportedOperationException) {
+        error
+    } catch (error: NoSuchElementException) {
+        error
+    } catch (error: ClassCastException) {
+        error
+    } catch (error: ArithmeticException) {
+        error
+    }
+
+/** [block]'s result, or the failure [failed] makes of one [budgetWorkFailure] catches. */
+internal suspend fun <T> budgetWork(
+    failed: (Exception) -> Throwable,
+    block: suspend () -> T,
+): T {
+    val result = ArrayList<T>(1)
+    budgetWorkFailure { result.add(block()) }?.let { throw failed(it) }
+    return result.single()
+}
+
+/**
+ * [request]'s result, or the failure [failed] makes of the request's own: an I/O error, or the engine refusing the
+ * request as malformed or closed. Cancellation passes through.
+ */
+internal suspend fun <T> requestWork(
+    failed: (Exception) -> Throwable,
+    request: suspend () -> T,
+): T {
+    val failure =
+        try {
+            return request()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: IOException) {
+            error
+        } catch (error: IllegalStateException) {
+            error
+        } catch (error: IllegalArgumentException) {
+            error
+        }
+    throw failed(failure)
+}

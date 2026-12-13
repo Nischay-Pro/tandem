@@ -9,7 +9,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -108,13 +107,10 @@ class CoinLoreSource private constructor(
         path: String,
         parameters: Array<out Pair<String, String>>,
     ): Pair<HttpStatusCode, String> =
-        runCatching {
+        requestWork(PriceException::Unreachable) {
             http
                 .get("$DEFAULT_URL/$path") { parameters.forEach { (name, value) -> parameter(name, value) } }
                 .let { it.status to it.bodyAsText() }
-        }.getOrElse { error ->
-            if (error is CancellationException || error !is Exception) throw error
-            throw PriceException.Unreachable(error)
         }
 
     private fun statusFailure(status: HttpStatusCode): PriceException? =

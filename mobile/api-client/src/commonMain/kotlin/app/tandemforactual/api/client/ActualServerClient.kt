@@ -19,6 +19,7 @@ import io.ktor.utils.io.ClosedByteChannelException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -137,12 +138,15 @@ class ActualServerClient(
         readBody: suspend () -> String,
     ): ActualServerException {
         val text =
-            runCatching { readBody() }.getOrElse { error ->
-                if (error is ClosedByteChannelException) {
-                    currentCoroutineContext().ensureActive()
-                    (error.cause as? CancellationException)?.let { throw it }
-                }
-                if (error is CancellationException || error !is Exception) throw error
+            try {
+                readBody()
+            } catch (error: ClosedByteChannelException) {
+                closedBodyText(error)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: IOException) {
+                ""
+            } catch (_: IllegalStateException) {
                 ""
             }
         val reason =
@@ -150,6 +154,13 @@ class ActualServerClient(
                 ?: reasonFor(status, text)
         return ActualServerException(reason, status)
     }
+}
+
+/** No body text for a response whose channel closed, unless it closed because the call was cancelled. */
+private suspend fun closedBodyText(error: ClosedByteChannelException): String {
+    currentCoroutineContext().ensureActive()
+    (error.cause as? CancellationException)?.let { throw it }
+    return ""
 }
 
 private fun reasonFor(

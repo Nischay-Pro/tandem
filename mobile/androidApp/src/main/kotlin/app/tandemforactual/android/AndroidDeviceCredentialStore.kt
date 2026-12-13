@@ -9,7 +9,9 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import java.nio.charset.StandardCharsets
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -96,10 +98,16 @@ internal class AndroidDeviceCredentialStore(
         if (storedKey is SecretKey) return storedKey
 
         val strongBox = prefersStrongBox(Build.VERSION.SDK_INT, hasStrongBox())
-        return runCatching { generateKey(strongBox) }.getOrElse { error ->
-            if (!strongBox || error !is Exception) throw error
-            generateKey(strongBox = false)
-        }
+        val strongBoxFailure =
+            try {
+                return generateKey(strongBox)
+            } catch (error: GeneralSecurityException) {
+                error
+            } catch (error: ProviderException) {
+                error
+            }
+        if (!strongBox) throw strongBoxFailure
+        return generateKey(strongBox = false)
     }
 
     private fun generateKey(strongBox: Boolean): SecretKey {

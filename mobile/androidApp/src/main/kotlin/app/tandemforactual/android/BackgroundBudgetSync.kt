@@ -55,7 +55,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
 
 internal const val BACKGROUND_KEY_STORE = "background_budget_key"
 internal const val PLANNING_KEY_STORE = "planning_keys"
@@ -135,15 +134,18 @@ class BackgroundBudgetSyncWorker(
         val attempt = SyncAttempt()
         val progress = BackgroundWorkProgress(applicationContext, BackgroundWork.SYNC)
         return try {
-            runCatching {
-                syncIfDue(database, credentialStore, progress, attempt)
-                Result.success()
-            }.getOrElse { error ->
-                if (error is CancellationException || error !is Exception) throw error
-                if (error is TandemApiException) {
+            val error = backgroundSyncFailure { syncIfDue(database, credentialStore, progress, attempt) }
+            when (error) {
+                null -> {
+                    Result.success()
+                }
+
+                is TandemApiException -> {
                     announceFailureToTasker(database, attempt.preferences, error)
                     apiFailureResult(error, attempt.client, credentialStore, attempt.preferences)
-                } else {
+                }
+
+                else -> {
                     if (syncFailureAlertAllowed(attempt.preferences)) {
                         BudgetSystemNotifications.syncFailed(applicationContext)
                     }

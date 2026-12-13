@@ -10,7 +10,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import kotlin.math.roundToLong
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -69,15 +68,12 @@ class YahooPriceSource private constructor(
     }
 
     private suspend fun fetch(ticker: String): Pair<HttpStatusCode, String> =
-        runCatching {
+        requestWork(PriceException::Unreachable) {
             http
                 .get("$root/v8/finance/chart/${ticker.encodeURLPathPart()}") {
                     parameter("range", "1d")
                     parameter("interval", "1d")
                 }.let { it.status to it.bodyAsText() }
-        }.getOrElse { error ->
-            if (error is CancellationException || error !is Exception) throw error
-            throw PriceException.Unreachable(error)
         }
 
     private fun statusFailure(status: HttpStatusCode): PriceException? =

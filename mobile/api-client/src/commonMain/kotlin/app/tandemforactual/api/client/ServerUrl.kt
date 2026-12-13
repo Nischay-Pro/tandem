@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import io.ktor.http.URLParserException
 import io.ktor.http.Url
 
 private const val IPV4_OCTETS = 4
@@ -42,11 +43,17 @@ internal fun parseServerUrl(
     return url
 }
 
-private fun urlOrInvalid(address: String): Url =
-    runCatching { Url(address) }.getOrElse { error ->
-        if (error !is Exception) throw error
-        throw TandemApiException("invalid-server-url", cause = error)
-    }
+private fun urlOrInvalid(address: String): Url {
+    val failure =
+        try {
+            return Url(address)
+        } catch (error: URLParserException) {
+            error
+        } catch (error: IllegalArgumentException) {
+            error
+        }
+    throw TandemApiException("invalid-server-url", cause = failure)
+}
 
 fun isLocalHttpHost(value: String): Boolean {
     val host =

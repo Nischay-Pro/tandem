@@ -260,6 +260,7 @@ class ActualServerClientTest {
                 assertEquals(503, failure.httpStatus)
                 assertEquals("server-unavailable", closedChannelFailure.reason)
                 assertEquals(503, closedChannelFailure.httpStatus)
+                assertEquals("server-unavailable", client.failure(503) { throw IllegalStateException("body already read") }.reason)
             }
         }
 

@@ -245,10 +245,14 @@ class ActualDirectBudget private constructor(
             newId: () -> String,
             downloaded: Boolean,
             key: ActualBudgetKey?,
-        ): ActualDirectBudget =
-            runCatching { ActualDirectBudget(db, server, fileId, groupId, now, newId, downloaded, key) }
-                .onFailure { runCatching { db.close() } }
-                .getOrThrow()
+        ): ActualDirectBudget {
+            var opened = false
+            try {
+                return ActualDirectBudget(db, server, fileId, groupId, now, newId, downloaded, key).also { opened = true }
+            } finally {
+                if (!opened) runCatching { db.close() }
+            }
+        }
     }
 
     /**

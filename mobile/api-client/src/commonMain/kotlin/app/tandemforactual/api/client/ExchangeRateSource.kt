@@ -8,7 +8,6 @@ import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -116,16 +115,13 @@ class FrankfurterRateSource private constructor(
         codes: List<String>,
         dates: Array<out Pair<String, String>>,
     ): Pair<HttpStatusCode, String> =
-        runCatching {
+        requestWork(ExchangeRateException::Unreachable) {
             http
                 .get("$root/rates") {
                     parameter("base", currency)
                     if (codes.isNotEmpty()) parameter("quotes", codes.joinToString(","))
                     dates.forEach { (name, value) -> parameter(name, value) }
                 }.let { it.status to it.bodyAsText() }
-        }.getOrElse { error ->
-            if (error is CancellationException || error !is Exception) throw error
-            throw ExchangeRateException.Unreachable(error)
         }
 
     private fun parsedRows(

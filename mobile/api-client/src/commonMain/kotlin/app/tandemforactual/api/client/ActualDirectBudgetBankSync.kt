@@ -4,7 +4,6 @@ import app.tandemforactual.data.actual.ActualBankSync
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.store.requireWritable
-import kotlinx.coroutines.CancellationException
 
 /** Downloads each bank-linked account through the Actual server and reconciles it, as Actual's bank sync does. */
 suspend fun ActualDirectBudget.bankSync(
@@ -29,7 +28,7 @@ suspend fun ActualDirectBudget.bankSync(
             }
         locked {
             val failure =
-                bankApplyFailure {
+                budgetWorkFailure {
                     val result = ActualBankSync(writer, flipped) { today }.apply(account, download)
                     changed += result.added.size + result.updated.size
                 }
@@ -72,13 +71,6 @@ suspend fun ActualDirectBudget.linkedAccounts(today: String): List<LinkedAccount
         ActualBankSync(writer) { today }.linkedAccounts().map { linked ->
             linked.copy(failure = bankFailures[linked.id]?.takeIf { it.first == linked.providerAccountId }?.second)
         }
-    }
-
-/** A bank download's apply failure other than cancellation, returned so the sync can go on to the next account. */
-private fun bankApplyFailure(apply: () -> Unit): Exception? =
-    runCatching(apply).exceptionOrNull()?.let { error ->
-        if (error is CancellationException || error !is Exception) throw error
-        error
     }
 
 private const val UNREADABLE_TRANSACTION = "unreadable_transaction"

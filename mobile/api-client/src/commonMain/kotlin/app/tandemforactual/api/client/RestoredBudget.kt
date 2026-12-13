@@ -36,16 +36,13 @@ suspend fun TandemApiClient.restoreBudgetAsNew(
     }
 
 /** The backup's database with Actual's sync history, caches and Tandem's own tables removed, and its key details. */
-private fun TandemApiClient.prepareForUpload(
+private suspend fun TandemApiClient.prepareForUpload(
     files: ActualBudgetFiles,
     database: ByteArray,
 ): Pair<ByteArray, ActualKeyInfo?> {
     val scratch = "restore-${newId()}"
     try {
-        return runCatching { preparedScratchCopy(files, scratch, database) }.getOrElse { error ->
-            if (error !is Exception) throw error
-            throw TandemApiException("backup_unreadable", cause = error)
-        }
+        return budgetWork({ TandemApiException("backup_unreadable", cause = it) }) { preparedScratchCopy(files, scratch, database) }
     } finally {
         files.remove(scratch)
     }

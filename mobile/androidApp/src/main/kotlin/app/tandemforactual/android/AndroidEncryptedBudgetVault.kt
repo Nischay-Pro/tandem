@@ -70,8 +70,9 @@ class AndroidEncryptedBudgetVault(
     ): PendingEncryptedBudget =
         withContext(Dispatchers.Default) {
             val databaseKey = randomBytes(KEY_BYTES)
+            var opened = false
             val (entry, database) =
-                runCatching {
+                try {
                     val salt = randomBytes(SALT_BYTES)
                     val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, passwordKey(password, salt)) }
                     val created =
@@ -81,9 +82,10 @@ class AndroidEncryptedBudgetVault(
                             iv = cipher.iv,
                             wrappedKey = cipher.doFinal(databaseKey),
                         )
-                    created to openDatabase(created.fileName, databaseKey)
-                }.onFailure { databaseKey.fill(0) }
-                    .getOrThrow()
+                    (created to openDatabase(created.fileName, databaseKey)).also { opened = true }
+                } finally {
+                    if (!opened) databaseKey.fill(0)
+                }
             object : PendingEncryptedBudget {
                 override val database: TandemDatabase = database
 
