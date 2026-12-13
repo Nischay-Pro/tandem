@@ -3,8 +3,8 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-private const val REPORT_LIVE = """localDeleted = 0 AND remoteDeleted = 0
-          AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)"""
+private const val REPORT_LIVE = """localDeleted = 0
+          AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))"""
 
 private const val REPORT_INCOME_CATEGORIES = """SELECT recordId FROM budget_records
         WHERE budgetId = :budgetId AND recordType = 'category' AND $REPORT_LIVE
@@ -32,8 +32,8 @@ private const val REPORT_TRANSACTIONS = """FROM budget_records AS tx
     WHERE tx.budgetId = :budgetId AND tx.recordType = 'transaction'
       AND tx.recordDate IS NOT NULL AND length(tx.recordDate) >= 10
       AND tx.amountMinor IS NOT NULL
-      AND tx.localDeleted = 0 AND tx.remoteDeleted = 0
-      AND (tx.localJson IS NOT NULL OR tx.remoteJson IS NOT NULL)
+      AND tx.localDeleted = 0
+      AND (tx.localJson IS NOT NULL OR (tx.remoteJson IS NOT NULL AND tx.remoteDeleted = 0))
       AND tx.isParent = 0
       AND (tx.accountId IS NULL OR tx.accountId NOT IN ($REPORT_OFF_BUDGET_ACCOUNTS))
       AND (:fromDate IS NULL OR tx.recordDate >= :fromDate)
@@ -85,8 +85,8 @@ interface BudgetRecordReports {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
       AND amountMinor IS NOT NULL
-      AND localDeleted = 0 AND remoteDeleted = 0
-      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND isParent = 0
       AND recordDate <= :throughDate
     GROUP BY accountId, recordDate
@@ -105,8 +105,8 @@ interface BudgetRecordReports {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
       AND amountMinor IS NOT NULL
-      AND localDeleted = 0 AND remoteDeleted = 0
-      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND isParent = 0
       AND recordDate <= :throughDate
     GROUP BY accountId
@@ -124,8 +124,8 @@ interface BudgetRecordReports {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
       AND amountMinor IS NOT NULL
-      AND localDeleted = 0 AND remoteDeleted = 0
-      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND isParent = 0
       AND recordDate <= :throughDate
       AND accountId = :accountId
@@ -143,8 +143,8 @@ interface BudgetRecordReports {
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
       AND amountMinor IS NOT NULL AND cleared = 1 AND isParent = 0
-      AND localDeleted = 0 AND remoteDeleted = 0
-      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """,
     )
     fun observeClearedAccountBalance(

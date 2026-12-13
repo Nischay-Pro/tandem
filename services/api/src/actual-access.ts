@@ -65,7 +65,9 @@ export class ActualBudgetAccess implements BudgetAccess {
     if (!budgets) {
       budgets = this.fetchBudgets(token, cacheKey);
       this.pending.set(cacheKey, budgets);
-      void budgets.finally(() => this.pending.delete(cacheKey));
+      void budgets
+        .finally(() => this.pending.delete(cacheKey))
+        .catch(() => {});
     }
     return budgets.then((lookup) =>
       lookup.access !== "allowed"
@@ -91,17 +93,27 @@ export class ActualBudgetAccess implements BudgetAccess {
       return { access: "unavailable" };
     }
     if (response.status === 401 || response.status === 403) {
+      await response.body?.cancel().catch(() => {});
       this.cache.delete(cacheKey);
       remember(this.rejected, MAX_REJECTED, cacheKey, this.now() + DENIED_MS);
       return { access: "unauthenticated" };
     }
-    if (!response.ok) return { access: "unavailable" };
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      return { access: "unavailable" };
+    }
     const body = (await readJson(response.body).catch(() => undefined)) as
       { data?: Array<{ groupId?: unknown; deleted?: unknown }> } | undefined;
     if (!Array.isArray(body?.data)) return { access: "unavailable" };
     const budgets = new Set(
       body.data
-        .filter((file) => !file.deleted && typeof file.groupId === "string")
+        .filter(
+          (file) =>
+            file !== null &&
+            typeof file === "object" &&
+            !file.deleted &&
+            typeof file.groupId === "string",
+        )
         .map((file) => file.groupId as string),
     );
     const now = this.now();

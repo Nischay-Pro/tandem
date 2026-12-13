@@ -259,8 +259,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS planning_messages_timestamp ON planning_messag
 CREATE INDEX IF NOT EXISTS planning_messages_seq ON planning_messages (scope, seq);
 CREATE TABLE IF NOT EXISTS planning_hashes (
   scope TEXT PRIMARY KEY,
-  hash INTEGER NOT NULL
+  hash INTEGER NOT NULL,
+  message_count BIGINT,
+  total_bytes BIGINT
 );
+ALTER TABLE planning_hashes ADD COLUMN IF NOT EXISTS message_count BIGINT;
+ALTER TABLE planning_hashes ADD COLUMN IF NOT EXISTS total_bytes BIGINT;
 CREATE TABLE IF NOT EXISTS planning_keys (
   scope TEXT PRIMARY KEY,
   key_id TEXT NOT NULL,
@@ -364,19 +368,44 @@ export class PostgresExtensionStore implements ExtensionStore {
       );
       const taken = new Set(existing.rows.map((row) => row.timestamp));
       const fresh = winners(messages, held, taken);
-      const usage = await client.query<{ messages: string; bytes: string }>(
-        `SELECT count(*) AS messages, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
-         FROM planning_messages WHERE scope = $1`,
+      const statsRow = await client.query<{
+        hash: number;
+        message_count: string | null;
+        total_bytes: string | null;
+      }>(
+        "SELECT hash, message_count, total_bytes FROM planning_hashes WHERE scope = $1",
         [scope],
       );
+      const row = statsRow.rows[0];
+      let currentMessages: number;
+      let currentBytes: number;
+      if (row && row.message_count !== null && row.total_bytes !== null) {
+        currentMessages = Number(row.message_count);
+        currentBytes = Number(row.total_bytes);
+      } else {
+        const usage = await client.query<{ messages: string; bytes: string }>(
+          `SELECT count(*) AS messages, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
+           FROM planning_messages WHERE scope = $1`,
+          [scope],
+        );
+        currentMessages = Number(usage.rows[0]!.messages);
+        currentBytes = Number(usage.rows[0]!.bytes);
+      }
       if (
         overQuota(this.quota, fresh, held, {
-          messages: Number(usage.rows[0]!.messages),
-          bytes: Number(usage.rows[0]!.bytes),
+          messages: currentMessages,
+          bytes: currentBytes,
         })
       )
         return { status: "quota_exceeded" as const };
-      const hash = nextHash(await storedHash(client, scope), fresh, held);
+      const addedMessages = fresh.filter((m) => !held.has(m.cell)).length;
+      const deltaBytes = fresh.reduce(
+        (sum, m) => sum + size(m) - (held.get(m.cell)?.size ?? 0),
+        0,
+      );
+      const nextMessages = currentMessages + addedMessages;
+      const nextBytes = currentBytes + deltaBytes;
+      const hash = nextHash(row?.hash ?? 0, fresh, held);
       await client.query(
         "DELETE FROM planning_messages WHERE scope = $1 AND cell = ANY($2)",
         [scope, fresh.map((message) => message.cell)],
@@ -395,9 +424,9 @@ export class PostgresExtensionStore implements ExtensionStore {
         ],
       );
       await client.query(
-        `INSERT INTO planning_hashes (scope, hash) VALUES ($1, $2)
-         ON CONFLICT (scope) DO UPDATE SET hash = EXCLUDED.hash`,
-        [scope, hash],
+        `INSERT INTO planning_hashes (scope, hash, message_count, total_bytes) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (scope) DO UPDATE SET hash = EXCLUDED.hash, message_count = EXCLUDED.message_count, total_bytes = EXCLUDED.total_bytes`,
+        [scope, hash, nextMessages, nextBytes],
       );
       return { status: "stored" as const, stored: fresh.length, hash };
     });

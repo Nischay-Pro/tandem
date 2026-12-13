@@ -125,7 +125,7 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
         updated
     }
 
-private suspend fun LocalBudgetRepository.reapplyNewestUnresolvedWrite(operation: OutboxOperationEntity) {
+internal suspend fun LocalBudgetRepository.reapplyNewestUnresolvedWrite(operation: OutboxOperationEntity) {
     val newer =
         database.outboxDao().findNewestUnresolvedForRecord(operation.budgetId, operation.recordType, operation.recordId)
             ?: return
