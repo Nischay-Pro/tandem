@@ -130,7 +130,7 @@ class BotKeyUsageTest(unittest.TestCase):
             found,
             [
                 ".github/actions/x/action.yml: runs > env > TANDEM_BOT_KEY mentions the bot App",
-                ".github/notes.txt: mentions the bot App, reads secrets other than by name, or never ends an expression",
+                ".github/notes.txt: mentions the bot App, reads secrets or vars other than by name, or never ends an expression",
                 ".github/workflows/ci.yml: jobs > commit > env > ID mentions the bot App",
                 ".github/workflows/other.yml: jobs > a > environment mentions the bot App",
             ],
@@ -148,6 +148,9 @@ class BotKeyUsageTest(unittest.TestCase):
             "${{ format('it''s }}{0}', toJSON(secrets)) }}",
             "${{ secrets.A }} ${{ format('}}', toJSON(secrets)) }}",
             "${{ format('}}{0}', secrets.A",
+            "${{ toJSON(vars) }}",
+            "${{ vars[format('{0}', 'A')] }}",
+            "${{ join(vars.*, ',') }}",
         ):
             text = ALLOWED.replace("          private-key: ${{ secrets.TANDEM_BOT_KEY }}", f"          private-key: {expression}")
             self.assertEqual(
@@ -181,6 +184,28 @@ class BotKeyUsageTest(unittest.TestCase):
         for uses in ("someone/repo/.github/workflows/b.yml@v1", "./.github/workflows/../../x.yml", "./x/../.github/workflows/b.yml"):
             body = f"jobs:\n  a:\n    uses: {uses}\n    secrets: inherit\n"
             self.assertEqual(locations(check(workflow(body))), ["jobs > a > secrets"], uses)
+
+    def test_environment_names_cannot_be_pieced_together(self):
+        for name in (
+            "tandem-${{ 'bot' }}",
+            "${{ 'tandem-' }}${{ 'bot' }}",
+            "Tandem-${{ github.ref == 'x' && 'Bot' || 'Bot' }}",
+        ):
+            body = f"jobs:\n  a:\n    environment: {name}\n"
+            self.assertIn("jobs > a > environment", locations(check(workflow(body))), name)
+        mapped = "jobs:\n  a:\n    environment: {name: \"tandem${{ '-bot' }}\"}\n"
+        self.assertIn("jobs > a > environment", locations(check(workflow(mapped))))
+
+    def test_an_environment_expression_cannot_choose_the_bot_environment_outside_the_commit_job(self):
+        body = "jobs:\n  a:\n    environment: ${{ github.ref == 'x' && 'TANDEM-BOT' || 'other' }}\n"
+        found = check(workflow(body))
+        self.assertIn("jobs > a > environment can choose the bot App's environment", " ".join(found))
+        self.assertEqual(check({GUARD.ALLOWED_FILE: ALLOWED}), [])
+
+    def test_vars_are_read_only_by_name(self):
+        self.assertEqual(check(workflow("jobs:\n  a:\n    env:\n      X: ${{ vars.X }}\n")), [])
+        found = check(workflow("jobs:\n  a:\n    env:\n      X: ${{ toJSON(vars) }}\n"))
+        self.assertEqual(locations(found), ["jobs > a > env > X"])
 
     def test_expressions_end_where_the_runner_ends_them(self):
         bodies = list(GUARD.expressions("a ${{ 'x}}y' == 'it''s }}' }} b ${{ c }}"))

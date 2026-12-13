@@ -6,10 +6,12 @@ core schema fails. The raw text of any other file under .github/ is scanned too.
 
 - TANDEM_BOT_ (secrets.TANDEM_BOT_KEY, vars.TANDEM_BOT_CLIENT_ID or any other form) or tandem-bot, in any case, in a
   key or string anywhere but jobs.commit of .github/workflows/gradle-verification.yml;
-- inside ${{ }}, any use of secrets other than secrets.NAME, even in that job;
+- inside ${{ }}, any use of secrets or vars other than secrets.NAME or vars.NAME, even in that job;
 - a ${{ that never ends, found the way the runner finds it: a }} inside a quoted string doesn't end it;
-- an environment name that isn't a string, or whose expression does more than choose between string literals by
-  comparing github.actor, github.event_name or github.ref with a string literal;
+- an environment name that isn't a string, or that isn't either plain text or one ${{ }} making up the whole name;
+- an environment expression that does more than choose between string literals by comparing github.actor,
+  github.event_name or github.ref with a string literal, or any of whose literals mentions the bot App outside
+  jobs.commit;
 - secrets: inherit, unless the called workflow is a local ./.github/workflows/ file, which is scanned itself;
 - environment or secrets keys, or an inherit value, in any other case.
 
@@ -29,7 +31,8 @@ import yaml
 ALLOWED_FILE = ".github/workflows/gradle-verification.yml"
 ALLOWED_JOB = ("jobs", "commit")
 MENTION = re.compile(r"TANDEM_BOT_|tandem-bot", re.IGNORECASE)
-SECRETS_BY_NAME = re.compile(r"\bsecrets\b(?!\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*)", re.IGNORECASE)
+SECRETS_BY_NAME = re.compile(r"\b(?:secrets|vars)\b(?!\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*)", re.IGNORECASE)
+LITERAL = re.compile(r"'((?:[^']|'')*)'")
 ENVIRONMENT_TOKEN = re.compile(r"\s+|'(?:[^']|'')*'|github\.(?:actor|event_name|ref)(?![\w.-])|==|!=|&&|\|\||!|\(|\)")
 COMPARISON = ("==", "!=")
 UNENDED = object()
@@ -104,16 +107,22 @@ def walk(node, path=()):
             yield from walk(value, (*path, index))
 
 
-def environment_problem(value):
-    names = [value.get("name")] if isinstance(value, dict) else [value]
+def environment_problem(value, inside):
+    name = value.get("name") if isinstance(value, dict) else value
     if isinstance(value, dict) and not all(isinstance(item, str) for item in value.values()):
         return "has a value that isn't a string"
-    for name in names:
-        if not isinstance(name, str):
-            return "has a name that isn't a string"
-        for body in expressions(name):
-            if body is UNENDED or not literal_choice(body):
-                return "does more than choose a literal by comparing github.actor, github.event_name or github.ref"
+    if not isinstance(name, str):
+        return "has a name that isn't a string"
+    if "${{" not in name:
+        return None
+    bodies = list(expressions(name))
+    if len(bodies) != 1 or bodies[0] is UNENDED or name != "${{" + bodies[0] + "}}":
+        return "builds its name from more than one whole ${{ }}"
+    if not literal_choice(bodies[0]):
+        return "does more than choose a literal by comparing github.actor, github.event_name or github.ref"
+    literals = [literal.replace("''", "'") for literal in LITERAL.findall(bodies[0])]
+    if not inside and any(MENTION.search(literal) for literal in literals):
+        return "can choose the bot App's environment"
     return None
 
 
@@ -165,11 +174,12 @@ def yaml_violations(relative, text):
         if MENTION.search(value) and not inside:
             found.append(f"{relative}: {show(path)} mentions the bot App")
         if reads_secrets_by_more_than_name(value):
-            found.append(f"{relative}: {show(path)} reads secrets other than by name, or never ends an expression")
+            found.append(f"{relative}: {show(path)} reads secrets or vars other than by name, or never ends an expression")
     for path, node in walk(document):
         if isinstance(node, dict):
             found += [f"{relative}: {show(path)} {problem}" for problem in odd_case(node)]
-        if path and path[-1] == "environment" and (problem := environment_problem(node)):
+        inside = allowed and tuple(path[:2]) == ALLOWED_JOB
+        if path and path[-1] == "environment" and (problem := environment_problem(node, inside)):
             found.append(f"{relative}: {show(path)} {problem}")
         if isinstance(node, dict) and node.get("secrets") == "inherit" and not local_workflow(node.get("uses")):
             found.append(f"{relative}: {show((*path, 'secrets'))} passes every secret to a workflow outside this repository")
@@ -184,7 +194,7 @@ def violations(root):
         if path.suffix.lower() in (".yml", ".yaml"):
             found += yaml_violations(relative, text)
         elif MENTION.search(text) or reads_secrets_by_more_than_name(text):
-            found.append(f"{relative}: mentions the bot App, reads secrets other than by name, or never ends an expression")
+            found.append(f"{relative}: mentions the bot App, reads secrets or vars other than by name, or never ends an expression")
     return found
 
 
@@ -194,8 +204,8 @@ def main(argv=None):
     if found:
         sys.exit(
             f"::error::Only jobs > commit of {ALLOWED_FILE} may use the bot App's key, client ID or the tandem-bot "
-            "environment; secrets are read only by name, and environment names only choose a literal by comparing "
-            "github.actor, github.event_name or github.ref with one.\n" + "\n".join(found)
+            "environment; secrets and vars are read only by name, and an environment name is plain text or one whole "
+            "expression choosing a literal by comparing github.actor, github.event_name or github.ref with one.\n" + "\n".join(found)
         )
     print(f"Only jobs > commit of {ALLOWED_FILE} can reach the bot App's key.")
 

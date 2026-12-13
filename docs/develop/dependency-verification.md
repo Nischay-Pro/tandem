@@ -55,10 +55,12 @@ CI** accepts the status only when the App posted it: any workflow can post
 statuses as `github-actions[bot]`, but only this job holds the App's key.
 Required CI also fails if anything under `.github/` other than that commit job
 mentions `TANDEM_BOT_` or the `tandem-bot` environment, if any expression reads
-secrets other than as `secrets.NAME` (finding where an expression ends as the
-runner does, and failing one that never ends), if an environment name does more
-than choose a literal by comparing `github.actor`, `github.event_name` or
-`github.ref` with one, if `secrets: inherit` calls anything but a local
+secrets or variables other than as `secrets.NAME` or `vars.NAME` (finding where
+an expression ends as the runner does, and failing one that never ends), if an
+environment name is neither plain text nor a single expression that is the whole
+name and only chooses a literal by comparing `github.actor`, `github.event_name`
+or `github.ref` with one, if any of those literals outside that job names the
+`tandem-bot` environment, if `secrets: inherit` calls anything but a local
 workflow, or if those keys or `inherit` are spelled in another case
 (`scripts/check-bot-key-usage.py`, run with a hash-pinned PyYAML). That stops
 such code from merging; it can't stop someone with write access from running a
