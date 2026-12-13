@@ -62,18 +62,13 @@ internal fun CloseAccountDialog(
     val balances = rememberClosingBalances(state.selectedBudgetId, liveAccount.id, mobileSession)
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.ACCOUNT, liveAccount.id)
     val currency = mobileSession.planning.accountCurrencies[liveAccount.id]
-    val nonZeroBalance = (balances?.second ?: liveAccount.balanceMinor)?.let { it != 0L } ?: false
-    val futureMinor = balances?.let { (today, whole) -> whole - today } ?: 0L
+    val nonZeroBalance = holdsBalance(balances, liveAccount)
+    val futureMinor = futureDatedMinor(balances)
     val transferAccounts =
         remember(liveAccounts, liveAccount.id) {
             liveAccounts.filter { it.id != liveAccount.id && !it.closed }
         }
-    val transferCategories =
-        remember(mobileSession.categoryRecords) {
-            mobileSession.categoryRecords
-                .mapNotNull { record -> record.recordName()?.let { SelectorItem(record.recordId, it) } }
-                .distinctBy(SelectorItem::id)
-        }
+    val transferCategories = rememberTransferCategories(mobileSession)
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.accounts_close_title, liveAccount.name),
         message = stringResource(Res.string.accounts_close_message),
@@ -107,15 +102,7 @@ internal fun CloseAccountDialog(
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onClose() },
         onConfirm = {
             scope.launch {
-                val closed =
-                    mobileSession.budgetEdits.closeBudgetAccount(
-                        state.selectedBudgetId,
-                        liveAccount.id,
-                        transferAccountId.takeIf(String::isNotBlank),
-                        transferCategoryId.takeIf(String::isNotBlank),
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                    )
-                if (closed) {
+                if (closeAccount(state, mobileSession, liveAccount, transferAccountId, transferCategoryId)) {
                     onClose()
                     navigation.selectTab(AppRoute.ACCOUNTS)
                 }
@@ -123,6 +110,29 @@ internal fun CloseAccountDialog(
         },
     )
 }
+
+@Composable
+private fun rememberTransferCategories(mobileSession: TandemMobileSession): List<SelectorItem> =
+    remember(mobileSession.categoryRecords) {
+        mobileSession.categoryRecords
+            .mapNotNull { record -> record.recordName()?.let { SelectorItem(record.recordId, it) } }
+            .distinctBy(SelectorItem::id)
+    }
+
+private suspend fun closeAccount(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    liveAccount: LiveAccountSummary,
+    transferAccountId: String,
+    transferCategoryId: String,
+): Boolean =
+    mobileSession.budgetEdits.closeBudgetAccount(
+        state.selectedBudgetId,
+        liveAccount.id,
+        transferAccountId.takeIf(String::isNotBlank),
+        transferCategoryId.takeIf(String::isNotBlank),
+        state.encryptedPassword.takeIf { it.isNotBlank() },
+    )
 
 /** Today's balance and the whole balance across every date, read from this device when the dialog opens. */
 @Composable
@@ -178,3 +188,10 @@ private fun CloseAccountTransferFields(
         )
     }
 }
+
+private fun holdsBalance(
+    balances: Pair<Long, Long>?,
+    liveAccount: LiveAccountSummary,
+): Boolean = (balances?.second ?: liveAccount.balanceMinor)?.let { it != 0L } ?: false
+
+private fun futureDatedMinor(balances: Pair<Long, Long>?): Long = balances?.let { (today, whole) -> whole - today } ?: 0L

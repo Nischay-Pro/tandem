@@ -15,10 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.data.store.dailyAllowance
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.withTabularFigures
@@ -36,30 +34,6 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** What's left in this month's categories and its even split over the days left, as the watch shows it. */
-internal data class SafeToSpend(
-    val leftMinor: Long,
-    val perDayMinor: Long,
-    val daysLeft: Int,
-)
-
-/**
- * Today's figure for [month], or null unless it is the current month; a tracking budget needs something budgeted,
- * since without a plan everything spent would read as overspent.
- */
-internal fun safeToSpend(
-    month: LiveBudgetMonthSummary?,
-    monthId: String,
-    todayIso: String,
-    tracking: Boolean,
-): SafeToSpend? {
-    if (month == null || monthId != todayIso.take(7)) return null
-    val left = month.totalBalanceMinor ?: return null
-    if (tracking && (month.totalBudgetedMinor ?: 0L) == 0L) return null
-    val allowance = dailyAllowance(left, todayIso)
-    return SafeToSpend(left, allowance.perDayMinor, allowance.daysLeft)
-}
 
 /** Today's safe-to-spend amount large, with what's left this month and the days remaining under it. */
 @Composable

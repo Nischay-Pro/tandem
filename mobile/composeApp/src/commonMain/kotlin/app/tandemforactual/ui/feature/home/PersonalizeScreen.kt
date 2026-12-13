@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -81,6 +82,19 @@ import com.composables.icons.lucide.PlugZap
 import com.composables.icons.lucide.Sparkles
 import org.jetbrains.compose.resources.stringResource
 
+private fun personalizeStepTransition(
+    reduceMotion: Boolean,
+    forward: Boolean,
+): ContentTransform {
+    if (reduceMotion) return tandemFadeEnter(true) togetherWith tandemFadeExit(true)
+    return (
+        slideInHorizontally(tween(TandemMotion.ROUTE_MILLIS, easing = FastOutSlowInEasing)) {
+            if (forward) it / STEP_SLIDE_DIVISOR else -it / STEP_SLIDE_DIVISOR
+        } +
+            fadeIn(tween(TandemMotion.ROUTE_MILLIS - STEP_FADE_DELAY_MILLIS, delayMillis = STEP_FADE_DELAY_MILLIS))
+    ) togetherWith fadeOut(tween(STEP_EXIT_FADE_MILLIS))
+}
+
 /** One route for personalization; its steps move forward and back without adding to the navigation stack. */
 @Composable
 internal fun PersonalizeScreen(
@@ -106,14 +120,7 @@ internal fun PersonalizeScreen(
     val reduceMotion = tandemReduceMotion
     AnimatedContent(
         step,
-        transitionSpec = {
-            if (reduceMotion) return@AnimatedContent tandemFadeEnter(true) togetherWith tandemFadeExit(true)
-            val forward = targetState.ordinal > initialState.ordinal
-            (
-                slideInHorizontally(tween(TandemMotion.ROUTE_MILLIS, easing = FastOutSlowInEasing)) { if (forward) it / 6 else -it / 6 } +
-                    fadeIn(tween(TandemMotion.ROUTE_MILLIS - 80, delayMillis = 80))
-            ) togetherWith fadeOut(tween(90))
-        },
+        transitionSpec = { personalizeStepTransition(reduceMotion, forward = targetState.ordinal > initialState.ordinal) },
         label = "personalize-step",
     ) { current ->
         val finish = { finishPersonalizing(navigation) }
@@ -381,3 +388,9 @@ private fun ToolsStep(
         }
     }
 }
+
+private const val STEP_SLIDE_DIVISOR = 6
+
+private const val STEP_FADE_DELAY_MILLIS = 80
+
+private const val STEP_EXIT_FADE_MILLIS = 90

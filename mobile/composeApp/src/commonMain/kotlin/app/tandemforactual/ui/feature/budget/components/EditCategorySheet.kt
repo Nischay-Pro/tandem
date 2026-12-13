@@ -219,33 +219,7 @@ private fun EditCategoryActions(
                 icon = Lucide.Check,
                 enabled = !state.readOnlyMode && sheets.editName.isNotBlank(),
             ) {
-                scope.launch {
-                    var saved = true
-                    val currentGroupId = selectedGroup?.id ?: state.selectedCategoryGroupId
-                    if (sheets.editCategoryGroupId != currentGroupId) {
-                        saved =
-                            mobileSession.budgetQueue.enqueueBudgetCategoryMoveToGroup(
-                                state.selectedBudgetId,
-                                category.id,
-                                sheets.editCategoryGroupId,
-                                state.encryptedPassword.takeIf { it.isNotBlank() },
-                            )
-                        if (saved) state.selectedCategoryGroupId = sheets.editCategoryGroupId
-                    }
-                    if (saved && sheets.editName.trim() != category.name) {
-                        saved =
-                            mobileSession.budgetQueue.enqueueBudgetCategoryRename(
-                                state.selectedBudgetId,
-                                category.id,
-                                sheets.editName,
-                                state.encryptedPassword.takeIf { it.isNotBlank() },
-                            )
-                    }
-                    if (saved) {
-                        state.setCategoryIconChoice(category.id, sheets.selectedIconChoice)
-                        sheets.showEditDialog = false
-                    }
-                }
+                scope.launch { saveCategoryEdits(state, mobileSession, category, selectedGroup, sheets) }
             }
         }
         TandemActionButton(
@@ -260,5 +234,39 @@ private fun EditCategoryActions(
             mobileSession.feedback.clearBudgetActionMessage()
             sheets.showDeleteDialog = true
         }
+    }
+}
+
+private suspend fun saveCategoryEdits(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    category: LiveCategorySummary,
+    selectedGroup: LiveCategoryGroupSummary?,
+    sheets: CategoryDetailSheetState,
+) {
+    var saved = true
+    val currentGroupId = selectedGroup?.id ?: state.selectedCategoryGroupId
+    if (sheets.editCategoryGroupId != currentGroupId) {
+        saved =
+            mobileSession.budgetQueue.enqueueBudgetCategoryMoveToGroup(
+                state.selectedBudgetId,
+                category.id,
+                sheets.editCategoryGroupId,
+                state.encryptedPassword.takeIf { it.isNotBlank() },
+            )
+        if (saved) state.selectedCategoryGroupId = sheets.editCategoryGroupId
+    }
+    if (saved && sheets.editName.trim() != category.name) {
+        saved =
+            mobileSession.budgetQueue.enqueueBudgetCategoryRename(
+                state.selectedBudgetId,
+                category.id,
+                sheets.editName,
+                state.encryptedPassword.takeIf { it.isNotBlank() },
+            )
+    }
+    if (saved) {
+        state.setCategoryIconChoice(category.id, sheets.selectedIconChoice)
+        sheets.showEditDialog = false
     }
 }

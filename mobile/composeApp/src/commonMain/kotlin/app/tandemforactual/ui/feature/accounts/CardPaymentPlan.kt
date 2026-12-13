@@ -44,19 +44,23 @@ internal fun cardPayment(
     matches: CardPaymentMatches?,
     useMatches: Boolean,
 ): CardPayment? {
-    if (amountMinor == null || amountMinor <= 0 || date.isBlank() || fundingId.isBlank() || cardId.isBlank() || cardId == fundingId) {
-        return null
-    }
+    val amount = amountMinor?.takeIf { it > 0 } ?: return null
+    if (date.isBlank() || !areDistinctAccounts(cardId, fundingId)) return null
     val kept = matches?.takeIf { useMatches }
     return CardPayment(
         cardId,
         fundingId,
-        amountMinor,
+        amount,
         date,
-        kept?.card?.takeIf { it.accountId == cardId && it.amount == amountMinor }?.id,
-        kept?.funding?.takeIf { it.accountId == fundingId && it.amount == -amountMinor }?.id,
+        kept?.card?.takeIf { it.accountId == cardId && it.amount == amount }?.id,
+        kept?.funding?.takeIf { it.accountId == fundingId && it.amount == -amount }?.id,
     )
 }
+
+private fun areDistinctAccounts(
+    cardId: String,
+    fundingId: String,
+): Boolean = fundingId.isNotBlank() && cardId.isNotBlank() && cardId != fundingId
 
 /** Where a quick date to pay on comes from. */
 internal enum class CardPaymentDateChoice { TODAY, DUE }

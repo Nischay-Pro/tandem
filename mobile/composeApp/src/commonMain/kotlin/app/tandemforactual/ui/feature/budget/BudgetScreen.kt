@@ -9,10 +9,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.FloatingActionClearance
 import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -89,6 +88,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
+
+private const val SUMMARY_SCROLL_MIN_ITEMS = 3
+private const val SUMMARY_SCROLL_DELAY_MILLIS = MILLIS_PER_SECOND
+private const val RECENT_ACTIVITY_ROWS = 3
 
 @Composable
 internal fun BudgetScreen(
@@ -257,8 +260,8 @@ private fun BudgetScrollToSummaryEffect(state: AppState) {
     LaunchedEffect(state.budgetScrollToSummaryRequested, routeListState) {
         val listState = routeListState ?: return@LaunchedEffect
         if (state.budgetScrollToSummaryRequested) {
-            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 3 }
-            delay(1_000)
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > SUMMARY_SCROLL_MIN_ITEMS }
+            delay(SUMMARY_SCROLL_DELAY_MILLIS)
             listState.animateScrollToItem(2)
             state.budgetScrollToSummaryRequested = false
         }
@@ -325,12 +328,8 @@ private fun BudgetList(
             onCopyLastMonth,
             onPlanTemplates,
         )
-        if (
-            isLiveBudget &&
-            liveBudgetMonth == null &&
-            !mobileSession.isLoadingSelectedBudgetMonth &&
-            mobileSession.selectedBudgetMonthRecord == null
-        ) {
+        val budgetMonthMissing = !mobileSession.isLoadingSelectedBudgetMonth && mobileSession.selectedBudgetMonthRecord == null
+        if (isLiveBudget && liveBudgetMonth == null && budgetMonthMissing) {
             item(key = "budget-month-empty") { BudgetMonthEmptyCard() }
         } else if (isLiveBudget && liveBudgetMonth == null) {
             item(key = "budget-month-loading") { BudgetMonthLoadingCard(state.selectedMonth) }
@@ -417,7 +416,7 @@ private fun LazyListScope.budgetActivityItems(
                 expanded = recentExpanded,
                 onToggleExpanded = { state.toggleBudgetSection(recentSectionKey) },
             ) {
-                recentTransactions.take(3).forEachIndexed { index, transaction ->
+                recentTransactions.take(RECENT_ACTIVITY_ROWS).forEachIndexed { index, transaction ->
                     if (index > 0) DividerLine()
                     TransactionRow(transaction, state.privacyModeEnabled) {
                         openTransaction(

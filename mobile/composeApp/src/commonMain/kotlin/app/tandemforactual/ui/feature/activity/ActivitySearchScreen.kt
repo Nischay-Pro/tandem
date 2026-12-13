@@ -34,10 +34,12 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
@@ -105,13 +107,7 @@ internal fun ActivitySearchScreen(
     val cachedSearch = state.activitySearchCache?.takeIf { it.budgetId == state.selectedBudgetId }
     val index = rememberActivitySearchIndex(state, mobileSession, isLiveBudget, cachedSearch)
     val searchableRecords = rememberReceiptMarkedRecords(index.searchableRecords, state.activitySearchResultCache?.sourceRecords)
-    val cachedEvaluation =
-        state.activitySearchResultCache?.takeIf { cached ->
-            cached.budgetId == state.selectedBudgetId &&
-                cached.query == search &&
-                cached.filters == filters &&
-                cached.sourceRecords === searchableRecords
-        }
+    val cachedEvaluation = cachedSearchEvaluation(state, search, filters, searchableRecords)
     val quickFilters = rememberActivityQuickFilters(searchableRecords)
     val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
@@ -158,6 +154,29 @@ internal fun ActivitySearchScreen(
         val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
         scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
     }
+    ActivitySearchBulkActions(state, mobileSession, selection, searchableRecords)
+}
+
+private fun cachedSearchEvaluation(
+    state: AppState,
+    search: String,
+    filters: List<ActivitySearchFilter>,
+    searchableRecords: List<ActivitySearchRecord>,
+): ActivitySearchResultCache? =
+    state.activitySearchResultCache?.takeIf { cached ->
+        cached.budgetId == state.selectedBudgetId &&
+            cached.query == search &&
+            cached.filters == filters &&
+            cached.sourceRecords === searchableRecords
+    }
+
+@Composable
+private fun ActivitySearchBulkActions(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    selection: ActivitySelectionState,
+    searchableRecords: List<ActivitySearchRecord>,
+) {
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, searchableRecords) { activitySearchBulkItems(selectedIds, searchableRecords) }
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
@@ -188,14 +207,7 @@ private fun ColumnScope.ActivitySearchResults(
             ?.let { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id } }
             ?.recordBody()
             ?.longValue(BALANCE_CURRENT_COLUMN)
-    if (
-        isLiveBudget &&
-        (
-            mobileSession.activitySearchRecordsBudgetId != state.selectedBudgetId ||
-                index.loadedSearchBudgetId != state.selectedBudgetId ||
-                index.isBuildingSearchRecords
-        )
-    ) {
+    if (isLiveBudget && !index.isReady(mobileSession, state.selectedBudgetId)) {
         SkeletonRows(modifier = Modifier.weight(1f))
     } else if (evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty()) {
         SkeletonRows(modifier = Modifier.weight(1f))
@@ -296,6 +308,11 @@ private fun ColumnScope.ActivitySearchResultList(
     }
 }
 
+private fun ActivitySearchIndexState.isReady(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+): Boolean = mobileSession.activitySearchRecordsBudgetId == budgetId && loadedSearchBudgetId == budgetId && !isBuildingSearchRecords
+
 /** One matching transaction row, toggling selection or opening it on tap. */
 @Composable
 private fun ActivitySearchResultRow(
@@ -318,6 +335,7 @@ private fun ActivitySearchResultRow(
             record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels)
         }
     val transactionId = transaction.recordId
+    val canEdit = isLiveBudget && !state.readOnlyMode
     TransactionRow(
         transaction,
         state.privacyModeEnabled,
@@ -328,19 +346,11 @@ private fun ActivitySearchResultRow(
         showAccount = true,
         showDivider = true,
         syncStatus = transactionId?.let { syncOperations[it]?.status },
-        onLongClick =
-            if (isLiveBudget && !state.readOnlyMode && transactionId != null) {
-                {
-                    selection.selectionMode = true
-                    selection.selectedTransactionIds = selection.selectedTransactionIds + transactionId
-                }
-            } else {
-                null
-            },
+        onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
         selectionMenuActions = activitySelectionMenuActions(selection),
         runningBalance = runningBalance?.let { state.formatCurrency(it) },
         onSwipeDelete =
-            if (isLiveBudget && !state.readOnlyMode && !selection.selectionMode && transactionId != null) {
+            if (canEdit && !selection.selectionMode && transactionId != null) {
                 {
                     selection.deleteOne(transactionId, transaction.reconciled == true) {
                         scope.launch {

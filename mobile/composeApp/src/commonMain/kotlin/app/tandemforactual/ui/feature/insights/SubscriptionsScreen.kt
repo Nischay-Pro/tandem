@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.Cadence
 import app.tandemforactual.data.planning.RecurringCharge
 import app.tandemforactual.data.planning.RecurringCharges
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -159,7 +160,12 @@ private fun SubscriptionsHeadline(
             style = tabularTextStyle,
         )
         Text(
-            pluralStringResource(Res.plurals.insights_subscriptions_active, active.size, active.size, state.maskedCurrency(monthly * 12)),
+            pluralStringResource(
+                Res.plurals.insights_subscriptions_active,
+                active.size,
+                active.size,
+                state.maskedCurrency(monthly * MONTHS_PER_YEAR),
+            ),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
             style = tabularTextStyle,

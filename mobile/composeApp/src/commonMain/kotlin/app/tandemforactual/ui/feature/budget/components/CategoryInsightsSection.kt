@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.DAY_START
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -24,6 +26,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.budget.CategoryPace
 import app.tandemforactual.ui.feature.budget.CategoryPaceStatus
 import app.tandemforactual.ui.feature.budget.canQuickAssign
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
@@ -57,18 +60,7 @@ internal fun CategoryInsightsSection(
 ) {
     val today = rememberTodayIsoDate()
     val monthId = state.selectedMonthId
-    val isCurrentMonth = monthId == today.take(7)
-    val pace =
-        if (isIncome || !isCurrentMonth) {
-            null
-        } else {
-            categoryPace(
-                categoryFundsMinor(category.balanceMinor, category.activityMinor),
-                category.activityMinor,
-                today.drop(8).take(2).toIntOrNull() ?: 0,
-                daysInMonth(monthId) ?: 0,
-            )
-        }
+    val pace = currentMonthPace(category, monthId, today, isIncome)
     var lastMonthSpent by remember(state.selectedBudgetId, monthId, category.id) { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.selectedBudgetId, monthId, category.id) {
         lastMonthSpent =
@@ -93,18 +85,37 @@ internal fun CategoryInsightsSection(
                 lastMonthSpendingDetail(
                     it,
                     categorySpentMinor(category.activityMinor),
-                    monthId < today.take(7),
+                    monthId < today.take(MONTH_LENGTH),
                     state::maskedCurrency,
                 ).resolve(),
                 leading = RowLeading.Icon(Lucide.History),
             )
         }
         if (lastMonth != null &&
-            canQuickAssign(isIncome, state.readOnlyMode, category.assignedMinor, lastMonth, monthId >= today.take(7))
+            canQuickAssign(isIncome, state.readOnlyMode, category.assignedMinor, lastMonth, monthId >= today.take(MONTH_LENGTH))
         ) {
             DividerLine()
             QuickAssignRow(state, mobileSession, category.id, lastMonth, isTrackingBudget)
         }
+    }
+}
+
+private fun currentMonthPace(
+    category: LiveCategorySummary,
+    monthId: String,
+    today: String,
+    isIncome: Boolean,
+): CategoryPace? {
+    val isCurrentMonth = monthId == today.take(MONTH_LENGTH)
+    return if (isIncome || !isCurrentMonth) {
+        null
+    } else {
+        categoryPace(
+            categoryFundsMinor(category.balanceMinor, category.activityMinor),
+            category.activityMinor,
+            today.drop(DAY_START).take(2).toIntOrNull() ?: 0,
+            daysInMonth(monthId) ?: 0,
+        )
     }
 }
 

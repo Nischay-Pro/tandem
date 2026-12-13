@@ -155,7 +155,7 @@ internal fun CashFlowScreen(
                 onScrub = { scrub = it },
             )
             FilterPills(
-                listOf(30, 60, 90).map { it to pluralStringResource(Res.plurals.insights_days, it, it) },
+                CASH_FLOW_HORIZON_DAYS.map { it to pluralStringResource(Res.plurals.insights_days, it, it) },
                 horizon,
                 { horizon = it },
             )
@@ -254,6 +254,14 @@ private fun CashFlowEvents(
 
 private const val MAX_FLOW_ROWS = 40
 
+private val CASH_FLOW_HORIZON_DAYS = listOf(30, 60, 90)
+
+private const val MAX_NAMED_OVERSPENT = 3
+
+private const val MIN_SPENDING_BAR_FRACTION = 0.02f
+
+private val SPENDING_BAR_HEIGHT = 6.dp
+
 /** A look back at the selected month: what came in, what went out, where it went, and the biggest purchases. */
 @Composable
 internal fun MonthlyReviewScreen(
@@ -305,29 +313,14 @@ private fun MonthlyReviewContent(
     PageColumns(
         primary = {
             MonthReviewHeadline(state, income, spent)
-            StatTileRow {
-                StatTile(
-                    stringResource(Res.string.insights_money_in),
-                    state.maskedCurrency(income),
-                    pluralStringResource(Res.plurals.insights_deposits, deposits, deposits),
-                    Modifier.weight(1f),
-                    amount = true,
-                )
-                StatTile(
-                    stringResource(Res.string.insights_money_out),
-                    state.maskedCurrency(spent),
-                    pluralStringResource(Res.plurals.insights_purchases, purchases, purchases),
-                    Modifier.weight(1f),
-                    amount = true,
-                )
-            }
+            MoneyInOutTiles(state, income, deposits, spent, purchases)
             if (overspent.isNotEmpty()) {
                 InlineMessage(
                     pluralStringResource(
-                        if (overspent.size > 3) Res.plurals.insights_overspent_more else Res.plurals.insights_overspent,
+                        if (overspent.size > MAX_NAMED_OVERSPENT) Res.plurals.insights_overspent_more else Res.plurals.insights_overspent,
                         overspent.size,
                         overspent.size,
-                        overspent.take(3).joinToString { it.name },
+                        overspent.take(MAX_NAMED_OVERSPENT).joinToString { it.name },
                     ),
                     InlineMessageKind.WARNING,
                 )
@@ -338,18 +331,7 @@ private fun MonthlyReviewContent(
         },
         secondary = {
             if (biggest.isNotEmpty()) {
-                SectionCard(stringResource(Res.string.insights_biggest_purchases), null) {
-                    biggest.forEachIndexed { index, item ->
-                        if (index > 0) DividerLine()
-                        ListRow(
-                            item.payee,
-                            "${item.category} · ${item.dateLabel}",
-                            state.maskedCurrency(item.amountMinorUnits),
-                            options = ListRowOptions(showChevron = false),
-                            leading = RowLeading.Payee(item.payee, state.categoryIconFor(item)),
-                        )
-                    }
-                }
+                BiggestPurchasesSection(state, biggest)
             }
             if (monthTransactions.isEmpty()) {
                 EmptyStateCard(
@@ -359,6 +341,51 @@ private fun MonthlyReviewContent(
             }
         },
     )
+}
+
+@Composable
+private fun MoneyInOutTiles(
+    state: AppState,
+    income: Long,
+    deposits: Int,
+    spent: Long,
+    purchases: Int,
+) {
+    StatTileRow {
+        StatTile(
+            stringResource(Res.string.insights_money_in),
+            state.maskedCurrency(income),
+            pluralStringResource(Res.plurals.insights_deposits, deposits, deposits),
+            Modifier.weight(1f),
+            amount = true,
+        )
+        StatTile(
+            stringResource(Res.string.insights_money_out),
+            state.maskedCurrency(spent),
+            pluralStringResource(Res.plurals.insights_purchases, purchases, purchases),
+            Modifier.weight(1f),
+            amount = true,
+        )
+    }
+}
+
+@Composable
+private fun BiggestPurchasesSection(
+    state: AppState,
+    biggest: List<TransactionItem>,
+) {
+    SectionCard(stringResource(Res.string.insights_biggest_purchases), null) {
+        biggest.forEachIndexed { index, item ->
+            if (index > 0) DividerLine()
+            ListRow(
+                item.payee,
+                "${item.category} · ${item.dateLabel}",
+                state.maskedCurrency(item.amountMinorUnits),
+                options = ListRowOptions(showChevron = false),
+                leading = RowLeading.Payee(item.payee, state.categoryIconFor(item)),
+            )
+        }
+    }
 }
 
 /** The month's name and whether it saved or overspent overall. */
@@ -436,21 +463,7 @@ private fun WhereItWentSection(
                         tint = palette.muted,
                     )
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(TandemShapes.pill))
-                        .background(palette.raised),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth((used.toFloat() / largest).coerceIn(0.02f, 1f))
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(TandemShapes.pill))
-                            .background(if (category.balanceMinor < 0) palette.negative else palette.accent),
-                    )
-                }
+                SpendingBar(used.toFloat() / largest, overspent = category.balanceMinor < 0)
                 Text(
                     if (category.assignedMinor >
                         0
@@ -465,5 +478,28 @@ private fun WhereItWentSection(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SpendingBar(
+    share: Float,
+    overspent: Boolean,
+) {
+    val palette = tandemPalette
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(SPENDING_BAR_HEIGHT)
+            .clip(RoundedCornerShape(TandemShapes.pill))
+            .background(palette.raised),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(share.coerceIn(MIN_SPENDING_BAR_FRACTION, 1f))
+                .height(SPENDING_BAR_HEIGHT)
+                .clip(RoundedCornerShape(TandemShapes.pill))
+                .background(if (overspent) palette.negative else palette.accent),
+        )
     }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.LIST_ROW_CHEVRON_TAG
+import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
@@ -471,7 +472,6 @@ private fun ListRowTrailing(
 }
 
 private const val TINT_WASH = 0.16f
-private const val MUTED_LOGO_ALPHA = 0.48f
 
 /** At the largest text sizes a row drops its decorative icon so the words keep the room. */
 private const val LEADING_HIDDEN_FONT_SCALE = 1.8f

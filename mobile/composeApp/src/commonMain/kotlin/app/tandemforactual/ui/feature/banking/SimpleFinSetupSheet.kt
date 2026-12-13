@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.banking
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BankCredentialSource
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -107,22 +109,8 @@ internal fun SimpleFinSetupSheet(
                 TextFieldOptions(placeholder = stringResource(Res.string.bank_simplefin_paste), isSecret = true),
             )
             CredentialScopeStatus(setup, target) { scope = it }
-            AnimatedVisibility(
-                setup?.error != null,
-                enter = tandemRevealEnter(tandemReduceMotion),
-                exit = tandemRevealExit(tandemReduceMotion),
-            ) {
-                InlineMessage(setup?.error?.resolve().orEmpty(), InlineMessageKind.ERROR)
-            }
-            if (setup?.current == BankCredentialSource.BUDGET) {
-                ListRow(
-                    stringResource(Res.string.bank_simplefin_remove),
-                    stringResource(Res.string.bank_simplefin_remove_detail),
-                    leading = RowLeading.Icon(Lucide.Trash2),
-                    options = ListRowOptions(titleColor = palette.negative, showChevron = false),
-                    onClick = if (saving) null else ({ confirmingRemove = true }),
-                )
-            }
+            SimpleFinError(setup?.error)
+            if (setup?.current == BankCredentialSource.BUDGET) RemoveBudgetTokenRow(saving) { confirmingRemove = true }
         }
     }
     if (confirmingRemove) {
@@ -135,6 +123,31 @@ internal fun SimpleFinSetupSheet(
             },
         )
     }
+}
+
+@Composable
+private fun ColumnScope.SimpleFinError(error: UiText?) {
+    AnimatedVisibility(
+        error != null,
+        enter = tandemRevealEnter(tandemReduceMotion),
+        exit = tandemRevealExit(tandemReduceMotion),
+    ) {
+        InlineMessage(error?.resolve().orEmpty(), InlineMessageKind.ERROR)
+    }
+}
+
+@Composable
+private fun RemoveBudgetTokenRow(
+    saving: Boolean,
+    onClick: () -> Unit,
+) {
+    ListRow(
+        stringResource(Res.string.bank_simplefin_remove),
+        stringResource(Res.string.bank_simplefin_remove_detail),
+        leading = RowLeading.Icon(Lucide.Trash2),
+        options = ListRowOptions(titleColor = tandemPalette.negative, showChevron = false),
+        onClick = if (saving) null else onClick,
+    )
 }
 
 @Composable

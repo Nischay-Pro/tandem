@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.loadMissingNames
 import app.tandemforactual.ui.core.format.uiText
@@ -91,30 +93,7 @@ internal class ActivitySearchIndexState(
             isBuildingSearchRecords = false
         } else {
             isBuildingSearchRecords = true
-            val missing = loadMissingNames()
-            val indexed =
-                withContext(Dispatchers.Default) {
-                    buildSearchActivityRecords(
-                        records = records,
-                        accounts =
-                            accountRecords
-                                .mapNotNull { record ->
-                                    record.recordName()?.let { record.recordId to it }
-                                }.toMap(),
-                        payees =
-                            payeeRecords
-                                .mapNotNull { record ->
-                                    record.recordName()?.let { record.recordId to it }
-                                }.toMap(),
-                        categories =
-                            categoryRecords
-                                .mapNotNull { record ->
-                                    record.recordName()?.let { record.recordId to it }
-                                }.toMap(),
-                        categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
-                        missing = missing,
-                    )
-                }
+            val indexed = indexRecords(records, accountRecords, payeeRecords, categoryRecords, groupRecords)
             state.activitySearchCache =
                 ActivitySearchCache(
                     state.selectedBudgetId,
@@ -132,6 +111,32 @@ internal class ActivitySearchIndexState(
         }
     }
 }
+
+private suspend fun indexRecords(
+    records: List<SearchableBudgetTransaction>,
+    accountRecords: List<BudgetRecordEntity>,
+    payeeRecords: List<BudgetRecordEntity>,
+    categoryRecords: List<BudgetRecordEntity>,
+    groupRecords: List<BudgetRecordEntity>,
+): List<ActivitySearchRecord> {
+    val missing = loadMissingNames()
+    return withContext(Dispatchers.Default) {
+        buildSearchActivityRecords(
+            records = records,
+            accounts = namesById(accountRecords),
+            payees = namesById(payeeRecords),
+            categories = namesById(categoryRecords),
+            categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
+            missing = missing,
+        )
+    }
+}
+
+private fun namesById(records: List<BudgetRecordEntity>): Map<String, String> =
+    records
+        .mapNotNull { record ->
+            record.recordName()?.let { record.recordId to it }
+        }.toMap()
 
 /** Observes the budget's transactions and keeps them indexed for search, reusing the cached index when it still matches. */
 @Composable
@@ -230,7 +235,7 @@ internal fun activityQuickFilters(searchableRecords: List<ActivitySearchRecord>)
             .flatMap { it.tagNames.asSequence() }
             .distinct()
             .sortedBy(String::lowercase)
-            .take(4)
+            .take(MAX_QUICK_TAG_FILTERS)
             .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
     }
 
@@ -260,12 +265,8 @@ internal class ActivitySearchEvaluationState(
         quickFilters: List<ActivitySearchFilter>,
     ) {
         val currentEvaluation = state.activitySearchResultCache
-        if (
-            currentEvaluation?.budgetId == state.selectedBudgetId &&
-            currentEvaluation.query == search &&
-            currentEvaluation.filters == filters &&
-            currentEvaluation.sourceRecords === searchableRecords &&
-            (search.isNotBlank() || currentEvaluation.suggestions == quickFilters)
+        if (currentEvaluation != null &&
+            currentEvaluation.isFor(state.selectedBudgetId, search, filters, searchableRecords, quickFilters)
         ) {
             matches = ActivitySearchMatches(currentEvaluation.sourceRecords, currentEvaluation.indices)
             suggestions = currentEvaluation.suggestions
@@ -273,7 +274,7 @@ internal class ActivitySearchEvaluationState(
             return
         }
         isEvaluatingSearch = true
-        if (search.isNotBlank()) delay(150)
+        if (search.isNotBlank()) delay(SEARCH_TYPING_DEBOUNCE_MILLIS)
         val displaySettings = state.budgetDisplaySettings
         val evaluation =
             withContext(Dispatchers.Default) {
@@ -366,3 +367,18 @@ internal fun ActivitySearchSelectionTotalEffect(
         onDispose { onActivitySelectionTotalChanged(null) }
     }
 }
+
+private fun ActivitySearchResultCache.isFor(
+    budgetId: String,
+    search: String,
+    filters: List<ActivitySearchFilter>,
+    searchableRecords: List<ActivitySearchRecord>,
+    quickFilters: List<ActivitySearchFilter>,
+): Boolean {
+    val sameSearch = this.budgetId == budgetId && query == search && this.filters == filters
+    return sameSearch && sourceRecords === searchableRecords && (search.isNotBlank() || suggestions == quickFilters)
+}
+
+private const val MAX_QUICK_TAG_FILTERS = 4
+
+private const val SEARCH_TYPING_DEBOUNCE_MILLIS = 150L

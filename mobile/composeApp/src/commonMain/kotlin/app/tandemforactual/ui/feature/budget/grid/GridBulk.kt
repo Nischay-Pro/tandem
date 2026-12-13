@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.feature.budget.grid
 
+import app.tandemforactual.ui.core.HALF_YEAR_MONTHS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.QUARTER_MONTHS
 import app.tandemforactual.ui.feature.budget.previousMonthId
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount
@@ -21,9 +23,9 @@ internal enum class BulkFill(
     SET(Res.string.budget_amount, 0),
     PERCENT(Res.string.budget_bulk_change_by_percent, 0),
     LAST_YEAR(Res.string.budget_bulk_last_year, 0),
-    AVERAGE_3(Res.string.budget_bulk_average_3, 3),
-    AVERAGE_6(Res.string.budget_bulk_average_6, 6),
-    AVERAGE_12(Res.string.budget_bulk_average_12, 12),
+    AVERAGE_3(Res.string.budget_bulk_average_3, QUARTER_MONTHS),
+    AVERAGE_6(Res.string.budget_bulk_average_6, HALF_YEAR_MONTHS),
+    AVERAGE_12(Res.string.budget_bulk_average_12, MONTHS_PER_YEAR),
 }
 
 /** What a category budgeted and spent in one month, spent as a positive number. */
@@ -50,10 +52,11 @@ internal fun bulkAmount(
     percent: Long,
     history: (GridKey) -> MonthFigures?,
 ): Long? {
+    if (fill == BulkFill.SET) return amount?.coerceAtLeast(0)
+
     fun figures(back: Int) = monthsBefore(key.monthId, back)?.let { history(GridKey(key.categoryId, it)) }
     val base =
         when (fill) {
-            BulkFill.SET -> return amount?.coerceAtLeast(0)
             BulkFill.PERCENT -> current
             BulkFill.LAST_YEAR -> figures(MONTHS_PER_YEAR)?.budgeted
             else -> (1..fill.months).mapNotNull { figures(it)?.spent }.takeIf { it.isNotEmpty() }?.let { it.sum() / it.size }

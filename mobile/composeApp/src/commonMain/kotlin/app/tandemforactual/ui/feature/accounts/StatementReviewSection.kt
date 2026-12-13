@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.api.client.StatementLedgerTransaction
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCandidate
@@ -242,6 +243,19 @@ private fun StatementReviewRow(
 }
 
 @Composable
+private fun ExistingTransactionText(existing: StatementLedgerTransaction) {
+    Text(
+        stringResource(
+            Res.string.accounts_import_in_actual,
+            existing.payeeName ?: existing.importedPayee ?: stringResource(Res.string.accounts_no_payee),
+            displayTransactionDate(existing.date),
+        ),
+        color = tandemPalette.text,
+        fontSize = TandemTypography.compactBody,
+    )
+}
+
+@Composable
 private fun StatementRowChoices(
     review: StatementReview,
     row: StatementRowReview,
@@ -256,17 +270,7 @@ private fun StatementRowChoices(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Text(review.explanation(row, money).resolve(), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
-        row.existing?.let { existing ->
-            Text(
-                stringResource(
-                    Res.string.accounts_import_in_actual,
-                    existing.payeeName ?: existing.importedPayee ?: stringResource(Res.string.accounts_no_payee),
-                    displayTransactionDate(existing.date),
-                ),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.compactBody,
-            )
-        }
+        row.existing?.let { ExistingTransactionText(it) }
         if (row.candidates.isNotEmpty()) {
             Text(
                 stringResource(Res.string.accounts_import_transactions_in_actual),

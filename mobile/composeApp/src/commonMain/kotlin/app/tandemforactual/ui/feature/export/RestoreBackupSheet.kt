@@ -93,23 +93,7 @@ internal fun RestoreBackupSheet(
             },
         ) {
             BackupFacts(backup, flow.openedWithPassphrase)
-            if (backup.database != null) {
-                ChoiceRow(
-                    stringResource(Res.string.backup_restore_as_new),
-                    stringResource(Res.string.backup_restore_as_new_detail),
-                    selected = flow.restoreTarget == RestoreTarget.NEW_BUDGET,
-                ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.NEW_BUDGET }
-            }
-            if (backup.extras.isNotEmpty()) {
-                ChoiceRow(
-                    stringResource(Res.string.backup_restore_extras_only),
-                    stringResource(Res.string.backup_restore_extras_only_detail, currentBudget),
-                    selected = flow.restoreTarget == RestoreTarget.EXTRAS_ONLY,
-                ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.EXTRAS_ONLY }
-            }
-            if (backup.database != null) {
-                BodyText(stringResource(Res.string.backup_restore_no_local_replace))
-            }
+            RestoreTargetChoices(flow, backup, currentBudget)
             if (newBudget && flow.needsBudgetPassword) {
                 TextFieldCard(
                     stringResource(Res.string.setup_budget_encryption_password),
@@ -120,6 +104,31 @@ internal fun RestoreBackupSheet(
             }
             FieldErrorMessage(flow.restoreError?.resolve())
         }
+    }
+}
+
+@Composable
+private fun RestoreTargetChoices(
+    flow: BackupFlow,
+    backup: OpenedBackup.Contents,
+    currentBudget: String,
+) {
+    if (backup.database != null) {
+        ChoiceRow(
+            stringResource(Res.string.backup_restore_as_new),
+            stringResource(Res.string.backup_restore_as_new_detail),
+            selected = flow.restoreTarget == RestoreTarget.NEW_BUDGET,
+        ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.NEW_BUDGET }
+    }
+    if (backup.extras.isNotEmpty()) {
+        ChoiceRow(
+            stringResource(Res.string.backup_restore_extras_only),
+            stringResource(Res.string.backup_restore_extras_only_detail, currentBudget),
+            selected = flow.restoreTarget == RestoreTarget.EXTRAS_ONLY,
+        ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.EXTRAS_ONLY }
+    }
+    if (backup.database != null) {
+        BodyText(stringResource(Res.string.backup_restore_no_local_replace))
     }
 }
 

@@ -55,25 +55,9 @@ internal fun describeBackup(
     backup: OpenedBackup.Contents,
     selectedBudgetId: String,
 ): UiText {
-    val extras =
-        backup.extras.size
-            .takeIf { it > 0 }
-            ?.let { pluralUiText(Res.plurals.backup_check_extras, it, formatInteger(it)) }
-    val parts =
-        when {
-            backup.database != null && extras != null -> uiText(Res.string.backup_check_budget_and, extras)
-            backup.database != null -> uiText(Res.string.backup_check_budget)
-            extras != null -> extras
-            else -> uiText(Res.string.backup_check_nothing)
-        }
+    val parts = backupParts(backup)
     val made = backup.createdOn?.let(::formatLiveDate) ?: backup.exportedAt?.let(::platformFormatDateAtEpochMilliseconds)
-    val from =
-        backup.budgetId
-            ?.takeIf { it != selectedBudgetId }
-            ?.let {
-                backup.budgetName?.let { name -> uiText(Res.string.backup_check_from_named, name) }
-                    ?: uiText(Res.string.backup_check_from_other)
-            }
+    val from = backupSource(backup, selectedBudgetId)
     return when {
         made != null && from != null -> uiText(Res.string.backup_check_holds_made_from, parts, made, from)
         made != null -> uiText(Res.string.backup_check_holds_made, parts, made)
@@ -81,3 +65,27 @@ internal fun describeBackup(
         else -> uiText(Res.string.backup_check_holds, parts)
     }
 }
+
+private fun backupParts(backup: OpenedBackup.Contents): UiText {
+    val extras =
+        backup.extras.size
+            .takeIf { it > 0 }
+            ?.let { pluralUiText(Res.plurals.backup_check_extras, it, formatInteger(it)) }
+    return when {
+        backup.database != null && extras != null -> uiText(Res.string.backup_check_budget_and, extras)
+        backup.database != null -> uiText(Res.string.backup_check_budget)
+        extras != null -> extras
+        else -> uiText(Res.string.backup_check_nothing)
+    }
+}
+
+private fun backupSource(
+    backup: OpenedBackup.Contents,
+    selectedBudgetId: String,
+): UiText? =
+    backup.budgetId
+        ?.takeIf { it != selectedBudgetId }
+        ?.let {
+            backup.budgetName?.let { name -> uiText(Res.string.backup_check_from_named, name) }
+                ?: uiText(Res.string.backup_check_from_other)
+        }

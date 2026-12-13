@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupVisibilityChange
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
@@ -36,14 +35,6 @@ import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-/** Hidden categories and category groups that are shown again when tapped. */
-internal class HiddenCategoryLists(
-    val hiddenCategoryRecords: List<BudgetRecordEntity>,
-    val orderedHiddenCategoryRecords: List<BudgetRecordEntity>,
-    val hiddenGroupRecords: List<BudgetRecordEntity>,
-    val hiddenCategoryMoveStatus: BudgetReorderStatus,
-)
 
 /** Toggle and rows for the hidden categories and groups. */
 internal fun LazyListScope.hiddenCategoryItems(
@@ -104,7 +95,6 @@ private fun LazyItemScope.HiddenCategoryCard(
     val screen = context.screen
     val reorder = context.reorder
     val isReordering = screen.selectedCategoryOrderId == hidden.recordId
-    val hiddenIndex = lists.orderedHiddenCategoryRecords.indexOfFirst { it.recordId == hidden.recordId }
     val hiddenDragEnabled = context.isLiveBudget && !state.readOnlyMode && lists.orderedHiddenCategoryRecords.size > 1
     SurfaceCard(
         modifier =
@@ -145,22 +135,35 @@ private fun LazyItemScope.HiddenCategoryCard(
                 modifier = Modifier.weight(1f),
             )
             if (isReordering) {
-                BudgetItemReorderActions(
-                    itemName = hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
-                    isHidden = true,
-                    canMoveUp = hiddenIndex > 0,
-                    canMoveDown = hiddenIndex >= 0 && hiddenIndex < lists.hiddenCategoryRecords.lastIndex,
-                    enabled = !state.readOnlyMode,
-                    toggleEnabled = !state.readOnlyMode,
-                    onToggleHidden = {
-                        reorder.setCategoryHidden(hidden.recordId, group.id, hidden = false) {
-                            screen.selectedCategoryOrderId = null
-                        }
-                    },
-                    onMoveUp = { reorder.moveHiddenCategory(hidden.recordId, -1) },
-                    onMoveDown = { reorder.moveHiddenCategory(hidden.recordId, 1) },
-                )
+                HiddenCategoryReorderActions(group, hidden, lists, context)
             }
         }
     }
+}
+
+@Composable
+private fun HiddenCategoryReorderActions(
+    group: LiveCategoryGroupSummary,
+    hidden: BudgetRecordEntity,
+    lists: HiddenCategoryLists,
+    context: CategoryGroupListContext,
+) {
+    val state = context.state
+    val reorder = context.reorder
+    val hiddenIndex = lists.orderedHiddenCategoryRecords.indexOfFirst { it.recordId == hidden.recordId }
+    BudgetItemReorderActions(
+        itemName = hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
+        isHidden = true,
+        canMoveUp = hiddenIndex > 0,
+        canMoveDown = hiddenIndex >= 0 && hiddenIndex < lists.hiddenCategoryRecords.lastIndex,
+        enabled = !state.readOnlyMode,
+        toggleEnabled = !state.readOnlyMode,
+        onToggleHidden = {
+            reorder.setCategoryHidden(hidden.recordId, group.id, hidden = false) {
+                context.screen.selectedCategoryOrderId = null
+            }
+        },
+        onMoveUp = { reorder.moveHiddenCategory(hidden.recordId, -1) },
+        onMoveDown = { reorder.moveHiddenCategory(hidden.recordId, 1) },
+    )
 }

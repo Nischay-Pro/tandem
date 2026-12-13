@@ -59,7 +59,6 @@ internal fun AccountIconPicker(
     val scope = rememberCoroutineScope()
     val photoKey = accountPhotoKey(state.selectedBudgetId, account.id)
     val hasPhoto = photoKey in state.accountPhotos
-    val pickedArtwork = thesvgIconResourceForChoice(picked)
     val choosePhoto =
         rememberSquarePhotoPicker { jpeg ->
             photoFailed = jpeg == null
@@ -73,20 +72,7 @@ internal fun AccountIconPicker(
         choosing = false
         scope.launch { mobileSession.planning.saveAccountIcon(state.selectedBudgetId, account.id, icon) }
     }
-    SurfaceCard {
-        ListRow(
-            stringResource(Res.string.account_icon_title),
-            when {
-                hasPhoto -> stringResource(Res.string.account_icon_photo)
-                picked == null -> stringResource(Res.string.icon_picker_automatic)
-                else -> stringResource(Res.string.account_icon_chosen)
-            },
-            leading =
-                pickedArtwork?.let { RowLeading.Merchant(it, accountTypeIcon(account.name, account.kind)) }
-                    ?: RowLeading.Icon(accountIconFor(picked) ?: accountTypeIcon(account.name, account.kind)),
-            onClick = { choosing = true }.takeUnless { state.readOnlyMode },
-        )
-    }
+    AccountIconRow(account, picked, hasPhoto, onClick = { choosing = true }.takeUnless { state.readOnlyMode })
     IconPickerSheet(
         visible = choosing,
         itemName = account.name,
@@ -117,5 +103,29 @@ internal fun AccountIconPicker(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AccountIconRow(
+    account: LiveAccountSummary,
+    picked: String?,
+    hasPhoto: Boolean,
+    onClick: (() -> Unit)?,
+) {
+    val pickedArtwork = thesvgIconResourceForChoice(picked)
+    SurfaceCard {
+        ListRow(
+            stringResource(Res.string.account_icon_title),
+            when {
+                hasPhoto -> stringResource(Res.string.account_icon_photo)
+                picked == null -> stringResource(Res.string.icon_picker_automatic)
+                else -> stringResource(Res.string.account_icon_chosen)
+            },
+            leading =
+                pickedArtwork?.let { RowLeading.Merchant(it, accountTypeIcon(account.name, account.kind)) }
+                    ?: RowLeading.Icon(accountIconFor(picked) ?: accountTypeIcon(account.name, account.kind)),
+            onClick = onClick,
+        )
     }
 }

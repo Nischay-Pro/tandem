@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -52,19 +53,7 @@ class CloseAccountDialogTest {
     fun anAccountAtZeroTodayWithAFutureTransactionAsksWhereItsBalanceGoesAndCloses() {
         val database = databases.open()
         val repository = LocalBudgetRepository(database) { 100L }
-        runBlocking {
-            repository.applyFullSnapshot(
-                budgetId = BUDGET,
-                generation = "generation-1",
-                cursor = "cursor-1",
-                expectedCheckpoint = null,
-                records = listOf(futureTransaction()),
-            )
-            AppPreferencesStore(database).putValue(
-                "internal:budget-cache-owner-v1",
-                """{"serverUrl":"https://old.example.test","principalId":"principal-old"}""",
-            )
-        }
+        seedFutureTransaction(database, repository)
         val session = TandemMobileSession(TandemApiClient(), database, { 100L })
         val state = AppState().apply { selectedBudgetId = BUDGET }
         val card = LiveAccountSummary("card", "Card", 0L, AccountKind.OTHER, false)
@@ -84,16 +73,7 @@ class CloseAccountDialogTest {
                     onClose = { closed = true },
                     state = state,
                     mobileSession = session,
-                    navigation =
-                        AppNavigation(
-                            {},
-                            reset = {},
-                            replaceTop = {},
-                            newTransaction = {},
-                            selectTab = {},
-                            back = {},
-                            backToList = {},
-                        ),
+                    navigation = noNavigation(),
                     scope = rememberCoroutineScope(),
                 )
             }
@@ -127,6 +107,36 @@ class CloseAccountDialogTest {
                 .jsonPrimitive.content,
         )
     }
+
+    private fun seedFutureTransaction(
+        database: TandemDatabase,
+        repository: LocalBudgetRepository,
+    ) {
+        runBlocking {
+            repository.applyFullSnapshot(
+                budgetId = BUDGET,
+                generation = "generation-1",
+                cursor = "cursor-1",
+                expectedCheckpoint = null,
+                records = listOf(futureTransaction()),
+            )
+            AppPreferencesStore(database).putValue(
+                "internal:budget-cache-owner-v1",
+                """{"serverUrl":"https://old.example.test","principalId":"principal-old"}""",
+            )
+        }
+    }
+
+    private fun noNavigation() =
+        AppNavigation(
+            {},
+            reset = {},
+            replaceTop = {},
+            newTransaction = {},
+            selectTab = {},
+            back = {},
+            backToList = {},
+        )
 
     private fun futureTransaction() =
         RemoteBudgetRecord(

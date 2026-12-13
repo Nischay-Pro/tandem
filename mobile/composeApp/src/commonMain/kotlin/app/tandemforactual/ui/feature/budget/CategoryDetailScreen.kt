@@ -94,14 +94,7 @@ internal fun CategoryDetailScreen(
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.budget_choose_a_budget),
-                stringResource(Res.string.budget_choose_categories_detail),
-                actionLabel = stringResource(Res.string.budget_choose_budget),
-                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
-            )
-        }
+        NoBudgetChosen(navigation)
         return
     }
     val isTrackingBudget = state.isTrackingBudget
@@ -122,17 +115,7 @@ internal fun CategoryDetailScreen(
             openCategoryEditor()
         }
     }
-    LaunchedEffect(state.categoryMoveMoneyRequest, category?.id) {
-        val request = state.categoryMoveMoneyRequest ?: return@LaunchedEffect
-        if (category == null || isTrackingBudget) return@LaunchedEffect
-        state.categoryMoveMoneyRequest = null
-        val preset = moveMoneyPreset(request, category, model.moveMoneyCategories.map { it.second })
-        sheets.moveMoneyFromId = preset.fromId
-        sheets.moveMoneyToId = preset.toId
-        sheets.moveMoneyAmountDraft = preset.amountMinor?.let { state.formatAmount(it) }.orEmpty()
-        mobileSession.feedback.clearBudgetActionMessage()
-        sheets.showMoveMoneyDialog = true
-    }
+    CategoryMoveMoneyRequestEffect(state, mobileSession, model, sheets, isTrackingBudget)
     PageColumn {
         if (category == null) {
             EmptyStateCard(
@@ -155,6 +138,40 @@ internal fun CategoryDetailScreen(
         }
     }
     CategoryDetailSheets(state, navigation, mobileSession, liveBudgetMonth, model, sheets, isLiveBudget, isTrackingBudget, scope)
+}
+
+@Composable
+private fun NoBudgetChosen(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.budget_choose_a_budget),
+            stringResource(Res.string.budget_choose_categories_detail),
+            actionLabel = stringResource(Res.string.budget_choose_budget),
+            onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+        )
+    }
+}
+
+@Composable
+private fun CategoryMoveMoneyRequestEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    model: CategoryDetailModel,
+    sheets: CategoryDetailSheetState,
+    isTrackingBudget: Boolean,
+) {
+    val category = model.category
+    LaunchedEffect(state.categoryMoveMoneyRequest, category?.id) {
+        val request = state.categoryMoveMoneyRequest ?: return@LaunchedEffect
+        if (category == null || isTrackingBudget) return@LaunchedEffect
+        state.categoryMoveMoneyRequest = null
+        val preset = moveMoneyPreset(request, category, model.moveMoneyCategories.map { it.second })
+        sheets.moveMoneyFromId = preset.fromId
+        sheets.moveMoneyToId = preset.toId
+        sheets.moveMoneyAmountDraft = preset.amountMinor?.let { state.formatAmount(it) }.orEmpty()
+        mobileSession.feedback.clearBudgetActionMessage()
+        sheets.showMoveMoneyDialog = true
+    }
 }
 
 private class CategoryDetailModel(

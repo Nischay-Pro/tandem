@@ -64,14 +64,7 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
     val copy = if (automationViaShortcuts) READ_WHILE_LOCKED else SYNC_WHILE_LOCKED
     ToggleRow(
         stringResource(copy.title),
-        stringResource(
-            when {
-                store == null -> Res.string.budget_locked_sync_unavailable
-                allowed -> copy.on
-                !unlocked -> copy.needsUnlock
-                else -> copy.off
-            },
-        ),
+        stringResource(lockedAccessDetail(copy, store != null, allowed, unlocked)),
         allowed && state.backgroundSyncEnabled,
         enabled = store != null && (allowed || unlocked),
     ) { enable ->
@@ -101,22 +94,45 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
             state.encryptedWidgetAmounts,
         ) { state.encryptedWidgetAmounts = it }
     }
-    TandemChoiceDialog(visible = confirming, onDismissRequest = { confirming = false }) {
+    AllowLockedAccessDialog(confirming, copy, onDismiss = { confirming = false }) {
+        val key = BackgroundBudgetKey.encode(state.selectedBudgetId, state.encryptedPassword)
+        val saved = store != null && runCatching { store.write(key) }.isSuccess
+        allowed = saved
+        state.backgroundSyncEnabled = saved
+        state.encryptedWidgetAmounts = false
+        if (!saved) failure = Res.string.budget_locked_save_failed
+        confirming = false
+    }
+}
+
+private fun lockedAccessDetail(
+    copy: LockedAccessCopy,
+    storeAvailable: Boolean,
+    allowed: Boolean,
+    unlocked: Boolean,
+): StringResource =
+    when {
+        !storeAvailable -> Res.string.budget_locked_sync_unavailable
+        allowed -> copy.on
+        !unlocked -> copy.needsUnlock
+        else -> copy.off
+    }
+
+@Composable
+private fun AllowLockedAccessDialog(
+    visible: Boolean,
+    copy: LockedAccessCopy,
+    onDismiss: () -> Unit,
+    onAllow: () -> Unit,
+) {
+    TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(copy.question), onClose = { confirming = false }, leadingIcon = Lucide.ShieldAlert)
+                TandemModalHeader(stringResource(copy.question), onClose = onDismiss, leadingIcon = Lucide.ShieldAlert)
             },
             actions = {
-                PrimaryButton(stringResource(Res.string.budget_locked_keep_off), modifier = Modifier.fillMaxWidth()) { confirming = false }
-                SecondaryButton(stringResource(Res.string.budget_locked_allow), Modifier.fillMaxWidth()) {
-                    val key = BackgroundBudgetKey.encode(state.selectedBudgetId, state.encryptedPassword)
-                    val saved = store != null && runCatching { store.write(key) }.isSuccess
-                    allowed = saved
-                    state.backgroundSyncEnabled = saved
-                    state.encryptedWidgetAmounts = false
-                    if (!saved) failure = Res.string.budget_locked_save_failed
-                    confirming = false
-                }
+                PrimaryButton(stringResource(Res.string.budget_locked_keep_off), modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+                SecondaryButton(stringResource(Res.string.budget_locked_allow), Modifier.fillMaxWidth(), onClick = onAllow)
             },
         ) {
             BodyText(stringResource(copy.keeps))

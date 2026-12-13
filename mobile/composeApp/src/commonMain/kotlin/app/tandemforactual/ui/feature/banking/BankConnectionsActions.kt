@@ -85,6 +85,8 @@ internal class BankConnectionsActions(
     private val mobileSession: TandemMobileSession,
     private val password: String?,
 ) {
+    val simpleFin = SimpleFinSetupActions(ui, scope, state, mobileSession) { loadAccounts(SimpleFin) }
+
     fun loadAccounts(provider: BankProvider) {
         if (provider is BrowserBankProvider) {
             ui.browserProvider = provider
@@ -105,51 +107,6 @@ internal class BankConnectionsActions(
                 if (ui.providerStates[provider.source] is BankProviderState.Loading) {
                     ui.providerStates[provider.source] = BankProviderState.Idle
                 }
-                throw error
-            }
-        }
-    }
-
-    fun openSimpleFinSetup(current: BankCredentialSource?) {
-        ui.simpleFinSetup = SimpleFinSetup(current, checkingServerAccess = true)
-        scope.launch {
-            val access =
-                try {
-                    mobileSession.banking.canManageServerBankCredentials() to false
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    false to true
-                }
-            ui.simpleFinSetup =
-                ui.simpleFinSetup?.copy(
-                    allowServer = access.first,
-                    checkingServerAccess = false,
-                    serverAccessCheckFailed = access.second,
-                )
-        }
-    }
-
-    fun saveSimpleFinToken(
-        token: String,
-        target: BankCredentialSource,
-    ) = updateSimpleFin { mobileSession.banking.saveSimpleFinToken(state.selectedBudgetId, token, target) }
-
-    fun removeSimpleFinBudgetToken() = updateSimpleFin { mobileSession.banking.removeSimpleFinBudgetToken(state.selectedBudgetId) }
-
-    private fun updateSimpleFin(change: suspend () -> Unit) {
-        ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = true, error = null) ?: return
-        scope.launch {
-            try {
-                expectedResult { change() }.fold(
-                    {
-                        ui.simpleFinSetup = null
-                        loadAccounts(SimpleFin)
-                    },
-                    { ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = false, error = credentialFailure(it)) },
-                )
-            } catch (error: CancellationException) {
-                ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = false)
                 throw error
             }
         }

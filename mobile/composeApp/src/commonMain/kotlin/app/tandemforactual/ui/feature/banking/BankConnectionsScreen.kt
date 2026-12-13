@@ -185,7 +185,7 @@ private fun BankConnectionsContent(
             relinking = ui.relinkFor != null,
             onLoad = actions::loadAccounts,
             onLink = actions::pickProviderAccount,
-            onSetUpSimpleFin = actions::openSimpleFinSetup,
+            onSetUpSimpleFin = actions.simpleFin::openSimpleFinSetup,
         )
     }
 }
@@ -222,8 +222,8 @@ private fun BankConnectionsDialogs(
     SimpleFinSetupSheet(
         ui.simpleFinSetup,
         onDismiss = { ui.simpleFinSetup = null },
-        onSave = actions::saveSimpleFinToken,
-        onRemove = actions::removeSimpleFinBudgetToken,
+        onSave = actions.simpleFin::saveSimpleFinToken,
+        onRemove = actions.simpleFin::removeSimpleFinBudgetToken,
     )
     LinkBankAccountDialog(
         ui.linking,
@@ -256,22 +256,7 @@ private fun LinkedAccountsSection(
             pluralUiText(Res.plurals.bank_connections_linked_account_count, linked.size, linked.size),
         ).resolve(),
     ) {
-        if (loadState == BankDataLoadState.FAILED) {
-            InlineMessage(
-                if (linked.isEmpty()) {
-                    stringResource(Res.string.bank_linked_load_failed_detail)
-                } else {
-                    stringResource(Res.string.bank_linked_refresh_failed_detail)
-                },
-                InlineMessageKind.ERROR,
-            )
-            ListRow(
-                stringResource(Res.string.bank_try_again),
-                leading = RowLeading.Icon(Lucide.RefreshCw),
-                options = ListRowOptions(showChevron = false),
-                onClick = onRetry,
-            )
-        }
+        if (loadState == BankDataLoadState.FAILED) LinkedAccountsLoadFailure(linked.isEmpty(), onRetry)
         linked.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val provider = BankProviders.forSource(account.source)
@@ -305,6 +290,27 @@ private fun LinkedAccountsSection(
             ) { onSync() }
         }
     }
+}
+
+@Composable
+private fun LinkedAccountsLoadFailure(
+    nothingLoaded: Boolean,
+    onRetry: () -> Unit,
+) {
+    InlineMessage(
+        if (nothingLoaded) {
+            stringResource(Res.string.bank_linked_load_failed_detail)
+        } else {
+            stringResource(Res.string.bank_linked_refresh_failed_detail)
+        },
+        InlineMessageKind.ERROR,
+    )
+    ListRow(
+        stringResource(Res.string.bank_try_again),
+        leading = RowLeading.Icon(Lucide.RefreshCw),
+        options = ListRowOptions(showChevron = false),
+        onClick = onRetry,
+    )
 }
 
 internal fun linkedAccountsSectionDescription(

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
@@ -154,9 +155,9 @@ internal data class SavedActivitySearch(
 internal suspend fun SavedActivitySearch.toSavedSearch(id: String): SavedSearch =
     SavedSearch(
         id,
-        name.take(80),
-        query.take(300),
-        filters.take(20).map { SavedSearchFilter(it.field.name, it.value, it.label.load()) },
+        name.take(MAX_SAVED_SEARCH_NAME_LENGTH),
+        query.take(MAX_SAVED_SEARCH_QUERY_LENGTH),
+        filters.take(MAX_SAVED_SEARCH_FILTERS).map { SavedSearchFilter(it.field.name, it.value, it.label.load()) },
     )
 
 /** The search's filters, skipping any whose field this version of Tandem doesn't know. */
@@ -179,3 +180,7 @@ internal fun SavedSearch.summary(): List<UiText> =
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun newSavedSearchId(): String = Uuid.random().toString()
+
+private const val MAX_SAVED_SEARCH_QUERY_LENGTH = 300
+
+private const val MAX_SAVED_SEARCH_FILTERS = 20

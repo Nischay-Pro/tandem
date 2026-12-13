@@ -469,3 +469,15 @@ internal const val QIF_EXTENSION = "qif"
 internal const val RECEIPTS_CACHE_FOLDER = "receipts"
 
 internal const val TIMEOUT_LINK_FAILURE = "timeout"
+
+// Features A
+internal const val CURRENCY_CODE_LENGTH = 3
+internal const val HALF_YEAR_MONTHS = 6
+internal const val MAX_BUDGET_TEMPLATE_ASSIGNMENTS = 500
+internal const val MAX_BUDGET_TEMPLATE_NAME_LENGTH = 60
+internal const val MAX_DEVICE_NAME_LENGTH = 40
+internal const val MAX_PERSON_NAME_LENGTH = 30
+internal const val MAX_SAVED_SEARCH_NAME_LENGTH = 80
+internal const val MUTED_LOGO_ALPHA = 0.48f
+internal const val QUARTER_MONTHS = 3
+internal const val RATE_INPUT_MAX_LENGTH = 6

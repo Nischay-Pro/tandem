@@ -10,6 +10,8 @@ internal data class LinkCandidate(
 )
 
 private const val BEST_MATCH_SCORE = 0.5
+private const val MIN_FUZZY_WORD_LENGTH = 4
+private const val MIN_TWO_TYPO_WORD_LENGTH = 7
 private val SYNONYMS =
     mapOf(
         "chequing" to "checking",
@@ -67,7 +69,16 @@ private fun similar(
     a: String,
     b: String,
 ) = a == b ||
-    (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a) || edits(a, b) <= if (minOf(a.length, b.length) >= 7) 2 else 1))
+    (
+        a.length >= MIN_FUZZY_WORD_LENGTH &&
+            b.length >= MIN_FUZZY_WORD_LENGTH &&
+            (a.startsWith(b) || b.startsWith(a) || edits(a, b) <= allowedEdits(a, b))
+    )
+
+private fun allowedEdits(
+    a: String,
+    b: String,
+): Int = if (minOf(a.length, b.length) >= MIN_TWO_TYPO_WORD_LENGTH) 2 else 1
 
 private fun lastDigits(text: String): String? = Regex("\\d{4}").findAll(text).lastOrNull()?.value
 
@@ -105,8 +116,15 @@ private fun edits(
         for (j in 1..b.length) {
             val cost = if (a[i - 1] == b[j - 1]) 0 else 1
             d[i][j] = minOf(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
-            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
+            if (swapsNeighbours(a, b, i, j)) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
         }
     }
     return d[a.length][b.length]
 }
+
+private fun swapsNeighbours(
+    a: String,
+    b: String,
+    i: Int,
+    j: Int,
+): Boolean = i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]

@@ -170,22 +170,7 @@ internal fun AccountSearchField(
                         lineHeight = TandemTypography.bodyLineHeight,
                     ),
                 cursorBrush = SolidColor(palette.accent),
-                decorationBox = { innerTextField ->
-                    Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (value.isEmpty()) {
-                            Text(
-                                searchLabel,
-                                color = palette.muted,
-                                fontSize = TandemTypography.body,
-                                lineHeight = TandemTypography.bodyLineHeight,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
+                decorationBox = { innerTextField -> AccountSearchDecoration(value, searchLabel, innerTextField) },
             )
             TandemIconButton(
                 Lucide.X,
@@ -196,6 +181,28 @@ internal fun AccountSearchField(
                 onClick = onClear,
             )
         }
+    }
+}
+
+@Composable
+private fun AccountSearchDecoration(
+    value: String,
+    searchLabel: String,
+    innerTextField: @Composable () -> Unit,
+) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                searchLabel,
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.body,
+                lineHeight = TandemTypography.bodyLineHeight,
+            )
+        }
+        innerTextField()
     }
 }
 

@@ -31,15 +31,26 @@ internal fun BudgetGridState.onCellKey(
     val shortcut = SHORTCUTS.match(press, ShortcutScope.GRID) ?: return false
     val range = range(data) ?: return false
     if (shortcut.action in WRITES && !io.editable) return false
-    when (shortcut.action) {
+    if (shortcut.action == ShortcutAction.GRID_CANCEL && range.single) return false
+    return onFocusKey(shortcut.action, press, range, data, io) || onRangeKey(shortcut.action, range, data, io)
+}
+
+private fun BudgetGridState.onFocusKey(
+    action: ShortcutAction,
+    press: KeyPress?,
+    range: GridRange,
+    data: BudgetGridData,
+    io: BudgetGridIo,
+): Boolean {
+    when (action) {
         ShortcutAction.GRID_MOVE -> move(press, range.focus, data, io, extend = false)
         ShortcutAction.GRID_EXTEND -> move(press, range.focus, data, io, extend = true)
         ShortcutAction.GRID_NEXT -> data.key(range.focus.stepped(forward = true, data.size))?.let(::focusOn)
         ShortcutAction.GRID_PREVIOUS -> data.key(range.focus.stepped(forward = false, data.size))?.let(::focusOn)
         ShortcutAction.GRID_EDIT -> startEditing(data, io, null)
         ShortcutAction.GRID_TYPE -> startEditing(data, io, press?.let { gridDigit(it.key) }?.toString())
-        ShortcutAction.GRID_CANCEL -> if (range.single) return false else focus?.let(::focusOn)
-        else -> return onRangeKey(shortcut.action, range, data, io)
+        ShortcutAction.GRID_CANCEL -> focus?.let(::focusOn)
+        else -> return false
     }
     return true
 }

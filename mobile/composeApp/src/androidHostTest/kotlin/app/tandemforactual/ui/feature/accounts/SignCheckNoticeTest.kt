@@ -28,7 +28,18 @@ class SignCheckNoticeTest {
     @Test
     fun onlyCsvAndQifFilesKeepAFlipSetting() {
         assertEquals("csv", statementFlipFileType("Date,Payee,Amount\n2026-11-01,Shop,-1.00"))
-        assertEquals("qif", statementFlipFileType("!Type:Bank\nD11/01/2026\nT-1.00\nPShop\n^"))
+        assertEquals(
+            "qif",
+            statementFlipFileType(
+                """
+                !Type:Bank
+                D11/01/2026
+                T-1.00
+                PShop
+                ^
+                """.trimIndent(),
+            ),
+        )
         assertNull(statementFlipFileType("OFXHEADER:100\n<OFX></OFX>"))
         assertNull(statementFlipFileType("%PDF-1.7"))
         assertNull(statementFlipFileType(null))

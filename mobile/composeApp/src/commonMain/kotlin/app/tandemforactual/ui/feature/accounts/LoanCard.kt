@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.AmortisationRow
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -59,7 +60,7 @@ internal fun extraPaymentSavings(
 internal fun payoffMonth(
     today: String,
     months: Int,
-): String = SpendingInsights.shiftMonth(today.take(7), months)
+): String = SpendingInsights.shiftMonth(today.take(MONTH_LENGTH), months)
 
 /** A loan's payoff from its terms, what an extra monthly payment would save, and its next year of payments. */
 @Composable
@@ -75,24 +76,15 @@ internal fun LoanCard(
     val owed = -(account.balanceMinor ?: return)
     val pending = PendingLoanPayments.attempt(state.selectedBudgetId, account.id)
     var paying by remember(account.id) { mutableStateOf(false) }
-    (pending?.payment ?: loanPayment(owed, apr, payment, 0).takeIf { owed > 0 })?.let { split ->
+    paymentToRecord(pending, owed, apr, payment)?.let { split ->
         LoanPaymentSheet(paying, account, split, state, mobileSession) { paying = false }
     }
     if (owed <= 0) {
-        if (pending != null && !state.readOnlyMode) {
-            SectionCard(stringResource(Res.string.accounts_loan)) {
-                ListRow(
-                    stringResource(Res.string.loan_payment_finish),
-                    stringResource(Res.string.loan_payment_finish_detail),
-                    leading = RowLeading.Icon(Lucide.HandCoins),
-                    onClick = { paying = true },
-                )
-            }
-        }
+        if (pending != null && !state.readOnlyMode) LoanFinishPaymentCard { paying = true }
         return
     }
     var extraText by rememberSaveable(account.id) { mutableStateOf("") }
-    val extra = state.parseAmountMinorUnits(extraText)?.coerceAtLeast(0) ?: 0L
+    val extra = extraPaymentMinor(state, extraText)
     val base = remember(owed, apr, payment) { PlanningMath.amortisation(owed, apr, payment) }
     val faster = remember(owed, apr, payment, extra) { PlanningMath.amortisation(owed, apr, payment + extra).takeIf { extra > 0 } }
     val money = { minor: Long -> state.maskedCurrency(minor) }
@@ -128,17 +120,50 @@ internal fun LoanCard(
                 BodyText(pluralStringResource(Res.plurals.accounts_loan_paid_off_sooner, months, months, money(interest)))
             }
         }
-        (faster ?: base).take(SCHEDULE_SHOWN).forEach { row ->
-            DividerLine()
-            ListRow(
-                reportMonthLabel(payoffMonth(today, row.month)),
-                stringResource(Res.string.accounts_loan_row_split, money(row.interestMinor), money(row.principalMinor)),
-                trailing = money(row.balanceMinor),
-                leading = RowLeading.Icon(Lucide.CalendarDays),
-                options = ListRowOptions(showChevron = false),
-            )
-        }
+        LoanScheduleRows((faster ?: base).take(SCHEDULE_SHOWN), today, money)
+    }
+}
+
+@Composable
+private fun LoanFinishPaymentCard(onFinish: () -> Unit) {
+    SectionCard(stringResource(Res.string.accounts_loan)) {
+        ListRow(
+            stringResource(Res.string.loan_payment_finish),
+            stringResource(Res.string.loan_payment_finish_detail),
+            leading = RowLeading.Icon(Lucide.HandCoins),
+            onClick = onFinish,
+        )
+    }
+}
+
+@Composable
+private fun LoanScheduleRows(
+    rows: List<AmortisationRow>,
+    today: String,
+    money: (Long) -> String,
+) {
+    rows.forEach { row ->
+        DividerLine()
+        ListRow(
+            reportMonthLabel(payoffMonth(today, row.month)),
+            stringResource(Res.string.accounts_loan_row_split, money(row.interestMinor), money(row.principalMinor)),
+            trailing = money(row.balanceMinor),
+            leading = RowLeading.Icon(Lucide.CalendarDays),
+            options = ListRowOptions(showChevron = false),
+        )
     }
 }
 
 private const val SCHEDULE_SHOWN = 12
+
+private fun paymentToRecord(
+    pending: LoanPaymentAttempt?,
+    owed: Long,
+    apr: Int,
+    payment: Long,
+): LoanPayment? = pending?.payment ?: loanPayment(owed, apr, payment, 0).takeIf { owed > 0 }
+
+private fun extraPaymentMinor(
+    state: AppState,
+    text: String,
+): Long = state.parseAmountMinorUnits(text)?.coerceAtLeast(0) ?: 0L

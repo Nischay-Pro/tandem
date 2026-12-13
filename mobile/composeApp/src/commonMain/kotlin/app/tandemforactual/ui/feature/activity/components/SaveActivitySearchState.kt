@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -99,7 +100,7 @@ internal fun SaveActivitySearchSheet(
             TextFieldCard(
                 stringResource(Res.string.activity_save_search_name),
                 saveState.savedSearchNameDraft,
-                { saveState.savedSearchNameDraft = it.take(80) },
+                { saveState.savedSearchNameDraft = it.take(MAX_SAVED_SEARCH_NAME_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.activity_save_search_placeholder)),
             )
         }

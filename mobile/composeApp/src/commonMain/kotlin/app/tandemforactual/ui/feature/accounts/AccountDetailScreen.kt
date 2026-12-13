@@ -81,29 +81,16 @@ internal fun AccountDetailScreen(
     val review = rememberToApprove(state, mobileSession, liveAccount?.id)
     val shownAccountActivity = activity.activity.filter { it.recordId !in review.waiting }
     val reconciliationCandidates = shownAccountActivity.filter { !it.isSplitParent && it.reconciled != true && it.recordId != null }
-    val description =
-        liveAccount?.let { stringResource(if (it.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget) }.orEmpty()
-    val accountCurrency = liveAccount?.let { mobileSession.planning.accountCurrencies[it.id] }
-    val balance =
-        liveAccount?.balanceMinor?.let { state.maskedAccountMoney(it, accountCurrency) }
-            ?: stringResource(Res.string.sync_value_unavailable)
-    val converted = liveAccount?.let { mobileSession.approximateInBudgetCurrency(state, it.id, it.balanceMinor) }
     PageColumn {
-        if (accountName == null) {
+        if (liveAccount == null) {
             Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))
         } else {
-            AccountDetailHeader(accountName, description, balance, converted, liveAccount, !state.readOnlyMode) {
-                navigation.open(AppRoute.ACCOUNT_OPTIONS)
-            }
+            AccountDetailSummary(state, mobileSession, navigation, liveAccount)
             val entry = accountEntryActions(state, mobileSession, navigation, liveAccount, pickStatementFile)
             AccountQuickActions(
                 showAccountActions = true,
                 addEnabled = entry.addEnabled,
-                reconcileEnabled =
-                    !liveAccount.closed &&
-                        activity.clearedBalanceMinor != null &&
-                        reconciliationCandidates.isNotEmpty() &&
-                        !state.readOnlyMode,
+                reconcileEnabled = canReconcile(state, liveAccount, activity, reconciliationCandidates),
                 importEnabled = entry.importEnabled,
                 onAdd = entry.addTransaction,
                 onReconcile = { reconcile.open(mobileSession) },
@@ -121,14 +108,43 @@ internal fun AccountDetailScreen(
             AccountDetailFooter(state, mobileSession, navigation, liveAccount, liveAccounts, month)
         }
     }
-    if (reconcile.showDialog && liveAccount != null) {
-        AccountReconcileFlow(reconcile, activity, state, mobileSession, liveAccount, reconciliationCandidates, scope)
-    }
     if (liveAccount != null) {
+        if (reconcile.showDialog) {
+            AccountReconcileFlow(reconcile, activity, state, mobileSession, liveAccount, reconciliationCandidates, scope)
+        }
         StatementImportFlow(statementImport, state, mobileSession, liveAccount, scope)
         AccountBalanceUpdate(balanceUpdate, state, mobileSession, liveAccount)
     }
 }
+
+@Composable
+private fun AccountDetailSummary(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    liveAccount: LiveAccountSummary,
+) {
+    val description = stringResource(if (liveAccount.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget)
+    val accountCurrency = mobileSession.planning.accountCurrencies[liveAccount.id]
+    val balance =
+        liveAccount.balanceMinor?.let { state.maskedAccountMoney(it, accountCurrency) }
+            ?: stringResource(Res.string.sync_value_unavailable)
+    val converted = mobileSession.approximateInBudgetCurrency(state, liveAccount.id, liveAccount.balanceMinor)
+    AccountDetailHeader(liveAccount.name, description, balance, converted, liveAccount, !state.readOnlyMode) {
+        navigation.open(AppRoute.ACCOUNT_OPTIONS)
+    }
+}
+
+private fun canReconcile(
+    state: AppState,
+    liveAccount: LiveAccountSummary,
+    activity: AccountActivityState,
+    reconciliationCandidates: List<TransactionItem>,
+): Boolean =
+    !liveAccount.closed &&
+        activity.clearedBalanceMinor != null &&
+        reconciliationCandidates.isNotEmpty() &&
+        !state.readOnlyMode
 
 /** A card's payment readiness and statements, a loan's payoff, holdings, the account's note and the way to its options. */
 @Composable
@@ -204,7 +220,7 @@ private fun AccountRecentActivity(
             action = stringResource(Res.string.accounts_see_all),
             onClick = { openAccountActivity(state, navigation, liveAccount.id, liveAccount.name) },
         ) {
-            shownAccountActivity.take(6).forEachIndexed { index, item ->
+            shownAccountActivity.take(ACTIVITY_PREVIEW_ROWS).forEachIndexed { index, item ->
                 if (index > 0) DividerLine()
                 TransactionRow(item, state.privacyModeEnabled) {
                     onOpenTransaction()
@@ -214,3 +230,5 @@ private fun AccountRecentActivity(
         }
     }
 }
+
+private const val ACTIVITY_PREVIEW_ROWS = 6

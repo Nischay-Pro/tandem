@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.CardPayment
 import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.maskedAccountMoney
@@ -116,40 +117,12 @@ internal fun CardPaymentSheet(
     val card = cards.firstOrNull { it.account.id == draft.cardId } ?: return
     val sources = remember(mobileSession.accountRecords, draft.cardId) { paymentSources(mobileSession.accountRecords, draft.cardId) }
     val amount = state.parseAmountMinorUnits(draft.amountText)
-    val password = state.encryptedPassword.takeIf(String::isNotBlank)
-    LaunchedEffect(visible, draft.cardId, draft.fundingId, amount, draft.date) {
-        draft.matches = null
-        if (!visible || amount == null || amount <= 0 || draft.fundingId.isBlank() || draft.date.isBlank()) return@LaunchedEffect
-        delay(MATCH_DELAY_MILLIS)
-        draft.matches =
-            mobileSession.budgetEdits.cardPaymentMatches(
-                state.selectedBudgetId,
-                draft.cardId,
-                draft.fundingId,
-                amount,
-                draft.date,
-                password,
-            )
-    }
+    CardPaymentMatchLookup(visible, draft, amount, state, mobileSession)
     val payment = cardPayment(draft.cardId, draft.fundingId, amount, draft.date, draft.matches, draft.useMatches)
-    val busy = mobileSession.isPerformingBudgetAction
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.card_pay_title), onClose = onDismiss) },
-            actions = {
-                TandemActionButton(
-                    stringResource(Res.string.card_pay_confirm, state.maskedAccountMoney(amount ?: 0, currencyOf(mobileSession, card))),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
-                    enabled = payment != null && !state.readOnlyMode && !busy,
-                    loading = busy,
-                ) {
-                    val chosen = payment ?: return@TandemActionButton
-                    mobileSession.sessionScope.launch {
-                        if (mobileSession.budgetEdits.payCard(state.selectedBudgetId, chosen, password)) onDismiss()
-                    }
-                }
-            },
+            actions = { CardPaymentConfirmButton(state, mobileSession, card, amount, payment, onDismiss) },
         ) {
             AccountPicker(stringResource(Res.string.card_pay_card), cards.map { it.account.id to it.account.name }, draft.cardId) {
                 draft.start(it, paymentSources(mobileSession.accountRecords, it), today)
@@ -164,6 +137,59 @@ internal fun CardPaymentSheet(
             CardPaymentMatchNotice(draft, cards.map { it.account.id to it.account.name } + sources, payment != null)
             BodyText(stringResource(Res.string.card_pay_explainer))
             mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
+        }
+    }
+}
+
+@Composable
+private fun CardPaymentMatchLookup(
+    visible: Boolean,
+    draft: CardPaymentDraft,
+    amount: Long?,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val password = state.encryptedPassword.takeIf(String::isNotBlank)
+    LaunchedEffect(visible, draft.cardId, draft.fundingId, amount, draft.date) {
+        draft.matches = null
+        val positive = amount?.takeIf { it > 0 }
+        if (!visible || positive == null || !draft.hasFundingAndDate()) return@LaunchedEffect
+        delay(MATCH_DELAY_MILLIS)
+        draft.matches =
+            mobileSession.budgetEdits.cardPaymentMatches(
+                state.selectedBudgetId,
+                draft.cardId,
+                draft.fundingId,
+                positive,
+                draft.date,
+                password,
+            )
+    }
+}
+
+private fun CardPaymentDraft.hasFundingAndDate(): Boolean = fundingId.isNotBlank() && date.isNotBlank()
+
+@Composable
+private fun CardPaymentConfirmButton(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    card: CardReadinessRow,
+    amount: Long?,
+    payment: CardPayment?,
+    onDismiss: () -> Unit,
+) {
+    val busy = mobileSession.isPerformingBudgetAction
+    val password = state.encryptedPassword.takeIf(String::isNotBlank)
+    TandemActionButton(
+        stringResource(Res.string.card_pay_confirm, state.maskedAccountMoney(amount ?: 0, currencyOf(mobileSession, card))),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
+        enabled = payment != null && !state.readOnlyMode && !busy,
+        loading = busy,
+    ) {
+        val chosen = payment ?: return@TandemActionButton
+        mobileSession.sessionScope.launch {
+            if (mobileSession.budgetEdits.payCard(state.selectedBudgetId, chosen, password)) onDismiss()
         }
     }
 }

@@ -141,24 +141,7 @@ internal fun CategoryGroupScreen(
             CategoryGroupList(group, orderedCategories, hidden, context, scope)
         }
         if (group != null && shouldShowBudgetCreateAction(isLiveBudget, screen.selectedCategoryOrderId != null)) {
-            FloatingAction(
-                compact = true,
-                enabled = !state.readOnlyMode,
-                label = stringResource(Res.string.budget_add_category),
-                contentDescription = stringResource(Res.string.budget_add_category),
-                icon = Lucide.Plus,
-                outlined = true,
-                onClick = {
-                    screen.newCategoryName = ""
-                    mobileSession.feedback.clearBudgetActionMessage()
-                    screen.showCreateCategoryDialog = true
-                },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = bottomBarOverlap())
-                        .padding(end = TandemSpacing.screen, bottom = TandemSpacing.screen),
-            )
+            AddCategoryAction(state, mobileSession, screen, Modifier.align(Alignment.BottomEnd))
         }
     }
     if (isLiveBudget && group != null) {
@@ -169,6 +152,32 @@ internal fun CategoryGroupScreen(
         AddCategoryDialog(state, mobileSession, group, screen, scope)
         CategoryGroupUsageSheet(state, navigation, mobileSession, group, screen)
     }
+}
+
+@Composable
+private fun AddCategoryAction(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    screen: CategoryGroupScreenState,
+    modifier: Modifier,
+) {
+    FloatingAction(
+        compact = true,
+        enabled = !state.readOnlyMode,
+        label = stringResource(Res.string.budget_add_category),
+        contentDescription = stringResource(Res.string.budget_add_category),
+        icon = Lucide.Plus,
+        outlined = true,
+        onClick = {
+            screen.newCategoryName = ""
+            mobileSession.feedback.clearBudgetActionMessage()
+            screen.showCreateCategoryDialog = true
+        },
+        modifier =
+            modifier
+                .padding(bottom = bottomBarOverlap())
+                .padding(end = TandemSpacing.screen, bottom = TandemSpacing.screen),
+    )
 }
 
 @Composable
@@ -302,27 +311,9 @@ private fun DeleteCategoryGroupDialog(
     screen: CategoryGroupScreenState,
     scope: CoroutineScope,
 ) {
-    val groupDeleteDestinations =
-        remember(groups, group.id) {
-            groups
-                .filter { it.id != group.id && it.isIncome == group.isIncome }
-                .flatMap { destinationGroup ->
-                    destinationGroup.categories.map { category ->
-                        SelectorItem(category.id, "${category.name} · ${destinationGroup.name}")
-                    }
-                }
-        }
+    val groupDeleteDestinations = rememberGroupDeleteDestinations(groups, group)
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY_GROUP, group.id)
-    val groupHasCategories =
-        remember(group.id, group.categories, mobileSession.categoryRecords) {
-            group.categories.isNotEmpty() ||
-                mobileSession.categoryRecords.any { record ->
-                    val body = record.recordBody()
-                    record.recordType == CATEGORY_RECORD &&
-                        body?.booleanValue(DELETED_FIELD) != true &&
-                        (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group.id
-                }
-        }
+    val groupHasCategories = rememberGroupHasCategories(mobileSession, group)
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.budget_delete_named, group.name),
         message = stringResource(if (groupHasCategories) Res.string.budget_delete_group_message else Res.string.budget_delete_group_empty),
@@ -410,3 +401,33 @@ private fun GroupDeleteDestinationPicker(
         InlineMessageKind.INFO,
     )
 }
+
+@Composable
+private fun rememberGroupDeleteDestinations(
+    groups: List<LiveCategoryGroupSummary>,
+    group: LiveCategoryGroupSummary,
+): List<SelectorItem> =
+    remember(groups, group.id) {
+        groups
+            .filter { it.id != group.id && it.isIncome == group.isIncome }
+            .flatMap { destinationGroup ->
+                destinationGroup.categories.map { category ->
+                    SelectorItem(category.id, "${category.name} · ${destinationGroup.name}")
+                }
+            }
+    }
+
+@Composable
+private fun rememberGroupHasCategories(
+    mobileSession: TandemMobileSession,
+    group: LiveCategoryGroupSummary,
+): Boolean =
+    remember(group.id, group.categories, mobileSession.categoryRecords) {
+        group.categories.isNotEmpty() ||
+            mobileSession.categoryRecords.any { record ->
+                val body = record.recordBody()
+                record.recordType == CATEGORY_RECORD &&
+                    body?.booleanValue(DELETED_FIELD) != true &&
+                    (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group.id
+            }
+    }

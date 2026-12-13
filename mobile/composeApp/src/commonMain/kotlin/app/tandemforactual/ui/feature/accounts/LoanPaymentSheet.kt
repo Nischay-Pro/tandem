@@ -139,8 +139,7 @@ internal data class LoanPaymentAttempt(
 /** Makes the writes [attempt] still needs, stopping at the first that fails, so a retry never repeats one. */
 internal suspend fun LoanPaymentAttempt.continueWith(write: suspend (LoanPaymentStep) -> Boolean): LoanPaymentAttempt {
     var written = done
-    for (step in payment.steps()) {
-        if (step in written) continue
+    for (step in payment.steps().filterNot { it in done }) {
         if (!write(step)) break
         written = written + step
     }
@@ -222,20 +221,14 @@ internal fun LoanPaymentSheet(
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
                     loading = submitting,
                 ) {
-                    val current =
-                        PendingLoanPayments.start(budgetId, loan.id, LoanPaymentAttempt(sourceId, payment)) ?: return@TandemActionButton
-                    mobileSession.sessionScope.launch {
-                        var next = current
-                        try {
-                            next =
-                                current.continueWith { step ->
-                                    writeLoanPaymentStep(state, mobileSession, budgetId, loan.id, transferPayee.orEmpty(), current, step)
-                                }
-                        } finally {
-                            PendingLoanPayments.finish(budgetId, loan.id, next)
-                        }
-                        if (next.complete) onDismiss()
-                    }
+                    recordLoanPayment(
+                        state,
+                        mobileSession,
+                        loan.id,
+                        LoanPaymentAttempt(sourceId, payment),
+                        transferPayee.orEmpty(),
+                        onDismiss,
+                    )
                 }
             },
         ) {
@@ -326,6 +319,30 @@ private suspend fun writeLoanPaymentStep(
                 settings,
             )
         }
+    }
+}
+
+private fun recordLoanPayment(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    loanId: String,
+    attempt: LoanPaymentAttempt,
+    transferPayee: String,
+    onDismiss: () -> Unit,
+) {
+    val budgetId = state.selectedBudgetId
+    val current = PendingLoanPayments.start(budgetId, loanId, attempt) ?: return
+    mobileSession.sessionScope.launch {
+        var next = current
+        try {
+            next =
+                current.continueWith { step ->
+                    writeLoanPaymentStep(state, mobileSession, budgetId, loanId, transferPayee, current, step)
+                }
+        } finally {
+            PendingLoanPayments.finish(budgetId, loanId, next)
+        }
+        if (next.complete) onDismiss()
     }
 }
 

@@ -45,8 +45,10 @@ private fun tokenize(
     fun flush(): Boolean {
         val digits = number.toString().trim()
         number.clear()
-        if (digits.isEmpty()) return true
-        tokens += Token.Number(parse(digits)?.toDouble() ?: return false)
+        if (digits.isNotEmpty()) {
+            val value = parse(digits) ?: return false
+            tokens += Token.Number(value.toDouble())
+        }
         return true
     }
     input.forEach { char ->

@@ -101,49 +101,67 @@ internal fun AccountBalanceDialog(
                 }
             },
         ) {
-            val negative = statementBalanceIsNegative(draft)
-            val focusManager = LocalFocusManager.current
-            val haptics = rememberTandemHaptics()
-            val palette = tandemPalette
-            val signLabel =
-                stringResource(if (negative) Res.string.reconcile_sign_make_positive else Res.string.reconcile_sign_make_negative)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Box(Modifier.weight(1f)) {
-                    TextFieldCard(
-                        stringResource(Res.string.accounts_new_balance),
-                        draft,
-                        { draft = it },
-                        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
-                    )
-                }
-                TandemIconButton(
-                    if (negative) Lucide.Minus else Lucide.Plus,
-                    signLabel,
-                    sizeDp = 52,
-                    iconSizeDp = 20,
-                    enabled = !saving,
-                    tint = if (negative) palette.negative else palette.text,
-                    containerColor = if (negative) palette.negative.copy(alpha = BALANCE_SIGN_WASH) else palette.surface,
-                    shape = RoundedCornerShape(TandemShapes.medium),
-                    borderColor = if (negative) palette.negative else palette.outline,
-                ) {
-                    focusManager.clearFocus()
-                    haptics.perform(HapticEvent.SELECTION)
-                    draft = toggleStatementBalanceSign(draft)
-                }
-            }
-            Text(
-                when {
-                    target == null -> stringResource(Res.string.accounts_balance_enter_number)
-                    adjustment == null -> stringResource(Res.string.accounts_balance_already)
-                    else -> stringResource(Res.string.accounts_balance_adjustment, state.maskAmount(state.formatAmount(adjustment)))
-                },
-                color = palette.muted,
-                fontSize = TandemTypography.compactBody,
-                style = tabularTextStyle,
-            )
+            BalanceDraftField(draft, saving) { draft = it }
+            BalanceAdjustmentText(state, target, adjustment)
         }
     }
+}
+
+@Composable
+private fun BalanceDraftField(
+    draft: String,
+    saving: Boolean,
+    onDraftChange: (String) -> Unit,
+) {
+    val negative = statementBalanceIsNegative(draft)
+    val focusManager = LocalFocusManager.current
+    val haptics = rememberTandemHaptics()
+    val palette = tandemPalette
+    val signLabel =
+        stringResource(if (negative) Res.string.reconcile_sign_make_positive else Res.string.reconcile_sign_make_negative)
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Box(Modifier.weight(1f)) {
+            TextFieldCard(
+                stringResource(Res.string.accounts_new_balance),
+                draft,
+                onDraftChange,
+                TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+            )
+        }
+        TandemIconButton(
+            if (negative) Lucide.Minus else Lucide.Plus,
+            signLabel,
+            sizeDp = 52,
+            iconSizeDp = 20,
+            enabled = !saving,
+            tint = if (negative) palette.negative else palette.text,
+            containerColor = if (negative) palette.negative.copy(alpha = BALANCE_SIGN_WASH) else palette.surface,
+            shape = RoundedCornerShape(TandemShapes.medium),
+            borderColor = if (negative) palette.negative else palette.outline,
+        ) {
+            focusManager.clearFocus()
+            haptics.perform(HapticEvent.SELECTION)
+            onDraftChange(toggleStatementBalanceSign(draft))
+        }
+    }
+}
+
+@Composable
+private fun BalanceAdjustmentText(
+    state: AppState,
+    target: Long?,
+    adjustment: Long?,
+) {
+    Text(
+        when {
+            target == null -> stringResource(Res.string.accounts_balance_enter_number)
+            adjustment == null -> stringResource(Res.string.accounts_balance_already)
+            else -> stringResource(Res.string.accounts_balance_adjustment, state.maskAmount(state.formatAmount(adjustment)))
+        },
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.compactBody,
+        style = tabularTextStyle,
+    )
 }
 
 internal suspend fun TandemMobileSession.adjustAccountBalance(

@@ -103,24 +103,6 @@ internal fun LocalDataScreen(
     var removing by remember { mutableStateOf(false) }
     var removeError by remember { mutableStateOf<String?>(null) }
     val hasSelectedBudget = state.selectedBudgetId.isNotBlank()
-    val recordCount =
-        mobileSession.cachedTransactionCount +
-            mobileSession.accountRecords.size +
-            mobileSession.payeeRecords.size +
-            mobileSession.categoryRecords.size +
-            mobileSession.categoryGroupRecords.size +
-            mobileSession.budgetMonthIds.size
-    val queuedCount = mobileSession.pendingWrites.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS }
-    val conflictCount = mobileSession.pendingWrites.count { it.status == CONFLICT_STATUS }
-    val attentionCount = mobileSession.pendingWrites.count { it.status == UNCERTAIN_STATUS || it.status == REJECTED_STATUS }
-    val syncStatus =
-        when {
-            !hasSelectedBudget -> Res.string.local_data_no_budget
-            mobileSession.isSyncing -> Res.string.sync_uncertain_heading_sending
-            mobileSession.syncError != null -> Res.string.sync_needs_attention
-            mobileSession.localSyncState?.lastSyncedAtEpochMs != null -> Res.string.local_data_ready
-            else -> Res.string.local_data_not_synced
-        }
     PageColumn {
         Heading(
             stringResource(Res.string.local_data_title),
@@ -128,23 +110,16 @@ internal fun LocalDataScreen(
         )
         AmountHero(
             stringResource(Res.string.local_data_cached_records),
-            formatInteger(recordCount),
+            formatInteger(localRecordCount(mobileSession)),
             if (hasSelectedBudget) stringResource(Res.string.local_data_available_offline) else null,
         )
-        LocalDataDeviceSection(mobileSession, syncStatus, queuedCount, conflictCount, attentionCount)
+        LocalDataDeviceSection(mobileSession, localSyncStatus(mobileSession, hasSelectedBudget))
         if (hasSelectedBudget) {
-            SectionCard(stringResource(Res.string.local_data_storage)) {
-                ListRow(
-                    stringResource(Res.string.local_data_remove),
-                    stringResource(Res.string.local_data_remove_detail),
-                    leading = RowLeading.Icon(Lucide.Trash2),
-                    onClick = {
-                        if (!removing) {
-                            removeError = null
-                            confirmRemove = true
-                        }
-                    },
-                )
+            LocalStorageSection {
+                if (!removing) {
+                    removeError = null
+                    confirmRemove = true
+                }
             }
             if (mobileSession.isAuthenticated && !state.readOnlyMode) DeleteFromServerCard(state, mobileSession, navigation)
             removeError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
@@ -166,15 +141,47 @@ internal fun LocalDataScreen(
     }
 }
 
+private fun localRecordCount(mobileSession: TandemMobileSession): Int =
+    mobileSession.cachedTransactionCount +
+        mobileSession.accountRecords.size +
+        mobileSession.payeeRecords.size +
+        mobileSession.categoryRecords.size +
+        mobileSession.categoryGroupRecords.size +
+        mobileSession.budgetMonthIds.size
+
+private fun localSyncStatus(
+    mobileSession: TandemMobileSession,
+    hasSelectedBudget: Boolean,
+): StringResource =
+    when {
+        !hasSelectedBudget -> Res.string.local_data_no_budget
+        mobileSession.isSyncing -> Res.string.sync_uncertain_heading_sending
+        mobileSession.syncError != null -> Res.string.sync_needs_attention
+        mobileSession.localSyncState?.lastSyncedAtEpochMs != null -> Res.string.local_data_ready
+        else -> Res.string.local_data_not_synced
+    }
+
+@Composable
+private fun LocalStorageSection(onRemove: () -> Unit) {
+    SectionCard(stringResource(Res.string.local_data_storage)) {
+        ListRow(
+            stringResource(Res.string.local_data_remove),
+            stringResource(Res.string.local_data_remove_detail),
+            leading = RowLeading.Icon(Lucide.Trash2),
+            onClick = onRemove,
+        )
+    }
+}
+
 /** Counts of what this device holds for the open budget. */
 @Composable
 private fun LocalDataDeviceSection(
     mobileSession: TandemMobileSession,
     syncStatus: StringResource,
-    queuedCount: Int,
-    conflictCount: Int,
-    attentionCount: Int,
 ) {
+    val queuedCount = mobileSession.pendingWrites.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS }
+    val conflictCount = mobileSession.pendingWrites.count { it.status == CONFLICT_STATUS }
+    val attentionCount = mobileSession.pendingWrites.count { it.status == UNCERTAIN_STATUS || it.status == REJECTED_STATUS }
     SectionCard(stringResource(Res.string.local_data_on_device), stringResource(syncStatus), animateDetail = true) {
         ListRow(
             stringResource(Res.string.sync_history_filter_transactions),

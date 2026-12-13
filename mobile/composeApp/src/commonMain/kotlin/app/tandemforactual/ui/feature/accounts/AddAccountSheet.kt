@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
-import app.tandemforactual.data.planning.guessAccountKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -64,45 +63,9 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-/** Saveable draft state for the add-account sheet. */
-internal class AddAccountSheetState(
-    visible: MutableState<Boolean>,
-    name: MutableState<String>,
-    offBudget: MutableState<Boolean>,
-    groupId: MutableState<String>,
-    kindKey: MutableState<String>,
-) {
-    var visible by visible
-    var name by name
-    var offBudget by offBudget
-    var groupId by groupId
-    var kindKey by kindKey
-
-    /** The kind picked, else one guessed from the name so far. */
-    val kind: AccountKind? get() = AccountKind.fromKey(kindKey) ?: guessAccountKind(name)
-
-    fun open(mobileSession: TandemMobileSession) {
-        name = ""
-        offBudget = false
-        groupId = ""
-        kindKey = ""
-        mobileSession.feedback.clearBudgetActionMessage()
-        visible = true
-    }
-}
-
-@Composable
-internal fun rememberAddAccountSheetState(): AddAccountSheetState {
-    val visible = rememberSaveable { mutableStateOf(false) }
-    val name = rememberSaveable { mutableStateOf("") }
-    val offBudget = rememberSaveable { mutableStateOf(false) }
-    val groupId = rememberSaveable { mutableStateOf("") }
-    val kindKey = rememberSaveable { mutableStateOf("") }
-    return remember { AddAccountSheetState(visible, name, offBudget, groupId, kindKey) }
-}
 
 /** Task sheet for creating a new account with a name, group and off-budget flag. */
 @Composable
@@ -122,43 +85,7 @@ internal fun AddAccountSheet(
             header = {
                 AddAccountSheetHeader(enabled = !mobileSession.isPerformingBudgetAction) { sheet.visible = false }
             },
-            actions = {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TandemActionButton(
-                        stringResource(Res.string.accounts_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
-                        enabled = !mobileSession.isPerformingBudgetAction,
-                    ) { sheet.visible = false }
-                    TandemActionButton(
-                        stringResource(
-                            if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
-                        ),
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                        icon = Lucide.Plus,
-                        enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank(),
-                        loading = mobileSession.isPerformingBudgetAction,
-                    ) {
-                        scope.launch {
-                            val created =
-                                mobileSession.budgetEdits.createBudgetAccount(
-                                    state.selectedBudgetId,
-                                    sheet.name,
-                                    sheet.offBudget,
-                                    sheet.groupId.ifBlank { null },
-                                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                                    sheet.kind,
-                                )
-                            if (created) sheet.visible = false
-                        }
-                    }
-                }
-            },
+            actions = { AddAccountSheetActions(sheet, state, mobileSession, scope) },
         ) {
             TextFieldCard(
                 stringResource(Res.string.accounts_name),
@@ -185,6 +112,50 @@ internal fun AddAccountSheet(
 }
 
 /** Icon, title and close button at the top of the add-account sheet. */
+@Composable
+private fun AddAccountSheetActions(
+    sheet: AddAccountSheetState,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TandemActionButton(
+            stringResource(Res.string.accounts_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.weight(1f),
+            enabled = !mobileSession.isPerformingBudgetAction,
+        ) { sheet.visible = false }
+        TandemActionButton(
+            stringResource(
+                if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
+            ),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            icon = Lucide.Plus,
+            enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank(),
+            loading = mobileSession.isPerformingBudgetAction,
+        ) {
+            scope.launch {
+                val created =
+                    mobileSession.budgetEdits.createBudgetAccount(
+                        state.selectedBudgetId,
+                        sheet.name,
+                        sheet.offBudget,
+                        sheet.groupId.ifBlank { null },
+                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                        sheet.kind,
+                    )
+                if (created) sheet.visible = false
+            }
+        }
+    }
+}
+
 @Composable
 private fun AddAccountSheetHeader(
     enabled: Boolean,

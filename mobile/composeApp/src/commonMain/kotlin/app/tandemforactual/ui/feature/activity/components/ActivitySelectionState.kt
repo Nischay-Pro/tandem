@@ -31,6 +31,11 @@ internal class ActivitySelectionState {
         if (selectedTransactionIds.isEmpty()) selectionMode = false
     }
 
+    fun startSelecting(transactionId: String) {
+        selectionMode = true
+        selectedTransactionIds = selectedTransactionIds + transactionId
+    }
+
     /** Deletes one row from a swipe or its menu, asking first when it's reconciled. */
     fun deleteOne(
         transactionId: String,

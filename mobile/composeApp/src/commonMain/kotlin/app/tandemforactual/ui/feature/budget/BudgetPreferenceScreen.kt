@@ -77,39 +77,9 @@ internal fun BudgetPreferencesScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    val currencyCode = state.budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
     val isTrackingBudget = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
     PageColumn {
-        SectionCard(
-            stringResource(Res.string.budget_pref_number_format),
-            stringResource(
-                if (state.budgetDisplaySettings != null) {
-                    Res.string.budget_pref_uses_actual
-                } else {
-                    Res.string.budget_pref_device_locale_fallback
-                },
-            ),
-        ) {
-            ListRow(
-                stringResource(Res.string.budget_pref_currency),
-                stringResource(
-                    if (mobileSession.budgetDisplaySettings != null) {
-                        Res.string.budget_pref_selected_actual_budget
-                    } else {
-                        Res.string.budget_pref_follows_device_locale
-                    },
-                ),
-                currencyCode,
-                leading = RowLeading.Flag(currencyInfo(currencyCode).flagCode, Lucide.Coins),
-            )
-            DividerLine()
-            ListRow(
-                stringResource(Res.string.budget_pref_start_of_week),
-                stringResource(Res.string.budget_pref_follows_device_locale),
-                formatFirstWeekday(),
-                leading = RowLeading.Icon(Lucide.CalendarDays),
-            )
-        }
+        NumberFormatSection(state, mobileSession)
         if (state.selectedBudgetId.isNotBlank()) BudgetTypeSection(state, mobileSession)
         SectionCard(stringResource(Res.string.budget_pref_planning)) {
             ListRow(
@@ -134,6 +104,44 @@ internal fun BudgetPreferencesScreen(
                 stringResource(Res.string.budget_pref_rollover_envelope_note)
             },
             InlineMessageKind.INFO,
+        )
+    }
+}
+
+@Composable
+private fun NumberFormatSection(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val currencyCode = state.budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
+    SectionCard(
+        stringResource(Res.string.budget_pref_number_format),
+        stringResource(
+            if (state.budgetDisplaySettings != null) {
+                Res.string.budget_pref_uses_actual
+            } else {
+                Res.string.budget_pref_device_locale_fallback
+            },
+        ),
+    ) {
+        ListRow(
+            stringResource(Res.string.budget_pref_currency),
+            stringResource(
+                if (mobileSession.budgetDisplaySettings != null) {
+                    Res.string.budget_pref_selected_actual_budget
+                } else {
+                    Res.string.budget_pref_follows_device_locale
+                },
+            ),
+            currencyCode,
+            leading = RowLeading.Flag(currencyInfo(currencyCode).flagCode, Lucide.Coins),
+        )
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.budget_pref_start_of_week),
+            stringResource(Res.string.budget_pref_follows_device_locale),
+            formatFirstWeekday(),
+            leading = RowLeading.Icon(Lucide.CalendarDays),
         )
     }
 }

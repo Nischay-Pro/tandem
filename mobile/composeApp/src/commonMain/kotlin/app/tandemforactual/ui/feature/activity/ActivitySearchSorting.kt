@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -15,11 +16,11 @@ import app.tandemforactual.ui.generated.resources.activity_search_date
 internal fun recentActivitySearchMonthFilters(records: List<ActivitySearchRecord>): List<ActivitySearchFilter> =
     records
         .asSequence()
-        .map { it.dateIso.take(7) }
+        .map { monthIdOf(it.dateIso) }
         .filter(::isActivitySearchMonthId)
         .distinct()
         .sortedDescending()
-        .take(3)
+        .take(RECENT_MONTH_FILTERS)
         .map { monthId ->
             val year = monthId.substringBefore('-').toInt()
             val month = monthId.substringAfter('-').toInt()
@@ -201,3 +202,5 @@ private fun activityDateFilterCoversMonth(
         }
     }
 }
+
+private const val RECENT_MONTH_FILTERS = 3

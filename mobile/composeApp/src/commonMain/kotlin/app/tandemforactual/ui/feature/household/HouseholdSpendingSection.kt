@@ -96,7 +96,7 @@ internal fun HouseholdSpendingSection(
             }
         LoadingContent(
             LoadState.of(month),
-            loading = { SkeletonRows(count = (household.people.size + 2).coerceIn(2, 5)) },
+            loading = { SkeletonRows(count = (household.people.size + 2).coerceIn(2, MAX_SKELETON_ROWS)) },
         ) { loaded ->
             Column {
                 HouseholdMonthRows(state, household, loaded)
@@ -166,3 +166,5 @@ private fun householdNames(household: Household): Map<String, String> =
         .mapIndexed { index, person ->
             person.id to person.name.ifBlank { stringResource(Res.string.household_unnamed_person, index + 1) }
         }.toMap()
+
+private const val MAX_SKELETON_ROWS = 5

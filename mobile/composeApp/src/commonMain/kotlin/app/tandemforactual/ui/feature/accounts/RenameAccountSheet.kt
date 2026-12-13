@@ -82,17 +82,7 @@ internal fun RenameAccountSheet(
                             enabled = value.isNotBlank() && !mobileSession.isPerformingBudgetAction,
                             loading = mobileSession.isPerformingBudgetAction,
                         ) {
-                            scope.launch {
-                                if (mobileSession.budgetEdits.renameBudgetAccount(
-                                        state.selectedBudgetId,
-                                        account.id,
-                                        value,
-                                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                                    )
-                                ) {
-                                    onClose()
-                                }
-                            }
+                            scope.launch { if (renameAccount(state, mobileSession, account, value)) onClose() }
                         }
                     }
                 },
@@ -104,3 +94,16 @@ internal fun RenameAccountSheet(
         }
     }
 }
+
+private suspend fun renameAccount(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    account: LiveAccountSummary,
+    name: String,
+): Boolean =
+    mobileSession.budgetEdits.renameBudgetAccount(
+        state.selectedBudgetId,
+        account.id,
+        name,
+        state.encryptedPassword.takeIf { it.isNotBlank() },
+    )

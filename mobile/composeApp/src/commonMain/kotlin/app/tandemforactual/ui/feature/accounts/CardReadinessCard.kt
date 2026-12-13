@@ -59,24 +59,6 @@ import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
-/** The latest statement still to pay, and how much more needs setting aside before it is due. */
-internal data class StatementReadiness(
-    val dueOn: String,
-    val shortMinor: Long,
-)
-
-internal fun statementReadiness(
-    latest: CardStatement?,
-    coveredMinor: Long?,
-    today: String,
-    convert: (Long) -> Long?,
-): StatementReadiness? {
-    val due = latest?.dueOn?.takeIf { !latest.paid && it >= today } ?: return null
-    val owed = convert(latest.stillOwedMinor) ?: return null
-    val covered = coveredMinor ?: return null
-    return StatementReadiness(due, (owed - covered).coerceAtLeast(0))
-}
-
 /** What a credit card owes, how much of it the budget has set aside, what is carried as debt, and its interest. */
 @Composable
 internal fun CardReadinessCard(
@@ -140,14 +122,7 @@ private fun CardReadinessMessages(
 ) {
     val readiness = row.readiness
     val palette = tandemPalette
-    val notice =
-        when {
-            readiness == null -> stringResource(Res.string.card_ready_no_rate_detail, row.missingRate.orEmpty())
-            row.account.offBudget -> stringResource(Res.string.card_ready_off_budget)
-            !row.envelope -> stringResource(Res.string.card_ready_tracking)
-            readiness.status == CardStatus.UNKNOWN -> stringResource(Res.string.card_ready_link_category)
-            else -> null
-        }
+    val notice = cardReadinessNotice(row)
     val covered = readiness?.coveredMinor
     if (notice == null && statement == null && covered == null) return
     SectionCardBody {
@@ -156,14 +131,32 @@ private fun CardReadinessMessages(
             ProgressBar(covered.toFloat() / readiness.owedMinor, if (carrying) palette.warning else palette.positive)
         }
         notice?.let { InlineMessage(it, if (readiness == null) InlineMessageKind.WARNING else InlineMessageKind.INFO) }
-        statement?.let {
-            val due = displayTransactionDate(it.dueOn)
-            if (it.shortMinor > 0) {
-                InlineMessage(stringResource(Res.string.card_ready_statement_short, money(it.shortMinor), due), InlineMessageKind.WARNING)
-            } else {
-                InlineMessage(stringResource(Res.string.card_ready_statement_ready, due), InlineMessageKind.SUCCESS)
-            }
-        }
+        statement?.let { StatementReadinessMessage(it, money) }
+    }
+}
+
+@Composable
+private fun cardReadinessNotice(row: CardReadinessRow): String? {
+    val readiness = row.readiness
+    return when {
+        readiness == null -> stringResource(Res.string.card_ready_no_rate_detail, row.missingRate.orEmpty())
+        row.account.offBudget -> stringResource(Res.string.card_ready_off_budget)
+        !row.envelope -> stringResource(Res.string.card_ready_tracking)
+        readiness.status == CardStatus.UNKNOWN -> stringResource(Res.string.card_ready_link_category)
+        else -> null
+    }
+}
+
+@Composable
+private fun StatementReadinessMessage(
+    statement: StatementReadiness,
+    money: (Long) -> String,
+) {
+    val due = displayTransactionDate(statement.dueOn)
+    if (statement.shortMinor > 0) {
+        InlineMessage(stringResource(Res.string.card_ready_statement_short, money(statement.shortMinor), due), InlineMessageKind.WARNING)
+    } else {
+        InlineMessage(stringResource(Res.string.card_ready_statement_ready, due), InlineMessageKind.SUCCESS)
     }
 }
 

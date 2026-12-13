@@ -239,25 +239,7 @@ internal fun StatementImportFlow(
     StatementImportDialog(
         visible = statementImport.showDialog,
         state = state,
-        content =
-            StatementImportContent(
-                accountName = liveAccount.name,
-                filename = statementImport.pickedFile?.name.orEmpty(),
-                showDateOrder = statementImport.isQif,
-                parsed = statementImport.parseResult != null,
-                parseError = statementImport.parseError,
-                skippedRows = statementImport.parseResult?.skippedRows ?: 0,
-                firstSkippedReason = statementImport.parseResult?.firstSkippedReason,
-                review = review,
-                actions = actions,
-                flipSigns = statementImport.flipSigns,
-                ledgerLoading = statementImport.ledgerLoading,
-                ledgerError = statementImport.ledgerError,
-                dateOrder = statementImport.dateOrder,
-                csvLayout = statementImport.csvLayout,
-                csvMapping = statementImport.csvMapping,
-                showCsvMapping = statementImport.showCsvMapping,
-            ),
+        content = statementImport.content(liveAccount.name, review, actions),
         currencyDisplaySettings = mobileSession.budgetDisplaySettings,
         actionMessage = mobileSession.budgetActionMessage?.resolve(),
         actionMessageKind = mobileSession.feedback.budgetActionMessageKind,
@@ -321,3 +303,27 @@ private suspend fun saveFlipChoice(
         state.encryptedPassword.takeIf(String::isNotBlank),
     )
 }
+
+private fun StatementImportState.content(
+    accountName: String,
+    review: StatementReview?,
+    rowActions: Map<Int, StatementRowAction>,
+): StatementImportContent =
+    StatementImportContent(
+        accountName = accountName,
+        filename = pickedFile?.name.orEmpty(),
+        showDateOrder = isQif,
+        parsed = parseResult != null,
+        parseError = parseError,
+        skippedRows = parseResult?.skippedRows ?: 0,
+        firstSkippedReason = parseResult?.firstSkippedReason,
+        review = review,
+        actions = rowActions,
+        flipSigns = flipSigns,
+        ledgerLoading = ledgerLoading,
+        ledgerError = ledgerError,
+        dateOrder = dateOrder,
+        csvLayout = csvLayout,
+        csvMapping = csvMapping,
+        showCsvMapping = showCsvMapping,
+    )

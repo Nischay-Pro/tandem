@@ -150,12 +150,12 @@ private fun ModeLayoutSketch(
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall)) {
                 Box(
                     Modifier
-                        .fillMaxWidth(0.55f)
+                        .fillMaxWidth(MINIMAL_PREVIEW_TITLE_FRACTION)
                         .height(8.dp)
                         .clip(CircleShape)
                         .background(block),
                 )
-                repeat(3) {
+                repeat(MINIMAL_PREVIEW_ROWS) {
                     Box(
                         Modifier
                             .fillMaxWidth()
@@ -169,9 +169,9 @@ private fun ModeLayoutSketch(
             Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall)) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-                ) { repeat(5) { Box(Modifier.size(10.dp).clip(CircleShape).background(block)) } }
+                ) { repeat(FULL_PREVIEW_ICONS) { Box(Modifier.size(10.dp).clip(CircleShape).background(block)) } }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                    repeat(4) {
+                    repeat(FULL_PREVIEW_ROWS) {
                         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                             Box(
                                 Modifier
@@ -194,3 +194,11 @@ private fun ModeLayoutSketch(
         }
     }
 }
+
+private const val MINIMAL_PREVIEW_TITLE_FRACTION = 0.55f
+
+private const val MINIMAL_PREVIEW_ROWS = 3
+
+private const val FULL_PREVIEW_ICONS = 5
+
+private const val FULL_PREVIEW_ROWS = 4

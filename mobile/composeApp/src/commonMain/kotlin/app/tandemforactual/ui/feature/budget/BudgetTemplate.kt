@@ -4,6 +4,8 @@ import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.BUDGET_ID_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_ASSIGNMENTS
+import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_NAME_LENGTH
 import app.tandemforactual.ui.core.NAME_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,6 +16,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
+private const val MAX_BUDGET_TEMPLATES = 40
+
 internal data class BudgetTemplate(
     val budgetId: String,
     val name: String,
@@ -22,14 +26,14 @@ internal data class BudgetTemplate(
 
 internal fun encodeBudgetTemplates(templates: List<BudgetTemplate>): String =
     JsonArray(
-        templates.takeLast(40).map { template ->
+        templates.takeLast(MAX_BUDGET_TEMPLATES).map { template ->
             buildJsonObject {
                 put(BUDGET_ID_FIELD, template.budgetId)
-                put(NAME_FIELD, template.name.take(60))
+                put(NAME_FIELD, template.name.take(MAX_BUDGET_TEMPLATE_NAME_LENGTH))
                 put(
                     ASSIGNMENTS_FIELD,
                     JsonArray(
-                        template.assignments.take(500).map { (categoryId, amountMinor) ->
+                        template.assignments.take(MAX_BUDGET_TEMPLATE_ASSIGNMENTS).map { (categoryId, amountMinor) ->
                             buildJsonObject {
                                 put(CATEGORY_ID_FIELD, categoryId)
                                 put(AMOUNT_MINOR_FIELD, amountMinor)
@@ -52,11 +56,11 @@ internal fun decodeBudgetTemplates(serialized: String): List<BudgetTemplate> {
         .mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
             val budgetId = item.text(BUDGET_ID_FIELD)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val name = item.text(NAME_FIELD)?.take(60)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val name = item.text(NAME_FIELD)?.take(MAX_BUDGET_TEMPLATE_NAME_LENGTH)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val assignments =
                 (item[ASSIGNMENTS_FIELD] as? JsonArray)
                     .orEmpty()
-                    .take(500)
+                    .take(MAX_BUDGET_TEMPLATE_ASSIGNMENTS)
                     .mapNotNull { assignmentElement ->
                         val assignment = assignmentElement as? JsonObject ?: return@mapNotNull null
                         val categoryId = assignment.text(CATEGORY_ID_FIELD)?.takeIf(String::isNotBlank) ?: return@mapNotNull null
@@ -67,7 +71,7 @@ internal fun decodeBudgetTemplates(serialized: String): List<BudgetTemplate> {
                         categoryId to amount
                     }.distinctBy { it.first }
             if (assignments.isEmpty()) null else BudgetTemplate(budgetId, name, assignments)
-        }.takeLast(40)
+        }.takeLast(MAX_BUDGET_TEMPLATES)
 }
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

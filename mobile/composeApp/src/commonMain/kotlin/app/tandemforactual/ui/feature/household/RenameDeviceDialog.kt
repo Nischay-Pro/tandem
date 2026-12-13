@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.MAX_DEVICE_NAME_LENGTH
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -53,7 +54,7 @@ internal fun RenameDeviceDialog(
             TextFieldCard(
                 stringResource(Res.string.household_rename_name),
                 draft,
-                { draft = it.take(40) },
+                { draft = it.take(MAX_DEVICE_NAME_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.household_rename_placeholder)),
             )
         }

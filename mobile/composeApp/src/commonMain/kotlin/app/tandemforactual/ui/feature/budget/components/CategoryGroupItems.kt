@@ -25,7 +25,6 @@ import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
 import app.tandemforactual.ui.core.session.reorderModeConsumesItemTap
-import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
@@ -62,17 +61,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** What the category group list sections need from the screen. */
-internal class CategoryGroupListContext(
-    val state: AppState,
-    val navigation: AppNavigation,
-    val mobileSession: TandemMobileSession,
-    val screen: CategoryGroupScreenState,
-    val reorder: CategoryGroupReorder,
-    val isLiveBudget: Boolean,
-    val isTrackingBudget: Boolean,
-)
 
 /** Month label with edit button, reorder message and the group's amount summary. */
 internal fun LazyListScope.categoryGroupHeaderItems(

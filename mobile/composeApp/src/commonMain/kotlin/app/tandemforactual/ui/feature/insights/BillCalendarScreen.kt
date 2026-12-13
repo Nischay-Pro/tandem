@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.leadingBlankDays
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -171,7 +172,7 @@ private fun MonthGrid(
                 )
             }
         }
-        cells.chunked(7).forEach { week ->
+        cells.chunked(DAYS_PER_WEEK).forEach { week ->
             Row {
                 week.forEach { day ->
                     if (day == null) {
@@ -181,7 +182,7 @@ private fun MonthGrid(
                         DayCell(day, date == today, date == selected, byDate[date].orEmpty(), Modifier.weight(1f)) { onSelect(date) }
                     }
                 }
-                repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                repeat(DAYS_PER_WEEK - week.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -220,7 +221,7 @@ private fun DayCell(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
         ) {
-            events.take(3).forEach { event ->
+            events.take(MAX_DAY_DOTS).forEach { event ->
                 val dot = Modifier.size(DOT_SIZE).clip(CircleShape)
                 if (event.amountMinor < 0) {
                     Box(dot.background(palette.negative))
@@ -241,6 +242,8 @@ private fun Modifier.atLeastSquare(): Modifier =
     }
 
 private val DOT_SIZE = 6.dp
+
+private const val MAX_DAY_DOTS = 3
 
 @Composable
 private fun billDayDescription(

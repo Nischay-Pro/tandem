@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.CURRENCY_CODE_LENGTH
 import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
 import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
@@ -280,5 +281,3 @@ internal fun writeStatusLabel(status: String): StringResource =
         DISCARDED_STATUS -> Res.string.sync_write_discarded
         else -> Res.string.sync_mutation_summary_change
     }
-
-private const val CURRENCY_CODE_LENGTH = 3

@@ -102,16 +102,7 @@ internal fun CryptoHoldingsScreen(
     val linkable = liveAccounts.filter { it.offBudget && !it.closed }
     PageColumn {
         IntroCard(stringResource(Res.string.crypto_intro))
-        if (!pricesOn) {
-            SurfaceCard {
-                ListRow(
-                    stringResource(Res.string.crypto_prices_off),
-                    stringResource(Res.string.crypto_prices_off_detail),
-                    leading = RowLeading.Icon(Lucide.RefreshCw),
-                    onClick = { navigation.open(AppRoute.CONNECTED_SERVICES) },
-                )
-            }
-        }
+        if (!pricesOn) CryptoPricesOffCard(navigation)
         SectionCard(stringResource(Res.string.crypto_holdings)) {
             val totals = CryptoMath.totals(values)
             CryptoTotals(state, totals)
@@ -141,6 +132,18 @@ internal fun CryptoHoldingsScreen(
         saveCryptoChange(mobileSession, budgetId, saved, selected.takeIf { saved == null }, holdings).also {
             if (it) editing = false
         }
+    }
+}
+
+@Composable
+private fun CryptoPricesOffCard(navigation: AppNavigation) {
+    SurfaceCard {
+        ListRow(
+            stringResource(Res.string.crypto_prices_off),
+            stringResource(Res.string.crypto_prices_off_detail),
+            leading = RowLeading.Icon(Lucide.RefreshCw),
+            onClick = { navigation.open(AppRoute.CONNECTED_SERVICES) },
+        )
     }
 }
 
@@ -286,7 +289,8 @@ private fun rememberCryptoPrices(
     val due = cryptoDueForPrice(holdings, market.now()).map { it.id }
     LaunchedEffect(state.cryptoPricesEnabled, state.readOnlyMode, due, refreshes) {
         val asked = if (refreshes > 0) latest.filter { it.coinId.isNotBlank() } else latest.filter { it.id in due }
-        if (!state.cryptoPricesEnabled || state.readOnlyMode || asked.isEmpty() || !market.claim()) return@LaunchedEffect
+        val skip = !state.cryptoPricesEnabled || state.readOnlyMode || asked.isEmpty()
+        if (skip || !market.claim()) return@LaunchedEffect
         val source = market.open()
         val fetched =
             try {

@@ -101,7 +101,7 @@ internal class EncryptedBudgetUnlocker(
     }
 
     fun unlockWithBiometrics() {
-        if (authenticator != null && !progress.prompting && !progress.checking && !waitingToRetry()) {
+        if (authenticator != null && readyToPrompt()) {
             progress.prompting = true
             authenticator.readSecret(secretId, prompts.unlock) { secret ->
                 progress.prompting = false
@@ -119,6 +119,8 @@ internal class EncryptedBudgetUnlocker(
     }
 
     private fun waitingToRetry(): Boolean = mobileSession.nowEpochMillis() < retryAtMillis
+
+    private fun readyToPrompt(): Boolean = !progress.prompting && !progress.checking && !waitingToRetry()
 
     /** Saves the vault's key with a password kept before keys were saved, so later biometric unlocks open faster. */
     private fun keepVaultKey(password: String) {
@@ -154,21 +156,33 @@ internal class EncryptedBudgetUnlocker(
         if (synced) withContext(Dispatchers.Default) { authenticator?.rememberPasswordCheck(secretId, candidate) }
         if (mobileSession.budgetPasswordRejection == BUDGET_PASSWORD_INCORRECT_ERROR_CODE) authenticator?.forgetPasswordCheck(secretId)
         progress.checking = false
-        if (!encryptedBudgetUnlockAccepted(synced, mobileSession.isServerReachable, offlineCheck)) {
-            if (!mobileSession.isServerReachable && offlineCheck == null) {
-                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics)
-                return
-            }
-            if (mobileSession.isServerReachable && mobileSession.budgetPasswordRejection == null) {
-                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.FAILED, fromBiometrics)
-                return
-            }
-            rejectStoredPassword(fromBiometrics)
-            form.rejections++
-            form.error = uiText(Res.string.unlock_budget_password_rejected)
-            return
+        if (encryptedBudgetUnlockAccepted(synced, mobileSession.isServerReachable, offlineCheck)) {
+            rememberChoice(candidate, fromBiometrics)
+        } else {
+            showSyncUnlockFailure(offlineCheck, fromBiometrics)
         }
-        rememberChoice(candidate, fromBiometrics)
+    }
+
+    private fun showSyncUnlockFailure(
+        offlineCheck: Boolean?,
+        fromBiometrics: Boolean,
+    ) {
+        val reachable = mobileSession.isServerReachable
+        when {
+            !reachable && offlineCheck == null -> {
+                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics)
+            }
+
+            reachable && mobileSession.budgetPasswordRejection == null -> {
+                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.FAILED, fromBiometrics)
+            }
+
+            else -> {
+                rejectStoredPassword(fromBiometrics)
+                form.rejections++
+                form.error = uiText(Res.string.unlock_budget_password_rejected)
+            }
+        }
     }
 
     private fun unlockWith(candidate: String) {

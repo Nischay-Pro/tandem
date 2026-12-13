@@ -39,15 +39,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A reversal the person just made, kept so it can be undone; [autoFlip] says whether future imports were set to flip too. */
-internal data class SignFlipDone(
-    val finding: SignCheckFinding,
-    val autoFlip: Boolean,
-) {
-    /** Flipping the same imports again restores them, and a setting turned on with the flip is turned back off. */
-    val undoAutoFlip: Boolean? get() = false.takeIf { autoFlip }
-}
-
 /** The notice for a finding: what looks wrong, by the reason the check gave. */
 internal fun SignCheckFinding.messageFor(): StringResource =
     when (verdict.reason) {
@@ -102,22 +93,8 @@ internal fun SignCheckNotice(
         },
     )
     if (confirming) {
-        val count = current.transactionIds.size
-        DestructiveConfirmationDialog(
-            stringResource(Res.string.sign_check_confirm_title),
-            pluralStringResource(Res.plurals.sign_check_confirm_message, count, count, name),
-            stringResource(Res.string.sign_check_confirm),
-            stringResource(Res.string.accounts_cancel),
-            enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
-            content = {
-                ToggleRow(
-                    stringResource(Res.string.sign_check_future),
-                    stringResource(Res.string.sign_check_future_detail),
-                    checked = autoFlip,
-                ) { autoFlip = it }
-            },
-            onDismissRequest = { confirming = false },
-        ) {
+        val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
+        SignFlipConfirmDialog(current.transactionIds.size, name, enabled, autoFlip, { autoFlip = it }, { confirming = false }) {
             confirming = false
             val chosen = autoFlip
             scope.launch {
@@ -128,4 +105,33 @@ internal fun SignCheckNotice(
             }
         }
     }
+}
+
+@Composable
+private fun SignFlipConfirmDialog(
+    count: Int,
+    name: String,
+    enabled: Boolean,
+    autoFlip: Boolean,
+    onAutoFlipChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        stringResource(Res.string.sign_check_confirm_title),
+        pluralStringResource(Res.plurals.sign_check_confirm_message, count, count, name),
+        stringResource(Res.string.sign_check_confirm),
+        stringResource(Res.string.accounts_cancel),
+        enabled = enabled,
+        content = {
+            ToggleRow(
+                stringResource(Res.string.sign_check_future),
+                stringResource(Res.string.sign_check_future_detail),
+                checked = autoFlip,
+                onChange = onAutoFlipChange,
+            )
+        },
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
