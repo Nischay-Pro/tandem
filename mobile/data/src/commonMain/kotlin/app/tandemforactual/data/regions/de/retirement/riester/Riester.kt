@@ -22,5 +22,10 @@ object Riester : RetirementPlan() {
     override val limits = (2008..2026).map { AnnualLimit(it, 210_000) } + AnnualLimit(2027, 234_000)
 
     /** What a spouse who is only eligible through you must pay in themselves each year, which also raises your maximum. */
-    fun spouseMinimumMinor(year: Int): Long = if (year >= 2027) 12_000 else 6_000
+    fun spouseMinimumMinor(year: Int): Long = if (year >= REFORM_YEAR) SPOUSE_MINIMUM_FROM_REFORM else SPOUSE_MINIMUM_BEFORE_REFORM
+
+    /** The year the Altersvorsorgereformgesetz's amounts apply from. */
+    private const val REFORM_YEAR = 2027
+    private const val SPOUSE_MINIMUM_BEFORE_REFORM = 6_000L
+    private const val SPOUSE_MINIMUM_FROM_REFORM = 12_000L
 }

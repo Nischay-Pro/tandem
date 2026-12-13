@@ -8,14 +8,14 @@ import kotlinx.serialization.json.jsonObject
 internal fun ActualBudgetEdits.createdMonths(): List<String> =
     actualCreatedMonths(db, ActualMonths.fromIsoDate(today()), tracking(), release())
 
-private fun ActualBudgetEdits.requireMonth(month: String) {
+internal fun ActualBudgetEdits.requireMonth(month: String) {
     if (!Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(month)) fail("Choose a valid budget month")
 }
 
-private fun ActualBudgetEdits.monthData(month: String): JsonObject =
+internal fun ActualBudgetEdits.monthData(month: String): JsonObject =
     ActualBudgetReader(db, release).budgetMonth(today(), month) ?: fail("No budget exists for month: $month")
 
-private fun ActualBudgetEdits.monthCategories(month: String): List<JsonObject> =
+internal fun ActualBudgetEdits.monthCategories(month: String): List<JsonObject> =
     monthData(month).getValue("categoryGroups").jsonArray.flatMap { group ->
         (group.jsonObject["categories"] as? JsonArray).orEmpty().map { it.jsonObject }
     }
@@ -117,76 +117,16 @@ fun ActualBudgetEdits.applyBudgetTemplate(
     assignments: List<Pair<String, Long>>,
 ) = writer.batch {
     requireMonth(month)
-    if (assignments.isEmpty() || assignments.size > 500) fail("Choose a template with 1 to 500 categories")
-    if (assignments.map { it.first }.toSet().size != assignments.size ||
-        assignments.any { it.first.isBlank() || it.second < 0 || it.second > MAX_BUDGET_AMOUNT_MINOR }
-    ) {
-        fail("The template contains an invalid category amount")
-    }
+    if (assignments.isEmpty() || assignments.size > MAX_TEMPLATE_CATEGORIES) fail("Choose a template with 1 to 500 categories")
+    val repeated = assignments.map { it.first }.toSet().size != assignments.size
+    if (repeated || assignments.any(::isInvalidAssignment)) fail("The template contains an invalid category amount")
     val monthIds = monthCategories(month).map { it.value("id") as String }.toSet()
     val active = categories().filter { !truthy(it["hidden"]) }.map { it["id"] as String }.toSet()
     if (assignments.any { it.first !in active || it.first !in monthIds }) fail("A template category is no longer active in this month")
     assignments.forEach { (category, amount) -> setBudget(month, category, amount) }
 }
 
-private fun ActualBudgetEdits.setBuffer(
-    month: String,
-    amount: Long,
-) {
-    if (db.first("SELECT id FROM zero_budget_months WHERE id = ?", month) != null) {
-        writer.update("zero_budget_months", month, mapOf("buffered" to amount))
-    } else {
-        writer.insert("zero_budget_months", linkedMapOf("id" to month, "buffered" to amount))
-    }
-}
+private const val MAX_TEMPLATE_CATEGORIES = 500
 
-fun ActualBudgetEdits.holdBudgetForNextMonth(
-    month: String,
-    amount: Long,
-) = writer.batch {
-    requireMonth(month)
-    if (amount <= 0 || amount > MAX_BUDGET_AMOUNT_MINOR) fail("Enter a positive amount to hold for next month")
-    if (tracking()) fail("Hold for next month is only available in an envelope budget")
-    val data = monthData(month)
-    val ready = data.value("toBudget") as Long? ?: 0L
-    if (ready <= 0) fail("There is no money ready to assign to hold")
-    val held = (db.first("SELECT buffered FROM zero_budget_months WHERE id = ?", month)?.get("buffered") as Number?)?.toLong() ?: 0L
-    setBuffer(month, held + minOf(maxOf(amount, -held), ready))
-}
-
-fun ActualBudgetEdits.resetBudgetHold(month: String) =
-    writer.batch {
-        requireMonth(month)
-        setBuffer(month, 0L)
-    }
-
-fun ActualBudgetEdits.moveMoney(
-    month: String,
-    fromCategoryId: String,
-    toCategoryId: String,
-    amount: Long,
-) = writer.batch {
-    if (amount <= 0 || amount > MAX_BUDGET_AMOUNT_MINOR) fail("Enter a positive move amount up to 1,000,000,000 major units")
-    if (fromCategoryId == toCategoryId) fail("Choose two different categories")
-    if (tracking()) fail("Money can only be moved in an envelope budget")
-    val cats = monthCategories(month)
-    val source = cats.firstOrNull { it.value("id") == fromCategoryId }
-    val destination = cats.firstOrNull { it.value("id") == toCategoryId }
-    if (source == null || destination == null) fail("Choose categories in this budget month")
-    if (source.value("is_income") != destination.value("is_income")) fail("Move money between categories of the same type")
-    if ((source.value("balance") as Long? ?: 0L) < amount) fail("The source category does not have enough available money")
-    val destinationBudgeted = destination.value("budgeted") as Long? ?: 0L
-    if (destinationBudgeted > MAX_BUDGET_AMOUNT_MINOR - amount) {
-        fail("The destination category would exceed the maximum budget amount")
-    }
-    setBudget(month, fromCategoryId, (source.value("budgeted") as Long? ?: 0L) - amount)
-    setBudget(month, toCategoryId, destinationBudgeted + amount)
-    addMovementNote(month, amount, fromCategoryId, toCategoryId)
-}
-
-/** Actual's synced `budgetType`; each type keeps its own amounts, so switching back finds them as they were. */
-fun ActualBudgetEdits.setBudgetType(type: String) =
-    writer.batch {
-        if (type != "envelope" && type != "tracking") fail("Choose an envelope or tracking budget")
-        writer.update("preferences", "budgetType", mapOf("value" to type))
-    }
+private fun isInvalidAssignment(assignment: Pair<String, Long>) =
+    assignment.first.isBlank() || assignment.second !in 0..MAX_BUDGET_AMOUNT_MINOR

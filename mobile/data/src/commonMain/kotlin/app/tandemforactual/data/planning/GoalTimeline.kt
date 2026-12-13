@@ -33,33 +33,60 @@ object GoalTimeline {
         monthlyMinor: Long,
         split: GoalSplit,
     ): GoalTimelinePlan {
-        val remaining = goals.associate { it.id to it.remainingMinor.coerceAtLeast(0) }.toMutableMap()
-        val start = mutableMapOf<String, Int>()
-        val reached = remaining.filterValues { it == 0L }.mapValues { 0 }.toMutableMap()
-        var month = 0
+        val payout = GoalPayout(goals, split)
         val monthly = monthlyMinor.coerceAtLeast(0)
-        while (monthly > 0 && remaining.values.any { it > 0 } && month < MAX_MONTHS) {
+        var month = 0
+        while (monthly > 0 && payout.anyLeft() && month < MAX_MONTHS) {
             month++
-            var available = monthly
-            while (available > 0) {
-                val open = goals.filter { remaining.getValue(it.id) > 0 }
-                if (open.isEmpty()) break
-                val targets = if (split == GoalSplit.PRIORITY) open.take(1) else open
-                val share = available / targets.size
-                var extra = available % targets.size
-                targets.forEach { goal ->
-                    val offer = share + if (extra > 0) 1 else 0
-                    if (extra > 0) extra--
-                    val pay = minOf(offer, remaining.getValue(goal.id))
-                    if (pay > 0) start.getOrPut(goal.id) { month }
-                    remaining[goal.id] = remaining.getValue(goal.id) - pay
-                    available -= pay
-                    if (remaining.getValue(goal.id) == 0L) reached.getOrPut(goal.id) { month }
-                }
-            }
+            payout.pay(monthly, month)
         }
-        val milestones = goals.map { GoalMilestone(it.id, start[it.id] ?: reached[it.id], reached[it.id]) }
+        val milestones = goals.map { GoalMilestone(it.id, payout.start[it.id] ?: payout.reached[it.id], payout.reached[it.id]) }
         val done = milestones.all { it.reachedMonth != null }
         return GoalTimelinePlan(milestones, if (done) milestones.maxOfOrNull { it.reachedMonth ?: 0 } ?: 0 else null)
+    }
+}
+
+private class GoalPayout(
+    private val goals: List<GoalInput>,
+    private val split: GoalSplit,
+) {
+    private val remaining = goals.associate { it.id to it.remainingMinor.coerceAtLeast(0) }.toMutableMap()
+    val start = mutableMapOf<String, Int>()
+    val reached = remaining.filterValues { it == 0L }.mapValues { 0 }.toMutableMap()
+
+    fun anyLeft(): Boolean = remaining.values.any { it > 0 }
+
+    fun pay(
+        monthly: Long,
+        month: Int,
+    ) {
+        var available = monthly
+        while (available > 0) {
+            val open = goals.filter { remaining.getValue(it.id) > 0 }
+            if (open.isEmpty()) break
+            val targets = if (split == GoalSplit.PRIORITY) open.take(1) else open
+            available -= payEach(targets, available, month)
+        }
+    }
+
+    /** Splits [available] evenly over [targets], the remainder a unit each to the first ones; returns what they took. */
+    private fun payEach(
+        targets: List<GoalInput>,
+        available: Long,
+        month: Int,
+    ): Long {
+        val share = available / targets.size
+        var extra = available % targets.size
+        var paid = 0L
+        targets.forEach { goal ->
+            val offer = share + if (extra > 0) 1 else 0
+            if (extra > 0) extra--
+            val pay = minOf(offer, remaining.getValue(goal.id))
+            if (pay > 0) start.getOrPut(goal.id) { month }
+            remaining[goal.id] = remaining.getValue(goal.id) - pay
+            paid += pay
+            if (remaining.getValue(goal.id) == 0L) reached.getOrPut(goal.id) { month }
+        }
+        return paid
     }
 }

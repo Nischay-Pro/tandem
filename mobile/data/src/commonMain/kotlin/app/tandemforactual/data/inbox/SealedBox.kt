@@ -49,11 +49,9 @@ class MlKemUnavailableException : IllegalStateException("ML-KEM isn't available 
 object SealedBox {
     const val P384_VERSION: Byte = 2
     const val HYBRID_VERSION: Byte = 3
-    private const val ID_BYTES = 16
     private const val POINT_BYTES = 97
     private const val MLKEM_KEY_BYTES = 1184
     private const val MLKEM_CIPHERTEXT_BYTES = 1088
-    private const val NONCE_BYTES = 12
     private const val TAG_BYTES = 16
     private const val KEY_ID_AT = 1
     private const val ENTRY_ID_AT = KEY_ID_AT + ID_BYTES
@@ -128,7 +126,7 @@ object SealedBox {
     ): OpenedEntry {
         val header = header(sealed)?.takeIf { it.keyId == pair.keyId } ?: throw SealedEntryException()
         val version = sealed[0]
-        if (version == HYBRID_VERSION && kem == null) throw MlKemUnavailableException()
+        requireKem(version, kem)
         return try {
             val headerBytes = checkNotNull(headerBytes(version))
             val point = sealed.copyOfRange(POINT_AT, MLKEM_AT)
@@ -150,14 +148,19 @@ object SealedBox {
         }
     }
 
+    /** A hybrid entry needs ML-KEM to open; without it the entry waits instead of counting as damaged. */
+    private fun requireKem(
+        version: Byte,
+        kem: MlKem?,
+    ) {
+        if (version == HYBRID_VERSION && kem == null) throw MlKemUnavailableException()
+    }
+
     private fun decapsulate(
         kem: MlKem?,
         pair: InboxKeyPair,
         ciphertext: ByteArray,
     ) = checkNotNull(kem).decapsulate(checkNotNull(pair.mlKemPrivateKey), ciphertext)
-
-    private fun p384PublicKey(point: ByteArray) =
-        ecdh.publicKeyDecoder(EC.Curve.P384).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, point)
 
     private fun headerBytes(version: Byte): Int? =
         when (version) {
@@ -177,20 +180,32 @@ object SealedBox {
         val recipient = if (version == HYBRID_VERSION) publicKey else publicKey.copyOf(POINT_BYTES)
         return PlanningKeys.hkdf(secrets, transcript + recipient, "tandem-inbox/v$version|$budgetId|$keyId".encodeToByteArray())
     }
-
-    private fun ByteArray.nonce() = copyOfRange(size - NONCE_BYTES, size)
-
-    private fun aes(key: ByteArray) =
-        CryptographyProvider.Default
-            .get(AES.GCM)
-            .keyDecoder()
-            .decodeFromByteArrayBlocking(AES.Key.Format.RAW, key)
-            .cipher()
-
-    private fun String.hexBytes(): ByteArray {
-        require(length == ID_BYTES * 2 && all { it in '0'..'9' || it in 'a'..'f' }) { "Ids are 16 bytes of lowercase hex." }
-        return ByteArray(ID_BYTES) { substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-    }
 }
 
-internal fun ByteArray.toHex() = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+internal fun ByteArray.toHex() = joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
+
+private fun p384PublicKey(point: ByteArray) =
+    CryptographyProvider.Default
+        .get(ECDH)
+        .publicKeyDecoder(EC.Curve.P384)
+        .decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, point)
+
+@OptIn(DelicateCryptographyApi::class)
+private fun aes(key: ByteArray) =
+    CryptographyProvider.Default
+        .get(AES.GCM)
+        .keyDecoder()
+        .decodeFromByteArrayBlocking(AES.Key.Format.RAW, key)
+        .cipher()
+
+private fun ByteArray.nonce() = copyOfRange(size - NONCE_BYTES, size)
+
+private fun String.hexBytes(): ByteArray {
+    require(length == ID_BYTES * 2 && all { it in '0'..'9' || it in 'a'..'f' }) { "Ids are 16 bytes of lowercase hex." }
+    return ByteArray(ID_BYTES) { substring(it * 2, it * 2 + 2).toInt(HEX_RADIX).toByte() }
+}
+
+private const val ID_BYTES = 16
+private const val NONCE_BYTES = 12
+private const val BYTE_MASK = 0xff
+private const val HEX_RADIX = 16

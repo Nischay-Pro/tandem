@@ -18,8 +18,7 @@ suspend fun otherDeviceChangesAlert(
     val seen = preferences.read()[key]?.toLongOrNull()
     val newest = changes.maxOfOrNull { it.millis }
     if (newest != null && newest > (seen ?: Long.MIN_VALUE)) preferences.putValue(key, newest.toString())
-    if (seen == null) return null
-    val fresh = changes.filter { it.millis > seen && it.node != thisDevice }
+    val fresh = seen?.let { since -> changes.filter { it.millis > since && it.node != thisDevice } }.orEmpty()
     if (fresh.isEmpty()) return null
     val devices = fresh.map { it.node }.distinct()
     val edits = if (fresh.size == 1) "a change" else "${fresh.size} changes"

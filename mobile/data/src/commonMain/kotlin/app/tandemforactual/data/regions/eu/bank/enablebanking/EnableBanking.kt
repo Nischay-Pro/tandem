@@ -63,7 +63,9 @@ object EnableBanking : BrowserBankProvider() {
 
     override fun parseStart(response: JsonObject): BrowserLink? {
         val data = response["data"] as? JsonObject ?: return null
-        return BrowserLink(data.text("url") ?: return null, data.text("state") ?: return null)
+        val url = data.text("url")
+        val state = data.text("state")
+        return if (url != null && state != null) BrowserLink(url, state) else null
     }
 
     override fun statusRequest(handle: String) = BankRequest("$serverPath/poll-auth", buildJsonObject { put("state", handle) })
@@ -74,24 +76,27 @@ object EnableBanking : BrowserBankProvider() {
         handle: String,
     ): BrowserLinkStatus {
         val data = response["data"] as? JsonObject ?: return BrowserLinkStatus.Pending
-        data.text("error")?.let { error ->
-            return if (error in RETRYABLE) BrowserLinkStatus.Pending else BrowserLinkStatus.Failed(error)
+        val error = data.text("error")
+        val errorCode = data.text("error_code")
+        return when {
+            error != null -> if (error in RETRYABLE) BrowserLinkStatus.Pending else BrowserLinkStatus.Failed(error)
+            errorCode != null -> BrowserLinkStatus.Failed(errorCode)
+            else -> BrowserLinkStatus.Linked(linkedAccounts(data))
         }
-        data.text("error_code")?.let { return BrowserLinkStatus.Failed(it) }
-        val accounts =
-            (data["accounts"] as? JsonArray).orEmpty().mapNotNull { element ->
-                val account = element as? JsonObject ?: return@mapNotNull null
-                val id = account.text("account_id") ?: return@mapNotNull null
-                BankProviderAccount(
-                    id = id,
-                    name = account.text("name") ?: id,
-                    institution = account.text("institution"),
-                    bankId = id,
-                    balance = account.text("balance"),
-                )
-            }
-        return BrowserLinkStatus.Linked(accounts)
     }
+
+    private fun linkedAccounts(data: JsonObject): List<BankProviderAccount> =
+        (data["accounts"] as? JsonArray).orEmpty().mapNotNull { element ->
+            val account = element as? JsonObject ?: return@mapNotNull null
+            val id = account.text("account_id") ?: return@mapNotNull null
+            BankProviderAccount(
+                id = id,
+                name = account.text("name") ?: id,
+                institution = account.text("institution"),
+                bankId = id,
+                balance = account.text("balance"),
+            )
+        }
 
     private val RETRYABLE = setOf("Polling timed out", "Poll superseded", "Client disconnected")
 }

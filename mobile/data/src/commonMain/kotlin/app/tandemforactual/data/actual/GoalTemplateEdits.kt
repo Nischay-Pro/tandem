@@ -17,7 +17,7 @@ fun ActualBudgetEdits.applyGoalTemplates(
         if (!Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(month)) fail("Choose a valid budget month")
         val engine = GoalTemplateEngine(db, today(), release)
         val computed = engine.compute(month, force || categoryIds != null, categoryIds, skipped)
-        val outcome = with(engine) { computed.outcome() }
+        val outcome = computed.outcome()
         if (outcome.errors.isNotEmpty()) throw ActualEditException(outcome.errors.joinToString("\n\n"), "template_errors")
         outcome.values.forEach { if (getBudget(month, it.categoryId) != it.budgeted) setBudget(month, it.categoryId, it.budgeted) }
         computed.orphans.forEach { setGoal(month, it, null, null) }

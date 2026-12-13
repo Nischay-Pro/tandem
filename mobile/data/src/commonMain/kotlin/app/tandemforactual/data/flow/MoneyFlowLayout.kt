@@ -47,10 +47,10 @@ data class FlowBand(
         var high = 1f
         repeat(SOLVE_STEPS) {
             val t = (low + high) / 2f
-            if (1.5f * t - 1.5f * t * t + t * t * t < target) low = t else high = t
+            if (CURVE_PULL * t - CURVE_PULL * t * t + t * t * t < target) low = t else high = t
         }
         val t = (low + high) / 2f
-        return y0 + (y1 - y0) * (3f * t * t - 2f * t * t * t)
+        return y0 + (y1 - y0) * (SMOOTHSTEP_SQUARE * t * t - 2f * t * t * t)
     }
 }
 
@@ -240,6 +240,12 @@ private fun bands(
 }
 
 private const val SOLVE_STEPS = 40
+
+/** A ribbon edge is a cubic Bézier with its control points halfway across: three times that half sets its x pull. */
+private const val CURVE_PULL = 1.5f
+
+/** The edge height follows smoothstep, 3t² − 2t³. */
+private const val SMOOTHSTEP_SQUARE = 3f
 
 /** At least this share of a column's height is left for value-sized bars once every label has its room. */
 private const val ROOM_FOR_BARS = 0.7f

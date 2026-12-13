@@ -1,5 +1,8 @@
 package app.tandemforactual.data.regions.au.pension
 
+import app.tandemforactual.data.planning.FORTNIGHTS_PER_YEAR
+import app.tandemforactual.data.planning.MONTHS_PER_YEAR
+
 /** The Age Pension's maximum rate a fortnight with the Pension and Energy Supplements, before the means tests, from the date it applies. */
 data class AgePensionRate(
     val from: String,
@@ -17,5 +20,5 @@ object AuAgePension {
     fun rateOn(isoDate: String): AgePensionRate = rates.lastOrNull { it.from <= isoDate } ?: rates.first()
 
     /** A fortnightly amount as a monthly one: 26 fortnights over 12 months. */
-    fun monthly(fortnightlyMinor: Long): Long = fortnightlyMinor * 26 / 12
+    fun monthly(fortnightlyMinor: Long): Long = fortnightlyMinor * FORTNIGHTS_PER_YEAR / MONTHS_PER_YEAR
 }

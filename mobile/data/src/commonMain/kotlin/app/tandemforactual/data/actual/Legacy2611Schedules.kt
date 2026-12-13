@@ -38,7 +38,8 @@ internal class Legacy2611Schedules(
         val totalPayMonthOf = payMonthOf.filter { it.months == 0 }.sumOf { it.target }
         val needed = sinking.sumOf { it.target } + totalPayMonthOf
         val lastMonthGoal = budget.goal(ActualMonths.add(budget.month, -1), category.id)
-        if (balance >= needed || (lastMonthGoal < needed && lastMonthGoal != 0L && balance >= lastMonthGoal && subMonthly > 0)) {
+        val lastGoalStillMet = lastMonthGoal < needed && lastMonthGoal != 0L && balance >= lastMonthGoal && subMonthly > 0
+        if (balance >= needed || lastGoalStillMet) {
             return jsMathRound(totalPayMonthOf + sinking.sumOf { monthlyBase(it) }).toLong()
         }
         val total = jsMathRound(totalPayMonthOf + sinkingContribution(sinking, lastMonthBalance)).toLong()

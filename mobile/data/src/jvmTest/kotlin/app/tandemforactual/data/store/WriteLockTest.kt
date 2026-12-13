@@ -101,7 +101,7 @@ class WriteLockTest {
             try {
                 val repository = LocalBudgetRepository(database, writeLock = lock) { 100L }
                 val rename =
-                    LocalBudgetMutationOutboxItem("mutation-1", BUDGET, "RENAME_CATEGORY", "category-1", "{\"name\":\"Food\"}", 100L)
+                    LocalBudgetMutationOutboxItem("mutation-1", BUDGET, "RENAME_CATEGORY", "category-1", """{"name":"Food"}""", 100L)
                 repository.replaceBudgetMutationQueue(listOf(rename), "{}")
                 reason = ReadOnlyReason.LOCKED
                 repository.replaceBudgetMutationQueue(listOf(rename), "{}")
@@ -127,7 +127,7 @@ class WriteLockTest {
             try {
                 val repository = LocalBudgetRepository(database, writeLock = lock) { 100L }
                 val post =
-                    LocalScheduleActionOutboxItem("post-1", BUDGET, "schedule-1", "post", "{\"expectedNextDate\":\"2026-12-15\"}", 100L)
+                    LocalScheduleActionOutboxItem("post-1", BUDGET, "schedule-1", "post", """{"expectedNextDate":"2026-12-15"}""", 100L)
                 reason = ReadOnlyReason.LOCKED
                 assertFailsWith<BudgetReadOnlyException> { repository.enqueueScheduleAction(post) }
                 reason = null

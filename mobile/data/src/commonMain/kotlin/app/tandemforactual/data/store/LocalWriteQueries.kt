@@ -1,0 +1,24 @@
+package app.tandemforactual.data.store
+
+import app.tandemforactual.data.database.OutboxOperationEntity
+
+suspend fun LocalBudgetRepository.readPendingWrites(budgetId: String): List<OutboxOperationEntity> {
+    pruneTerminalWrites()
+    return database.outboxDao().findPending(budgetId)
+}
+
+/** Removes old terminal history while preserving writes that still need a user or server decision. */
+suspend fun LocalBudgetRepository.pruneTerminalWrites(nowEpochMs: Long = now()): Int =
+    database.outboxDao().deleteExpiredTerminalWrites(nowEpochMs - TERMINAL_OUTBOX_RETENTION_MILLIS)
+
+suspend fun LocalBudgetRepository.hasUnresolvedWrites(): Boolean = database.outboxDao().hasUnresolvedWrites()
+
+suspend fun LocalBudgetRepository.budgetWrites(budgetId: String): List<OutboxOperationEntity> {
+    requireIdentifier(budgetId, "budgetId")
+    return database.outboxDao().findAllForBudget(budgetId)
+}
+
+suspend fun LocalBudgetRepository.findWrite(operationId: String): OutboxOperationEntity? {
+    requireIdentifier(operationId, "operationId")
+    return database.outboxDao().find(operationId)
+}

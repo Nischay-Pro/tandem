@@ -1,52 +1,67 @@
 package app.tandemforactual.data.orders
 
+import app.tandemforactual.data.actual.ActualAmounts
+import app.tandemforactual.data.calendar.CivilCalendar
+
 /** A CSV file read into rows of cells, with the delimiter guessed from the header: a comma, semicolon or tab. */
 fun readOrderCsv(text: String): List<List<String>> {
     val body = text.removePrefix("\uFEFF")
-    val delimiter = csvDelimiter(body.substringBefore('\n'))
-    val rows = mutableListOf<List<String>>()
-    val row = mutableListOf<String>()
-    val cell = StringBuilder()
-    var quoted = false
+    val reader = CsvReader(csvDelimiter(body.substringBefore('\n')))
     var index = 0
     while (index < body.length) {
-        val char = body[index]
-        when {
-            quoted && char == '"' && body.getOrNull(index + 1) == '"' -> {
-                cell.append('"')
-                index++
-            }
-
-            char == '"' && (quoted || cell.isBlank()) -> {
-                if (!quoted) cell.clear()
-                quoted = !quoted
-            }
-
-            quoted -> {
-                cell.append(char)
-            }
-
-            char == delimiter -> {
-                row += cell.toString().trim()
-                cell.clear()
-            }
-
-            char == '\n' -> {
-                row += cell.toString().trim()
-                cell.clear()
-                if (row.any(String::isNotEmpty)) rows += row.toList()
-                row.clear()
-            }
-
-            char != '\r' -> {
-                cell.append(char)
-            }
-        }
-        index++
+        index += reader.read(body, index)
     }
-    row += cell.toString().trim()
-    if (row.any(String::isNotEmpty)) rows += row.toList()
-    return rows
+    return reader.finish()
+}
+
+private class CsvReader(
+    private val delimiter: Char,
+) {
+    private val rows = mutableListOf<List<String>>()
+    private val row = mutableListOf<String>()
+    private val cell = StringBuilder()
+    private var quoted = false
+
+    fun read(
+        body: String,
+        index: Int,
+    ): Int {
+        val char = body[index]
+        val escapedQuote = quoted && char == '"' && body.getOrNull(index + 1) == '"'
+        if (escapedQuote) cell.append('"') else accept(char)
+        return if (escapedQuote) 2 else 1
+    }
+
+    fun finish(): List<List<String>> {
+        endRow()
+        return rows
+    }
+
+    private fun accept(char: Char) {
+        when {
+            char == '"' && (quoted || cell.isBlank()) -> toggleQuote()
+            quoted -> cell.append(char)
+            char == delimiter -> endCell()
+            char == '\n' -> endRow()
+            char != '\r' -> cell.append(char)
+        }
+    }
+
+    private fun toggleQuote() {
+        if (!quoted) cell.clear()
+        quoted = !quoted
+    }
+
+    private fun endCell() {
+        row += cell.toString().trim()
+        cell.clear()
+    }
+
+    private fun endRow() {
+        endCell()
+        if (row.any(String::isNotEmpty)) rows += row.toList()
+        row.clear()
+    }
 }
 
 private fun csvDelimiter(header: String): Char = listOf(',', ';', '\t').maxBy { delimiter -> header.count { it == delimiter } }
@@ -66,16 +81,16 @@ fun parseOrderAmount(raw: String): Long? {
     val mark = number.indexOfLast { it == '.' || it == ',' }
     val decimals = if (mark >= 0) number.length - mark - 1 else 0
     val hundredths =
-        if (mark >= 0 && decimals in 1..2) {
+        if (mark >= 0 && decimals in 1..ActualAmounts.DECIMALS) {
             val whole =
                 number
                     .substring(0, mark)
                     .filter(Char::isDigit)
                     .ifEmpty { "0" }
                     .toLong()
-            whole * 100 + number.substring(mark + 1).padEnd(2, '0').toLong()
+            whole * ActualAmounts.MINOR_PER_MAJOR + number.substring(mark + 1).padEnd(ActualAmounts.DECIMALS, '0').toLong()
         } else {
-            number.filter(Char::isDigit).toLong() * 100
+            number.filter(Char::isDigit).toLong() * ActualAmounts.MINOR_PER_MAJOR
         }
     return if (negative) -hundredths else hundredths
 }
@@ -86,6 +101,14 @@ private val dayMonthName = Regex("""^(\d{1,2})\.?\s+([A-Za-z]{3,})\.?,?\s+(\d{4}
 private val monthNameDay = Regex("""^(?:[A-Za-z]+,?\s+)?([A-Za-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})""")
 private val monthNames = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
+private val dateReaders: List<Pair<Regex, (MatchResult.Destructured, Boolean) -> String?>> =
+    listOf(
+        isoDate to { (year, month, day): MatchResult.Destructured, _: Boolean -> civilDate(year.toInt(), month.toInt(), day.toInt()) },
+        numericDate to ::numericOrderDate,
+        dayMonthName to { (day, month, year): MatchResult.Destructured, _: Boolean -> namedDate(year, month, day) },
+        monthNameDay to { (month, day, year): MatchResult.Destructured, _: Boolean -> namedDate(year, month, day) },
+    )
+
 /**
  * A date as `yyyy-MM-dd`: ISO dates and timestamps, `05/01/2024`, `01.05.2024`, `May 1, 2024` or `1 May 2024`. A
  * numeric date is read day first when [dayFirst] is set, when it uses dots, or when its first number can't be a month.
@@ -95,20 +118,23 @@ fun parseOrderDate(
     dayFirst: Boolean,
 ): String? {
     val text = raw.trim().trim('\'', '"').trim()
-    isoDate.find(text)?.destructured?.let { (year, month, day) -> return civilDate(year.toInt(), month.toInt(), day.toInt()) }
-    numericDate.find(text)?.destructured?.let { (first, separator, second, yearText) ->
-        val year = yearText.toInt().let { if (yearText.length == 2) 2000 + it else it }
-        val swap = dayFirst || separator == "." || first.toInt() > 12
-        val readDayFirst = swap && second.toInt() <= 12
-        return if (readDayFirst) {
-            civilDate(year, second.toInt(), first.toInt())
-        } else {
-            civilDate(year, first.toInt(), second.toInt())
-        }
+    val found = dateReaders.firstNotNullOfOrNull { (pattern, read) -> pattern.find(text)?.let { it to read } }
+    return found?.let { (match, read) -> read(match.destructured, dayFirst) }
+}
+
+private fun numericOrderDate(
+    parts: MatchResult.Destructured,
+    dayFirst: Boolean,
+): String? {
+    val (first, separator, second, yearText) = parts
+    val year = yearText.toInt().let { if (yearText.length == 2) TWO_DIGIT_YEAR_CENTURY + it else it }
+    val swap = dayFirst || separator == "." || first.toInt() > CivilCalendar.MONTHS_PER_YEAR
+    val readDayFirst = swap && second.toInt() <= CivilCalendar.MONTHS_PER_YEAR
+    return if (readDayFirst) {
+        civilDate(year, second.toInt(), first.toInt())
+    } else {
+        civilDate(year, first.toInt(), second.toInt())
     }
-    dayMonthName.find(text)?.destructured?.let { (day, month, year) -> return namedDate(year, month, day) }
-    monthNameDay.find(text)?.destructured?.let { (month, day, year) -> return namedDate(year, month, day) }
-    return null
 }
 
 private fun namedDate(
@@ -116,7 +142,7 @@ private fun namedDate(
     month: String,
     day: String,
 ): String? {
-    val number = monthNames.indexOf(month.take(3).lowercase()) + 1
+    val number = monthNames.indexOf(month.take(MONTH_NAME_LETTERS).lowercase()) + 1
     return if (number == 0) null else civilDate(year.toInt(), number, day.toInt())
 }
 
@@ -124,21 +150,15 @@ private fun civilDate(
     year: Int,
     month: Int,
     day: Int,
-): String? {
-    if (year !in MIN_YEAR..MAX_YEAR || month !in 1..12 || day !in 1..daysIn(year, month)) return null
-    return "$year-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
-}
-
-private fun daysIn(
-    year: Int,
-    month: Int,
-): Int =
-    when (month) {
-        2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
-        4, 6, 9, 11 -> 30
-        else -> 31
+): String? =
+    if (year in MIN_YEAR..MAX_YEAR && CivilCalendar.isDate(year, month, day)) {
+        "$year-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
+    } else {
+        null
     }
 
 private const val MAX_DIGITS = 13
 private const val MIN_YEAR = 1990
 private const val MAX_YEAR = 2099
+private const val TWO_DIGIT_YEAR_CENTURY = 2000
+private const val MONTH_NAME_LETTERS = 3

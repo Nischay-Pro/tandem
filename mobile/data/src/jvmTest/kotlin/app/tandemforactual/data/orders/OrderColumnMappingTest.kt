@@ -59,20 +59,7 @@ class OrderColumnMappingTest {
 
     @Test
     fun readsOrdersShipmentsAndRefundsWithTheMapping() {
-        val rows =
-            readOrderCsv(
-                """
-                Order Number,Order Date,Item,Price,Qty,Order Total,Payment Method,Ship Date
-                T1,11/01/2026,Shirt,10.00,2,32.40,Visa ending 4321,11/02/2026
-                T1,11/01/2026,Socks,5.00,1,32.40,Visa ending 4321,11/04/2026
-                T2,11/03/2026,Shirt,-10.00,1,,Visa ending 4321,
-                T3,11/05/2026,,4.00,1,,Gift card,
-                ,11/06/2026,Pen,1.00,1,1.08,,
-                bad,someday,Pen,1.00,1,,,
-                T4,11/07/2026,Bag,,1,,,
-                T5,11/08/2026,Free,0.00,1,,,
-                """.trimIndent(),
-            )
+        val rows = readOrderCsv(MAPPED_ORDERS_CSV)
 
         val read = parseMappedOrders(rows, guessOrderMapping(rows.first(), "Target"))
 
@@ -166,3 +153,16 @@ class OrderColumnMappingTest {
 
     private fun json(text: String) = Json.parseToJsonElement(text).jsonObject
 }
+
+private val MAPPED_ORDERS_CSV =
+    """
+    Order Number,Order Date,Item,Price,Qty,Order Total,Payment Method,Ship Date
+    T1,11/01/2026,Shirt,10.00,2,32.40,Visa ending 4321,11/02/2026
+    T1,11/01/2026,Socks,5.00,1,32.40,Visa ending 4321,11/04/2026
+    T2,11/03/2026,Shirt,-10.00,1,,Visa ending 4321,
+    T3,11/05/2026,,4.00,1,,Gift card,
+    ,11/06/2026,Pen,1.00,1,1.08,,
+    bad,someday,Pen,1.00,1,,,
+    T4,11/07/2026,Bag,,1,,,
+    T5,11/08/2026,Free,0.00,1,,,
+    """.trimIndent()

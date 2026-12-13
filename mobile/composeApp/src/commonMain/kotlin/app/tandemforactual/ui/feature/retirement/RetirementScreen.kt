@@ -25,8 +25,8 @@ import app.tandemforactual.data.planning.ConversionRates
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PlanYearRoom
 import app.tandemforactual.data.planning.RetirementContributions
+import app.tandemforactual.data.planning.RetirementCurrencies
 import app.tandemforactual.data.planning.RetirementProfile
-import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.RoomStatus
 import app.tandemforactual.data.planning.Salary
@@ -197,7 +197,7 @@ private fun rememberYearlySalary(
 ): Salary? {
     val targets by remember(budgetId) { mobileSession.planning.retirementTargets(budgetId) }.collectAsState(null)
     val entered = targets ?: return null
-    return RetirementProgress.targetsSalaryIn(
+    return RetirementCurrencies.targetsSalaryIn(
         K401.currency,
         profiles,
         entered,

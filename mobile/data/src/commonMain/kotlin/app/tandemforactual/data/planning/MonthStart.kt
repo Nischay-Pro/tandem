@@ -59,7 +59,7 @@ data class MonthStart(
             transactions
         } else {
             transactions.map { tx ->
-                tx.recordDate?.takeIf { it.length >= 10 }?.let { tx.copy(recordDate = periodDate(it.take(10))) } ?: tx
+                tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let { tx.copy(recordDate = periodDate(IsoText.date(it))) } ?: tx
             }
         }
 

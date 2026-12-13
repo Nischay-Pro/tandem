@@ -8,9 +8,9 @@ import kotlinx.serialization.json.JsonPrimitive
 enum class Compounding(
     val monthsPerPeriod: Int,
 ) {
-    MONTHLY(1),
-    QUARTERLY(3),
-    YEARLY(12),
+    MONTHLY(monthsPerPeriod = 1),
+    QUARTERLY(monthsPerPeriod = 3),
+    YEARLY(monthsPerPeriod = 12),
 }
 
 /** A savings deposit's yearly rate, how its interest compounds, what is added each month, and when it matures. */

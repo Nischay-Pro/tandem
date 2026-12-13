@@ -98,137 +98,161 @@ class ReplicaIntegrityTest {
 
     private fun JsonObject.text(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
 
+    private class TestTime(
+        var now: Long,
+    )
+
     private fun randomEdits(
         seed: Int,
         devices: Int,
         steps: Int,
     ) {
         val random = Random(seed)
-        var time = 1_795_255_200_000L
+        val time = TestTime(1_795_255_200_000L)
         val server = Server()
-        val replicas = List(devices) { Device(server) { time } }
+        val replicas = List(devices) { Device(server) { time.now } }
         try {
             replicas.forEach { it.sync() }
-            val first = replicas.first()
+            val run = RandomRun(seed, random, time, server, replicas)
+            repeat(steps) { run.step() }
+            run.settle()
+        } finally {
+            replicas.forEach { it.close() }
+        }
+    }
 
-            fun account(name: String) = first.db.first("SELECT id FROM accounts WHERE name = ?", name)?.get("id") as String
-            val accounts = listOf(account("Checking"), account("Savings"))
-            val transferPayees = accounts.map { first.db.first("SELECT id FROM payees WHERE transfer_acct = ?", it)?.get("id") as String }
-            val market = first.db.first("SELECT id FROM payees WHERE name = 'Market' AND tombstone = 0")?.get("id") as String
-            val groceries = first.db.first("SELECT id FROM categories WHERE name = 'Groceries'")?.get("id") as String
-            val payees = listOf(null, market) + transferPayees
-            val created = mutableListOf<String>()
-            val deleted = mutableSetOf<String>()
-            val history = replicas.associateWith { mutableListOf<Submitted>() }
+    private inner class RandomRun(
+        private val seed: Int,
+        private val random: Random,
+        private val time: TestTime,
+        private val server: Server,
+        private val replicas: List<Device>,
+    ) {
+        private val first = replicas.first()
+        private val accounts = listOf(account("Checking"), account("Savings"))
+        private val transferPayees =
+            accounts.map {
+                first.db
+                    .first(
+                        "SELECT id FROM payees WHERE transfer_acct = ?",
+                        it,
+                    )?.get("id") as String
+            }
+        private val market = first.db.first("SELECT id FROM payees WHERE name = 'Market' AND tombstone = 0")?.get("id") as String
+        private val groceries = first.db.first("SELECT id FROM categories WHERE name = 'Groceries'")?.get("id") as String
+        private val payees = listOf(null, market) + transferPayees
+        private val created = mutableListOf<String>()
+        private val deleted = mutableSetOf<String>()
+        private val history = replicas.associateWith { mutableListOf<Submitted>() }
 
-            fun Device.submit(
-                id: String,
-                action: String,
-                patch: JsonObject,
-                base: JsonObject?,
-            ) {
-                val operationId = UUID.randomUUID().toString()
-                val outcome = operations.submit(operationId, id, action, patch, base)
-                history.getValue(this) += Submitted(operationId, id, action, patch, base, outcome)
-                if (outcome.status == OperationStatus.COMMITTED) {
-                    if (action == "create") created += id
-                    if (action == "delete") deleted += id
+        private fun account(name: String) = first.db.first("SELECT id FROM accounts WHERE name = ?", name)?.get("id") as String
+
+        fun step() {
+            time.now += random.nextLong(0, 3)
+            val device = replicas.random(random)
+            when (random.nextInt(100)) {
+                in 0..24 -> create(device)
+                in 25..44 -> update(device)
+                in 45..52 -> delete(device)
+                in 53..60 -> retry(device)
+                in 61..66 -> crash(device)
+                in 67..74 -> server.down = !server.down
+                in 75..79 -> server.loseResponse = !server.loseResponse
+                else -> runCatching { device.sync() }.onFailure { if (!server.down && !server.loseResponse) throw it }
+            }
+        }
+
+        private fun Device.submit(
+            id: String,
+            action: String,
+            patch: JsonObject,
+            base: JsonObject?,
+        ) {
+            val operationId = UUID.randomUUID().toString()
+            val outcome = operations.submit(operationId, id, action, patch, base)
+            history.getValue(this) += Submitted(operationId, id, action, patch, base, outcome)
+            if (outcome.status == OperationStatus.COMMITTED) {
+                if (action == "create") created += id
+                if (action == "delete") deleted += id
+            }
+        }
+
+        private fun date() = "2026-11-${(1 + random.nextInt(28)).toString().padStart(2, '0')}"
+
+        private fun amount() = random.nextLong(-500_000, 500_000)
+
+        private fun create(device: Device) {
+            val payee = payees.random(random)
+            device.submit(
+                "tandem:${UUID.randomUUID()}",
+                "create",
+                buildJsonObject {
+                    put("account", accounts.random(random))
+                    put("amount", amount())
+                    put("date", date())
+                    put("payee", payee?.let(::JsonPrimitive) ?: JsonNull)
+                    put("category", if (payee in transferPayees || random.nextBoolean()) JsonNull else JsonPrimitive(groceries))
+                    put("notes", if (random.nextBoolean()) JsonNull else JsonPrimitive("n${random.nextInt(9)}"))
+                    put("cleared", random.nextBoolean())
+                },
+                null,
+            )
+        }
+
+        private fun update(device: Device) {
+            val id = created.randomOrNull(random) ?: return
+            val base = device.reader.transaction(id) ?: return
+            val patch =
+                when (random.nextInt(5)) {
+                    0 -> buildJsonObject { put("amount", amount()) }
+                    1 -> buildJsonObject { put("notes", "edit ${random.nextInt(99)}") }
+                    2 -> buildJsonObject { put("date", date()) }
+                    3 -> buildJsonObject { put("cleared", random.nextBoolean()) }
+                    else -> buildJsonObject { put("payee", payees.random(random)?.let(::JsonPrimitive) ?: JsonNull) }
+                }
+            device.submit(id, "update", patch, base)
+        }
+
+        private fun delete(device: Device) {
+            val id = created.randomOrNull(random) ?: return
+            val base = device.reader.transaction(id) ?: return
+            device.submit(id, "delete", JsonObject(emptyMap()), base)
+        }
+
+        private fun retry(device: Device) {
+            val previous = history.getValue(device).randomOrNull(random) ?: return
+            val again =
+                device.operations.submit(
+                    previous.operationId,
+                    previous.transactionId,
+                    previous.action,
+                    previous.patch,
+                    previous.base,
+                )
+            assertEquals(previous.outcome, again, "seed $seed: a retried operation must return its first outcome")
+        }
+
+        private fun crash(device: Device) {
+            val messages = device.count("SELECT count(*) FROM messages_crdt")
+            val stamp = device.clock.clock.timestamp
+            val merkle = device.clock.merkle
+            assertFailsWith<IllegalStateException> {
+                device.writer.batch {
+                    device.writer.insert("payees", mapOf("name" to "Half written"))
+                    error("crashed mid-edit")
                 }
             }
+            assertEquals(
+                messages,
+                device.count("SELECT count(*) FROM messages_crdt"),
+                "seed $seed: a failed edit left messages",
+            )
+            assertEquals(0, device.count("SELECT count(*) FROM payees WHERE name = 'Half written'"))
+            assertEquals(stamp, device.clock.clock.timestamp)
+            assertEquals(merkle, device.clock.merkle)
+        }
 
-            fun date() = "2026-11-${(1 + random.nextInt(28)).toString().padStart(2, '0')}"
-
-            fun amount() = random.nextLong(-500_000, 500_000)
-
-            repeat(steps) {
-                time += random.nextLong(0, 3)
-                val device = replicas.random(random)
-                when (random.nextInt(100)) {
-                    in 0..24 -> {
-                        val payee = payees.random(random)
-                        device.submit(
-                            "tandem:${UUID.randomUUID()}",
-                            "create",
-                            buildJsonObject {
-                                put("account", accounts.random(random))
-                                put("amount", amount())
-                                put("date", date())
-                                put("payee", payee?.let(::JsonPrimitive) ?: JsonNull)
-                                put("category", if (payee in transferPayees || random.nextBoolean()) JsonNull else JsonPrimitive(groceries))
-                                put("notes", if (random.nextBoolean()) JsonNull else JsonPrimitive("n${random.nextInt(9)}"))
-                                put("cleared", random.nextBoolean())
-                            },
-                            null,
-                        )
-                    }
-
-                    in 25..44 -> {
-                        val id = created.randomOrNull(random) ?: return@repeat
-                        val base = device.reader.transaction(id) ?: return@repeat
-                        val patch =
-                            when (random.nextInt(5)) {
-                                0 -> buildJsonObject { put("amount", amount()) }
-                                1 -> buildJsonObject { put("notes", "edit ${random.nextInt(99)}") }
-                                2 -> buildJsonObject { put("date", date()) }
-                                3 -> buildJsonObject { put("cleared", random.nextBoolean()) }
-                                else -> buildJsonObject { put("payee", payees.random(random)?.let(::JsonPrimitive) ?: JsonNull) }
-                            }
-                        device.submit(id, "update", patch, base)
-                    }
-
-                    in 45..52 -> {
-                        val id = created.randomOrNull(random) ?: return@repeat
-                        val base = device.reader.transaction(id) ?: return@repeat
-                        device.submit(id, "delete", JsonObject(emptyMap()), base)
-                    }
-
-                    in 53..60 -> {
-                        val previous = history.getValue(device).randomOrNull(random) ?: return@repeat
-                        val again =
-                            device.operations.submit(
-                                previous.operationId,
-                                previous.transactionId,
-                                previous.action,
-                                previous.patch,
-                                previous.base,
-                            )
-                        assertEquals(previous.outcome, again, "seed $seed: a retried operation must return its first outcome")
-                    }
-
-                    in 61..66 -> {
-                        val messages = device.count("SELECT count(*) FROM messages_crdt")
-                        val stamp = device.clock.clock.timestamp
-                        val merkle = device.clock.merkle
-                        assertFailsWith<IllegalStateException> {
-                            device.writer.batch {
-                                device.writer.insert("payees", mapOf("name" to "Half written"))
-                                error("crashed mid-edit")
-                            }
-                        }
-                        assertEquals(
-                            messages,
-                            device.count("SELECT count(*) FROM messages_crdt"),
-                            "seed $seed: a failed edit left messages",
-                        )
-                        assertEquals(0, device.count("SELECT count(*) FROM payees WHERE name = 'Half written'"))
-                        assertEquals(stamp, device.clock.clock.timestamp)
-                        assertEquals(merkle, device.clock.merkle)
-                    }
-
-                    in 67..74 -> {
-                        server.down = !server.down
-                    }
-
-                    in 75..79 -> {
-                        server.loseResponse = !server.loseResponse
-                    }
-
-                    else -> {
-                        runCatching { device.sync() }.onFailure { if (!server.down && !server.loseResponse) throw it }
-                    }
-                }
-            }
-
+        fun settle() {
             server.down = false
             server.loseResponse = false
             repeat(2) { replicas.forEach { it.sync() } }
@@ -242,8 +266,6 @@ class ReplicaIntegrityTest {
                 }
                 assertTransfersBalance(seed, device)
             }
-        } finally {
-            replicas.forEach { it.close() }
         }
     }
 
@@ -296,13 +318,12 @@ class ReplicaIntegrityTest {
                 "SELECT dataset, row, column, value FROM messages_crdt m WHERE timestamp = " +
                     "(SELECT max(timestamp) FROM messages_crdt WHERE dataset = m.dataset AND row = m.row AND column = m.column)",
             )
-        for (message in newest) {
+        for (message in newest.filter { it["dataset"] != "prefs" && it["dataset"] != "spreadsheet_cells" }) {
             val dataset = message["dataset"] as String
-            if (dataset == "prefs" || dataset == "spreadsheet_cells") continue
             val column = message["column"] as String
             val cell =
                 runCatching {
-                    device.db.first("SELECT \"$column\" AS v FROM \"$dataset\" WHERE id = ?", message["row"])
+                    device.db.first("""SELECT "$column" AS v FROM "$dataset" WHERE id = ?""", message["row"])
                 }.getOrNull() ?: continue
             val actual = cell["v"]
             val matches =

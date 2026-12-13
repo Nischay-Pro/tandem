@@ -209,30 +209,12 @@ class ActualImportTest {
     @Test
     fun importsLikeActual() {
         val cases = Json.parseToJsonElement(resource("import-cases.json").decodeToString()).jsonObject
-        val rows =
-            cases.getValue("rows").jsonArray.map {
-                val row = it.jsonObject
-                ImportRow(
-                    date = row.text("date")!!,
-                    amount = row.getValue("amount").jsonPrimitive.long,
-                    payeeName = row.text("payee_name"),
-                    notes = row.text("notes"),
-                    importedId = row.text("imported_id"),
-                    cleared = (row["cleared"] as? JsonPrimitive)?.booleanOrNull,
-                )
-            }
+        val rows = importRows(cases)
         val (db, writer) = fixture()
         val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
         val import = ActualImport(writer)
         val preview = import.reconcile(account, rows, preview = true)
-        assertEquals(
-            cases
-                .getValue("first")
-                .jsonObject
-                .getValue("added")
-                .jsonPrimitive.int,
-            preview.added.size,
-        )
+        assertEquals(cases.firstRun("added"), preview.added.size)
         assertEquals(
             listOf(
                 ImportOutcome.UPDATE,
@@ -247,62 +229,13 @@ class ActualImportTest {
         )
         assertEquals(4L, db.first("SELECT COUNT(*) AS n FROM v_transactions WHERE amount < 0")!!["n"])
         val first = import.reconcile(account, rows)
-        assertEquals(
-            cases
-                .getValue("first")
-                .jsonObject
-                .getValue("added")
-                .jsonPrimitive.int,
-            first.added.size,
-        )
-        assertEquals(
-            cases
-                .getValue("first")
-                .jsonObject
-                .getValue("updated")
-                .jsonPrimitive.int,
-            first.updated.size,
-        )
+        assertEquals(cases.firstRun("added"), first.added.size)
+        assertEquals(cases.firstRun("updated"), first.updated.size)
         val again = import.reconcile(account, rows)
         assertEquals(0, again.added.size)
         assertEquals(0, again.updated.size)
 
-        val actual =
-            db
-                .query(
-                    "SELECT t.date, t.amount, p.name AS payee, t.notes, t.imported_id, t.imported_payee, t.cleared, t.reconciled " +
-                        "FROM v_transactions t LEFT JOIN payees p ON p.id = t.payee WHERE t.account = ?",
-                    account,
-                ).map { row ->
-                    listOf(
-                        ActualMonths.dateString((row["date"] as Number).toLong()),
-                        (row["amount"] as Number).toLong(),
-                        row["payee"],
-                        row["notes"],
-                        row["imported_id"],
-                        row["imported_payee"],
-                        row["cleared"] == 1L,
-                        row["reconciled"] == 1L,
-                    )
-                }.sortedBy { "${it[0]}${it[1]}${it[2]}" }
-        val expected =
-            cases
-                .getValue("transactions")
-                .jsonArray
-                .map {
-                    val t = it.jsonObject
-                    listOf(
-                        t.text("date"),
-                        t.getValue("amount").jsonPrimitive.long,
-                        t.text("payee"),
-                        t.text("notes"),
-                        t.text("imported_id"),
-                        t.text("imported_payee"),
-                        t["cleared"] != JsonNull && t.getValue("cleared").jsonPrimitive.booleanOrNull == true,
-                        t["reconciled"] != JsonNull && t.getValue("reconciled").jsonPrimitive.booleanOrNull == true,
-                    )
-                }.sortedBy { "${it[0]}${it[1]}${it[2]}" }
-        assertEquals(expected, actual)
+        assertEquals(expectedTransactions(cases), storedTransactions(db, account))
     }
 
     @Test
@@ -393,4 +326,62 @@ class ActualImportTest {
         assertEquals(1L, ActualDates.dayNumber(19700102) - ActualDates.dayNumber(19700101))
         assertEquals(20261121L, ActualDates.toInt("2026-11-21"))
     }
+
+    private fun importRows(cases: JsonObject) =
+        cases.getValue("rows").jsonArray.map {
+            val row = it.jsonObject
+            ImportRow(
+                date = row.text("date")!!,
+                amount = row.getValue("amount").jsonPrimitive.long,
+                payeeName = row.text("payee_name"),
+                notes = row.text("notes"),
+                importedId = row.text("imported_id"),
+                cleared = (row["cleared"] as? JsonPrimitive)?.booleanOrNull,
+            )
+        }
+
+    private fun JsonObject.firstRun(count: String) =
+        getValue("first")
+            .jsonObject
+            .getValue(count)
+            .jsonPrimitive.int
+
+    private fun storedTransactions(
+        db: ActualDatabase,
+        account: String,
+    ) = db
+        .query(
+            "SELECT t.date, t.amount, p.name AS payee, t.notes, t.imported_id, t.imported_payee, t.cleared, t.reconciled " +
+                "FROM v_transactions t LEFT JOIN payees p ON p.id = t.payee WHERE t.account = ?",
+            account,
+        ).map { row ->
+            listOf(
+                ActualMonths.dateString((row["date"] as Number).toLong()),
+                (row["amount"] as Number).toLong(),
+                row["payee"],
+                row["notes"],
+                row["imported_id"],
+                row["imported_payee"],
+                row["cleared"] == 1L,
+                row["reconciled"] == 1L,
+            )
+        }.sortedBy { "${it[0]}${it[1]}${it[2]}" }
+
+    private fun expectedTransactions(cases: JsonObject) =
+        cases
+            .getValue("transactions")
+            .jsonArray
+            .map {
+                val t = it.jsonObject
+                listOf(
+                    t.text("date"),
+                    t.getValue("amount").jsonPrimitive.long,
+                    t.text("payee"),
+                    t.text("notes"),
+                    t.text("imported_id"),
+                    t.text("imported_payee"),
+                    t["cleared"] != JsonNull && t.getValue("cleared").jsonPrimitive.booleanOrNull == true,
+                    t["reconciled"] != JsonNull && t.getValue("reconciled").jsonPrimitive.booleanOrNull == true,
+                )
+            }.sortedBy { "${it[0]}${it[1]}${it[2]}" }
 }

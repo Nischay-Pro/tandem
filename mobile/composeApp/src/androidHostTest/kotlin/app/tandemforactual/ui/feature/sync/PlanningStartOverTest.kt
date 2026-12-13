@@ -26,6 +26,7 @@ import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
+import app.tandemforactual.data.planning.savingsGoals
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases

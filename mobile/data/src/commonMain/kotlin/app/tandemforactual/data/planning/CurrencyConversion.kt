@@ -69,17 +69,17 @@ fun convertedTotal(
     for ((amount, currency) in balances) {
         if (currency == null || currency == budgetCurrency) {
             total += amount
-            continue
+        } else {
+            val rate = rateBetween(currency, budgetCurrency, rates, onOrBefore)
+            val converted = rate?.let { convertMinor(amount, it) }
+            if (rate == null || converted == null) {
+                missing += currency
+            } else {
+                total += converted
+                approximate = true
+                dates += rate.asOf
+            }
         }
-        val rate = rateBetween(currency, budgetCurrency, rates, onOrBefore)
-        val converted = rate?.let { convertMinor(amount, it) }
-        if (rate == null || converted == null) {
-            missing += currency
-            continue
-        }
-        total += converted
-        approximate = true
-        dates += rate.asOf
     }
     return ConvertedTotal(total, approximate, missing, dates.minOrNull())
 }

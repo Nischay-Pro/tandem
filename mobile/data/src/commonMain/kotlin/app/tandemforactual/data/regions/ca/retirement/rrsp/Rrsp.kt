@@ -1,6 +1,8 @@
 package app.tandemforactual.data.regions.ca.retirement.rrsp
 
 import app.tandemforactual.data.actual.Day
+import app.tandemforactual.data.planning.IsoText
+import app.tandemforactual.data.planning.WHOLE_PERCENT
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.CountedMoney
@@ -54,11 +56,15 @@ object Rrsp : RetirementPlan() {
         pensionAdjustmentMinor: Long,
         carryForwardMinor: Long,
     ): Long =
-        (minOf(earnedIncomeMinor * 18 / 100, limitFor(year).limit.standardMinor) - pensionAdjustmentMinor).coerceAtLeast(0) +
+        (minOf(earnedIncomeMinor * EARNED_INCOME_PERCENT / WHOLE_PERCENT, limitFor(year).limit.standardMinor) - pensionAdjustmentMinor)
+            .coerceAtLeast(0) +
             carryForwardMinor
 
     const val LAST_AGE = 71
     private const val FIRST_DAYS = 60L
+
+    /** New room is 18% of the year before's earned income, up to the year's limit. */
+    private const val EARNED_INCOME_PERCENT = 18
     private const val SATURDAY = 6
     private const val SUNDAY = 7
 
@@ -77,7 +83,7 @@ object Rrsp : RetirementPlan() {
     }
 
     /** Whether a deposit on [isoDate] falls in the first 60 days of its year, so it can count toward the year before. */
-    fun inFirstDays(isoDate: String): Boolean = isoDate.take(10) <= firstDaysDeadline(isoDate.take(4).toInt())
+    fun inFirstDays(isoDate: String): Boolean = IsoText.date(isoDate) <= firstDaysDeadline(IsoText.year(isoDate))
 
     /** Whether you can still pay into your own RRSP in a year you reach [age]: until December 31 of the year you turn 71. */
     fun canPayIn(age: Int): Boolean = age <= LAST_AGE

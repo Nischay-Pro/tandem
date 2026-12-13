@@ -268,7 +268,7 @@ object PaycheckPlanner {
         val end = Day.of(start.year + 1, start.month, 1).plus(-1)
         return pay
             .paydays(first.toString(), end.toString())
-            .groupingBy { it.take(7) }
+            .groupingBy(IsoText::month)
             .eachCount()
             .filter { it.value > usual }
             .keys

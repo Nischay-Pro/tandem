@@ -102,6 +102,10 @@ internal object ActualRules {
         }
     }
 
+    private fun ensure(valid: Boolean) {
+        if (!valid) throw RuleError()
+    }
+
     private fun condition(
         item: JsonObject,
         mappings: Map<String, String>,
@@ -111,27 +115,32 @@ internal object ActualRules {
         val type = fieldTypes[field] ?: throw RuleError()
         val valid =
             op != null && op !in disallowedOps[field].orEmpty() && (op in typeOps.getValue(type) || op in internalOps[field].orEmpty())
-        if (!valid) throw RuleError()
-        var value = item["value"] ?: JsonNull
-        if (type !in nullableTypes && value is JsonNull) throw RuleError()
-        if (type == "date" && op == "isbetween" && !isDateRange(value)) throw RuleError()
-        if (type == "id") {
-            value =
-                when (op) {
-                    "is", "isNot" -> mapId(value, mappings)
-                    "oneOf", "notOneOf" -> JsonArray((value as? JsonArray ?: throw RuleError()).map { mapId(it, mappings) }.distinct())
-                    else -> value
-                }
-        }
+        ensure(valid)
         val out =
             linkedMapOf<String, JsonElement>(
                 "op" to JsonPrimitive(op),
                 "field" to JsonPrimitive(field),
-                "value" to value,
+                "value" to conditionValue(type, op, item["value"] ?: JsonNull, mappings),
                 "type" to JsonPrimitive(type),
             )
         item["options"]?.takeIf { it !is JsonNull }?.let { out["options"] = it }
         return JsonObject(out)
+    }
+
+    private fun conditionValue(
+        type: String,
+        op: String?,
+        value: JsonElement,
+        mappings: Map<String, String>,
+    ): JsonElement {
+        ensure(type in nullableTypes || value !is JsonNull)
+        ensure(type != "date" || op != "isbetween" || isDateRange(value))
+        if (type != "id") return value
+        return when (op) {
+            "is", "isNot" -> mapId(value, mappings)
+            "oneOf", "notOneOf" -> JsonArray((value as? JsonArray ?: throw RuleError()).map { mapId(it, mappings) }.distinct())
+            else -> value
+        }
     }
 
     private fun isDateRange(value: JsonElement): Boolean =
@@ -145,24 +154,29 @@ internal object ActualRules {
         mappings: Map<String, String>,
     ): JsonObject {
         val op = (item["op"] as? JsonPrimitive)?.contentOrNull
-        if (op !in actionOps) throw RuleError()
+        ensure(op in actionOps)
         val requested = (item["field"] as? JsonPrimitive)?.contentOrNull
-        val (field, type) =
-            when (op) {
-                "set" -> requested to (fieldTypes[requested] ?: throw RuleError())
-                "set-split-amount" -> null to "number"
-                "link-schedule" -> null to "id"
-                "prepend-notes", "append-notes" -> "notes" to "id"
-                else -> requested to null
-            }
-        var value = item["value"] ?: JsonNull
-        if (requested == "account" && (value is JsonNull || (value as? JsonPrimitive)?.contentOrNull.isNullOrEmpty())) throw RuleError()
-        if (type == "id" && op == "set") value = mapId(value, mappings)
+        val (field, type) = actionTarget(op, requested)
+        val raw = item["value"] ?: JsonNull
+        ensure(requested != "account" || !(raw as? JsonPrimitive)?.contentOrNull.isNullOrEmpty())
+        val value = if (type == "id" && op == "set") mapId(raw, mappings) else raw
         val out = linkedMapOf<String, JsonElement>("op" to JsonPrimitive(op), "field" to jsonString(field), "value" to value)
         type?.let { out["type"] = JsonPrimitive(it) }
         item["options"]?.takeIf { it !is JsonNull }?.let { out["options"] = it }
         return JsonObject(out)
     }
+
+    private fun actionTarget(
+        op: String?,
+        requested: String?,
+    ): Pair<String?, String?> =
+        when (op) {
+            "set" -> requested to (fieldTypes[requested] ?: throw RuleError())
+            "set-split-amount" -> null to "number"
+            "link-schedule" -> null to "id"
+            "prepend-notes", "append-notes" -> "notes" to "id"
+            else -> requested to null
+        }
 
     private fun mapId(
         value: JsonElement,

@@ -92,33 +92,7 @@ class BudgetWidgetSummaryTest {
                     generation = "generation",
                     cursor = "1",
                     expectedCheckpoint = null,
-                    records =
-                        listOf(
-                            RemoteBudgetRecord(
-                                "budget",
-                                "budget-month",
-                                "2026-11",
-                                "r1",
-                                """{"toBudget":500,"totalSpent":-2500}""",
-                                "generation",
-                            ),
-                            RemoteBudgetRecord(
-                                "budget",
-                                "budget-month",
-                                "2026-12",
-                                "r3",
-                                """{"toBudget":250,"totalSpent":1200}""",
-                                "generation",
-                            ),
-                            RemoteBudgetRecord(
-                                "budget",
-                                "budget-settings",
-                                "display",
-                                "r2",
-                                """{"currencyCode":"EUR","currencySymbol":"€","currencyFractionDigits":2}""",
-                                "generation",
-                            ),
-                        ),
+                    records = twoMonthsInEuros(),
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
 
@@ -153,3 +127,17 @@ class BudgetWidgetSummaryTest {
             }
         }
 }
+
+private fun twoMonthsInEuros() =
+    listOf(
+        RemoteBudgetRecord("budget", "budget-month", "2026-11", "r1", """{"toBudget":500,"totalSpent":-2500}""", "generation"),
+        RemoteBudgetRecord("budget", "budget-month", "2026-12", "r3", """{"toBudget":250,"totalSpent":1200}""", "generation"),
+        RemoteBudgetRecord(
+            "budget",
+            "budget-settings",
+            "display",
+            "r2",
+            """{"currencyCode":"EUR","currencySymbol":"€","currencyFractionDigits":2}""",
+            "generation",
+        ),
+    )

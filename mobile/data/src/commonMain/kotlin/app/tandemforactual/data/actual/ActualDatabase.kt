@@ -51,7 +51,10 @@ class ActualDatabase(
         sql: String,
         vararg args: Any?,
     ) {
-        withStatement(sql, args) { statement -> while (statement.step()) {} }
+        withStatement(sql, args) { statement ->
+            var stepping = true
+            while (stepping) stepping = statement.step()
+        }
     }
 
     fun <T> transaction(block: () -> T): T {
@@ -65,14 +68,14 @@ class ActualDatabase(
         }
         connection.execSQL("BEGIN IMMEDIATE")
         depth = 1
+        var committed = false
         try {
             val result = block()
             connection.execSQL("COMMIT")
+            committed = true
             return result
-        } catch (error: Throwable) {
-            if (connection.inTransaction()) connection.execSQL("ROLLBACK")
-            throw error
         } finally {
+            if (!committed && connection.inTransaction()) connection.execSQL("ROLLBACK")
             depth = 0
         }
     }
@@ -92,16 +95,17 @@ class ActualDatabase(
         block: (SQLiteStatement) -> T,
     ): T {
         val statement = statements.remove(sql) ?: connection.prepare(sql)
+        var finished = false
         val result =
             try {
                 bind(statement, args)
                 block(statement).also {
                     statement.reset()
                     statement.clearBindings()
+                    finished = true
                 }
-            } catch (error: Throwable) {
-                statement.close()
-                throw error
+            } finally {
+                if (!finished) statement.close()
             }
         statements[sql] = statement
         if (statements.size > STATEMENT_CACHE_SIZE) statements.remove(statements.keys.first())?.close()
@@ -141,3 +145,8 @@ class ActualDatabase(
 }
 
 private const val STATEMENT_CACHE_SIZE = 32
+
+internal fun ActualDatabase.booleanPref(
+    name: String,
+    default: Boolean,
+): Boolean = (first("SELECT value FROM preferences WHERE id = ?", name)?.get("value") as String?)?.let { it == "true" } ?: default

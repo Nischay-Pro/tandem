@@ -85,50 +85,52 @@ private fun ActualBudgetEdits.setCategoryOrders(changes: JsonArray): JsonArray {
     )
 }
 
+private val accountSections = listOf("on-budget", "off-budget", "closed")
+
+private fun accountSection(row: Row) =
+    when {
+        truthy(row["closed"]) -> "closed"
+        truthy(row["offbudget"]) -> "off-budget"
+        else -> "on-budget"
+    }
+
+/** The accounts a section's moves are planned against; on- and off-budget sections include closed accounts. */
+private fun inAccountScope(
+    row: Row,
+    section: String,
+) = if (section == "closed") truthy(row["closed"]) else truthy(row["offbudget"]) == (section == "off-budget")
+
 private fun ActualBudgetEdits.setAccountOrder(change: JsonObject): List<String> {
     val all = accounts()
     val byId = all.associateBy { it["id"] as String }
-
-    fun section(row: Row) =
-        if (truthy(row["closed"])) {
-            "closed"
-        } else if (truthy(row["offbudget"])) {
-            "off-budget"
-        } else {
-            "on-budget"
+    val saved =
+        accountSections.flatMap { name ->
+            val inSection = { id: String -> byId[id]?.let { accountSection(it) == name } == true }
+            val order = ids(change["order"]).filter(inSection)
+            if (order.isEmpty()) {
+                emptyList<String>()
+            } else {
+                val scope = all.filter { inAccountScope(it, name) }.map { it["id"] as String }
+                reorderAccountSection(ids(change["baseOrder"]).filter(inSection), order, scope, inSection)
+            }
         }
-    val saved = mutableListOf<String>()
-    for (name in listOf("on-budget", "off-budget", "closed")) {
-        fun inSection(id: String) = byId[id]?.let { section(it) == name } == true
-        val order = ids(change["order"]).filter(::inSection)
-        if (order.isEmpty()) continue
-        val scope =
-            all
-                .filter {
-                    if (name ==
-                        "closed"
-                    ) {
-                        truthy(it["closed"])
-                    } else {
-                        truthy(it["offbudget"]) == (name == "off-budget")
-                    }
-                }.map { it["id"] as String }
-        val live = scope.filter(::inSection)
-        val sectionTarget = BudgetOrderMerge.rebase(ids(change["baseOrder"]).filter(::inSection), order, live)
-        val remaining = ArrayDeque(sectionTarget)
-        val scopeTarget = scope.map { if (inSection(it)) remaining.removeFirst() else it }
-        BudgetOrderMerge
-            .plan(
-                scope,
-                scopeTarget,
-                scope.filter { !inSection(it) }.toSet(),
-            ).forEach { rawMoveAccount(it.id, it.beforeId) }
-        saved += sectionTarget
-    }
     val after = accounts().map { it["id"] as String }
-    for (name in listOf("on-budget", "off-budget", "closed")) {
-        val expected = saved.filter { section(byId.getValue(it)) == name }
-        if (expected.isNotEmpty()) confirm(after.filter { id -> byId[id]?.let { section(it) == name } == true }, expected)
+    accountSections.forEach { name ->
+        val expected = saved.filter { accountSection(byId.getValue(it)) == name }
+        if (expected.isNotEmpty()) confirm(after.filter { id -> byId[id]?.let { accountSection(it) == name } == true }, expected)
     }
     return saved
+}
+
+private fun ActualBudgetEdits.reorderAccountSection(
+    base: List<String>,
+    order: List<String>,
+    scope: List<String>,
+    inSection: (String) -> Boolean,
+): List<String> {
+    val sectionTarget = BudgetOrderMerge.rebase(base, order, scope.filter(inSection))
+    val remaining = ArrayDeque(sectionTarget)
+    val scopeTarget = scope.map { if (inSection(it)) remaining.removeFirst() else it }
+    BudgetOrderMerge.plan(scope, scopeTarget, scope.filterNot(inSection).toSet()).forEach { rawMoveAccount(it.id, it.beforeId) }
+    return sectionTarget
 }

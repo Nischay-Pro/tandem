@@ -184,6 +184,10 @@ class BudgetSyncRemoteException(
         get() = awaitingUpload || (httpStatus != null && httpStatus in setOf(401, 403, 404))
 }
 
+class BudgetSyncTransportException(
+    override val cause: Exception,
+) : Exception(cause.message, cause)
+
 class BudgetSyncProtocolException(
     message: String,
     cause: Throwable? = null,

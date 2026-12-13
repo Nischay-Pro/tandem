@@ -35,24 +35,21 @@ sealed class CrdtValue {
                 else -> throw IllegalArgumentException("unsupported value $value")
             }
 
-        fun deserialize(value: String): CrdtValue {
-            if (value.length >= 2 && value[1] == ':') {
-                when (value[0]) {
-                    '0' -> return Null
-                    'N' -> return parseJsNumber(value.substring(2))?.let(::Number) ?: Unknown(value)
-                    'S' -> return Text(value.substring(2))
-                }
+        fun deserialize(value: String): CrdtValue =
+            when (value.takeIf { it.length >= 2 && it[1] == ':' }?.first()) {
+                '0' -> Null
+                'N' -> parseJsNumber(value.substring(2))?.let(::Number) ?: Unknown(value)
+                'S' -> Text(value.substring(2))
+                else -> Unknown(value)
             }
-            return Unknown(value)
-        }
     }
 }
 
 /** Formats a number the way JavaScript's `String(number)` does for the values Actual stores. */
 internal fun formatNumber(value: Double): String =
     when {
-        value != kotlin.math.floor(value) || kotlin.math.abs(value) >= 1e21 -> value.toString()
-        kotlin.math.abs(value) < 9e18 -> value.toLong().toString()
+        value != kotlin.math.floor(value) || kotlin.math.abs(value) >= JS_EXPONENT_FROM -> value.toString()
+        kotlin.math.abs(value) < FITS_IN_LONG -> value.toLong().toString()
         else -> expandExponent(value.toString())
     }
 
@@ -71,3 +68,7 @@ private fun parseJsNumber(text: String): Double? {
         else -> number.toDouble()
     }
 }
+
+/** JavaScript prints numbers from 1e21 up with an exponent. */
+private const val JS_EXPONENT_FROM = 1e21
+private const val FITS_IN_LONG = 9e18

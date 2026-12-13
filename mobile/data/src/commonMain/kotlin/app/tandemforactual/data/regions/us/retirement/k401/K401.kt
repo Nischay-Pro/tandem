@@ -1,5 +1,8 @@
 package app.tandemforactual.data.regions.us.retirement.k401
 
+import app.tandemforactual.data.planning.IsoText
+import app.tandemforactual.data.planning.MONTHS_PER_YEAR
+import app.tandemforactual.data.planning.WHOLE_BASIS_POINTS
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
@@ -29,16 +32,16 @@ data class Vesting(
 ) {
     /** The share vested after [service] full years, in basis points. */
     fun vestedBasisPoints(service: Int): Int =
-        if (steps.isEmpty()) 10_000 else steps.filter { it.years <= service }.maxOfOrNull { it.basisPoints } ?: 0
+        if (steps.isEmpty()) WHOLE_BASIS_POINTS else steps.filter { it.years <= service }.maxOfOrNull { it.basisPoints } ?: 0
 
     /** Years of service until all of it is yours, or null when no step reaches 100%. */
-    val fullYears: Int? get() = if (steps.isEmpty()) 0 else steps.filter { it.basisPoints >= 10_000 }.minOfOrNull { it.years }
+    val fullYears: Int? get() = if (steps.isEmpty()) 0 else steps.filter { it.basisPoints >= WHOLE_BASIS_POINTS }.minOfOrNull { it.years }
 
     companion object {
         val IMMEDIATE = Vesting(emptyList())
 
         /** All of it after [years]. */
-        fun cliff(years: Int) = Vesting(listOf(VestingStep(years, 10_000)))
+        fun cliff(years: Int) = Vesting(listOf(VestingStep(years, WHOLE_BASIS_POINTS)))
 
         /** Starting points; three-year cliff and six-year graded are the slowest the law allows. Any can be edited step by step. */
         val presets: List<Vesting> =
@@ -65,13 +68,13 @@ data class EmployerMatch(
     /** Full years of service on [asOf] (an ISO date or `yyyy-MM`), or null when the year you joined isn't known. */
     fun serviceYears(asOf: String): Int? =
         joinedYear?.let { joined ->
-            val months = (asOf.take(4).toInt() - joined) * 12 + asOf.substring(5, 7).toInt() - (joinedMonth ?: 12)
-            (months / 12).coerceAtLeast(0)
+            val months = (IsoText.year(asOf) - joined) * MONTHS_PER_YEAR + IsoText.monthNumber(asOf) - (joinedMonth ?: MONTHS_PER_YEAR)
+            (months / MONTHS_PER_YEAR).coerceAtLeast(0)
         }
 
     /** The share of employer money that's yours on [asOf], or null when the year you joined isn't known. */
     fun vestedBasisPoints(asOf: String): Int? =
-        if (vesting == Vesting.IMMEDIATE) 10_000 else serviceYears(asOf)?.let(vesting::vestedBasisPoints)
+        if (vesting == Vesting.IMMEDIATE) WHOLE_BASIS_POINTS else serviceYears(asOf)?.let(vesting::vestedBasisPoints)
 
     /** The month (`yyyy-MM`) all employer money is yours, or null when it already is or the year you joined isn't known. */
     val fullyVestedMonth: String? get() =
@@ -87,9 +90,9 @@ data class EmployerMatch(
         var remaining = employeeMinor
         var total = 0L
         for (tier in tiers) {
-            val band = if (tier.band == MatchBand.PERCENT_OF_SALARY) salaryMinor * tier.size / 10_000 else tier.size
+            val band = if (tier.band == MatchBand.PERCENT_OF_SALARY) salaryMinor * tier.size / WHOLE_BASIS_POINTS else tier.size
             val portion = minOf(remaining, band).coerceAtLeast(0)
-            total += portion * tier.rateBasisPoints / 10_000
+            total += portion * tier.rateBasisPoints / WHOLE_BASIS_POINTS
             remaining -= portion
         }
         return capMinor?.let { minOf(total, it) } ?: total
@@ -97,7 +100,7 @@ data class EmployerMatch(
 
     /** What you'd need to put in to collect every dollar of match. */
     fun fullMatchAt(salaryMinor: Long): Long =
-        tiers.sumOf { if (it.band == MatchBand.PERCENT_OF_SALARY) salaryMinor * it.size / 10_000 else it.size }
+        tiers.sumOf { if (it.band == MatchBand.PERCENT_OF_SALARY) salaryMinor * it.size / WHOLE_BASIS_POINTS else it.size }
 
     companion object {
         fun simple(

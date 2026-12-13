@@ -67,8 +67,7 @@ data class PlanningClockEntity(
     val cursor: Long,
 )
 
-@Dao
-interface PlanningRecordDao {
+interface PlanningRecordRows {
     @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId AND recordType = :recordType AND deleted = 0 ORDER BY recordId")
     fun observe(
         budgetId: String,
@@ -99,6 +98,18 @@ interface PlanningRecordDao {
     )
     suspend fun unsyncedRecords(): List<UnsyncedPlanningRecord>
 
+    /** Emits whenever the budget's records change, so lists built from messages pick up the rebuilt record. */
+    @Query("SELECT recordId FROM planning_records WHERE budgetId = :budgetId")
+    fun observeRecordIds(budgetId: String): Flow<List<String>>
+
+    @Query("DELETE FROM planning_records WHERE budgetId = :budgetId")
+    suspend fun deleteRecords(budgetId: String)
+
+    @Query("DELETE FROM planning_records")
+    suspend fun deleteAllRecords()
+}
+
+interface PlanningMessageReads {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND recordId = :recordId ORDER BY timestamp")
     suspend fun messagesFor(
         budgetId: String,
@@ -114,10 +125,6 @@ interface PlanningRecordDao {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
     fun observePending(budgetId: String): Flow<List<PlanningMessageEntity>>
 
-    /** Emits whenever the budget's records change, so lists built from messages pick up the rebuilt record. */
-    @Query("SELECT recordId FROM planning_records WHERE budgetId = :budgetId")
-    fun observeRecordIds(budgetId: String): Flow<List<String>>
-
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared")
     suspend fun message(
         budgetId: String,
@@ -127,41 +134,9 @@ interface PlanningRecordDao {
 
     @Query("SELECT timestamp FROM planning_messages WHERE budgetId = :budgetId AND shared = 1")
     suspend fun sharedTimestamps(budgetId: String): List<String>
+}
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertHistory(entry: PlanningHistoryEntity)
-
-    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT :limit")
-    suspend fun recentHistory(
-        budgetId: String,
-        limit: Int,
-    ): List<PlanningHistoryEntity>
-
-    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId AND timestamp > :after AND timestamp < :before ORDER BY timestamp")
-    suspend fun historyBetween(
-        budgetId: String,
-        after: String,
-        before: String,
-    ): List<PlanningHistoryEntity>
-
-    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId AND timestamp > :after ORDER BY timestamp")
-    suspend fun historyAfter(
-        budgetId: String,
-        after: String,
-    ): List<PlanningHistoryEntity>
-
-    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId")
-    suspend fun allHistory(budgetId: String): List<PlanningHistoryEntity>
-
-    @Query(
-        "DELETE FROM planning_history WHERE budgetId = :budgetId AND timestamp <= " +
-            "(SELECT timestamp FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT 1 OFFSET :keep)",
-    )
-    suspend fun trimHistory(
-        budgetId: String,
-        keep: Int,
-    )
-
+interface PlanningMessageWrites {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMessage(message: PlanningMessageEntity): Long
 
@@ -205,36 +180,76 @@ interface PlanningRecordDao {
         recordId: String,
     )
 
+    @Query("DELETE FROM planning_messages WHERE budgetId = :budgetId")
+    suspend fun deleteMessages(budgetId: String)
+
+    @Query("DELETE FROM planning_messages")
+    suspend fun deleteAllMessages()
+}
+
+interface PlanningHistoryRows {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHistory(entry: PlanningHistoryEntity)
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun recentHistory(
+        budgetId: String,
+        limit: Int,
+    ): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId AND timestamp > :after AND timestamp < :before ORDER BY timestamp")
+    suspend fun historyBetween(
+        budgetId: String,
+        after: String,
+        before: String,
+    ): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId AND timestamp > :after ORDER BY timestamp")
+    suspend fun historyAfter(
+        budgetId: String,
+        after: String,
+    ): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId")
+    suspend fun allHistory(budgetId: String): List<PlanningHistoryEntity>
+
+    @Query(
+        "DELETE FROM planning_history WHERE budgetId = :budgetId AND timestamp <= " +
+            "(SELECT timestamp FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT 1 OFFSET :keep)",
+    )
+    suspend fun trimHistory(
+        budgetId: String,
+        keep: Int,
+    )
+
+    @Query("DELETE FROM planning_history WHERE budgetId = :budgetId")
+    suspend fun deleteHistory(budgetId: String)
+
+    @Query("DELETE FROM planning_history")
+    suspend fun deleteAllHistory()
+}
+
+interface PlanningClockRows {
     @Query("SELECT * FROM planning_clocks WHERE budgetId = :budgetId")
     suspend fun clock(budgetId: String): PlanningClockEntity?
 
     @Upsert
     suspend fun saveClock(clock: PlanningClockEntity)
 
-    @Query("DELETE FROM planning_records WHERE budgetId = :budgetId")
-    suspend fun deleteRecords(budgetId: String)
-
-    @Query("DELETE FROM planning_messages WHERE budgetId = :budgetId")
-    suspend fun deleteMessages(budgetId: String)
-
     @Query("DELETE FROM planning_clocks WHERE budgetId = :budgetId")
     suspend fun deleteClock(budgetId: String)
 
-    @Query("DELETE FROM planning_history WHERE budgetId = :budgetId")
-    suspend fun deleteHistory(budgetId: String)
-
-    @Query("DELETE FROM planning_records")
-    suspend fun deleteAllRecords()
-
-    @Query("DELETE FROM planning_messages")
-    suspend fun deleteAllMessages()
-
     @Query("DELETE FROM planning_clocks")
     suspend fun deleteAllClocks()
-
-    @Query("DELETE FROM planning_history")
-    suspend fun deleteAllHistory()
 }
+
+@Dao
+interface PlanningRecordDao :
+    PlanningRecordRows,
+    PlanningMessageReads,
+    PlanningMessageWrites,
+    PlanningHistoryRows,
+    PlanningClockRows
 
 /** Keeps [message] unless this device already holds the same or a newer one for its cell; true when it was stored. */
 suspend fun PlanningRecordDao.storeIfNewer(message: PlanningMessageEntity): Boolean =

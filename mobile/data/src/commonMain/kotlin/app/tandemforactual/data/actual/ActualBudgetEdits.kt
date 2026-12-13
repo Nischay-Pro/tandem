@@ -60,36 +60,13 @@ class ActualBudgetEdits(
         )
 
     internal fun tracking() = db.first("SELECT value FROM preferences WHERE id = 'budgetType'")?.get("value") == "tracking"
-
-    internal fun budgetTable() = if (tracking()) "reflect_budgets" else "zero_budgets"
-
-    internal data class Order(
-        val id: String,
-        val sortOrder: Double,
-    )
-
-    /** Actual's `shoveSortOrders`: the new position before [targetId], and any rows that must move to make room. */
-    internal fun shove(
-        items: List<Order>,
-        targetId: String?,
-    ): Pair<List<Order>, Double> {
-        val to = items.indexOfFirst { it.id == targetId }
-        if (targetId == null || to == -1) return emptyList<Order>() to ((items.lastOrNull()?.sortOrder ?: 0.0) + SORT_INCREMENT)
-        val updates = mutableListOf<Order>()
-        val before = items.getOrNull(to - 1)
-        if (items[to].sortOrder - (before?.sortOrder ?: 0.0) <= 2) {
-            var next = to
-            var order = kotlin.math.floor(items[next].sortOrder) + SORT_INCREMENT
-            while (next < items.size && order > items[next].sortOrder) {
-                updates += Order(items[next].id, order)
-                next++
-                order += SORT_INCREMENT
-            }
-        }
-        val above = items[to]
-        val position = if (before == null) above.sortOrder / 2 else (before.sortOrder + above.sortOrder) / 2
-        return updates to position
-    }
-
-    internal fun orders(rows: List<Row>) = rows.map { Order(it["id"] as String, (it["sort_order"] as Number?)?.toDouble() ?: 0.0) }
 }
+
+internal fun ActualBudgetEdits.budgetTable() = if (tracking()) "reflect_budgets" else "zero_budgets"
+
+/** Actual's synced `budgetType`; each type keeps its own amounts, so switching back finds them as they were. */
+fun ActualBudgetEdits.setBudgetType(type: String) =
+    writer.batch {
+        if (type != "envelope" && type != "tracking") fail("Choose an envelope or tracking budget")
+        writer.update("preferences", "budgetType", mapOf("value" to type))
+    }

@@ -79,30 +79,46 @@ fun cashFlowSankey(
     source: CashFlowSource,
     maxNodes: Int,
 ): MoneyFlow {
-    val categories = flowCategories(budget)
-    val sourceLayer = if (source == CashFlowSource.PAYEES) FlowLayer.PAYEE else FlowLayer.INCOME_CATEGORY
-    val sources = LinkedHashMap<String, Pair<FlowNode, Long>>()
-    val spending = LinkedHashMap<FlowCategory, Long>()
+    val tally = CashFlowTally(flowCategories(budget), source)
     budget.transactions
         .filter { it.date >= fromDate && it.date <= throughDate && it.accountOffBudget != true }
-        .forEach { transaction ->
-            val category = transaction.category?.let(categories::get)
-            val income = category?.income == true || (transaction.category == null && !transaction.transfer && transaction.amount > 0L)
-            when {
-                income -> {
-                    val node = sourceNode(transaction, category, source)
-                    sources[node.id] = node to (sources[node.id]?.second ?: 0L) + transaction.amount
-                }
+        .forEach(tally::add)
+    val sourceLayer = if (source == CashFlowSource.PAYEES) FlowLayer.PAYEE else FlowLayer.INCOME_CATEGORY
+    return cashFlowGraph(tally, sourceLayer, maxNodes)
+}
 
-                category != null -> {
-                    spending[category] = (spending[category] ?: 0L) - transaction.amount
-                }
+private class CashFlowTally(
+    private val categories: Map<String, FlowCategory>,
+    private val source: CashFlowSource,
+) {
+    val sources = LinkedHashMap<String, Pair<FlowNode, Long>>()
+    val spending = LinkedHashMap<FlowCategory, Long>()
+
+    fun add(transaction: ReportTransaction) {
+        val category = transaction.category?.let(categories::get)
+        val income = category?.income == true || (transaction.category == null && !transaction.transfer && transaction.amount > 0L)
+        when {
+            income -> {
+                val node = sourceNode(transaction, category, source)
+                sources[node.id] = node to (sources[node.id]?.second ?: 0L) + transaction.amount
+            }
+
+            category != null -> {
+                spending[category] = (spending[category] ?: 0L) - transaction.amount
             }
         }
+    }
+}
+
+private fun cashFlowGraph(
+    tally: CashFlowTally,
+    sourceLayer: FlowLayer,
+    maxNodes: Int,
+): MoneyFlow {
     val graph = FlowGraph()
     val hub = graph.add(flowNode("income", FlowNodeKind.INCOME, FlowLayer.BUDGET, "", null))
-    val earned = sources.values.filter { it.second > 0L }
-    val spent = spending.filterValues { it > 0L }
+    val earned = tally.sources.values.filter { it.second > 0L }
+    val spent = tally.spending.filterValues { it > 0L }
     earned.forEach { (node, amount) -> graph.link(graph.add(node), hub, amount) }
     spent.forEach { (category, amount) ->
         val group = graph.add(groupNode(category))

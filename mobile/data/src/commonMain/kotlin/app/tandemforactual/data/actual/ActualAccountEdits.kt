@@ -63,36 +63,52 @@ fun ActualBudgetEdits.closeAccount(
     transferAccountId: String?,
     categoryId: String?,
 ) = writer.batch {
+    checkClosing(id, transferAccountId, categoryId)
+    unlinkBeforeClosing(id)
+    val account = db.first("SELECT * FROM accounts WHERE id = ? AND tombstone = 0", id)
+    if (account != null && !truthy(account["closed"])) closeOpenAccount(id, transferAccountId, categoryId)
+}
+
+private fun ActualBudgetEdits.checkClosing(
+    id: String,
+    transferAccountId: String?,
+    categoryId: String?,
+) {
     val all = accounts()
     if (all.none { it["id"] == id }) fail("Account does not exist in this budget")
     if (transferAccountId != null) {
         val destination = all.firstOrNull { it["id"] == transferAccountId }
-        if (destination == null ||
-            transferAccountId == id ||
-            truthy(destination["closed"])
-        ) {
+        if (destination == null || transferAccountId == id || truthy(destination["closed"])) {
             fail("Choose a different open account in this budget")
         }
     }
     if (categoryId != null && categories().none { it["id"] == categoryId }) fail("Choose a category in this budget")
+}
+
+private fun ActualBudgetEdits.unlinkBeforeClosing(id: String) {
     val row = db.first("SELECT * FROM accounts WHERE id = ?", id)!!
-    if (row["bank"] != null) {
-        writer.update(
-            "accounts",
-            id,
-            linkedMapOf(
-                "account_id" to null,
-                "bank" to null,
-                "balance_current" to null,
-                "balance_available" to null,
-                "balance_limit" to null,
-                "account_sync_source" to null,
-                "bank_sync_status" to null,
-            ),
-        )
-    }
-    val account = db.first("SELECT * FROM accounts WHERE id = ? AND tombstone = 0", id) ?: return@batch
-    if (truthy(account["closed"])) return@batch
+    if (row["bank"] == null) return
+    writer.update(
+        "accounts",
+        id,
+        linkedMapOf(
+            "account_id" to null,
+            "bank" to null,
+            "balance_current" to null,
+            "balance_available" to null,
+            "balance_limit" to null,
+            "account_sync_source" to null,
+            "bank_sync_status" to null,
+        ),
+    )
+}
+
+/** Deletes an account without transactions; otherwise closes it, moving any balance to [transferAccountId]. */
+private fun ActualBudgetEdits.closeOpenAccount(
+    id: String,
+    transferAccountId: String?,
+    categoryId: String?,
+) {
     val balance =
         (
             db
@@ -112,7 +128,7 @@ fun ActualBudgetEdits.closeAccount(
         ).toLong()
     if (count == 0L) {
         writer.delete("accounts", id)
-        return@batch
+        return
     }
     if (balance != 0L && transferAccountId == null) fail("Choose an account to move this balance before closing it")
     writer.update("accounts", id, mapOf("closed" to 1L))

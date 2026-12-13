@@ -21,15 +21,9 @@ suspend fun priceRiseAlert(
             .find(repository.database.budgetRecordDao().findSearchableTransactions(budgetId), today)
             .filter { !it.stopped && it.priceRise != null }
     val key = "internal:announced-price-rises:$budgetId"
-    val announced =
-        preferences
-            .read()[key]
-            ?.split(',')
-            ?.filter(String::isNotEmpty)
-            ?.toSet()
+    val announced = preferences.announcedIds(key)
     preferences.putValue(key, risen.joinToString(",") { it.riseKey })
-    if (announced == null) return null
-    val fresh = risen.filterNot { it.riseKey in announced }
+    val fresh = announced?.let { seen -> risen.filterNot { it.riseKey in seen } }.orEmpty()
     val first = fresh.firstOrNull() ?: return null
     val name = repository.findRecord(budgetId, "payee", first.payeeId)?.displayName ?: "A subscription"
     return LocalAlert(AlertKind.PRICE_RISE, "Subscription price went up", priceRiseMessage(name, first, fresh.size, policy, formatAmount))

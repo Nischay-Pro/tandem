@@ -30,10 +30,14 @@ sealed interface RoomStatus {
             room: PlanYearRoom,
             payMinor: Long?,
         ): RoomStatus {
-            AgeCutoff.of(plan, profile.ageIn(year))?.let { return Cutoff(it) }
-            if (room.closed) return Closed
+            val cutoff = AgeCutoff.of(plan, profile.ageIn(year))
             val over = overBy(plan, year, room, payMinor)
-            return if (over > 0) Over(over) else Open
+            return when {
+                cutoff != null -> Cutoff(cutoff)
+                room.closed -> Closed
+                over > 0 -> Over(over)
+                else -> Open
+            }
         }
 
         /** How far what counts toward [plan]'s limit goes past [room]'s allowance in [year]; zero when it's within it. */

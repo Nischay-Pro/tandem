@@ -52,7 +52,7 @@ object SignCheck {
     private fun mostly(
         part: Int,
         whole: Int,
-    ) = part * 100 >= whole * SHARE_PERCENT
+    ) = part * PERCENT >= whole * SHARE_PERCENT
 }
 
 /** Imports in one account whose signs look reversed, and the newest date among them. */
@@ -165,7 +165,7 @@ class ActualSignCheck(
     fun fileFlip(
         accountId: String,
         fileType: String,
-    ): Boolean = pref("flip-amount-$accountId-$fileType")
+    ): Boolean = db.booleanPref("flip-amount-$accountId-$fileType", false)
 
     fun setFileFlip(
         accountId: String,
@@ -175,8 +175,6 @@ class ActualSignCheck(
 
     private fun linked(accountId: String) =
         db.first("SELECT 1 AS x FROM accounts WHERE id = ? AND account_id IS NOT NULL AND bank IS NOT NULL", accountId) != null
-
-    private fun pref(id: String) = db.first("SELECT value FROM preferences WHERE id = ?", id)?.get("value") == "true"
 
     private fun setPref(
         id: String,
@@ -212,3 +210,5 @@ fun ActualBudgetEdits.setFileImportFlip(
     fileType: String,
     flip: Boolean,
 ) = ActualSignCheck(writer, today).setFileFlip(accountId, fileType, flip)
+
+private const val PERCENT = 100

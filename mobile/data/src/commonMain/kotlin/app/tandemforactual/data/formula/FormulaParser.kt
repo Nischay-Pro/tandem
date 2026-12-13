@@ -35,115 +35,66 @@ internal class FormulaSyntaxException : IllegalArgumentException("Formula can't 
 
 /** Reads `=…` text the way Actual's spreadsheet engine does; anything it can't read throws [FormulaSyntaxException]. */
 internal class FormulaParser private constructor(
-    private val text: String,
+    text: String,
 ) {
-    private var pos = 1
+    private val scanner = FormulaScanner(text)
     private var depth = 0
 
     private fun parseAll(): FormulaNode {
         val node = comparison()
-        skipSpace()
-        if (pos < text.length) fail()
+        if (!scanner.atEnd()) syntaxError()
         return node
     }
 
-    private fun comparison(): FormulaNode =
-        nested {
-            var left = concatenation()
-            while (true) {
-                val op = PARSER_COMPARISONS.firstOrNull { consume(it) } ?: break
-                left = FormulaNode.Binary(op, left, concatenation())
-            }
-            left
-        }
+    private fun comparison(): FormulaNode = nested { operators(0) }
 
-    private fun concatenation(): FormulaNode {
-        var left = addition()
-        while (consume("&")) left = FormulaNode.Binary("&", left, addition())
-        return left
-    }
-
-    private fun addition(): FormulaNode {
-        var left = multiplication()
+    private fun operators(level: Int): FormulaNode {
+        if (level == PRECEDENCE.size) return unary()
+        var left = operators(level + 1)
         while (true) {
-            val op = listOf("+", "-").firstOrNull { consume(it) } ?: return left
-            left = FormulaNode.Binary(op, left, multiplication())
+            val op = PRECEDENCE[level].firstOrNull { scanner.consume(it) } ?: return left
+            left = FormulaNode.Binary(op, left, operators(level + 1))
         }
-    }
-
-    private fun multiplication(): FormulaNode {
-        var left = power()
-        while (true) {
-            val op = listOf("*", "/").firstOrNull { consume(it) } ?: return left
-            left = FormulaNode.Binary(op, left, power())
-        }
-    }
-
-    private fun power(): FormulaNode {
-        var left = unary()
-        while (consume("^")) left = FormulaNode.Binary("^", left, unary())
-        return left
     }
 
     private fun unary(): FormulaNode {
-        if (consume("-")) return FormulaNode.Unary('-', nested(::unary))
-        if (consume("+")) return FormulaNode.Unary('+', nested(::unary))
+        if (scanner.consume("-")) return FormulaNode.Unary('-', nested(::unary))
+        if (scanner.consume("+")) return FormulaNode.Unary('+', nested(::unary))
         val atom = atom()
-        return if (consume("%")) FormulaNode.Unary('%', atom) else atom
+        return if (scanner.consume("%")) FormulaNode.Unary('%', atom) else atom
     }
 
     private fun atom(): FormulaNode {
-        skipSpace()
-        if (consume("(")) return comparison().also { expect(")") }
-        NUMBER.matchAt(text, pos)?.let {
-            pos += it.value.length
-            return FormulaNode.Literal(FormulaValue.Number(it.value.toDouble()))
-        }
-        STRING.matchAt(text, pos)?.let {
-            pos += it.value.length
-            return FormulaNode.Literal(FormulaValue.Text(it.value.substring(1, it.value.length - 1)))
-        }
-        val word = WORD.matchAt(text, pos) ?: fail()
-        pos += word.value.length
-        if (text.getOrNull(pos) == '(') {
-            pos++
-            return FormulaNode.Call(word.value.uppercase(), arguments())
-        }
-        return if (CELL.matches(word.value)) FormulaNode.CellReference else FormulaNode.Name(word.value)
+        scanner.skipSpace()
+        if (scanner.consume("(")) return comparison().also { scanner.expect(")") }
+        return literal() ?: word(scanner.take(WORD) ?: syntaxError())
     }
+
+    private fun literal(): FormulaNode? =
+        scanner.take(NUMBER)?.let { FormulaNode.Literal(FormulaValue.Number(it.toDouble())) }
+            ?: scanner.take(STRING)?.let { FormulaNode.Literal(FormulaValue.Text(it.substring(1, it.length - 1))) }
+
+    private fun word(word: String): FormulaNode =
+        when {
+            scanner.takeAdjacent('(') -> FormulaNode.Call(word.uppercase(), arguments())
+            CELL.matches(word) -> FormulaNode.CellReference
+            else -> FormulaNode.Name(word)
+        }
 
     private fun arguments(): List<FormulaNode> {
         val args = mutableListOf<FormulaNode>()
-        while (true) {
-            skipSpace()
-            args += if (text.getOrNull(pos) == ',' || text.getOrNull(pos) == ')') FormulaNode.EmptyArgument else comparison()
-            if (!consume(",")) break
-        }
-        expect(")")
+        do {
+            scanner.skipSpace()
+            args += if (scanner.next() == ',' || scanner.next() == ')') FormulaNode.EmptyArgument else comparison()
+        } while (scanner.consume(","))
+        scanner.expect(")")
         return if (args == listOf(FormulaNode.EmptyArgument)) emptyList() else args
     }
 
     private fun nested(parse: () -> FormulaNode): FormulaNode {
-        if (++depth > MAX_FORMULA_DEPTH) fail()
+        if (++depth > MAX_FORMULA_DEPTH) syntaxError()
         return parse().also { depth-- }
     }
-
-    private fun consume(token: String): Boolean {
-        skipSpace()
-        if (!text.startsWith(token, pos)) return false
-        pos += token.length
-        return true
-    }
-
-    private fun expect(token: String) {
-        if (!consume(token)) fail()
-    }
-
-    private fun skipSpace() {
-        while (pos < text.length && text[pos] in " \t\n\r") pos++
-    }
-
-    private fun fail(): Nothing = throw FormulaSyntaxException()
 
     companion object {
         /** The tree for [formula], which starts with `=`. */
@@ -151,10 +102,55 @@ internal class FormulaParser private constructor(
     }
 }
 
+private class FormulaScanner(
+    private val text: String,
+) {
+    private var pos = 1
+
+    fun next(): Char? = text.getOrNull(pos)
+
+    fun atEnd(): Boolean {
+        skipSpace()
+        return pos >= text.length
+    }
+
+    fun consume(token: String): Boolean {
+        skipSpace()
+        val found = text.startsWith(token, pos)
+        if (found) pos += token.length
+        return found
+    }
+
+    fun expect(token: String) {
+        if (!consume(token)) syntaxError()
+    }
+
+    fun takeAdjacent(char: Char): Boolean {
+        val found = next() == char
+        if (found) pos++
+        return found
+    }
+
+    fun take(pattern: Regex): String? = pattern.matchAt(text, pos)?.value?.also { pos += it.length }
+
+    fun skipSpace() {
+        while (pos < text.length && text[pos] in " \t\n\r") pos++
+    }
+}
+
+private fun syntaxError(): Nothing = throw FormulaSyntaxException()
+
+private val PRECEDENCE =
+    listOf(
+        listOf("<>", ">=", "<=", "=", ">", "<"),
+        listOf("&"),
+        listOf("+", "-"),
+        listOf("*", "/"),
+        listOf("^"),
+    )
+
 /** How deeply a formula may nest, so a hostile synced card can't overflow the stack. */
 internal const val MAX_FORMULA_DEPTH = 64
-
-private val PARSER_COMPARISONS = listOf("<>", ">=", "<=", "=", ">", "<")
 
 private val NUMBER = Regex("""(\.\d+|\d+(\.\d*)?)([eE][+-]?\d+)?""")
 
