@@ -48,8 +48,8 @@ interface BudgetTransactionQueries {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
       AND (accountId IS NULL OR accountId NOT IN (:offBudgetAccountIds))
-      AND localDeleted = 0 AND remoteDeleted = 0
-      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """,
     )
     suspend fun findUncategorizedTransactionIds(

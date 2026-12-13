@@ -33,7 +33,11 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
 ) {
     val localDeleted = request.action == LocalWriteAction.DELETE
     val base =
-        current?.copy(localJson = request.optimisticJson, localDeleted = localDeleted) ?: BudgetRecordEntity(
+        current?.copy(
+            localJson = request.optimisticJson,
+            localDeleted = localDeleted,
+            remoteDeleted = if (request.action == LocalWriteAction.CREATE) false else current.remoteDeleted,
+        ) ?: BudgetRecordEntity(
             budgetId = request.budgetId,
             recordType = request.recordType,
             recordId = request.recordId,
