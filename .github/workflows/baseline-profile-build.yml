@@ -127,12 +127,27 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 
+      # A benchmark that fails writes no results, so its failure is reported here and as a row in the summary.
+      - name: Show the benchmark failures
+        if: ${{ !cancelled() && steps.benchmarks.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("mobile/baselineprofile/build/outputs/androidTest-results/connected/benchmarkRelease/**/TEST-*.xml", recursive=True):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for failure in case.iter("failure"):
+                      name = f'{case.get("classname").rsplit(".", 1)[-1]}.{case.get("name")}'
+                      message = (failure.get("message") or failure.text or "").strip().splitlines()[0]
+                      print(f"::error title={name}::{message}")
+          PY
+
       - name: Summarize the benchmarks
         if: ${{ !cancelled() && steps.benchmarks.outcome != 'skipped' }}
         shell: bash
         run: |
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import glob, json
+          import glob, json, xml.etree.ElementTree as ET
           print("| Benchmark | Metric | Median |\n| --- | --- | --- |")
           for path in sorted(glob.glob("mobile/baselineprofile/build/outputs/connected_android_test_additional_output/**/*benchmarkData.json", recursive=True)):
               for bench in json.load(open(path))["benchmarks"]:
@@ -141,6 +156,10 @@ jobs:
                       print(f'| {name} | {metric} | {values["median"]:.1f} |')
                   for metric, values in bench.get("sampledMetrics", {}).items():
                       print(f'| {name} | {metric} P50 | {values["P50"]:.1f} |')
+          for path in sorted(glob.glob("mobile/baselineprofile/build/outputs/androidTest-results/connected/benchmarkRelease/**/TEST-*.xml", recursive=True)):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  if any(True for _ in case.iter("failure")):
+                      print(f'| {case.get("classname").rsplit(".", 1)[-1]}.{case.get("name")} | failed | none |')
           PY
 
       - name: Upload the benchmark results
