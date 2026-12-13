@@ -1,6 +1,6 @@
 package app.tandemforactual.data.actual
 
-private fun ActualBudgetEdits.setBuffer(
+internal fun ActualBudgetEdits.setBuffer(
     month: String,
     amount: Long,
 ) {

@@ -133,15 +133,15 @@ class FolderPlanningTransport(
     /** Reads one device's files from its newest snapshot past [from]; returns the number read up to without a gap. */
     private suspend fun readDevice(
         cipher: PlanningCipher,
-        files: List<FolderFile>,
+        deviceFiles: List<FolderFile>,
         from: Long,
         into: MutableList<SealedPlanningMessage>,
     ): Long {
-        val snapshot = files.filter { it.snapshot && it.seq > from }.maxByOrNull { it.seq }
+        val snapshot = deviceFiles.filter { it.snapshot && it.seq > from }.maxByOrNull { it.seq }
         val start = snapshot?.seq ?: from
         var reached = from
         var complete = true
-        for (file in listOfNotNull(snapshot) + files.filter { !it.snapshot && it.seq > start }.sortedBy { it.seq }) {
+        for (file in listOfNotNull(snapshot) + deviceFiles.filter { !it.snapshot && it.seq > start }.sortedBy { it.seq }) {
             val batch = files.open(cipher, file)
             if (batch == null) complete = false else into += batch
             if (complete) reached = file.seq

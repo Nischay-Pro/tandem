@@ -18,7 +18,7 @@ internal object FormulaFunctions {
 
     val BUILT_IN: Map<String, FormulaFunction> =
         mapOf(
-            "SUM" to aggregate { values -> FormulaValue.Number(values.fold(0.0, FormulaCoercion::add)) },
+            "SUM" to aggregate { values -> FormulaValue.Number(values.fold(0.0, FormulaArithmetic::add)) },
             "PRODUCT" to aggregate { values -> FormulaCoercion.finite(values.fold(1.0) { a, b -> a * b }) },
             "MIN" to aggregate { values -> FormulaValue.Number(values.minOrNull() ?: 0.0) },
             "MAX" to aggregate { values -> FormulaValue.Number(values.maxOrNull() ?: 0.0) },
@@ -27,7 +27,7 @@ internal object FormulaFunctions {
                     if (values.isEmpty()) {
                         FormulaValue.Error(FormulaErrorType.DIV_BY_ZERO)
                     } else {
-                        FormulaValue.Number(values.fold(0.0, FormulaCoercion::add) / values.size)
+                        FormulaValue.Number(values.fold(0.0, FormulaArithmetic::add) / values.size)
                     }
                 },
             "ABS" to numeric(1) { (x) -> FormulaValue.Number(abs(x)) },

@@ -92,12 +92,13 @@ private fun validatePatterns(patterns: JsonElement) {
     val list = patterns as? JsonArray ?: invalid(INVALID_PATTERN)
     val valid =
         list.size <= MAX_REPEAT_PATTERNS &&
-            list.all { pattern ->
-                val obj = pattern as? JsonObject
-                val n = wholeNumber(obj?.get("value"))
-                n != null && n in -LAST_DAY_OF_MONTH..LAST_DAY_OF_MONTH && obj.value("type") in PATTERN_TYPES
-            }
+            list.all { pattern -> (pattern as? JsonObject)?.let(::isValidPattern) == true }
     if (!valid) invalid(INVALID_PATTERN)
+}
+
+private fun isValidPattern(pattern: JsonObject): Boolean {
+    val n = wholeNumber(pattern["value"])
+    return n != null && n in -LAST_DAY_OF_MONTH..LAST_DAY_OF_MONTH && pattern.value("type") in PATTERN_TYPES
 }
 
 private fun validateEnd(
