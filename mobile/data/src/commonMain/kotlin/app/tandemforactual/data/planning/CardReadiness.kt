@@ -31,6 +31,9 @@ data class CardReadiness(
 }
 
 object CardReadinessMath {
+    /** A year's rate in basis points, spread over its months. */
+    private const val BASIS_POINT_MONTHS = WHOLE_BASIS_POINTS.toLong() * MONTHS_PER_YEAR
+
     /**
      * Follows Actual's credit card guide: in an envelope budget every purchase from a funded category is covered, and
      * debt carried over sits in the card's own debt category as a negative balance. Without that category only a card
@@ -70,7 +73,7 @@ object CardReadinessMath {
     fun monthlyInterest(
         balanceMinor: Long,
         aprBasisPoints: Int,
-    ): Long = (balanceMinor.coerceAtLeast(0) * aprBasisPoints + 60_000) / 120_000
+    ): Long = (balanceMinor.coerceAtLeast(0) * aprBasisPoints + BASIS_POINT_MONTHS / 2) / BASIS_POINT_MONTHS
 
     fun total(cards: List<CardReadiness>): CardReadiness = cards.fold(CardReadiness(0, 0, 0, null), CardReadiness::plus)
 }

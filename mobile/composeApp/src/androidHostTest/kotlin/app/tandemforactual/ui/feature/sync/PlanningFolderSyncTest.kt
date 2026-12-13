@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.data.planning.savingsGoals
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.TandemMobileSession

@@ -1,5 +1,6 @@
 package app.tandemforactual.data.regions.uk.retirement.pension
 
+import app.tandemforactual.data.planning.WHOLE_BASIS_POINTS
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.CountedMoney
@@ -86,8 +87,8 @@ object UkPension : RetirementPlan() {
     }
 
     /** What you pay for [grossMinor] to reach the pension under relief at source; your provider claims the rest. */
-    fun netCost(grossMinor: Long): Long = grossMinor - grossMinor * BASIC_RATE_BASIS_POINTS / 10_000
+    fun netCost(grossMinor: Long): Long = grossMinor - grossMinor * BASIC_RATE_BASIS_POINTS / WHOLE_BASIS_POINTS
 
     /** What reaches the pension for [netMinor] you pay under relief at source, once your provider's claim is added. */
-    fun grossUp(netMinor: Long): Long = netMinor * 10_000 / (10_000 - BASIC_RATE_BASIS_POINTS)
+    fun grossUp(netMinor: Long): Long = netMinor * WHOLE_BASIS_POINTS / (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS)
 }

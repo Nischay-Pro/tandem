@@ -1,5 +1,6 @@
 package app.tandemforactual.data.regions.global.retirement
 
+import app.tandemforactual.data.planning.WHOLE_PERCENT
 import app.tandemforactual.data.regions.Region
 
 /** One year's contribution limits, in minor units of the plan's currency. */
@@ -13,7 +14,10 @@ data class AnnualLimit(
     val combinedMinor: Long? = null,
     /** An extra catch-up for the ages in [RetirementPlan.superCatchUpAges]. */
     val superCatchUpMinor: Long? = null,
-)
+) {
+    /** The base limit before catch-ups: the family one when [family] and the plan has one, else the standard one. */
+    fun base(family: Boolean): Long = if (family) familyMinor ?: standardMinor else standardMinor
+}
 
 /** Which deposits use up a plan's room: your own, your employer's, or both. */
 enum class CountedMoney { OWN, EMPLOYER, ALL }
@@ -152,8 +156,8 @@ abstract class RetirementPlan {
         status: MaritalStatus?,
         sharePercent: Int = EVEN_SHARE,
     ): LimitChange? {
-        val base = baseFor(limitFor(year).limit, family)
-        return status?.let { maritalChange(base, family, it, sharePercent.coerceIn(0, 100)) }
+        val base = limitFor(year).limit.base(family)
+        return status?.let { maritalChange(base, family, it, sharePercent.coerceIn(0, WHOLE_PERCENT)) }
     }
 
     /** How much one person may put in for [year] at [age], including any catch-up, given their marital [status]. */
@@ -165,16 +169,11 @@ abstract class RetirementPlan {
         sharePercent: Int = EVEN_SHARE,
     ): Long {
         val limit = limitFor(year).limit
-        val base = limitChange(year, family, status, sharePercent)?.baseMinor ?: baseFor(limit, family)
+        val base = limitChange(year, family, status, sharePercent)?.baseMinor ?: limit.base(family)
         val superCatchUp = limit.superCatchUpMinor?.takeIf { age != null && superCatchUpAges?.contains(age) == true }
         val catchUp = superCatchUp ?: limit.catchUpMinor.takeIf { age != null && catchUpAge?.let { age >= it } == true } ?: 0
         return base + catchUp
     }
-
-    private fun baseFor(
-        limit: AnnualLimit,
-        family: Boolean,
-    ): Long = if (family) limit.familyMinor ?: limit.standardMinor else limit.standardMinor
 
     /** What's left to contribute this year after [contributedMinor], never below zero. */
     fun room(

@@ -140,12 +140,20 @@ object CryptoMath {
         budgetCurrency: String,
         rates: List<ExchangeRate>,
     ): Long? {
-        if (holdings.isEmpty()) return null
-        return holdings.sumOf { holding ->
-            val value = value(holding, marketPrices, budgetCurrency, rates)
-            val amount = value.valueMinor ?: return null
-            val currency = value.currency ?: return null
-            HoldingsMath.convertBetween(amount, currency, accountCurrency, budgetCurrency, rates) ?: return null
+        val converted = holdings.mapNotNull { accountValue(it, marketPrices, accountCurrency, budgetCurrency, rates) }
+        return converted.takeIf { holdings.isNotEmpty() && it.size == holdings.size }?.sum()
+    }
+
+    private fun accountValue(
+        holding: CryptoHolding,
+        marketPrices: Boolean,
+        accountCurrency: String,
+        budgetCurrency: String,
+        rates: List<ExchangeRate>,
+    ): Long? {
+        val value = value(holding, marketPrices, budgetCurrency, rates)
+        return value.valueMinor?.let { amount ->
+            value.currency?.let { currency -> HoldingsMath.convertBetween(amount, currency, accountCurrency, budgetCurrency, rates) }
         }
     }
 }

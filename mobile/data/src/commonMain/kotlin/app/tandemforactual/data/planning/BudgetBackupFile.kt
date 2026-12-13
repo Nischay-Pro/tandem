@@ -22,6 +22,7 @@ object BudgetBackupFile {
     private const val IV_BYTES = 12
     private const val ITERATIONS = 210_000
     private const val MAX_ITERATIONS = ITERATIONS * 5
+    private const val BYTE_MASK = 0xFF
 
     fun build(
         database: ByteArray,
@@ -53,19 +54,19 @@ object BudgetBackupFile {
     ): ByteArray? =
         runCatching {
             var at = MAGIC.size
-            val iterations = readInt(bytes, at).also { at += 4 }
+            val iterations = readInt(bytes, at).also { at += Int.SIZE_BYTES }
             require(iterations in ITERATIONS..MAX_ITERATIONS)
             val salt = bytes.copyOfRange(at, at + SALT_BYTES).also { at += SALT_BYTES }
             val iv = bytes.copyOfRange(at, at + IV_BYTES).also { at += IV_BYTES }
             PlanningCipher(key(passphrase, salt, iterations)).open(iv, bytes.copyOfRange(at, bytes.size), IDENTITY)
         }.getOrNull()
 
-    private fun intBytes(value: Int) = ByteArray(4) { (value shr (24 - 8 * it)).toByte() }
+    private fun intBytes(value: Int) = ByteArray(Int.SIZE_BYTES) { (value shr ((Int.SIZE_BYTES - 1 - it) * Byte.SIZE_BITS)).toByte() }
 
     private fun readInt(
         bytes: ByteArray,
         at: Int,
-    ): Int = (0 until 4).fold(0) { total, i -> (total shl 8) or (bytes[at + i].toInt() and 0xFF) }
+    ): Int = (0 until Int.SIZE_BYTES).fold(0) { total, i -> (total shl Byte.SIZE_BITS) or (bytes[at + i].toInt() and BYTE_MASK) }
 
     private fun key(
         passphrase: String,

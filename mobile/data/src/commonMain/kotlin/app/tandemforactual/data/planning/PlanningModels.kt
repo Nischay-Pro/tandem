@@ -16,8 +16,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /** Where a value came from. Planning never fills a missing value with a guess. */
@@ -219,7 +217,7 @@ data class Reimbursement(
         fun claimDeadline(
             planId: String,
             date: String,
-        ): String? = if (planId == "us-hsa") null else "${date.take(4).toInt() + 1}-03-31"
+        ): String? = if (planId == "us-hsa") null else "${IsoText.year(date) + 1}-03-31"
     }
 }
 
@@ -422,7 +420,7 @@ data class RetirementProfile(
                         .distinct(),
                 birthYear = body.int("birthYear"),
                 family = body.text("family") == "true",
-                familySharePercent = body.int("familySharePercent")?.coerceIn(0, 100),
+                familySharePercent = body.int("familySharePercent")?.coerceIn(0, WHOLE_PERCENT),
                 contributedMinor = body.long("contributedMinor") ?: 0,
                 year = body.int("year"),
                 salaryMinor = body.long("salaryMinor"),
@@ -594,7 +592,7 @@ private fun matchFrom(body: JsonObject): EmployerMatch =
             },
         ),
         body.int("joinedYear"),
-        body.int("joinedMonth")?.takeIf { it in 1..12 },
+        body.int("joinedMonth")?.takeIf { it in 1..MONTHS_PER_YEAR },
     )
 
 /** The body field that keeps a planning record on this device; [PlanningSync] never uploads such records. */
@@ -603,15 +601,3 @@ const val PRIVATE = "private"
 fun isPrivate(body: JsonObject): Boolean = (body[PRIVATE] as? JsonPrimitive)?.contentOrNull == "true"
 
 private fun privateFlag(shared: Boolean): JsonElement = if (shared) JsonNull else JsonPrimitive(true)
-
-internal fun jsonOf(vararg pairs: Pair<String, JsonElement>) = JsonObject(pairs.filter { it.second != JsonNull }.toMap())
-
-internal fun String?.json(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
-
-internal fun Number?.json(): JsonElement = this?.let(::JsonPrimitive) ?: JsonNull
-
-internal fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull
-
-internal fun JsonObject.long(name: String) = (this[name] as? JsonPrimitive)?.longOrNull
-
-internal fun JsonObject.int(name: String) = this[name]?.jsonPrimitive?.intOrNull

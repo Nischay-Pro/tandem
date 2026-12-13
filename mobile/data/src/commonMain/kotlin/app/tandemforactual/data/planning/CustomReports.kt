@@ -39,8 +39,8 @@ data class CustomReport(
 ) {
     /** The first and last day the report covers, both included. */
     fun dates(today: String): Pair<String, String> {
-        val month = today.take(7)
-        val year = today.take(4).toInt()
+        val month = IsoText.month(today)
+        val year = IsoText.year(today)
 
         fun monthsBack(count: Int) = "${SpendingInsights.shiftMonth(month, 1 - count)}-01" to today
         return when (range) {
@@ -53,15 +53,15 @@ data class CustomReport(
             }
 
             ReportRange.LAST_3_MONTHS -> {
-                monthsBack(3)
+                monthsBack(count = 3)
             }
 
             ReportRange.LAST_6_MONTHS -> {
-                monthsBack(6)
+                monthsBack(count = 6)
             }
 
             ReportRange.LAST_12_MONTHS -> {
-                monthsBack(12)
+                monthsBack(count = 12)
             }
 
             ReportRange.YEAR_TO_DATE -> {
@@ -155,33 +155,7 @@ object CustomReports {
         today: String,
     ): CustomReportResult {
         val (from, to) = report.dates(today)
-        val values =
-            transactions.mapNotNull { tx ->
-                val date = tx.recordDate?.takeIf { it.length >= 10 }?.take(10) ?: return@mapNotNull null
-                val amount = tx.amountMinor ?: return@mapNotNull null
-                val included =
-                    !tx.isParent &&
-                        tx.transfer != true &&
-                        date in from..to &&
-                        report.accountIds.matches(tx.accountId) &&
-                        report.categoryIds.matches(tx.categoryId) &&
-                        report.payeeIds.matches(tx.payeeId)
-                if (!included) return@mapNotNull null
-                val income = tx.categoryId?.let { it in incomeCategoryIds } ?: (amount > 0)
-                val value =
-                    when (report.flow) {
-                        ReportFlow.SPENDING -> if (income) null else -amount
-                        ReportFlow.INCOME -> if (income) amount else null
-                        ReportFlow.NET -> amount
-                    } ?: return@mapNotNull null
-                val key =
-                    when (report.grouping) {
-                        ReportGrouping.CATEGORY -> tx.categoryId
-                        ReportGrouping.PAYEE -> tx.payeeId
-                        ReportGrouping.ACCOUNT -> tx.accountId
-                    }
-                Triple(key, date, value)
-            }
+        val values = transactions.mapNotNull { reportValue(report, it, from..to, incomeCategoryIds) }
         val intervals = ReportIntervals.between(report.interval, from, to)
         val slots = intervals.withIndex().associate { it.value to it.index }
 
@@ -195,15 +169,63 @@ object CustomReports {
                 .groupBy { it.first }
                 .map { (key, list) -> ReportRow(key, list.sumOf { it.third }, list.size, split(list)) }
                 .sortedWith(compareByDescending<ReportRow> { it.totalMinor }.thenBy { it.key.orEmpty() })
-        val byMonth = values.groupBy { it.second.take(7) }.mapValues { (_, list) -> list.sumOf { it.third } }
+        val byMonth = values.groupBy { IsoText.month(it.second) }.mapValues { (_, list) -> list.sumOf { it.third } }
         val months =
-            generateSequence(from.take(7)) { SpendingInsights.shiftMonth(it, 1) }
-                .takeWhile { it <= to.take(7) }
+            generateSequence(IsoText.month(from)) { SpendingInsights.shiftMonth(it, 1) }
+                .takeWhile { it <= IsoText.month(to) }
                 .take(MAX_MONTHS)
                 .map { it to (byMonth[it] ?: 0) }
                 .toList()
         return CustomReportResult(from, to, rows, months, values.sumOf { it.third }, values.size, intervals, split(values))
     }
+
+    /** [tx] as its group, date and value in [report], or null when the report leaves it out. */
+    private fun reportValue(
+        report: CustomReport,
+        tx: SearchableBudgetTransaction,
+        dates: ClosedRange<String>,
+        incomeCategoryIds: Set<String>,
+    ): Triple<String?, String, Long>? {
+        val date = tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date)
+        val amount = tx.amountMinor
+        if (date == null || amount == null || !includes(report, tx, date, dates)) return null
+        val income = tx.categoryId?.let { it in incomeCategoryIds } ?: (amount > 0)
+        return flowValue(report.flow, amount, income)?.let { Triple(groupKey(report.grouping, tx), date, it) }
+    }
+
+    private fun includes(
+        report: CustomReport,
+        tx: SearchableBudgetTransaction,
+        date: String,
+        dates: ClosedRange<String>,
+    ): Boolean =
+        !tx.isParent &&
+            tx.transfer != true &&
+            date in dates &&
+            report.accountIds.matches(tx.accountId) &&
+            report.categoryIds.matches(tx.categoryId) &&
+            report.payeeIds.matches(tx.payeeId)
+
+    private fun flowValue(
+        flow: ReportFlow,
+        amount: Long,
+        income: Boolean,
+    ): Long? =
+        when (flow) {
+            ReportFlow.SPENDING -> if (income) null else -amount
+            ReportFlow.INCOME -> if (income) amount else null
+            ReportFlow.NET -> amount
+        }
+
+    private fun groupKey(
+        grouping: ReportGrouping,
+        tx: SearchableBudgetTransaction,
+    ): String? =
+        when (grouping) {
+            ReportGrouping.CATEGORY -> tx.categoryId
+            ReportGrouping.PAYEE -> tx.payeeId
+            ReportGrouping.ACCOUNT -> tx.accountId
+        }
 
     private fun List<String>.matches(id: String?) = isEmpty() || id in this
 }

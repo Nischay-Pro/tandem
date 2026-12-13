@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.AccountMovement
+import app.tandemforactual.data.planning.RetirementCurrencies
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementTargets
@@ -162,21 +163,21 @@ private fun rememberSavingsProgress(
         val budget = converter.budgetCurrency
         val accounts = converter.accountCurrencies
         val rates = converter.rates
-        val lookup = RetirementProgress.salary(profiles, targets, budget, accounts, rates)
+        val lookup = RetirementCurrencies.salary(profiles, targets, budget, accounts, rates)
         val age = profiles.firstNotNullOfOrNull { it.ageIn(today.take(4).toInt()) }
         val salary = lookup.salary
-        val counted = salary?.let { RetirementProgress.countedMovements(profiles, movements, it.currency, budget, accounts, rates) }
+        val counted = salary?.let { RetirementCurrencies.countedMovements(profiles, movements, it.currency, budget, accounts, rates) }
         val rate = salary?.let { RetirementProgress.savingsRate(profiles, counted?.movements.orEmpty(), today, it, relief) }
         val currency = salary?.currency ?: budget
         val balances = liveAccounts.associate { it.id to (it.balanceMinor ?: 0L) }
-        val balance = RetirementProgress.balanceIn(currency, profiles, balances, budget, accounts, rates)
+        val balance = RetirementCurrencies.balanceIn(currency, profiles, balances, budget, accounts, rates)
         val missing = lookup.missingRates + counted?.missingRates.orEmpty() + balance.missingRates.takeIf { salary != null }.orEmpty()
         SavingsProgress(
             rate,
             RetirementProgress.milestone(age, balance.totalMinor, salary?.minor),
             balance.totalMinor,
             currency,
-            RetirementProgress.targetsSalaryCurrency(targets, profiles, budget, accounts),
+            RetirementCurrencies.targetsSalaryCurrency(targets, profiles, budget, accounts),
             age != null,
             salary != null,
             missing.sorted(),

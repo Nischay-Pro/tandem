@@ -87,7 +87,7 @@ object RetirementContributions {
         )
     private val withdrawalWords = words("withdraw(?:s|n|al|als)?(?! fees?\\b)", "redemptions?", "payouts?")
     private val feeWords = words("fees?")
-    private val netOfFee = words("(?:after|less|net of)(?:\\W+\\w+){0,3}?\\W+fees?")
+    private val netOfFee = words("""(?:after|less|net of)(?:\W+\w+){0,3}?\W+fees?""")
 
     private val usPlans = setOf(K401.id, Ira.id, Governmental457b.id)
     private val ukPensions = setOf(Sipp.id, UkPension.id)
@@ -189,17 +189,30 @@ object RetirementContributions {
         val outgoing = movement.amountMinor < 0
         return when {
             otherPlans != null -> transferKind(plan.id, otherPlans, outgoing)
-            movement.otherAccountId == null && outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
-            fromPayee(movement, ukPayees?.transfers) -> MovementKind.ROLLOVER
-            fromPayee(movement, ukPayees?.relief) -> MovementKind.RELIEF
-            movement.otherAccountId == null && growthWords.containsMatchIn(text) -> MovementKind.GROWTH
-            movement.otherAccountId == null && outgoing && feeTakenOut(text) -> MovementKind.WITHDRAWAL
-            movement.otherAccountId == null && feeWords.containsMatchIn(text) -> MovementKind.GROWTH
+            movement.otherAccountId == null -> outsideKind(movement, text, outgoing, ukPayees)
             outgoing -> MovementKind.WITHDRAWAL
-            movement.otherAccountId == null && employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
             else -> MovementKind.OWN
         }
     }
+
+    /** What a movement to or from outside the budget is, from its payee and the words in its [text]. */
+    private fun outsideKind(
+        movement: AccountMovement,
+        text: String,
+        outgoing: Boolean,
+        ukPayees: UkPensionPayees?,
+    ): MovementKind =
+        when {
+            outgoing && withdrawalWords.containsMatchIn(text) -> MovementKind.WITHDRAWAL
+            fromPayee(movement, ukPayees?.transfers) -> MovementKind.ROLLOVER
+            fromPayee(movement, ukPayees?.relief) -> MovementKind.RELIEF
+            growthWords.containsMatchIn(text) -> MovementKind.GROWTH
+            outgoing && feeTakenOut(text) -> MovementKind.WITHDRAWAL
+            feeWords.containsMatchIn(text) -> MovementKind.GROWTH
+            outgoing -> MovementKind.WITHDRAWAL
+            employerWords.containsMatchIn(text) -> MovementKind.EMPLOYER
+            else -> MovementKind.OWN
+        }
 
     /** Money taken out with a fee deducted from it, such as "after a 5 dollar fee", unless the line names a fee before that. */
     private fun feeTakenOut(text: String): Boolean =
@@ -247,30 +260,38 @@ object RetirementContributions {
             if (counted == 0L) return@forEach
             val total = totals[year] ?: YearMovements()
             val paid = if (kind == MovementKind.OWN) counter.payment(movement) else 0L
-            totals[year] =
-                when (kind) {
-                    MovementKind.OWN -> total.copy(ownMinor = total.ownMinor + paid)
-                    MovementKind.EMPLOYER -> total.copy(employerMinor = total.employerMinor + amount)
-                    MovementKind.GROWTH -> total.copy(growthMinor = total.growthMinor + amount)
-                    MovementKind.ROLLOVER -> total.copy(rolloverMinor = total.rolloverMinor + amount)
-                    MovementKind.WITHDRAWAL -> total.copy(withdrawnMinor = total.withdrawnMinor - amount)
-                    MovementKind.RELIEF -> total.copy(ownMinor = total.ownMinor + counted)
-                }
+            totals[year] = total.adding(kind, amount, paid, counted)
             if (rrsp && Rrsp.inFirstDays(movement.date)) totals[year] = firstDays(totals.getValue(year), kind, paid, amount)
         }
         return totals
     }
-
-    /** [total] with an RRSP deposit made in the year's first 60 days noted as such. */
-    private fun firstDays(
-        total: YearMovements,
-        kind: MovementKind,
-        paid: Long,
-        amount: Long,
-    ): YearMovements =
-        when (kind) {
-            MovementKind.OWN -> total.copy(firstDaysOwnMinor = total.firstDaysOwnMinor + paid)
-            MovementKind.EMPLOYER -> total.copy(firstDaysEmployerMinor = total.firstDaysEmployerMinor + amount)
-            else -> total
-        }
 }
+
+/** These totals with one movement of [kind] added: [paid] of an own payment, [counted] of relief, else its [amount]. */
+private fun YearMovements.adding(
+    kind: MovementKind,
+    amount: Long,
+    paid: Long,
+    counted: Long,
+): YearMovements =
+    when (kind) {
+        MovementKind.OWN -> copy(ownMinor = ownMinor + paid)
+        MovementKind.EMPLOYER -> copy(employerMinor = employerMinor + amount)
+        MovementKind.GROWTH -> copy(growthMinor = growthMinor + amount)
+        MovementKind.ROLLOVER -> copy(rolloverMinor = rolloverMinor + amount)
+        MovementKind.WITHDRAWAL -> copy(withdrawnMinor = withdrawnMinor - amount)
+        MovementKind.RELIEF -> copy(ownMinor = ownMinor + counted)
+    }
+
+/** [total] with an RRSP deposit made in the year's first 60 days noted as such. */
+private fun firstDays(
+    total: YearMovements,
+    kind: MovementKind,
+    paid: Long,
+    amount: Long,
+): YearMovements =
+    when (kind) {
+        MovementKind.OWN -> total.copy(firstDaysOwnMinor = total.firstDaysOwnMinor + paid)
+        MovementKind.EMPLOYER -> total.copy(firstDaysEmployerMinor = total.firstDaysEmployerMinor + amount)
+        else -> total
+    }

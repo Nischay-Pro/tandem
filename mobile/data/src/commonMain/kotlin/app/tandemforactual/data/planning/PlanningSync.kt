@@ -4,7 +4,6 @@ import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.requireWritable
-import kotlinx.coroutines.CancellationException
 
 /** One page of the service's message feed, with the service's hash once the feed is read to the end. */
 data class PlanningMessagePage(
@@ -83,6 +82,7 @@ class PlanningSync(
     now: () -> Long,
 ) {
     private val log = PlanningLog(dao, budgetId, now = now)
+    private val exchange = PlanningExchange(dao, budgetId, transport, log)
 
     /** The shared key as [agreeOnKey] last found or stored it, so checking how it's wrapped costs no second request. */
     private var agreed: WrappedPlanningKey? = null
@@ -97,19 +97,27 @@ class PlanningSync(
         wrapping: PlanningKeyWrapping,
     ): ByteArray {
         val shared = transport.key()
-        if (shared == null) {
-            if (writeLock.isLocked()) return localKey
-            val wrapped = PlanningKeys.wrap(localKey, secret, budgetId, wrapping)
-            if (transport.putKey(wrapped, null)) return localKey.also { agreed = wrapped }
-            val stored = checkNotNull(transport.key())
-            return PlanningKeys.unwrap(stored, secret, budgetId).also { agreed = stored }
+        return when {
+            shared != null -> PlanningKeys.unwrap(shared.also { agreed = it }, secret, budgetId)
+            writeLock.isLocked() -> localKey
+            else -> shareKey(localKey, secret, wrapping)
         }
-        agreed = shared
-        return PlanningKeys.unwrap(shared, secret, budgetId)
+    }
+
+    /** Shares [localKey] wrapped under [secret], or adopts the key another device shared first. */
+    private suspend fun shareKey(
+        localKey: ByteArray,
+        secret: ByteArray,
+        wrapping: PlanningKeyWrapping,
+    ): ByteArray {
+        val wrapped = PlanningKeys.wrap(localKey, secret, budgetId, wrapping)
+        if (transport.putKey(wrapped, null)) return localKey.also { agreed = wrapped }
+        val stored = checkNotNull(transport.key())
+        return PlanningKeys.unwrap(stored, secret, budgetId).also { agreed = stored }
     }
 
     /** Whether [secret] unwraps the shared key as [agreeOnKey] last saw it; false before it ran. */
-    fun opensAgreedKey(secret: ByteArray): Boolean = agreed?.let { opens(it, secret) } == true
+    fun opensAgreedKey(secret: ByteArray): Boolean = agreed?.let { opens(it, secret, budgetId) } == true
 
     /** Whether [key] is the shared key [agreeOnKey] last saw, by its check, however that one is wrapped. */
     fun holdsAgreedKey(key: ByteArray): Boolean = agreed?.let { holds(it, key) } == true
@@ -126,18 +134,13 @@ class PlanningSync(
         wrapping: PlanningKeyWrapping,
     ): Boolean {
         val shared = agreed ?: transport.key() ?: return false
-        if (opens(shared, secret)) return true
+        if (opens(shared, secret, budgetId)) return true
         if (writeLock.isLocked() || !holds(shared, planningKey)) return false
         val rewrapped = PlanningKeys.wrap(planningKey, secret, budgetId, wrapping)
-        if (!opens(rewrapped, secret) || !transport.putKey(rewrapped, shared.keyId)) return false
+        if (!opens(rewrapped, secret, budgetId) || !transport.putKey(rewrapped, shared.keyId)) return false
         agreed = rewrapped
         return true
     }
-
-    private fun holds(
-        shared: WrappedPlanningKey,
-        key: ByteArray,
-    ): Boolean = shared.keyId == PlanningKeys.keyId(key) && shared.keyCheck.contentEquals(PlanningKeys.check(key))
 
     /**
      * Replaces the shared planning key, as after losing a device: takes in other devices' changes, swaps the wrapped key
@@ -152,7 +155,7 @@ class PlanningSync(
         keep: (ByteArray) -> Unit,
     ): Boolean {
         writeLock.requireWritable(budgetId)
-        download(PlanningCipher(from))
+        exchange.download(PlanningCipher(from))
         val wrapped = PlanningKeys.wrap(to, newSecret, budgetId, PlanningKeyWrapping.RECOVERY_KEY)
         if (!transport.putKey(wrapped, PlanningKeys.keyId(from))) return false
         switchKey(from, to, keep)
@@ -177,9 +180,15 @@ class PlanningSync(
         keep: (ByteArray) -> Unit,
     ): PlanningStartOverRefused? {
         writeLock.requireWritable(budgetId)
-        val shared = transport.key() ?: return PlanningStartOverRefused(PlanningStartOverRefusal.NO_KEY, null)
-        if (shared.keyId != stuckOn) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, shared.keyId)
-        if (secrets.any { opens(shared, it) }) return PlanningStartOverRefused(PlanningStartOverRefusal.OPENS, shared.keyId)
+        val shared = transport.key()
+        val refused =
+            when {
+                shared == null -> PlanningStartOverRefused(PlanningStartOverRefusal.NO_KEY, null)
+                shared.keyId != stuckOn -> PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, shared.keyId)
+                secrets.any { opens(shared, it, budgetId) } -> PlanningStartOverRefused(PlanningStartOverRefusal.OPENS, shared.keyId)
+                else -> null
+            }
+        if (refused != null) return refused
         switchKey(from, to, keep)
         log.restart()
         return transport.resetKey(PlanningKeys.wrap(to, newSecret, budgetId, PlanningKeyWrapping.RECOVERY_KEY), stuckOn)
@@ -198,12 +207,7 @@ class PlanningSync(
     }
 
     /** Whether [secret] unwraps the shared key as it is now; null when there is no shared key to check it against. */
-    suspend fun opensSharedKey(secret: ByteArray): Boolean? = transport.key()?.let { opens(it, secret) }
-
-    private fun opens(
-        shared: WrappedPlanningKey,
-        secret: ByteArray,
-    ): Boolean = runCatching { PlanningKeys.unwrap(shared, secret, budgetId) }.isSuccess
+    suspend fun opensSharedKey(secret: ByteArray): Boolean? = transport.key()?.let { opens(it, secret, budgetId) }
 
     /**
      * Re-seals local messages under [to] before [keep] stores it, so a switch cut short never leaves them under a key
@@ -221,77 +225,25 @@ class PlanningSync(
 
     suspend fun sync(cipher: PlanningCipher): PlanningSyncResult {
         val sending = !writeLock.isLocked()
-        var uploaded = if (sending) upload(cipher) else 0
-        val (received, hash) = download(cipher)
+        var uploaded = if (sending) exchange.upload(cipher) else 0
+        val (received, hash) = exchange.download(cipher)
         var downloaded = received
         if (sending && hash != log.hash() && dao.pendingMessages(budgetId).isEmpty()) {
             log.restart()
-            uploaded += upload(cipher)
-            downloaded += download(cipher).first
+            uploaded += exchange.upload(cipher)
+            downloaded += exchange.download(cipher).first
         }
         return PlanningSyncResult(uploaded, downloaded)
     }
-
-    /**
-     * Sends pending messages in batches. A batch the service refuses goes one message at a time, so one it won't take
-     * stays queued for next time without holding back the rest.
-     */
-    private suspend fun upload(cipher: PlanningCipher): Int {
-        var uploaded = 0
-        for (batch in batches(dao.pendingMessages(budgetId))) {
-            uploaded +=
-                if (send(batch)) {
-                    batch.size
-                } else {
-                    batch.takeIf { it.size > 1 }.orEmpty().count { send(listOf(it)) }
-                }
-        }
-        return uploaded
-    }
-
-    private suspend fun send(batch: List<PlanningMessageEntity>): Boolean {
-        try {
-            transport.send(batch.map { it.sealed() })
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            return false
-        }
-        batch.forEach { dao.markSent(budgetId, it.cell, it.timestamp) }
-        return true
-    }
-
-    /** Reads the feed from this device's cursor to its end; returns how many records changed, and the service's hash. */
-    private suspend fun download(cipher: PlanningCipher): Pair<Int, Int> {
-        var after = log.cursor()
-        var downloaded = 0
-        var pages = 0
-        while (true) {
-            val page = transport.messages(after)
-            check(!page.hasMore || page.cursor > after) { "Planning message page made no cursor progress" }
-            check(++pages <= MAX_PAGES) { "Planning message feed has too many pages" }
-            if (page.messages.isNotEmpty() || !page.hasMore) downloaded += log.receive(cipher, page.messages, page.cursor)
-            if (!page.hasMore) return downloaded to page.hash
-            after = page.cursor
-        }
-    }
-
-    private fun batches(messages: List<PlanningMessageEntity>): List<List<PlanningMessageEntity>> {
-        val batches = mutableListOf<MutableList<PlanningMessageEntity>>()
-        var bytes = 0
-        for (message in messages) {
-            val size = message.ciphertext.size + message.iv.size
-            if (batches.isEmpty() || batches.last().size == MAX_BATCH || bytes + size > MAX_BATCH_BYTES) {
-                batches += mutableListOf<PlanningMessageEntity>()
-                bytes = 0
-            }
-            batches.last() += message
-            bytes += size
-        }
-        return batches
-    }
 }
 
-private const val MAX_PAGES = 10_000
-private const val MAX_BATCH = 200
-private const val MAX_BATCH_BYTES = 120_000
+private fun holds(
+    shared: WrappedPlanningKey,
+    key: ByteArray,
+): Boolean = shared.keyId == PlanningKeys.keyId(key) && shared.keyCheck.contentEquals(PlanningKeys.check(key))
+
+private fun opens(
+    shared: WrappedPlanningKey,
+    secret: ByteArray,
+    budgetId: String,
+): Boolean = runCatching { PlanningKeys.unwrap(shared, secret, budgetId) }.isSuccess

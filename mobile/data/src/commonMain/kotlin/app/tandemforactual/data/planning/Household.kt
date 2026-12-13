@@ -50,7 +50,7 @@ data class Household(
                     (body["people"] as? JsonArray).orEmpty().mapNotNull { element ->
                         val person = element as? JsonObject ?: return@mapNotNull null
                         val id = person.text("id") ?: return@mapNotNull null
-                        HouseholdPerson(id, person.text("name").orEmpty(), person.long("share")?.toInt()?.coerceIn(0, 100) ?: 0)
+                        HouseholdPerson(id, person.text("name").orEmpty(), person.long("share")?.toInt()?.coerceIn(0, WHOLE_PERCENT) ?: 0)
                     },
                 accountOwners =
                     (body["accounts"] as? JsonObject)

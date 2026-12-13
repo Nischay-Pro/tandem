@@ -1,5 +1,6 @@
 package app.tandemforactual.data.regions.uk.retirement.lisa
 
+import app.tandemforactual.data.planning.WHOLE_BASIS_POINTS
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
@@ -32,10 +33,10 @@ object Lisa : RetirementPlan() {
     fun bonus(
         year: Int,
         contributedMinor: Long,
-    ): Long = contributedMinor.coerceIn(0, limitFor(year).limit.standardMinor) * BONUS_BASIS_POINTS / 10_000
+    ): Long = contributedMinor.coerceIn(0, limitFor(year).limit.standardMinor) * BONUS_BASIS_POINTS / WHOLE_BASIS_POINTS
 
     /** What taking out [withdrawnMinor] costs before 60, other than for a first home or terminal illness. */
-    fun withdrawalCharge(withdrawnMinor: Long): Long = withdrawnMinor * WITHDRAWAL_CHARGE_BASIS_POINTS / 10_000
+    fun withdrawalCharge(withdrawnMinor: Long): Long = withdrawnMinor * WITHDRAWAL_CHARGE_BASIS_POINTS / WHOLE_BASIS_POINTS
 
     /**
      * Whether you can still pay in during a tax year that starts in the calendar year you reach [age]: from 18 until the day

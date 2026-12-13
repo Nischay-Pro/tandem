@@ -268,15 +268,16 @@ class PlanningHistoryTest {
                 log.write(cipher, CustomReport.TYPE, "r", body, deleted = false)
 
                 assertEquals(3, dao.allHistory("b").size)
+                val undo = PlanningUndo(dao, "b", log)
                 val current =
-                    log
+                    undo
                         .history(cipher, 10)
                         .single()
                         .rows
                         .single()
                         .current
                 assertEquals(mapOf("name" to "Food", "tags" to "[\"a\"]", "note" to "n"), current)
-                assertEquals(emptyList(), log.history(PlanningCipher(PlanningCipher.newKey()), 10))
+                assertEquals(emptyList(), undo.history(PlanningCipher(PlanningCipher.newKey()), 10))
             } finally {
                 db.closeDatabase()
             }

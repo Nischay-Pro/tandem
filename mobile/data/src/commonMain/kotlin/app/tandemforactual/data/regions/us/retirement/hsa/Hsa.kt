@@ -1,5 +1,6 @@
 package app.tandemforactual.data.regions.us.retirement.hsa
 
+import app.tandemforactual.data.planning.WHOLE_PERCENT
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.AnnualLimit
 import app.tandemforactual.data.regions.global.retirement.CountedMoney
@@ -49,5 +50,11 @@ object Hsa : RetirementPlan() {
         status: MaritalStatus,
         sharePercent: Int,
     ): LimitChange? =
-        if (family && status != MaritalStatus.SINGLE) LimitChange(baseMinor * sharePercent / 100, LimitReason.SHARED_WITH_SPOUSE) else null
+        if (family &&
+            status != MaritalStatus.SINGLE
+        ) {
+            LimitChange(baseMinor * sharePercent / WHOLE_PERCENT, LimitReason.SHARED_WITH_SPOUSE)
+        } else {
+            null
+        }
 }

@@ -23,7 +23,7 @@ object CashFlow {
         val end = Day.parse(to)
         val dates = mutableListOf<Day>()
         var next = ActualRecurrence.nextDateFrom(value, start)
-        while (next != null && next >= start && next <= end && dates.size < MAX_OCCURRENCES) {
+        while (next != null && next in start..end && dates.size < MAX_OCCURRENCES) {
             if (dates.lastOrNull() == next) break
             dates += next
             next = ActualRecurrence.nextDateAfter(value, next)

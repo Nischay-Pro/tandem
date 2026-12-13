@@ -36,6 +36,9 @@ object AuSuper : RetirementPlan() {
 
     /** Unused cap can only be carried forward with a total super balance under this on the 30 June before the year. */
     const val CARRY_FORWARD_BALANCE_LIMIT = 50_000_000L
+    private const val EARLIEST_PRESERVATION_AGE = 55
+    private const val LATEST_PRESERVATION_AGE = 60
+    private const val LAST_BIRTH_YEAR_AT_EARLIEST_AGE = 1959
 
     /** Whether a total super balance of [balanceMinor] on the 30 June before a year allows unused cap to be carried in. */
     fun canCarryForward(balanceMinor: Long): Boolean = balanceMinor < CARRY_FORWARD_BALANCE_LIMIT
@@ -51,5 +54,9 @@ object AuSuper : RetirementPlan() {
      * rising a year for each year after to 60 for anyone born from July 1964. Births from January to June of a change-over
      * year reach it a year sooner.
      */
-    fun preservationAge(birthYear: Int): Int = (55 + birthYear - 1959).coerceIn(55, 60)
+    fun preservationAge(birthYear: Int): Int =
+        (EARLIEST_PRESERVATION_AGE + birthYear - LAST_BIRTH_YEAR_AT_EARLIEST_AGE).coerceIn(
+            EARLIEST_PRESERVATION_AGE,
+            LATEST_PRESERVATION_AGE,
+        )
 }
