@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.schedules.components
 
+import app.tandemforactual.data.actual.MAX_REPEAT_INTERVAL
 import app.tandemforactual.data.actual.MAX_SCHEDULE_NAME_LENGTH
+import app.tandemforactual.data.actual.MAX_SCHEDULE_OCCURRENCES
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
@@ -23,9 +25,6 @@ import app.tandemforactual.ui.generated.resources.schedules_error_payee_missing
 import app.tandemforactual.ui.generated.resources.schedules_error_repeats_invalid
 import app.tandemforactual.ui.generated.resources.schedules_error_start_date_invalid
 import org.jetbrains.compose.resources.StringResource
-
-private const val MAX_REPEAT_INTERVAL = 999
-private const val MAX_REPEAT_OCCURRENCES = 100_000
 
 /** A field the form flags, with the problem shown under it. */
 internal data class ScheduleDraftError(
@@ -117,7 +116,7 @@ private fun ScheduleEditDraft.repeatError(): ScheduleDraftError? {
     val interval = intervalDraft.toIntOrNull()
     val repeats = frequencyDraft != "once"
     return when {
-        repeats && (interval == null || interval !in 1..MAX_REPEAT_INTERVAL) -> {
+        repeats && (interval == null || interval !in 1..MAX_REPEAT_INTERVAL.toInt()) -> {
             ScheduleDraftError("interval", ScheduleDraftProblem.INTERVAL_INVALID)
         }
 
@@ -139,7 +138,7 @@ private fun ScheduleEditDraft.endError(): ScheduleDraftError? {
     val occurrences = endOccurrencesDraft.toIntOrNull()
     val endsOnDate = endModeDraft == "on_date"
     return when {
-        endModeDraft == "after_n_occurrences" && (occurrences == null || occurrences !in 1..MAX_REPEAT_OCCURRENCES) -> {
+        endModeDraft == "after_n_occurrences" && (occurrences == null || occurrences !in 1..MAX_SCHEDULE_OCCURRENCES.toInt()) -> {
             ScheduleDraftError("occurrences", ScheduleDraftProblem.REPEATS_INVALID)
         }
 

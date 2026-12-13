@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_OP_FIELD
 import app.tandemforactual.ui.core.DEFAULT_STAGE
 import app.tandemforactual.ui.core.INFLOW_FIELD
+import app.tandemforactual.ui.core.ISO_DATE
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.NUM1_FIELD
@@ -27,8 +28,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
-
-private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 
 /** Returns null when the rule uses anything the editor can't show faithfully. */
 internal fun JsonObject.toRuleDraftOrNull(formatAmount: (Long) -> String): RuleDraft? {

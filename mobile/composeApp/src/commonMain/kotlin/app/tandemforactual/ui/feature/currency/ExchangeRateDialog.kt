@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.rateHistory
+import app.tandemforactual.ui.core.ISO_DATE
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DateField
@@ -162,5 +163,3 @@ private fun EarlierRates(
 }
 
 private const val MAX_RATE_LENGTH = 14
-
-private val ISO_DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")

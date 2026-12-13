@@ -18,6 +18,8 @@ import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.COMPACT_DATE_LENGTH
+import app.tandemforactual.ui.core.COMPACT_MONTH_END
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DESCRIPTION_FIELD
 import app.tandemforactual.ui.core.HIDDEN_FIELD
@@ -278,7 +280,3 @@ private val columnLabels =
         TRANSFER_ACCT_COLUMN to Res.string.sync_history_field_transfer_acct,
         "imported_description" to Res.string.sync_history_field_imported_description,
     )
-
-private const val COMPACT_DATE_LENGTH = 8
-
-private const val COMPACT_MONTH_END = 6

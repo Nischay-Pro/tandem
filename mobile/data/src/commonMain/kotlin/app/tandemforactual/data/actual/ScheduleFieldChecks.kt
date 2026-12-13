@@ -10,10 +10,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
 private const val MAX_SCHEDULE_AMOUNT = 1_000_000_000L
-private const val MAX_REPEAT_INTERVAL = 999L
 private const val MAX_REPEAT_PATTERNS = 31
 private const val LAST_DAY_OF_MONTH = 31L
-private const val MAX_OCCURRENCES = 100_000L
 private const val FIRST_PRINTABLE = ' '
 private const val DELETE = '\u007f'
 private const val DATE_FORMAT = "Enter a schedule date as YYYY-MM-DD"
@@ -108,7 +106,7 @@ private fun validateEnd(
     if (config["endMode"] != null && endMode !in setOf("never", "after_n_occurrences", "on_date")) invalid("Choose a valid repeat end")
     if (endMode == "after_n_occurrences") {
         val n = wholeNumber(config["endOccurrences"])
-        if (n == null || n !in 1..MAX_OCCURRENCES) invalid("Occurrence count must be between 1 and 100,000")
+        if (n == null || n !in 1..MAX_SCHEDULE_OCCURRENCES) invalid("Occurrence count must be between 1 and 100,000")
     }
     if (endMode == "on_date") {
         val end = config.value("endDate") as? String

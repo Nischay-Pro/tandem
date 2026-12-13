@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.onboarding
 
 import app.tandemforactual.api.client.isLocalHttpHost
+import app.tandemforactual.ui.core.SCHEME_SEPARATOR
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
@@ -19,7 +20,7 @@ internal data class ServerAddressSuggestion(
 
 internal fun completeServerAddress(value: String): String {
     val address = value.trim().trimEnd('/')
-    if (address.isEmpty() || "://" in address) return address
+    if (address.isEmpty() || SCHEME_SEPARATOR in address) return address
     val host =
         address
             .substringBefore('/')
@@ -45,14 +46,14 @@ internal fun serverAddressSuggestions(
     recent: List<String>,
 ): List<ServerAddressSuggestion> {
     val typed = input.trim().trimEnd('/')
-    val needle = typed.substringAfter("://").lowercase()
+    val needle = typed.substringAfter(SCHEME_SEPARATOR).lowercase()
     val recentMatches =
         recent
-            .filter { !it.equals(typed, ignoreCase = true) && it.substringAfter("://").lowercase().contains(needle) }
+            .filter { !it.equals(typed, ignoreCase = true) && it.substringAfter(SCHEME_SEPARATOR).lowercase().contains(needle) }
             .map { ServerAddressSuggestion(it, Res.string.setup_address_used_before, recent = true) }
     val completed = completeServerAddress(typed)
     val completion =
-        if (typed.isNotEmpty() && "://" !in typed && serverAddressIsValid(completed)) {
+        if (typed.isNotEmpty() && SCHEME_SEPARATOR !in typed && serverAddressIsValid(completed)) {
             ServerAddressSuggestion(
                 completed,
                 if (completed.startsWith("http://")) Res.string.setup_address_home_network else Res.string.setup_secure_connection,

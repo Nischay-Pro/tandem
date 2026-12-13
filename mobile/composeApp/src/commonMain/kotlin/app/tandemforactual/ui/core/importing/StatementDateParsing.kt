@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.COMPACT_DATE_LENGTH
+import app.tandemforactual.ui.core.COMPACT_MONTH_END
 import app.tandemforactual.ui.core.DATE_PARTS
 import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.MAX_YEAR
@@ -189,8 +191,6 @@ private fun validateIsoDate(value: String) {
     if (year !in 1..MAX_YEAR || day !in 1..days) throw StatementImportParseException(Res.string.accounts_import_date_invalid)
 }
 
-private const val COMPACT_DATE_LENGTH = 8
-private const val COMPACT_MONTH_END = 6
 private const val TWO_DIGIT_YEAR_PIVOT = 50
 private const val CURRENT_CENTURY_START = 2000
 private const val PREVIOUS_CENTURY_START = 1900

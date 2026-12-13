@@ -495,3 +495,7 @@ internal const val HALF_TURN_DEGREES = FULL_TURN_DEGREES / 2
 internal const val THREE_QUARTER_TURN_DEGREES = FULL_TURN_DEGREES * 3 / 4
 internal const val MERCHANT_HEADER_LINES = 6
 internal const val MIN_MERCHANT_LETTERS = 3
+internal const val COMPACT_DATE_LENGTH = 8
+internal const val COMPACT_MONTH_END = 6
+internal val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
+internal const val SCHEME_SEPARATOR = "://"

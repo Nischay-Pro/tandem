@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.feature.onboarding
 
-private const val MAX_PORT = 65_535
+import app.tandemforactual.ui.core.SCHEME_SEPARATOR
 
-private const val SCHEME_SEPARATOR = "://"
+private const val MAX_PORT = 65_535
 
 internal fun serverAddressIsValid(value: String): Boolean {
     val address = value.trim()

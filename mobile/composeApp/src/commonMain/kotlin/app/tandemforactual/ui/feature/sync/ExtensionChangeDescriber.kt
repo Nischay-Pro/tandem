@@ -7,6 +7,7 @@ import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.TargetSnooze
+import app.tandemforactual.ui.core.ISO_DATE
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -212,11 +213,10 @@ internal class ExtensionChangeDescriber(
     }
 
     /** An id as the name it stands for, and a date as the app shows dates. */
-    private fun readable(content: String) = names[content] ?: content.takeUnless(DATE::matches) ?: formatLiveDate(content)
+    private fun readable(content: String) = names[content] ?: content.takeUnless(ISO_DATE::matches) ?: formatLiveDate(content)
 
     private companion object {
         val NAME_FIELDS = listOf(NAME_FIELD, PAYEE_NAME_FIELD, "label", "title", "retailer")
-        val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
     }
 }
 
