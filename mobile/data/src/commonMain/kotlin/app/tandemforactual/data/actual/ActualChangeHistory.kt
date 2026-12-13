@@ -109,35 +109,37 @@ class ActualChangeHistory(
         if (set.rows.any { losesTransferLink(it) }) {
             throw ActualEditException("This change linked or unlinked a transfer that undo can’t restore. Edit the transaction instead.")
         }
-        var reverted = 0
-        var skipped = 0
+        var result = UndoResult(0, 0)
         writer.batch {
-            for (row in set.rows) {
-                if (row.dataset in MAPPING_TABLES) continue
-                if (row.created) {
-                    if (latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)) {
-                        skipped++
-                    } else {
-                        writer.update(row.dataset, row.row, mapOf("tombstone" to 1L))
-                        reverted++
-                    }
-                    continue
-                }
-                val fields = LinkedHashMap<String, Any?>()
-                for (field in row.fields) {
-                    val current = latest(row.dataset, row.row, field.column)
-                    val before = earlierValue(row.dataset, field)
-                    if (before == null || current?.first != field.timestamp) {
-                        skipped++
-                    } else {
-                        fields[field.column] = before.value
-                        reverted++
-                    }
-                }
-                writer.update(row.dataset, row.row, fields)
+            set.rows.filter { it.dataset !in MAPPING_TABLES }.forEach { row ->
+                val undone = if (row.created) undoCreated(row) else undoFields(row)
+                result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped)
             }
         }
-        return UndoResult(reverted, skipped)
+        return result
+    }
+
+    /** Deletes a row the edit created, unless something deleted it since. */
+    private fun undoCreated(row: RowChange): UndoResult {
+        if (latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)) return UndoResult(0, 1)
+        writer.update(row.dataset, row.row, mapOf("tombstone" to 1L))
+        return UndoResult(1, 0)
+    }
+
+    /** Writes back each field's earlier value, skipping fields changed again since. */
+    private fun undoFields(row: RowChange): UndoResult {
+        val fields = LinkedHashMap<String, Any?>()
+        var reverted = 0
+        for (field in row.fields) {
+            val current = latest(row.dataset, row.row, field.column)
+            val before = earlierValue(row.dataset, field)
+            if (before != null && current?.first == field.timestamp) {
+                fields[field.column] = before.value
+                reverted++
+            }
+        }
+        writer.update(row.dataset, row.row, fields)
+        return UndoResult(reverted, row.fields.size - reverted)
     }
 
     private fun losesTransferLink(row: RowChange): Boolean =

@@ -18,7 +18,7 @@ internal object FormulaFunctions {
 
     val BUILT_IN: Map<String, FormulaFunction> =
         mapOf(
-            "SUM" to aggregate { values -> FormulaValue.Number(values.fold(0.0, FormulaCoercion::add)) },
+            "SUM" to aggregate { values -> FormulaValue.Number(values.fold(0.0, FormulaArithmetic::add)) },
             "PRODUCT" to aggregate { values -> FormulaCoercion.finite(values.fold(1.0) { a, b -> a * b }) },
             "MIN" to aggregate { values -> FormulaValue.Number(values.minOrNull() ?: 0.0) },
             "MAX" to aggregate { values -> FormulaValue.Number(values.maxOrNull() ?: 0.0) },
@@ -27,7 +27,7 @@ internal object FormulaFunctions {
                     if (values.isEmpty()) {
                         FormulaValue.Error(FormulaErrorType.DIV_BY_ZERO)
                     } else {
-                        FormulaValue.Number(values.fold(0.0, FormulaCoercion::add) / values.size)
+                        FormulaValue.Number(values.fold(0.0, FormulaArithmetic::add) / values.size)
                     }
                 },
             "ABS" to numeric(1) { (x) -> FormulaValue.Number(abs(x)) },
@@ -37,7 +37,7 @@ internal object FormulaFunctions {
             "SIGN" to numeric(1) { (x) -> FormulaValue.Number(sign(x)) },
             "INT" to numeric(1) { (x) -> FormulaValue.Number(if (x < 0) -floor(-x) else floor(x)) },
             "PI" to numeric(0) { FormulaValue.Number(kotlin.math.PI) },
-            "ROUND" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(FormulaCoercion.roundHalfAway(x, places)) },
+            "ROUND" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(FormulaArithmetic.roundHalfAway(x, places)) },
             "ROUNDUP" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(awayFromZero(x, places, ::ceil)) },
             "ROUNDDOWN" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(awayFromZero(x, places, ::floor)) },
             "TRUNC" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(awayFromZero(x, places, ::floor)) },

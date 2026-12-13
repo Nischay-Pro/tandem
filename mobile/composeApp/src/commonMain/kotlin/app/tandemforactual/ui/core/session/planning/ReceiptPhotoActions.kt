@@ -3,6 +3,12 @@ package app.tandemforactual.ui.core.session.planning
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.planning.ReceiptPhotos
+import app.tandemforactual.data.planning.adoptActualIds
+import app.tandemforactual.data.planning.deleteAll
+import app.tandemforactual.data.planning.keyFor
+import app.tandemforactual.data.planning.removeAddedBefore
+import app.tandemforactual.data.planning.removeOldestBeyond
+import app.tandemforactual.data.planning.removeOrphans
 import app.tandemforactual.data.store.actualTransactionIds
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.isLocked

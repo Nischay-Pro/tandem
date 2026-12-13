@@ -81,7 +81,7 @@ class ActualDataHealth(
 
     /** Names transactions, accounts or payees by id for display, transactions with their date, amount and account. */
     fun rows(found: List<String>): List<HealthRow> =
-        found.chunked(500).flatMap { chunk ->
+        found.chunked(SQL_PARAMETERS_PER_QUERY).flatMap { chunk ->
             val marks = chunk.joinToString { "?" }
             db
                 .query(
@@ -101,3 +101,5 @@ class ActualDataHealth(
                 }
         }
 }
+
+private const val SQL_PARAMETERS_PER_QUERY = 500

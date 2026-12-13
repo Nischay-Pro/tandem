@@ -93,181 +93,220 @@ class PlanningStoreTest {
 
     @Test
     fun savesRetirementProfiles(): Unit =
+        withStore { store ->
+            val profile =
+                RetirementProfile(
+                    "us-401k",
+                    listOf("acct-1", "acct-2"),
+                    1985,
+                    true,
+                    500_000,
+                    2026,
+                    9_000_000,
+                    600,
+                    EmployerMatch(
+                        listOf(MatchTier(10_000, MatchBand.AMOUNT, 100_000)),
+                        capMinor = 50_000,
+                        vesting = Vesting(listOf(VestingStep(1, 5_000), VestingStep(2, 10_000))),
+                        joinedYear = 2022,
+                        joinedMonth = 4,
+                    ),
+                    mapOf(2027 to 2_500_000L),
+                    roomStart = RoomStart(2026, 700_000),
+                )
+            store.save(profile)
+            store.save(RetirementProfile("us-ira"))
+            store.put(
+                "broken",
+                RetirementProfile.TYPE,
+                kotlinx.serialization.json.Json
+                    .parseToJsonElement(
+                        """{"match":{"tiers":[1,{"band":"NOPE"},{"band":"AMOUNT"}]}}""",
+                    ).jsonObject,
+            )
+            assertEquals(
+                listOf(MatchTier(0, MatchBand.AMOUNT, 0)),
+                store
+                    .retirementProfiles()
+                    .first()
+                    .first { it.planId == "broken" }
+                    .match!!
+                    .tiers,
+            )
+            store.deleteRetirementProfile("broken")
+            assertEquals(setOf(profile, RetirementProfile("us-ira")), store.retirementProfiles().first().toSet())
+            store.deleteRetirementProfile("us-ira")
+            assertEquals(listOf("us-401k"), store.retirementProfiles().first().map { it.planId })
+        }
+
+    @Test
+    fun savesDebtAndDepositTerms(): Unit =
+        withStore { store ->
+            val card = DebtTerms("debt-2", "card", kind = DebtKind.CARD, paysInFull = true)
+            store.save(card)
+            assertEquals(card, store.debtTerms().first().first { it.id == "debt-2" })
+            store.put(
+                "debt-3",
+                DebtTerms.TYPE,
+                kotlinx.serialization.json.buildJsonObject {
+                    put("kind", kotlinx.serialization.json.JsonPrimitive("WEIRD"))
+                },
+            )
+            assertEquals(
+                DebtKind.UNSPECIFIED,
+                store
+                    .debtTerms()
+                    .first()
+                    .first { it.id == "debt-3" }
+                    .kind,
+            )
+            store.delete("debt-2", DebtTerms.TYPE)
+            store.delete("debt-3", DebtTerms.TYPE)
+            val deposit = DepositTerms("dep-1", "fd", 725, Compounding.QUARTERLY, 5_000, "2028-01-15")
+            store.save(deposit)
+            assertEquals(listOf(deposit), store.depositTerms().first())
+            store.deleteDepositTerms("dep-1")
+            assertEquals(emptyList(), store.depositTerms().first())
+        }
+
+    @Test
+    fun savesReimbursementsAndSharedBills(): Unit =
+        withStore { store ->
+            val owed = Reimbursement("tx-1", 4_200, "Sam", "Dinner", "2026-11-20", claimBy = "2027-03-31")
+            store.save(owed)
+            store.save(Reimbursement("tx-2", 900))
+            assertFalse(owed.received)
+            assertTrue(owed.claimDueBy("2027-03-31"))
+            assertFalse(owed.claimDueBy("2027-03-30"))
+            assertFalse(owed.copy(receivedOn = "2026-12-01").claimDueBy("2027-04-01"))
+            assertFalse(Reimbursement("tx-2", 900).claimDueBy("2099-01-01"))
+            assertEquals("2027-03-31", Reimbursement.claimDeadline("us-health-fsa", "2026-11-20"))
+            assertEquals(null, Reimbursement.claimDeadline("us-hsa", "2026-11-20"))
+            assertTrue("us-health-fsa" in Reimbursement.claimPlans)
+            store.save(owed.copy(receivedOn = "2026-11-25"))
+            store.deleteReimbursement("tx-2")
+            assertEquals(listOf(owed.copy(receivedOn = "2026-11-25")), store.reimbursements().first())
+            assertTrue(
+                store
+                    .reimbursements()
+                    .first()
+                    .single()
+                    .received,
+            )
+            val alex = SharedBillMember("Alex", "alex", 4_000, "Zelle from Alex")
+            val bill = SharedBill("b1", "Phone plan", "phone-plan", listOf(alex), startMonth = "2026-11")
+            store.save(bill)
+            store.save(bill.copy(id = "b2"))
+            store.deleteSharedBill("b2")
+            assertEquals(listOf(bill), store.sharedBills().first())
+        }
+
+    @Test
+    fun savesJurisdictionPeriodsOutlookAndPensions(): Unit =
+        withStore { store ->
+            val home = JurisdictionPeriod("p1", PeriodKind.RESIDENCE, Region.IN, "2018-01", "2023-06")
+            store.save(home)
+            store.save(JurisdictionPeriod("p2", PeriodKind.RESIDENCE, Region.US, "2023-07"))
+            store.put("p3", JurisdictionPeriod.TYPE, JsonObject(mapOf("kind" to JsonPrimitive("NOPE"))))
+            store.deleteJurisdictionPeriod("p2")
+            assertEquals(listOf(home), store.jurisdictionPeriods().first())
+            assertNull(store.retirementOutlook().first())
+            val outlook = RetirementOutlook(67, 95, 4_000_000, 1_200_000, 600, 1_200, 250)
+            store.save(outlook)
+            assertEquals(outlook, store.retirementOutlook().first())
+            val cpp = PensionEstimate("ca-cpp", 90_000, 65)
+            store.save(cpp)
+            store.save(PensionEstimate("ca-oas", 70_000, 70))
+            store.put("broken", PensionEstimate.TYPE, JsonObject(mapOf("monthlyMinor" to JsonPrimitive(1))))
+            store.put("no-amount", PensionEstimate.TYPE, JsonObject(emptyMap()))
+            store.deletePensionEstimate("ca-oas")
+            assertEquals(listOf(cpp), store.pensionEstimates().first())
+        }
+
+    @Test
+    fun savesSettingsAndIgnoredChecks(): Unit =
+        withStore { store ->
+            assertEquals(PlanningSettings(), store.settings().first())
+            store.save(PlanningSettings(listOf("US", "IN")))
+            assertEquals(listOf("US", "IN"), store.settings().first().regions)
+            store.save(PlanningSettings(listOf("US"), listOf("UNUSED_PAYEES:p1")))
+            assertEquals(listOf("UNUSED_PAYEES:p1"), store.settings().first().ignoredChecks)
+            store.ignoreChecks(listOf("UNUSED_PAYEES:p2", "UNUSED_PAYEES:p1", "UNUSED_PAYEES:p2"))
+            store.save(PlanningSettings(listOf("US", "CA")))
+            assertEquals(PlanningSettings(listOf("US", "CA"), listOf("UNUSED_PAYEES:p1", "UNUSED_PAYEES:p2")), store.settings().first())
+            assertEquals(null, IgnoredCheck.fromJson(JsonObject(emptyMap())))
+            assertTrue(PlanningStore.isBackedUp(IgnoredCheck.TYPE))
+        }
+
+    @Test
+    fun savesHoldingsAndAccountChoices(): Unit =
+        withStore { store ->
+            val fund = Holding("h-2", "brokerage", "vwrl", "12.5", 100_000, 9_000)
+            val apple = Holding("h-1", "brokerage", "AAPL", "3", 50_000)
+            store.save(fund)
+            store.save(apple)
+            assertEquals(listOf(apple, fund), store.holdings().first())
+            store.deleteHolding("h-1")
+            assertEquals(listOf(fund), store.holdings().first())
+            store.save(AccountIconChoice("checking", "wallet"))
+            assertEquals(listOf(AccountIconChoice("checking", "wallet")), store.accountIcons().first())
+            store.deleteAccountIcon("checking")
+            assertEquals(emptyList(), store.accountIcons().first())
+            store.setBankSyncSignFlip("checking", true)
+            store.setBankSyncSignFlip("card", true)
+            assertEquals(setOf("checking", "card"), store.bankSyncSignFlips().first())
+            store.setBankSyncSignFlip("card", false)
+            assertEquals(setOf("checking"), store.bankSyncSignFlips().first())
+        }
+
+    @Test
+    fun savesTemplatesPaySchedulesAndPaymentFormats(): Unit =
+        withStore { store ->
+            val tea = TransactionTemplate("tt-1", null, "Tea House", 300, false, null, null, null)
+            store.save(tea)
+            store.put("broken-template", TransactionTemplate.TYPE, JsonObject(emptyMap()))
+            assertEquals(listOf(tea), store.transactionTemplates().first())
+            store.deleteTransactionTemplate("tt-1")
+            store.delete("broken-template", TransactionTemplate.TYPE)
+            assertNull(store.paySchedule().first())
+            val pay = PaySchedule(PayFrequency.BIWEEKLY, "2026-12-11", 250_000)
+            store.save(pay)
+            assertEquals(pay, store.paySchedule().first())
+            store.deletePaySchedule()
+            assertNull(store.paySchedule().first())
+            val upi = CustomPaymentFormat("f-1", "upi", "(?<amount>\\d+)", "Paid 12")
+            val bank = CustomPaymentFormat("f-2", "Bank", "spent (?<amount>\\d+)", "spent 4")
+            store.save(upi)
+            store.save(bank)
+            assertEquals(listOf(bank, upi), store.paymentFormats().first())
+            store.deletePaymentFormat("f-2")
+            assertEquals(listOf(upi), store.paymentFormats().first())
+        }
+
+    @Test
+    fun savesCustomReportsAndSearches(): Unit =
+        withStore { store ->
+            val trips = CustomReport("r-2", "trips", grouping = ReportGrouping.PAYEE)
+            val food = CustomReport("r-1", "Food", categoryIds = listOf("cat-1"))
+            store.save(trips)
+            store.save(food)
+            assertEquals(listOf(food, trips), store.customReports().first())
+            store.deleteCustomReport("r-1")
+            assertEquals(listOf(trips), store.customReports().first())
+            val coffee = SavedSearch("s-1", "coffee", "cafe", listOf(SavedSearchFilter("TAG", "treat", "#treat")))
+            val big = SavedSearch("s-2", "Big", filters = listOf(SavedSearchFilter("OUTFLOW_AT_LEAST", "10000", "Over 100")))
+            store.save(coffee)
+            store.save(big)
+            assertEquals(listOf(big, coffee), store.savedSearches().first())
+            store.deleteSavedSearch("s-2")
+            assertEquals(listOf(coffee), store.savedSearches().first())
+        }
+
+    private fun withStore(block: suspend (PlanningStore) -> Unit): Unit =
         runBlocking {
             val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
-                val store = PlanningStore(db.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1_000L }
-                val profile =
-                    RetirementProfile(
-                        "us-401k",
-                        listOf("acct-1", "acct-2"),
-                        1985,
-                        true,
-                        500_000,
-                        2026,
-                        9_000_000,
-                        600,
-                        EmployerMatch(
-                            listOf(MatchTier(10_000, MatchBand.AMOUNT, 100_000)),
-                            capMinor = 50_000,
-                            vesting = Vesting(listOf(VestingStep(1, 5_000), VestingStep(2, 10_000))),
-                            joinedYear = 2022,
-                            joinedMonth = 4,
-                        ),
-                        mapOf(2027 to 2_500_000L),
-                        roomStart = RoomStart(2026, 700_000),
-                    )
-                store.save(profile)
-                store.save(RetirementProfile("us-ira"))
-                val card = DebtTerms("debt-2", "card", kind = DebtKind.CARD, paysInFull = true)
-                store.save(card)
-                assertEquals(card, store.debtTerms().first().first { it.id == "debt-2" })
-                store.put(
-                    "debt-3",
-                    DebtTerms.TYPE,
-                    kotlinx.serialization.json.buildJsonObject {
-                        put("kind", kotlinx.serialization.json.JsonPrimitive("WEIRD"))
-                    },
-                )
-                assertEquals(
-                    DebtKind.UNSPECIFIED,
-                    store
-                        .debtTerms()
-                        .first()
-                        .first { it.id == "debt-3" }
-                        .kind,
-                )
-                store.delete("debt-2", DebtTerms.TYPE)
-                store.delete("debt-3", DebtTerms.TYPE)
-                store.put(
-                    "broken",
-                    RetirementProfile.TYPE,
-                    kotlinx.serialization.json.Json
-                        .parseToJsonElement(
-                            """{"match":{"tiers":[1,{"band":"NOPE"},{"band":"AMOUNT"}]}}""",
-                        ).jsonObject,
-                )
-                assertEquals(
-                    listOf(MatchTier(0, MatchBand.AMOUNT, 0)),
-                    store
-                        .retirementProfiles()
-                        .first()
-                        .first { it.planId == "broken" }
-                        .match!!
-                        .tiers,
-                )
-                store.deleteRetirementProfile("broken")
-                assertEquals(setOf(profile, RetirementProfile("us-ira")), store.retirementProfiles().first().toSet())
-                val owed = Reimbursement("tx-1", 4_200, "Sam", "Dinner", "2026-11-20", claimBy = "2027-03-31")
-                store.save(owed)
-                store.save(Reimbursement("tx-2", 900))
-                assertFalse(owed.received)
-                assertTrue(owed.claimDueBy("2027-03-31"))
-                assertFalse(owed.claimDueBy("2027-03-30"))
-                assertFalse(owed.copy(receivedOn = "2026-12-01").claimDueBy("2027-04-01"))
-                assertFalse(Reimbursement("tx-2", 900).claimDueBy("2099-01-01"))
-                assertEquals("2027-03-31", Reimbursement.claimDeadline("us-health-fsa", "2026-11-20"))
-                assertEquals(null, Reimbursement.claimDeadline("us-hsa", "2026-11-20"))
-                assertTrue("us-health-fsa" in Reimbursement.claimPlans)
-                store.save(owed.copy(receivedOn = "2026-11-25"))
-                store.deleteReimbursement("tx-2")
-                assertEquals(listOf(owed.copy(receivedOn = "2026-11-25")), store.reimbursements().first())
-                assertTrue(
-                    store
-                        .reimbursements()
-                        .first()
-                        .single()
-                        .received,
-                )
-                val home = JurisdictionPeriod("p1", PeriodKind.RESIDENCE, Region.IN, "2018-01", "2023-06")
-                store.save(home)
-                store.save(JurisdictionPeriod("p2", PeriodKind.RESIDENCE, Region.US, "2023-07"))
-                store.put("p3", JurisdictionPeriod.TYPE, JsonObject(mapOf("kind" to JsonPrimitive("NOPE"))))
-                store.deleteJurisdictionPeriod("p2")
-                assertEquals(listOf(home), store.jurisdictionPeriods().first())
-                val alex = SharedBillMember("Alex", "alex", 4_000, "Zelle from Alex")
-                val bill = SharedBill("b1", "Phone plan", "phone-plan", listOf(alex), startMonth = "2026-11")
-                store.save(bill)
-                store.save(bill.copy(id = "b2"))
-                store.deleteSharedBill("b2")
-                assertEquals(listOf(bill), store.sharedBills().first())
-                assertEquals(PlanningSettings(), store.settings().first())
-                store.save(PlanningSettings(listOf("US", "IN")))
-                assertEquals(listOf("US", "IN"), store.settings().first().regions)
-                store.save(PlanningSettings(listOf("US"), listOf("UNUSED_PAYEES:p1")))
-                assertEquals(listOf("UNUSED_PAYEES:p1"), store.settings().first().ignoredChecks)
-                store.ignoreChecks(listOf("UNUSED_PAYEES:p2", "UNUSED_PAYEES:p1", "UNUSED_PAYEES:p2"))
-                store.save(PlanningSettings(listOf("US", "CA")))
-                assertEquals(PlanningSettings(listOf("US", "CA"), listOf("UNUSED_PAYEES:p1", "UNUSED_PAYEES:p2")), store.settings().first())
-                assertEquals(null, IgnoredCheck.fromJson(JsonObject(emptyMap())))
-                assertTrue(PlanningStore.isBackedUp(IgnoredCheck.TYPE))
-                store.deleteRetirementProfile("us-ira")
-                assertEquals(listOf("us-401k"), store.retirementProfiles().first().map { it.planId })
-                val trips = CustomReport("r-2", "trips", grouping = ReportGrouping.PAYEE)
-                val food = CustomReport("r-1", "Food", categoryIds = listOf("cat-1"))
-                val deposit = DepositTerms("dep-1", "fd", 725, Compounding.QUARTERLY, 5_000, "2028-01-15")
-                store.save(deposit)
-                assertEquals(listOf(deposit), store.depositTerms().first())
-                store.deleteDepositTerms("dep-1")
-                assertEquals(emptyList(), store.depositTerms().first())
-                val fund = Holding("h-2", "brokerage", "vwrl", "12.5", 100_000, 9_000)
-                val apple = Holding("h-1", "brokerage", "AAPL", "3", 50_000)
-                store.save(fund)
-                store.save(apple)
-                assertEquals(listOf(apple, fund), store.holdings().first())
-                store.deleteHolding("h-1")
-                assertEquals(listOf(fund), store.holdings().first())
-                store.save(AccountIconChoice("checking", "wallet"))
-                assertEquals(listOf(AccountIconChoice("checking", "wallet")), store.accountIcons().first())
-                store.deleteAccountIcon("checking")
-                assertEquals(emptyList(), store.accountIcons().first())
-                store.setBankSyncSignFlip("checking", true)
-                store.setBankSyncSignFlip("card", true)
-                assertEquals(setOf("checking", "card"), store.bankSyncSignFlips().first())
-                store.setBankSyncSignFlip("card", false)
-                assertEquals(setOf("checking"), store.bankSyncSignFlips().first())
-                val tea = TransactionTemplate("tt-1", null, "Tea House", 300, false, null, null, null)
-                store.save(tea)
-                store.put("broken-template", TransactionTemplate.TYPE, JsonObject(emptyMap()))
-                assertEquals(listOf(tea), store.transactionTemplates().first())
-                store.deleteTransactionTemplate("tt-1")
-                assertNull(store.paySchedule().first())
-                val pay = PaySchedule(PayFrequency.BIWEEKLY, "2026-12-11", 250_000)
-                store.save(pay)
-                assertEquals(pay, store.paySchedule().first())
-                store.deletePaySchedule()
-                assertNull(store.paySchedule().first())
-                assertNull(store.retirementOutlook().first())
-                val outlook = RetirementOutlook(67, 95, 4_000_000, 1_200_000, 600, 1_200, 250)
-                store.save(outlook)
-                assertEquals(outlook, store.retirementOutlook().first())
-                store.delete("broken-template", TransactionTemplate.TYPE)
-                store.save(trips)
-                store.save(food)
-                assertEquals(listOf(food, trips), store.customReports().first())
-                store.deleteCustomReport("r-1")
-                assertEquals(listOf(trips), store.customReports().first())
-                val coffee = SavedSearch("s-1", "coffee", "cafe", listOf(SavedSearchFilter("TAG", "treat", "#treat")))
-                val big = SavedSearch("s-2", "Big", filters = listOf(SavedSearchFilter("OUTFLOW_AT_LEAST", "10000", "Over 100")))
-                store.save(coffee)
-                store.save(big)
-                assertEquals(listOf(big, coffee), store.savedSearches().first())
-                store.deleteSavedSearch("s-2")
-                assertEquals(listOf(coffee), store.savedSearches().first())
-                val upi = CustomPaymentFormat("f-1", "upi", "(?<amount>\\d+)", "Paid 12")
-                val bank = CustomPaymentFormat("f-2", "Bank", "spent (?<amount>\\d+)", "spent 4")
-                store.save(upi)
-                store.save(bank)
-                assertEquals(listOf(bank, upi), store.paymentFormats().first())
-                store.deletePaymentFormat("f-2")
-                assertEquals(listOf(upi), store.paymentFormats().first())
-                val cpp = PensionEstimate("ca-cpp", 90_000, 65)
-                store.save(cpp)
-                store.save(PensionEstimate("ca-oas", 70_000, 70))
-                store.put("broken", PensionEstimate.TYPE, JsonObject(mapOf("monthlyMinor" to JsonPrimitive(1))))
-                store.put("no-amount", PensionEstimate.TYPE, JsonObject(emptyMap()))
-                store.deletePensionEstimate("ca-oas")
-                assertEquals(listOf(cpp), store.pensionEstimates().first())
+                block(PlanningStore(db.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1_000L })
             } finally {
                 db.close()
             }

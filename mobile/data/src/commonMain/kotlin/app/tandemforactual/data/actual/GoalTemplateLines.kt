@@ -7,7 +7,7 @@ package app.tandemforactual.data.actual
  */
 fun goalTemplateLine(template: GoalTemplate): String? {
     if (template.type == "goal") return "$GOAL_PREFIX ${jsText(template.amount)}"
-    val prefix = if (template.priority == null || template.priority == 0) TEMPLATE_PREFIX else "$TEMPLATE_PREFIX-${template.priority}"
+    val prefix = templatePrefix(template.priority)
     val limit = template.limit?.let { " ${limitText(it)}" }.orEmpty()
     return when (template.type) {
         "simple" -> {
@@ -15,11 +15,11 @@ fun goalTemplateLine(template: GoalTemplate): String? {
         }
 
         "schedule" -> {
-            "$prefix schedule${if (template.full) " full" else ""} ${template.name}${adjustmentText(template)}"
+            scheduleLine(prefix, template)
         }
 
         "percentage" -> {
-            "$prefix ${jsText(template.percent)}% of ${if (template.previous) "previous " else ""}${template.category}".trim()
+            percentageLine(prefix, template)
         }
 
         "periodic" -> {
@@ -29,12 +29,11 @@ fun goalTemplateLine(template: GoalTemplate): String? {
         }
 
         "by", "spend" -> {
-            val from = if (template.type == "spend" && template.from != null) " spend from ${template.from}" else ""
-            "$prefix ${jsText(template.amount)} by ${template.month}$from${repeatText(template)}"
+            targetLine(prefix, template)
         }
 
         "remainder" -> {
-            "$prefix remainder${if (template.weight != 1) " ${template.weight}" else ""}$limit"
+            "$prefix remainder${weightText(template)}$limit"
         }
 
         "average" -> {
@@ -54,6 +53,29 @@ fun goalTemplateLine(template: GoalTemplate): String? {
         }
     }
 }
+
+private fun templatePrefix(priority: Int?): String =
+    if (priority == null || priority == 0) TEMPLATE_PREFIX else "$TEMPLATE_PREFIX-$priority"
+
+private fun scheduleLine(
+    prefix: String,
+    template: GoalTemplate,
+): String = "$prefix schedule${if (template.full) " full" else ""} ${template.name}${adjustmentText(template)}"
+
+private fun percentageLine(
+    prefix: String,
+    template: GoalTemplate,
+): String = "$prefix ${jsText(template.percent)}% of ${if (template.previous) "previous " else ""}${template.category}".trim()
+
+private fun targetLine(
+    prefix: String,
+    template: GoalTemplate,
+): String {
+    val from = if (template.type == "spend" && template.from != null) " spend from ${template.from}" else ""
+    return "$prefix ${jsText(template.amount)} by ${template.month}$from${repeatText(template)}"
+}
+
+private fun weightText(template: GoalTemplate): String = if (template.weight != 1) " ${template.weight}" else ""
 
 private fun limitText(limit: GoalTemplateLimit): String {
     val base =

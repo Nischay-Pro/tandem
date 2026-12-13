@@ -67,7 +67,7 @@ class ActualReaderOptionsTest {
         db.execute("UPDATE transactions SET amount = -1234 WHERE id = ?", id)
         val csv = ActualBudgetReader(db).exportCsv("2000-01-01", "2099-12-31")
         assertTrue(csv.startsWith("Date,Account,Payee,Category,Amount,Notes,Status\n"))
-        assertTrue("\"Lunch, with \"\"Sam\"\"\"" in csv)
+        assertTrue(""""Lunch, with ""Sam"""""" in csv)
         assertTrue(",-12.34," in csv && "Reconciled" in csv)
         assertTrue("Cleared" in csv.replace("Reconciled", "") || other == null)
         assertTrue("Not cleared" in csv || db.first("SELECT count(*) AS n FROM v_transactions")!!["n"] == 2L)
@@ -128,7 +128,7 @@ class ActualReaderOptionsTest {
         val csv = ActualBudgetReader(db).exportCsv("2000-01-01", "2099-12-31")
         val line = csv.lines().single { "HYPERLINK" in it }
         assertTrue("'@SUM(A1),'+1+1," in line, line)
-        assertTrue(",-12.34,\"'=HYPERLINK(\"\"http://x\"\")\"," in line, line)
+        assertTrue(""",-12.34,"'=HYPERLINK(""http://x"")",""" in line, line)
         assertTrue(csv.lines().none { it.split(",").any { cell -> cell.startsWith("=") || cell.startsWith("@") || cell.startsWith("\t") } })
         db.close()
     }
@@ -173,7 +173,7 @@ class ActualReaderOptionsTest {
         assertEquals(JsonPrimitive("pre"), loaded["stage"])
         assertTrue("conditionsOp" !in loaded)
         val conditions = loaded.getValue("conditions").jsonArray.map { it.jsonObject }
-        assertEquals("[\"new\",\"x\"]", conditions[0].getValue("value").toString())
+        assertEquals("""["new","x"]""", conditions[0].getValue("value").toString())
         assertEquals(JsonPrimitive("imported_payee"), conditions[1]["field"])
         val actions = loaded.getValue("actions").jsonArray.map { it.jsonObject }
         assertEquals(listOf("number", "id", null, "id"), actions.map { (it["type"] as JsonPrimitive?)?.content })

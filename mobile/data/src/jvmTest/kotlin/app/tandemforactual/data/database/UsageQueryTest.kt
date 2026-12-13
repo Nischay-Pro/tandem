@@ -34,7 +34,7 @@ class UsageQueryTest {
                     transaction("edited-after-remote-delete", payeeId = "coffee", remoteDeleted = true, local = "{}"),
                     transaction("elsewhere", payeeId = "coffee", budgetId = "other"),
                     rule("by-payee", condition("payee", "is", "\"coffee\"")),
-                    rule("in-list", condition("payee", "oneOf", "[\"rent\",\"coffee\"]")),
+                    rule("in-list", condition("payee", "oneOf", """["rent","coffee"]""")),
                     rule("sets-payee", condition("notes", "contains", "\"latte\""), action("payee", "\"coffee\"")),
                     rule("other-payee", condition("payee", "is", "\"rent\"")),
                     rule("same-id-other-field", condition("notes", "is", "\"coffee\"")),

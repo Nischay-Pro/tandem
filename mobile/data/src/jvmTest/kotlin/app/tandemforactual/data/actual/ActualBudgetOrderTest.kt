@@ -1,15 +1,11 @@
 package app.tandemforactual.data.actual
 
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import java.io.File
-import java.util.UUID
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -87,71 +83,16 @@ class ActualBudgetOrderTest {
         assertFailsWith<ActualEditException> { BudgetOrderMerge.plan(letters("AA"), letters("AA")) }
     }
 
+    private fun change(
+        base: List<String>,
+        order: List<String>,
+    ) = JsonObject(
+        mapOf("baseOrder" to JsonArray(base.map { JsonPrimitive(it) }), "order" to JsonArray(order.map { JsonPrimitive(it) })),
+    )
+
     @Test
-    fun setOrdersReordersActualsLists() {
-        val entries = ZipArchive.read(checkNotNull(javaClass.getResource("/actual/parity-envelope/budget.zip")).readBytes())
-        val file =
-            File.createTempFile("order", ".sqlite").apply {
-                writeBytes(entries.getValue("db.sqlite"))
-                deleteOnExit()
-            }
-        val db = ActualDatabase(BundledSQLiteDriver().open(file.path))
-        val store = ActualMessageStore(db)
-        val clock = store.loadClock()
-        val server =
-            SyncProtocol.decodeResponse(
-                checkNotNull(javaClass.getResource("/actual/parity-envelope/sync-response.bin")).readBytes(),
-            )
-        runBlocking {
-            ActualSyncEngine(
-                store,
-                { request -> SyncResponse(server.messages.filter { it.timestamp > request.since }, server.merkle) },
-                "g",
-                "f",
-            ) {
-                System.currentTimeMillis()
-            }.fullSync(clock, null)
-        }
-        val writer = ActualWriter(store, clock, System::currentTimeMillis) { UUID.randomUUID().toString() }
-        val edits = ActualBudgetEdits(writer, { "2026-11-21" })
-
-        fun ids(sql: String) = db.query(sql).map { it["id"] as String }
-
-        fun change(
-            base: List<String>,
-            order: List<String>,
-        ) = JsonObject(
-            mapOf("baseOrder" to JsonArray(base.map { JsonPrimitive(it) }), "order" to JsonArray(order.map { JsonPrimitive(it) })),
-        )
-        val groups = ids("SELECT id FROM category_groups WHERE tombstone = 0 AND is_income = 0 ORDER BY sort_order, id")
-        val income = ids("SELECT id FROM category_groups WHERE tombstone = 0 AND is_income = 1 ORDER BY sort_order, id")
-        val everyday = db.first("SELECT id FROM category_groups WHERE name = 'Everyday'")!!["id"] as String
-        val categories = ids("SELECT id FROM categories WHERE cat_group = '$everyday' AND tombstone = 0 ORDER BY sort_order, id")
-        val open = ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 0 AND offbudget = 0 ORDER BY sort_order, name")
-        val closed = ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 1 ORDER BY sort_order, name")
-        val result =
-            edits.setOrders(
-                JsonObject(
-                    mapOf(
-                        "categoryGroups" to change(groups + income, groups.reversed() + income),
-                        "categories" to
-                            JsonArray(
-                                listOf(JsonObject(change(categories, categories.reversed()) + ("groupId" to JsonPrimitive(everyday)))),
-                            ),
-                        "accounts" to change(open + closed, open.reversed() + closed),
-                    ),
-                ),
-            )
-        assertEquals(groups.reversed(), ids("SELECT id FROM category_groups WHERE tombstone = 0 AND is_income = 0 ORDER BY sort_order, id"))
-        assertEquals(
-            categories.reversed(),
-            ids("SELECT id FROM categories WHERE cat_group = '$everyday' AND tombstone = 0 ORDER BY sort_order, id"),
-        )
-        assertEquals(
-            open.reversed(),
-            ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 0 AND offbudget = 0 ORDER BY sort_order, name"),
-        )
-        assertEquals(open.reversed() + closed, result.getValue("accounts").jsonArray.map { it.jsonPrimitive.content })
+    fun setOrdersSkipsEmptyChangesAndRejectsMalformedOnes() {
+        val edits = editsFixture().edits
         assertEquals(
             JsonObject(emptyMap<String, kotlinx.serialization.json.JsonElement>()),
             edits.setOrders(
@@ -185,6 +126,45 @@ class ActualBudgetOrderTest {
             JsonArray(emptyList()),
             edits.setOrders(JsonObject(mapOf("accounts" to change(listOf("missing"), listOf("missing"))))).getValue("accounts"),
         )
+    }
+
+    @Test
+    fun setOrdersReordersActualsLists() {
+        val f = editsFixture()
+        val db = f.db
+        val edits = f.edits
+        val writer = edits.writer
+
+        fun ids(sql: String) = db.query(sql).map { it["id"] as String }
+        val groups = ids("SELECT id FROM category_groups WHERE tombstone = 0 AND is_income = 0 ORDER BY sort_order, id")
+        val income = ids("SELECT id FROM category_groups WHERE tombstone = 0 AND is_income = 1 ORDER BY sort_order, id")
+        val everyday = db.first("SELECT id FROM category_groups WHERE name = 'Everyday'")!!["id"] as String
+        val categories = ids("SELECT id FROM categories WHERE cat_group = '$everyday' AND tombstone = 0 ORDER BY sort_order, id")
+        val open = ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 0 AND offbudget = 0 ORDER BY sort_order, name")
+        val closed = ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 1 ORDER BY sort_order, name")
+        val result =
+            edits.setOrders(
+                JsonObject(
+                    mapOf(
+                        "categoryGroups" to change(groups + income, groups.reversed() + income),
+                        "categories" to
+                            JsonArray(
+                                listOf(JsonObject(change(categories, categories.reversed()) + ("groupId" to JsonPrimitive(everyday)))),
+                            ),
+                        "accounts" to change(open + closed, open.reversed() + closed),
+                    ),
+                ),
+            )
+        assertEquals(groups.reversed(), ids("SELECT id FROM category_groups WHERE tombstone = 0 AND is_income = 0 ORDER BY sort_order, id"))
+        assertEquals(
+            categories.reversed(),
+            ids("SELECT id FROM categories WHERE cat_group = '$everyday' AND tombstone = 0 ORDER BY sort_order, id"),
+        )
+        assertEquals(
+            open.reversed(),
+            ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 0 AND offbudget = 0 ORDER BY sort_order, name"),
+        )
+        assertEquals(open.reversed() + closed, result.getValue("accounts").jsonArray.map { it.jsonPrimitive.content })
         val shut = listOf(edits.createAccount("Old A", false, null), edits.createAccount("Old B", false, null))
         shut.forEach { writer.update("accounts", it, mapOf("closed" to 1)) }
         val live = ids("SELECT id FROM accounts WHERE tombstone = 0 AND closed = 0 ORDER BY sort_order, name")

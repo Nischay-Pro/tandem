@@ -50,19 +50,14 @@ interface PlanningFolderMemory {
  * keeps, each cell's newest timestamp, gives the Merkle hash the service would, so lost files are sent again.
  */
 class FolderPlanningTransport(
-    private val folder: PlanningFolder,
-    private val budgetId: String,
+    folder: PlanningFolder,
+    budgetId: String,
     private val planningKey: () -> ByteArray,
     private val memory: PlanningFolderMemory,
 ) : PlanningTransport {
-    private val budgetTag = PlanningKeys.hmac(TAG_KEY.encodeToByteArray(), budgetId.encodeToByteArray()).copyOf(8).toHex()
-    private val keyName = "$PREFIX$budgetTag.key"
-    private val pattern = Regex("${Regex.escape("$PREFIX$budgetTag-")}([0-9a-f]{8})-([0-9a-f]{16})-(\\d{10})\\.(batch|snapshot)")
+    private val files = FolderFiles(folder, budgetId)
 
-    override suspend fun key(): WrappedPlanningKey? {
-        val body = Json.parseToJsonElement(folder.read(keyName)?.decodeToString() ?: return null).jsonObject
-        return WrappedPlanningKey(body.text("keyId"), body.bytes("wrappedKey"), body.bytes("wrapSalt"), body.bytes("keyCheck"))
-    }
+    override suspend fun key(): WrappedPlanningKey? = files.readKey()
 
     /** Swaps the key file when it still holds [expectedKeyId]; reading it back tells whether another device's write won. */
     override suspend fun putKey(
@@ -70,19 +65,8 @@ class FolderPlanningTransport(
         expectedKeyId: String?,
     ): Boolean {
         if (this.key()?.keyId != expectedKeyId) return false
-        writeKey(key)
+        files.writeKey(key)
         return this.key()?.keyId == key.keyId
-    }
-
-    private suspend fun writeKey(key: WrappedPlanningKey) {
-        val body =
-            buildJsonObject {
-                put("keyId", key.keyId)
-                put("wrappedKey", Base64.encode(key.wrappedKey))
-                put("wrapSalt", Base64.encode(key.wrapSalt))
-                put("keyCheck", Base64.encode(key.keyCheck))
-            }
-        folder.write(keyName, body.toString().encodeToByteArray())
     }
 
     /** Swaps the key file like [putKey], then deletes every device's files sealed under any other key. */
@@ -92,24 +76,15 @@ class FolderPlanningTransport(
     ): PlanningStartOverRefused? {
         val current = key()?.keyId
         if (current != expectedKeyId) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, current)
-        writeKey(key)
+        files.writeKey(key)
         val written = key()?.keyId
         if (written != key.keyId) return PlanningStartOverRefused(PlanningStartOverRefusal.CHANGED, written)
-        dropFilesNotUnder(key.keyId)
+        files.dropFilesNotUnder(key.keyId)
         return null
     }
 
     override suspend fun dropOtherKeys() {
-        key()?.let { dropFilesNotUnder(it.keyId) }
-    }
-
-    private suspend fun dropFilesNotUnder(keyId: String) {
-        val keyTag = keyId.take(8)
-        folder
-            .list()
-            .mapNotNull(::parse)
-            .filter { it.keyTag != keyTag }
-            .forEach { folder.delete(it.name) }
+        key()?.let { files.dropFilesNotUnder(it.keyId) }
     }
 
     /**
@@ -121,9 +96,9 @@ class FolderPlanningTransport(
             val key = planningKey()
             val cipher = PlanningCipher(key)
             val saved = state(key)
-            val files = folder.list().mapNotNull(::parse)
-            files.filter { it.device == saved.device && it.keyTag != saved.keyTag }.forEach { folder.delete(it.name) }
-            val current = files.filter { it.keyTag == saved.keyTag }
+            val listed = files.list()
+            listed.filter { it.device == saved.device && it.keyTag != saved.keyTag }.forEach { files.delete(it) }
+            val current = listed.filter { it.keyTag == saved.keyTag }
             val own = current.filter { it.device == saved.device }
             val lost = saved.written > 0 && own.none { it.seq == saved.written }
             val fresh = after != saved.cursor || lost
@@ -149,7 +124,7 @@ class FolderPlanningTransport(
             val saved = state(key)
             val seq = saved.seq + 1
             save(saved.copy(seq = seq))
-            write(cipher, FolderFile(saved.keyTag, saved.device, seq, snapshot = false), messages)
+            files.write(cipher, FolderFile(saved.keyTag, saved.device, seq, snapshot = false), messages)
             val cells = saved.cells.toMutableMap()
             messages.forEach { cells.keepNewest(it) }
             save(saved.copy(seq = seq, written = seq, cells = cells))
@@ -158,16 +133,16 @@ class FolderPlanningTransport(
     /** Reads one device's files from its newest snapshot past [from]; returns the number read up to without a gap. */
     private suspend fun readDevice(
         cipher: PlanningCipher,
-        files: List<FolderFile>,
+        deviceFiles: List<FolderFile>,
         from: Long,
         into: MutableList<SealedPlanningMessage>,
     ): Long {
-        val snapshot = files.filter { it.snapshot && it.seq > from }.maxByOrNull { it.seq }
+        val snapshot = deviceFiles.filter { it.snapshot && it.seq > from }.maxByOrNull { it.seq }
         val start = snapshot?.seq ?: from
         var reached = from
         var complete = true
-        for (file in listOfNotNull(snapshot) + files.filter { !it.snapshot && it.seq > start }.sortedBy { it.seq }) {
-            val batch = open(cipher, file)
+        for (file in listOfNotNull(snapshot) + deviceFiles.filter { !it.snapshot && it.seq > start }.sortedBy { it.seq }) {
+            val batch = files.open(cipher, file)
             if (batch == null) complete = false else into += batch
             if (complete) reached = file.seq
         }
@@ -186,65 +161,16 @@ class FolderPlanningTransport(
         if (own.count { !it.snapshot } < COMPACT_AFTER) return state
         val newest = linkedMapOf<String, SealedPlanningMessage>()
         for (file in own.sortedBy { it.seq }) {
-            for (message in open(cipher, file) ?: return state) {
+            for (message in files.open(cipher, file) ?: return state) {
                 if ((newest[message.cell]?.timestamp ?: "") < message.timestamp) newest[message.cell] = message
             }
         }
         val seq = state.seq + 1
         save(state.copy(seq = seq))
-        write(cipher, FolderFile(state.keyTag, state.device, seq, snapshot = true), newest.values.toList())
-        own.forEach { folder.delete(it.name) }
+        files.write(cipher, FolderFile(state.keyTag, state.device, seq, snapshot = true), newest.values.toList())
+        own.forEach { files.delete(it) }
         return state.copy(seq = seq, written = seq)
     }
-
-    private suspend fun write(
-        cipher: PlanningCipher,
-        file: FolderFile,
-        messages: List<SealedPlanningMessage>,
-    ) {
-        val plaintext =
-            JsonArray(
-                messages.map {
-                    buildJsonObject {
-                        put("t", it.timestamp)
-                        put("c", it.cell)
-                        put("i", Base64.encode(it.iv))
-                        put("x", Base64.encode(it.ciphertext))
-                    }
-                },
-            ).toString().encodeToByteArray()
-        val (iv, sealed) = cipher.seal(plaintext, identity(file.name))
-        folder.write(file.name, byteArrayOf(FORMAT) + iv + sealed)
-    }
-
-    private suspend fun open(
-        cipher: PlanningCipher,
-        file: FolderFile,
-    ): List<SealedPlanningMessage>? {
-        val bytes =
-            try {
-                folder.read(file.name)
-            } catch (_: PlanningFileNotReadyException) {
-                null
-            } ?: return null
-        return runCatching {
-            require(bytes[0] == FORMAT)
-            val iv = bytes.copyOfRange(1, 1 + IV_BYTES)
-            val plaintext = cipher.open(iv, bytes.copyOfRange(1 + IV_BYTES, bytes.size), identity(file.name))
-            Json.parseToJsonElement(plaintext.decodeToString()).jsonArray.map {
-                val message = it.jsonObject
-                SealedPlanningMessage(message.text("t"), message.text("c"), message.bytes("i"), message.bytes("x"))
-            }
-        }.getOrNull()
-    }
-
-    private fun identity(name: String) = "tandem-planning-file/v1|$budgetId|$name"
-
-    private fun parse(name: String): FolderFile? =
-        pattern.matchEntire(name)?.groupValues?.let { FolderFile(it[1], it[2], it[3].toLong(), it[4] == "snapshot") }
-
-    private val FolderFile.name: String
-        get() = "$PREFIX$budgetTag-$keyTag-$device-${seq.toString().padStart(10, '0')}.${if (snapshot) "snapshot" else "batch"}"
 
     /** What this device knows about the folder under the current key; a new key starts over, keeping the device and numbers. */
     private suspend fun state(key: ByteArray): FolderState {
@@ -254,14 +180,6 @@ class FolderPlanningTransport(
     }
 
     private suspend fun save(state: FolderState) = memory.save(state.encode())
-
-    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
-
-    private fun JsonObject.bytes(name: String) = Base64.decode(text(name))
-
-    private fun MutableMap<String, String>.keepNewest(message: SealedPlanningMessage) {
-        if ((this[message.cell] ?: "") < message.timestamp) this[message.cell] = message.timestamp
-    }
 }
 
 private const val PREFIX = "tandem-planning-"
@@ -315,4 +233,97 @@ private fun decodeState(text: String): FolderState {
         body.getValue("read").jsonObject.mapValues { it.value.jsonPrimitive.long },
         body.getValue("cells").jsonObject.mapValues { it.value.jsonPrimitive.content },
     )
+}
+
+private class FolderFiles(
+    private val folder: PlanningFolder,
+    private val budgetId: String,
+) {
+    private val budgetTag = PlanningKeys.hmac(TAG_KEY.encodeToByteArray(), budgetId.encodeToByteArray()).copyOf(8).toHex()
+    private val keyName = "$PREFIX$budgetTag.key"
+    private val pattern = Regex("${Regex.escape("$PREFIX$budgetTag-")}([0-9a-f]{8})-([0-9a-f]{16})-(\\d{10})\\.(batch|snapshot)")
+
+    suspend fun readKey(): WrappedPlanningKey? {
+        val body = Json.parseToJsonElement(folder.read(keyName)?.decodeToString() ?: return null).jsonObject
+        return WrappedPlanningKey(body.text("keyId"), body.bytes("wrappedKey"), body.bytes("wrapSalt"), body.bytes("keyCheck"))
+    }
+
+    suspend fun writeKey(key: WrappedPlanningKey) {
+        val body =
+            buildJsonObject {
+                put("keyId", key.keyId)
+                put("wrappedKey", Base64.encode(key.wrappedKey))
+                put("wrapSalt", Base64.encode(key.wrapSalt))
+                put("keyCheck", Base64.encode(key.keyCheck))
+            }
+        folder.write(keyName, body.toString().encodeToByteArray())
+    }
+
+    suspend fun dropFilesNotUnder(keyId: String) {
+        val keyTag = keyId.take(8)
+        list().filter { it.keyTag != keyTag }.forEach { delete(it) }
+    }
+
+    suspend fun list(): List<FolderFile> = folder.list().mapNotNull(::parse)
+
+    suspend fun delete(file: FolderFile) = folder.delete(file.name)
+
+    suspend fun write(
+        cipher: PlanningCipher,
+        file: FolderFile,
+        messages: List<SealedPlanningMessage>,
+    ) {
+        val plaintext =
+            JsonArray(
+                messages.map {
+                    buildJsonObject {
+                        put("t", it.timestamp)
+                        put("c", it.cell)
+                        put("i", Base64.encode(it.iv))
+                        put("x", Base64.encode(it.ciphertext))
+                    }
+                },
+            ).toString().encodeToByteArray()
+        val (iv, sealed) = cipher.seal(plaintext, identity(file.name))
+        folder.write(file.name, byteArrayOf(FORMAT) + iv + sealed)
+    }
+
+    suspend fun open(
+        cipher: PlanningCipher,
+        file: FolderFile,
+    ): List<SealedPlanningMessage>? {
+        val bytes =
+            try {
+                folder.read(file.name)
+            } catch (_: PlanningFileNotReadyException) {
+                null
+            } ?: return null
+        return runCatching {
+            require(bytes[0] == FORMAT)
+            val iv = bytes.copyOfRange(1, 1 + IV_BYTES)
+            val plaintext = cipher.open(iv, bytes.copyOfRange(1 + IV_BYTES, bytes.size), identity(file.name))
+            Json.parseToJsonElement(plaintext.decodeToString()).jsonArray.map {
+                val message = it.jsonObject
+                SealedPlanningMessage(message.text("t"), message.text("c"), message.bytes("i"), message.bytes("x"))
+            }
+        }.getOrNull()
+    }
+
+    private fun identity(name: String) = "tandem-planning-file/v1|$budgetId|$name"
+
+    private fun parse(name: String): FolderFile? =
+        pattern.matchEntire(name)?.destructured?.let { (budget, key, seq, kind) ->
+            FolderFile(budget, key, seq.toLong(), kind == "snapshot")
+        }
+
+    private val FolderFile.name: String
+        get() = "$PREFIX$budgetTag-$keyTag-$device-${seq.toString().padStart(10, '0')}.${if (snapshot) "snapshot" else "batch"}"
+
+    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
+
+    private fun JsonObject.bytes(name: String) = Base64.decode(text(name))
+}
+
+private fun MutableMap<String, String>.keepNewest(message: SealedPlanningMessage) {
+    if ((this[message.cell] ?: "") < message.timestamp) this[message.cell] = message.timestamp
 }

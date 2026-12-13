@@ -98,7 +98,7 @@ class ActualSyncEngine(
                     MerkleTrie.diff(serverMerkle, clock.merkle)
                 } ?: return ActualSyncResult(received, syncedTimestamp)
             if (receiveOnly && diff == prevDiff) return ActualSyncResult(received, syncedTimestamp)
-            if ((count >= 10 && diff == prevDiff) || count >= 100) throw ActualSyncException("out-of-sync")
+            if ((count >= MAX_UNCHANGED_ROUNDS && diff == prevDiff) || count >= MAX_ROUNDS) throw ActualSyncException("out-of-sync")
             since = ActualTimestamp(diff, 0, "0").toString()
             count = if (localTimeChanged) 0 else count + 1
             prevDiff = diff
@@ -153,20 +153,25 @@ class ActualSyncEngine(
     }
 
     private fun decode(envelope: MessageEnvelope): CrdtMessage {
-        val bytes =
-            if (envelope.isEncrypted) {
-                val active = cipher ?: throw ActualSyncException("decrypt-failure", "missing-key")
-                runCatching { active.decrypt(SyncProtocol.decodeEncryptedData(envelope.content)) }
-                    .getOrElse { throw ActualSyncException("decrypt-failure", cause = it) }
-            } else {
-                if (cipher != null) throw ActualSyncException("decrypt-failure", "unencrypted-message")
-                envelope.content
-            }
+        val bytes = if (envelope.isEncrypted) decrypted(envelope.content) else unencrypted(envelope.content)
         val message = SyncProtocol.decodeMessage(bytes)
         val timestamp = ActualTimestamp.parse(envelope.timestamp) ?: throw ActualSyncException("invalid-timestamp")
         return CrdtMessage(timestamp, message.dataset, message.row, message.column, CrdtValue.deserialize(message.value))
+    }
+
+    private fun decrypted(content: ByteArray): ByteArray {
+        val active = cipher ?: throw ActualSyncException("decrypt-failure", "missing-key")
+        return runCatching { active.decrypt(SyncProtocol.decodeEncryptedData(content)) }
+            .getOrElse { throw ActualSyncException("decrypt-failure", cause = it) }
+    }
+
+    private fun unencrypted(content: ByteArray): ByteArray {
+        if (cipher != null) throw ActualSyncException("decrypt-failure", "unencrypted-message")
+        return content
     }
 }
 
 private const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 private const val ENVELOPE_OVERHEAD_BYTES = 16
+private const val MAX_UNCHANGED_ROUNDS = 10
+private const val MAX_ROUNDS = 100

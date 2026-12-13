@@ -1,0 +1,428 @@
+package app.tandemforactual.data.store
+
+import app.tandemforactual.data.database.AppPreferenceEntity
+import app.tandemforactual.data.database.closeDatabase
+import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.SavingsGoal
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+
+class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
+    @Test
+    fun localBudgetDataGuardDetectsCachedSnapshotState() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+
+                assertFalse(repository.hasAnyLocalBudgetData())
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                assertTrue(repository.hasAnyLocalBudgetData())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun unresolvedWriteGuardTracksEveryNonterminalOutboxState() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val unresolvedStatuses = listOf("queued", "sending", "uncertain", "conflict", "rejected")
+
+                unresolvedStatuses.forEachIndexed { index, status ->
+                    val write =
+                        repository.enqueueWrite(
+                            createRequest(
+                                operationId = "guard-$status",
+                                idempotencyKey = "guard-key-$status",
+                                recordId = "guard-record-$index",
+                            ),
+                        )
+                    val queuedEntity = assertNotNull(database.outboxDao().find(write.operation.operationId))
+                    database.outboxDao().put(
+                        queuedEntity.copy(
+                            status = status,
+                            attemptCount = if (status == "queued") 0 else 1,
+                        ),
+                    )
+
+                    assertTrue(repository.hasUnresolvedWrites(), "$status must block clearing local data")
+
+                    database.outboxDao().put(queuedEntity.copy(status = "committed"))
+                    assertFalse(repository.hasUnresolvedWrites(), "committed write must not block clearing local data")
+                }
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun clearingLocalDataRemovesInternalPreferencesAndPreservesUserPreferences() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val preferences = database.appPreferenceDao()
+                preferences.putAll(
+                    listOf(
+                        AppPreferenceEntity(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "queued-reorders"),
+                    ),
+                )
+                repository.clearAllLocalData()
+                assertTrue(preferences.readAll().isEmpty())
+
+                preferences.putAll(
+                    listOf(
+                        AppPreferenceEntity("theme", "dark"),
+                        AppPreferenceEntity(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "queued-reorders"),
+                    ),
+                )
+                repository.applySnapshot(BUDGET, GENERATION, "1", listOf(transaction()))
+                val planning = PlanningStore(database.planningRecordDao(), BUDGET, PlanningCipher(PlanningCipher.newKey())) { 1L }
+                planning.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+                repository.clearAllLocalData()
+                assertEquals(listOf(AppPreferenceEntity("theme", "dark")), preferences.readAll())
+                assertFalse(database.budgetSyncStateDao().hasAnyBudgetData())
+                assertTrue(database.planningRecordDao().all(BUDGET).isEmpty())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun unsentWritesComeBackQueuedForReplay() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 500L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.enqueueWrite(updateRequest(operationId = "replay-1", idempotencyKey = "replay-key-1"))
+                val queued = repository.budgetWrites(BUDGET).single()
+                val outbox = database.outboxDao()
+                outbox.put(queued.copy(status = "uncertain", attemptCount = 2, serverOperationId = "s", lastErrorCode = "e"))
+                outbox.put(queued.copy(operationId = "sent", idempotencyKey = "sent-key", status = "committed"))
+
+                val replay = repository.unsentWrites(BUDGET)
+                assertEquals(listOf("replay-1"), replay.map { it.operationId })
+                assertEquals(
+                    queued.copy(
+                        status = "queued",
+                        attemptCount = 0,
+                        serverOperationId = null,
+                        lastErrorCode = null,
+                        updatedAtEpochMs = 500L,
+                    ),
+                    replay.single(),
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun removingABudgetCanKeepItsReplayInTheSameStep() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 300L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.enqueueWrite(updateRequest(operationId = "keep-1", idempotencyKey = "keep-key-1"))
+                val replay = repository.unsentWrites(BUDGET)
+
+                repository.removeBudget(BUDGET, keeping = replay)
+
+                assertFalse(repository.hasCachedSnapshot(BUDGET))
+                assertEquals(replay, repository.budgetWrites(BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aBudgetMovesItsWritesAndLeavesNoCopyBehind() =
+        runBlocking {
+            val source = newDatabase()
+            val target = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(source) { 200L }
+                val destination = LocalBudgetRepository(target) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.enqueueWrite(updateRequest(operationId = "move-1", idempotencyKey = "move-key-1"))
+
+                val writes = repository.budgetWrites(BUDGET)
+                destination.importBudgetWrites(writes)
+                destination.importBudgetWrites(writes)
+                repository.removeBudget(BUDGET)
+
+                assertFailsWith<InvalidLocalWriteException> { repository.removeBudget(" ") }
+                assertFailsWith<InvalidLocalWriteException> { repository.budgetWrites("") }
+                assertEquals(listOf("move-1"), destination.readPendingWrites(BUDGET).map { it.operationId })
+                assertTrue(repository.budgetWrites(BUDGET).isEmpty())
+                assertFalse(repository.hasCachedSnapshot(BUDGET))
+            } finally {
+                source.closeDatabase()
+                target.close()
+            }
+        }
+
+    @Test
+    fun persistedStatusNamesRemainStableForQueueRecovery() {
+        assertEquals(
+            listOf("IDLE", "SYNCING", "READY", "NEEDS_FULL_SYNC", "FAILED"),
+            BudgetSyncStatus.entries.map { it.name },
+        )
+        assertEquals(
+            listOf("QUEUED", "SENDING", "UNCERTAIN", "CONFLICT", "COMMITTED", "REJECTED", "SUPERSEDED", "DISCARDED"),
+            LocalWriteStatus.entries.map { it.name },
+        )
+        assertEquals(listOf("CREATE", "UPDATE", "DELETE"), LocalWriteAction.entries.map { it.name })
+    }
+
+    @Test
+    fun terminalWriteRetentionPrunesOnlyExpiredHistoryAndKeepsUnresolvedWrites() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val nowEpochMs = 20_000_000_000L
+                val repository = LocalBudgetRepository(database) { nowEpochMs }
+                val cutoff = nowEpochMs - TERMINAL_OUTBOX_RETENTION_MILLIS
+                val expiredTerminalStatuses =
+                    listOf(
+                        "expired-committed" to LocalWriteStatus.COMMITTED,
+                        "expired-discarded" to LocalWriteStatus.DISCARDED,
+                        "expired-superseded" to LocalWriteStatus.SUPERSEDED,
+                    )
+                val retainedStatuses =
+                    listOf(
+                        "boundary-committed" to LocalWriteStatus.COMMITTED,
+                        "recent-committed" to LocalWriteStatus.COMMITTED,
+                        "queued" to LocalWriteStatus.QUEUED,
+                        "sending" to LocalWriteStatus.SENDING,
+                        "uncertain" to LocalWriteStatus.UNCERTAIN,
+                        "conflict" to LocalWriteStatus.CONFLICT,
+                        "rejected" to LocalWriteStatus.REJECTED,
+                    )
+
+                for ((id, status) in expiredTerminalStatuses + retainedStatuses) {
+                    val recordId = "txn-$id"
+                    repository.enqueueWrite(createRequest(operationId = id, idempotencyKey = "key-$id", recordId = recordId))
+                    val queued = assertNotNull(database.outboxDao().find(id))
+                    val updatedAtEpochMs =
+                        when {
+                            id.startsWith("expired-") -> cutoff - 1L
+                            id == "boundary-committed" -> cutoff
+                            id == "recent-committed" -> nowEpochMs
+                            else -> cutoff - 1L
+                        }
+                    database.outboxDao().put(
+                        queued.copy(status = status.name.lowercase(), updatedAtEpochMs = updatedAtEpochMs),
+                    )
+                }
+                repository.replaceBudgetMutationQueue(emptyList(), "{\"sequence\":9}")
+                val metadata = database.outboxDao().findByRecordType("budget-mutation-metadata").single()
+                database.outboxDao().put(metadata.copy(updatedAtEpochMs = cutoff - 1L))
+
+                assertEquals(3, repository.pruneTerminalWrites(nowEpochMs))
+                for ((id, _) in expiredTerminalStatuses) {
+                    assertNull(database.outboxDao().find(id), "$id should be pruned")
+                }
+                for ((id, _) in retainedStatuses) {
+                    assertNotNull(database.outboxDao().find(id), "$id should be preserved")
+                }
+                assertNotNull(database.outboxDao().find(metadata.operationId), "budget queue metadata should be preserved")
+                Unit
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun cachedBudgetIdsIncludeSnapshotsAfterFailedRefreshAndSortByLastSuccessfulSync() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                var now = 100L
+                val repository = LocalBudgetRepository(database) { now }
+                repository.applySnapshot("older-budget", GENERATION, "c1", emptyList())
+                now = 200L
+                repository.applySnapshot("newer-budget", GENERATION, "c1", emptyList())
+                now = 300L
+                repository.markSyncFailed("newer-budget", "connection-lost")
+                val newestState = assertNotNull(database.budgetSyncStateDao().find("newer-budget"))
+                database.budgetSyncStateDao().put(newestState.copy(cursor = null))
+
+                assertTrue(repository.hasCachedSnapshot("newer-budget"))
+                assertEquals(listOf("newer-budget", "older-budget"), repository.findCachedBudgetIds())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun syncIndicatorsPreserveTheLastSuccessfulCursorAndRecordErrors() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                var now = 10L
+                val repository = LocalBudgetRepository(database) { now }
+                repository.markSyncStarted(BUDGET)
+                assertEquals(BudgetSyncStatus.SYNCING.name, repository.readSyncState(BUDGET)?.status)
+                assertNull(repository.readSyncState(BUDGET)?.lastSyncedAtEpochMs)
+
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                now = 30L
+                repository.markSyncStarted(BUDGET)
+                repository.markSyncFailed(BUDGET, "network-unavailable")
+
+                val state = assertNotNull(repository.readSyncState(BUDGET))
+                assertEquals(BudgetSyncStatus.FAILED.name, state.status)
+                assertEquals("network-unavailable", state.lastErrorCode)
+                assertEquals("c1", state.cursor)
+                assertEquals(10L, state.lastSyncedAtEpochMs)
+                assertEquals(30L, state.lastAttemptAtEpochMs)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun outboxStatusesSurviveReopenAndOnlyReviewableWritesCanBeDiscarded() =
+        runBlocking {
+            val databaseFile = File.createTempFile("tandem-outbox-statuses-", ".db")
+            databaseFile.delete()
+            val persistedStatuses =
+                listOf(
+                    "queued" to "queued",
+                    "sending" to "sending",
+                    "uncertain" to "uncertain",
+                    "conflict" to "conflict",
+                    "rejected" to "rejected",
+                    "committed" to "committed",
+                    "discarded" to "discarded",
+                    "superseded" to "superseded",
+                )
+            try {
+                val firstDatabase = persistentDatabase(databaseFile.absolutePath)
+                try {
+                    persistedStatuses.forEach { (operationId, status) ->
+                        firstDatabase.outboxDao().put(
+                            outboxOperation(
+                                operationId = "op-$operationId",
+                                idempotencyKey = "key-$operationId",
+                                recordId = "txn-$operationId",
+                                status = status,
+                                attemptCount = if (status == "queued") 0 else 1,
+                            ),
+                        )
+                    }
+                } finally {
+                    firstDatabase.close()
+                }
+
+                val reopenedDatabase = persistentDatabase(databaseFile.absolutePath)
+                try {
+                    val repository = LocalBudgetRepository(reopenedDatabase) { 200L }
+
+                    for ((operationId, status) in persistedStatuses) {
+                        assertEquals(
+                            status,
+                            repository.findWrite("op-$operationId")?.status,
+                            "$operationId status after reopen",
+                        )
+                    }
+
+                    val discardableStatuses = setOf("queued", "uncertain", "conflict", "rejected")
+                    for ((operationId, status) in persistedStatuses) {
+                        val id = "op-$operationId"
+                        if (status in discardableStatuses) {
+                            assertEquals("discarded", repository.discardWrite(id).status, id)
+                        } else {
+                            assertFails<InvalidLocalWriteException> { repository.discardWrite(id) }
+                            assertEquals(status, repository.findWrite(id)?.status, "$id must remain unchanged")
+                        }
+                    }
+                } finally {
+                    reopenedDatabase.close()
+                }
+            } finally {
+                File(databaseFile.absolutePath + "-wal").delete()
+                File(databaseFile.absolutePath + "-shm").delete()
+                databaseFile.delete()
+            }
+        }
+
+    @Test
+    fun pendingWritesSurviveDatabaseReopenAndSendingWritesBecomeUncertain() =
+        runBlocking {
+            val databaseFile = File.createTempFile("tandem-budget-", ".db")
+            databaseFile.delete()
+            try {
+                val firstDatabase = persistentDatabase(databaseFile.absolutePath)
+                val firstRepository = LocalBudgetRepository(firstDatabase) { 100L }
+                firstRepository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val write = firstRepository.enqueueWrite(updateRequest())
+                firstRepository.claimNextWrite(BUDGET)
+                firstDatabase.close()
+
+                val reopenedDatabase = persistentDatabase(databaseFile.absolutePath)
+                try {
+                    val reopenedRepository = LocalBudgetRepository(reopenedDatabase) { 200L }
+                    assertEquals("c1", reopenedRepository.readSyncState(BUDGET)?.cursor)
+                    assertEquals("sending", reopenedRepository.readPendingWrites(BUDGET).single().status)
+                    assertEquals(1, reopenedRepository.recoverInterruptedWrites())
+
+                    val recovered = reopenedRepository.readPendingWrites(BUDGET).single()
+                    assertEquals(write.operation.operationId, recovered.operationId)
+                    assertEquals("uncertain", recovered.status)
+                    assertEquals(
+                        """{"id":"txn-1","amount":1200}""",
+                        reopenedRepository.findRecords(BUDGET, "transaction").single().localJson,
+                    )
+                } finally {
+                    reopenedDatabase.close()
+                }
+            } finally {
+                File(databaseFile.absolutePath + "-wal").delete()
+                File(databaseFile.absolutePath + "-shm").delete()
+                databaseFile.delete()
+            }
+        }
+
+    @Test
+    fun claimedWritesBecomeUncertainAfterRestartAndBlockLaterWrites() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.enqueueWrite(updateRequest())
+
+                val claim = assertNotNull(repository.claimNextWrite(BUDGET))
+                assertEquals("sending", claim.status)
+                assertEquals(1, claim.attemptCount)
+                assertNull(repository.claimNextWrite(BUDGET))
+                assertEquals(1, repository.recoverInterruptedWrites())
+
+                val uncertain = repository.readPendingWrites(BUDGET).single()
+                assertEquals("uncertain", uncertain.status)
+                assertEquals("key-1", uncertain.idempotencyKey)
+                assertNull(repository.claimNextWrite(BUDGET))
+                assertFails<LocalOperationConflictException> {
+                    repository.enqueueWrite(updateRequest(operationId = "op-2", idempotencyKey = "key-2"))
+                }
+            } finally {
+                database.close()
+            }
+        }
+}

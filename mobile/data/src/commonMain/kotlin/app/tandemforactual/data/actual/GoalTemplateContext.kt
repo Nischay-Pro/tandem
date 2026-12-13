@@ -146,43 +146,42 @@ internal class GoalTemplateContext(
         availStart: Long,
     ): Long {
         if (priority !in priorities || limitMet) return 0
-        val atPriority = templates.filter { it.priority == priority }
-        var available = budgetAvail
-        var toBudget = 0L
-        var byDone = false
-        var scheduleDone = false
-        val runner = GoalTemplateRunners(budget, category, fromLastMonth, limitAmount)
-        for (template in atPriority) {
-            val amount =
-                when (template.type) {
-                    "by" -> {
-                        if (byDone) 0L else runner.by(templates.filter { it.type == "by" })
-                    }
-
-                    "schedule" -> {
-                        if (scheduleDone) 0L else schedules(atPriority, toBudget)
-                    }
-
-                    else -> {
-                        runner.run(template, availStart)
-                    }
-                }
-            if (template.type == "by") byDone = true
-            if (template.type == "schedule") scheduleDone = true
-            available -= amount
-            toBudget += amount
-        }
-        if (limitCheck && toBudget + toBudgetAmount + fromLastMonth >= limitAmount) {
-            val original = toBudget
-            toBudget = limitAmount - toBudgetAmount - fromLastMonth
-            limitMet = true
-            available += original - toBudget
-        }
+        val ran = runTemplates(templates.filter { it.priority == priority }, availStart)
+        var toBudget = capAtLimit(ran)
+        val available = budgetAvail - toBudget
         if (budget.hideDecimal) toBudget = budget.whole(toBudget)
         fullAmount = (fullAmount ?: 0L) + toBudget
         if (priority > 0 && available < 0 && !category.isIncome) toBudget = max(0L, toBudget + available)
         toBudgetAmount += toBudget
         return if (category.isIncome) -toBudget else toBudget
+    }
+
+    /** What [atPriority]'s templates ask for; all `by` templates run together once, and so do all `schedule` ones. */
+    private fun runTemplates(
+        atPriority: List<GoalTemplate>,
+        availStart: Long,
+    ): Long {
+        var toBudget = 0L
+        var byDone = false
+        var scheduleDone = false
+        val runner = GoalTemplateRunners(budget, category, fromLastMonth, limitAmount)
+        for (template in atPriority) {
+            toBudget +=
+                when (template.type) {
+                    "by" -> if (byDone) 0L else runner.by(templates.filter { it.type == "by" })
+                    "schedule" -> if (scheduleDone) 0L else schedules(atPriority, toBudget)
+                    else -> runner.run(template, availStart)
+                }
+            if (template.type == "by") byDone = true
+            if (template.type == "schedule") scheduleDone = true
+        }
+        return toBudget
+    }
+
+    private fun capAtLimit(toBudget: Long): Long {
+        if (!limitCheck || toBudget + toBudgetAmount + fromLastMonth < limitAmount) return toBudget
+        limitMet = true
+        return limitAmount - toBudgetAmount - fromLastMonth
     }
 
     private fun schedules(
@@ -201,13 +200,10 @@ internal class GoalTemplateContext(
         var smallest = 1L
         if (budget.hideDecimal) {
             toBudget = budget.whole(toBudget)
-            smallest = 100
+            smallest = ActualAmounts.MINOR_PER_MAJOR
         }
         if (toBudget > budgetAvail || budgetAvail - toBudget <= smallest) toBudget = budgetAvail
-        if (limitCheck && toBudget + toBudgetAmount + fromLastMonth >= limitAmount) {
-            toBudget = limitAmount - toBudgetAmount - fromLastMonth
-            limitMet = true
-        }
+        toBudget = capAtLimit(toBudget)
         toBudgetAmount += toBudget
         return toBudget
     }
@@ -223,6 +219,25 @@ internal class GoalTemplateContext(
     }
 }
 
+internal fun runPriorities(
+    contexts: List<GoalTemplateContext>,
+    start: Long,
+) {
+    var available = start
+    for (priority in contexts.flatMap { it.priorities }.distinct().sorted()) {
+        val availableAtStart = available
+        contexts.forEach { available -= it.runPriority(priority, available, availableAtStart) }
+    }
+    var sharing = contexts.filter { it.hasRemainder() }
+    while (available > 0 && sharing.isNotEmpty()) {
+        val perWeight = available.toDouble() / sharing.sumOf { it.remainderWeight() }
+        val before = available
+        sharing.forEach { available -= it.runRemainder(available, perWeight) }
+        if (available == before) break
+        sharing = contexts.filter { it.hasRemainder() }
+    }
+}
+
 data class GoalTemplateValues(
     val categoryId: String,
     val budgeted: Long,
@@ -232,7 +247,12 @@ data class GoalTemplateValues(
 
 /** Actual's `months.ts` date arithmetic on `YYYY-MM` and `YYYY-MM-DD` strings, keeping each result's format. */
 internal object GoalMonths {
-    fun day(value: String): Day = if (value.length == 7) Day.parse("$value-01") else Day.parse(value)
+    private const val MONTHS_PER_YEAR = 12
+    private const val ISO_MONTH_LENGTH = 7
+    private val YEAR_CHARACTERS = 0..3
+    private val MONTH_CHARACTERS = 5..6
+
+    fun day(value: String): Day = if (value.length == ISO_MONTH_LENGTH) Day.parse("$value-01") else Day.parse(value)
 
     fun addDays(
         value: String,
@@ -242,9 +262,10 @@ internal object GoalMonths {
     fun months(
         later: String,
         earlier: String,
-    ): Int =
-        (later.substring(0, 4).toInt() - earlier.substring(0, 4).toInt()) * 12 + later.substring(5, 7).toInt() -
-            earlier.substring(5, 7).toInt()
+    ): Int = monthIndex(later) - monthIndex(earlier)
+
+    private fun monthIndex(value: String): Int =
+        value.substring(YEAR_CHARACTERS).toInt() * MONTHS_PER_YEAR + value.substring(MONTH_CHARACTERS).toInt()
 
     fun daysBetween(
         later: String,

@@ -64,6 +64,22 @@ class ActualScheduleEditsTest {
         assertEquals("2026-12-02", schedules.nextDate(id))
         assertEquals(null, schedules.nextDate("missing"))
 
+        renamesFollowActual(db, schedules, id)
+        conditionEditsFollowActual(db, schedules, id, account, payee)
+        amountRangeFollowsActual(schedules, id)
+        val ruleId = amountActionsFollowActual(db, schedules, id)
+        fieldChecksFollowActual(schedules, id)
+        amountChecksFollowActual(schedules, id)
+        dateChecksFollowActual(schedules, id)
+        recurrenceEditsFollowActual(schedules, id)
+        missingRulesAndDeleteFollowActual(db, schedules, id, ruleId)
+    }
+
+    private fun renamesFollowActual(
+        db: ActualDatabase,
+        schedules: ActualScheduleEdits,
+        id: String,
+    ) {
         db.execute("UPDATE schedules SET posts_transaction = 1 WHERE id = ?", id)
         schedules.rename(id, "  Monthly rent ")
         assertEquals("Monthly rent", db.first("SELECT name FROM schedules WHERE id = ?", id)!!["name"])
@@ -71,7 +87,15 @@ class ActualScheduleEditsTest {
         schedules.rejects("Choose an active schedule in this budget") { rename("missing", "x") }
         db.execute("INSERT INTO schedules (id, name, tombstone, completed) VALUES ('other', 'Taken', 0, 0)")
         schedules.rejects("A schedule with this name already exists") { rename(id, "Taken") }
+    }
 
+    private fun conditionEditsFollowActual(
+        db: ActualDatabase,
+        schedules: ActualScheduleEdits,
+        id: String,
+        account: String,
+        payee: String,
+    ) {
         schedules.edit(
             id,
             buildJsonObject {
@@ -107,6 +131,12 @@ class ActualScheduleEditsTest {
         schedules.edit(id, buildJsonObject { put("date", "2027-01-15") })
         assertEquals("2027-01-15", schedules.nextDate(id))
         schedules.rejects("A one-time schedule has no next date to skip") { skip(id, "2027-01-15") }
+    }
+
+    private fun amountRangeFollowsActual(
+        schedules: ActualScheduleEdits,
+        id: String,
+    ) {
         schedules.edit(
             id,
             buildJsonObject {
@@ -131,7 +161,13 @@ class ActualScheduleEditsTest {
         )
         assertEquals(5L, scheduledAmount(JsonPrimitive("5.0")))
         assertEquals(0L, scheduledAmount(null))
+    }
 
+    private fun amountActionsFollowActual(
+        db: ActualDatabase,
+        schedules: ActualScheduleEdits,
+        id: String,
+    ): String {
         val ruleId = db.first("SELECT rule FROM schedules WHERE id = ?", id)!!["rule"] as String
         db.execute(
             "UPDATE rules SET actions = ? WHERE id = ?",
@@ -146,8 +182,15 @@ class ActualScheduleEditsTest {
             },
         )
         val actions = db.first("SELECT actions FROM rules WHERE id = ?", ruleId)!!["actions"] as String
-        assertTrue("\"value\":-7" in actions && "\"value\":2" in actions)
+        assertTrue(""""value":-7""" in actions && """"value":2""" in actions)
 
+        return ruleId
+    }
+
+    private fun fieldChecksFollowActual(
+        schedules: ActualScheduleEdits,
+        id: String,
+    ) {
         schedules.rejects("Add at least one schedule change") { edit(id, JsonObject(emptyMap())) }
         schedules.rejects("Choose an account") { edit(id, buildJsonObject { put("accountId", " ") }) }
         schedules.rejects("Choose a payee") { edit(id, buildJsonObject { put("payeeId", " ") }) }
@@ -178,6 +221,12 @@ class ActualScheduleEditsTest {
                 },
             )
         }
+    }
+
+    private fun amountChecksFollowActual(
+        schedules: ActualScheduleEdits,
+        id: String,
+    ) {
         schedules.rejects("Schedule amounts must be whole cents within the supported limit") {
             edit(
                 id,
@@ -216,7 +265,12 @@ class ActualScheduleEditsTest {
         schedules.rejects("A schedule with this name already exists") { edit(id, buildJsonObject { put("name", "Taken") }) }
         schedules.rejects("Choose an open account in this budget") { edit(id, buildJsonObject { put("accountId", "missing") }) }
         schedules.rejects("Choose a payee in this budget") { edit(id, buildJsonObject { put("payeeId", "missing") }) }
+    }
 
+    private fun dateChecksFollowActual(
+        schedules: ActualScheduleEdits,
+        id: String,
+    ) {
         schedules.rejects("Enter a schedule date as YYYY-MM-DD") { edit(id, buildJsonObject { put("date", "2026-02-30") }) }
         schedules.rejects("Enter a schedule date as YYYY-MM-DD") { edit(id, buildJsonObject { put("date", 5) }) }
         schedules.rejects("Enter a schedule date as YYYY-MM-DD") { edit(id, buildJsonObject { put("date", JsonArray(emptyList())) }) }
@@ -261,6 +315,12 @@ class ActualScheduleEditsTest {
                 ),
             )
         }
+    }
+
+    private fun recurrenceEditsFollowActual(
+        schedules: ActualScheduleEdits,
+        id: String,
+    ) {
         schedules.edit(
             id,
             date(
@@ -302,7 +362,14 @@ class ActualScheduleEditsTest {
                 },
             ),
         )
+    }
 
+    private fun missingRulesAndDeleteFollowActual(
+        db: ActualDatabase,
+        schedules: ActualScheduleEdits,
+        id: String,
+        ruleId: String,
+    ) {
         db.execute("UPDATE rules SET conditions = '[]' WHERE id = ?", ruleId)
         schedules.rejects("This schedule is missing its amount rule. Sync the budget before editing it again.") {
             edit(

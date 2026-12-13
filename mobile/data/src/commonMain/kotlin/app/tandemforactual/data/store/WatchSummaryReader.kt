@@ -1,12 +1,11 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
@@ -14,19 +13,6 @@ private const val BILL_DAYS_AHEAD = 60
 private const val RECENT_DAYS = 30
 private const val BILL_COUNT = 3
 private const val TRANSACTION_COUNT = 3
-private const val ACCOUNT_COUNT = 4
-private const val PAYEE_COUNT = 5
-private const val RECENT_CATEGORY_COUNT = 3
-
-/** An expense category in one budget month, with its budgeted, spent and balance in minor units. */
-data class WatchMonthCategory(
-    val id: String,
-    val name: String,
-    val group: String,
-    val budgetedMinor: Long,
-    val spentMinor: Long,
-    val balanceMinor: Long,
-)
 
 /** The names the watch summary falls back on, in the device language. */
 class WatchSummaryText(
@@ -113,122 +99,12 @@ suspend fun watchSummary(
     )
 }
 
-/** Expense categories in budget order; income and hidden groups and categories are left out. */
-fun watchMonthCategories(month: JsonObject): List<WatchMonthCategory> =
-    (month["categoryGroups"] as? JsonArray)
-        .orEmpty()
-        .mapNotNull { it as? JsonObject }
-        .filterNot { it.flag("is_income") || it.flag("hidden") }
-        .flatMap { group ->
-            (group["categories"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { category -> category to group } }
-        }.filterNot { (category, _) -> category.flag("is_income") || category.flag("hidden") }
-        .mapNotNull { (category, group) ->
-            WatchMonthCategory(
-                id = category.text("id") ?: return@mapNotNull null,
-                name = category.text("name") ?: return@mapNotNull null,
-                group = group.text("name").orEmpty(),
-                budgetedMinor = category.long("budgeted") ?: 0,
-                spentMinor = -(category.long("spent") ?: 0),
-                balanceMinor = category.long("balance") ?: 0,
-            )
-        }
-
-/** The watch's categories: its own pins, else the budget's pins, else every category with money budgeted. */
-fun watchShownCategories(
-    categories: List<WatchMonthCategory>,
-    preferences: Map<String, String>,
-    budgetId: String,
-): List<WatchMonthCategory> {
-    val byId = categories.associateBy { it.id }
-    val budgetPins =
-        preferences["pinnedCategoryIds"]
-            .orEmpty()
-            .split('\u001f')
-            .mapNotNull { pin ->
-                when {
-                    pin.startsWith("$budgetId:") -> pin.removePrefix("$budgetId:")
-                    ':' in pin -> null
-                    else -> pin
-                }
-            }
-    val chosen =
-        WatchSettings
-            .from(preferences)
-            .pinnedCategoryIds
-            .ifEmpty { budgetPins }
-            .mapNotNull(byId::get)
-    return chosen.ifEmpty { categories.filter { it.budgetedMinor != 0L } }.take(MAX_WATCH_CATEGORIES)
-}
-
 /** Categories the watch can pin, from this month of the open budget. */
 suspend fun watchCategoryChoices(
     repository: LocalBudgetRepository,
     budgetId: String,
     todayIso: String,
 ): List<WatchMonthCategory> = monthBody(repository, budgetId, todayIso)?.let(::watchMonthCategories).orEmpty()
-
-/** How much of the budgeted amount is spent, as a whole percent; spending with nothing budgeted counts as all of it. */
-fun watchSpentPercent(
-    budgetedMinor: Long,
-    spentMinor: Long,
-): Int =
-    when {
-        budgetedMinor > 0 -> (spentMinor.coerceAtLeast(0) * 100 / budgetedMinor).coerceAtMost(999).toInt()
-        spentMinor > 0 -> 100
-        else -> 0
-    }
-
-private fun watchCategory(
-    category: WatchMonthCategory,
-    money: (Long) -> String?,
-    transactions: List<WatchTransaction>,
-): WatchCategory {
-    val left = money(category.balanceMinor)
-    return WatchCategory(
-        id = category.id,
-        name = category.name,
-        left = left,
-        overspent = left != null && category.balanceMinor < 0,
-        spentPercent = left?.let { watchSpentPercent(category.budgetedMinor, category.spentMinor) },
-        budgeted = money(category.budgetedMinor),
-        spent = money(category.spentMinor),
-        transactions = transactions,
-    )
-}
-
-private suspend fun quickAddChoices(
-    repository: LocalBudgetRepository,
-    budgetId: String,
-    preferences: Map<String, String>,
-    settings: BudgetDisplaySettings?,
-    recent: List<BudgetRecordEntity>,
-    payeeNames: Map<String, String>,
-    all: List<WatchMonthCategory>,
-    shown: List<WatchMonthCategory>,
-): WatchQuickAdd {
-    val lastUsed = preferences["lastTransactionAccountId"].orEmpty()
-    val accounts =
-        repository
-            .findRecords(budgetId, "account")
-            .mapNotNull { record -> record.json()?.takeUnless { it.flag("closed") || it.flag("offbudget") } }
-            .mapNotNull { account -> account.text("id")?.let { WatchChoice(it, account.text("name") ?: it) } }
-            .sortedBy { if (it.id == lastUsed) 0 else 1 }
-            .take(ACCOUNT_COUNT)
-    val shownIds = shown.map { it.id }.toSet()
-    return WatchQuickAdd(
-        open = true,
-        fractionDigits = (settings?.currencyFractionDigits ?: 2).coerceIn(0, 2),
-        accounts = accounts,
-        payees = recent.mapNotNull { it.payeeId?.let(payeeNames::get) }.distinct().take(PAYEE_COUNT),
-        recentCategories =
-            recent
-                .mapNotNull { it.categoryId }
-                .distinct()
-                .filterNot(shownIds::contains)
-                .mapNotNull { id -> all.firstOrNull { it.id == id }?.let { WatchChoice(it.id, it.name) } }
-                .take(RECENT_CATEGORY_COUNT),
-    )
-}
 
 private suspend fun recentTransactions(
     repository: LocalBudgetRepository,
@@ -264,12 +140,10 @@ private suspend fun monthBody(
     repository: LocalBudgetRepository,
     budgetId: String,
     todayIso: String,
-): JsonObject? = repository.findRecord(budgetId, "budget-month", todayIso.take(7))?.json()
+): JsonObject? = repository.findRecord(budgetId, "budget-month", todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))?.json()
 
 private fun BudgetRecordEntity.json(): JsonObject? =
     (localJson ?: remoteJson)?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
-
-private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimitive)?.booleanOrNull == true
 
 private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 

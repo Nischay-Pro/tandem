@@ -10,6 +10,7 @@ import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.BudgetChange
 import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.data.store.BudgetSyncTransportException
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
@@ -25,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -305,9 +307,10 @@ class DirectBudgetSyncRemoteTest {
             server.syncFailure = null
             assertEquals(RemoteOperationStatus.COMMITTED, remote.submitOperation(pending, null).status)
             assertEquals(-42L, remote.readTransaction("group", pendingId, null)!!.projection.amountMinor)
-            assertFailsWith<TandemApiException> { remote.submitOperation(op("MOVE", id, "{}"), null) }
-            assertFailsWith<TandemApiException> { remote.submitOperation(op("CREATE", id, "{}", recordType = "payee"), null) }
-            assertFailsWith<TandemApiException> { remote.submitOperation(op("CREATE", id, "[]"), null) }
+            listOf(op("MOVE", id, "{}"), op("CREATE", id, "{}", recordType = "payee"), op("CREATE", id, "[]")).forEach { refused ->
+                val failure = assertFailsWith<BudgetSyncTransportException> { remote.submitOperation(refused, null) }
+                assertIs<TandemApiException>(failure.cause)
+            }
 
             client.budget("group").closeNow()
             files.open("group")!!.apply { execute("UPDATE tandem_direct_sync SET group_id = 'other'") }.close()

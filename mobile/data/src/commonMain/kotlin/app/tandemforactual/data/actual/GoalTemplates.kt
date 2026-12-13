@@ -54,48 +54,35 @@ data class GoalTemplate(
     companion object {
         /** A template saved by Actual's automations editor in `categories.goal_def`. */
         fun fromJson(json: JsonObject): GoalTemplate {
-            fun text(key: String) = (json[key] as? JsonPrimitive)?.contentOrNull
-
-            fun number(key: String) = (json[key] as? JsonPrimitive)?.doubleOrNull
-
-            fun limit(source: JsonObject?) =
-                source?.let {
-                    GoalTemplateLimit(
-                        (it["amount"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
-                        (it["hold"] as? JsonPrimitive)?.booleanOrNull == true,
-                        (it["period"] as? JsonPrimitive)?.contentOrNull ?: "monthly",
-                        (it["start"] as? JsonPrimitive)?.contentOrNull,
-                    )
-                }
-            val type = text("type") ?: "error"
+            val type = json.textAt("type") ?: "error"
             val period = json["period"] as? JsonObject
             return GoalTemplate(
                 type = type,
-                directive = text("directive") ?: "template",
-                priority = number("priority")?.toInt(),
-                amount = number("amount") ?: 0.0,
-                monthly = number("monthly"),
-                limit = if (type == "limit") limit(json) else limit(json["limit"] as? JsonObject),
-                percent = number("percent") ?: 0.0,
-                previous = (json["previous"] as? JsonPrimitive)?.booleanOrNull == true,
-                category = text("category").orEmpty(),
-                period = (period?.get("period") as? JsonPrimitive)?.contentOrNull ?: "month",
-                periodCount = (period?.get("amount") as? JsonPrimitive)?.doubleOrNull?.toInt() ?: 0,
-                starting = text("starting").orEmpty(),
-                month = text("month").orEmpty(),
-                annual = (json["annual"] as? JsonPrimitive)?.booleanOrNull,
-                repeat = number("repeat")?.toInt(),
-                from = text("from"),
-                name = text("name"),
-                scheduleId = text("scheduleId"),
-                full = (json["full"] as? JsonPrimitive)?.booleanOrNull == true,
-                adjustment = number("adjustment"),
-                adjustmentType = text("adjustmentType"),
-                numMonths = number("numMonths")?.toInt() ?: 0,
-                numWeeks = number("numWeeks")?.toInt() ?: 0,
-                weekday = text("weekday"),
-                lookBack = number("lookBack")?.toInt() ?: 0,
-                weight = number("weight")?.toInt() ?: 1,
+                directive = json.textAt("directive") ?: "template",
+                priority = json.numberAt("priority")?.toInt(),
+                amount = json.numberAt("amount") ?: 0.0,
+                monthly = json.numberAt("monthly"),
+                limit = limitFrom(if (type == "limit") json else json["limit"] as? JsonObject),
+                percent = json.numberAt("percent") ?: 0.0,
+                previous = json.flagAt("previous") == true,
+                category = json.textAt("category").orEmpty(),
+                period = period?.textAt("period") ?: "month",
+                periodCount = period?.numberAt("amount")?.toInt() ?: 0,
+                starting = json.textAt("starting").orEmpty(),
+                month = json.textAt("month").orEmpty(),
+                annual = json.flagAt("annual"),
+                repeat = json.numberAt("repeat")?.toInt(),
+                from = json.textAt("from"),
+                name = json.textAt("name"),
+                scheduleId = json.textAt("scheduleId"),
+                full = json.flagAt("full") == true,
+                adjustment = json.numberAt("adjustment"),
+                adjustmentType = json.textAt("adjustmentType"),
+                numMonths = json.numberAt("numMonths")?.toInt() ?: 0,
+                numWeeks = json.numberAt("numWeeks")?.toInt() ?: 0,
+                weekday = json.textAt("weekday"),
+                lookBack = json.numberAt("lookBack")?.toInt() ?: 0,
+                weight = json.numberAt("weight")?.toInt() ?: 1,
             )
         }
 
@@ -109,6 +96,17 @@ data class GoalTemplate(
             }
     }
 }
+
+private fun JsonObject.textAt(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject.numberAt(key: String) = (this[key] as? JsonPrimitive)?.doubleOrNull
+
+private fun JsonObject.flagAt(key: String) = (this[key] as? JsonPrimitive)?.booleanOrNull
+
+private fun limitFrom(source: JsonObject?): GoalTemplateLimit? =
+    source?.let {
+        GoalTemplateLimit(it.numberAt("amount") ?: 0.0, it.flagAt("hold") == true, it.textAt("period") ?: "monthly", it.textAt("start"))
+    }
 
 /** A template line Actual's grammar rejects. */
 internal class GoalTemplateSyntaxException(
@@ -155,15 +153,21 @@ fun goalTemplatesFromNote(
     return parsed
 }
 
+private const val LOWEST_ADJUSTMENT_PERCENT = -100
+private const val HIGHEST_ADJUSTMENT_PERCENT = 1000
+
 private fun checkAdjustment(template: GoalTemplate) {
-    val adjustment = template.adjustment
-    if (template.adjustmentType == "percent" && adjustment != null && (adjustment <= -100 || adjustment > 1000)) {
+    val adjustment = template.adjustment?.takeIf { template.adjustmentType == "percent" } ?: return
+    if (adjustment <= LOWEST_ADJUSTMENT_PERCENT || adjustment > HIGHEST_ADJUSTMENT_PERCENT) {
         throw GoalTemplateSyntaxException(
             "Invalid adjustment percentage (${jsText(adjustment)}%). Must be between -100% and 1000%",
         )
     }
 }
 
+/** Whole numbers smaller than this are written without a decimal point or exponent. */
+private const val PLAIN_WHOLE_LIMIT = 1e15
+
 /** A number as JavaScript's `String(n)` writes it, for the amounts that appear in messages and notes. */
 internal fun jsText(value: Double): String =
-    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) value.toLong().toString() else value.toString()
+    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < PLAIN_WHOLE_LIMIT) value.toLong().toString() else value.toString()

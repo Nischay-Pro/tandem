@@ -60,7 +60,7 @@ data class SharedBillMember(
                 shareMinor = body.long("shareMinor") ?: 0,
                 matchText = body.text("matchText").orEmpty(),
                 ruleCreated = body.text("ruleCreated") == "true",
-                everyMonths = body.int("everyMonths")?.coerceIn(1, 12) ?: 1,
+                everyMonths = body.int("everyMonths")?.coerceIn(1, MONTHS_PER_YEAR) ?: 1,
                 startMonth = body.text("startMonth"),
                 earlierShares =
                     (body["earlierShares"] as? JsonArray).orEmpty().mapNotNull { element ->
@@ -237,16 +237,6 @@ object SharedBills {
         return bill.copy(tag = tag, members = members)
     }
 
-    private fun tagsOf(bill: SharedBill): List<String> = listOf(bill.tag) + bill.members.map { it.tag }
-
-    private fun uniqueTag(
-        base: String,
-        taken: Set<String>,
-    ): String =
-        generateSequence(1) { it + 1 }
-            .map { if (it == 1) base else "$base-$it" }
-            .first { it !in taken }
-
     /**
      * [edited] as saved over [existing]: a person added later starts this month, and a share that changes keeps the old
      * amount for months before this one.
@@ -285,26 +275,7 @@ object SharedBills {
             .filter { (month, credit) -> credit >= member.shareFor(month) }
             .keys
             .maxOrNull()
-            ?.takeIf { it >= today.take(7) }
-
-    private fun isDue(
-        bill: SharedBill,
-        member: SharedBillMember,
-        anchor: String,
-        monthId: String,
-        today: String,
-    ): Boolean {
-        val every = member.everyMonths.coerceAtLeast(1)
-        val cycle = monthsBetween(anchor, monthId).floorDiv(every)
-        val lastMonth = SpendingInsights.shiftMonth(anchor, cycle * every + every - 1)
-        val thisMonth = today.take(7)
-        return lastMonth < thisMonth || (lastMonth == thisMonth && today.drop(8).toInt() >= (bill.dueDay ?: 1))
-    }
-
-    private fun monthsBetween(
-        from: String,
-        to: String,
-    ): Int = (to.take(4).toInt() - from.take(4).toInt()) * 12 + to.substring(5, 7).toInt() - from.substring(5, 7).toInt()
+            ?.takeIf { it >= IsoText.month(today) }
 
     /**
      * Untagged money in that looks like someone's share: a whole number of months of it, up to a year. When the payee or
@@ -329,24 +300,10 @@ object SharedBills {
         amountMinor: Long,
     ): Int? =
         if (member.shareMinor > 0 && amountMinor % member.shareMinor == 0L) {
-            (amountMinor / member.shareMinor).toInt().takeIf { it in 1..12 }
+            (amountMinor / member.shareMinor).toInt().takeIf { it in 1..MONTHS_PER_YEAR }
         } else {
             null
         }
-
-    private fun namedIn(
-        member: SharedBillMember,
-        haystack: String,
-    ): Boolean {
-        val text = haystack.lowercase()
-        val words =
-            member.name
-                .lowercase()
-                .split(Regex("[^\\p{L}\\p{N}]+"))
-                .filter { it.length >= 3 }
-        val match = member.matchText.trim().lowercase()
-        return words.any { it in text } || (match.isNotEmpty() && match in text)
-    }
 
     /** Months in a row, ending with the latest finished month, that [member] paid in full. */
     fun streak(
@@ -357,7 +314,7 @@ object SharedBills {
         today: String,
     ): Int =
         months
-            .filter { it < today.take(7) }
+            .filter { it < IsoText.month(today) }
             .sortedDescending()
             .takeWhile { month -> month(bill, payments, month, today).first { it.member == member }.state == ShareState.PAID }
             .size
@@ -423,4 +380,47 @@ object SharedBills {
                 },
             )
         }
+}
+
+private fun tagsOf(bill: SharedBill): List<String> = listOf(bill.tag) + bill.members.map { it.tag }
+
+private fun uniqueTag(
+    base: String,
+    taken: Set<String>,
+): String =
+    generateSequence(1) { it + 1 }
+        .map { if (it == 1) base else "$base-$it" }
+        .first { it !in taken }
+
+private fun isDue(
+    bill: SharedBill,
+    member: SharedBillMember,
+    anchor: String,
+    monthId: String,
+    today: String,
+): Boolean {
+    val every = member.everyMonths.coerceAtLeast(1)
+    val cycle = monthsBetween(anchor, monthId).floorDiv(every)
+    val lastMonth = SpendingInsights.shiftMonth(anchor, cycle * every + every - 1)
+    val thisMonth = IsoText.month(today)
+    return lastMonth < thisMonth || (lastMonth == thisMonth && IsoText.dayOfMonth(today) >= (bill.dueDay ?: 1))
+}
+
+private fun monthsBetween(
+    from: String,
+    to: String,
+): Int = (IsoText.year(to) - IsoText.year(from)) * MONTHS_PER_YEAR + IsoText.monthNumber(to) - IsoText.monthNumber(from)
+
+private fun namedIn(
+    member: SharedBillMember,
+    haystack: String,
+): Boolean {
+    val text = haystack.lowercase()
+    val words =
+        member.name
+            .lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length >= 3 }
+    val match = member.matchText.trim().lowercase()
+    return words.any { it in text } || (match.isNotEmpty() && match in text)
 }

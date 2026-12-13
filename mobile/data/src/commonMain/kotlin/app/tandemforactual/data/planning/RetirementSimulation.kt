@@ -87,11 +87,11 @@ object RetirementSimulations {
         val sorted = balances.map { it.sortedArray() }
         return RetirementSimulation(
             ages = (scenario.currentAge..scenario.currentAge + years).toList(),
-            p10 = percentile(sorted, 10),
-            p25 = percentile(sorted, 25),
-            p50 = percentile(sorted, 50),
-            p75 = percentile(sorted, 75),
-            p90 = percentile(sorted, 90),
+            p10 = percentile(sorted, percentile = 10),
+            p25 = percentile(sorted, percentile = 25),
+            p50 = percentile(sorted, percentile = 50),
+            p75 = percentile(sorted, percentile = 75),
+            p90 = percentile(sorted, percentile = 90),
             successRate = (trials - depletedAt.size).toDouble() / trials,
             trials = trials,
             typicalDepletionAge = depletedAt.sorted().getOrNull(depletedAt.size / 2),
@@ -110,7 +110,7 @@ object RetirementSimulations {
     private fun percentile(
         sortedYears: List<DoubleArray>,
         percentile: Int,
-    ): List<Long> = sortedYears.map { year -> year[(percentile / 100.0 * (year.size - 1)).roundToInt()].roundToLong() }
+    ): List<Long> = sortedYears.map { year -> year[(percentile.toDouble() / WHOLE_PERCENT * (year.size - 1)).roundToInt()].roundToLong() }
 }
 
 /**
@@ -129,5 +129,5 @@ internal class YearlyReturns(
     fun next(random: Random): Double =
         if (logDeviation == 0.0) mean / inflation else exp(logMean + logDeviation * standardNormal(random)) / inflation
 
-    private fun standardNormal(random: Random): Double = sqrt(-2 * ln(1 - random.nextDouble())) * cos(2 * PI * random.nextDouble())
+    private fun standardNormal(random: Random): Double = sqrt(-ln(1 - random.nextDouble()) * 2) * cos(2 * PI * random.nextDouble())
 }

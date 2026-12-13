@@ -124,10 +124,29 @@ object HoldingsMath {
         rates: List<ExchangeRate>,
     ): Long? {
         if (from == to) return amountMinor
-        rateBetween(from, to, rates)?.let { return convertMinor(amountMinor, it) }
-        if (from == budgetCurrency || to == budgetCurrency) return null
-        val toBudget = rateBetween(from, budgetCurrency, rates) ?: return null
-        val fromBudget = rateBetween(budgetCurrency, to, rates) ?: return null
-        return convertMinor(amountMinor, toBudget)?.let { convertMinor(it, fromBudget) }
+        val direct = rateBetween(from, to, rates)
+        return when {
+            direct != null -> convertMinor(amountMinor, direct)
+            from == budgetCurrency || to == budgetCurrency -> null
+            else -> throughBudget(amountMinor, from, to, budgetCurrency, rates)
+        }
+    }
+
+    private fun throughBudget(
+        amountMinor: Long,
+        from: String,
+        to: String,
+        budgetCurrency: String,
+        rates: List<ExchangeRate>,
+    ): Long? {
+        val toBudget = rateBetween(from, budgetCurrency, rates)
+        val fromBudget = rateBetween(budgetCurrency, to, rates)
+        return if (toBudget == null ||
+            fromBudget == null
+        ) {
+            null
+        } else {
+            convertMinor(amountMinor, toBudget)?.let { convertMinor(it, fromBudget) }
+        }
     }
 }

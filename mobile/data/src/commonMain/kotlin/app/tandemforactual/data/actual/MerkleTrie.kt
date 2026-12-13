@@ -24,7 +24,7 @@ data class MerkleTrie(
             val hash = timestamp.hash().toInt()
             var node = root
             node.hash = node.hash xor hash
-            for (c in (timestamp.millis / 1000 / 60).toString(3)) {
+            for (c in (timestamp.millis / MILLIS_PER_MINUTE).toString(KEY_RADIX)) {
                 node = node.child(c)
                 node.hash = node.hash xor hash
             }
@@ -67,28 +67,32 @@ data class MerkleTrie(
             var node1 = first
             var node2 = second
             var key = ""
-            while (true) {
-                val keys = (node1.children.keys + node2.children.keys).sorted()
-                var diffKey: Char? = null
-                for (k in keys) {
-                    val next1 = node1.children[k]
-                    val next2 = node2.children[k]
-                    if (next1 == null || next2 == null) break
-                    if (next1.hash != next2.hash) {
-                        diffKey = k
-                        break
-                    }
-                }
-                if (diffKey == null) return keyToTimestamp(key)
+            var diffKey = firstDifference(node1, node2)
+            while (diffKey != null) {
                 key += diffKey
-                node1 = node1.children[diffKey] ?: MerkleTrie()
-                node2 = node2.children[diffKey] ?: MerkleTrie()
+                node1 = node1.children.getValue(diffKey)
+                node2 = node2.children.getValue(diffKey)
+                diffKey = firstDifference(node1, node2)
             }
+            return keyToTimestamp(key)
         }
 
-        fun keyToTimestamp(key: String): Long = key.padEnd(16, '0').toLong(3) * 1000 * 60
+        /** The first branch both tries have whose hashes differ, looking no further than a branch only one of them has. */
+        private fun firstDifference(
+            first: MerkleTrie,
+            second: MerkleTrie,
+        ): Char? =
+            (first.children.keys + second.children.keys)
+                .sorted()
+                .takeWhile { it in first.children && it in second.children }
+                .firstOrNull { first.children.getValue(it).hash != second.children.getValue(it).hash }
+
+        fun keyToTimestamp(key: String): Long = key.padEnd(KEY_LENGTH, '0').toLong(KEY_RADIX) * MILLIS_PER_MINUTE
 
         private val TRIE_KEYS = setOf("0", "1", "2")
+        private const val KEY_RADIX = 3
+        private const val KEY_LENGTH = 16
+        private const val MILLIS_PER_MINUTE = 60_000L
     }
 }
 

@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.ActualAmounts
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
@@ -76,7 +77,7 @@ data class RetirementTargets(
         fun fromJson(body: JsonObject): RetirementTargets {
             val salary = body.long("salaryMinor")?.takeIf { it > 0 }
             return RetirementTargets(
-                body.int("targetSavingsRateBasisPoints")?.coerceIn(0, 10_000) ?: DEFAULT_SAVINGS_RATE_BASIS_POINTS,
+                body.int("targetSavingsRateBasisPoints")?.coerceIn(0, WHOLE_BASIS_POINTS) ?: DEFAULT_SAVINGS_RATE_BASIS_POINTS,
                 salary,
                 (body["hideMilestones"] as? JsonPrimitive)?.booleanOrNull == true,
                 body.text("salaryCurrency")?.takeIf { salary != null },
@@ -107,6 +108,11 @@ object RetirementProgress {
     /** Trials for the what-if run; enough for a rough answer, few enough to run quickly. */
     const val WHAT_IF_TRIALS = 500
 
+    /** The what-if saves a tenth of monthly spending more, rounded up to a multiple of 50 currency units. */
+    private const val WHAT_IF_SHARE_OF_SPENDING = 10
+    private const val WHAT_IF_STEP_MAJOR = 50
+    private const val WHAT_IF_STEP_MINOR = WHAT_IF_STEP_MAJOR * ActualAmounts.MINOR_PER_MAJOR
+
     fun band(percent: Int): OutlookBand =
         when {
             percent >= ON_TRACK_PERCENT -> OutlookBand.ON_TRACK
@@ -115,10 +121,12 @@ object RetirementProgress {
         }
 
     /** The chance as a whole percent, as shown and banded. */
-    fun percent(simulation: RetirementSimulation): Int = (simulation.successRate * 100).roundToInt()
+    fun percent(simulation: RetirementSimulation): Int = (simulation.successRate * WHOLE_PERCENT).roundToInt()
 
     /** A round monthly amount worth trying: a tenth of monthly spending in retirement, rounded up to a multiple of 50. */
-    fun extraMonthlyStep(yearlySpendingMinor: Long): Long = ((yearlySpendingMinor / 120 + 4_999) / 5_000).coerceAtLeast(1) * 5_000
+    fun extraMonthlyStep(yearlySpendingMinor: Long): Long =
+        ((yearlySpendingMinor / (MONTHS_PER_YEAR * WHAT_IF_SHARE_OF_SPENDING) + WHAT_IF_STEP_MINOR - 1) / WHAT_IF_STEP_MINOR)
+            .coerceAtLeast(1) * WHAT_IF_STEP_MINOR
 
     /**
      * What saving a little more each month would do, from two short runs on the same market paths; the change between them
@@ -129,132 +137,16 @@ object RetirementProgress {
         currentPercent: Int,
     ): SavingWhatIf? {
         val monthly = extraMonthlyStep(scenario.yearlySpendingMinor)
-        val more = scenario.copy(yearlyContributionMinor = scenario.yearlyContributionMinor + monthly * 12)
+        val more = scenario.copy(yearlyContributionMinor = scenario.yearlyContributionMinor + monthly * MONTHS_PER_YEAR)
         val base = RetirementSimulations.simulate(scenario, WHAT_IF_TRIALS, RetirementSimulations.DEFAULT_SEED).successRate
         val raised = RetirementSimulations.simulate(more, WHAT_IF_TRIALS, RetirementSimulations.DEFAULT_SEED).successRate
-        val gain = ((raised - base) * 100).roundToInt()
-        return if (gain <= 0 || currentPercent >= 100) null else SavingWhatIf(monthly, (currentPercent + gain).coerceAtMost(100))
-    }
-
-    /** The currency a new salary entered with the targets is typed in: the one all plans share, else the budget's. */
-    fun targetsCurrency(
-        profiles: List<RetirementProfile>,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-    ): String = profiles.mapNotNull { planCurrency(it, budgetCurrency, accountCurrencies) }.distinct().singleOrNull() ?: budgetCurrency
-
-    /** The currency the targets' salary is shown and edited in: the one it was saved in, else [targetsCurrency]. */
-    fun targetsSalaryCurrency(
-        targets: RetirementTargets,
-        profiles: List<RetirementProfile>,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-    ): String = targets.salaryCurrency ?: targetsCurrency(profiles, budgetCurrency, accountCurrencies)
-
-    /**
-     * The salary the savings rate is worked out against, in the currency the rate is shown in. A salary entered with the
-     * targets stays in [targetsSalaryCurrency], and plans in other currencies are converted into it. Otherwise it's the
-     * largest salary entered for a plan, in that plan's currency: salaries in other currencies are compared at the latest rate
-     * into the first salaried plan's, and one without a rate is left out and named. Neither needs a rate when every plan
-     * shares a currency.
-     */
-    fun salary(
-        profiles: List<RetirementProfile>,
-        targets: RetirementTargets,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-        rates: List<ExchangeRate>,
-    ): SalaryLookup {
-        targets.salaryMinor?.let { minor ->
-            return SalaryLookup(Salary(minor, targetsSalaryCurrency(targets, profiles, budgetCurrency, accountCurrencies)), emptySet())
+        val gain = ((raised - base) * WHOLE_PERCENT).roundToInt()
+        return if (gain <= 0 || currentPercent >= WHOLE_PERCENT) {
+            null
+        } else {
+            SavingWhatIf(monthly, (currentPercent + gain).coerceAtMost(WHOLE_PERCENT))
         }
-        val plans = profiles.mapNotNull { profile -> planCurrency(profile, budgetCurrency, accountCurrencies)?.let { profile to it } }
-        val salaries = plans.mapNotNull { (profile, currency) -> profile.salaryMinor?.takeIf { it > 0 }?.let { Salary(it, currency) } }
-        val reference = salaries.firstOrNull()?.currency ?: return SalaryLookup(null, emptySet())
-        val compared = salaries.map { it to inCurrency(it.minor, it.currency, reference, rates) }
-        val largest = compared.mapNotNull { (salary, minor) -> minor?.let { salary to it } }.maxBy { it.second }.first
-        return SalaryLookup(largest, compared.filter { it.second == null }.map { it.first.currency }.toSet())
     }
-
-    /** [salary] in [currency] at the latest rate; null without one. */
-    fun salaryIn(
-        salary: Salary,
-        currency: String,
-        rates: List<ExchangeRate>,
-    ): Long? = inCurrency(salary.minor, salary.currency, currency, rates)
-
-    /** The salary entered with the targets, converted into [currency] when it's kept in another; null without one or a rate. */
-    fun targetsSalaryIn(
-        currency: String,
-        profiles: List<RetirementProfile>,
-        targets: RetirementTargets,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-        rates: List<ExchangeRate>,
-    ): Salary? {
-        val minor = targets.salaryMinor ?: return null
-        val entered = Salary(minor, targetsSalaryCurrency(targets, profiles, budgetCurrency, accountCurrencies))
-        return salaryIn(entered, currency, rates)?.let { Salary(it, currency) }
-    }
-
-    private fun inCurrency(
-        minor: Long,
-        from: String,
-        to: String,
-        rates: List<ExchangeRate>,
-    ): Long? = if (from == to) minor else rateBetween(from, to, rates)?.let { convertMinor(minor, it) }
-
-    /** The currency [profile]'s plan is in: its own, or the first linked account's or the budget's for a plan without one. */
-    private fun planCurrency(
-        profile: RetirementProfile,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-    ): String? = RetirementPlans.byId(profile.planId)?.currencyIn(accountCurrencies[profile.accountIds.firstOrNull()] ?: budgetCurrency)
-
-    /**
-     * The linked accounts' movements in [currency], the savings rate's. An account without a currency set in
-     * [accountCurrencies] is in its plan's, or the budget's for a plan without one, so plans in [currency] need no rate. An
-     * account in another currency is converted, or left out and named when there is no rate.
-     */
-    fun countedMovements(
-        profiles: List<RetirementProfile>,
-        movements: Map<String, List<AccountMovement>>,
-        currency: String,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-        rates: List<ExchangeRate>,
-    ): ConvertedMovements {
-        val linked = linkedCurrencies(profiles, budgetCurrency, accountCurrencies)
-        return movementsIn(currency, movements.filterKeys(linked::containsKey), linked, rates)
-    }
-
-    /**
-     * The linked accounts' [balances] in [currency], for savings by age. Each account is in its own currency, else as in
-     * [countedMovements]; one in a currency without a rate is left out and named.
-     */
-    fun balanceIn(
-        currency: String,
-        profiles: List<RetirementProfile>,
-        balances: Map<String, Long>,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-        rates: List<ExchangeRate>,
-    ): ConvertedTotal {
-        val linked = linkedCurrencies(profiles, budgetCurrency, accountCurrencies)
-        return convertedTotal(linked.mapNotNull { (id, from) -> balances[id]?.let { it to from } }, currency, rates)
-    }
-
-    /** Each linked account's currency: its own when set, else the budget's for a plan without one, or its plan's. */
-    private fun linkedCurrencies(
-        profiles: List<RetirementProfile>,
-        budgetCurrency: String,
-        accountCurrencies: Map<String, String>,
-    ): Map<String, String> =
-        profiles
-            .flatMap { profile ->
-                val plan = RetirementPlans.byId(profile.planId) ?: return@flatMap emptyList()
-                plan.accountCurrencies(profile.accountIds, budgetCurrency, accountCurrencies).toList()
-            }.toMap()
 
     /**
      * Money into the linked plans in the plan year [today] falls in, against [salary]; [movements] are in the salary's
@@ -311,6 +203,6 @@ object RetirementProgress {
         val known = age ?: return null
         val target = milestoneTarget(known) ?: return null
         val salary = salaryMinor?.takeIf { it > 0 } ?: return null
-        return SavingsMilestone(known, (balanceMinor.coerceAtLeast(0) * 100 / salary).toInt(), target)
+        return SavingsMilestone(known, (balanceMinor.coerceAtLeast(0) * WHOLE_PERCENT / salary).toInt(), target)
     }
 }

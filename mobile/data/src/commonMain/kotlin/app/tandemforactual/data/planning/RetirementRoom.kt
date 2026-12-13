@@ -1,19 +1,14 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
-import app.tandemforactual.data.regions.au.retirement.nonconcessional.BringForward
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.ca.retirement.dpsp.Dpsp
-import app.tandemforactual.data.regions.ca.retirement.fhsa.Fhsa
 import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
-import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.india.retirement.eps.Eps
 import app.tandemforactual.data.regions.uk.retirement.lisa.Lisa
-import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
-import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 
 /** Where a plan stands in one of its years. */
@@ -102,7 +97,7 @@ object RetirementRoom {
         yearlySalary: Salary? = null,
         superYear: SuperYear? = null,
     ): PlanYearRoom {
-        val counted = if (plan == Rrsp || plan == GroupRrsp) rrspCounted(plan, profile, years, currentYear) else years
+        val counted = if (plan == Rrsp || plan == GroupRrsp) RoomRules.rrspCounted(plan, profile, years, currentYear) else years
         return roomFor(plan, profile, year, counted, currentYear, status, yearlySalary, superYear)
     }
 
@@ -119,23 +114,10 @@ object RetirementRoom {
         currentYear: Int,
     ): Long {
         val made = years[year] ?: return 0L
-        val counted = rrspCounted(plan, profile, years.filterKeys { it <= year }, currentYear).getValue(year)
+        val counted = RoomRules.rrspCounted(plan, profile, years.filterKeys { it <= year }, currentYear).getValue(year)
         val moved = made.ownMinor + made.employerMinor - counted.ownMinor - counted.employerMinor
         return made.firstDaysOwnMinor + made.firstDaysEmployerMinor - moved
     }
-
-    private fun rrspCounted(
-        plan: RetirementPlan,
-        profile: RetirementProfile,
-        years: Map<Int, YearMovements>,
-        currentYear: Int,
-    ): Map<Int, YearMovements> =
-        RrspFirstDays.attribute(
-            plan,
-            years,
-            { ownAllowance(plan, profile, it, currentYear, null) ?: profile.limitOverrides[it] ?: 0L },
-            { AgeCutoff.of(plan, profile.ageIn(it)) != null },
-        )
 
     private fun roomFor(
         plan: RetirementPlan,
@@ -147,45 +129,13 @@ object RetirementRoom {
         yearlySalary: Salary?,
         superYear: SuperYear?,
     ): PlanYearRoom {
-        val totals = years[year] ?: YearMovements()
-        val (yours, employer) = capped(plan, totals, superYear)
-        val superBalance = superYear?.balance?.minor
+        val (yours, employer) = capped(plan, years[year] ?: YearMovements(), superYear)
         val own = years.mapValues { it.value.ownMinor }
-        val start = profile.roomStart
-        val carried =
-            when {
-                year in profile.limitOverrides -> {
-                    null
-                }
-
-                plan == Tfsa && start != null -> {
-                    Tfsa.roomLeft(
-                        year,
-                        start.year,
-                        start.amountMinor,
-                        years.mapValues { Tfsa.used(it.value.ownMinor, it.value.employerMinor) },
-                        years.mapValues { it.value.withdrawnMinor },
-                        profile.birthYear,
-                    )
-                }
-
-                plan == Fhsa && (fhsaOpened(profile, own) != null || AgeCutoff.of(Fhsa, profile.ageIn(year)) != null) -> {
-                    return fhsaYear(profile, year, own, yours, employer)
-                }
-
-                else -> {
-                    null
-                }
-            }
-        if (carried != null) {
-            return PlanYearRoom(carried + plan.used(yours, employer), yours, employer, carried.coerceAtLeast(0), carriesForward = true)
-        }
-        val ownAllowance = ownAllowance(plan, profile, year, currentYear, superBalance)
-        val nilCap =
-            year !in profile.limitOverrides &&
-                plan == AuSuperNonConcessional &&
-                superBalance?.let { AuSuperNonConcessional.bringForward(year, it) } == BringForward.NIL_CAP
-        val allowance = if (nilCap) 0L else ownAllowance ?: profile.allowance(plan, year, status)
+        val carried = RoomRules.tfsaCarried(plan, profile, year, years)
+        val superBalance = superYear?.balance?.minor
+        val ownAllowance = RoomRules.ownAllowance(plan, profile, year, currentYear, superBalance)
+        val allowance =
+            if (RoomRules.nilCap(plan, profile, year, superBalance)) 0L else ownAllowance ?: profile.allowance(plan, year, status)
         val room =
             when {
                 plan == K401 -> K401.roomLeft(year, allowance, yours, employer, k401Pay(profile, yearlySalary)?.minor)
@@ -193,56 +143,18 @@ object RetirementRoom {
                 AgeCutoff.of(plan, profile.ageIn(year)) != null -> 0
                 else -> allowance - plan.used(yours, employer)
             }
-        return PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
-    }
+        return when {
+            RoomRules.fhsaTracked(plan, profile, year, own) -> {
+                RoomRules.fhsaYear(profile, year, own, yours, employer)
+            }
 
-    private fun fhsaYear(
-        profile: RetirementProfile,
-        year: Int,
-        own: Map<Int, Long>,
-        yours: Long,
-        employer: Long,
-    ): PlanYearRoom {
-        val start = profile.roomStart
-        val before = profile.fhsaContributedBefore
-        val opened = fhsaOpened(profile, own)?.takeIf { Fhsa.canPayIn(year, it, profile.ageIn(year)) }
-        val left =
-            opened?.let {
-                Fhsa.roomLeft(year, it, own, start?.year, start?.amountMinor, before?.let { b -> b.year to b.amountMinor })
-            } ?: -yours
-        return PlanYearRoom(left + yours, yours, employer, left.coerceAtLeast(0), carriesForward = true, closed = opened == null)
-    }
+            carried != null -> {
+                PlanYearRoom(carried + plan.used(yours, employer), yours, employer, carried.coerceAtLeast(0), carriesForward = true)
+            }
 
-    /**
-     * The year the first FHSA was opened: the one entered, or the first year with a deposit or a CRA figure when that's
-     * earlier. Null when none is known.
-     */
-    private fun fhsaOpened(
-        profile: RetirementProfile,
-        own: Map<Int, Long>,
-    ): Int? =
-        listOfNotNull(profile.fhsaOpenedYear, own.keys.minOrNull(), profile.roomStart?.year, profile.fhsaContributedBefore?.year)
-            .minOrNull()
-
-    /**
-     * The allowance worked out from the person's own figures: RRSP room from the notice of assessment for [currentYear], for
-     * an RRSP or a Group RRSP set up without one, a UK taper or MPAA, or a super cap with unused cap carried forward, unless
-     * [superBalance] is too high for it. Null to use the published limit.
-     */
-    private fun ownAllowance(
-        plan: RetirementPlan,
-        profile: RetirementProfile,
-        year: Int,
-        currentYear: Int,
-        superBalance: Long?,
-    ): Long? {
-        if (year in profile.limitOverrides) return null
-        val start = profile.roomStart?.takeIf { it.year == year && superBalance?.let(AuSuper::canCarryForward) != false }
-        return when (plan) {
-            Rrsp, GroupRrsp -> profile.rrspRoom(year)?.takeIf { year <= currentYear }
-            UkPension, Sipp -> profile.ukAllowance?.takeIf { it.appliesTo(year) }?.allowance(year)
-            AuSuper -> start?.let { AuSuper.capWithCarryForward(year, it.amountMinor) }
-            else -> null
+            else -> {
+                PlanYearRoom(allowance, yours, employer, room.coerceAtLeast(0), carriesForward = ownAllowance != null)
+            }
         }
     }
 

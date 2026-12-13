@@ -49,12 +49,30 @@ class ProtocolException(
 
 /** Encodes and decodes the protobuf messages in Actual's `sync.proto`, byte for byte as Actual's own client. */
 object SyncProtocol {
+    private const val MESSAGE_DATASET = 1
+    private const val MESSAGE_ROW = 2
+    private const val MESSAGE_COLUMN = 3
+    private const val MESSAGE_VALUE = 4
+    private const val ENVELOPE_TIMESTAMP = 1
+    private const val ENVELOPE_ENCRYPTED = 2
+    private const val ENVELOPE_CONTENT = 3
+    private const val ENCRYPTED_IV = 1
+    private const val ENCRYPTED_AUTH_TAG = 2
+    private const val ENCRYPTED_DATA = 3
+    private const val REQUEST_MESSAGES = 1
+    private const val REQUEST_FILE_ID = 2
+    private const val REQUEST_GROUP_ID = 3
+    private const val REQUEST_KEY_ID = 5
+    private const val REQUEST_SINCE = 6
+    private const val RESPONSE_MESSAGES = 1
+    private const val RESPONSE_MERKLE = 2
+
     fun encode(message: ActualMessage): ByteArray =
         ProtoWriter()
-            .string(1, message.dataset)
-            .string(2, message.row)
-            .string(3, message.column)
-            .string(4, message.value)
+            .string(MESSAGE_DATASET, message.dataset)
+            .string(MESSAGE_ROW, message.row)
+            .string(MESSAGE_COLUMN, message.column)
+            .string(MESSAGE_VALUE, message.value)
             .bytes()
 
     fun decodeMessage(bytes: ByteArray): ActualMessage {
@@ -64,10 +82,10 @@ object SyncProtocol {
         var value = ""
         ProtoReader(bytes).forEachField { field, reader ->
             when (field) {
-                1 -> dataset = reader.string()
-                2 -> row = reader.string()
-                3 -> column = reader.string()
-                4 -> value = reader.string()
+                MESSAGE_DATASET -> dataset = reader.string()
+                MESSAGE_ROW -> row = reader.string()
+                MESSAGE_COLUMN -> column = reader.string()
+                MESSAGE_VALUE -> value = reader.string()
                 else -> reader.skip()
             }
         }
@@ -76,9 +94,9 @@ object SyncProtocol {
 
     fun encode(envelope: MessageEnvelope): ByteArray =
         ProtoWriter()
-            .string(1, envelope.timestamp)
-            .bool(2, envelope.isEncrypted)
-            .bytes(3, envelope.content)
+            .string(ENVELOPE_TIMESTAMP, envelope.timestamp)
+            .bool(ENVELOPE_ENCRYPTED, envelope.isEncrypted)
+            .bytes(ENVELOPE_CONTENT, envelope.content)
             .bytes()
 
     fun decodeEnvelope(bytes: ByteArray): MessageEnvelope {
@@ -87,9 +105,9 @@ object SyncProtocol {
         var content = ByteArray(0)
         ProtoReader(bytes).forEachField { field, reader ->
             when (field) {
-                1 -> timestamp = reader.string()
-                2 -> encrypted = reader.varint() != 0L
-                3 -> content = reader.lengthDelimited()
+                ENVELOPE_TIMESTAMP -> timestamp = reader.string()
+                ENVELOPE_ENCRYPTED -> encrypted = reader.varint() != 0L
+                ENVELOPE_CONTENT -> content = reader.lengthDelimited()
                 else -> reader.skip()
             }
         }
@@ -98,9 +116,9 @@ object SyncProtocol {
 
     fun encode(data: EncryptedData): ByteArray =
         ProtoWriter()
-            .bytes(1, data.iv)
-            .bytes(2, data.authTag)
-            .bytes(3, data.data)
+            .bytes(ENCRYPTED_IV, data.iv)
+            .bytes(ENCRYPTED_AUTH_TAG, data.authTag)
+            .bytes(ENCRYPTED_DATA, data.data)
             .bytes()
 
     fun decodeEncryptedData(bytes: ByteArray): EncryptedData {
@@ -109,9 +127,9 @@ object SyncProtocol {
         var data = ByteArray(0)
         ProtoReader(bytes).forEachField { field, reader ->
             when (field) {
-                1 -> iv = reader.lengthDelimited()
-                2 -> tag = reader.lengthDelimited()
-                3 -> data = reader.lengthDelimited()
+                ENCRYPTED_IV -> iv = reader.lengthDelimited()
+                ENCRYPTED_AUTH_TAG -> tag = reader.lengthDelimited()
+                ENCRYPTED_DATA -> data = reader.lengthDelimited()
                 else -> reader.skip()
             }
         }
@@ -120,12 +138,12 @@ object SyncProtocol {
 
     fun encode(request: SyncRequest): ByteArray {
         val writer = ProtoWriter()
-        request.messages.forEach { writer.message(1, encode(it)) }
+        request.messages.forEach { writer.message(REQUEST_MESSAGES, encode(it)) }
         return writer
-            .string(2, request.fileId)
-            .string(3, request.groupId)
-            .string(5, request.keyId)
-            .string(6, request.since)
+            .string(REQUEST_FILE_ID, request.fileId)
+            .string(REQUEST_GROUP_ID, request.groupId)
+            .string(REQUEST_KEY_ID, request.keyId)
+            .string(REQUEST_SINCE, request.since)
             .bytes()
     }
 
@@ -137,11 +155,11 @@ object SyncProtocol {
         var since = ""
         ProtoReader(bytes).forEachField { field, reader ->
             when (field) {
-                1 -> messages += decodeEnvelope(reader.lengthDelimited())
-                2 -> fileId = reader.string()
-                3 -> groupId = reader.string()
-                5 -> keyId = reader.string()
-                6 -> since = reader.string()
+                REQUEST_MESSAGES -> messages += decodeEnvelope(reader.lengthDelimited())
+                REQUEST_FILE_ID -> fileId = reader.string()
+                REQUEST_GROUP_ID -> groupId = reader.string()
+                REQUEST_KEY_ID -> keyId = reader.string()
+                REQUEST_SINCE -> since = reader.string()
                 else -> reader.skip()
             }
         }
@@ -150,8 +168,8 @@ object SyncProtocol {
 
     fun encode(response: SyncResponse): ByteArray {
         val writer = ProtoWriter()
-        response.messages.forEach { writer.message(1, encode(it)) }
-        return writer.string(2, response.merkle).bytes()
+        response.messages.forEach { writer.message(RESPONSE_MESSAGES, encode(it)) }
+        return writer.string(RESPONSE_MERKLE, response.merkle).bytes()
     }
 
     fun decodeResponse(bytes: ByteArray): SyncResponse {
@@ -159,14 +177,25 @@ object SyncProtocol {
         var merkle = ""
         ProtoReader(bytes).forEachField { field, reader ->
             when (field) {
-                1 -> messages += decodeEnvelope(reader.lengthDelimited())
-                2 -> merkle = reader.string()
+                RESPONSE_MESSAGES -> messages += decodeEnvelope(reader.lengthDelimited())
+                RESPONSE_MERKLE -> merkle = reader.string()
                 else -> reader.skip()
             }
         }
         return SyncResponse(messages, merkle)
     }
 }
+
+private const val TAG_TYPE_BITS = 3
+private const val WIRE_TYPE_MASK = 7L
+private const val WIRE_VARINT = 0
+private const val WIRE_FIXED_64 = 1
+private const val WIRE_LENGTH_DELIMITED = 2
+private const val WIRE_FIXED_32 = 5
+private const val VARINT_PAYLOAD_BITS = 7
+private const val VARINT_PAYLOAD_MASK = 0x7fL
+private const val VARINT_CONTINUES = 0x80L
+private const val BYTE_MASK = 0xffL
 
 private class ProtoWriter {
     private var out = ByteArray(64)
@@ -182,7 +211,7 @@ private class ProtoWriter {
         value: Boolean,
     ): ProtoWriter {
         if (!value) return this
-        varint((field shl 3).toLong())
+        varint((field shl TAG_TYPE_BITS).toLong())
         varint(1)
         return this
     }
@@ -196,7 +225,7 @@ private class ProtoWriter {
         field: Int,
         value: ByteArray,
     ): ProtoWriter {
-        varint(((field shl 3) or 2).toLong())
+        varint(((field shl TAG_TYPE_BITS) or WIRE_LENGTH_DELIMITED).toLong())
         varint(value.size.toLong())
         ensure(value.size)
         value.copyInto(out, size)
@@ -217,9 +246,9 @@ private class ProtoWriter {
 
     private fun varint(value: Long) {
         var v = value
-        while (v and 0x7fL.inv() != 0L) {
-            put(((v and 0x7f) or 0x80).toByte())
-            v = v ushr 7
+        while (v and VARINT_PAYLOAD_MASK.inv() != 0L) {
+            put(((v and VARINT_PAYLOAD_MASK) or VARINT_CONTINUES).toByte())
+            v = v ushr VARINT_PAYLOAD_BITS
         }
         put(v.toByte())
     }
@@ -234,8 +263,8 @@ private class ProtoReader(
     fun forEachField(handle: (Int, ProtoReader) -> Unit) {
         while (position < bytes.size) {
             val tag = varint()
-            wireType = (tag and 7).toInt()
-            handle((tag ushr 3).toInt(), this)
+            wireType = (tag and WIRE_TYPE_MASK).toInt()
+            handle((tag ushr TAG_TYPE_BITS).toInt(), this)
         }
     }
 
@@ -244,16 +273,16 @@ private class ProtoReader(
         var shift = 0
         while (true) {
             if (position >= bytes.size) throw ProtocolException("truncated varint")
-            if (shift >= 64) throw ProtocolException("varint too long")
-            val b = bytes[position++].toLong() and 0xff
-            result = result or ((b and 0x7f) shl shift)
-            if (b and 0x80 == 0L) return result
-            shift += 7
+            if (shift >= Long.SIZE_BITS) throw ProtocolException("varint too long")
+            val b = bytes[position++].toLong() and BYTE_MASK
+            result = result or ((b and VARINT_PAYLOAD_MASK) shl shift)
+            if (b and VARINT_CONTINUES == 0L) return result
+            shift += VARINT_PAYLOAD_BITS
         }
     }
 
     fun lengthDelimited(): ByteArray {
-        if (wireType != 2) throw ProtocolException("expected length-delimited field")
+        if (wireType != WIRE_LENGTH_DELIMITED) throw ProtocolException("expected length-delimited field")
         val length = varint()
         if (length < 0 || length > bytes.size - position) throw ProtocolException("field length out of range")
         val start = position
@@ -265,10 +294,10 @@ private class ProtoReader(
 
     fun skip() {
         when (wireType) {
-            0 -> varint()
-            1 -> advance(8)
-            2 -> lengthDelimited()
-            5 -> advance(4)
+            WIRE_VARINT -> varint()
+            WIRE_FIXED_64 -> advance(Long.SIZE_BYTES)
+            WIRE_LENGTH_DELIMITED -> lengthDelimited()
+            WIRE_FIXED_32 -> advance(Int.SIZE_BYTES)
             else -> throw ProtocolException("unsupported wire type $wireType")
         }
     }

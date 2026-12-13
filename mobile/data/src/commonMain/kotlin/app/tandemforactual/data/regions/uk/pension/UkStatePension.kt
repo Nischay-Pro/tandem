@@ -1,5 +1,8 @@
 package app.tandemforactual.data.regions.uk.pension
 
+import app.tandemforactual.data.planning.MONTHS_PER_YEAR
+import app.tandemforactual.data.planning.WEEKS_PER_YEAR
+
 /**
  * The new State Pension, for people reaching State Pension age from April 2016. A full record is 35 qualifying years; fewer
  * than 10 gets nothing. Tax years are named by the calendar year they start in.
@@ -8,6 +11,13 @@ object UkStatePension {
     const val ID = "uk-state-pension"
     const val FULL_YEARS = 35
     const val MINIMUM_YEARS = 10
+    private const val FIRST_AGE = 66
+    private const val SECOND_AGE = 67
+    private const val THIRD_AGE = 68
+
+    /** The birth years in which State Pension age moves up to the next age, for most of those born in them. */
+    private const val FIRST_CHANGE_OVER_YEAR = 1960
+    private const val SECOND_CHANGE_OVER_YEAR = 1977
 
     /** The full weekly rate by tax year, in pence. */
     private val fullWeekly: List<Pair<Int, Long>> =
@@ -35,7 +45,7 @@ object UkStatePension {
     ): Long = if (qualifyingYears < MINIMUM_YEARS) 0 else fullWeeklyIn(year) * minOf(qualifyingYears, FULL_YEARS) / FULL_YEARS
 
     /** A weekly amount as a monthly one: 52 weeks over 12 months. */
-    fun monthly(weeklyMinor: Long): Long = weeklyMinor * 52 / 12
+    fun monthly(weeklyMinor: Long): Long = weeklyMinor * WEEKS_PER_YEAR / MONTHS_PER_YEAR
 
     /**
      * State Pension age in whole years for someone born in [birthYear] from 1954 on: 66, then 67 for those born from 6 March
@@ -44,11 +54,11 @@ object UkStatePension {
      */
     fun age(birthYear: Int): Int =
         when {
-            birthYear < 1960 -> 66
-            birthYear < 1977 -> 67
-            else -> 68
+            birthYear < FIRST_CHANGE_OVER_YEAR -> FIRST_AGE
+            birthYear < SECOND_CHANGE_OVER_YEAR -> SECOND_AGE
+            else -> THIRD_AGE
         }
 
     /** Whether someone born in [birthYear] may reach State Pension age some months before [age] gives. */
-    fun inChangeOver(birthYear: Int): Boolean = birthYear == 1960 || birthYear == 1977
+    fun inChangeOver(birthYear: Int): Boolean = birthYear == FIRST_CHANGE_OVER_YEAR || birthYear == SECOND_CHANGE_OVER_YEAR
 }

@@ -18,7 +18,7 @@ class BudgetSyncContractsTest {
         )
         assertEquals(
             LocalWriteConflictDetails("field-conflict", null, emptyList()),
-            parseLocalWriteConflictDetails("tandem-conflict-v1:{\"errorCode\":\"field-conflict\"}"),
+            parseLocalWriteConflictDetails("""tandem-conflict-v1:{"errorCode":"field-conflict"}"""),
         )
         assertNull(parseLocalWriteConflictDetails("tandem-conflict-v1:{"))
     }

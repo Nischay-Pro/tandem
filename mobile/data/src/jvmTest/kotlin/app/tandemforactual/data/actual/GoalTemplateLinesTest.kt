@@ -21,7 +21,7 @@ class GoalTemplateLinesTest {
                 val template = GoalTemplate.fromJson(entry.getValue("template") as JsonObject)
                 val expected = entry.getValue("rendered").jsonPrimitive.content
                 val written = goalTemplateLine(template)
-                if (written == expected) null else "$template: Actual \"$expected\", Tandem \"$written\""
+                if (written == expected) null else """$template: Actual "$expected", Tandem "$written""""
             }
         assertEquals(emptyList(), problems)
         assertNull(goalTemplateLine(GoalTemplate("error", directive = "error")))
@@ -31,14 +31,16 @@ class GoalTemplateLinesTest {
     fun templateLinesAreAddedAndRemovedWithoutTouchingTheRest() {
         assertEquals("#template 10", noteWithTemplateLine(" ", "#template 10"))
         assertEquals("Rent\n#template 10", noteWithTemplateLine("Rent\n\n", "#template 10"))
-        val note = "Rent for the flat\n#template 1200\nPaid on the 1st #goal 50\n#template up to 10"
+        val note = listOf("Rent for the flat", "#template 1200", "Paid on the 1st #goal 50", "#template up to 10").joinToString("\n")
         assertEquals("Rent for the flat\n#template 1200\n#template up to 10", noteWithoutTemplateLine(note, 1))
         assertEquals("Rent for the flat\nPaid on the 1st #goal 50\n#template up to 10", noteWithoutTemplateLine(note, 0))
     }
 
     @Test
     fun removingARowFromTheNotesTemplatesRemovesThatTemplate() {
-        val note = "Rent for the flat\n#template 1200\n#template nonsense\nPaid on the 1st #goal 50\n#template up to 10"
+        val note =
+            listOf("Rent for the flat", "#template 1200", "#template nonsense", "Paid on the 1st #goal 50", "#template up to 10")
+                .joinToString("\n")
         val rows = goalTemplatesFromNote(note).map { it.copy(description = null) }
         assertEquals(4, rows.size)
         rows.indices.forEach { index ->

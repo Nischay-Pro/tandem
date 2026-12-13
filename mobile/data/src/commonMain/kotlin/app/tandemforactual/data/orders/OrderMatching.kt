@@ -101,11 +101,10 @@ private class Matcher(
     val pending: List<OrderCharge>,
     val free: List<OrderTransaction>,
 ) {
-    private val days = HashMap<String, Long>()
-    private val retailerPayees = HashMap<Pair<String, String>, Boolean>()
+    private val fit = ChargeFit()
     private val byAmount = free.groupBy { it.amountMinor }
     private val exact =
-        pending.associateWith { charge -> byAmount[charge.charge.amountMinor].orEmpty().filter { inWindow(charge, it) } }
+        pending.associateWith { charge -> byAmount[charge.charge.amountMinor].orEmpty().filter { fit.inWindow(charge, it) } }
     val used = mutableSetOf<String>()
     val matches = mutableListOf<OrderMatch>()
     val left = pending.toMutableList()
@@ -122,7 +121,7 @@ private class Matcher(
 
     private fun confidentSingles() {
         do {
-            val open = left.associateWith { charge -> exact.getValue(charge).filter { it.id !in used && strong(charge, it) } }
+            val open = left.associateWith { charge -> exact.getValue(charge).filter { it.id !in used && fit.strong(charge, it) } }
             val onlyChoices =
                 open.values
                     .mapNotNull { it.singleOrNull()?.id }
@@ -135,7 +134,7 @@ private class Matcher(
 
     private fun choices() {
         left.toList().forEach { charge ->
-            val open = exact.getValue(charge).filter { it.id !in used }.sortedWith(rank(charge))
+            val open = exact.getValue(charge).filter { it.id !in used }.sortedWith(fit.rank(charge))
             if (open.isNotEmpty()) {
                 left -= charge
                 matches += OrderMatch(listOf(charge), OrderMatchKind.CHOOSE, open)
@@ -149,10 +148,14 @@ private class Matcher(
             val purchases = charges.filter { !it.charge.refund }
             if (purchases.size < 2) return@forEach
             val total = purchases.sumOf { it.charge.amountMinor }
-            val found = free.filter { it.id !in used && it.amountMinor == total && purchases.any { c -> inWindow(c, it) && strong(c, it) } }
+            val found =
+                free.filter {
+                    it.id !in used && it.amountMinor == total &&
+                        purchases.any { c -> fit.inWindow(c, it) && fit.strong(c, it) }
+                }
             if (found.isNotEmpty()) {
                 val kind = if (found.size == 1) OrderMatchKind.CONFIDENT else OrderMatchKind.CHOOSE
-                assign(purchases, kind, found.sortedWith(rank(purchases.first())))
+                assign(purchases, kind, found.sortedWith(fit.rank(purchases.first())))
             }
         }
     }
@@ -160,7 +163,7 @@ private class Matcher(
     private fun combinedOrders() {
         free.filter { it.id !in used }.forEach { transaction ->
             val refund = transaction.amountMinor > 0
-            val reach = left.filter { it.charge.refund == refund && inWindow(it, transaction) && strong(it, transaction) }
+            val reach = left.filter { it.charge.refund == refund && fit.inWindow(it, transaction) && fit.strong(it, transaction) }
             val combos = combinations(reach, transaction.amountMinor)
             combos.singleOrNull()?.let { assign(it, OrderMatchKind.CONFIDENT, listOf(transaction)) }
         }
@@ -198,45 +201,15 @@ private class Matcher(
                         it.id !in used &&
                             it.amountMinor < 0 &&
                             it.amountMinor > charge.charge.amountMinor &&
-                            inWindow(charge, it) &&
-                            strong(charge, it)
-                    }.sortedWith(rank(charge))
+                            fit.inWindow(charge, it) &&
+                            fit.strong(charge, it)
+                    }.sortedWith(fit.rank(charge))
                     .take(MAX_PARTIAL_CANDIDATES)
             if (smaller.isNotEmpty()) {
                 left -= charge
                 matches += OrderMatch(listOf(charge), OrderMatchKind.PARTIAL, smaller)
             }
         }
-    }
-
-    private fun inWindow(
-        charge: OrderCharge,
-        transaction: OrderTransaction,
-    ): Boolean {
-        val gap = dayOf(transaction.date) - dayOf(charge.charge.date)
-        val after = if (charge.charge.refund) REFUND_DAYS_AFTER else ORDER_DAYS_AFTER
-        return gap in -ORDER_DAYS_BEFORE..after
-    }
-
-    private fun rank(charge: OrderCharge): Comparator<OrderTransaction> =
-        compareBy(
-            { !strong(charge, it) },
-            { abs(dayOf(it.date) - dayOf(charge.charge.date)) },
-            { it.date },
-            { it.id },
-        )
-
-    private fun dayOf(date: String): Long = days.getOrPut(date) { ActualDates.dayNumber(ActualDates.toInt(date)) }
-
-    /** True when the transaction is from the order's retailer by payee, or paid with the order's card. */
-    private fun strong(
-        charge: OrderCharge,
-        transaction: OrderTransaction,
-    ): Boolean {
-        val digits = charge.order.cardDigits
-        val retailer = charge.order.retailer
-        return retailerPayees.getOrPut(retailer to transaction.payee) { retailerMatches(retailer, transaction.payee) } ||
-            (digits != null && listOf(transaction.account, transaction.payee, transaction.notes).any { digits in it })
     }
 
     private fun assign(
@@ -247,6 +220,41 @@ private class Matcher(
         left -= charges.toSet()
         if (kind == OrderMatchKind.CONFIDENT) used += candidates.single().id
         matches += OrderMatch(charges, kind, candidates)
+    }
+}
+
+private class ChargeFit {
+    private val days = HashMap<String, Long>()
+    private val retailerPayees = HashMap<Pair<String, String>, Boolean>()
+
+    fun inWindow(
+        charge: OrderCharge,
+        transaction: OrderTransaction,
+    ): Boolean {
+        val gap = dayOf(transaction.date) - dayOf(charge.charge.date)
+        val after = if (charge.charge.refund) REFUND_DAYS_AFTER else ORDER_DAYS_AFTER
+        return gap in -ORDER_DAYS_BEFORE..after
+    }
+
+    fun rank(charge: OrderCharge): Comparator<OrderTransaction> =
+        compareBy(
+            { !strong(charge, it) },
+            { abs(dayOf(it.date) - dayOf(charge.charge.date)) },
+            { it.date },
+            { it.id },
+        )
+
+    private fun dayOf(date: String): Long = days.getOrPut(date) { ActualDates.dayNumber(ActualDates.toInt(date)) }
+
+    /** True when the transaction is from the order's retailer by payee, or paid with the order's card. */
+    fun strong(
+        charge: OrderCharge,
+        transaction: OrderTransaction,
+    ): Boolean {
+        val digits = charge.order.cardDigits
+        val retailer = charge.order.retailer
+        return retailerPayees.getOrPut(retailer to transaction.payee) { retailerMatches(retailer, transaction.payee) } ||
+            (digits != null && listOf(transaction.account, transaction.payee, transaction.notes).any { digits in it })
     }
 }
 

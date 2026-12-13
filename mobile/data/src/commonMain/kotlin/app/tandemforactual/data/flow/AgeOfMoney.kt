@@ -1,6 +1,8 @@
 package app.tandemforactual.data.flow
 
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.actual.ActualMonths
+import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.formula.amount
 import app.tandemforactual.data.formula.field
 import app.tandemforactual.data.formula.flag
@@ -66,10 +68,10 @@ fun ageOfMoney(
             .mapNotNull { ageEntry(it, onBudget, transferTo, today) }
             .sortedWith(compareBy<AgeEntry>({ it.date }, { it.amount < 0L }, { it.id }, { it.amount }))
     val spends = ageSpends(entries)
-    val month = today.take(7)
+    val month = today.take(CivilCalendar.MONTH_TEXT_LENGTH)
     val trend =
         (months - 1 downTo 0).mapNotNull { back ->
-            val end = monthBefore(month, back)
+            val end = ActualMonths.add(month, -back)
             ageOf(spends.filter { it.month <= end })?.let { AgeOfMoneyPoint(end, it) }
         }
     return AgeOfMoney(ageOf(spends), trend)
@@ -108,7 +110,7 @@ private fun ageSpends(entries: List<AgeEntry>): List<AgeSpend> {
                 bucket.left -= taken
                 if (bucket.left == 0L) buckets.removeFirst()
             }
-            spends += AgeSpend(entry.date.take(7), -entry.amount, weight, owed == 0L)
+            spends += AgeSpend(entry.date.take(CivilCalendar.MONTH_TEXT_LENGTH), -entry.amount, weight, owed == 0L)
         }
     }
     return spends
@@ -118,12 +120,4 @@ private fun ageOf(spends: List<AgeSpend>): Int? {
     val recent = spends.takeLast(SPEND_WINDOW)
     if (recent.isEmpty() || recent.any { !it.covered }) return null
     return (recent.sumOf { it.weight } / recent.sumOf { it.amount }).toInt()
-}
-
-private fun monthBefore(
-    month: String,
-    back: Int,
-): String {
-    val index = month.take(4).toInt() * 12 + month.substring(5, 7).toInt() - 1 - back
-    return "${(index / 12).toString().padStart(4, '0')}-${(index % 12 + 1).toString().padStart(2, '0')}"
 }

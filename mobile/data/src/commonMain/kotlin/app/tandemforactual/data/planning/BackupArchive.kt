@@ -66,12 +66,25 @@ object BackupArchive {
     fun open(
         bytes: ByteArray,
         passphrase: String?,
-    ): OpenedBackup {
-        if (BudgetBackupFile.isSealed(bytes)) {
-            if (passphrase.isNullOrEmpty()) return OpenedBackup.NeedsPassphrase
-            return BudgetBackupFile.unseal(bytes, passphrase)?.let(::openZip) ?: OpenedBackup.WrongPassphrase
+    ): OpenedBackup =
+        when {
+            BudgetBackupFile.isSealed(bytes) -> openSealedZip(bytes, passphrase)
+            startsWith(bytes, ZIP_SIGNATURE) -> openZip(bytes)
+            else -> openText(bytes, passphrase)
         }
-        if (startsWith(bytes, ZIP_SIGNATURE)) return openZip(bytes)
+
+    private fun openSealedZip(
+        bytes: ByteArray,
+        passphrase: String?,
+    ): OpenedBackup {
+        if (passphrase.isNullOrEmpty()) return OpenedBackup.NeedsPassphrase
+        return BudgetBackupFile.unseal(bytes, passphrase)?.let(::openZip) ?: OpenedBackup.WrongPassphrase
+    }
+
+    private fun openText(
+        bytes: ByteArray,
+        passphrase: String?,
+    ): OpenedBackup {
         val text = runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull()
         return text?.let { openPlanning(it, passphrase) } ?: rejected(BackupFileProblem.NOT_A_BACKUP)
     }

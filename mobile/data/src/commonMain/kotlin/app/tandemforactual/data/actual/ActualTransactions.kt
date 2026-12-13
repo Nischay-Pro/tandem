@@ -62,20 +62,36 @@ class ActualTransactions(
         runTransfers: Boolean,
         keepCategory: Boolean,
     ): List<String> {
+        val batch = NewTransactions(accountId, keepCategory)
+        transactions.forEach(batch::add)
+        val added = batch.added
+        val used = added.map { it["payee"] }.toSet()
+        batch.payeesToCreate.values
+            .filter { it.first in used }
+            .forEach { (id, name) -> insertPayee(name, id) }
+        val now = writer.nowMillis()
+        added.forEachIndexed { index, t -> if (t["sort_order"] == null) t["sort_order"] = now - index * SORT_ORDER_STEP }
+        return if (runTransfers) {
+            batchUpdate(added = added)
+        } else {
+            added.map { insert(it) }
+        }
+    }
+
+    private inner class NewTransactions(
+        private val accountId: String,
+        private val keepCategory: Boolean,
+    ) {
         val payeesToCreate = LinkedHashMap<String, Pair<String, String>>()
         val added = mutableListOf<MutableMap<String, Any?>>()
-        for (input in transactions) {
+
+        fun add(input: Map<String, Any?>) {
             require(input["date"] != null) { "`date` is required when adding a transaction" }
             val trans = LinkedHashMap(input - setOf("payee_name", "subtransactions"))
             val payeeName = (input["payee_name"] as String?)?.trim()?.ifEmpty { null }
             trans["imported_payee"] = ((trans["imported_payee"] as String?)?.ifEmpty { null } ?: payeeName)?.trim()
             trans["account"] = accountId
-            if (trans["payee"] == null && payeeName != null) {
-                trans["payee"] =
-                    payeesToCreate[payeeName.lowercase()]?.first
-                        ?: rules.payeeByName(payeeName)
-                        ?: writer.uuid().also { payeesToCreate[payeeName.lowercase()] = it to payeeName }
-            }
+            if (trans["payee"] == null && payeeName != null) trans["payee"] = payeeId(payeeName)
             trans["category"] = trans["category"]
             @Suppress("UNCHECKED_CAST")
             val given = (input["subtransactions"] as List<Map<String, Any?>>?)?.map { it + ("account" to accountId) }
@@ -91,15 +107,11 @@ class ActualTransactions(
             val subtransactions = given?.takeIf { it.isNotEmpty() } ?: ruledSplit
             if (!subtransactions.isNullOrEmpty()) added += makeSplit(final, subtransactions) else added += final
         }
-        val used = added.map { it["payee"] }.toSet()
-        payeesToCreate.values.filter { it.first in used }.forEach { (id, name) -> insertPayee(name, id) }
-        val now = writer.nowMillis()
-        added.forEachIndexed { index, t -> if (t["sort_order"] == null) t["sort_order"] = now - index * 1024L }
-        return if (runTransfers) {
-            batchUpdate(added = added)
-        } else {
-            added.map { insert(it) }
-        }
+
+        private fun payeeId(name: String): String =
+            payeesToCreate[name.lowercase()]?.first
+                ?: rules.payeeByName(name)
+                ?: writer.uuid().also { payeesToCreate[name.lowercase()] = it to name }
     }
 
     internal fun makeSplit(
@@ -207,105 +219,15 @@ class ActualTransactions(
                     update(id, fields)
                 }
                 if (runTransfers) {
-                    addedIds.mapNotNull(::get).forEach(::onInsert)
-                    updated.mapNotNull { get(it.getValue("id") as String) }.forEach(::onUpdate)
-                    deletedIds.mapNotNull(::get).forEach(::onDelete)
+                    val transfers = ActualTransfers(writer, this)
+                    addedIds.mapNotNull(::get).forEach(transfers::onInsert)
+                    updated.mapNotNull { get(it.getValue("id") as String) }.forEach(transfers::onUpdate)
+                    deletedIds.mapNotNull(::get).forEach(transfers::onDelete)
                 }
                 addedIds
             }
         }
-
-    private fun transferredAccount(transaction: Map<String, Any?>): String? {
-        val payee = transaction["payee"] as String? ?: return null
-        return db.first("SELECT transfer_acct FROM v_payees WHERE id = ?", payee)?.get("transfer_acct") as String?
-    }
-
-    private fun clearCategory(
-        transaction: Map<String, Any?>,
-        transferAccount: String,
-    ) {
-        val from = db.first("SELECT offbudget FROM accounts WHERE id = ?", transaction["account"])?.get("offbudget")
-        val to = db.first("SELECT offbudget FROM accounts WHERE id = ?", transferAccount)?.get("offbudget")
-        if (truthy(from) == truthy(to)) {
-            update(transaction["id"] as String, mapOf("category" to null))
-            (transaction["transfer_id"] as String?)?.let { update(it, mapOf("category" to null)) }
-        }
-    }
-
-    private fun addTransfer(
-        transaction: Map<String, Any?>,
-        transferAccount: String,
-    ) {
-        if (truthy(transaction["is_parent"])) return
-        val fromPayee = db.first("SELECT id FROM payees WHERE transfer_acct = ?", transaction["account"])?.get("id")
-        val counterpart =
-            linkedMapOf(
-                "account" to transferAccount,
-                "amount" to -((transaction["amount"] as Number).toLong()),
-                "payee" to fromPayee,
-                "date" to transaction["date"],
-                "transfer_id" to transaction["id"],
-                "notes" to (transaction["notes"] as String?)?.ifEmpty { null },
-                "schedule" to transaction["schedule"],
-                "cleared" to false,
-            )
-        val ruled = runRules(counterpart)
-        val schedule = ruled["schedule"] ?: transaction["schedule"]
-        val id = insert(counterpart + mapOf("notes" to ruled["notes"], "cleared" to ruled["cleared"], "schedule" to schedule))
-        update(
-            transaction["id"] as String,
-            mapOf("transfer_id" to id) + (if (schedule != null) mapOf("schedule" to schedule) else emptyMap()),
-        )
-        clearCategory(transaction + ("transfer_id" to id), transferAccount)
-    }
-
-    private fun removeTransfer(transaction: Map<String, Any?>) {
-        val counterpartId = transaction["transfer_id"] as String?
-        val counterpart = counterpartId?.let { db.first("SELECT is_child FROM v_transactions WHERE id = ?", it) }
-        if (counterpart != null) {
-            if (truthy(counterpart["is_child"])) {
-                update(counterpartId, mapOf("transfer_id" to null, "payee" to null))
-            } else {
-                writer.delete("transactions", counterpartId)
-            }
-        }
-        update(transaction["id"] as String, mapOf("transfer_id" to null))
-    }
-
-    private fun updateTransfer(
-        transaction: Map<String, Any?>,
-        transferAccount: String,
-    ) {
-        val payee = db.first("SELECT * FROM payees WHERE transfer_acct = ?", transaction["account"])?.get("id")
-        update(
-            transaction["transfer_id"] as String,
-            linkedMapOf(
-                "account" to transferAccount,
-                "payee" to payee,
-                "notes" to transaction["notes"],
-                "amount" to -((transaction["amount"] as Number).toLong()),
-                "schedule" to transaction["schedule"],
-            ),
-        )
-        clearCategory(transaction, transferAccount)
-    }
-
-    private fun onInsert(transaction: Map<String, Any?>) {
-        transferredAccount(transaction)?.let { addTransfer(transaction, it) }
-    }
-
-    private fun onDelete(transaction: Map<String, Any?>) {
-        if (transaction["transfer_id"] != null) removeTransfer(transaction)
-    }
-
-    private fun onUpdate(transaction: Map<String, Any?>) {
-        val transferAccount = transferredAccount(transaction)
-        val transferId = transaction["transfer_id"]
-        when {
-            truthy(transaction["is_parent"]) -> removeTransfer(transaction)
-            transferAccount != null && transferId == null -> addTransfer(transaction, transferAccount)
-            transferAccount == null && transferId != null -> removeTransfer(transaction)
-            transferAccount != null -> updateTransfer(transaction, transferAccount)
-        }
-    }
 }
+
+/** The gap Actual leaves between the sort orders of transactions added together. */
+internal const val SORT_ORDER_STEP = 1024L

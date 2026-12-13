@@ -1,0 +1,84 @@
+package app.tandemforactual.data.store
+
+import app.tandemforactual.data.database.BudgetRecordEntity
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+
+internal fun JsonObject.toProjection(): LocalRecordProjection =
+    LocalRecordProjection(
+        recordDate = firstString("date", "recordDate"),
+        accountId = firstString("account", "accountId"),
+        categoryId = firstString("category", "categoryId"),
+        payeeId = firstString("payee", "payeeId"),
+        amountMinor = firstLong("amount", "amountMinor"),
+        budgetMonth = firstString("month", "budgetMonth"),
+    )
+
+private fun JsonObject.firstString(vararg names: String): String? =
+    names.firstNotNullOfOrNull { name ->
+        (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    }
+
+private fun JsonObject.firstLong(vararg names: String): Long? =
+    names.firstNotNullOfOrNull { name ->
+        (this[name] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
+    }
+
+internal suspend fun LocalBudgetRepository.applyLocalOverlay(
+    dao: app.tandemforactual.data.database.BudgetRecordDao,
+    current: BudgetRecordEntity?,
+    request: LocalWriteRequest,
+) {
+    val localDeleted = request.action == LocalWriteAction.DELETE
+    val base =
+        current?.copy(localJson = request.optimisticJson, localDeleted = localDeleted) ?: BudgetRecordEntity(
+            budgetId = request.budgetId,
+            recordType = request.recordType,
+            recordId = request.recordId,
+            remoteJson = null,
+            remoteRevision = null,
+            localJson = request.optimisticJson,
+            localDeleted = localDeleted,
+            remoteDeleted = false,
+            syncGeneration = "",
+            recordDate = null,
+            accountId = null,
+            categoryId = null,
+            payeeId = null,
+            amountMinor = null,
+            budgetMonth = null,
+        )
+    dao.put(base.withProjection(request.optimisticProjection).withOptimisticDetails(request))
+}
+
+private fun BudgetRecordEntity.withProjection(projection: LocalRecordProjection?): BudgetRecordEntity =
+    if (projection == null) {
+        this
+    } else {
+        copy(
+            recordDate = projection.recordDate,
+            accountId = projection.accountId,
+            categoryId = projection.categoryId,
+            payeeId = projection.payeeId,
+            amountMinor = projection.amountMinor,
+            budgetMonth = projection.budgetMonth,
+        )
+    }
+
+private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest): BudgetRecordEntity {
+    val json = request.optimisticJson ?: return this
+    val metadata = parseDisplayMetadata(json)
+    val searchMetadata = json.takeIf { request.recordType == "transaction" }?.let(::parseTransactionSearchMetadata)
+    return copy(
+        displayName = metadata?.displayName,
+        notes = metadata?.notes,
+        cleared = searchMetadata?.cleared,
+        reconciled = searchMetadata?.reconciled,
+        approved = searchMetadata?.approved,
+        matched = searchMetadata?.matched,
+        transfer = searchMetadata?.transfer,
+        isParent = searchMetadata?.isParent ?: false,
+    )
+}

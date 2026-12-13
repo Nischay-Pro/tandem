@@ -176,7 +176,7 @@ class AndroidDatabasePersistenceTest {
             baseRevision = null,
             baseSnapshotJson = null,
             patchJson = "{\"amount\":1200}",
-            optimisticJson = "{\"id\":\"$RECORD_ID\",\"amount\":1200}",
+            optimisticJson = """{"id":"$RECORD_ID","amount":1200}""",
             createdAtEpochMs = 100L,
             optimisticProjection = LocalRecordProjection("2026-11-03", "checking", "groceries", "market", 1200L, null),
         )

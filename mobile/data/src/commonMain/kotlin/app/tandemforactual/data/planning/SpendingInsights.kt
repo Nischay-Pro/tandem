@@ -14,9 +14,9 @@ data class SpendingEntry(
 enum class TrendBaseline(
     val months: Int,
 ) {
-    LAST_MONTH(1),
-    AVERAGE_3(3),
-    AVERAGE_6(6),
+    LAST_MONTH(months = 1),
+    AVERAGE_3(months = 3),
+    AVERAGE_6(months = 6),
 }
 
 enum class TrendDirection { UP, DOWN, FLAT }
@@ -95,14 +95,14 @@ object SpendingInsights {
         offBudgetAccountIds: Set<String>,
     ): List<SpendingEntry> =
         records.mapNotNull { record ->
-            val date = record.recordDate?.takeIf { it.length >= 10 } ?: return@mapNotNull null
+            val date = record.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return@mapNotNull null
             val amount = record.amountMinor ?: return@mapNotNull null
             val category = record.categoryId
             when {
                 record.isParent || record.transfer == true || record.accountId in offBudgetAccountIds -> null
-                category == null -> if (amount < 0) SpendingEntry("", date.take(10), -amount) else null
+                category == null -> if (amount < 0) SpendingEntry("", IsoText.date(date), -amount) else null
                 category in incomeCategoryIds -> null
-                else -> SpendingEntry(category, date.take(10), -amount)
+                else -> SpendingEntry(category, IsoText.date(date), -amount)
             }
         }
 
@@ -291,8 +291,9 @@ object SpendingInsights {
         monthId: String,
         offset: Int,
     ): String {
-        val index = monthId.take(4).toInt() * 12 + monthId.substring(5, 7).toInt() - 1 + offset
-        return "${(index / 12).toString().padStart(4, '0')}-${(index % 12 + 1).toString().padStart(2, '0')}"
+        val index = IsoText.year(monthId) * MONTHS_PER_YEAR + IsoText.monthNumber(monthId) - 1 + offset
+        val year = (index / MONTHS_PER_YEAR).toString().padStart(IsoText.YEAR_LENGTH, '0')
+        return "$year-${(index % MONTHS_PER_YEAR + 1).toString().padStart(2, '0')}"
     }
 
     fun daysInMonth(monthId: String): Int {

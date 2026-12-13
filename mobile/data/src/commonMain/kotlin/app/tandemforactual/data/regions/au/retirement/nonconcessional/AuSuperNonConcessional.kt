@@ -12,10 +12,10 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 enum class BringForward(
     val years: Int,
 ) {
-    THREE_YEARS(3),
-    TWO_YEARS(2),
-    NONE(1),
-    NIL_CAP(0),
+    THREE_YEARS(years = 3),
+    TWO_YEARS(years = 2),
+    NONE(years = 1),
+    NIL_CAP(years = 0),
 }
 
 /** Non-concessional (after-tax) super contributions: what you pay in yourself. The cap is four times the concessional cap. */

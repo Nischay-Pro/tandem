@@ -324,16 +324,6 @@ internal class FlowGraph {
         sorted.forEach { nodes[it.id] = it }
     }
 
-    private fun pin(node: FlowNode): Int =
-        when {
-            node.negative -> -1
-            node.kind == FlowNodeKind.TO_BUDGET || node.kind == FlowNodeKind.SAVED -> 1
-            node.kind == FlowNodeKind.OVERSPENT -> 2
-            node.kind == FlowNodeKind.FOR_MONTH -> 3
-            node.kind == FlowNodeKind.FROM_MONTH -> 4
-            else -> 0
-        }
-
     /** Keeps the columns from [from] to [to] and the links between them. */
     fun keepLayers(
         from: FlowLayer,
@@ -346,3 +336,13 @@ internal class FlowGraph {
 
     fun toFlow(): MoneyFlow = MoneyFlow(nodes.values.toList(), links.map { (key, amount) -> FlowLink(key.first, key.second, amount) })
 }
+
+private val PINNED_LAST =
+    listOf(
+        setOf(FlowNodeKind.TO_BUDGET, FlowNodeKind.SAVED),
+        setOf(FlowNodeKind.OVERSPENT),
+        setOf(FlowNodeKind.FOR_MONTH),
+        setOf(FlowNodeKind.FROM_MONTH),
+    )
+
+private fun pin(node: FlowNode): Int = if (node.negative) -1 else PINNED_LAST.indexOfFirst { node.kind in it } + 1

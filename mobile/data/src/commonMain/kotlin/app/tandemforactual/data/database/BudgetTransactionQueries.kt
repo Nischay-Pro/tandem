@@ -1,0 +1,161 @@
+package app.tandemforactual.data.database
+
+import androidx.room3.Query
+import kotlinx.coroutines.flow.Flow
+
+interface BudgetTransactionQueries {
+    @Query(
+        """
+    SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, notes,
+           cleared, reconciled, approved, matched, transfer, isParent
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    """,
+    )
+    fun observeSearchableTransactions(budgetId: String): Flow<List<SearchableBudgetTransaction>>
+
+    @Query(
+        """
+    SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, notes,
+           cleared, reconciled, approved, matched, transfer, isParent
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    """,
+    )
+    suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    """,
+    )
+    fun observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>>
+
+    @Query(
+        """
+    SELECT recordId FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
+      AND (accountId IS NULL OR accountId NOT IN (:offBudgetAccountIds))
+      AND localDeleted = 0 AND remoteDeleted = 0
+      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+    """,
+    )
+    suspend fun findUncategorizedTransactionIds(
+        budgetId: String,
+        offBudgetAccountIds: List<String>,
+    ): List<String>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    LIMIT :limit
+    OFFSET :offset
+    """,
+    )
+    fun observeRecentTransactionsForAccount(
+        budgetId: String,
+        accountId: String,
+        limit: Int,
+        offset: Int,
+    ): Flow<List<BudgetRecordEntity>>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+      AND recordDate <= :cursorDate AND NOT (recordDate = :cursorDate AND recordId <= :cursorId)
+    ORDER BY recordDate DESC, recordId ASC
+    LIMIT :limit
+    """,
+    )
+    suspend fun findDatedTransactionPage(
+        budgetId: String,
+        cursorDate: String,
+        cursorId: String,
+        limit: Int,
+    ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+      AND recordDate IS NULL AND recordId > :cursorId
+    ORDER BY recordId ASC
+    LIMIT :limit
+    """,
+    )
+    suspend fun findUndatedTransactionPage(
+        budgetId: String,
+        cursorId: String,
+        limit: Int,
+    ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT importedId, recordId FROM (
+      SELECT recordId, CASE WHEN json_valid(COALESCE(localJson, remoteJson))
+        THEN json_extract(COALESCE(localJson, remoteJson), '$.importedId') END AS importedId
+      FROM budget_records
+      WHERE budgetId = :budgetId AND recordType = 'transaction' AND localDeleted = 0
+        AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ) WHERE importedId IN (:importedIds) AND recordId != importedId
+    """,
+    )
+    suspend fun findTransactionIdsByImportedId(
+        budgetId: String,
+        importedIds: List<String>,
+    ): List<ImportedTransactionId>
+
+    @Query(
+        """
+    SELECT recordId FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordId IN (:keys)
+      AND (localJson IS NOT NULL OR localDeleted = 1 OR remoteDeleted = 0)
+    UNION
+    SELECT importedId FROM (
+      SELECT CASE WHEN json_valid(COALESCE(localJson, remoteJson))
+        THEN json_extract(COALESCE(localJson, remoteJson), '$.importedId') END AS importedId
+      FROM budget_records
+      WHERE budgetId = :budgetId AND recordType = 'transaction'
+        AND (localJson IS NOT NULL OR localDeleted = 1 OR remoteDeleted = 0)
+    ) WHERE importedId IN (:keys)
+    """,
+    )
+    suspend fun findKnownTransactionKeys(
+        budgetId: String,
+        keys: List<String>,
+    ): List<String>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND COALESCE(localJson, remoteJson) LIKE :pattern
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    """,
+    )
+    fun observeVisibleTransactionsLike(
+        budgetId: String,
+        pattern: String,
+    ): Flow<List<BudgetRecordEntity>>
+}
