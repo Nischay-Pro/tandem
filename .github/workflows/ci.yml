@@ -292,15 +292,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Restore the pinned ktlint
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/tandem
-          key: ktlint-${{ hashFiles('scripts/ktlint.sh') }}
-
-      - name: Check Kotlin style with ktlint
-        run: ./scripts/ktlint.sh
-
       - name: Check mobile UI apostrophes
         run: python3 scripts/check-mobile-ui-apostrophes.py
 
@@ -378,6 +369,10 @@ jobs:
         with:
           gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           setup_android: "true"
+
+      - name: Check Kotlin style with ktlint
+        working-directory: mobile
+        run: ./gradlew :ktlint
 
       - name: Compile and test API client Android and JVM targets
         id: api_client_checks
@@ -1081,12 +1076,7 @@ jobs:
           # The base branch's scripts judge the change, so a pull request can't loosen its own checks.
           for script in gradle-verification-metadata.py gradle-dependency-proof.py check-bot-key-usage.py \
             requirements-workflow-guard.txt; do
-            if git cat-file -e "$SCRIPTS_REF:scripts/$script" 2>/dev/null; then
-              git show "$SCRIPTS_REF:scripts/$script" > "$base/$script"
-            else
-              echo "::notice::The base branch has no scripts/$script yet, so this run uses the pull request's."
-              cp "scripts/$script" "$base/$script"
-            fi
+            git show "$SCRIPTS_REF:scripts/$script" > "$base/$script"
           done
           git show "$BASE_SHA:$metadata" > "$base/metadata.xml"
           git show "$BASE_SHA:$keyring" > "$base/keyring.keys"
