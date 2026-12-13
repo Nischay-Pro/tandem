@@ -174,7 +174,28 @@ def parse(raw):
         fail("the document is not well formed")
     if [child.tag for child in root.children] != ["configuration", "components"]:
         fail("it needs exactly one configuration followed by components")
+    check_unique(root)
     return Metadata(header.group(0), root)
+
+
+def check_unique(root):
+    """Gradle merges repeated entries, so a duplicate could add a checksum or a key scope the guards never compare."""
+
+    def once(values, what):
+        seen = set()
+        for value in values:
+            if value in seen:
+                fail(f"{what} {value} appears more than once")
+            seen.add(value)
+
+    configuration, components = root.children
+    once((block.tag for block in configuration.children), "configuration block")
+    for block in configuration.children:
+        if block.tag == "trusted-keys":
+            once((key.get("id").upper() for key in block.children), "trusted key")
+    once((":".join(component_key(node)) for node in components.children), "component")
+    for node in components.children:
+        once((artifact.get("name") for artifact in node.children), f"in {':'.join(component_key(node))} artifact")
 
 
 def render_node(node, depth, lines):

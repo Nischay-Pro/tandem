@@ -55,7 +55,8 @@ jobs:
           fi
           # What the profile generator and benchmarks are built from, besides the app code they exercise.
           baseline_profile_inputs=(
-            mobile/baselineprofile/ mobile/androidApp/build.gradle.kts
+            mobile/baselineprofile/ mobile/androidApp/build.gradle.kts mobile/build.gradle.kts mobile/settings.gradle.kts
+            mobile/gradle.properties mobile/gradle/libs.versions.toml
             mobile/androidApp/src/release/generated/baselineProfiles/ scripts/screenshots/seed-demo.mjs
             scripts/demo-budget/ .github/workflows/baseline-profile.yml .github/workflows/baseline-profile-build.yml
           )
@@ -1066,12 +1067,21 @@ jobs:
           keyring=mobile/gradle/verification-keyring.keys
           base="$RUNNER_TEMP/verification-base"
           mkdir -p "$base"
+          # The base branch's scripts judge the change, so a pull request can't loosen its own checks.
+          for script in gradle-verification-metadata.py gradle-dependency-proof.py; do
+            if git cat-file -e "$BASE_SHA:scripts/$script" 2>/dev/null; then
+              git show "$BASE_SHA:scripts/$script" > "$base/$script"
+            else
+              echo "::notice::The base branch has no scripts/$script yet, so this run uses the pull request's."
+              cp "scripts/$script" "$base/$script"
+            fi
+          done
           git show "$BASE_SHA:$metadata" > "$base/metadata.xml"
           git show "$BASE_SHA:$keyring" > "$base/keyring.keys"
           git show "origin/$DEFAULT_BRANCH:$metadata" > "$base/main.xml"
-          python3 -I scripts/gradle-verification-metadata.py guard "$metadata" --base "$base/metadata.xml" \
+          python3 -I "$base/gradle-verification-metadata.py" guard "$metadata" --base "$base/metadata.xml" \
             --main "$base/main.xml" --keyring "$keyring" --base-keyring "$base/keyring.keys"
           if [[ "$EVENT_NAME" != merge_group ]]; then
             git diff --name-only "$BASE_SHA...$HEAD_SHA" |
-              python3 -I scripts/gradle-dependency-proof.py check --repo "$REPO" --sha "$HEAD_SHA"
+              python3 -I "$base/gradle-dependency-proof.py" check --repo "$REPO" --sha "$HEAD_SHA"
           fi

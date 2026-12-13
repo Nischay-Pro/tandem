@@ -42,7 +42,8 @@ verification metadata` commit to your branch, or leaves it as it is when
 successful **Gradle dependency checksums** status on its latest commit. Every
 push starts a new regeneration and cancels the one in progress, so wait for it
 to finish. Removing the label changes nothing: the workflow adds it back until
-the status is there. Add the label by hand to regenerate anyway. Pull requests
+the status is there, and drops it once a push leaves nothing to regenerate. Add
+the label by hand to regenerate anyway. Pull requests
 from forks can't run the workflow; a maintainer regenerates the metadata for
 them.
 
@@ -66,6 +67,13 @@ branch, so a hand edit can't loosen verification either:
   removed or changed, and no key leaves the keyring.
 - A new trusted key, or a new scope for an existing one, names exact groups,
   never a pattern.
+- No component, artifact or trusted key appears twice, since Gradle would merge
+  the copies and accept either checksum.
+
+Required CI and the regeneration run these checks with the base branch's
+copies of `scripts/gradle-verification-metadata.py` and
+`scripts/gradle-dependency-proof.py`, so a pull request can't change the rules
+that judge it; a change to them takes effect once it is merged.
 
 A deliberate change to the configuration needs its own pull request, approved by
 the owner. `scripts/gradle-verification-metadata.py` holds these checks and

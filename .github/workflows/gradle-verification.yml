@@ -5,7 +5,8 @@ name: "Maintenance: Gradle dependency verification"
 # shows a regeneration is pending; adding it by hand forces one. When a run finishes it posts a successful
 # "Gradle dependency checksums" status on the commit it leaves, which Required CI needs before such a pull request
 # can merge. The Gradle jobs run the branch's code with a read-only token and no secrets or caches; only the commit
-# job can write, and it only merges, checks and commits the generated files. There is deliberately no manual trigger:
+# job can write. It merges and checks the generated files with the base branch's scripts, and uses its token only to
+# push and post the status, never while the branch's code could run. There is deliberately no manual trigger:
 # a run started on the default branch would let the branch's code write caches that release builds restore.
 on:
   pull_request:
@@ -42,13 +43,15 @@ jobs:
     outputs:
       branch: ${{ steps.branch.outputs.branch }}
       changed: ${{ steps.branch.outputs.changed }}
+      needed: ${{ steps.branch.outputs.needed }}
       run: ${{ steps.branch.outputs.run }}
       sha: ${{ steps.branch.outputs.sha }}
     steps:
-      - name: Check out the scripts
+      # The decision uses the base branch's script, so a pull request can't change which files need checksums.
+      - name: Check out the base branch's scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: scripts
           persist-credentials: false
 
@@ -69,6 +72,11 @@ jobs:
             exit 1
           fi
           sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha)"
+          if [[ ! -f scripts/gradle-dependency-proof.py ]]; then
+            echo "::notice::The base branch has no dependency proof script yet, so this run uses the pull request's."
+            gh api "repos/$REPO/contents/scripts/gradle-dependency-proof.py?ref=$sha" --jq .content | base64 -d \
+              > scripts/gradle-dependency-proof.py
+          fi
           files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
           changed="$(python3 -I scripts/gradle-dependency-proof.py changed <<<"$files")"
           needed="$(python3 -I scripts/gradle-dependency-proof.py needed --repo "$REPO" --sha "$sha" <<<"$files")"
@@ -84,6 +92,7 @@ jobs:
           {
             echo "branch=$BRANCH"
             echo "changed=$changed"
+            echo "needed=$needed"
             echo "run=$run"
             echo "sha=$sha"
           } >> "$GITHUB_OUTPUT"
@@ -103,6 +112,28 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: gh api "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=regenerate-gradle-verification" --silent
+
+  clear_label:
+    name: Drop the regenerate label when no regeneration is needed
+    needs: target
+    if: needs.target.outputs.needed == 'false' && github.event.action != 'labeled'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Remove the regenerate label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          labels="$(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name')"
+          if grep -Fxq regenerate-gradle-verification <<<"$labels"; then
+            gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent
+            echo "No checksums are needed for this head, so the label was removed."
+          fi
 
   linux:
     name: Record Linux dependencies
@@ -239,7 +270,7 @@ jobs:
     name: Add macOS and iOS dependencies
     needs: [target, linux, icon_pack]
     runs-on: xcode-27
-    timeout-minutes: 300
+    timeout-minutes: 60
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
     steps:
@@ -274,7 +305,7 @@ jobs:
       - name: Verify merchant icon resources
         run: test -f mobile/composeApp/build/generated/thesvg-icon-pack/composeResources/files/merchant-icon-catalog.json
 
-      # The Xcode build phase calls ./gradlew itself, so a wrapper adds the metadata flags to those builds too.
+      # A wrapper adds the metadata flags to every Gradle run in this job.
       - name: Add the metadata flags to every Gradle run
         working-directory: mobile
         run: |
@@ -287,41 +318,33 @@ jobs:
           SH
           chmod +x gradlew
 
-      - name: Record what CI compiles, links and tests for iOS
+      # Resolving every configuration records what the iOS compiles, links, tests, cinterop, commonizer and the
+      # Xcode framework builds download, without compiling anything. The resource tasks only resolve and copy the
+      # Compose resource variants, which a plain resolution doesn't select.
+      - name: Record what the iOS builds resolve
         working-directory: mobile
         run: |
-          set -uo pipefail
-          ./gradlew \
-            :api-client:compileCommonMainKotlinMetadata :data:compileCommonMainKotlinMetadata \
-            :api-client:compileKotlinIosSimulatorArm64 :api-client:iosSimulatorArm64Test :data:iosSimulatorArm64Test \
-            :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:iosSimulatorArm64Test \
-            :api-client:compileKotlinIosArm64 :data:compileKotlinIosArm64 :watch-protocol:compileKotlinIosArm64 \
-            :composeApp:compileKotlinIosArm64 :composeApp:iosArm64ResolveResourcesFromDependencies \
-            :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies ||
-            echo "::warning::Some tasks failed; the metadata still lists every dependency Gradle resolved."
-
-      - name: Record the simulator app build CI runs
-        working-directory: mobile
-        run: |
-          set -uo pipefail
-          ../scripts/version.sh xcconfig "$(../scripts/version.sh local)" "$GITHUB_RUN_NUMBER"
-          xcodebuild -project iosApp/TandemForActual.xcodeproj -scheme TandemForActual \
-            -derivedDataPath "$RUNNER_TEMP/derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO -destination "generic/platform=iOS Simulator" build-for-testing ||
-            echo "::warning::The simulator build failed; the metadata still lists every dependency Gradle resolved."
-          ./gradlew-real --stop
-
-      - name: Record the Release framework and device app the iOS releases build
-        run: |
-          set -uo pipefail
-          {
-            echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=70 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
-            echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=15 -XX:MaxMetaspaceSize=1g --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
-          } >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
-          (cd mobile && ./gradlew --no-daemon :composeApp:linkReleaseFrameworkIosArm64) ||
-            echo "::warning::The Release framework link failed; the metadata still lists every dependency Gradle resolved."
-          bash scripts/build-ios-ipa.sh "$RUNNER_TEMP/Tandem.ipa" "$GITHUB_RUN_NUMBER" ||
-            echo "::warning::The device build failed; the metadata still lists every dependency Gradle resolved."
+          set -euo pipefail
+          init="$RUNNER_TEMP/resolve-all.gradle"
+          cat > "$init" <<'GRADLE'
+          allprojects {
+              def all = configurations
+              tasks.register("resolveAllDependencies") {
+                  doLast {
+                      all.findAll { it.canBeResolved }.toList().each { configuration ->
+                          try {
+                              configuration.incoming.artifactView { lenient = true }.files.files
+                          } catch (Exception failure) {
+                              logger.warn("Could not resolve ${configuration.name}: ${failure.message}")
+                          }
+                      }
+                  }
+              }
+          }
+          GRADLE
+          ./gradlew --init-script "$init" resolveAllDependencies \
+            :composeApp:iosArm64ResolveResourcesFromDependencies \
+            :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies
 
       # A key the key servers failed to return in one pass but did return in another ends up both ignored and trusted.
       # Gradle then ignores it, so artifacts verified only by that key fail. Drop such ignores and record those
@@ -413,39 +436,60 @@ jobs:
             exit 1
           fi
 
+      # The guard and merge scripts come from the base branch, and no credentials are on disk while they run.
+      - name: Check out the base branch's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: scripts
+          persist-credentials: false
+
       - name: Check out the branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.target.outputs.branch }}
-          persist-credentials: true # zizmor: ignore[artipacked] this job pushes the commit and uploads no artifacts
+          path: branch
+          persist-credentials: false
 
       # The result is the base branch's files plus what this build recorded: nothing the base records can be dropped
       # or changed, the settings stay the base's and main's byte for byte, and new trusted keys name exact groups.
       - name: Add the regenerated entries to the base branch's metadata
+        working-directory: branch
         env:
           DIR: ${{ runner.temp }}/verification
           OUT: ${{ runner.temp }}/merged
           SIGNERS: ${{ runner.temp }}/signers
+          BASE_SCRIPT: ${{ github.workspace }}/base/scripts/gradle-verification-metadata.py
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           mkdir -p "$OUT"
+          script="$RUNNER_TEMP/gradle-verification-metadata.py"
+          if [[ -f "$BASE_SCRIPT" ]]; then
+            cp "$BASE_SCRIPT" "$script"
+          else
+            echo "::notice::The base branch has no metadata script yet, so this run uses the pull request's."
+            cp scripts/gradle-verification-metadata.py "$script"
+          fi
           git fetch --no-tags --depth=1 origin "$BASE_REF" "$DEFAULT_BRANCH"
           git show "origin/$BASE_REF:mobile/gradle/verification-metadata.xml" > "$OUT/base.xml"
           git show "origin/$BASE_REF:mobile/gradle/verification-keyring.keys" > "$OUT/base.keys"
           git show "origin/$DEFAULT_BRANCH:mobile/gradle/verification-metadata.xml" > "$OUT/main.xml"
-          python3 -I scripts/gradle-verification-metadata.py merge \
+          python3 -I "$script" merge \
             --base "$OUT/base.xml" --base-keyring "$OUT/base.keys" \
             --generated "$DIR/verification-metadata.xml" --generated-keyring "$DIR/verification-keyring.keys" \
             --signers "$SIGNERS/signers-linux.txt" "$SIGNERS/signers-macos.txt" \
             --output "$OUT/verification-metadata.xml" --output-keyring "$OUT/verification-keyring.keys"
-          python3 -I scripts/gradle-verification-metadata.py guard "$OUT/verification-metadata.xml" \
+          python3 -I "$script" guard "$OUT/verification-metadata.xml" \
             --base "$OUT/base.xml" --main "$OUT/main.xml" \
             --keyring "$OUT/verification-keyring.keys" --base-keyring "$OUT/base.keys"
 
+      # Only git and gh run from here, never the branch's code; the token is passed to the one push that needs it.
       # The status goes on the commit before CI starts on it, so Required CI there always sees it.
       - name: Commit the metadata, mark the head as checked, then run CI on it
+        working-directory: branch
         env:
           GH_TOKEN: ${{ github.token }}
           OUT: ${{ runner.temp }}/merged
@@ -454,6 +498,7 @@ jobs:
           EXPECTED_SHA: ${{ needs.target.outputs.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -469,8 +514,11 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add mobile/gradle/verification-metadata.xml mobile/gradle/verification-keyring.keys
-            git commit -m "build: update Gradle dependency verification metadata"
-            git push origin "HEAD:refs/heads/$BRANCH"
+            git commit --no-verify -m "build: update Gradle dependency verification metadata"
+            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            echo "::add-mask::$auth"
+            git -c core.hooksPath=/dev/null -c "http.$SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" \
+              push origin "HEAD:refs/heads/$BRANCH"
             head="$(git rev-parse HEAD)"
           fi
           gh api "repos/$REPO/statuses/$head" -f state=success -f context="Gradle dependency checksums" \
@@ -493,7 +541,14 @@ jobs:
       pull-requests: write
       statuses: read
     steps:
-      - name: Add the label back unless the head has the checksums status
+      - name: Check out the base branch's scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Add the label back while the head still needs checksums
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -501,10 +556,16 @@ jobs:
         run: |
           set -euo pipefail
           sha="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)"
-          latest="$(gh api "repos/$REPO/commits/$sha/statuses?per_page=100" \
-            --jq '[.[] | select(.context == "Gradle dependency checksums")][0] | "\(.state) \(.creator.login)"')"
-          if [[ "$latest" == "success github-actions[bot]" ]]; then
-            echo "$sha has the checksums, so the label stays off."
+          if [[ -f scripts/gradle-dependency-proof.py ]]; then
+            files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+            needed="$(python3 -I scripts/gradle-dependency-proof.py needed --repo "$REPO" --sha "$sha" <<<"$files")"
+          else
+            latest="$(gh api "repos/$REPO/commits/$sha/statuses?per_page=100" \
+              --jq '[.[] | select(.context == "Gradle dependency checksums")][0] | "\(.state) \(.creator.login)"')"
+            needed="$([[ "$latest" == "success github-actions[bot]" ]] && echo false || echo true)"
+          fi
+          if [[ "$needed" != true ]]; then
+            echo "$sha needs no regeneration, so the label stays off."
             exit 0
           fi
           gh api "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=regenerate-gradle-verification" --silent

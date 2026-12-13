@@ -133,8 +133,10 @@ API (`pnpm api:openapi:check`).
   profile, runs the macrobenchmarks and opens a pull request when the profile
   changed. CI runs the same job, and **Required CI** needs it to pass, for pull
   requests that change what it is built from: `mobile/baselineprofile/`,
-  `mobile/androidApp/build.gradle.kts`, the generated profiles, the demo budget
-  seeding scripts and the two baseline profile workflows. Other pull requests
+  `mobile/androidApp/build.gradle.kts`, the root Gradle build files,
+  `gradle.properties`, `libs.versions.toml` (which pins the benchmark and
+  profile libraries), the generated profiles, the demo budget seeding scripts
+  and the two baseline profile workflows. Other pull requests
   show the job as skipped. App code changes are left to the weekly run, because
   the job takes over an hour.
 
