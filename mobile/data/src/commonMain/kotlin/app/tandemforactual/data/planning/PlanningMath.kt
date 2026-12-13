@@ -36,7 +36,6 @@ data class DebtPlan(
 object PlanningMath {
     private const val MAX_MONTHS = 600
 
-    /** A year's rate in basis points, spread over its months. */
     private const val BASIS_POINT_MONTHS = WHOLE_BASIS_POINTS.toLong() * MONTHS_PER_YEAR
 
     /**

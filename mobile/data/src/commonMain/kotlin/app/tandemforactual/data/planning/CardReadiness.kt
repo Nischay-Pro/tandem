@@ -31,7 +31,6 @@ data class CardReadiness(
 }
 
 object CardReadinessMath {
-    /** A year's rate in basis points, spread over its months. */
     private const val BASIS_POINT_MONTHS = WHOLE_BASIS_POINTS.toLong() * MONTHS_PER_YEAR
 
     /**
