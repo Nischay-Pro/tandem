@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.WalletCards
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
@@ -42,7 +43,7 @@ internal const val MENU_PINS_UNSET = "default"
 private const val ACCOUNT_PHOTO_PREFIX = "accountPhoto:"
 
 private const val MIN_REPORT_RANGE_MONTHS = 3
-private const val MAX_REPORT_RANGE_MONTHS = 12
+private const val MAX_REPORT_RANGE_MONTHS = MONTHS_PER_YEAR
 
 internal fun Map<String, String>.restoredBoolean(
     key: String,

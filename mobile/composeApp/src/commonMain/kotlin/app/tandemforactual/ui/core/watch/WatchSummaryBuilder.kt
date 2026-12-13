@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.watchShownCategories
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
+import app.tandemforactual.ui.core.format.IsoCalendar.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.editingLocked
@@ -43,7 +44,7 @@ import app.tandemforactual.watch.WatchTransaction
 import org.jetbrains.compose.resources.getString
 
 private const val RECENT_DAYS = 60
-private const val BILL_DAYS = 31
+private const val BILL_DAYS = MAX_DAYS_PER_MONTH
 
 /**
  * What a paired watch shows for the open budget, or null when none is open so the watch clears. An encrypted budget

@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.ui.core.format.CalendarDate
+import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.IsoCalendar.DAY_START
 import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_START
@@ -205,4 +206,4 @@ private fun dayLabel(date: String): String =
     )
 
 private val RANGED_ASKS = setOf("spent", "budgeted", "overspent")
-private const val BILL_DAYS = 7
+private const val BILL_DAYS = DAYS_PER_WEEK

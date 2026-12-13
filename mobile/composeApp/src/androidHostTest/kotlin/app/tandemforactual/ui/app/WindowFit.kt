@@ -12,13 +12,14 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_WEEK
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.rows.ShortenedOnPurpose
 import kotlin.math.abs
 
 private const val EDGE_DP = 0.5f
 
-private const val WEEK_LENGTH = 7
+private const val WEEK_LENGTH = DAYS_PER_WEEK
 
 /** Text narrower than this share of the window that breaks a word apart was squeezed; wider, the word is just longer than a line. */
 private const val SQUEEZED_SHARE = 0.65f

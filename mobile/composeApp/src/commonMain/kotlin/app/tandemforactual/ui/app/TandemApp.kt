@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.shell.AppShell
 import app.tandemforactual.ui.app.shell.ShellEnvironment
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.platform.DeviceConnectivityMonitor
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
@@ -124,7 +125,7 @@ internal fun AppRoute.isReportDetail(): Boolean = this == AppRoute.REPORT_DETAIL
 /** How often an open budget pulls changes from the server while the app is on screen. */
 internal const val UNDO_NOTICE_MILLIS = 6_000L
 
-internal const val BUDGET_PERIODIC_SYNC_INTERVAL_MS = 60_000L
+internal const val BUDGET_PERIODIC_SYNC_INTERVAL_MS = MILLIS_PER_MINUTE
 
 internal fun <T> isBackPreviewStale(
     preview: T?,
