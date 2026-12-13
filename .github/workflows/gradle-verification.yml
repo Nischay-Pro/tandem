@@ -1,38 +1,28 @@
 name: "Maintenance: Gradle dependency verification"
 
 # Regenerates mobile/gradle/verification-metadata.xml and its keyring on Linux and macOS and commits them to the branch.
-# Runs for Dependabot Gradle pull requests, for a same-repository pull request labelled regenerate-gradle-verification,
-# and on demand. The Gradle jobs run the branch's code with a read-only token and no secrets; only the commit job can
-# write, and it never runs the branch's code: it checks the two generated files and commits them.
+# Runs for Dependabot Gradle pull requests and for same-repository pull requests labelled regenerate-gradle-verification.
+# The Gradle jobs run the branch's code with a read-only token and no secrets; only the commit job can write, and it
+# never runs the branch's code: it checks the two generated files and commits them. There is deliberately no manual
+# trigger: a run started on the default branch would let the branch's code write caches that release builds restore.
 on:
   pull_request:
     types: [opened, reopened, synchronize, labeled]
-  workflow_dispatch:
-    inputs:
-      branch:
-        description: Branch to regenerate the verification metadata on and commit to
-        required: true
-        type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: gradle-verification-${{ github.event.pull_request.number || inputs.branch }}
-  cancel-in-progress: false
-
 jobs:
   target:
     name: Choose the branch to regenerate
-    # A push made with the workflow token starts no workflow, and the actor check skips any other push, so the
-    # metadata commit never triggers another regeneration.
+    # The metadata commit's own pull_request run waits for approval and, with the bot as actor, skips this job, so
+    # the commit never triggers another regeneration.
     if:
       >- # zizmor: ignore[bot-conditions] the PR author and branch checks already gate the job
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       ((github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification') ||
       (github.event.action != 'labeled' && github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/gradle/'))))
+      github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/gradle/')))
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
@@ -44,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BRANCH: ${{ github.event.pull_request.head.ref || inputs.branch }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -58,6 +48,9 @@ jobs:
 
   linux:
     name: Record Linux dependencies
+    concurrency:
+      group: gradle-verification-linux-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     needs: target
     runs-on: ubuntu-26.04
     timeout-minutes: 180
@@ -129,6 +122,9 @@ jobs:
 
   macos:
     name: Add macOS and iOS dependencies
+    concurrency:
+      group: gradle-verification-macos-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     needs: [target, linux]
     runs-on: xcode-27
     timeout-minutes: 300
@@ -241,6 +237,9 @@ jobs:
 
   commit:
     name: Commit the metadata to the branch
+    concurrency:
+      group: gradle-verification-commit-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     needs: [target, macos]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -271,6 +270,22 @@ jobs:
           ref: ${{ needs.target.outputs.branch }}
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes and uploads nothing
 
+      # Only the recorded keys may change in the configuration; anything else could loosen verification.
+      - name: Keep the verification settings unchanged
+        env:
+          NEW: ${{ runner.temp }}/verification/verification-metadata.xml
+        run: |
+          python3 -I - mobile/gradle/verification-metadata.xml "$NEW" <<'PY'
+          import re, sys
+          def settings(path):
+              text = open(path, encoding="utf-8").read()
+              block = re.search(r"<configuration>.*?</configuration>", text, re.S).group(0)
+              block = re.sub(r"<(trusted-keys|ignored-keys)>.*?</\1>", "", block, flags=re.S)
+              return re.sub(r"\s+", " ", block)
+          if settings(sys.argv[1]) != settings(sys.argv[2]):
+              sys.exit("The generated metadata changes the verification settings; refusing to commit it.")
+          PY
+
       - name: Commit and push the metadata, then run CI on it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -298,5 +313,5 @@ jobs:
           git add mobile/gradle/verification-metadata.xml mobile/gradle/verification-keyring.keys
           git commit -m "build: update Gradle dependency verification metadata"
           git push origin "HEAD:refs/heads/$BRANCH"
-          # Pushes made with the workflow token start no pull_request run, so start CI for the new commit directly.
+          # The workflow token's push only gets pull_request runs waiting for approval, so start CI directly.
           gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"

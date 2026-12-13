@@ -15,14 +15,15 @@ toolchain the Kotlin/Native compiler downloads for itself are outside it.
 You don't need Gradle on your machine. CI regenerates the files on Linux and
 macOS, so the iOS-only artifacts are included, and commits them to your branch.
 
-1. **Push your change** to a branch in this repository and open a pull request.
-   CI fails with `Dependency verification failed` for the new artifacts.
+1. **Push your change** to a branch in this repository and open a pull request
+   (a draft is fine). CI fails with `Dependency verification failed` for the
+   new artifacts.
 
-2. **Add the `regenerate-gradle-verification` label** to the pull request, or
-   run the workflow by hand:
+2. **Add the `regenerate-gradle-verification` label** to the pull request:
 
    ```sh
-   gh workflow run gradle-verification.yml -f branch=<your-branch>
+   gh api -X POST repos/{owner}/{repo}/issues/<number>/labels \
+     -f 'labels[]=regenerate-gradle-verification'
    ```
 
    **Check:** the **Maintenance: Gradle dependency verification** run finishes
@@ -39,15 +40,20 @@ macOS, so the iOS-only artifacts are included, and commits them to your branch.
    ```
 
 Each run rebuilds the file from scratch, so entries for dependencies the build
-no longer uses disappear. Pull requests from forks can't use the label; a
-maintainer regenerates the metadata for them.
+no longer uses disappear. The workflow removes the label when it finishes; add
+it again to regenerate after more changes. Pull requests from forks can't use
+the label; a maintainer regenerates the metadata for them.
+
+The workflow can't be started by hand. A run on the default branch would let the
+branch's build write caches that the signed release builds restore.
 
 ## Dependabot
 
-Dependabot Gradle pull requests regenerate the metadata on their own. If
-Dependabot later rebases the pull request, it drops the commit and the workflow
-adds it again. Comment `@dependabot recreate` when the metadata conflicts with
-another merged update.
+Dependabot Gradle pull requests regenerate the metadata on their own. Once the
+workflow has pushed to a pull request, Dependabot no longer rebases it by
+itself. When the pull request falls behind or the metadata conflicts with
+another merged update, comment `@dependabot recreate`: Dependabot rebuilds the
+branch and the workflow adds the metadata again.
 
 ## IDE source downloads
 
