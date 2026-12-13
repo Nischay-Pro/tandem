@@ -75,13 +75,15 @@ class BudgetActionsSaveTest {
         assertFalse(session.isSavingTransaction)
     }
 
+    private fun pendingWriteActions() = PendingWriteActions(AppState(), session, CoroutineScope(job + dispatcher))
+
     @Test
     fun aPendingWriteActionIgnoresMoreTapsUntilItFinishes() {
-        val first = actions()
+        val first = pendingWriteActions()
 
         first.retryUncertainWrite("op1")
-        actions().discardWrite("op1")
-        actions().retryUncertainWrite("op1")
+        pendingWriteActions().discardWrite("op1")
+        pendingWriteActions().retryUncertainWrite("op1")
         assertTrue(session.conflicts.writeInFlight)
         assertEquals(1, job.children.count())
 
