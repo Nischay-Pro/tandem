@@ -26,7 +26,7 @@ class FormulaFunctionsTest {
         assertEquals(FormulaErrorType.NUM, error("=SQRT(-1)"))
         assertEquals(8.0, number("=POWER(2,3)"))
         assertEquals(-1.0, number("=SIGN(-2)"))
-        assertEquals(-1.0, number("=INT(-1.5)"))
+        assertEquals(-2.0, number("=INT(-1.5)"))
         assertEquals(1.0, number("=INT(1.5)"))
         assertEquals(1.0, number("=MOD(-3,2)"))
         assertEquals(-1.0, number("=MOD(3,-2)"))

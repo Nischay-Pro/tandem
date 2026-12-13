@@ -35,7 +35,7 @@ internal object FormulaFunctions {
             "POWER" to numeric(2) { (x, y) -> FormulaCoercion.finite(x.pow(y)) },
             "MOD" to numeric(2) { (x, y) -> modulo(x, y) },
             "SIGN" to numeric(1) { (x) -> FormulaValue.Number(sign(x)) },
-            "INT" to numeric(1) { (x) -> FormulaValue.Number(if (x < 0) -floor(-x) else floor(x)) },
+            "INT" to numeric(1) { (x) -> FormulaValue.Number(floor(x)) },
             "PI" to numeric(0) { FormulaValue.Number(kotlin.math.PI) },
             "ROUND" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(FormulaArithmetic.roundHalfAway(x, places)) },
             "ROUNDUP" to numeric(1, 0.0) { (x, places) -> FormulaValue.Number(awayFromZero(x, places, ::ceil)) },
