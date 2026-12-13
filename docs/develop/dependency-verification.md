@@ -40,9 +40,10 @@ macOS, so the iOS-only artifacts are included, and commits them to your branch.
    ```
 
 Each run rebuilds the file from scratch, so entries for dependencies the build
-no longer uses disappear. The workflow removes the label when it finishes; add
-it again to regenerate after more changes. Pull requests from forks can't use
-the label; a maintainer regenerates the metadata for them.
+no longer uses disappear. The workflow removes the label after every run,
+whether or not it committed; add it again to regenerate after more changes.
+Pull requests from forks can't use the label; a maintainer regenerates the
+metadata for them.
 
 The workflow can't be started by hand. A run on the default branch would let the
 branch's build write caches that the signed release builds restore.

@@ -246,7 +246,6 @@ jobs:
     permissions:
       actions: write
       contents: write
-      pull-requests: write
     steps:
       - name: Download the merged metadata
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -268,22 +267,98 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.target.outputs.branch }}
-          persist-credentials: true # zizmor: ignore[artipacked] this job pushes and uploads nothing
+          persist-credentials: true # zizmor: ignore[artipacked] this job pushes the commit and uploads no artifacts
 
-      # Only the recorded keys may change in the configuration; anything else could loosen verification.
+      # Only the recorded keys may change in the configuration, compared with both this branch and main, and every
+      # trusted key must name a specific group. Anything else could loosen verification.
       - name: Keep the verification settings unchanged
         env:
           NEW: ${{ runner.temp }}/verification/verification-metadata.xml
+          MAIN: ${{ runner.temp }}/main-verification-metadata.xml
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          python3 -I - mobile/gradle/verification-metadata.xml "$NEW" <<'PY'
+          set -euo pipefail
+          bases=(mobile/gradle/verification-metadata.xml)
+          git fetch --no-tags --depth=1 origin "$DEFAULT_BRANCH"
+          if git show "FETCH_HEAD:mobile/gradle/verification-metadata.xml" > "$MAIN" 2>/dev/null; then
+            bases+=("$MAIN")
+          fi
+          python3 -I - "$NEW" "${bases[@]}" <<'PY'
           import re, sys
-          def settings(path):
-              text = open(path, encoding="utf-8").read()
-              block = re.search(r"<configuration>.*?</configuration>", text, re.S).group(0)
-              block = re.sub(r"<(trusted-keys|ignored-keys)>.*?</\1>", "", block, flags=re.S)
-              return re.sub(r"\s+", " ", block)
-          if settings(sys.argv[1]) != settings(sys.argv[2]):
-              sys.exit("The generated metadata changes the verification settings; refusing to commit it.")
+          import xml.etree.ElementTree as ET
+
+          NS = "{https://schema.gradle.org/dependency-verification}"
+          KEY_BLOCKS = {NS + "trusted-keys", NS + "ignored-keys"}
+          LITERAL_GROUP = re.compile(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*")
+          REGEX_GROUP = re.compile(r"\^[A-Za-z0-9_-]+(\[\.\][A-Za-z0-9_-]+)+\(\$\|\(\[\.\]\.\*\)\)")
+          FINGERPRINT = re.compile(r"[0-9A-F]{40}")
+
+
+          def fail(message):
+              sys.exit(f"Refusing to commit the generated metadata: {message}")
+
+
+          def load(path, generated):
+              raw = open(path, encoding="utf-8").read()
+              if generated:
+                  body = re.sub(r"\A<\?xml[^>]*\?>", "", raw)
+                  if re.search(r"<!|<\?", body):
+                      fail("it contains a DOCTYPE, entity, comment, CDATA or processing instruction")
+              root = ET.fromstring(raw)
+              if root.tag != NS + "verification-metadata":
+                  fail(f"{path} has an unexpected root element")
+              configurations = root.findall(NS + "configuration")
+              if len(configurations) != 1:
+                  fail(f"{path} needs exactly one configuration element")
+              return configurations[0]
+
+
+          def canonical(element):
+              return (
+                  element.tag,
+                  tuple(sorted(element.attrib.items())),
+                  (element.text or "").strip(),
+                  tuple(canonical(child) for child in element),
+              )
+
+
+          def settings(configuration):
+              return [canonical(child) for child in configuration if child.tag not in KEY_BLOCKS]
+
+
+          def check_group(element, where):
+              group = element.get("group")
+              if group is None:
+                  fail(f"{where} has no group")
+              pattern = REGEX_GROUP if element.get("regex") == "true" else LITERAL_GROUP
+              if not pattern.fullmatch(group):
+                  fail(f"{where} trusts the group {group!r}, which is not a specific group or group prefix")
+
+
+          def check_keys(configuration):
+              for block in configuration.findall(NS + "trusted-keys"):
+                  for key in block:
+                      if key.tag != NS + "trusted-key":
+                          fail(f"unexpected element {key.tag} in trusted-keys")
+                      key_id = key.get("id", "")
+                      if not FINGERPRINT.fullmatch(key_id.upper()):
+                          fail(f"trusted key {key_id!r} is not a full fingerprint")
+                      trusting = list(key)
+                      if any(child.tag != NS + "trusting" for child in trusting):
+                          fail(f"trusted key {key_id} has an unexpected child")
+                      if "group" in key.attrib or not trusting:
+                          check_group(key, f"trusted key {key_id}")
+                      for child in trusting:
+                          check_group(child, f"trusted key {key_id}")
+
+
+          generated, *bases = sys.argv[1:]
+          new = load(generated, True)
+          check_keys(new)
+          for base in bases:
+              if settings(load(base, False)) != settings(new):
+                  fail(f"it changes the verification settings in {base}")
+          print("The generated metadata keeps the verification settings and scopes every trusted key.")
           PY
 
       - name: Commit and push the metadata, then run CI on it
@@ -292,18 +367,14 @@ jobs:
           DIR: ${{ runner.temp }}/verification
           BRANCH: ${{ needs.target.outputs.branch }}
           EXPECTED_SHA: ${{ needs.target.outputs.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
-            echo "::warning::$BRANCH moved while the metadata was generated; the run for its new head commits instead."
+            echo "::warning::$BRANCH moved while the metadata was generated, so nothing was committed. A Dependabot push starts a new run; otherwise add the label again."
             exit 0
           fi
           cp "$DIR/verification-metadata.xml" "$DIR/verification-keyring.keys" mobile/gradle/
-          if [[ -n "$PR_NUMBER" ]]; then
-            gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true
-          fi
           if git diff --quiet -- mobile/gradle && [[ -z "$(git status --porcelain -- mobile/gradle)" ]]; then
             echo "The verification metadata is already up to date."
             exit 0
@@ -315,3 +386,19 @@ jobs:
           git push origin "HEAD:refs/heads/$BRANCH"
           # The workflow token's push only gets pull_request runs waiting for approval, so start CI directly.
           gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
+
+  unlabel:
+    name: Remove the regenerate label
+    needs: [target, linux, macos, commit]
+    if: always() && needs.target.result == 'success' && github.event.action == 'labeled'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Remove the label whether or not the run committed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true
