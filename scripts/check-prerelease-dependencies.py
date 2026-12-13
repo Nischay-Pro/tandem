@@ -17,9 +17,12 @@ PACKAGE_JSONS = ("package.json", "services/api/package.json", "website/package.j
 REQUIREMENTS = (".github/tools/apksigcopier/requirements.txt", "fdroid/tools/requirements.txt")
 PACKAGE_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "overrides")
 
-# Pre-release versions Tandem needs for now, as "file: name". Say why next to each entry and drop it once a stable
-# release ships.
-ALLOWED: frozenset[str] = frozenset()
+# Pre-release versions Tandem needs for now, as "file: name version". Say why next to each entry and drop it once a
+# stable release ships.
+ALLOWED: frozenset[str] = frozenset({
+    # No stable detekt supports Kotlin 2.4; remove once detekt 2.0.0 stable ships.
+    "mobile/gradle/libs.versions.toml: detekt 2.0.0-alpha.7",
+})
 
 PRERELEASE_TOKEN = re.compile(
     r"(?i)^(?:snapshot|alpha\d*|beta\d*|rc\d*|cr\d*|dev\d*|m\d+|milestone\d*|eap\d*|preview\d*|pre\d*|canary\d*|nightly\d*)$"
@@ -86,8 +89,9 @@ def violations(root: Path = ROOT) -> list[str]:
         if not file.exists():
             continue
         for name, version in read(file.read_text(encoding="utf-8")):
-            if is_prerelease(version) and f"{path}: {name}" not in ALLOWED:
-                found.append(f"{path}: {name} {version}")
+            entry = f"{path}: {name} {version}"
+            if is_prerelease(version) and entry not in ALLOWED:
+                found.append(entry)
     return found
 
 

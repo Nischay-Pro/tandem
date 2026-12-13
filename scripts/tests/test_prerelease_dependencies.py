@@ -121,9 +121,16 @@ class PrereleaseFileTests(unittest.TestCase):
     def test_allowlist_skips_listed_entries(self) -> None:
         root = self.tree({"package.json": '{"dependencies": {"next-thing": "1.0.0-rc.1"}}'})
         original = CHECK.ALLOWED
-        CHECK.ALLOWED = frozenset({"package.json: next-thing"})
+        CHECK.ALLOWED = frozenset({"package.json: next-thing 1.0.0-rc.1"})
         self.addCleanup(setattr, CHECK, "ALLOWED", original)
         self.assertEqual(CHECK.violations(root), [])
+
+    def test_allowlist_pins_the_listed_version(self) -> None:
+        root = self.tree({"package.json": '{"dependencies": {"next-thing": "1.0.0-rc.2"}}'})
+        original = CHECK.ALLOWED
+        CHECK.ALLOWED = frozenset({"package.json: next-thing 1.0.0-rc.1"})
+        self.addCleanup(setattr, CHECK, "ALLOWED", original)
+        self.assertEqual(CHECK.violations(root), ["package.json: next-thing 1.0.0-rc.2"])
 
     def test_repository_is_clean(self) -> None:
         self.assertEqual(CHECK.violations(), [])
