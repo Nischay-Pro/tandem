@@ -41,8 +41,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if gh api -X DELETE "repos/$GH_REPO/git/refs/gradle-verification/pr-$PR_NUMBER" --silent 2>/dev/null; then
-            echo "Deleted refs/gradle-verification/pr-$PR_NUMBER."
+          set -uo pipefail
+          ref="gradle-verification/pr-$PR_NUMBER"
+          if output="$(gh api -X DELETE "repos/$GH_REPO/git/refs/$ref" 2>&1)"; then
+            echo "Deleted refs/$ref."
+          elif grep -qE 'HTTP (404|422)' <<<"$output"; then
+            echo "No side ref to delete."
           else
-            echo "No checksum side ref to delete."
+            echo "::warning::Couldn't delete refs/$ref: $output"
           fi

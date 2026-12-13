@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Fails when anything under .github/ other than the checksum regeneration's commit job can reach the bot App's key.
+"""Keeps the bot App's key confined to the checksum regeneration's commit job.
 
-That means a mention of TANDEM_BOT_ (secrets.TANDEM_BOT_KEY, vars.TANDEM_BOT_CLIENT_ID or any other form) or of the
-tandem-bot environment, whose secrets a job could read without naming them. Dumping every secret with toJSON(secrets)
-is refused everywhere.
+Only jobs.commit of .github/workflows/gradle-verification.yml may mention TANDEM_BOT_ (secrets.TANDEM_BOT_KEY,
+vars.TANDEM_BOT_CLIENT_ID or any other form) or the tandem-bot environment. Every other key and string value in every
+workflow and action file is checked, as is the raw text of any other file under .github/. Anywhere, it also refuses
+reading secrets by a computed name or all at once (secrets[, secrets.*, toJSON(secrets, join(secrets), an environment
+built with format(, and secrets: inherit to anything but a local workflow, which is checked itself. A YAML file that
+doesn't parse fails.
+
+This stops such code from merging. It can't stop someone with write access from running a workflow on a push.
 """
 
 from __future__ import annotations
@@ -12,57 +17,100 @@ import re
 import sys
 from pathlib import Path
 
-NAME = "TANDEM_BOT_"
-MENTION = re.compile(r"TANDEM_BOT_|tandem-bot", re.IGNORECASE)
-ALL_SECRETS = re.compile(r"toJSON\(\s*secrets\s*\)", re.IGNORECASE)
+import yaml
+
 ALLOWED_FILE = ".github/workflows/gradle-verification.yml"
 ALLOWED_JOB = "commit"
-JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*(#.*)?$")
-TOP_LEVEL = re.compile(r"^[^\s#]")
+MENTION = re.compile(r"TANDEM_BOT_|tandem-bot", re.IGNORECASE)
+COMPUTED = re.compile(r"secrets\s*\[|secrets\s*\.\s*\*|(toJSON|join)\s*\(\s*secrets\b", re.IGNORECASE)
+FORMAT = re.compile(r"format\s*\(", re.IGNORECASE)
+LOCAL_WORKFLOW = "./.github/workflows/"
 
 
-def job_of_lines(text):
-    """The job each line of a workflow belongs to, or None outside the jobs mapping."""
-    jobs = []
-    in_jobs = False
-    current = None
-    for line in text.splitlines():
-        if TOP_LEVEL.match(line):
-            in_jobs = line.rstrip() == "jobs:" or line.startswith("jobs:")
-            current = None
-        elif in_jobs and (match := JOB.match(line)):
-            current = match.group(1)
-        jobs.append(current if in_jobs else None)
-    return jobs
+def strings(node, where):
+    """Every key and string value with its location, aliases included wherever they are used."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{where}.{key}" if where else str(key)
+            yield here, str(key)
+            yield from strings(value, here)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from strings(value, f"{where}[{index}]")
+    elif isinstance(node, str):
+        yield where, node
+
+
+def environments(node, where):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{where}.{key}" if where else str(key)
+            if key == "environment":
+                yield from strings(value, here)
+            else:
+                yield from environments(value, here)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from environments(value, f"{where}[{index}]")
+
+
+def inherited(node, where):
+    if isinstance(node, dict):
+        uses = node.get("uses")
+        if node.get("secrets") == "inherit" and not (isinstance(uses, str) and uses.startswith(LOCAL_WORKFLOW)):
+            yield f"{where}.secrets" if where else "secrets"
+        for key, value in node.items():
+            yield from inherited(value, f"{where}.{key}" if where else str(key))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from inherited(value, f"{where}[{index}]")
+
+
+def allowed_job(relative, document):
+    if relative != ALLOWED_FILE or not isinstance(document, dict) or not isinstance(document.get("jobs"), dict):
+        return None
+    return f"jobs.{ALLOWED_JOB}" if ALLOWED_JOB in document["jobs"] else None
+
+
+def yaml_violations(relative, text):
+    try:
+        document = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        return [f"{relative}: does not parse as YAML ({error.__class__.__name__})"]
+    allowed = allowed_job(relative, document)
+    found = []
+    for where, value in strings(document, ""):
+        inside = allowed is not None and (where == allowed or where.startswith(f"{allowed}.") or where.startswith(f"{allowed}["))
+        if MENTION.search(value) and not inside:
+            found.append(f"{relative}: {where} mentions the bot App")
+        if COMPUTED.search(value):
+            found.append(f"{relative}: {where} reads secrets by a computed name or all at once")
+    found += [f"{relative}: {where} builds the environment name" for where, value in environments(document, "") if FORMAT.search(value)]
+    found += [f"{relative}: {where} passes every secret to a workflow outside this repository" for where in inherited(document, "")]
+    return list(dict.fromkeys(found))
 
 
 def violations(root):
     found = []
-    github = Path(root) / ".github"
-    for path in sorted(p for p in github.rglob("*") if p.is_file()):
+    for path in sorted(p for p in (Path(root) / ".github").rglob("*") if p.is_file()):
         relative = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
-        if not MENTION.search(text) and not ALL_SECRETS.search(text):
-            continue
-        jobs = job_of_lines(text) if relative == ALLOWED_FILE else None
-        for number, line in enumerate(text.splitlines(), start=1):
-            outside = jobs is None or jobs[number - 1] != ALLOWED_JOB
-            if ALL_SECRETS.search(line) or (MENTION.search(line) and outside):
-                found.append(f"{relative}:{number}")
+        if path.suffix in (".yml", ".yaml"):
+            found += yaml_violations(relative, text)
+        elif MENTION.search(text) or COMPUTED.search(text):
+            found.append(f"{relative}: mentions the bot App or reads secrets by a computed name")
     return found
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
-    root = args[0] if args else "."
-    found = violations(root)
+    found = violations(args[0] if args else ".")
     if found:
         sys.exit(
-            f"::error::Only the {ALLOWED_JOB} job of {ALLOWED_FILE} may use the bot App's {NAME}* key and client ID "
-            "or the tandem-bot environment, and no workflow may read toJSON(secrets). "
-            f"Found at: {', '.join(found)}"
+            f"::error::Only jobs.{ALLOWED_JOB} of {ALLOWED_FILE} may use the bot App's key, client ID or the tandem-bot "
+            "environment, and no workflow may read secrets by a computed name or all at once.\n" + "\n".join(found)
         )
-    print(f"Only the {ALLOWED_JOB} job of {ALLOWED_FILE} mentions {NAME}* or the tandem-bot environment.")
+    print(f"Only jobs.{ALLOWED_JOB} of {ALLOWED_FILE} can reach the bot App's key.")
 
 
 if __name__ == "__main__":

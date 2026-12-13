@@ -557,7 +557,9 @@ jobs:
               run="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$EXPECTED_SHA&event=pull_request" \
                 --jq '.workflow_runs[0].id // empty')"
               rerun=false
+              waited=true
               if [[ -n "$run" ]]; then
+                waited=false
                 for _ in $(seq 1 80); do
                   job="$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq \
                     '[.jobs[] | select(.name == "Required CI")][0] // {} | "\(.status // "none") \(.conclusion // "none")"')"
@@ -566,17 +568,23 @@ jobs:
                   run_status="$(gh api "repos/$REPO/actions/runs/$run" --jq .status)"
                   if [[ "$job_status" == none || "$job_status" == queued || "$job_status" == waiting || "$job_status" == pending ]]; then
                     echo "Required CI hasn't started for $EXPECTED_SHA, so it will see the status."
+                    waited=true
                     break
                   fi
                   if [[ "$job_status" == completed && "$job_conclusion" != failure ]]; then
+                    waited=true
                     break
                   fi
                   if [[ "$job_status" == completed && "$run_status" == completed ]]; then
                     rerun=true
+                    waited=true
                     break
                   fi
                   sleep 15
                 done
+              fi
+              if [[ "$waited" != true ]]; then
+                echo "::warning::CI run $run for $EXPECTED_SHA didn't finish in time; if its Required CI failed, rerun it by hand."
               fi
               if [[ "$rerun" == true ]]; then
                 gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs" --silent
@@ -604,8 +612,15 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh api -X DELETE "repos/$REPO/git/refs/gradle-verification/pr-$PR_NUMBER" --silent 2>/dev/null ||
+          set -uo pipefail
+          ref="gradle-verification/pr-$PR_NUMBER"
+          if output="$(gh api -X DELETE "repos/$REPO/git/refs/$ref" 2>&1)"; then
+            echo "Deleted refs/$ref."
+          elif grep -qE 'HTTP (404|422)' <<<"$output"; then
             echo "No side ref to delete."
+          else
+            echo "::warning::Couldn't delete refs/$ref: $output"
+          fi
 
       - name: Remove the regenerate label
         if: steps.commit.outputs.marked == 'true' && github.actor != 'dependabot[bot]'
