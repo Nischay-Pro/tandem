@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.LIST_ROW_CHEVRON_TAG
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
@@ -468,8 +469,6 @@ private fun ListRowTrailing(
         )
     }
 }
-
-internal const val LIST_ROW_CHEVRON_TAG = "list-row-chevron"
 
 private const val TINT_WASH = 0.16f
 private const val MUTED_LOGO_ALPHA = 0.48f

@@ -3,10 +3,10 @@
 package app.tandemforactual.ui.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.session.recentPayeeIds
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
-import app.tandemforactual.ui.design.sheets.PICKER_SEARCH_THRESHOLD
 
 /** The payees used most recently, in that order, shown above the full list. */
 internal fun recentPayeeGroup(

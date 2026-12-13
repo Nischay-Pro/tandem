@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
@@ -168,8 +169,6 @@ internal fun BudgetSyncRemoteException.indicatesTandemReachable(): Boolean = err
 
 private fun String.indicatesTandemReachable(httpStatus: Int?): Boolean =
     httpStatus != null && this !in setOf("network-error", "address_unreachable", "actual_only", "http-404")
-
-internal const val IDENTITY_MISMATCH_ERROR_CODE = "identity_mismatch"
 
 internal enum class SyncRecovery(
     val label: StringResource,

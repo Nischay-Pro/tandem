@@ -2,6 +2,7 @@ package app.tandemforactual.ui
 
 import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.isValid
 import app.tandemforactual.ui.core.session.transactions.splitEditPatch
@@ -11,7 +12,6 @@ import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.core.state
 import androidx.compose.foundation.layout.size
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.formatAmount
@@ -11,8 +12,6 @@ import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 
 internal fun AppState.formatCurrency(minorUnits: Long): String = formatCurrency(minorUnits, budgetDisplaySettings)
-
-internal const val HIDDEN_AMOUNT = "•••"
 
 internal fun AppState.maskAmount(formatted: String): String = if (privacyModeEnabled) HIDDEN_AMOUNT else formatted
 

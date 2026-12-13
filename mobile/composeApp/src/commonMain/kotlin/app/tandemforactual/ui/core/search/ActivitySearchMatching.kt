@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.search
 
-import app.tandemforactual.ui.core.format.IsoCalendar.DATE_LENGTH
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_START
+import app.tandemforactual.ui.core.DATE_LENGTH
+import app.tandemforactual.ui.core.MONTH_START
 
 private val OUTFLOW_FIELDS =
     setOf(

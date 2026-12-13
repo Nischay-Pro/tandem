@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget.components
 
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
@@ -8,9 +9,6 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryAmount
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
-
-/** Stands for To budget on either side of Move money. */
-internal const val TO_BUDGET_ID = "to-budget"
 
 /** Where a budget change is sent: one budget's month, unlocked with its password if it's encrypted. */
 internal class BudgetMonthTarget(

@@ -2,8 +2,8 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue

@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
+import app.tandemforactual.ui.core.ORDER_BATCH_SCOPE
 import app.tandemforactual.ui.core.format.UiText
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonPrimitive

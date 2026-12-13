@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ForeignFeeSplit
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
@@ -159,5 +160,3 @@ private fun ForeignFeeCategoryDialog(save: ForeignFeeSave) {
         }
     }
 }
-
-internal const val TRANSFER = "Transfer"

@@ -3,6 +3,7 @@ import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
+import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.ReportMonth
 import app.tandemforactual.ui.core.format.UiText
@@ -32,8 +33,6 @@ internal data class CategorySpendingPoint(
     val category: String,
     val spendingMinor: Long,
 )
-
-internal const val OTHER_CATEGORY_CHART_ID = "__tandem_report_other__"
 
 internal fun categoryChartPoints(categories: List<CategorySpendingPoint>): List<CategorySpendingPoint> {
     val spending = categories.filter { it.spendingMinor > 0L }

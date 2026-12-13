@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.feature.planning
 
-import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow

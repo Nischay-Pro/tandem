@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.ui.core.IMAGE_TYPE
+import app.tandemforactual.ui.core.SQUARE_PHOTO_SIZE
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
@@ -65,7 +67,6 @@ private class SquarePhotoDelegate(
     }
 }
 
-private const val IMAGE_TYPE = "public.image"
 private const val JPEG_QUALITY = 0.85
 
 /** The photo upright, cropped to its centred square and drawn at [SQUARE_PHOTO_SIZE], as JPEG. */

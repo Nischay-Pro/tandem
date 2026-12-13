@@ -1,12 +1,13 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.maskedCurrency

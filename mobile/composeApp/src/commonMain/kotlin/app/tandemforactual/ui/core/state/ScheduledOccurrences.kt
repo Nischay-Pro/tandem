@@ -2,8 +2,8 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.CalendarDate
-import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.parseIsoDate
 
 /** Actual's default "upcoming length": scheduled transactions due within a week show in the register. */

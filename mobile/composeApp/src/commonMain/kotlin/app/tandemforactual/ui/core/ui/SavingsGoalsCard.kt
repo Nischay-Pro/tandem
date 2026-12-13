@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary

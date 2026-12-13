@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat

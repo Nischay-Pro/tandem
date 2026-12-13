@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.convertMinor
 import app.tandemforactual.data.planning.convertedTotal
 import app.tandemforactual.data.planning.rateBetween
+import app.tandemforactual.ui.core.DATE_LENGTH
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -47,7 +48,7 @@ internal data class BudgetCurrencyConverter(
         return transactions.mapNotNull { tx ->
             val account = tx.accountId ?: return@mapNotNull tx
             val amount = tx.amountMinor ?: return@mapNotNull tx
-            convert(account, amount, tx.recordDate?.take(IsoCalendar.DATE_LENGTH))?.let { tx.copy(amountMinor = it) }
+            convert(account, amount, tx.recordDate?.take(DATE_LENGTH))?.let { tx.copy(amountMinor = it) }
         }
     }
 

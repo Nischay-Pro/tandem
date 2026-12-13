@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
+import app.tandemforactual.ui.core.PERCENT
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale

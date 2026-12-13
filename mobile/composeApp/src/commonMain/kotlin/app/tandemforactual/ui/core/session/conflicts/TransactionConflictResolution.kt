@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.DELETED_RECORD_REVISION
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.toProjection
@@ -265,8 +266,6 @@ internal class TransactionConflictResolution(
             }
         }
 }
-
-internal const val DELETED_RECORD_REVISION = "deleted"
 
 internal fun conflictReviewRevision(record: BudgetRecordEntity): String? =
     record.remoteRevision ?: DELETED_RECORD_REVISION.takeIf { record.remoteDeleted }

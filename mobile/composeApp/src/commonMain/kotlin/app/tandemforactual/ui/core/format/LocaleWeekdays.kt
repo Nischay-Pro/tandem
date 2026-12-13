@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 
 private const val WEEKDAY_REFERENCE_YEAR = 2026
 private const val WEEKDAY_REFERENCE_MONTH = 5

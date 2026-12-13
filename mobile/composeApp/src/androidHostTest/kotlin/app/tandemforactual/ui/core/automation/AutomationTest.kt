@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.generated.resources.Res
@@ -632,6 +633,6 @@ class AutomationTest {
         const val BUDGET = "budget-1"
         const val TODAY = "2026-11-26"
         const val NOW = 1_795_000_000_000L
-        const val DAY = 24L * 60 * 60 * 1000
+        const val DAY = MILLIS_PER_DAY
     }
 }

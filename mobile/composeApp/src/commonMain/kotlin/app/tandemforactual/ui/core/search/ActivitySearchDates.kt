@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.core.search
 
+import app.tandemforactual.ui.core.DATE_LENGTH
+import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.format.CalendarDate
-import app.tandemforactual.ui.core.format.IsoCalendar.DATE_LENGTH
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_START
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatDate
 import app.tandemforactual.ui.core.format.formatMonth

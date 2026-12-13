@@ -12,9 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.FloatingAction
 import app.tandemforactual.ui.app.FloatingActionClearance
+import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
+import app.tandemforactual.ui.core.UNSELECTED_GROUP_DELETE_DESTINATION
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.session.DragReorderState
-import app.tandemforactual.ui.core.session.HIDDEN_CATEGORY_SCOPE_SUFFIX
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetReorderMovesFor
 import app.tandemforactual.ui.core.session.budget.budgetReorderStatus
@@ -58,7 +59,6 @@ import app.tandemforactual.ui.feature.budget.components.CategoryGroupReorder
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupScreenState
 import app.tandemforactual.ui.feature.budget.components.EditCategoryGroupDialog
 import app.tandemforactual.ui.feature.budget.components.HiddenCategoryLists
-import app.tandemforactual.ui.feature.budget.components.UNSELECTED_GROUP_DELETE_DESTINATION
 import app.tandemforactual.ui.feature.budget.components.categoryGroupCategoryItems
 import app.tandemforactual.ui.feature.budget.components.categoryGroupHeaderItems
 import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems

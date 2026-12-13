@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.design.feedback.ArcDegrees.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemMotion

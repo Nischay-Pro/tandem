@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage

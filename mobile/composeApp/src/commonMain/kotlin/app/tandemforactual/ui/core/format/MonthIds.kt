@@ -1,9 +1,10 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_START
-import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
+import app.tandemforactual.ui.core.MAX_YEAR
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_START
+import app.tandemforactual.ui.core.YEAR_LENGTH
 
 internal fun currentMonthId(): String = platformTodayIsoDate().take(MONTH_LENGTH).takeIf { it.length == MONTH_LENGTH } ?: "2026-05"
 
@@ -31,7 +32,7 @@ internal fun parseReportMonth(monthId: String): ReportMonth? {
     if (monthId.length != MONTH_LENGTH || monthId[YEAR_LENGTH] != '-') return null
     val year = monthId.take(YEAR_LENGTH).toIntOrNull() ?: return null
     val month = monthId.takeLast(2).toIntOrNull() ?: return null
-    return ReportMonth(year, month).takeIf { year in 1..IsoCalendar.MAX_YEAR && month in 1..MONTHS_PER_YEAR }
+    return ReportMonth(year, month).takeIf { year in 1..MAX_YEAR && month in 1..MONTHS_PER_YEAR }
 }
 
 /** A month a number of months after the current one, written out, such as “March 2027”. */

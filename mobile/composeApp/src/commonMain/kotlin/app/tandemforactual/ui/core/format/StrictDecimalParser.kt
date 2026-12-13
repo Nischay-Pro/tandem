@@ -1,7 +1,8 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.NumberUnits.DECIMAL_BASE
-import app.tandemforactual.ui.core.format.NumberUnits.THOUSANDS_GROUP_SIZE
+import app.tandemforactual.ui.core.DECIMAL_BASE
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.THOUSANDS_GROUP_SIZE
 
 private const val MAX_PARSED_FRACTION_DIGITS = 10
 private const val AMBIGUOUS_FRACTION_DIGITS = 3
@@ -133,9 +134,6 @@ private fun digitsOnly(value: String): String? {
     }
     return result.toString()
 }
-
-/** Actual stores every amount in hundredths whatever the currency; a currency only changes how many decimals show. */
-internal const val STORED_AMOUNT_DIGITS = 2
 
 /** How many decimals a typed amount may have: the currency's own, up to the hundredths Actual can store. */
 internal fun typedAmountDigits(currencyDigits: Int): Int = currencyDigits.coerceIn(0, STORED_AMOUNT_DIGITS)

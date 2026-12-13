@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
-import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_HOUR
-import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_MINUTE
-import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_SECOND
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.MomentFormatTemplates
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText

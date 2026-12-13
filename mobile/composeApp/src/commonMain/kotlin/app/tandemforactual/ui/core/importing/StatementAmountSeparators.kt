@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.ui.core.format.NumberUnits.THOUSANDS_GROUP_SIZE
-import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.THOUSANDS_GROUP_SIZE
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_amount_ambiguous
 import app.tandemforactual.ui.generated.resources.accounts_import_amount_decimals

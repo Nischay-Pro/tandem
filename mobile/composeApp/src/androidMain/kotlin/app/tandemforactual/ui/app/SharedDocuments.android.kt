@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
+import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -136,7 +137,7 @@ private fun drawPage(
 
 private val TEXT_MIME_TYPES = setOf("text/plain", "text/html", "application/xhtml+xml", "message/rfc822")
 private val TEXT_EXTENSIONS = setOf("txt", "htm", "html", "eml")
-private const val MAX_TEXT_BYTES = 512 * 1024
+private const val MAX_TEXT_BYTES = 512 * BYTES_PER_KILOBYTE
 private const val MAX_PDF_PAGES = 5
 private const val PDF_TEXT_EXTENSION = 13
 private const val PDF_PAGE_WIDTH = 1_400

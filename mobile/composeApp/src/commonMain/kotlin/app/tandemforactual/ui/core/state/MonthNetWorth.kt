@@ -1,9 +1,9 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.AccountDayAggregate
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
-import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.parseReportMonth
 

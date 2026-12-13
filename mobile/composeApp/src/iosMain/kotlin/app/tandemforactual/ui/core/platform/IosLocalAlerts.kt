@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
+import app.tandemforactual.ui.core.APP_LINK_PREFIX
 import app.tandemforactual.ui.core.session.ReadOnlyAlert
 import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import platform.Foundation.setValue

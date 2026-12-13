@@ -2,10 +2,10 @@ package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.core.ui.MASKED_NAME
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_bulk_mark_cleared
 import app.tandemforactual.ui.generated.resources.budget_undo_set

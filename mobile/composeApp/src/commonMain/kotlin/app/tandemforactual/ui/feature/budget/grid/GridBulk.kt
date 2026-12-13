@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.feature.budget.grid
 
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.feature.budget.previousMonthId
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount
@@ -53,10 +55,10 @@ internal fun bulkAmount(
         when (fill) {
             BulkFill.SET -> return amount?.coerceAtLeast(0)
             BulkFill.PERCENT -> current
-            BulkFill.LAST_YEAR -> figures(MONTHS_IN_YEAR)?.budgeted
+            BulkFill.LAST_YEAR -> figures(MONTHS_PER_YEAR)?.budgeted
             else -> (1..fill.months).mapNotNull { figures(it)?.spent }.takeIf { it.isNotEmpty() }?.let { it.sum() / it.size }
         } ?: return null
-    return (base * (PERCENT_WHOLE + percent) / PERCENT_WHOLE.toDouble()).roundToLong().coerceAtLeast(0)
+    return (base * (PERCENT + percent) / PERCENT.toDouble()).roundToLong().coerceAtLeast(0)
 }
 
 /** What a cell is filled with: the proposed amount until its field is touched, then what was typed; blank means unchanged. */
@@ -72,7 +74,4 @@ internal fun bulkTarget(
 
 /** Every month a fill over [targets] may look back to. */
 internal fun bulkHistoryMonths(targets: Collection<String>): Set<String> =
-    targets.flatMap { target -> (1..MONTHS_IN_YEAR).mapNotNull { monthsBefore(target, it) } }.toSet()
-
-private const val MONTHS_IN_YEAR = 12
-private const val PERCENT_WHOLE = 100L
+    targets.flatMap { target -> (1..MONTHS_PER_YEAR).mapNotNull { monthsBefore(target, it) } }.toSet()

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.schedules.components
 
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.parseIsoDate
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.ScheduleSeed
@@ -33,7 +34,6 @@ import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.StringResource
 
 // Keep in sync with ActualScheduleEdits.MAX_SCHEDULE_AMOUNT.
-private const val MAX_SCHEDULE_AMOUNT_MINOR_UNITS = 1_000_000_000L
 
 private val RECUR_KEYS =
     setOf("frequency", "interval", "start", "patterns", "skipWeekend", "weekendSolveMode", "endMode", "endOccurrences", "endDate")
@@ -142,7 +142,7 @@ internal fun ScheduleEditDraft.validationError(
             ScheduleDraftError("amount", ScheduleDraftProblem.AMOUNT_INVALID)
         }
 
-        amountMinor !in lowestAmount()..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
+        amountMinor !in lowestAmount()..MAX_TRANSACTION_AMOUNT_MINOR_UNITS -> {
             ScheduleDraftError("amount", ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
         }
 
@@ -152,7 +152,7 @@ internal fun ScheduleEditDraft.validationError(
 
         amountRuleDraft == "isbetween" &&
             amountMaxMinor != null &&
-            amountMaxMinor !in 0..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
+            amountMaxMinor !in 0..MAX_TRANSACTION_AMOUNT_MINOR_UNITS -> {
             ScheduleDraftError("maximum", ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
         }
 
@@ -203,7 +203,7 @@ internal fun ScheduleEditDraft.savedAmounts(
     return if (crossesZero) amountMinor to amountMaxMinor else amountMinor?.let(::abs) to amountMaxMinor?.let(::abs)
 }
 
-private fun ScheduleEditDraft.lowestAmount(): Long = if (amountRuleDraft == "isbetween") -MAX_SCHEDULE_AMOUNT_MINOR_UNITS else 0
+private fun ScheduleEditDraft.lowestAmount(): Long = if (amountRuleDraft == "isbetween") -MAX_TRANSACTION_AMOUNT_MINOR_UNITS else 0
 
 /** The date rule Actual stores: a plain date, or a recurring config keeping any keys this form doesn't edit. */
 internal fun ScheduleEditDraft.dateRule(previous: JsonObject?): JsonElement {

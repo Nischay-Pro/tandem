@@ -3,10 +3,10 @@ package app.tandemforactual.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import app.tandemforactual.data.planning.ShareState
+import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
 import app.tandemforactual.ui.design.theme.AccentChoice
-import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.design.theme.wcagContrastRatio

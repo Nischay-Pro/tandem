@@ -20,6 +20,7 @@ import app.tandemforactual.data.planning.DebtPlan
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -176,17 +177,15 @@ internal fun DebtPayoffScreen(
 
 /** Extra-payment choices scaled to the debts' minimums, so they make sense in any currency. */
 internal fun debtPayoffExtraSteps(minimumTotalMinor: Long): List<Long> {
-    val target = maxOf(ONE_WHOLE_UNIT, minimumTotalMinor / 10)
+    val target = maxOf(HUNDREDTHS_PER_UNIT, minimumTotalMinor / 10)
     val unit =
         generateSequence(1L) { it * 10 }
             .takeWhile { it <= target }
             .flatMap { sequenceOf(it, it * 2, it * 5) }
-            .filter { it in ONE_WHOLE_UNIT..target }
+            .filter { it in HUNDREDTHS_PER_UNIT..target }
             .max()
     return listOf(0L, 1L, 2L, 5L, 10L, 20L).map { it * unit }
 }
-
-private const val ONE_WHOLE_UNIT = 100L
 
 /** Total owed each month until every debt is paid off, scrubbable to a month. */
 @Composable

@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.search
 
-import app.tandemforactual.ui.core.format.NumberUnits.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 
 /** A typed amount in the hundredths Actual stores for every currency, reading the budget's own decimal mark first. */
 internal fun parseActivitySearchAmount(

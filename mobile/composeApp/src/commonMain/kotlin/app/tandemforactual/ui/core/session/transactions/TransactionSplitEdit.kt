@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
@@ -14,7 +15,6 @@ import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.unsentWrites
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_edit_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_split_invalid

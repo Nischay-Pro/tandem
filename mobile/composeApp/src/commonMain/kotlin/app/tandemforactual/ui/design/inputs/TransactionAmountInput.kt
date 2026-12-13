@@ -1,11 +1,11 @@
 package app.tandemforactual.ui.design.inputs
 
-import app.tandemforactual.ui.core.format.NumberUnits.DECIMAL_BASE
-import app.tandemforactual.ui.core.format.NumberUnits.MAX_CURRENCY_FRACTION_DIGITS
+import app.tandemforactual.ui.core.DECIMAL_BASE
+import app.tandemforactual.ui.core.MAX_CURRENCY_FRACTION_DIGITS
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.math.abs
 
 // Kept in sync with MAX_TRANSACTION_AMOUNT in the API reconciliation layer.
-internal const val MAX_TRANSACTION_AMOUNT_MINOR_UNITS = 1_000_000_000L
 private val decimalDigits = 0..9
 
 internal fun isValidTransferDestination(

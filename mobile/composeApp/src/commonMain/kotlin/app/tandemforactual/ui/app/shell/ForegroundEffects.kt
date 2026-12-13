@@ -5,7 +5,7 @@ package app.tandemforactual.ui.app.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import app.tandemforactual.ui.app.BUDGET_PERIODIC_SYNC_INTERVAL_MS
+import app.tandemforactual.ui.core.BUDGET_PERIODIC_SYNC_INTERVAL_MS
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.platform.runDueAutomaticBackup
 import app.tandemforactual.ui.core.session.hasLoadedBudget

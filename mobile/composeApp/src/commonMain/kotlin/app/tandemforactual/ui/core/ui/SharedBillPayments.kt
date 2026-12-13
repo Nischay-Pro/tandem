@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.data.planning.TaggedPayment
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState

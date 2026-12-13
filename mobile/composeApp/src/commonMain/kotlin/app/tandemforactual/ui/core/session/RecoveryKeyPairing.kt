@@ -1,12 +1,12 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.planning.PlanningKeys
+import app.tandemforactual.ui.core.KEY_BYTES
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 private const val SCHEME = "tandem-recovery:"
 private const val VERSION = 1
-private const val KEY_BYTES = 32
 private const val BUDGET_TAG_BYTES = 8
 private val budgetTagInfo = "tandem-recovery-qr/budget/v1".encodeToByteArray()
 

@@ -1,10 +1,8 @@
 package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 
-internal const val MAX_STATEMENT_IMPORT_CHARS = 10_000_000
-internal const val MAX_STATEMENT_IMPORT_BYTES = 10_000_000
-internal const val MAX_BINARY_FILE_BYTES = 200_000_000
 private const val BITS_PER_BYTE = 8
 private const val BOM_HIGH_BYTE = 0xFE
 private const val BOM_LOW_BYTE = 0xFF

@@ -34,6 +34,7 @@ import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -45,21 +46,6 @@ import app.tandemforactual.ui.generated.resources.templates_delete_digit
 import app.tandemforactual.ui.generated.resources.templates_done
 import app.tandemforactual.ui.generated.resources.templates_finish_amount
 import org.jetbrains.compose.resources.stringResource
-
-internal const val AMOUNT_KEYPAD_TAG = "amount-keypad"
-
-/** What the keypad does for each key, whether it's tapped or typed on a hardware keyboard. */
-internal class AmountKeypadActions(
-    val onDigit: (Int) -> Unit,
-    val onDelete: () -> Unit,
-    val onOperator: (String) -> Unit,
-    val onEquals: () -> Unit,
-    val onDone: () -> Unit,
-    val onDecimal: (() -> Unit)? = null,
-    val onClear: (() -> Unit)? = null,
-) {
-    fun withoutDecimal(): AmountKeypadActions = AmountKeypadActions(onDigit, onDelete, onOperator, onEquals, onDone, onClear = onClear)
-}
 
 @Composable
 internal fun TransactionAmountKeypad(

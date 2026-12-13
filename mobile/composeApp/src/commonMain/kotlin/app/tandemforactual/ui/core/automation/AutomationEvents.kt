@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.newlyOverspentCategories
 import app.tandemforactual.data.store.overspentCategories
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.unannouncedSchedules
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -184,7 +185,7 @@ private fun OverspentCategory.values(digits: Int) =
     )
 
 private const val EVENT_KEY = "internal:automation-events-v1"
-private const val EVENT_KEEP_MS = 60L * 60 * 1000
+private const val EVENT_KEEP_MS = MILLIS_PER_HOUR
 private const val MAX_EVENTS = 50
 
 /**

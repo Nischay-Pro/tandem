@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.NumberUnits.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.CURRENCY_CODES
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_SHARED_TEXT
 
 /** What Tandem could read from bank text shared into the app, such as a card alert or a receipt line. */
 internal data class SharedTransactionText(
@@ -14,7 +16,6 @@ internal data class SharedTransactionText(
 )
 
 private const val MIN_PARTIAL_PAYEE_LENGTH = 3
-private const val CURRENCY_CODES = "USD|EUR|GBP|INR|CAD|AUD|NZD|JPY|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ZAR|SGD|HKD|CNY|KRW"
 private const val SHARED_NUMBER = """\d{1,3}(?:[,.'’\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"""
 private val amountPattern =
     Regex("""(?:R\$|CHF|[$€£₹¥₩]|\b(?:$CURRENCY_CODES))\s?($SHARED_NUMBER)""", RegexOption.IGNORE_CASE)
@@ -95,5 +96,3 @@ internal fun matchAccountByDigits(
 }
 
 private fun String.normalizedPayee(): String = lowercase().filter(Char::isLetterOrDigit)
-
-internal const val MAX_SHARED_TEXT = 1_000

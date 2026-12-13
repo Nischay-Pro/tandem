@@ -2,7 +2,8 @@ package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.ReadOnlyReason
-import app.tandemforactual.ui.app.UNDO_NOTICE_MILLIS
+import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
+import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice

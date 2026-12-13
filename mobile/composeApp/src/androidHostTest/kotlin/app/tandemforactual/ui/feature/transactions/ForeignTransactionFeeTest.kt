@@ -25,6 +25,7 @@ import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
+import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.LocalExchangeRateSource
 import app.tandemforactual.ui.core.session.planning.saveForeignTransactionFee
@@ -34,7 +35,6 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode

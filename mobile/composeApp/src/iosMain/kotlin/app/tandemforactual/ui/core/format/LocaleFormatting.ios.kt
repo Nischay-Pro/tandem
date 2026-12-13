@@ -10,7 +10,6 @@ import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSRecursiveLock
 
-internal const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 private const val MAX_CACHED_FORMATTERS = 64
 
 /** The full version, such as 2026.12.5-nightly.412; CFBundleShortVersionString holds only its three numbers. */

@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
+import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res

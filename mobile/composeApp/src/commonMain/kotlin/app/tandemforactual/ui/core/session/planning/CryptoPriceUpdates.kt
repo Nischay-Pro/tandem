@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.CoinLoreSource
 import app.tandemforactual.api.client.CryptoPriceSource
 import app.tandemforactual.api.client.PriceException
 import app.tandemforactual.data.planning.CryptoHolding
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -35,11 +36,11 @@ class CryptoMarket(
     }
 
     internal companion object {
-        const val RETRY_MILLIS = 60_000L
-        const val PAUSE_MILLIS = 15 * 60_000L
+        const val RETRY_MILLIS = MILLIS_PER_MINUTE
+        const val PAUSE_MILLIS = 15 * MILLIS_PER_MINUTE
 
         /** A price older than this is looked up again. */
-        const val FRESH_MILLIS = 10 * 60_000L
+        const val FRESH_MILLIS = 10 * MILLIS_PER_MINUTE
         const val SPACING_MILLIS = 1_100L
     }
 }

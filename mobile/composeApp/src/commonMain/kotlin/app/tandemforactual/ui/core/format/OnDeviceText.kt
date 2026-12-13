@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.MAX_SHARED_TEXT
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull

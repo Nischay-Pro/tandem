@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.watch.watchQuickAddRefusalText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.watch_quick_add_repeated
@@ -24,8 +25,6 @@ data class WatchQuickAddReply(
     val added: Boolean,
     val message: String,
 )
-
-const val WATCH_SOURCE = "Watch"
 
 private val ENTRY_ID = Regex("^[A-Za-z0-9-]{8,64}$")
 

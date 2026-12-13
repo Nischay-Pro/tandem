@@ -18,8 +18,6 @@ internal enum class ThemeMode {
     PURE_BLACK,
 }
 
-internal const val TANDEM_STATUS_CHIP_TINT_ALPHA = 0.08f
-internal const val TANDEM_BADGE_TINT_ALPHA = 0.03f
 internal val TANDEM_BADGE_OUTLINE_WIDTH = 1.dp
 
 private val actualPurpleAccentLight = Color(0xFF7047E8)

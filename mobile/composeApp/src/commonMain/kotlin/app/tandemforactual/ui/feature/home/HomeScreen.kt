@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
@@ -173,7 +174,7 @@ internal fun HomeScreen(
 }
 
 /** How long Home holds its cards back for the local budget before showing what it has. */
-private const val HOME_LOAD_LIMIT_MS = 1_000L
+private const val HOME_LOAD_LIMIT_MS = MILLIS_PER_SECOND
 
 /** Whether Home is still waiting on the local budget, so a card that arrives late would push the others down. */
 internal fun homeStillLoading(

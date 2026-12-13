@@ -14,7 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import app.tandemforactual.ui.design.feedback.ArcDegrees.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.SQUARE_PHOTO_SIZE
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

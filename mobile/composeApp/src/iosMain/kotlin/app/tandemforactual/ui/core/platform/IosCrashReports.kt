@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.ui.core.MAX_CRASH_REPORTS
 import app.tandemforactual.ui.core.format.iosVersionName
 import app.tandemforactual.ui.core.session.CrashReports
-import app.tandemforactual.ui.core.session.MAX_CRASH_REPORTS
 import app.tandemforactual.ui.core.session.crashReportText
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.setUnhandledExceptionHook

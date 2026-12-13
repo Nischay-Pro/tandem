@@ -14,10 +14,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.inputs.PillGrid
-import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.AccentChoice

@@ -4,6 +4,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import app.tandemforactual.api.client.createOpenIdCallbackState
 import app.tandemforactual.api.client.createOpenIdPkceProof
+import app.tandemforactual.ui.core.OPEN_ID_PROOF_TTL_MILLIS
 
 /** Short-lived proof for one browser round trip. Saved instance state restores it; credentials do not. */
 internal class OpenIdLoginProofState(
@@ -93,5 +94,3 @@ internal data class OpenIdLoginRequestProof(
     val codeChallenge: String,
     val callbackState: String,
 )
-
-internal const val OPEN_ID_PROOF_TTL_MILLIS = 6 * 60 * 1_000L + 30_000L

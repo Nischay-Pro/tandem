@@ -12,9 +12,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.flagEmoji
-import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
 /** The country's flag before a heading that names it, on its first baseline and hidden from screen readers. */

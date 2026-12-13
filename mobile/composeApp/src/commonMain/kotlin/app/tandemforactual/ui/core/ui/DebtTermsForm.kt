@@ -3,8 +3,8 @@ package app.tandemforactual.ui.core.ui
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.IsoCalendar.MAX_DAYS_PER_MONTH
-import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
+import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_error_apr

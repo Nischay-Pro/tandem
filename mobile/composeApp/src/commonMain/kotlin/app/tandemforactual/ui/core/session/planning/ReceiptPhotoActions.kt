@@ -13,6 +13,8 @@ import app.tandemforactual.data.store.actualTransactionIds
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.knownTransactionKeys
+import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.session.SessionHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,14 +25,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 /** How long a photo added with a Tandem id waits for its transaction to reach Actual before it counts as left behind. */
-internal const val RECEIPT_PHOTO_GRACE_MILLIS = 14L * 24 * 60 * 60 * 1000
+internal const val RECEIPT_PHOTO_GRACE_MILLIS = 14 * MILLIS_PER_DAY
 
 private const val TANDEM_ID_PREFIX = "tandem:"
 
 /** An average month, for keeping photos a number of months. */
 private const val MONTH_MILLIS = 2_629_800_000L
-
-private const val MEGABYTE = 1024L * 1024
 
 /** The keys a transaction's photo can be kept under: its id, then the Tandem id it was added with, which Actual keeps. */
 internal fun receiptPhotoKeys(
@@ -92,7 +92,7 @@ internal suspend fun ReceiptPhotos.removePast(
 ): ReceiptPhotoRemoval =
     ReceiptPhotoRemoval(
         byAge = if (settings.keepMonths > 0) removeAddedBefore(now - settings.keepMonths * MONTH_MILLIS) else 0,
-        bySize = if (settings.limitMegabytes > 0) removeOldestBeyond(settings.limitMegabytes * MEGABYTE) else 0,
+        bySize = if (settings.limitMegabytes > 0) removeOldestBeyond(settings.limitMegabytes * BYTES_PER_MEGABYTE) else 0,
     )
 
 private suspend fun SessionHost.removeExpired(

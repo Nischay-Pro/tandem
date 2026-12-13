@@ -8,7 +8,7 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readAccountBalance
 import app.tandemforactual.data.store.readBudgetDisplaySettings
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue

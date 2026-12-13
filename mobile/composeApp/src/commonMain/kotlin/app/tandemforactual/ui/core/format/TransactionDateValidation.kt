@@ -1,16 +1,18 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.IsoCalendar.DATE_LENGTH
-import app.tandemforactual.ui.core.format.IsoCalendar.DAY_START
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_START
-import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
+import app.tandemforactual.ui.core.DATE_LENGTH
+import app.tandemforactual.ui.core.DAY_START
+import app.tandemforactual.ui.core.MAX_YEAR
+import app.tandemforactual.ui.core.MIN_TRANSACTION_DATE
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_START
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
 import app.tandemforactual.ui.generated.resources.transactions_date_confirm_future
 import app.tandemforactual.ui.generated.resources.transactions_date_invalid
 
-internal const val MIN_TRANSACTION_DATE = "1995-01-01"
 internal const val TRANSACTION_DATE_CONFIRMATION_YEARS = 10
 
 internal enum class TransactionDateValidationStatus {
@@ -75,7 +77,7 @@ internal fun normalizeTransactionDate(value: String): String? {
     val year = text.substring(0, YEAR_LENGTH).toIntOrNull() ?: return null
     val month = text.substring(MONTH_START, MONTH_LENGTH).toIntOrNull() ?: return null
     val day = text.substring(DAY_START, DATE_LENGTH).toIntOrNull() ?: return null
-    if (year == 0 || month !in 1..IsoCalendar.MONTHS_PER_YEAR) return null
+    if (year == 0 || month !in 1..MONTHS_PER_YEAR) return null
     return text.takeIf { day in 1..daysInMonth(year, month) }
 }
 
@@ -92,7 +94,7 @@ private fun addCalendarYears(
             )
         }
     val targetYear = year + years
-    if (targetYear > IsoCalendar.MAX_YEAR) return "9999-12-31"
+    if (targetYear > MAX_YEAR) return "9999-12-31"
     val targetDay = minOf(day, daysInMonth(targetYear, month))
     return transactionIsoDate(targetYear, month, targetDay)
 }

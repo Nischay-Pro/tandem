@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong

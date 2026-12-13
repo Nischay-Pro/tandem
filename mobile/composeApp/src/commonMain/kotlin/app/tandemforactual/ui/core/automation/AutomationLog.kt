@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -21,8 +22,8 @@ data class AutomatedWrite(
     val atEpochMs: Long,
 )
 
-const val AUTOMATION_REPEAT_WINDOW_MS = 30L * 24 * 60 * 60 * 1000
-private const val KEEP_MS = 90L * 24 * 60 * 60 * 1000
+const val AUTOMATION_REPEAT_WINDOW_MS = 30 * MILLIS_PER_DAY
+private const val KEEP_MS = 90 * MILLIS_PER_DAY
 private const val MAX_ENTRIES = 500
 
 internal class AutomationLog(

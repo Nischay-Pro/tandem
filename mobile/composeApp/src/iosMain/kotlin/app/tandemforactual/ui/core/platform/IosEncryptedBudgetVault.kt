@@ -7,7 +7,8 @@ import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
 import app.tandemforactual.data.database.encryptedTandemDatabasePath
 import app.tandemforactual.data.database.unlockEncryptedTandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
-import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
+import app.tandemforactual.ui.core.HEX_RADIX
+import app.tandemforactual.ui.core.KEY_BYTES
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -159,7 +160,6 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
 
     private companion object {
         const val VAULT_KEY = "tandem_budget_vaults"
-        const val KEY_BYTES = 32
         const val SALT_BYTES = 16
         const val PBKDF2_ITERATIONS = 310_000
     }

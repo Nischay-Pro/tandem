@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.QuietHours
-import app.tandemforactual.ui.core.platform.APP_ICON_BADGE_PREFERENCE
+import app.tandemforactual.ui.core.APP_ICON_BADGE_PREFERENCE
 
 /** The alert switches and limits under Settings → Notifications, saved with the app's settings. */
 internal interface NotificationSettings {

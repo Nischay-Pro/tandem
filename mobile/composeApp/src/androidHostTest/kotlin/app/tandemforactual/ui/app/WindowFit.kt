@@ -12,7 +12,7 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
-import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.rows.ShortenedOnPurpose
 import kotlin.math.abs

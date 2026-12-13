@@ -19,6 +19,7 @@ import app.tandemforactual.data.store.observeUncategorizedTransactions
 import app.tandemforactual.data.store.observeVisibleRecordCount
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.recentPayeeIds
+import app.tandemforactual.ui.core.RECENT_PAYEE_COUNT
 import app.tandemforactual.ui.core.session.budget.payeeRecordsWithPendingCreates
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow

@@ -38,6 +38,10 @@ import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.OPEN_ID_PROOF_TTL_MILLIS
+import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
@@ -88,7 +92,6 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthTarget
 import app.tandemforactual.ui.feature.budget.components.MoneyMove
 import app.tandemforactual.ui.feature.budget.components.applyMoneyMove

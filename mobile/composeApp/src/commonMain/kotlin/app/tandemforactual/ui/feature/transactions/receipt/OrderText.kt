@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
+import app.tandemforactual.ui.core.CURRENCY_CODES
+import app.tandemforactual.ui.core.HEX_RADIX
+
 /** What Tandem read from an order confirmation or e-receipt shared into the app. */
 internal data class SharedOrder(
     val merchant: String?,
@@ -39,8 +42,8 @@ private val wholeAmount = Regex("""(¥|₩|\b(?:JPY|KRW)\s?)(\d{1,3}(?:,\d{3})+|
 private val wholeAmountAfter = Regex("""(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?!\d|[.,]\d)(\s?(?:円|JPY|KRW))""")
 private val currencyNextToAmount =
     Regex(
-        """(?:(?:\b(?:US|CA|AU|NZ|HK|MX|CN|[CASR]))?[$€£¥₹₩]|\bRs\.?|\b(?:$ORDER_CURRENCY_CODES)\b)\s?(?=\d)|""" +
-            """(?<=\d)\s?(?:[€£¥₹₩円]|zł|\b(?:$ORDER_CURRENCY_CODES)\b)""",
+        """(?:(?:\b(?:US|CA|AU|NZ|HK|MX|CN|[CASR]))?[$€£¥₹₩]|\bRs\.?|\b(?:$CURRENCY_CODES)\b)\s?(?=\d)|""" +
+            """(?<=\d)\s?(?:[€£¥₹₩円]|zł|\b(?:$CURRENCY_CODES)\b)""",
     )
 private val greeting = Regex("""^(hello|hi|hey|dear|hallo|bonjour|hola|ciao)\b""", RegexOption.IGNORE_CASE)
 private val notOrderMerchant =
@@ -164,7 +167,7 @@ private fun htmlText(html: String): String {
     val named = namedEntities.entries.fold(text) { acc, (entity, value) -> acc.replace(entity, value, ignoreCase = true) }
     return named.replace(numericEntity) { match ->
         val code = match.groupValues[1]
-        val value = if (code.startsWith("x")) code.drop(1).toIntOrNull(HEX) else code.toIntOrNull()
+        val value = if (code.startsWith("x")) code.drop(1).toIntOrNull(HEX_RADIX) else code.toIntOrNull()
         value?.takeIf { it in 1..Char.MAX_VALUE.code }?.toChar()?.toString() ?: " "
     }
 }
@@ -261,6 +264,4 @@ private const val MAX_ORDER_LINES = 600
 private const val MERCHANT_SEARCH_LINES = 40
 private const val FALLBACK_MERCHANT_LINES = 6
 private const val MAX_MERCHANT = 40
-private const val ORDER_CURRENCY_CODES = "USD|EUR|GBP|INR|CAD|AUD|NZD|JPY|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ZAR|SGD|HKD|CNY|KRW"
 private const val MAX_WHOLE = 100_000_000L
-private const val HEX = 16

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.search
 
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_sort_highest_amount
@@ -65,9 +66,6 @@ internal fun isActivitySearchMonthId(value: String): Boolean {
     val month = value.takeLast(2).toIntOrNull() ?: return false
     return month in 1..MONTHS_PER_YEAR
 }
-
-/** Joins the ids of a filter that matches any of several records. */
-internal const val ACTIVITY_SEARCH_VALUE_SEPARATOR = ","
 
 private val SET_FIELDS =
     setOf(

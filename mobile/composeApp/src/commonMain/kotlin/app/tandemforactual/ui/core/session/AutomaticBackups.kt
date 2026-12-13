@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -88,7 +89,7 @@ object AutomaticBackups {
     const val FILE_PREFIX = "tandem-backup-"
 
     /** How long the device's copy can go without syncing before a backup's status says when it last synced. */
-    const val STALE_AFTER_MILLIS = 24 * 3_600_000L
+    const val STALE_AFTER_MILLIS = MILLIS_PER_DAY
 
     /**
      * Whether a backup is due: switched on, with a folder or WebDAV to go to, and the interval has passed since the

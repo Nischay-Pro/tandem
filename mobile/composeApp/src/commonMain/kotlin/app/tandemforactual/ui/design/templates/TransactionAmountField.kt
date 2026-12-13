@@ -22,6 +22,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.CARET_BLINKS
+import app.tandemforactual.ui.core.CARET_BLINK_MILLIS
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -94,8 +96,6 @@ internal fun TransactionAmountField(
 }
 
 private const val CARET_DIM_ALPHA = 0.45f
-internal const val CARET_BLINK_MILLIS = 520L
-internal const val CARET_BLINKS = 10
 
 /** Blinks between shown and dimmed, then rests shown until [restartKey] changes, so an idle field stops redrawing. */
 @Composable

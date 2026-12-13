@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.PendingWebDavBackup
 import app.tandemforactual.ui.core.session.QueuedWebDavBackup
@@ -36,8 +37,6 @@ import platform.Network.nw_path_monitor_start
 import platform.Network.nw_path_status_satisfied
 import platform.darwin.dispatch_queue_create
 import platform.posix.memcpy
-
-internal const val BACKUP_WEBDAV_KEYCHAIN = "backup-webdav"
 
 /**
  * The newest automatic backup waiting to go to WebDAV, in Application Support, which iOS leaves out of device

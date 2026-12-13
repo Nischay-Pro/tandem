@@ -8,7 +8,7 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WatchQuickAddRefusal
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchQuickAddRefusal
-import app.tandemforactual.ui.core.automation.AutomatedTransaction
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -30,17 +30,6 @@ import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchQuickAddStatus
 import org.jetbrains.compose.resources.getString
-
-/** How Change History and the automation log name transactions added on a watch. */
-const val WATCH_SOURCE = "Watch"
-
-/** [readOnly] when the entry was refused because the budget is read-only, so the phone can say so outside the app. */
-class WatchQuickAddOutcome(
-    val result: WatchQuickAddResult,
-    val target: AutomationTarget? = null,
-    val added: AutomatedTransaction? = null,
-    val readOnly: Boolean = false,
-)
 
 /**
  * Adds a watch entry through the outbox the way automation apps do, dated the day it was entered. The entry id keeps

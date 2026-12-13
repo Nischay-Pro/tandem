@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

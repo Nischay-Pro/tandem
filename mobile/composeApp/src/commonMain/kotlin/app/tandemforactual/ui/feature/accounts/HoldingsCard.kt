@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.HoldingValue
 import app.tandemforactual.data.planning.HoldingsMath
 import app.tandemforactual.data.planning.HoldingsSummary
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.maskedAccountMoney
@@ -30,7 +31,6 @@ import app.tandemforactual.ui.core.session.planning.holdingsDueForPrice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText

@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import app.tandemforactual.data.store.BudgetTag
 import app.tandemforactual.data.store.budgetTags
 import app.tandemforactual.data.store.observeRecords
-import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
+import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.TandemMobileSession
 
 private const val SHORT_HEX_LENGTH = 3

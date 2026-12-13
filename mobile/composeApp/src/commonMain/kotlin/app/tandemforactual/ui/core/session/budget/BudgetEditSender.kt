@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -251,4 +252,4 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
     persistCurrentBudgetReorderQueue()
 }
 
-private const val READ_ONLY_RECHECK_MILLIS = 1_000L
+private const val READ_ONLY_RECHECK_MILLIS = MILLIS_PER_SECOND

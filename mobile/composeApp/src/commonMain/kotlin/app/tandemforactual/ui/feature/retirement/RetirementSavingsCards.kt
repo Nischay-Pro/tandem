@@ -29,13 +29,13 @@ import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SavingsMilestone
 import app.tandemforactual.data.planning.SavingsRate
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.retirementTargets
 import app.tandemforactual.ui.core.session.planning.saveRetirementTargets
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce

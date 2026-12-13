@@ -11,8 +11,8 @@ import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.cryptoHoldings
 import app.tandemforactual.data.planning.saveCryptoHolding
 import app.tandemforactual.data.store.observeAccountBalanceThrough
-import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
-import app.tandemforactual.ui.core.format.NumberUnits.TENTHS_PER_UNIT
+import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.TENTHS_PER_UNIT
 import app.tandemforactual.ui.core.session.planning.importRetailOrders
 import app.tandemforactual.ui.core.session.planning.retailOrderList
 import kotlinx.coroutines.flow.first

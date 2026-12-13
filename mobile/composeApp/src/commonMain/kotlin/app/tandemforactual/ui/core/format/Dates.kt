@@ -1,9 +1,10 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.IsoCalendar.DATE_PARTS
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
-import app.tandemforactual.ui.core.format.IsoCalendar.YEARS_PER_CENTURY
-import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
+import app.tandemforactual.ui.core.DATE_PARTS
+import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.YEARS_PER_CENTURY
+import app.tandemforactual.ui.core.YEAR_LENGTH
 
 private const val FEBRUARY = 2
 private const val APRIL = 4
@@ -31,7 +32,7 @@ internal fun previousIsoDate(value: String): String? {
     return when {
         day > 1 -> transactionIsoDate(year, month, day - 1)
         month > 1 -> transactionIsoDate(year, month - 1, daysInMonth(year, month - 1))
-        year > 1 -> transactionIsoDate(year - 1, MONTHS_PER_YEAR, IsoCalendar.MAX_DAYS_PER_MONTH)
+        year > 1 -> transactionIsoDate(year - 1, MONTHS_PER_YEAR, MAX_DAYS_PER_MONTH)
         else -> null
     }
 }
@@ -53,7 +54,7 @@ internal fun daysInMonth(
     when (month) {
         FEBRUARY -> if (isLeapYear(year)) LEAP_FEBRUARY_DAYS else FEBRUARY_DAYS
         APRIL, JUNE, SEPTEMBER, NOVEMBER -> SHORT_MONTH_DAYS
-        else -> IsoCalendar.MAX_DAYS_PER_MONTH
+        else -> MAX_DAYS_PER_MONTH
     }
 
 private fun isLeapYear(year: Int): Boolean =

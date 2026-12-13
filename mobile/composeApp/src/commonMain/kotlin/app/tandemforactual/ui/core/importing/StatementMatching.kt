@@ -1,7 +1,8 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.api.client.StatementLedgerTransaction
-import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.MATCH_WINDOW_DAYS
+import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.format.parseIsoDate
 
 internal enum class StatementRowStatus {
@@ -58,8 +59,7 @@ internal data class StatementReview(
     val alreadyImported: Int get() = rows.count { it.status == StatementRowStatus.IMPORTED }
 }
 
-internal const val MATCH_WINDOW_DAYS = DAYS_PER_WEEK
-internal const val EXPLAIN_WINDOW_DAYS = 31
+internal const val EXPLAIN_WINDOW_DAYS = MAX_DAYS_PER_MONTH
 
 /** The dates to read from the account so every row's matches and its explanation can be found. */
 internal fun statementLedgerRange(rows: List<StatementImportDraft>): Pair<String, String>? {

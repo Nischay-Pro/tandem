@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.ui.core.platform.MAX_STATEMENT_IMPORT_CHARS
+import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_CHARS
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_empty
 import app.tandemforactual.ui.generated.resources.accounts_import_too_large

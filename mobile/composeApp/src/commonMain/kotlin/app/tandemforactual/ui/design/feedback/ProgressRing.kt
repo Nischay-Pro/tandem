@@ -26,8 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.design.feedback.ArcDegrees.FULL_TURN_DEGREES
-import app.tandemforactual.ui.design.feedback.ArcDegrees.RING_START_DEGREES
+import app.tandemforactual.ui.core.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette

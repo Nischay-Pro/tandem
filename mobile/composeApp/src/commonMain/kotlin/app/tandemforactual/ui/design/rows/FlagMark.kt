@@ -18,13 +18,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
-
-/** Marks a drawn flag for tests; screen readers never see it. */
-internal const val FLAG_TEST_TAG = "flag"
 
 /** A flag drawn at a fixed [size] whatever the font scale, hidden from screen readers since the row already names the country. */
 @Composable

@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.planning.ForeignTransactionFee
-import app.tandemforactual.ui.core.format.NumberUnits.BASIS_POINTS_PER_PERCENT
+import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.state.AppState
 
 /** A percentage in basis points as typed, such as 300 as “3%” and 275 as “2.75%”. */

@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.tandemforactual.ui.core.CARET_BLINKS
+import app.tandemforactual.ui.core.CARET_BLINK_MILLIS
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule

@@ -4,12 +4,10 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.WATCH_SHOWN_BUDGET
 import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
-
-/** The budget whose numbers the watch last got, so a locked background refresh can leave them in place. */
-internal const val WATCH_SHOWN_BUDGET = "internal:watch-shown-budget"
 
 /**
  * Sends the watch what it should show while Tandem isn't open, through [publish]. With app lock set to update the watch

@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.app
 
-import app.tandemforactual.ui.core.platform.APP_LINK_PREFIX
+import app.tandemforactual.ui.core.APP_LINK_PREFIX
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_ERA
-import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
+import app.tandemforactual.ui.core.DAYS_PER_ERA
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.parseIsoDate
 
 internal fun isoDayNumber(date: String): Int? {

@@ -9,11 +9,12 @@ import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.ui.core.MENU_PINS_UNSET
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.WalletCards
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
@@ -37,8 +38,6 @@ internal fun AppState.restorePendingBudgetSelectionOrigin(): Boolean {
     pendingBudgetSelectionOrigin = null
     return true
 }
-
-internal const val MENU_PINS_UNSET = "default"
 
 private const val ACCOUNT_PHOTO_PREFIX = "accountPhoto:"
 

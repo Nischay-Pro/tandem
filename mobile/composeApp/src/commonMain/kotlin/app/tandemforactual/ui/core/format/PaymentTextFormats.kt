@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.planning.CustomPaymentFormat
+import app.tandemforactual.ui.core.MAX_SHARED_TEXT
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.payment_problem_empty
 import app.tandemforactual.ui.generated.resources.payment_problem_invalid

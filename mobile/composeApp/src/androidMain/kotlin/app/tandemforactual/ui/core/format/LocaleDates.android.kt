@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.ClockUnits.MINUTES_PER_HOUR
+import app.tandemforactual.ui.core.MINUTES_PER_HOUR
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date

@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
+import app.tandemforactual.ui.core.PERCENT
 import platform.Foundation.NSLocaleCurrencyCode
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter

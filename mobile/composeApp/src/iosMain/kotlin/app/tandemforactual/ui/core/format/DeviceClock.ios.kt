@@ -1,8 +1,9 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_HOUR
-import app.tandemforactual.ui.core.format.ClockUnits.MINUTES_PER_HOUR
-import app.tandemforactual.ui.core.format.ClockUnits.MIN_MILLIS_UNTIL_NEXT_DAY
+import app.tandemforactual.ui.core.APPLE_REFERENCE_DATE_UNIX_SECONDS
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.MINUTES_PER_HOUR
+import app.tandemforactual.ui.core.MIN_MILLIS_UNTIL_NEXT_DAY
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitHour

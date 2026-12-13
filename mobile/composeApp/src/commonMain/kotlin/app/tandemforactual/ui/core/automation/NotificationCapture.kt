@@ -10,6 +10,8 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.PaymentTextFormat
 import app.tandemforactual.ui.core.format.SharedTransactionText
@@ -244,6 +246,6 @@ private suspend fun customFormats(
     }
 }
 
-private const val AMOUNT_WINDOW_MS = 15 * 60 * 1000L
-private const val REFERENCE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000L
+private const val AMOUNT_WINDOW_MS = 15 * MILLIS_PER_MINUTE
+private const val REFERENCE_WINDOW_MS = 3 * MILLIS_PER_DAY
 private const val MAX_KEPT = 200

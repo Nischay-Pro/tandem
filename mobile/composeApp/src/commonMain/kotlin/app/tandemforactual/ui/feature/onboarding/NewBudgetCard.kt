@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.restoreBudgetAsNew
+import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -149,5 +150,3 @@ internal suspend fun createEmptyBudget(
     } catch (_: Exception) {
         null
     }
-
-internal const val EMPTY_BUDGET = "files/empty-budget.sqlite"

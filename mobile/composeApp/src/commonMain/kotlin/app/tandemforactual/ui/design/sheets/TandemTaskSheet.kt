@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.tandemforactual.ui.core.SHEET_SCRIM_ALPHA
 import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -181,8 +182,6 @@ internal fun Modifier.coveredBySheet(covered: Boolean): Modifier {
         .focusProperties { if (hidden) onEnter = { cancelFocusChange() } }
         .focusGroup()
 }
-
-internal const val SHEET_SCRIM_ALPHA = 0.6f
 
 @Composable
 private fun TaskSheetFrame(

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
 import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
@@ -24,8 +25,6 @@ import app.tandemforactual.ui.design.feedback.LoadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
-
-internal const val ACCOUNT_RECONCILIATION_PAGE_SIZE = 500
 
 /** How many of the newest records to watch once [offset] older ones are asked for, so every loaded page stays current. */
 internal fun accountActivityLimit(offset: Int): Int = offset + ACCOUNT_RECONCILIATION_PAGE_SIZE

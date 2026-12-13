@@ -1,7 +1,8 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.ui.core.format.NumberUnits.DECIMAL_BASE
-import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.DECIMAL_BASE
+import app.tandemforactual.ui.core.PARSE_ERROR_EXCERPT_LENGTH
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.storedHundredths
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_amount_decimals

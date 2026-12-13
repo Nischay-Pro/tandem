@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.flow.AgeOfMoney
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readAgeOfMoney
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -218,4 +219,4 @@ private fun ageOfMoneyMonth(
 }
 
 private val TREND_HEIGHT = 120.dp
-private const val TREND_MONTHS = 12
+private const val TREND_MONTHS = MONTHS_PER_YEAR

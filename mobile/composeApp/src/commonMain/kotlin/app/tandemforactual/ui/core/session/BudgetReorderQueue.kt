@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -69,8 +70,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.StringResource
 
-internal const val BUDGET_GROUP_ORDER_SCOPE = "category-groups"
-
 internal fun isRetryableBudgetMutationStatus(httpStatus: Int?): Boolean =
     httpStatus == 408 || httpStatus == 425 || httpStatus == 429 || (httpStatus != null && httpStatus in 500..599)
 
@@ -96,9 +95,6 @@ internal enum class BudgetMutationFailureDisposition {
     SEND_INTERRUPTED,
     REVIEW,
 }
-
-/** Local outbox code written when a `sending` entry is found after the app process restarts. */
-internal const val SEND_INTERRUPTED_ERROR_CODE = "process-restarted-during-send"
 
 internal fun budgetMutationFailureDisposition(errorCode: String?): BudgetMutationFailureDisposition =
     when (errorCode) {
@@ -434,12 +430,6 @@ internal fun Set<String>.remapId(
     oldId: String,
     newId: String,
 ): Set<String> = if (oldId in this) (this - oldId) + newId else this
-
-/** Scope suffix for the separately listed hidden categories of a group. */
-internal const val HIDDEN_CATEGORY_SCOPE_SUFFIX = "::hidden"
-
-/** Status scope for a batched reorder; the lists it covers are named in its payload. */
-internal const val ORDER_BATCH_SCOPE = "order-batch"
 
 internal val REFRESH_FAILED_MESSAGE = uiText(Res.string.session_budget_action_refresh_failed)
 

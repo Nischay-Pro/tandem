@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.actual.LinkedAccount
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -15,7 +16,7 @@ import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
-private const val STALE_AFTER_MILLIS = 3L * 24 * 60 * 60 * 1000
+private const val STALE_AFTER_MILLIS = 3 * MILLIS_PER_DAY
 
 /** No mark when unlinked; green when synced lately, amber when it hasn’t synced in days, red when its last sync failed. */
 @Composable

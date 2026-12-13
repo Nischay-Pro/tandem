@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.search
 
-import app.tandemforactual.ui.core.format.IsoCalendar.MAX_DAYS_PER_MONTH
-import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 
 private val activitySearchMonthNames =
     listOf(

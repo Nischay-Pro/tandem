@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.attentionCount
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.APP_ICON_BADGE_PREFERENCE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

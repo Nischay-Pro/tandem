@@ -2,8 +2,8 @@
 
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_HOUR
-import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.pluralUiText
