@@ -366,7 +366,7 @@ private suspend fun SessionHost.discardWaitingWrite(
         else -> {
             if (budgetMutation) {
                 budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
-                if (operation?.status != "uncertain") budgetQueue.retryQueuedBudgetReorders()
+                if (operation.status != "uncertain") budgetQueue.retryQueuedBudgetReorders()
             }
             loadLocalRecords(budgetId)
             reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))

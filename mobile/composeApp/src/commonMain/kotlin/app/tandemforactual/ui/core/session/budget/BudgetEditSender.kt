@@ -44,9 +44,7 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
         val request = snapshotFlow { budgetReorderQueue.moves.firstOrNull() }.first { it != null }
         snapshotFlow { isCorrectingBudgetMutation }.first { !it }
         when {
-            request == null || budgetReorderQueue.moves.firstOrNull() != request -> {
-                Unit
-            }
+            request == null || budgetReorderQueue.moves.firstOrNull() != request -> {}
 
             request.isOrderDraft() -> {
                 running = foldOrderDraftsWhenReady()
