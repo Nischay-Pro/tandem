@@ -76,6 +76,8 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val NET_WORTH_SPARKLINE_MONTHS = 6
 
+private const val SPARKLINE_REVEAL_MILLIS = TandemMotion.ROUTE_MILLIS * 3
+
 /** The Home net worth card for the open accounts; tapping it opens the net worth report. */
 @Composable
 internal fun HomeNetWorthEntry(
@@ -192,7 +194,7 @@ private fun NetWorthSparkline(values: List<Long>) {
     val palette = tandemPalette
     val reveal = remember(values) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
-    LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS * 3)) }
+    LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, SPARKLINE_REVEAL_MILLIS)) }
     val accent = palette.accent
     Spacer(
         Modifier.fillMaxWidth().height(SparklineHeight).drawWithCache {

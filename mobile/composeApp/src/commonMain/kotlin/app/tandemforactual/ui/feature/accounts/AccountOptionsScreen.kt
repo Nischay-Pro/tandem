@@ -32,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.accounts_not_on_device
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_manage
 import app.tandemforactual.ui.generated.resources.accounts_unavailable
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,14 +47,7 @@ internal fun AccountOptionsScreen(
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.accounts_choose_a_budget),
-                stringResource(Res.string.accounts_open_budget_to_manage),
-                actionLabel = stringResource(Res.string.accounts_choose_budget),
-                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
-            )
-        }
+        AccountOptionsChooseBudget(navigation)
         return
     }
     val liveAccount = liveAccounts.firstOrNull { it.id == state.selectedAccountId }
@@ -72,18 +66,7 @@ internal fun AccountOptionsScreen(
                 mobileSession.feedback.clearBudgetActionMessage()
                 renameDialog = true
             }
-            val currency = mobileSession.planning.accountCurrencies[liveAccount.id]
-            AccountOptionsDetails(
-                liveAccount,
-                liveAccount.balanceMinor?.let { state.maskedAccountMoney(it, currency) }
-                    ?: stringResource(Res.string.sync_value_unavailable),
-                currency ?: state.budgetCurrencyCode,
-                onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
-                onNetworkChange = { scope.launch { mobileSession.planning.saveCardNetwork(state.selectedBudgetId, liveAccount.id, it) } },
-                editable = !state.readOnlyMode,
-            ) { navigation.open(AppRoute.EXCHANGE_RATES) }
-            if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession, month)
-            AccountForeignFeeSection(liveAccount, currency, month, state, mobileSession)
+            AccountOptionsSettings(liveAccount, state, mobileSession, navigation, month, scope)
             SurfaceCard { WhereUsedRow { showUsage = true } }
             AccountOpenCloseActions(liveAccount, state, mobileSession, navigation, scope) {
                 transferAccountId = ""
@@ -111,6 +94,41 @@ internal fun AccountOptionsScreen(
             scope = scope,
         )
     }
+}
+
+@Composable
+private fun AccountOptionsChooseBudget(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.accounts_choose_a_budget),
+            stringResource(Res.string.accounts_open_budget_to_manage),
+            actionLabel = stringResource(Res.string.accounts_choose_budget),
+            onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+        )
+    }
+}
+
+@Composable
+private fun AccountOptionsSettings(
+    liveAccount: LiveAccountSummary,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    month: LiveBudgetMonthSummary?,
+    scope: CoroutineScope,
+) {
+    val currency = mobileSession.planning.accountCurrencies[liveAccount.id]
+    AccountOptionsDetails(
+        liveAccount,
+        liveAccount.balanceMinor?.let { state.maskedAccountMoney(it, currency) }
+            ?: stringResource(Res.string.sync_value_unavailable),
+        currency ?: state.budgetCurrencyCode,
+        onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
+        onNetworkChange = { scope.launch { mobileSession.planning.saveCardNetwork(state.selectedBudgetId, liveAccount.id, it) } },
+        editable = !state.readOnlyMode,
+    ) { navigation.open(AppRoute.EXCHANGE_RATES) }
+    if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession, month)
+    AccountForeignFeeSection(liveAccount, currency, month, state, mobileSession)
 }
 
 @Composable

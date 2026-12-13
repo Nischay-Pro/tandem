@@ -15,24 +15,20 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.transactions.deleteTransactionSelection
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -48,7 +44,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.rows.SkeletonRows
-import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
@@ -67,15 +62,6 @@ import app.tandemforactual.ui.feature.activity.components.activityPageStatusItem
 import app.tandemforactual.ui.feature.activity.components.activitySearchEntryItem
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.activity_bulk_delete_confirm
-import app.tandemforactual.ui.generated.resources.activity_bulk_delete_keep
-import app.tandemforactual.ui.generated.resources.activity_bulk_delete_message
-import app.tandemforactual.ui.generated.resources.activity_bulk_delete_reconciled
-import app.tandemforactual.ui.generated.resources.activity_bulk_delete_title
-import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_confirm
-import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_dismiss
-import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_message
-import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_title
 import app.tandemforactual.ui.generated.resources.activity_sync_needs_review
 import app.tandemforactual.ui.generated.resources.activity_sync_needs_review_detail
 import app.tandemforactual.ui.generated.resources.activity_sync_waiting
@@ -108,21 +94,9 @@ internal fun ActivityScreen(
     val activityListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     ActivityPagingEffects(mobileSession, state.selectedBudgetId, isLiveBudget, activityListState, state.activitySortOrder)
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
-    LaunchedEffect(mobileSession.activity.activityTransactionPageGeneration) {
-        selection.clear()
-        selection.askingToDelete = false
-        selection.confirmBulkDelete = false
-    }
+    ActivitySelectionResetEffect(mobileSession, selection)
     val transactions = remember(liveTransactions) { liveTransactions.filterNot(TransactionItem::isSplitParent) }
-    val showAccountName =
-        remember(transactions) {
-            transactions
-                .asSequence()
-                .map(TransactionItem::account)
-                .distinct()
-                .take(2)
-                .count() > 1
-        }
+    val showAccountName = remember(transactions) { spansSeveralAccounts(transactions) }
     val sortedTransactions = rememberSortedActivityTransactions(state, liveTransactions, transactions, sortCache)
     val rowContext = rememberActivityRowContext(state, mobileSession, navigation, scope, detailInPane, showAccountName, selection)
     ActivitySelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, sortedTransactions, onActivitySelectionTotalChanged)
@@ -138,10 +112,8 @@ internal fun ActivityScreen(
             item(key = "activity-sort") {
                 ActivitySortControl(state.activitySortOrder) { state.activitySortOrder = it }
             }
-            if (isLiveBudget &&
-                transactions.isEmpty() &&
-                mobileSession.activity.activityTransactionPageBudgetId != state.selectedBudgetId
-            ) {
+            val firstPageLoading = mobileSession.activity.activityTransactionPageBudgetId != state.selectedBudgetId
+            if (isLiveBudget && transactions.isEmpty() && firstPageLoading) {
                 item(key = "activity-loading") { SkeletonRows() }
             } else if (transactions.isEmpty()) {
                 activityEmptyItem(isLiveBudget, navigation)
@@ -171,6 +143,26 @@ internal fun ActivityScreen(
 }
 
 @Composable
+private fun ActivitySelectionResetEffect(
+    mobileSession: TandemMobileSession,
+    selection: ActivitySelectionState,
+) {
+    LaunchedEffect(mobileSession.activity.activityTransactionPageGeneration) {
+        selection.clear()
+        selection.askingToDelete = false
+        selection.confirmBulkDelete = false
+    }
+}
+
+private fun spansSeveralAccounts(transactions: List<TransactionItem>): Boolean =
+    transactions
+        .asSequence()
+        .map(TransactionItem::account)
+        .distinct()
+        .take(2)
+        .count() > 1
+
+@Composable
 private fun ActivityWriteErrorBanner(
     mobileSession: TandemMobileSession,
     selection: ActivitySelectionState,
@@ -182,71 +174,6 @@ private fun ActivityWriteErrorBanner(
             InlineMessageKind.ERROR,
             modifier = modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         )
-    }
-}
-
-/** Asks before deleting the selected transactions, then deletes them once confirmed. */
-@Composable
-internal fun ActivityBulkDeleteEffect(
-    mobileSession: TandemMobileSession,
-    budgetId: String,
-    selection: ActivitySelectionState,
-    reconciledCount: Int = 0,
-) {
-    if (selection.askingToDelete) {
-        val count = selection.selectedTransactionIds.size
-        val removed = stringResource(Res.string.activity_bulk_delete_message)
-        val message =
-            if (reconciledCount == 0) {
-                removed
-            } else {
-                val reconciled =
-                    pluralStringResource(Res.plurals.activity_bulk_delete_reconciled, reconciledCount, formatInteger(reconciledCount))
-                "$removed $reconciled"
-            }
-        DestructiveConfirmationDialog(
-            title = pluralStringResource(Res.plurals.activity_bulk_delete_title, count, formatInteger(count)),
-            message = message,
-            confirmLabel = stringResource(Res.string.activity_bulk_delete_confirm),
-            dismissLabel = stringResource(Res.string.activity_bulk_delete_keep),
-            onDismissRequest = { selection.askingToDelete = false },
-        ) {
-            selection.askingToDelete = false
-            selection.confirmBulkDelete = true
-        }
-    }
-    LaunchedEffect(selection.confirmBulkDelete) {
-        if (selection.confirmBulkDelete) {
-            selection.isDeletingSelection = true
-            try {
-                if (deleteTransactionSelection(mobileSession, budgetId, selection.selectedTransactionIds)) {
-                    selection.selectedTransactionIds = emptySet()
-                    selection.selectionMode = false
-                }
-            } finally {
-                selection.isDeletingSelection = false
-                selection.confirmBulkDelete = false
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ReconciledDeleteDialog(
-    mobileSession: TandemMobileSession,
-    budgetId: String,
-    selection: ActivitySelectionState,
-) {
-    val scope = rememberCoroutineScope()
-    if (selection.reconciledDeleteId == null) return
-    DestructiveConfirmationDialog(
-        title = stringResource(Res.string.activity_delete_reconciled_title),
-        message = stringResource(Res.string.activity_delete_reconciled_message),
-        confirmLabel = stringResource(Res.string.activity_delete_reconciled_confirm),
-        dismissLabel = stringResource(Res.string.activity_delete_reconciled_dismiss),
-        onDismissRequest = selection::keepReconciled,
-    ) {
-        scope.launch { selection.confirmReconciled { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(it)) } }
     }
 }
 
@@ -338,7 +265,19 @@ private class ActivityRowContext(
     val detailInPane: Boolean,
     val showAccountName: Boolean,
     val selectionMenuActions: List<RowMenuAction>,
-)
+) {
+    fun swipeDelete(
+        selection: ActivitySelectionState,
+        transactionId: String,
+        reconciled: Boolean,
+    ) {
+        selection.deleteOne(transactionId, reconciled) {
+            scope.launch {
+                mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
+            }
+        }
+    }
+}
 
 @Composable
 private fun rememberActivityRowContext(
@@ -366,6 +305,7 @@ private fun LazyListScope.activityTransactionItems(
 ) {
     val state = context.state
     val isLiveBudget = context.isLiveBudget
+    val canEdit = isLiveBudget && !state.readOnlyMode
     itemsIndexed(
         sortedTransactions,
         key = { index, transaction ->
@@ -389,28 +329,12 @@ private fun LazyListScope.activityTransactionItems(
             showDivider = true,
             syncStatus = transactionId?.let { syncOperations[it]?.status },
             modifier = if (isLiveBudget) tandemListItemModifier(tandemReduceMotion) else Modifier,
-            onLongClick =
-                if (isLiveBudget && !state.readOnlyMode && transactionId != null) {
-                    {
-                        selection.selectionMode = true
-                        selection.selectedTransactionIds = selection.selectedTransactionIds + transactionId
-                    }
-                } else {
-                    null
-                },
+            onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
             highlighted = context.detailInPane && transactionId != null && transactionId == state.selectedTransactionRecordId,
             selectionMenuActions = context.selectionMenuActions,
             onSwipeDelete =
-                if (isLiveBudget && !state.readOnlyMode && !selection.selectionMode && transactionId != null) {
-                    {
-                        selection.deleteOne(transactionId, transaction.reconciled == true) {
-                            context.scope.launch {
-                                context.mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
-                            }
-                        }
-                    }
-                } else {
-                    null
+                transactionId?.takeIf { canEdit && !selection.selectionMode }?.let {
+                    { context.swipeDelete(selection, it, transaction.reconciled == true) }
                 },
             swipeDeleteHeld = transactionId != null && selection.holdsSwipe(transactionId),
         ) {

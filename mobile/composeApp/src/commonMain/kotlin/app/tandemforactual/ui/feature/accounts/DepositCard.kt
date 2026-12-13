@@ -13,6 +13,8 @@ import app.tandemforactual.data.planning.DepositMath
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.QUARTER_MONTHS
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
@@ -137,11 +139,11 @@ private fun DepositGrowth(
             leading = RowLeading.Icon(Lucide.CalendarCheck),
             options = ListRowOptions(showChevron = false),
         )
-        val every = if (months > MONTHS_PER_YEAR * 2) MONTHS_PER_YEAR else QUARTER
+        val every = if (months > MONTHS_PER_YEAR * 2) MONTHS_PER_YEAR else QUARTER_MONTHS
         growthCheckpoints(growth, every).takeLast(CHECKPOINTS).forEach { (ahead, value) ->
             DividerLine()
             ListRow(
-                reportMonthLabel(SpendingInsights.shiftMonth(today.take(7), ahead)),
+                reportMonthLabel(SpendingInsights.shiftMonth(today.take(MONTH_LENGTH), ahead)),
                 trailing = money(value),
                 leading = RowLeading.Icon(Lucide.TrendingUp),
                 options = ListRowOptions(showChevron = false),
@@ -156,7 +158,6 @@ private fun DepositGrowth(
     }
 }
 
-private const val QUARTER = 3
 private const val CHECKPOINTS = 8
 
 @Composable

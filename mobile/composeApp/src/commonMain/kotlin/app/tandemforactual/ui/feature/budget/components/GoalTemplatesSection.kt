@@ -17,11 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.tandemforactual.data.actual.GoalTemplateOutcome
-import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
 import app.tandemforactual.ui.core.session.budget.checkGoalTemplates
@@ -46,15 +42,11 @@ import app.tandemforactual.ui.generated.resources.budget_goal_templates_source
 import app.tandemforactual.ui.generated.resources.budget_keep_amounts
 import app.tandemforactual.ui.generated.resources.budget_overwrite_amounts
 import app.tandemforactual.ui.generated.resources.budget_replace_amounts_title
-import app.tandemforactual.ui.generated.resources.budget_templates_all_filled
 import app.tandemforactual.ui.generated.resources.budget_templates_fill_empty
-import app.tandemforactual.ui.generated.resources.budget_templates_fix_notes
 import app.tandemforactual.ui.generated.resources.budget_templates_in_notes
 import app.tandemforactual.ui.generated.resources.budget_templates_more_messages
-import app.tandemforactual.ui.generated.resources.budget_templates_none_in_notes
 import app.tandemforactual.ui.generated.resources.budget_templates_overwrite
 import app.tandemforactual.ui.generated.resources.budget_templates_reading
-import app.tandemforactual.ui.generated.resources.budget_templates_still_empty
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookPen
 import com.composables.icons.lucide.RefreshCw
@@ -62,27 +54,6 @@ import com.composables.icons.lucide.Sparkles
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** The `#template` lines in category notes, applied the way Actual's "Apply budget templates" applies them. */
-internal data class GoalTemplatesPreview(
-    val fill: GoalTemplateOutcome,
-    val overwrite: GoalTemplateOutcome,
-    val problems: List<String>,
-)
-
-/** Problems first: a run that can't apply explains why, then lines Actual's check would flag, then targets it skips. */
-internal fun goalTemplateMessages(preview: GoalTemplatesPreview): List<String> =
-    (preview.overwrite.errors + preview.problems + preview.overwrite.warnings).distinct()
-
-internal fun goalTemplateSummary(preview: GoalTemplatesPreview): UiText {
-    val applied = preview.overwrite.applied
-    return when {
-        preview.overwrite.errors.isNotEmpty() -> uiText(Res.string.budget_templates_fix_notes)
-        applied == 0 -> uiText(Res.string.budget_templates_none_in_notes)
-        preview.fill.applied == 0 -> pluralUiText(Res.plurals.budget_templates_all_filled, applied, applied)
-        else -> pluralUiText(Res.plurals.budget_templates_still_empty, applied, applied, preview.fill.applied)
-    }
-}
 
 @Composable
 internal fun GoalTemplatesSection(
@@ -137,21 +108,40 @@ internal fun GoalTemplatesSection(
     })
     val pending = preview
     if (confirming && pending != null) {
-        val replaced = budgetTemplateReplacedCount(pending.overwrite.values.map { it.categoryId to it.budgeted }, currentAssignments)
-        DestructiveConfirmationDialog(
-            title = stringResource(Res.string.budget_replace_amounts_title, state.selectedMonth),
-            message = pluralStringResource(Res.plurals.budget_goal_templates_replace_message, replaced, replaced),
-            confirmLabel =
-                stringResource(
-                    if (mobileSession.isPerformingBudgetAction) Res.string.budget_applying else Res.string.budget_overwrite_amounts,
-                ),
-            dismissLabel = stringResource(Res.string.budget_keep_amounts),
-            enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
-            dismissEnabled = !mobileSession.isPerformingBudgetAction,
-            onDismissRequest = { confirming = false },
+        ReplaceGoalAmountsDialog(
+            state,
+            mobileSession,
+            pending,
+            currentAssignments,
+            onDismiss = { confirming = false },
             onConfirm = { apply(true) },
         )
     }
+}
+
+@Composable
+private fun ReplaceGoalAmountsDialog(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    pending: GoalTemplatesPreview,
+    currentAssignments: List<Pair<String, Long>>,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val replaced = budgetTemplateReplacedCount(pending.overwrite.values.map { it.categoryId to it.budgeted }, currentAssignments)
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.budget_replace_amounts_title, state.selectedMonth),
+        message = pluralStringResource(Res.plurals.budget_goal_templates_replace_message, replaced, replaced),
+        confirmLabel =
+            stringResource(
+                if (mobileSession.isPerformingBudgetAction) Res.string.budget_applying else Res.string.budget_overwrite_amounts,
+            ),
+        dismissLabel = stringResource(Res.string.budget_keep_amounts),
+        enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
+        dismissEnabled = !mobileSession.isPerformingBudgetAction,
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable

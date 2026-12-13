@@ -22,7 +22,6 @@ import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.BudgetAssignmentPresentation
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -67,14 +66,6 @@ import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-/** Month figures shown in the hold-for-next-month sheet. */
-internal class HoldSheetFigures(
-    val readyToAssignMinor: Long,
-    val assignmentPresentation: BudgetAssignmentPresentation,
-    val heldForNextMonthMinor: Long,
-    val heldPending: Boolean,
-)
 
 /** Sheet with a calculator keypad for holding money for next month. */
 @Composable

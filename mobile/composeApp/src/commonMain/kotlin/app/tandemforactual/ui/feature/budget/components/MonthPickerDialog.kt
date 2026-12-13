@@ -32,6 +32,8 @@ import app.tandemforactual.ui.generated.resources.budget_next_year
 import app.tandemforactual.ui.generated.resources.budget_previous_year
 import org.jetbrains.compose.resources.stringResource
 
+private const val MONTH_PICKER_COLUMNS = 3
+
 /** Year stepper and month grid for choosing the budget month. */
 @Composable
 internal fun MonthPickerDialog(
@@ -62,7 +64,7 @@ internal fun MonthPickerDialog(
                 onPrevious = { selectedYear -= 1 },
                 onNext = { selectedYear += 1 },
             )
-            months.chunked(3).forEach { row ->
+            months.chunked(MONTH_PICKER_COLUMNS).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     row.forEach { (monthNumber, monthLabel) ->
                         MonthTile(state, selectedYear, monthNumber, monthLabel, onDismiss)

@@ -115,14 +115,7 @@ internal fun CategoryThisMonthSection(
             ListRow(
                 stringResource(Res.string.budget_move_money),
                 leading = RowLeading.Icon(Lucide.WalletCards),
-                onClick = {
-                    val preset = moveMoneyDefaults(category, moveMoneyCategories.map { it.second })
-                    sheets.moveMoneyFromId = preset.fromId
-                    sheets.moveMoneyToId = preset.toId
-                    sheets.moveMoneyAmountDraft = preset.amountMinor?.let { state.formatAmount(it) }.orEmpty()
-                    mobileSession.feedback.clearBudgetActionMessage()
-                    sheets.showMoveMoneyDialog = true
-                },
+                onClick = { openMoveMoney(state, mobileSession, category, sheets, moveMoneyCategories) },
             )
         }
         DividerLine()
@@ -150,6 +143,21 @@ internal fun CategoryThisMonthSection(
             }
         }
     }
+}
+
+private fun openMoveMoney(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    category: LiveCategorySummary,
+    sheets: CategoryDetailSheetState,
+    moveMoneyCategories: List<Pair<String, LiveCategorySummary>>,
+) {
+    val preset = moveMoneyDefaults(category, moveMoneyCategories.map { it.second })
+    sheets.moveMoneyFromId = preset.fromId
+    sheets.moveMoneyToId = preset.toId
+    sheets.moveMoneyAmountDraft = preset.amountMinor?.let { state.formatAmount(it) }.orEmpty()
+    mobileSession.feedback.clearBudgetActionMessage()
+    sheets.showMoveMoneyDialog = true
 }
 
 /** The name of a category's monthly plan; envelope income has none because income isn't assigned. */

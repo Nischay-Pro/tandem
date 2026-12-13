@@ -63,14 +63,7 @@ internal fun BankBrowserLinkSheet(
                 modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
                 leadingIcon = Lucide.Landmark,
             )
-            error?.let {
-                InlineMessage(
-                    it.resolve(),
-                    InlineMessageKind.ERROR,
-                    Modifier.padding(horizontal = TandemSpacing.screen),
-                    onDismiss = { error = null },
-                )
-            }
+            error?.let { LinkErrorMessage(it) { error = null } }
             val reduceMotion = tandemReduceMotion
             AnimatedContent(
                 step,
@@ -114,6 +107,19 @@ internal fun BankBrowserLinkSheet(
             }
         }
     }
+}
+
+@Composable
+private fun LinkErrorMessage(
+    error: UiText,
+    onDismiss: () -> Unit,
+) {
+    InlineMessage(
+        error.resolve(),
+        InlineMessageKind.ERROR,
+        Modifier.padding(horizontal = TandemSpacing.screen),
+        onDismiss = onDismiss,
+    )
 }
 
 internal sealed interface LinkStep {

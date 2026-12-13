@@ -1,27 +1,20 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.currency
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.currencyInfo
 import app.tandemforactual.data.planning.rateBetween
-import app.tandemforactual.data.planning.rateHistory
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.formatConverted
 import app.tandemforactual.ui.core.format.maskedAccountMoney
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
@@ -31,12 +24,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskAmount
-import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -46,22 +35,14 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
-import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
-import app.tandemforactual.ui.design.sheets.SheetCard
-import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_short
 import app.tandemforactual.ui.generated.resources.currency_account_currencies
 import app.tandemforactual.ui.generated.resources.currency_all_open_accounts
 import app.tandemforactual.ui.generated.resources.currency_budget_suffix
-import app.tandemforactual.ui.generated.resources.currency_date_invalid
 import app.tandemforactual.ui.generated.resources.currency_estimates_note
 import app.tandemforactual.ui.generated.resources.currency_fetch_next_time
 import app.tandemforactual.ui.generated.resources.currency_intro
@@ -73,33 +54,14 @@ import app.tandemforactual.ui.generated.resources.currency_net_worth_in
 import app.tandemforactual.ui.generated.resources.currency_no_rate_yet
 import app.tandemforactual.ui.generated.resources.currency_rate_as_of
 import app.tandemforactual.ui.generated.resources.currency_rate_as_of_fetched
-import app.tandemforactual.ui.generated.resources.currency_rate_invalid
 import app.tandemforactual.ui.generated.resources.currency_rate_row
 import app.tandemforactual.ui.generated.resources.currency_rate_row_missing
-import app.tandemforactual.ui.generated.resources.currency_rate_title
 import app.tandemforactual.ui.generated.resources.currency_rates_entered_detail
 import app.tandemforactual.ui.generated.resources.currency_rates_fetched_detail
-import app.tandemforactual.ui.generated.resources.currency_save_rate
 import app.tandemforactual.ui.generated.resources.currency_your_server
-import app.tandemforactual.ui.generated.resources.exchange_rate_as_of
-import app.tandemforactual.ui.generated.resources.exchange_rate_choose_date
-import app.tandemforactual.ui.generated.resources.exchange_rate_earlier
-import app.tandemforactual.ui.generated.resources.exchange_rate_earlier_row
-import app.tandemforactual.ui.generated.resources.exchange_rate_explainer
-import app.tandemforactual.ui.generated.resources.exchange_rate_field
-import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
-import app.tandemforactual.ui.generated.resources.exchange_rate_remove_dismiss
-import app.tandemforactual.ui.generated.resources.exchange_rate_remove_message
-import app.tandemforactual.ui.generated.resources.exchange_rate_remove_title
 import app.tandemforactual.ui.generated.resources.module_net_worth
-import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
-import kotlin.math.floor
-import kotlin.math.log10
-import kotlin.math.pow
-import kotlin.math.round
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -291,134 +253,9 @@ private fun AccountCurrenciesSection(
 }
 
 @Composable
-private fun ExchangeRateDialog(
-    currency: String?,
-    budgetCurrency: String,
-    rates: List<ExchangeRate>,
-    onDismiss: () -> Unit,
-    onSave: (ExchangeRate, Boolean) -> Unit,
-) {
-    val history = currency?.let { rateHistory(it, budgetCurrency, rates) }.orEmpty()
-    val existing = history.lastOrNull()
-    var rate by remember(currency) { mutableStateOf(existing?.value?.let(::editableRate).orEmpty()) }
-    var date by remember(currency) { mutableStateOf(platformTodayIsoDate()) }
-    var error by remember(currency) { mutableStateOf<StringResource?>(null) }
-    TandemChoiceDialog(visible = currency != null, onDismissRequest = onDismiss) {
-        SheetCard(
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.currency_rate_title, currency.orEmpty(), budgetCurrency),
-                    onClose = onDismiss,
-                    leadingIcon = Lucide.ArrowLeftRight,
-                )
-            },
-            actions = {
-                TandemActionButton(stringResource(Res.string.currency_save_rate), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                    val typed = typedRate(rate)
-                    val parsed = typed?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
-                    error =
-                        when {
-                            parsed == null -> Res.string.currency_rate_invalid
-                            !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date.trim()) -> Res.string.currency_date_invalid
-                            else -> null
-                        }
-                    if (error == null && typed != null && currency != null) {
-                        onSave(ExchangeRate(currency, budgetCurrency, typed, date.trim()), false)
-                    }
-                }
-                if (existing != null && currency != null) {
-                    ConfirmedDestructiveButton(
-                        stringResource(Res.string.exchange_rate_remove_confirm),
-                        DestructiveConfirmation(
-                            stringResource(Res.string.exchange_rate_remove_title),
-                            stringResource(Res.string.exchange_rate_remove_message, currency, formatLiveDate(existing.asOf)),
-                            stringResource(Res.string.exchange_rate_remove_confirm),
-                            stringResource(Res.string.exchange_rate_remove_dismiss),
-                        ),
-                        Modifier.fillMaxWidth(),
-                    ) { onSave(existing, true) }
-                }
-            },
-        ) {
-            Text(
-                stringResource(Res.string.exchange_rate_explainer, budgetCurrency, currency.orEmpty()),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.compactBody,
-            )
-            TextFieldCard(
-                stringResource(Res.string.exchange_rate_field, currency.orEmpty(), budgetCurrency),
-                rate,
-                { rate = it.take(14) },
-                TextFieldOptions(placeholder = "1.08", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
-            )
-            DateField(
-                stringResource(Res.string.exchange_rate_as_of),
-                date.ifBlank { null },
-                stringResource(Res.string.exchange_rate_choose_date),
-            ) { date = it.orEmpty() }
-            if (history.size > 1) EarlierRates(history, budgetCurrency)
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
-        }
-    }
-}
-
-@Composable
-private fun EarlierRates(
-    history: List<ExchangeRate>,
-    budgetCurrency: String,
-) {
-    val rows =
-        history.dropLast(1).takeLast(5).asReversed().mapNotNull { rate ->
-            rate.value?.let {
-                stringResource(
-                    Res.string.exchange_rate_earlier_row,
-                    formatRate(it),
-                    budgetCurrency,
-                    formatLiveDate(rate.asOf),
-                )
-            }
-        }
-    Text(
-        (listOf(stringResource(Res.string.exchange_rate_earlier)) + rows).joinToString("\n"),
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.compactBody,
-    )
-}
-
-@Composable
 private fun netWorthDetail(
     total: ConvertedTotal,
     budgetCurrency: String,
 ): String =
     total.oldestRateDate?.let { stringResource(Res.string.currency_net_worth_approximate, budgetCurrency, formatLiveDate(it)) }
         ?: stringResource(Res.string.currency_net_worth_in, budgetCurrency)
-
-/** A rate as plain digits: at least six decimals and six significant digits, without trailing zeros. */
-internal fun formatRate(value: Double): String = plainRate(value, significantDigits = 6)
-
-/** A stored rate for editing, precise enough that saving it again keeps its value. */
-internal fun editableRate(value: Double): String = plainRate(value, significantDigits = 12)
-
-/** The typed rate as plain digits with a dot, or null when it isn't a plain decimal number. */
-internal fun typedRate(text: String): String? =
-    text
-        .trim()
-        .replace(',', '.')
-        .takeIf { Regex("^(\\d+\\.?\\d*|\\.\\d+)$").matches(it) }
-        ?.removeSuffix(".")
-
-private fun plainRate(
-    value: Double,
-    significantDigits: Int,
-): String {
-    val exponent = floor(log10(value)).toInt()
-    val decimals = maxOf(6, significantDigits - 1 - exponent).coerceAtMost(17 - exponent).coerceAtLeast(0)
-    val digits =
-        round(value * 10.0.pow(decimals))
-            .toLong()
-            .toString()
-            .padStart(decimals + 1, '0')
-    val fraction = digits.takeLast(decimals).trimEnd('0')
-    val whole = digits.dropLast(decimals)
-    return if (fraction.isEmpty()) whole else "$whole.$fraction"
-}

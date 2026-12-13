@@ -126,17 +126,27 @@ internal fun MoveMoneySheet(
                     fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
                     onDone = submit,
                 )
-                choices.item(sheets.moveMoneyFromId)?.balanceMinor?.takeIf { it > 0L }?.let { all ->
-                    FilterPills(
-                        options = listOf(true to stringResource(Res.string.budget_move_all)),
-                        selected = amountMinor == all,
-                        onSelect = { sheets.moveMoneyAmountDraft = state.formatAmount(all) },
-                    )
-                }
+                MoveAllPill(state, sheets, choices, amountMinor)
                 budgetActionFeedbackMessage(mobileSession)
             }
             MoveMoneyPicker(picking, choices, balances, sheets) { picking = null }
         }
+    }
+}
+
+@Composable
+private fun MoveAllPill(
+    state: AppState,
+    sheets: CategoryDetailSheetState,
+    choices: MoveMoneyChoices,
+    amountMinor: Long?,
+) {
+    choices.item(sheets.moveMoneyFromId)?.balanceMinor?.takeIf { it > 0L }?.let { all ->
+        FilterPills(
+            options = listOf(true to stringResource(Res.string.budget_move_all)),
+            selected = amountMinor == all,
+            onSelect = { sheets.moveMoneyAmountDraft = state.formatAmount(all) },
+        )
     }
 }
 

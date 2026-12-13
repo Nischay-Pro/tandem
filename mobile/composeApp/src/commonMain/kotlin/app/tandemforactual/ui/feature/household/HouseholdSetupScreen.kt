@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.budgetPeople
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.ui.core.MAX_PEOPLE
+import app.tandemforactual.ui.core.MAX_PERSON_NAME_LENGTH
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -147,13 +148,13 @@ private fun PeopleCard(draft: HouseholdDraft) {
                 TextFieldCard(
                     stringResource(Res.string.household_setup_name),
                     person.name,
-                    { person.name = it.take(30) },
+                    { person.name = it.take(MAX_PERSON_NAME_LENGTH) },
                     TextFieldOptions(placeholder = stringResource(Res.string.household_unnamed_person, index + 1)),
                 )
                 TextFieldCard(
                     stringResource(Res.string.household_setup_share),
                     person.share,
-                    { person.share = it.filter(Char::isDigit).take(3) },
+                    { person.share = it.filter(Char::isDigit).take(MAX_SHARE_DIGITS) },
                     TextFieldOptions(
                         placeholder = stringResource(Res.string.household_setup_share_placeholder),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -224,3 +225,5 @@ private fun SharedCostsCard(
         }
     }
 }
+
+private const val MAX_SHARE_DIGITS = 3

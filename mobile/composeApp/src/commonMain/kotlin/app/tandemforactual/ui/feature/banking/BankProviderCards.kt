@@ -69,6 +69,7 @@ import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Unlink
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -143,32 +144,11 @@ private fun ProviderCard(
 ) {
     val browser = provider.linkMethod == BankLinkMethod.BROWSER
     val settingUp = onSetUp != null && providerState is BankProviderState.NotSetUp
-    val onCardClick: (() -> Unit)? =
-        when {
-            settingUp -> {
-                { onSetUp(providerState.source) }
-            }
-
-            !browser && (providerState is BankProviderState.Ready || providerState is BankProviderState.Loading) -> {
-                null
-            }
-
-            else -> {
-                onLoad
-            }
-        }
     SectionCard(
         provider.displayName,
         providerDetail(provider, providerState, setsUpHere = onSetUp != null).resolve(),
-        when {
-            browser -> if (relinking) Res.string.bank_sign_in_again_short else Res.string.bank_link_a_bank
-            settingUp -> Res.string.bank_set_up
-            providerState is BankProviderState.Ready -> null
-            providerState is BankProviderState.Loading -> Res.string.bank_loading
-            providerState is BankProviderState.Idle -> Res.string.bank_show_accounts
-            else -> Res.string.bank_check_again
-        }?.let { stringResource(it) },
-        onClick = onCardClick,
+        providerActionLabel(browser, relinking, settingUp, providerState)?.let { stringResource(it) },
+        onClick = providerCardClick(browser, providerState, onSetUp, onLoad),
         actionContent =
             if (!browser && providerState is BankProviderState.Ready) {
                 {
@@ -188,6 +168,41 @@ private fun ProviderCard(
         }
     }
 }
+
+private fun providerCardClick(
+    browser: Boolean,
+    providerState: BankProviderState,
+    onSetUp: ((BankCredentialSource?) -> Unit)?,
+    onLoad: () -> Unit,
+): (() -> Unit)? =
+    when {
+        onSetUp != null && providerState is BankProviderState.NotSetUp -> {
+            { onSetUp(providerState.source) }
+        }
+
+        !browser && (providerState is BankProviderState.Ready || providerState is BankProviderState.Loading) -> {
+            null
+        }
+
+        else -> {
+            onLoad
+        }
+    }
+
+private fun providerActionLabel(
+    browser: Boolean,
+    relinking: Boolean,
+    settingUp: Boolean,
+    providerState: BankProviderState,
+): StringResource? =
+    when {
+        browser -> if (relinking) Res.string.bank_sign_in_again_short else Res.string.bank_link_a_bank
+        settingUp -> Res.string.bank_set_up
+        providerState is BankProviderState.Ready -> null
+        providerState is BankProviderState.Loading -> Res.string.bank_loading
+        providerState is BankProviderState.Idle -> Res.string.bank_show_accounts
+        else -> Res.string.bank_check_again
+    }
 
 /** What the card says under the provider's name, including whose credentials its accounts come from. */
 internal fun providerDetail(

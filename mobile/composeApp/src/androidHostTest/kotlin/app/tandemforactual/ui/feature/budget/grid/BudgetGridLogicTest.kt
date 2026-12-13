@@ -75,9 +75,10 @@ class BudgetGridLogicTest {
     fun copiedCellsRoundTripAsTabSeparatedText() {
         val block = GridRange(GridCell(0, 0), GridCell(1, 1))
         val text = block.toTsv { cell -> BigDecimal.valueOf(budgeted(cell) ?: 0, 2).toPlainString() }
-        assertEquals("1.00\t2.00\n3.00\t0.00", text)
+        assertEquals(listOf("1.00\t2.00", "3.00\t0.00").joinToString("\n"), text)
 
-        val pasted = pasteTsv("5\t6\n7\t8\n9\t10", GridRange(GridCell(1, 1), GridCell(1, 1)), size, parse, budgeted)
+        val pasted =
+            pasteTsv(listOf("5\t6", "7\t8", "9\t10").joinToString("\n"), GridRange(GridCell(1, 1), GridCell(1, 1)), size, parse, budgeted)
         assertEquals(listOf(GridCell(1, 1), GridCell(1, 2), GridCell(2, 1), GridCell(2, 2)), pasted.map { it.cell })
         assertEquals(listOf(500L, 600L, 700L, 800L), pasted.map { it.after })
 

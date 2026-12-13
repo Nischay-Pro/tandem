@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
+import app.tandemforactual.ui.core.RATE_INPUT_MAX_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.foreignFeePercentText
 import app.tandemforactual.ui.core.format.foreignFeeTerms
@@ -177,7 +178,7 @@ private fun ForeignFeeFormFields(
     TextFieldCard(
         stringResource(Res.string.foreign_fee_percent),
         form.percent,
-        { form.percent = it.take(6) },
+        { form.percent = it.take(RATE_INPUT_MAX_LENGTH) },
         TextFieldOptions(placeholder = "3", keyboardOptions = decimal),
     )
     TextFieldCard(

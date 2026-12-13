@@ -189,7 +189,7 @@ private fun AccountQuickAction(
     val content = if (emphasized) palette.accentContent else palette.text
     Column(
         modifier
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .graphicsLayer { alpha = if (enabled) 1f else DISABLED_ACTION_ALPHA }
             .clip(RoundedCornerShape(TandemShapes.large))
             .background(if (emphasized) palette.accent else palette.raised)
             .then(
@@ -216,3 +216,5 @@ private fun AccountQuickAction(
         )
     }
 }
+
+private const val DISABLED_ACTION_ALPHA = 0.45f

@@ -43,15 +43,6 @@ internal class BudgetGridState {
         return GridRange(data.cell(anchor) ?: focus, focus)
     }
 
-    fun selected(
-        data: BudgetGridData,
-        key: GridKey,
-    ): Boolean {
-        val range = range(data) ?: return false
-        val cell = data.cell(key) ?: return false
-        return !range.single && cell in range
-    }
-
     fun focusOn(
         key: GridKey,
         extend: Boolean = false,
@@ -59,17 +50,6 @@ internal class BudgetGridState {
         focus = key
         if (!extend || anchor == null) anchor = key
         focusRequested = true
-    }
-
-    /** Puts a pointer on [key]: a cell being typed into elsewhere is saved first, then this one opens for typing. */
-    fun tap(
-        key: GridKey,
-        data: BudgetGridData,
-        io: BudgetGridIo,
-    ) {
-        if (editing && focus != key) finishEditing(data, io)
-        focusOn(key)
-        startEditing(data, io, null)
     }
 
     /** Opens the focused cell for typing, starting from [typed] or from its amount with all of it selected. */

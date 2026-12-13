@@ -106,15 +106,7 @@ internal fun HoldingsCard(
         done
     }
     if (holdings.isEmpty()) {
-        if (account.kind != AccountKind.INVESTMENT || !account.offBudget || state.readOnlyMode) return
-        SurfaceCard {
-            ListRow(
-                stringResource(Res.string.accounts_holdings_set_up),
-                stringResource(Res.string.accounts_holdings_set_up_detail),
-                leading = RowLeading.Icon(Lucide.ChartNoAxesCombined),
-                onClick = { open(null) },
-            )
-        }
+        HoldingsSetUpRow(state, account) { open(null) }
         return
     }
     val prices = rememberHoldingPrices(state, mobileSession, holdings, accountCurrency)
@@ -140,17 +132,37 @@ internal fun HoldingsCard(
             HoldingsReconcileRow(state, mobileSession, account, summary, money)
             DividerLine()
             ListRow(stringResource(Res.string.accounts_holdings_add), leading = RowLeading.Icon(Lucide.Plus), onClick = { open(null) })
-            if (!state.investmentPricesEnabled && holdings.any { YahooPriceSource.isTicker(it.name) }) {
-                DividerLine()
-                ListRow(
-                    stringResource(Res.string.accounts_holdings_prices_off),
-                    stringResource(Res.string.accounts_holdings_prices_off_detail),
-                    leading = RowLeading.Icon(Lucide.RefreshCw),
-                    onClick = { navigation.open(AppRoute.CONNECTED_SERVICES) },
-                )
-            }
+            if (!state.investmentPricesEnabled && holdings.any { YahooPriceSource.isTicker(it.name) }) HoldingsPricesOffRow(navigation)
         }
     }
+}
+
+@Composable
+private fun HoldingsSetUpRow(
+    state: AppState,
+    account: LiveAccountSummary,
+    onSetUp: () -> Unit,
+) {
+    if (account.kind != AccountKind.INVESTMENT || !account.offBudget || state.readOnlyMode) return
+    SurfaceCard {
+        ListRow(
+            stringResource(Res.string.accounts_holdings_set_up),
+            stringResource(Res.string.accounts_holdings_set_up_detail),
+            leading = RowLeading.Icon(Lucide.ChartNoAxesCombined),
+            onClick = onSetUp,
+        )
+    }
+}
+
+@Composable
+private fun HoldingsPricesOffRow(navigation: AppNavigation) {
+    DividerLine()
+    ListRow(
+        stringResource(Res.string.accounts_holdings_prices_off),
+        stringResource(Res.string.accounts_holdings_prices_off_detail),
+        leading = RowLeading.Icon(Lucide.RefreshCw),
+        onClick = { navigation.open(AppRoute.CONNECTED_SERVICES) },
+    )
 }
 
 @Composable
@@ -279,7 +291,8 @@ private fun rememberHoldingPrices(
     val due = holdingsDueForPrice(holdings, today)
     var result by remember(holdings.firstOrNull()?.accountId) { mutableStateOf<PriceFetchResult?>(null) }
     LaunchedEffect(state.investmentPricesEnabled, state.readOnlyMode, due.map { it.id }, today) {
-        if (!state.investmentPricesEnabled || state.readOnlyMode || due.isEmpty() || !PriceLookups.claim(due, today)) return@LaunchedEffect
+        val skip = !state.investmentPricesEnabled || state.readOnlyMode || due.isEmpty()
+        if (skip || !PriceLookups.claim(due, today)) return@LaunchedEffect
         val source = open()
         val fetched =
             try {

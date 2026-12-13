@@ -134,17 +134,7 @@ internal fun LazyItemScope.BudgetGroupCard(
         GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.extraSmall))
         BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget)
         if (isReordering && isLiveBudget) {
-            BudgetItemReorderActions(
-                canMoveUp = groupIndex > 0,
-                canMoveDown = groupIndex >= 0 && groupIndex < displayGroups.lastIndex,
-                enabled = !state.readOnlyMode,
-                itemName = visibleName,
-                onDragStarted = { actions.startGroupDrag(group.id) },
-                onDragBy = { groupDrag.dragBy(it) },
-                onDragStopped = { actions.dropGroupDrag(group.id) },
-                onMoveUp = { actions.enqueueGroupMove(group.id, -1) },
-                onMoveDown = { actions.enqueueGroupMove(group.id, 1) },
-            )
+            BudgetGroupReorderActions(group, groupIndex, displayGroups, visibleName, context)
         } else {
             BudgetGroupBalance(state, group, context.isTrackingBudget, groupExpanded, groupSectionKey)
         }
@@ -183,43 +173,76 @@ private fun RowScope.BudgetGroupHeading(
             }
 
             else -> {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PrivacyAmountText(
-                            state.formatCurrency(headingAmount.first),
-                            privacyModeEnabled = state.privacyModeEnabled,
-                            fractionDigits = state.currencyFractionDigitsForDisplay,
-                            color = palette.muted,
-                            fontSize = TandemTypography.caption,
-                        )
-                        Text(
-                            stringResource(headingAmount.second),
-                            color = palette.muted,
-                            fontSize = TandemTypography.caption,
-                        )
-                    }
-                    Text(
-                        stringResource(
-                            Res.string.session_dot_pair,
-                            "",
-                            categoryCountLabel(group.categories.size).resolve(),
-                        ).trimStart(),
-                        color = palette.muted,
-                        fontSize = TandemTypography.caption,
-                    )
-                }
+                BudgetGroupHeadingTotals(state, group, headingAmount)
             }
         }
         if (state.budgetShowProgressBars && !group.isIncome) {
             BudgetGroupProgressBar(group)
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BudgetGroupHeadingTotals(
+    state: AppState,
+    group: LiveCategoryGroupSummary,
+    headingAmount: Pair<Long, StringResource>,
+) {
+    val palette = tandemPalette
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PrivacyAmountText(
+                state.formatCurrency(headingAmount.first),
+                privacyModeEnabled = state.privacyModeEnabled,
+                fractionDigits = state.currencyFractionDigitsForDisplay,
+                color = palette.muted,
+                fontSize = TandemTypography.caption,
+            )
+            Text(
+                stringResource(headingAmount.second),
+                color = palette.muted,
+                fontSize = TandemTypography.caption,
+            )
+        }
+        Text(
+            stringResource(
+                Res.string.session_dot_pair,
+                "",
+                categoryCountLabel(group.categories.size).resolve(),
+            ).trimStart(),
+            color = palette.muted,
+            fontSize = TandemTypography.caption,
+        )
+    }
+}
+
+@Composable
+private fun BudgetGroupReorderActions(
+    group: LiveCategoryGroupSummary,
+    groupIndex: Int,
+    displayGroups: List<LiveCategoryGroupSummary>,
+    visibleName: String,
+    context: BudgetGroupListContext,
+) {
+    val actions = context.actions
+    BudgetItemReorderActions(
+        canMoveUp = groupIndex > 0,
+        canMoveDown = groupIndex >= 0 && groupIndex < displayGroups.lastIndex,
+        enabled = !context.state.readOnlyMode,
+        itemName = visibleName,
+        onDragStarted = { actions.startGroupDrag(group.id) },
+        onDragBy = { context.reorder.groupDrag.dragBy(it) },
+        onDragStopped = { actions.dropGroupDrag(group.id) },
+        onMoveUp = { actions.enqueueGroupMove(group.id, -1) },
+        onMoveDown = { actions.enqueueGroupMove(group.id, 1) },
+    )
 }
 
 @Composable

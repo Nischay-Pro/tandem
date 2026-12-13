@@ -96,15 +96,7 @@ internal fun SpendingTrendsScreen(
     PageColumns(
         primary = {
             SpendingTrendsHeadline(state, report, comparedWith)
-            FilterPills(
-                listOf(
-                    TrendBaseline.LAST_MONTH to stringResource(Res.string.insights_trends_last_month),
-                    TrendBaseline.AVERAGE_3 to stringResource(Res.string.insights_trends_average, 3),
-                    TrendBaseline.AVERAGE_6 to stringResource(Res.string.insights_trends_average, 6),
-                ),
-                baseline,
-                { baseline = it },
-            )
+            TrendBaselinePills(baseline) { baseline = it }
             report.throughDay?.let { day ->
                 InlineMessage(
                     stringResource(Res.string.insights_trends_partial_month, state.selectedMonth, day),
@@ -113,25 +105,7 @@ internal fun SpendingTrendsScreen(
             }
         },
         secondary = {
-            when {
-                report.baselineMonths == 0 -> {
-                    EmptyStateCard(
-                        stringResource(Res.string.insights_trends_no_history),
-                        stringResource(Res.string.insights_trends_no_history_detail, state.selectedMonth),
-                    )
-                }
-
-                report.categories.isEmpty() -> {
-                    EmptyStateCard(
-                        stringResource(Res.string.insights_trends_no_spending),
-                        stringResource(Res.string.insights_trends_no_spending_detail, state.selectedMonth),
-                    )
-                }
-
-                else -> {
-                    CategoryTrendsSection(state, report, names, baseline, comparedWith, onOpenCategoryActivity)
-                }
-            }
+            SpendingTrendsBody(state, report, names, baseline, comparedWith, onOpenCategoryActivity)
             Text(
                 stringResource(Res.string.insights_trends_note),
                 color = palette.muted,
@@ -139,6 +113,52 @@ internal fun SpendingTrendsScreen(
             )
         },
     )
+}
+
+@Composable
+private fun TrendBaselinePills(
+    baseline: TrendBaseline,
+    onBaselineChange: (TrendBaseline) -> Unit,
+) {
+    FilterPills(
+        listOf(
+            TrendBaseline.LAST_MONTH to stringResource(Res.string.insights_trends_last_month),
+            TrendBaseline.AVERAGE_3 to stringResource(Res.string.insights_trends_average, TrendBaseline.AVERAGE_3.months),
+            TrendBaseline.AVERAGE_6 to stringResource(Res.string.insights_trends_average, TrendBaseline.AVERAGE_6.months),
+        ),
+        baseline,
+        onBaselineChange,
+    )
+}
+
+@Composable
+private fun SpendingTrendsBody(
+    state: AppState,
+    report: TrendReport,
+    names: RecordNames,
+    baseline: TrendBaseline,
+    comparedWith: String,
+    onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
+) {
+    when {
+        report.baselineMonths == 0 -> {
+            EmptyStateCard(
+                stringResource(Res.string.insights_trends_no_history),
+                stringResource(Res.string.insights_trends_no_history_detail, state.selectedMonth),
+            )
+        }
+
+        report.categories.isEmpty() -> {
+            EmptyStateCard(
+                stringResource(Res.string.insights_trends_no_spending),
+                stringResource(Res.string.insights_trends_no_spending_detail, state.selectedMonth),
+            )
+        }
+
+        else -> {
+            CategoryTrendsSection(state, report, names, baseline, comparedWith, onOpenCategoryActivity)
+        }
+    }
 }
 
 /** This month's spending total and how it compares with the baseline. */

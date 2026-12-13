@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.RuleFindingKind
 import app.tandemforactual.data.actual.RuleSeverity
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -204,7 +205,7 @@ internal fun RuleFinding.explanation(): UiText =
         }
 
         RuleFindingKind.BROAD -> {
-            pluralUiText(Res.plurals.checkup_rule_broad_detail, checked, matched, checked, matched * 100 / checked.coerceAtLeast(1))
+            pluralUiText(Res.plurals.checkup_rule_broad_detail, checked, matched, checked, matched * PERCENT / checked.coerceAtLeast(1))
         }
     }
 

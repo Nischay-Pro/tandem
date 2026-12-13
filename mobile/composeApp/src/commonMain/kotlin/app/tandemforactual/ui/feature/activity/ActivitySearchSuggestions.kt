@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.activity
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchDateQuery
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -105,7 +106,7 @@ private fun tagSuggestions(
         .flatMap { it.tagNames.asSequence() }
         .distinct()
         .filter { it.startsWith(requestedTag, ignoreCase = true) }
-        .take(8)
+        .take(MAX_TAG_SUGGESTIONS)
         .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, it)) }
         .toList()
 }
@@ -145,7 +146,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .map { it.account to it.accountId }
         .distinct()
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
-        .take(3)
+        .take(MAX_ACCOUNT_MATCHES)
         .forEach { (name, id) ->
             add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, name))
         }
@@ -154,7 +155,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .map { it.category to it.categoryId }
         .distinct()
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
-        .take(4)
+        .take(MAX_CATEGORY_MATCHES)
         .forEach { (name, id) ->
             add(ActivitySearchField.CATEGORY, id ?: name, uiText(Res.string.activity_search_category_is, name))
         }
@@ -164,7 +165,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .map { it.categoryGroup to it.categoryGroupId }
         .distinct()
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
-        .take(2)
+        .take(MAX_CATEGORY_GROUP_MATCHES)
         .forEach { (name, id) ->
             add(ActivitySearchField.CATEGORY_GROUP, id ?: name, uiText(Res.string.activity_search_category_group_is, name))
         }
@@ -173,7 +174,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .map { it.payee to it.payeeId }
         .distinct()
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
-        .take(3)
+        .take(MAX_PAYEE_MATCHES)
         .forEach { (name, id) ->
             add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, name))
         }
@@ -182,7 +183,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .flatMap { it.tagNames.asSequence() }
         .distinct()
         .filter { it.contains(dateLabel, ignoreCase = true) }
-        .take(4)
+        .take(MAX_TAG_MATCHES)
         .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag)) }
 }
 
@@ -191,7 +192,7 @@ private fun ActivitySearchSuggestionList.addDateMatches(
     dateLabel: String,
 ) {
     val month = dateLabel.takeIf(::isActivitySearchMonthId)
-    val date = dateLabel.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
+    val date = dateLabel.takeIf { it.matches(Regex("""\d{4}-\d{2}-\d{2}""")) }
     if (month != null) add(ActivitySearchField.DATE_MONTH, month, uiText(Res.string.activity_search_date_is, month))
     if (date != null) add(ActivitySearchField.DATE_ON, date, uiText(Res.string.activity_search_date_is, date))
     parseActivitySearchDatePrefixes(dateLabel)
@@ -202,14 +203,14 @@ private fun ActivitySearchSuggestionList.addDateMatches(
     if (month == null && date == null) {
         records
             .asSequence()
-            .map { it.dateIso.take(7) }
+            .map { monthIdOf(it.dateIso) }
             .distinct()
             .filter { monthId ->
                 val parts = monthId.split('-')
                 val year = parts.getOrNull(0)?.toIntOrNull()
                 val monthNumber = parts.getOrNull(1)?.toIntOrNull()
                 year != null && monthNumber != null && formatMonth(year, monthNumber).contains(dateLabel, ignoreCase = true)
-            }.take(3)
+            }.take(MAX_MONTH_NAME_MATCHES)
             .forEach { monthId ->
                 val (year, monthNumber) = monthId.split('-').map(String::toInt)
                 add(ActivitySearchField.DATE_MONTH, monthId, uiText(Res.string.activity_search_date_is, formatMonth(year, monthNumber)))
@@ -257,3 +258,17 @@ private fun ActivitySearchSuggestionList.addStatus(
         }
     status?.let { (field, label) -> add(field, "", uiText(label)) }
 }
+
+private const val MAX_TAG_SUGGESTIONS = 8
+
+private const val MAX_ACCOUNT_MATCHES = 3
+
+private const val MAX_CATEGORY_MATCHES = 4
+
+private const val MAX_CATEGORY_GROUP_MATCHES = 2
+
+private const val MAX_PAYEE_MATCHES = 3
+
+private const val MAX_TAG_MATCHES = 4
+
+private const val MAX_MONTH_NAME_MATCHES = 3

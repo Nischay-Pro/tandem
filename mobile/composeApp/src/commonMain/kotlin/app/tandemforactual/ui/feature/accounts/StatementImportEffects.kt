@@ -26,10 +26,11 @@ internal fun StatementImportEffects(
 ) {
     val pendingStatement = state.pendingStatementFile
     LaunchedEffect(pendingStatement, liveAccount?.id) {
-        if (pendingStatement != null && liveAccount != null && !liveAccount.closed && !state.readOnlyMode) {
+        val openAccount = liveAccount?.takeUnless { it.closed }
+        if (pendingStatement != null && openAccount != null && !state.readOnlyMode) {
             state.pendingStatementFile = null
             mobileSession.feedback.clearBudgetActionMessage()
-            statementImport.onFilePicked(pendingStatement, state, liveAccount)
+            statementImport.onFilePicked(pendingStatement, state, openAccount)
         }
     }
     val currencyFractionDigits = mobileSession.budgetDisplaySettings?.currencyFractionDigits

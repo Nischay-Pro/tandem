@@ -95,23 +95,7 @@ internal fun MerchantIconLicensesScreen(
             libraryItems(libraries)
             item(key = "icons-heading") {
                 Text(
-                    when {
-                        loadError != null -> {
-                            loadError
-                        }
-
-                        merchantIconCatalog == null -> {
-                            stringResource(Res.string.about_icons_loading)
-                        }
-
-                        else -> {
-                            stringResource(
-                                Res.string.about_icons_count,
-                                formatInteger(filteredNotices.size),
-                                formatInteger(merchantIconCatalog.notices.size),
-                            )
-                        }
-                    },
+                    iconsHeading(loadError, merchantIconCatalog, filteredNotices.size),
                     Modifier.padding(top = TandemSpacing.medium),
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.label,
@@ -138,6 +122,30 @@ internal fun MerchantIconLicensesScreen(
         }
     }
 }
+
+@Composable
+private fun iconsHeading(
+    loadError: String?,
+    merchantIconCatalog: MerchantIconCatalog?,
+    shownCount: Int,
+): String =
+    when {
+        loadError != null -> {
+            loadError
+        }
+
+        merchantIconCatalog == null -> {
+            stringResource(Res.string.about_icons_loading)
+        }
+
+        else -> {
+            stringResource(
+                Res.string.about_icons_count,
+                formatInteger(shownCount),
+                formatInteger(merchantIconCatalog.notices.size),
+            )
+        }
+    }
 
 /** One bundled merchant icon with its license and sources. */
 @Composable

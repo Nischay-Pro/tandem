@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.HouseholdPerson
 import app.tandemforactual.ui.core.MAX_PEOPLE
+import app.tandemforactual.ui.core.MAX_PERSON_NAME_LENGTH
+import app.tandemforactual.ui.core.PERCENT
 
 internal class PersonDraft(
     val id: String,
@@ -56,13 +58,13 @@ internal class HouseholdDraft private constructor(
         if (people.any { it.name.isNotBlank() }) return
         names.take(MAX_PEOPLE).forEachIndexed { index, name ->
             if (index >= people.size) add()
-            people[index].name = name.take(30)
+            people[index].name = name.take(MAX_PERSON_NAME_LENGTH)
         }
     }
 
     fun build(): Household =
         Household(
-            people.map { HouseholdPerson(it.id, it.name.trim(), it.share.toIntOrNull()?.coerceIn(0, 100) ?: 0) },
+            people.map { HouseholdPerson(it.id, it.name.trim(), it.share.toIntOrNull()?.coerceIn(0, PERCENT) ?: 0) },
             owners.filterValues { owner -> people.any { it.id == owner } },
             shared.toSet(),
         )

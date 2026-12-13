@@ -1,10 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.home
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
@@ -20,7 +15,6 @@ import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -34,27 +28,17 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.planHome
-import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
 import app.tandemforactual.ui.core.ui.LiveUpcomingBillsCard
 import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.SavingsGoalsCard
 import app.tandemforactual.ui.core.ui.SyncNoticeCard
-import app.tandemforactual.ui.core.ui.activityTransactionLeading
 import app.tandemforactual.ui.core.ui.isCreditCard
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
-import app.tandemforactual.ui.design.buttons.SecondaryButton
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
-import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.DashboardCard
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.templates.dashboardItems
@@ -62,21 +46,11 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.home_more
-import app.tandemforactual.ui.generated.resources.home_overspent
-import app.tandemforactual.ui.generated.resources.home_saved
-import app.tandemforactual.ui.generated.resources.home_set_up
-import app.tandemforactual.ui.generated.resources.home_to_review
-import app.tandemforactual.ui.generated.resources.section_see_all
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
-import app.tandemforactual.ui.generated.resources.sync_open_label
-import app.tandemforactual.ui.generated.resources.sync_review
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What Home can show from the data on this device. */
@@ -113,8 +87,11 @@ internal fun HomeScreen(
     val today = rememberTodayIsoDate()
     val tracking = state.isTrackingBudget
     val safeToSpend = remember(month, state.selectedMonthId, today, tracking) { safeToSpend(month, state.selectedMonthId, today, tracking) }
-    val known = rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized)
-    val data = known.copy(hasSafeToSpend = safeToSpend != null)
+    val data =
+        rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized).copy(
+            hasSafeToSpend =
+                safeToSpend != null,
+        )
     val editors = rememberPlanningEditors(state, mobileSession, month)
     val experience = state.experience ?: ExperienceSettings()
     val toBudget = month?.toBudgetMinor?.takeUnless { tracking }
@@ -126,30 +103,28 @@ internal fun HomeScreen(
         PrivacyAmountText(formatCurrency(amount, settings), state.privacyModeEnabled, color = tandemPalette.muted)
     }
     val card: @Composable (HomeEntry) -> Unit = { entry ->
-        HomeEntryCard(
-            entry,
-            state,
-            mobileSession,
-            editors,
-            navigation,
-            accounts,
-            month,
-            schedules,
-            transactions,
-            uncategorized,
-            settings,
-            money,
-            safeToSpend,
-        )
+        if (entry is HomeEntry.Setup) {
+            HomeSetupCard(entry.module, editors, navigation)
+        } else {
+            HomeEntryCard(
+                entry.module,
+                state,
+                mobileSession,
+                editors,
+                navigation,
+                accounts,
+                month,
+                schedules,
+                transactions,
+                uncategorized,
+                settings,
+                money,
+                safeToSpend,
+            )
+        }
     }
     val toBudgetCard: @Composable () -> Unit = {
-        HomeToBudgetCard(
-            toBudget ?: 0,
-            settings,
-            state.privacyModeEnabled,
-            onOpenBudget = { navigation.selectTab(AppRoute.BUDGET) },
-            onAutoAssign = { autoAssigning = true }.takeUnless { state.readOnlyMode },
-        )
+        HomeToBudgetEntry(toBudget ?: 0, state, settings, navigation) { autoAssigning = true }
     }
     val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money) }
     val hasToBudget = toBudget != null
@@ -157,12 +132,7 @@ internal fun HomeScreen(
     val cards =
         remember(plan, hasToBudget, showReview, loaded) {
             if (!loaded) return@remember emptyList<DashboardCard>()
-            val pinned =
-                listOfNotNull(
-                    DashboardCard("home-to-budget", fullWidth = true, content = toBudgetCard).takeIf { hasToBudget },
-                    DashboardCard("home-review", fullWidth = true, content = reviewCard).takeIf { showReview },
-                )
-            homeCards(pinned, plan, card)
+            homeCards(toBudgetCard.takeIf { hasToBudget }, reviewCard.takeIf { showReview }, plan, card)
         }
     HomeDashboard(
         mobileSession,
@@ -289,10 +259,16 @@ private fun rememberHomeData(
 
 /** Home's cards in reading order: the pinned cards, the arranged modules, then the rest under a heading. */
 private fun homeCards(
-    pinned: List<DashboardCard>,
+    toBudgetCard: (@Composable () -> Unit)?,
+    reviewCard: (@Composable () -> Unit)?,
     plan: HomePlan,
     card: @Composable (HomeEntry) -> Unit,
 ): List<DashboardCard> {
+    val pinned =
+        listOfNotNull(
+            toBudgetCard?.let { DashboardCard("home-to-budget", fullWidth = true, content = it) },
+            reviewCard?.let { DashboardCard("home-review", fullWidth = true, content = it) },
+        )
     val prominent = plan.prominent.map { entry -> DashboardCard("home-${entry.module.name}") { card(entry) } }
     if (plan.more.isEmpty()) return pinned + prominent
     val title =
@@ -309,7 +285,7 @@ private fun homeCards(
 
 @Composable
 private fun HomeEntryCard(
-    entry: HomeEntry,
+    module: HomeModule,
     state: AppState,
     mobileSession: TandemMobileSession,
     editors: PlanningEditors,
@@ -323,11 +299,6 @@ private fun HomeEntryCard(
     money: @Composable (Long) -> Unit,
     safeToSpend: SafeToSpend?,
 ) {
-    val module = entry.module
-    if (entry is HomeEntry.Setup) {
-        HomeSetupCard(module, editors, navigation)
-        return
-    }
     val open = accounts.filterNot { it.closed }
     when (module) {
         HomeModule.UPCOMING_BILLS -> {
@@ -387,130 +358,3 @@ private fun HomeEntryCard(
         }
     }
 }
-
-/** What's left to budget, or for tracking budgets the month's result, with a link to the budget. */
-@Composable
-private fun BudgetSummaryCard(
-    module: HomeModule,
-    state: AppState,
-    navigation: AppNavigation,
-    month: LiveBudgetMonthSummary?,
-    money: @Composable (Long) -> Unit,
-) {
-    SectionCard(
-        stringResource(module.title()),
-        stringResource(module.detail()),
-        stringResource(Res.string.sync_open_label),
-        onClick = { navigation.selectTab(AppRoute.BUDGET) },
-    ) {
-        val (label, amount) = homeBudgetFigure(state.isTrackingBudget, month)
-        ListRow(
-            stringResource(label),
-            trailingContent = { money(amount) },
-            leading = RowLeading.None,
-            options = ListRowOptions(showChevron = false),
-        )
-    }
-}
-
-/** A Home module that still needs setting up, with a button to set it up. */
-@Composable
-private fun HomeSetupCard(
-    module: HomeModule,
-    editors: PlanningEditors,
-    navigation: AppNavigation,
-) {
-    SurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Text(
-                stringResource(module.title()),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.body,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(stringResource(module.detail()), color = tandemPalette.muted, fontSize = TandemTypography.caption)
-            SecondaryButton(stringResource(Res.string.home_set_up), Modifier.fillMaxWidth()) {
-                if (module == HomeModule.SAVINGS_GOALS) editors.editGoal(null) else navigation.selectTab(module.setupRoute())
-            }
-        }
-    }
-}
-
-/** The first few uncategorized transactions waiting for review. */
-@Composable
-private fun ReviewInboxCard(
-    module: HomeModule,
-    state: AppState,
-    navigation: AppNavigation,
-    items: List<TransactionItem>,
-    money: @Composable (Long) -> Unit,
-) {
-    SectionCard(
-        stringResource(module.title()),
-        pluralStringResource(Res.plurals.home_to_review, items.size, items.size),
-        stringResource(Res.string.sync_review),
-        onClick = { navigation.open(AppRoute.REVIEW_TRANSACTIONS) },
-    ) {
-        items.take(3).forEachIndexed { index, item ->
-            if (index > 0) DividerLine()
-            ListRow(
-                item.payee,
-                listOf(item.dateLabel, item.account).filter(String::isNotBlank).joinToString(" · "),
-                leading = activityTransactionLeading(item),
-                trailingContent = { money(item.amountMinorUnits) },
-                onClick = {
-                    openTransaction(state, navigation, item, isLive = true)
-                },
-            )
-        }
-    }
-}
-
-/** The latest few transactions, showing a split's lines rather than its parent, as Activity does. */
-@Composable
-private fun RecentActivityCard(
-    module: HomeModule,
-    state: AppState,
-    navigation: AppNavigation,
-    transactions: List<TransactionItem>,
-    money: @Composable (Long) -> Unit,
-) {
-    SectionCard(
-        stringResource(module.title()),
-        null,
-        stringResource(Res.string.section_see_all),
-        onClick = { navigation.selectTab(AppRoute.ACTIVITY) },
-    ) {
-        transactions.asSequence().filterNot(TransactionItem::isSplitParent).take(4).forEachIndexed { index, item ->
-            if (index > 0) DividerLine()
-            ListRow(
-                item.payee,
-                item.dateLabel,
-                trailingContent = {
-                    money(item.amountMinorUnits)
-                },
-                onClick = { openTransaction(state, navigation, item, isLive = true) },
-                leading =
-                    RowLeading.Payee(
-                        item.payee,
-                        state.categoryIconFor(item),
-                    ),
-            )
-        }
-    }
-}
-
-/** Where a module's skippable setup lives when it isn't a sheet on Home. */
-internal fun HomeModule.setupRoute(): AppRoute = if (this == HomeModule.DEBT_OVERVIEW) AppRoute.ACCOUNTS else AppRoute.BUDGET
-
-/** The budget card's one figure: to budget for an envelope budget, or this month's savings for a tracking one. */
-internal fun homeBudgetFigure(
-    isTrackingBudget: Boolean,
-    month: LiveBudgetMonthSummary?,
-): Pair<StringResource, Long> =
-    if (isTrackingBudget) {
-        val figures = trackingMonthFigures(month?.groups.orEmpty())
-        (if (figures.savedMinor < 0) Res.string.home_overspent else Res.string.home_saved) to figures.savedMinor
-    } else {
-        Res.string.budget_to_budget to (month?.toBudgetMinor ?: 0)
-    }

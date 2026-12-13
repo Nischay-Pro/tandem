@@ -47,6 +47,30 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+private fun ChoiceIcon(
+    icon: ImageVector,
+    selected: Boolean,
+) {
+    val palette = tandemPalette
+    Box(
+        Modifier
+            .size(
+                40.dp,
+            ).clip(
+                RoundedCornerShape(TandemShapes.control),
+            ).background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.raised),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.medium),
+            tint = if (selected) palette.accent else palette.muted,
+        )
+    }
+}
+
 /** A large tappable card; a check badge for multi-select, a filled ring for single choices. */
 @Composable
 internal fun ChoiceCard(
@@ -80,24 +104,7 @@ internal fun ChoiceCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium + TandemSpacing.xxSmall),
     ) {
-        if (icon != null) {
-            Box(
-                Modifier
-                    .size(
-                        40.dp,
-                    ).clip(
-                        RoundedCornerShape(TandemShapes.control),
-                    ).background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.raised),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemIconSize.medium),
-                    tint = if (selected) palette.accent else palette.muted,
-                )
-            }
-        }
+        if (icon != null) ChoiceIcon(icon, selected)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 Text(title, color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.SemiBold)

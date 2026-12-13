@@ -2,17 +2,28 @@
 
 package app.tandemforactual.ui.feature.checkup
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.HealthIssue
 import app.tandemforactual.data.actual.HealthIssueKind
 import app.tandemforactual.data.actual.HealthRow
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.navigation.openTransaction
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
+import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
@@ -27,6 +38,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
 import app.tandemforactual.ui.generated.resources.checkup_delete_copy
+import app.tandemforactual.ui.generated.resources.checkup_delete_failed
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_confirm
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_detail
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_dismiss
@@ -45,6 +57,7 @@ import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -113,39 +126,12 @@ internal fun CheckupActionDialog(
                 TandemModalHeader(row.name ?: stringResource(Res.string.accounts_no_payee), onClose = onDismiss, leadingIcon = icon)
             },
         ) {
-            Text(
-                if (payee) {
-                    stringResource(Res.string.checkup_payee_unused)
-                } else {
-                    pluralStringResource(Res.plurals.checkup_duplicates_share, group.size, group.size)
-                },
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.compactBody,
-            )
-            if (!payee && canOpen) {
-                ListRow(
-                    stringResource(Res.string.checkup_open_transaction),
-                    leading = RowLeading.Icon(Lucide.ExternalLink),
-                    onClick = onOpen,
-                )
-            }
-            ListRow(
-                stringResource(if (payee) Res.string.checkup_delete_payee_confirm else Res.string.checkup_delete_copy),
-                when {
-                    payee -> stringResource(Res.string.checkup_delete_payee_detail)
-                    group.size == 2 -> stringResource(Res.string.checkup_keeps_other_copy)
-                    else -> stringResource(Res.string.checkup_keeps_other_count, group.size - 1)
-                },
-                leading = RowLeading.Icon(Lucide.Trash2),
-                options = ListRowOptions(showChevron = false),
-                onClick = { if (payee) confirmingPayee = true else onDelete(group) },
-            )
-            ListRow(
-                stringResource(if (payee) Res.string.checkup_ignore else Res.string.checkup_not_duplicate),
-                stringResource(if (payee) Res.string.checkup_ignore_payee_detail else Res.string.checkup_ignore_duplicates_detail),
-                leading = RowLeading.Icon(Lucide.EyeOff),
-                options = ListRowOptions(showChevron = false),
-                onClick = { onIgnore(group) },
+            CheckupActionRows(
+                payee,
+                group,
+                onOpen.takeIf { !payee && canOpen },
+                onDelete = { if (payee) confirmingPayee = true else onDelete(group) },
+                onIgnore = { onIgnore(group) },
             )
         }
     }
@@ -164,4 +150,112 @@ internal fun CheckupActionDialog(
             }
         }
     }
+}
+
+@Composable
+private fun CheckupActionRows(
+    payee: Boolean,
+    group: List<HealthRow>,
+    onOpen: (() -> Unit)?,
+    onDelete: () -> Unit,
+    onIgnore: () -> Unit,
+) {
+    Text(
+        if (payee) {
+            stringResource(Res.string.checkup_payee_unused)
+        } else {
+            pluralStringResource(Res.plurals.checkup_duplicates_share, group.size, group.size)
+        },
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.compactBody,
+    )
+    if (onOpen != null) {
+        ListRow(
+            stringResource(Res.string.checkup_open_transaction),
+            leading = RowLeading.Icon(Lucide.ExternalLink),
+            onClick = onOpen,
+        )
+    }
+    ListRow(
+        stringResource(if (payee) Res.string.checkup_delete_payee_confirm else Res.string.checkup_delete_copy),
+        when {
+            payee -> stringResource(Res.string.checkup_delete_payee_detail)
+            group.size == 2 -> stringResource(Res.string.checkup_keeps_other_copy)
+            else -> stringResource(Res.string.checkup_keeps_other_count, group.size - 1)
+        },
+        leading = RowLeading.Icon(Lucide.Trash2),
+        options = ListRowOptions(showChevron = false),
+        onClick = onDelete,
+    )
+    ListRow(
+        stringResource(if (payee) Res.string.checkup_ignore else Res.string.checkup_not_duplicate),
+        stringResource(if (payee) Res.string.checkup_ignore_payee_detail else Res.string.checkup_ignore_duplicates_detail),
+        leading = RowLeading.Icon(Lucide.EyeOff),
+        options = ListRowOptions(showChevron = false),
+        onClick = onIgnore,
+    )
+}
+
+@Composable
+internal fun CheckupActions(
+    state: AppState,
+    navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
+    liveTransactions: List<TransactionItem>,
+    acting: Pair<HealthIssue, HealthRow>?,
+    onDone: () -> Unit,
+    onFailure: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val deleteFailed = stringResource(Res.string.checkup_delete_failed)
+    val transaction = acting?.let { (issue, row) -> transactionFor(row, duplicatesOf(issue, row), liveTransactions) }
+    CheckupActionDialog(
+        acting,
+        acting?.first?.kind?.icon(),
+        canOpen = transaction != null,
+        onDismiss = onDone,
+        onOpen = {
+            onDone()
+            transaction?.let { openTransaction(state, navigation, it, isLive = true) }
+        },
+        onDelete = { group ->
+            val (issue, row) = acting ?: return@CheckupActionDialog
+            onDone()
+            scope.launch {
+                val deleted =
+                    if (issue.kind == HealthIssueKind.UNUSED_PAYEES) {
+                        mobileSession.budgetEdits.manageBudgetPayee(state.selectedBudgetId, row.id, DELETE_ACTION, null, null, password)
+                    } else {
+                        mobileSession.transactions.deleteTransactionsWithUndo(
+                            state.selectedBudgetId,
+                            setOf(transaction?.recordId ?: row.id),
+                        )
+                    }
+                if (deleted) {
+                    mobileSession.insights.dropHealthRows(
+                        issue.kind,
+                        if (group.size <=
+                            2
+                        ) {
+                            group.map { it.id }.toSet()
+                        } else {
+                            setOf(row.id)
+                        },
+                    )
+                }
+                if (!deleted) {
+                    onFailure(
+                        (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load()
+                            ?: deleteFailed,
+                    )
+                }
+            }
+        },
+        onIgnore = { group ->
+            val kind = acting?.first?.kind ?: return@CheckupActionDialog
+            onDone()
+            scope.launch { mobileSession.planning.ignoreChecks(state.selectedBudgetId, group.map { "${kind.name}:${it.id}" }) }
+        },
+    )
 }

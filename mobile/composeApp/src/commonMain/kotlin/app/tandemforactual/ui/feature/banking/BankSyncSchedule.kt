@@ -216,7 +216,7 @@ private fun CustomInterval(
         TextFieldCard(
             stringResource(Res.string.bank_sync_every),
             count,
-            { count = it.filter(Char::isDigit).take(4) },
+            { count = it.filter(Char::isDigit).take(MAX_SYNC_INTERVAL_DIGITS) },
             TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
         )
         FilterPills(SYNC_INTERVAL_UNITS.reversed().map { it.minutes to stringResource(it.name) }, unit, { unit = it })
@@ -238,3 +238,5 @@ private fun CustomInterval(
         }
     }
 }
+
+private const val MAX_SYNC_INTERVAL_DIGITS = 4

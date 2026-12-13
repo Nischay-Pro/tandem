@@ -19,6 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_ASSIGNMENTS
+import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_NAME_LENGTH
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
@@ -82,14 +84,8 @@ internal fun BudgetTemplatesSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val currentBudgetTemplates =
-        remember(state.budgetTemplatesJson, state.selectedBudgetId) {
-            decodeBudgetTemplates(state.budgetTemplatesJson).filter { it.budgetId == state.selectedBudgetId }
-        }
-    val currentTemplateAssignments =
-        remember(groups) {
-            groups.flatMap { group -> group.categories }.map { it.id to it.assignedMinor }
-        }
+    val currentBudgetTemplates = rememberCurrentBudgetTemplates(state)
+    val currentTemplateAssignments = rememberTemplateAssignments(groups)
     var confirmingTemplate by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf<BudgetTemplate?>(null) }
     var deletingTemplate by remember(state.selectedBudgetId) { mutableStateOf<BudgetTemplate?>(null) }
     val applyTemplate: (BudgetTemplate) -> Unit = { template ->
@@ -147,6 +143,18 @@ internal fun BudgetTemplatesSheet(
 }
 
 @Composable
+private fun rememberCurrentBudgetTemplates(state: AppState): List<BudgetTemplate> =
+    remember(state.budgetTemplatesJson, state.selectedBudgetId) {
+        decodeBudgetTemplates(state.budgetTemplatesJson).filter { it.budgetId == state.selectedBudgetId }
+    }
+
+@Composable
+private fun rememberTemplateAssignments(groups: List<LiveCategoryGroupSummary>): List<Pair<String, Long>> =
+    remember(groups) {
+        groups.flatMap { group -> group.categories }.map { it.id to it.assignedMinor }
+    }
+
+@Composable
 private fun BudgetTemplatesSheetCard(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -169,7 +177,7 @@ private fun BudgetTemplatesSheetCard(
     ) {
         GoalTemplatesSection(state, mobileSession, currentTemplateAssignments, onApplied = onDismiss)
         SaveTemplateSection(state, mobileSession, currentTemplateAssignments)
-        if (currentTemplateAssignments.size > 500) {
+        if (currentTemplateAssignments.size > MAX_BUDGET_TEMPLATE_ASSIGNMENTS) {
             InlineMessage(stringResource(Res.string.budget_templates_too_many), InlineMessageKind.INFO)
         }
         budgetActionFeedbackMessage(mobileSession)
@@ -286,11 +294,12 @@ private fun SaveTemplateSection(
     currentTemplateAssignments: List<Pair<String, Long>>,
 ) {
     var budgetTemplateNameDraft by rememberSaveable(state.selectedBudgetId) { mutableStateOf("") }
-    val canSaveCurrentTemplate = currentTemplateAssignments.isNotEmpty() && currentTemplateAssignments.size <= 500
+    val canSaveCurrentTemplate =
+        currentTemplateAssignments.isNotEmpty() && currentTemplateAssignments.size <= MAX_BUDGET_TEMPLATE_ASSIGNMENTS
     TextFieldCard(
         stringResource(Res.string.budget_template_name),
         budgetTemplateNameDraft,
-        { budgetTemplateNameDraft = it.take(60) },
+        { budgetTemplateNameDraft = it.take(MAX_BUDGET_TEMPLATE_NAME_LENGTH) },
         TextFieldOptions(placeholder = stringResource(Res.string.budget_template_name_placeholder)),
     )
     TandemActionButton(

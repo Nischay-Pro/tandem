@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
 import app.tandemforactual.ui.core.ui.accountTypeIcon
@@ -216,7 +217,7 @@ private fun AccountSummaryIcon(
                         Modifier
                             .size(TandemLayout.listRowLogoSize)
                             .padding(TandemSpacing.xxSmall)
-                            .alpha(if (account.closed) 0.48f else 1f),
+                            .alpha(if (account.closed) MUTED_LOGO_ALPHA else 1f),
                     contentScale = ContentScale.Fit,
                 )
             } else {

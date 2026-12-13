@@ -124,10 +124,12 @@ internal class CategoryGroupReorder(
             mobileSession.budgetQueue.budgetReorderMovesFor(state.selectedBudgetId, hiddenCategoryScopeId),
         )
 
-    private fun saveHiddenOrder(
+    fun moveHiddenCategory(
         recordId: String,
-        nextOrder: List<String>,
+        direction: Int,
     ) {
+        val currentOrder = hiddenDrag.currentOrder(latestQueuedHiddenCategoryOrder())
+        val nextOrder = reorderItemToIndex(currentOrder, recordId, currentOrder.indexOf(recordId) + direction)
         if (nextOrder == latestQueuedHiddenCategoryOrder()) return
         mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, hiddenCategoryScopeId)
         scope.launch {
@@ -142,17 +144,6 @@ internal class CategoryGroupReorder(
                 baseOrder = hiddenCategoryIds,
             )
         }
-    }
-
-    fun moveHiddenCategory(
-        recordId: String,
-        direction: Int,
-    ) {
-        val currentOrder = hiddenDrag.currentOrder(latestQueuedHiddenCategoryOrder())
-        saveHiddenOrder(
-            recordId,
-            reorderItemToIndex(currentOrder, recordId, currentOrder.indexOf(recordId) + direction),
-        )
     }
 
     fun startHiddenDrag(recordId: String) {

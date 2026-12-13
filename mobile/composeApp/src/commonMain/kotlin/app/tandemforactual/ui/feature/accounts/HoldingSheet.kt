@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.CURRENCY_CODE_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
@@ -101,15 +102,7 @@ internal fun holdingFrom(
     val cost = parseAmountMinorUnits(draft.cost, settings)
     val price = draft.price.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) ?: -1L }
     val currency = draft.currency.trim().uppercase()
-    val problem =
-        when {
-            name.isEmpty() -> Res.string.holding_sheet_name_problem
-            units == null -> Res.string.holding_sheet_units_problem
-            cost == null || cost < 0 -> Res.string.holding_sheet_cost_problem
-            price != null && price <= 0 -> Res.string.holding_sheet_price_problem
-            currency.isNotEmpty() && !CURRENCY_CODE.matches(currency) -> Res.string.holding_sheet_currency_problem
-            else -> null
-        }
+    val problem = holdingDraftProblem(name, units, cost, price, currency)
     if (problem != null || units == null ||
         cost == null
     ) {
@@ -131,6 +124,22 @@ internal fun holdingFrom(
         ),
     )
 }
+
+private fun holdingDraftProblem(
+    name: String,
+    units: String?,
+    cost: Long?,
+    price: Long?,
+    currency: String,
+): StringResource? =
+    when {
+        name.isEmpty() -> Res.string.holding_sheet_name_problem
+        units == null -> Res.string.holding_sheet_units_problem
+        cost == null || cost < 0 -> Res.string.holding_sheet_cost_problem
+        price != null && price <= 0 -> Res.string.holding_sheet_price_problem
+        currency.isNotEmpty() && !CURRENCY_CODE.matches(currency) -> Res.string.holding_sheet_currency_problem
+        else -> null
+    }
 
 /** Adds or edits one holding; saving null removes [holding]. */
 @Composable
@@ -235,7 +244,7 @@ private fun HoldingFields(
     TextFieldCard(
         stringResource(Res.string.holding_sheet_currency),
         draft.currency,
-        { onChange(draft.copy(currency = it.take(3).uppercase())) },
+        { onChange(draft.copy(currency = it.take(CURRENCY_CODE_LENGTH).uppercase())) },
         TextFieldOptions(
             placeholder = accountCurrency,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),

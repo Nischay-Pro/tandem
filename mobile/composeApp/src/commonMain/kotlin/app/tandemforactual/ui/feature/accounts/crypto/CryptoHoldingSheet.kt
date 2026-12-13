@@ -66,20 +66,6 @@ import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What the crypto holding form holds; [coinId] is blank for a coin typed by hand. */
-internal data class CryptoDraft(
-    val coinId: String,
-    val symbol: String,
-    val name: String,
-    val quantity: String,
-    val value: String,
-    val accountId: String,
-) {
-    val coin: CryptoCoin? get() = CryptoCoin(coinId, symbol, name, null).takeIf { name.isNotBlank() }
-
-    fun withCoin(coin: CryptoCoin) = copy(coinId = coin.id, symbol = coin.symbol, name = coin.name)
-}
-
 private val CryptoDraftSaver =
     listSaver<CryptoDraft, String>(
         save = { listOf(it.coinId, it.symbol, it.name, it.quantity, it.value, it.accountId) },
@@ -95,29 +81,43 @@ internal fun cryptoHoldingFrom(
     val coin = draft.coin
     val quantity = parseUnits(draft.quantity)
     val value = draft.value.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) ?: -1L }
-    val problem =
-        when {
-            coin == null -> Res.string.crypto_sheet_coin_problem
-            quantity == null -> Res.string.crypto_sheet_quantity_problem
-            value != null && value < 0 -> Res.string.crypto_sheet_value_problem
-            else -> null
-        }
+    val problem = cryptoDraftProblem(coin, quantity, value)
     if (problem != null || coin == null || quantity == null) {
         return Result.failure(HoldingProblem(problem ?: Res.string.crypto_sheet_coin_problem))
     }
+    return Result.success(cryptoHolding(existing, draft, coin, quantity, value))
+}
+
+private fun cryptoDraftProblem(
+    coin: CryptoCoin?,
+    quantity: String?,
+    value: Long?,
+): StringResource? =
+    when {
+        coin == null -> Res.string.crypto_sheet_coin_problem
+        quantity == null -> Res.string.crypto_sheet_quantity_problem
+        value != null && value < 0 -> Res.string.crypto_sheet_value_problem
+        else -> null
+    }
+
+private fun cryptoHolding(
+    existing: CryptoHolding?,
+    draft: CryptoDraft,
+    coin: CryptoCoin,
+    quantity: String,
+    value: Long?,
+): CryptoHolding {
     val sameCoin = existing != null && existing.coinId == coin.id && coin.id.isNotBlank()
-    return Result.success(
-        CryptoHolding(
-            id = existing?.id ?: Uuid.random().toString(),
-            coinId = coin.id,
-            symbol = coin.symbol.trim(),
-            name = coin.name.trim(),
-            quantity = quantity,
-            accountId = draft.accountId.takeIf { it.isNotBlank() },
-            manualValueMinor = value,
-            priceUsd = existing?.priceUsd?.takeIf { sameCoin },
-            pricedAtEpochMillis = existing?.pricedAtEpochMillis?.takeIf { sameCoin },
-        ),
+    return CryptoHolding(
+        id = existing?.id ?: Uuid.random().toString(),
+        coinId = coin.id,
+        symbol = coin.symbol.trim(),
+        name = coin.name.trim(),
+        quantity = quantity,
+        accountId = draft.accountId.takeIf { it.isNotBlank() },
+        manualValueMinor = value,
+        priceUsd = existing?.priceUsd?.takeIf { sameCoin },
+        pricedAtEpochMillis = existing?.pricedAtEpochMillis?.takeIf { sameCoin },
     )
 }
 

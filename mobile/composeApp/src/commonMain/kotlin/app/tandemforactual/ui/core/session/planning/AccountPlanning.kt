@@ -23,11 +23,10 @@ import app.tandemforactual.data.planning.exchangeRates
 import app.tandemforactual.data.planning.foreignTransactionFees
 import app.tandemforactual.data.planning.recentCurrencies
 import app.tandemforactual.data.planning.save
+import app.tandemforactual.ui.core.MAX_DEVICE_NAME_LENGTH
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-private const val MAX_DEVICE_NAME_LENGTH = 40
 
 internal interface AccountPlanning {
     val accountCurrencies: Map<String, String>

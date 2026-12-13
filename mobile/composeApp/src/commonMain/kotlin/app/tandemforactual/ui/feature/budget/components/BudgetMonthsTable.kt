@@ -41,16 +41,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
-import app.tandemforactual.ui.core.state.isTrackingBudget
-import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
-import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -59,11 +54,8 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import app.tandemforactual.ui.feature.budget.BudgetEquation
 import app.tandemforactual.ui.feature.budget.BudgetMonthLabelWidth
 import app.tandemforactual.ui.feature.budget.BudgetMonthsView
-import app.tandemforactual.ui.feature.budget.EquationTerm
-import app.tandemforactual.ui.feature.budget.budgetEquation
 import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.grid.BudgetGridCell
 import app.tandemforactual.ui.feature.budget.grid.GridCellContext
@@ -72,16 +64,9 @@ import app.tandemforactual.ui.feature.budget.grid.GridValue
 import app.tandemforactual.ui.feature.budget.grid.balanceColor
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_categories
-import app.tandemforactual.ui.generated.resources.budget_equation_add_term
-import app.tandemforactual.ui.generated.resources.budget_equation_first_term
-import app.tandemforactual.ui.generated.resources.budget_equation_result_term
-import app.tandemforactual.ui.generated.resources.budget_equation_subtract_term
-import app.tandemforactual.ui.generated.resources.budget_months_side_by_side
-import app.tandemforactual.ui.generated.resources.budget_months_side_by_side_detail
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.budget_open_named_in_month
 import app.tandemforactual.ui.generated.resources.budget_to_budget
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -104,55 +89,6 @@ internal fun LazyListScope.budgetMonthsTableItems(
     groups.forEach { group ->
         item(key = "budget-months-group:${group.id}") { BudgetMonthsGroupCard(context, months, group, cells) }
     }
-}
-
-/** Switches the budget between one month and several side by side. */
-@Composable
-internal fun BudgetMonthsToggle(
-    months: BudgetMonthsView,
-    state: AppState,
-) {
-    SurfaceCard {
-        ToggleRow(
-            stringResource(Res.string.budget_months_side_by_side),
-            pluralStringResource(Res.plurals.budget_months_side_by_side_detail, months.monthIds.size, months.monthIds.size),
-            checked = months.enabled,
-            onChange = months.onEnabledChange,
-        )
-        if (months.sideBySide) {
-            SegmentedSelector(GridValue.entries.map { stringResource(it.label) to (it == months.grid.value) }) {
-                months.grid.value = GridValue.entries[it]
-            }
-            months.summary(state.selectedMonthId)?.let { budgetEquation(it, state.isTrackingBudget) }?.let { BudgetEquationText(state, it) }
-        }
-    }
-}
-
-/** The selected month's figures written out as the sum that gives its result. */
-@Composable
-private fun BudgetEquationText(
-    state: AppState,
-    equation: BudgetEquation,
-) {
-    fun amount(term: EquationTerm) = state.maskedCurrency(term.minor)
-    val sum =
-        equation.terms.mapIndexed { index, term ->
-            val template =
-                when {
-                    term.subtract -> Res.string.budget_equation_subtract_term
-                    index > 0 -> Res.string.budget_equation_add_term
-                    else -> Res.string.budget_equation_first_term
-                }
-            stringResource(template, stringResource(term.label), amount(term))
-        }
-    val result = stringResource(Res.string.budget_equation_result_term, stringResource(equation.result.label), amount(equation.result))
-    Text(
-        (sum + result).joinToString("  "),
-        Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.caption,
-        style = tabularTextStyle,
-    )
 }
 
 @Composable

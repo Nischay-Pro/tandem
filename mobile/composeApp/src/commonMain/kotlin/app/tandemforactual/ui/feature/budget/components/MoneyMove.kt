@@ -45,7 +45,8 @@ internal fun moneyMove(
     amountMinor: Long?,
     assignedOf: (String) -> Long?,
 ): MoneyMove? {
-    if (amountMinor == null || amountMinor <= 0L || fromId.isBlank() || toId.isBlank() || fromId == toId) return null
+    if (amountMinor == null || amountMinor <= 0L) return null
+    if (fromId.isBlank() || toId.isBlank() || fromId == toId) return null
     return when {
         fromId == TO_BUDGET_ID -> assignedOf(toId)?.let { MoneyMove.SetAssigned(toId, it + amountMinor, it) }
         toId == TO_BUDGET_ID -> assignedOf(fromId)?.let { MoneyMove.SetAssigned(fromId, it - amountMinor, it) }

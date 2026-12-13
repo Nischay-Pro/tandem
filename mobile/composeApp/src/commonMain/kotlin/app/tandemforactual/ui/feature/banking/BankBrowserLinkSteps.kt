@@ -174,7 +174,7 @@ internal fun BanksStep(
 
         else -> {
             val shown = list.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-            StepColumn { bankListItems(shown, query, { query = it.take(60) }, onPick) }
+            StepColumn { bankListItems(shown, query, { query = it.take(MAX_BANK_QUERY_LENGTH) }, onPick) }
         }
     }
 }
@@ -235,38 +235,7 @@ internal fun WaitingStep(
     onFailed: (UiText) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
-    LaunchedEffect(step.institution) {
-        if (step.link != null) return@LaunchedEffect
-        val link =
-            try {
-                mobileSession.banking.startBankLink(provider, step.institution)
-            } catch (error: TandemApiException) {
-                onFailed(bankLinkFailureMessage(provider, error.errorCode))
-                return@LaunchedEffect
-            }
-        onStarted(link)
-        runCatching { uriHandler.openUri(link.url) }
-    }
-    LaunchedEffect(step.link?.handle) {
-        val link = step.link ?: return@LaunchedEffect
-        when (val status = mobileSession.banking.awaitBankLink(provider, link.handle)) {
-            is BrowserLinkStatus.Linked -> {
-                onLinked(status.accounts)
-            }
-
-            is BrowserLinkStatus.Failed -> {
-                onFailed(
-                    if (status.reason == TIMEOUT_LINK_FAILURE) {
-                        uiText(Res.string.bank_link_timeout)
-                    } else {
-                        bankLinkFailureMessage(provider, status.reason)
-                    },
-                )
-            }
-
-            BrowserLinkStatus.Pending -> {}
-        }
-    }
+    BankLinkProgressEffects(provider, step, mobileSession, onStarted, onLinked, onFailed)
     Column(
         Modifier.fillMaxSize().padding(TandemSpacing.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -298,6 +267,50 @@ internal fun WaitingStep(
                 Modifier.widthIn(max = 360.dp).fillMaxWidth(),
                 icon = Lucide.ExternalLink,
             ) { runCatching { uriHandler.openUri(link.url) } }
+        }
+    }
+}
+
+@Composable
+private fun BankLinkProgressEffects(
+    provider: BrowserBankProvider,
+    step: LinkStep.Waiting,
+    mobileSession: TandemMobileSession,
+    onStarted: (BrowserLink) -> Unit,
+    onLinked: (List<BankProviderAccount>) -> Unit,
+    onFailed: (UiText) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    LaunchedEffect(step.institution) {
+        if (step.link != null) return@LaunchedEffect
+        val link =
+            try {
+                mobileSession.banking.startBankLink(provider, step.institution)
+            } catch (error: TandemApiException) {
+                onFailed(bankLinkFailureMessage(provider, error.errorCode))
+                return@LaunchedEffect
+            }
+        onStarted(link)
+        runCatching { uriHandler.openUri(link.url) }
+    }
+    LaunchedEffect(step.link?.handle) {
+        val link = step.link ?: return@LaunchedEffect
+        when (val status = mobileSession.banking.awaitBankLink(provider, link.handle)) {
+            is BrowserLinkStatus.Linked -> {
+                onLinked(status.accounts)
+            }
+
+            is BrowserLinkStatus.Failed -> {
+                onFailed(
+                    if (status.reason == TIMEOUT_LINK_FAILURE) {
+                        uiText(Res.string.bank_link_timeout)
+                    } else {
+                        bankLinkFailureMessage(provider, status.reason)
+                    },
+                )
+            }
+
+            BrowserLinkStatus.Pending -> {}
         }
     }
 }
@@ -350,6 +363,8 @@ private fun CenteredProgress(label: String) {
 }
 
 private const val MAX_BANKS_SHOWN = 60
+
+private const val MAX_BANK_QUERY_LENGTH = 60
 
 private fun bankLinkFailureMessage(
     provider: BrowserBankProvider,

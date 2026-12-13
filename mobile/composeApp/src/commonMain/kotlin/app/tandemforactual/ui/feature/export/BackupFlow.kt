@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.session.BackupProblem
 import app.tandemforactual.ui.core.session.BackupProblemException
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.updateBackupLog
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -133,26 +134,8 @@ internal class BackupFlow(
                         report(uiText(Res.string.backup_passphrase_unreadable) to InlineMessageKind.ERROR)
                         return@launch
                     }
-                val bytes = build(passphrase)
-                val sealed = BudgetBackupFile.isSealed(bytes)
-                if (!AutomaticBackups.mayWrite(
-                        state.selectedBudgetEncrypted,
-                        sealed,
-                    )
-                ) {
-                    throw BackupProblemException(BackupProblem.NEEDS_PASSPHRASE)
-                }
-                val today = platformTodayIsoDate()
-                share(
-                    AutomaticBackups.fileName(state.selectedBudget, state.selectedBudgetId, today, sealed),
-                    if (sealed) BINARY_MIME_TYPE else "application/zip",
-                    bytes,
-                )
-                state.updateBackupLog { it.copy(sharedOn = today) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                report(backupFailure(error, uiText(Res.string.backup_failed)) to InlineMessageKind.ERROR)
+                val failure = recoverExpected<Exception?>({ shareBackup(state, build(passphrase), share) }) { it }
+                failure?.let { report(backupFailure(it, uiText(Res.string.backup_failed)) to InlineMessageKind.ERROR) }
             } finally {
                 backingUp = false
             }
@@ -232,7 +215,7 @@ internal class BackupFlow(
         val contents = opened as? OpenedBackup.Contents
         when {
             contents == null -> {
-                report(rejection(opened) to InlineMessageKind.ERROR)
+                report(backupRejection(opened) to InlineMessageKind.ERROR)
             }
 
             contents.database == null && contents.extras.isEmpty() -> {
@@ -247,12 +230,6 @@ internal class BackupFlow(
             }
         }
     }
-
-    private fun rejection(opened: OpenedBackup): UiText =
-        when ((opened as? OpenedBackup.Rejected)?.problem) {
-            BackupFileProblem.DAMAGED -> uiText(Res.string.backup_damaged)
-            else -> uiText(Res.string.backup_not_a_backup)
-        }
 
     fun cancelRestore() {
         if (restoring) return
@@ -272,7 +249,16 @@ internal class BackupFlow(
         if (restoreTarget == RestoreTarget.EXTRAS_ONLY || backup.database == null) {
             val targetBudgetId = state.selectedBudgetId
             pendingRestore = null
-            restoreExtras(targetBudgetId, backup)
+            scope.launch {
+                val count = session.restoredExtras(targetBudgetId, backup)
+                report(
+                    if (count == 0) {
+                        uiText(Res.string.backup_nothing_restored) to InlineMessageKind.ERROR
+                    } else {
+                        pluralUiText(Res.plurals.backup_restored_extras, count, formatInteger(count)) to InlineMessageKind.SUCCESS
+                    },
+                )
+            }
             return
         }
         restoring = true
@@ -283,7 +269,7 @@ internal class BackupFlow(
                 pendingRestore = null
                 needsBudgetPassword = false
                 report(
-                    if (restoreExtrasInto(restored.budgetId, backup)) {
+                    if (session.restoreExtrasInto(restored.budgetId, backup)) {
                         uiText(Res.string.backup_restored_as_new, restored.name) to InlineMessageKind.SUCCESS
                     } else {
                         uiText(Res.string.backup_restored_without_extras, restored.name) to InlineMessageKind.WARNING
@@ -313,46 +299,6 @@ internal class BackupFlow(
             null
         }
 
-    private suspend fun restoreExtrasInto(
-        budgetId: String,
-        backup: OpenedBackup.Contents,
-    ): Boolean = backup.extras.isEmpty() || restoredExtras(budgetId, backup) > 0
-
-    private suspend fun restoredExtras(
-        budgetId: String,
-        backup: OpenedBackup.Contents,
-    ): Int =
-        try {
-            session.planning.restore(budgetId, backup.extras)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            0
-        }
-
-    private fun restoreExtras(
-        budgetId: String,
-        backup: OpenedBackup.Contents,
-    ) {
-        scope.launch {
-            val count = restoredExtras(budgetId, backup)
-            report(
-                if (count == 0) {
-                    uiText(Res.string.backup_nothing_restored) to InlineMessageKind.ERROR
-                } else {
-                    pluralUiText(Res.plurals.backup_restored_extras, count, formatInteger(count)) to InlineMessageKind.SUCCESS
-                },
-            )
-        }
-    }
-
-    /** The name the restored budget gets on the server, so it isn't mistaken for the budget it came from. */
-    fun restoredName(backup: OpenedBackup.Contents): UiText =
-        uiText(
-            Res.string.backup_restored_name,
-            backup.budgetName?.takeIf { it.isNotBlank() } ?: uiText(Res.string.backup_default_budget_name),
-        )
-
     /** What restoring [backup] to [restoreTarget] will change, shown beside the button that does it. */
     fun restoreMessage(backup: OpenedBackup.Contents): UiText =
         if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.database != null) {
@@ -361,61 +307,69 @@ internal class BackupFlow(
             uiText(Res.string.backup_restore_extras_message, state.selectedBudget)
         }
 
-    private fun restoreFailure(code: String?): UiText =
-        when (code) {
-            BUDGET_PASSWORD_REQUIRED_ERROR_CODE -> uiText(Res.string.backup_restore_password_required)
-            BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.backup_restore_password_incorrect)
-            "backup_unreadable" -> uiText(Res.string.backup_restore_unreadable)
-            SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE -> uiText(Res.string.backup_restore_sign_in)
-            else -> uiText(Res.string.backup_restore_failed)
-        }
-
     private companion object {
         val PASSWORD_ERRORS = setOf(BUDGET_PASSWORD_REQUIRED_ERROR_CODE, BUDGET_PASSWORD_INCORRECT_ERROR_CODE)
     }
 }
 
-/** Why a backup or export couldn't be made, with the step that fixes it, or [fallback] when the cause is unknown. */
-internal fun backupFailure(
-    error: Throwable,
-    fallback: UiText,
-): UiText {
-    val code = (error as? TandemApiException)?.errorCode
-    return when {
-        (error as? BackupProblemException)?.problem == BackupProblem.NEEDS_PASSPHRASE -> {
-            uiText(Res.string.backup_needs_passphrase)
-        }
+/** The name the restored budget gets on the server, so it isn't mistaken for the budget it came from. */
+internal fun restoredName(backup: OpenedBackup.Contents): UiText =
+    uiText(
+        Res.string.backup_restored_name,
+        backup.budgetName?.takeIf { it.isNotBlank() } ?: uiText(Res.string.backup_default_budget_name),
+    )
 
-        code == BUDGET_PASSWORD_REQUIRED_ERROR_CODE || code == BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> {
-            uiText(Res.string.backup_budget_locked)
-        }
-
-        code == NETWORK_ERROR_CODE || code == ADDRESS_UNREACHABLE_ERROR_CODE -> {
-            uiText(Res.string.backup_server_unreachable)
-        }
-
-        code == SIGN_IN_REQUIRED_ERROR_CODE || code == SIGN_IN_EXPIRED_ERROR_CODE || code == INVALID_DEVICE_CREDENTIAL_ERROR_CODE -> {
-            uiText(Res.string.backup_signed_out)
-        }
-
-        else -> {
-            fallback
-        }
+private fun backupRejection(opened: OpenedBackup): UiText =
+    when ((opened as? OpenedBackup.Rejected)?.problem) {
+        BackupFileProblem.DAMAGED -> uiText(Res.string.backup_damaged)
+        else -> uiText(Res.string.backup_not_a_backup)
     }
-}
 
-@Composable
-internal fun rememberBackupFlow(
+private fun restoreFailure(code: String?): UiText =
+    when (code) {
+        BUDGET_PASSWORD_REQUIRED_ERROR_CODE -> uiText(Res.string.backup_restore_password_required)
+        BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.backup_restore_password_incorrect)
+        "backup_unreadable" -> uiText(Res.string.backup_restore_unreadable)
+        SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE -> uiText(Res.string.backup_restore_sign_in)
+        else -> uiText(Res.string.backup_restore_failed)
+    }
+
+private suspend fun TandemMobileSession.restoreExtrasInto(
+    budgetId: String,
+    backup: OpenedBackup.Contents,
+): Boolean = backup.extras.isEmpty() || restoredExtras(budgetId, backup) > 0
+
+private suspend fun TandemMobileSession.restoredExtras(
+    budgetId: String,
+    backup: OpenedBackup.Contents,
+): Int =
+    try {
+        planning.restore(budgetId, backup.extras)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        0
+    }
+
+private fun shareBackup(
     state: AppState,
-    session: TandemMobileSession,
-    encryption: BackupEncryption,
+    bytes: ByteArray,
     share: (String, String, ByteArray) -> Unit,
-    report: (Pair<UiText, InlineMessageKind>) -> Unit,
-    openBudget: (BudgetCatalogItem) -> Unit,
-): BackupFlow {
-    val scope = rememberCoroutineScope()
-    val flow = remember(state, session, encryption) { BackupFlow(state, session, scope, encryption, share, report) }
-    flow.openBudget = openBudget
-    flow.pick = rememberStatementFilePicker(binary = true) { file -> flow.onPicked(file.bytes) }
-    return flow
+): BackupProblemException? {
+    val sealed = BudgetBackupFile.isSealed(bytes)
+    if (!AutomaticBackups.mayWrite(
+            state.selectedBudgetEncrypted,
+            sealed,
+        )
+    ) {
+        return BackupProblemException(BackupProblem.NEEDS_PASSPHRASE)
+    }
+    val today = platformTodayIsoDate()
+    share(
+        AutomaticBackups.fileName(state.selectedBudget, state.selectedBudgetId, today, sealed),
+        if (sealed) BINARY_MIME_TYPE else "application/zip",
+        bytes,
+    )
+    state.updateBackupLog { it.copy(sharedOn = today) }
+    return null
 }

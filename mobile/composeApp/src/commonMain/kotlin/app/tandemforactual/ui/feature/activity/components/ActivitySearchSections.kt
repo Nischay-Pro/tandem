@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.SavedSearch
+import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
@@ -95,7 +96,7 @@ internal fun ActivitySavedSearchControls(
         ActivitySaveSearchButton {
             saveSearch.savedSearchNameDraft =
                 search.trim().ifBlank {
-                    filterLabels.joinToString(" · ").take(80)
+                    filterLabels.joinToString(" · ").take(MAX_SAVED_SEARCH_NAME_LENGTH)
                 }
             saveSearch.showSaveSearchDialog = true
         }
@@ -211,7 +212,7 @@ internal fun ActivitySearchSuggestions(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            shownSuggestions.take(8).forEach { suggestion ->
+            shownSuggestions.take(MAX_SHOWN_SUGGESTIONS).forEach { suggestion ->
                 val isActive = isActivitySearchFilterActive(state.activitySearchFilters, suggestion)
                 ActivitySearchQuickFilter(suggestion, isActive) {
                     state.activitySearchFilters =
@@ -221,10 +222,10 @@ internal fun ActivitySearchSuggestions(
         }
     } else {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 176.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().heightIn(max = SUGGESTION_LIST_MAX_HEIGHT).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         ) {
-            shownSuggestions.take(8).forEach { suggestion ->
+            shownSuggestions.take(MAX_SHOWN_SUGGESTIONS).forEach { suggestion ->
                 ActivitySearchSuggestion(suggestion) {
                     state.activitySearchFilters =
                         toggleActivitySearchFilter(state.activitySearchFilters, suggestion)
@@ -242,7 +243,7 @@ internal fun ActivitySearchResultsHeader(
     hasActiveSearch: Boolean,
     resultCount: Int,
 ) {
-    if (LocalDensity.current.fontScale >= 1.3f) {
+    if (LocalDensity.current.fontScale >= STACKED_RESULTS_HEADER_FONT_SCALE) {
         Column(
             Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
@@ -293,3 +294,9 @@ private fun ActivitySearchResultsTitle(
         fontSize = TandemTypography.caption,
     )
 }
+
+private const val MAX_SHOWN_SUGGESTIONS = 8
+
+private val SUGGESTION_LIST_MAX_HEIGHT = 176.dp
+
+private const val STACKED_RESULTS_HEADER_FONT_SCALE = 1.3f

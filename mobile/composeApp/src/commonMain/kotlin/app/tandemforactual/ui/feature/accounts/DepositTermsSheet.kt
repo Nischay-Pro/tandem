@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.RATE_INPUT_MAX_LENGTH
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
@@ -129,9 +130,9 @@ internal fun DepositTermsSheet(
             TextFieldCard(
                 stringResource(Res.string.accounts_deposit_yearly_rate),
                 rate,
-                { rate = it.take(6) },
+                { rate = it.take(RATE_INPUT_MAX_LENGTH) },
                 TextFieldOptions(
-                    placeholder = formatRateBasisPoints(725).removeSuffix("%"),
+                    placeholder = formatRateBasisPoints(SAMPLE_YEARLY_RATE_BASIS_POINTS).removeSuffix("%"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 ),
             )
@@ -183,3 +184,5 @@ private fun DepositTermsActions(
         )
     }
 }
+
+private const val SAMPLE_YEARLY_RATE_BASIS_POINTS = 725

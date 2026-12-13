@@ -25,7 +25,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.noteWithTemplateLine
+import app.tandemforactual.ui.core.HALF_YEAR_MONTHS
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.QUARTER_MONTHS
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -186,31 +190,11 @@ private fun GoalTemplateFields(
         }
 
         GoalTemplateKind.AVERAGE -> {
-            PillGrid(
-                listOf(3, 6, 12).map { it to pluralStringResource(Res.plurals.budget_template_months, it, it) },
-                draft.months,
-                { onChange(draft.copy(months = it)) },
-                columns = 3,
-            )
-            TextFieldCard(
-                stringResource(Res.string.budget_template_adjust_optional),
-                draft.adjustPercent,
-                { onChange(draft.copy(adjustPercent = it)) },
-                decimalTemplateFieldOptions(stringResource(Res.string.budget_template_adjust_placeholder)),
-            )
+            AverageFields(draft, onChange)
         }
 
         GoalTemplateKind.SCHEDULE -> {
-            val names =
-                mobileSession.scheduleRecords
-                    .mapNotNull { it.recordName() }
-                    .distinct()
-                    .sorted()
-            if (names.isEmpty()) {
-                Text(stringResource(Res.string.budget_no_named_schedules), color = tandemPalette.muted, fontSize = TandemTypography.body)
-            }
-            if (names.isNotEmpty()) PillGrid(names.map { it to it }, draft.schedule, { onChange(draft.copy(schedule = it)) }, columns = 2)
-            ToggleRow(stringResource(Res.string.budget_template_full_when_due), checked = draft.full) { onChange(draft.copy(full = it)) }
+            ScheduleFields(draft, mobileSession, onChange)
         }
 
         GoalTemplateKind.CAP -> {
@@ -246,6 +230,45 @@ private fun GoalTemplateFields(
 }
 
 @Composable
+private fun AverageFields(
+    draft: GoalTemplateDraft,
+    onChange: (GoalTemplateDraft) -> Unit,
+) {
+    PillGrid(
+        listOf(QUARTER_MONTHS, HALF_YEAR_MONTHS, MONTHS_PER_YEAR).map {
+            it to pluralStringResource(Res.plurals.budget_template_months, it, it)
+        },
+        draft.months,
+        { onChange(draft.copy(months = it)) },
+        columns = 3,
+    )
+    TextFieldCard(
+        stringResource(Res.string.budget_template_adjust_optional),
+        draft.adjustPercent,
+        { onChange(draft.copy(adjustPercent = it)) },
+        decimalTemplateFieldOptions(stringResource(Res.string.budget_template_adjust_placeholder)),
+    )
+}
+
+@Composable
+private fun ScheduleFields(
+    draft: GoalTemplateDraft,
+    mobileSession: TandemMobileSession,
+    onChange: (GoalTemplateDraft) -> Unit,
+) {
+    val names =
+        mobileSession.scheduleRecords
+            .mapNotNull { it.recordName() }
+            .distinct()
+            .sorted()
+    if (names.isEmpty()) {
+        Text(stringResource(Res.string.budget_no_named_schedules), color = tandemPalette.muted, fontSize = TandemTypography.body)
+    }
+    if (names.isNotEmpty()) PillGrid(names.map { it to it }, draft.schedule, { onChange(draft.copy(schedule = it)) }, columns = 2)
+    ToggleRow(stringResource(Res.string.budget_template_full_when_due), checked = draft.full) { onChange(draft.copy(full = it)) }
+}
+
+@Composable
 private fun ByDateFields(
     draft: GoalTemplateDraft,
     decimal: TextFieldOptions,
@@ -255,7 +278,7 @@ private fun ByDateFields(
     TextFieldCard(
         stringResource(Res.string.budget_template_by_month),
         draft.month,
-        { onChange(draft.copy(month = it.take(7))) },
+        { onChange(draft.copy(month = it.take(MONTH_LENGTH))) },
         TextFieldOptions(placeholder = "2027-06", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)),
     )
     ToggleRow(

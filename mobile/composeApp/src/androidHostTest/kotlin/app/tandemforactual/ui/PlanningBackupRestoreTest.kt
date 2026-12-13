@@ -28,6 +28,7 @@ import app.tandemforactual.ui.feature.export.RestoreTarget
 import app.tandemforactual.ui.feature.export.describeBackup
 import app.tandemforactual.ui.feature.export.exportFileName
 import app.tandemforactual.ui.feature.export.exportRangeDates
+import app.tandemforactual.ui.feature.export.restoredName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_check_from_named
 import app.tandemforactual.ui.generated.resources.backup_check_nothing
@@ -157,7 +158,7 @@ class PlanningBackupRestoreTest {
                 assertFalse(flow.openedWithPassphrase)
                 assertEquals(
                     uiText(Res.string.backup_restored_name, uiText(Res.string.backup_default_budget_name)),
-                    flow.restoredName(assertNotNull(flow.pendingRestore)),
+                    restoredName(assertNotNull(flow.pendingRestore)),
                 )
                 flow.cancelRestore()
                 flow.onPicked("""{"format":"tandem-planning-backup","version":1,"records":[]}""".encodeToByteArray())
@@ -360,7 +361,7 @@ class PlanningBackupRestoreTest {
                 flow.settle()
                 val pending = assertNotNull(flow.pendingRestore)
                 assertEquals(RestoreTarget.EXTRAS_ONLY, flow.restoreTarget)
-                assertEquals(uiText(Res.string.backup_restored_name, "Cabin"), flow.restoredName(pending))
+                assertEquals(uiText(Res.string.backup_restored_name, "Cabin"), restoredName(pending))
                 assertEquals(uiText(Res.string.backup_restore_extras_message, "Home"), flow.restoreMessage(pending))
                 assertEquals(
                     uiText(Res.string.backup_check_from_named, "Cabin"),
