@@ -47,7 +47,7 @@ internal data class BudgetCurrencyConverter(
         return transactions.mapNotNull { tx ->
             val account = tx.accountId ?: return@mapNotNull tx
             val amount = tx.amountMinor ?: return@mapNotNull tx
-            convert(account, amount, tx.recordDate?.take(10))?.let { tx.copy(amountMinor = it) }
+            convert(account, amount, tx.recordDate?.take(IsoCalendar.DATE_LENGTH))?.let { tx.copy(amountMinor = it) }
         }
     }
 

@@ -64,9 +64,9 @@ internal fun ActivitySearchInput(
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(autoFocus, focusRequestKey) {
         if (autoFocus) {
-            delay(TandemMotion.ROUTE_MILLIS.toLong() + 40L)
+            delay(TandemMotion.ROUTE_MILLIS.toLong() + KEYBOARD_FOCUS_SETTLE_MILLIS)
             focusRequester.requestFocus()
-            delay(40)
+            delay(KEYBOARD_FOCUS_SETTLE_MILLIS)
             keyboardController?.show()
         }
     }
@@ -145,3 +145,5 @@ private fun SearchClearButton(
         Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
 }
+
+private const val KEYBOARD_FOCUS_SETTLE_MILLIS = 40L

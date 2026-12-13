@@ -13,10 +13,14 @@ data class ScreenshotScript(
         /** Reads `TANDEM_SCREENSHOT_*` values; null unless the server, password and budget are all given. */
         fun from(values: Map<String, String?>): ScreenshotScript? {
             fun value(name: String) = values["TANDEM_SCREENSHOT_$name"]?.trim()?.takeIf(String::isNotEmpty)
+            val serverUrl = value("SERVER")
+            val password = value("PASSWORD")
+            val budgetName = value("BUDGET")
+            if (serverUrl == null || password == null || budgetName == null) return null
             return ScreenshotScript(
-                serverUrl = value("SERVER") ?: return null,
-                password = value("PASSWORD") ?: return null,
-                budgetName = value("BUDGET") ?: return null,
+                serverUrl = serverUrl,
+                password = password,
+                budgetName = budgetName,
                 screen = value("SCREEN") ?: "budget",
                 select = value("SELECT"),
                 accent = value("ACCENT"),

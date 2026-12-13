@@ -3,8 +3,6 @@ package app.tandemforactual.ui.core.platform
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-internal enum class DroppedFileKind { STATEMENT, IMAGE }
-
 private val STATEMENT_EXTENSIONS = setOf("csv", "tsv", "ofx", "qfx", "qif")
 private val STATEMENT_MIME_TYPES =
     setOf(

@@ -143,12 +143,15 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         val fileName: String,
         val salt: ByteArray,
     ) {
-        fun serialize(): String = "$fileName|${salt.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }}"
+        fun serialize(): String = "$fileName|${salt.joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }}"
 
         companion object {
+            private const val BYTE_MASK = 0xff
+            private const val HEX_RADIX = 16
+
             fun parse(value: String): VaultEntry? {
                 val parts = value.split("|").takeIf { it.size == 2 && it[1].length % 2 == 0 } ?: return null
-                val salt = runCatching { parts[1].chunked(2).map { it.toInt(16).toByte() }.toByteArray() }.getOrNull() ?: return null
+                val salt = runCatching { parts[1].chunked(2).map { it.toInt(HEX_RADIX).toByte() }.toByteArray() }.getOrNull() ?: return null
                 return VaultEntry(parts[0], salt)
             }
         }

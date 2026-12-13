@@ -127,16 +127,11 @@ private fun SemanticsNode.textProblems(
     if (SemanticsProperties.EditableText in config || insideHorizontalScroll()) return emptyList()
     val layouts = mutableListOf<TextLayoutResult>()
     getLayout(layouts)
-    val widest = layouts.maxOfOrNull { layout -> (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) } }
-    val fits = widest == null || widest <= size.width + EDGE_DP * density()
+    val fits = linesFit(layouts)
     val cut = layouts.any { it.multiParagraph.didExceedMaxLines && it.layoutInput.overflow == TextOverflow.Clip }
     val ellipsized = ShortenedOnPurpose !in config && layouts.any { it.ellipsized() }
     val tall = layouts.any { it.multiParagraph.height > size.height + EDGE_DP * density() }
-    val squeezed =
-        strictText &&
-            ShortenedOnPurpose !in config &&
-            size.width < rootNode().size.width * SQUEEZED_SHARE &&
-            layouts.any { it.breaksMidWord() }
+    val squeezed = strictText && squeezedApart(layouts)
     return when {
         !fits -> listOf("$where: text '${label()}' doesn't fit its line and is clipped")
         cut -> listOf("$where: text '${label()}' runs out of lines and is cut off without an ellipsis")
@@ -146,6 +141,16 @@ private fun SemanticsNode.textProblems(
         else -> emptyList()
     }
 }
+
+private fun SemanticsNode.linesFit(layouts: List<TextLayoutResult>): Boolean {
+    val widest = layouts.maxOfOrNull { layout -> (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) } }
+    return widest == null || widest <= size.width + EDGE_DP * density()
+}
+
+private fun SemanticsNode.squeezedApart(layouts: List<TextLayoutResult>): Boolean =
+    ShortenedOnPurpose !in config &&
+        size.width < rootNode().size.width * SQUEEZED_SHARE &&
+        layouts.any { it.breaksMidWord() }
 
 /**
  * Every word a text node shows is in what a screen reader says for the row it belongs to: the row's own description,

@@ -156,12 +156,15 @@ private suspend fun loadHistory(
     mobileSession: TandemMobileSession,
 ): List<LiveBudgetMonthSummary> {
     val repository = mobileSession.repository ?: return emptyList()
-    var monthId = state.selectedMonthId.takeIf { it.length >= 7 } ?: return emptyList()
+    var monthId = state.selectedMonthId.takeIf { it.length >= MONTH_ID_LENGTH } ?: return emptyList()
     return buildList {
-        repeat(3) {
+        repeat(ASSIGN_HISTORY_MONTHS) {
             monthId = monthBefore(monthId)
             val record = repository.findRecord(state.selectedBudgetId, "budget-month", monthId)
             liveBudgetMonthSummary(record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords)?.let(::add)
         }
     }
 }
+
+private const val MONTH_ID_LENGTH = 7
+private const val ASSIGN_HISTORY_MONTHS = 3

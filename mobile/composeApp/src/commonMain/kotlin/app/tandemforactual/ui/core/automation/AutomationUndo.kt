@@ -44,15 +44,28 @@ suspend fun undoAutomatedTransaction(
         repository.readPendingWrites(budgetId).filter {
             it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
         }
-    val create = pending.lastOrNull { it.action == LocalWriteAction.CREATE.name }
-    if (create != null && create.status == "queued" && create.serverOperationId == null && pending.size == 1) {
-        repository.discardWrite(create.operationId)
+    val unsentCreate =
+        pending.singleOrNull()?.takeIf {
+            it.action == LocalWriteAction.CREATE.name && it.status == "queued" && it.serverOperationId == null
+        }
+    if (unsentCreate != null) {
+        repository.discardWrite(unsentCreate.operationId)
         return AutomationUndo.REMOVED
     }
-    val current = repository.findRecord(budgetId, "transaction", transactionId)
-    val base = current?.remoteJson
-    val revision = current?.remoteRevision
-    if (pending.isNotEmpty() || current == null || current.remoteDeleted || base == null || revision == null) {
+    return deleteSyncedTransaction(repository, budgetId, transactionId, pending.isNotEmpty(), nowEpochMs)
+}
+
+private suspend fun deleteSyncedTransaction(
+    repository: LocalBudgetRepository,
+    budgetId: String,
+    transactionId: String,
+    hasPending: Boolean,
+    nowEpochMs: Long,
+): AutomationUndo {
+    val synced = repository.findRecord(budgetId, "transaction", transactionId)?.takeUnless { it.remoteDeleted }
+    val base = synced?.remoteJson
+    val revision = synced?.remoteRevision
+    if (hasPending || base == null || revision == null) {
         return AutomationUndo.OPEN_TANDEM
     }
     val operationId = Uuid.random().toString()

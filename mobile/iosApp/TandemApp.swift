@@ -125,7 +125,7 @@ private struct ComposeRootView: UIViewControllerRepresentable {
     }
 
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController(
+        MainViewControllerKt.mainViewController(
             onBackgroundSyncSettingsChanged: { enabled, unmeteredOnly, budgetId in
                 IosBackgroundSyncScheduler.shared.update(
                     enabled: enabled.boolValue,

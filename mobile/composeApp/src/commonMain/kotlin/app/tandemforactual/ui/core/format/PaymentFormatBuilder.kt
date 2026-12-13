@@ -158,11 +158,7 @@ private fun messageLiteral(text: String): String =
                 }
 
                 ch.isDigit() -> {
-                    while (index < text.length &&
-                        (text[index].isDigit() || (text[index] in ",." && text.getOrNull(index + 1)?.isDigit() == true))
-                    ) {
-                        index++
-                    }
+                    while (continuesNumber(text, index)) index++
                     append("""[\d,.]+""")
                 }
 
@@ -174,6 +170,14 @@ private fun messageLiteral(text: String): String =
             }
         }
     }
+
+private fun continuesNumber(
+    text: String,
+    index: Int,
+): Boolean {
+    val ch = text.getOrNull(index) ?: return false
+    return ch.isDigit() || (ch in ",." && text.getOrNull(index + 1)?.isDigit() == true)
+}
 
 private fun lastWords(text: String): String = LEADING_CONTEXT.find(text)?.value.orEmpty()
 

@@ -3,7 +3,6 @@ package app.tandemforactual.ui.app.shell
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
-import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
@@ -26,7 +25,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Sync, transaction and pending-write actions the budget screens call. */
+/** Sync and transaction actions the budget screens call. */
 internal class BudgetActions(
     private val state: AppState,
     private val mobileSession: TandemMobileSession,
@@ -34,8 +33,6 @@ internal class BudgetActions(
     private val coroutineScope: CoroutineScope,
     private val haptics: TandemHaptics,
 ) {
-    private val encryptionPassword get() = state.encryptedPassword.takeIf { it.isNotBlank() }
-
     fun syncNow() {
         // Send reorders held on the device instead of waiting for the next periodic flush.
         mobileSession.budgetQueue.requestBudgetOrderFlush()
@@ -77,7 +74,8 @@ internal class BudgetActions(
         if (state.transactionType != "Transfer" && (state.transactionSplit != null || state.selectedTransactionSplit != null)) {
             return saveSplit(onComplete)
         }
-        if (!state.readOnlyMode && transactionId.isNotBlank() && originalAmount != null && !mobileSession.isSavingTransaction) {
+        val canWrite = !state.readOnlyMode && !mobileSession.isSavingTransaction
+        if (canWrite && transactionId.isNotBlank() && originalAmount != null) {
             val before = state.savedCategoryEntries(mobileSession)
             val after = state.formCategoryEntries(mobileSession)
             launchSave {
@@ -122,7 +120,8 @@ internal class BudgetActions(
     private fun saveSplit(onComplete: (Boolean) -> Unit) {
         val originalAmount = state.selectedTransactionAmountMinor
         val amount = state.parseAmountMinorUnits(state.transactionAmount)
-        if (state.readOnlyMode || originalAmount == null || amount == null || mobileSession.isSavingTransaction) return onComplete(false)
+        val writeBlocked = state.readOnlyMode || mobileSession.isSavingTransaction
+        if (writeBlocked || originalAmount == null || amount == null) return onComplete(false)
         if (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate) {
             mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
@@ -245,50 +244,6 @@ internal class BudgetActions(
                     }
                     notice?.show(state, mobileSession)
                 }
-            }
-        }
-    }
-
-    fun resolveConflict(
-        operationId: String,
-        keepDeviceVersion: Boolean,
-        reviewedRevision: String,
-    ) {
-        if (!mobileSession.isSavingTransaction) {
-            launchPendingWriteAction {
-                resolveConflict(
-                    budgetId = state.selectedBudgetId,
-                    operationId = operationId,
-                    keepDeviceVersion = keepDeviceVersion,
-                    encryptionPassword = encryptionPassword,
-                    reviewedRevision = reviewedRevision,
-                )
-            }
-        }
-    }
-
-    fun discardWrite(operationId: String) {
-        launchPendingWriteAction { discardWrite(state.selectedBudgetId, operationId, encryptionPassword) }
-    }
-
-    fun retryUncertainWrite(operationId: String) {
-        launchPendingWriteAction { retryUncertainWrite(state.selectedBudgetId, operationId, encryptionPassword) }
-    }
-
-    /** Ignores another retry, discard or conflict decision while one is still running. */
-    private fun launchPendingWriteAction(action: suspend ConflictController.() -> Unit) {
-        val conflicts = mobileSession.conflicts
-        if (conflicts.writeInFlight) return
-        conflicts.writeInFlight = true
-        coroutineScope
-            .launch { conflicts.action() }
-            .invokeOnCompletion { conflicts.writeInFlight = false }
-    }
-
-    fun checkUncertainWriteStatus(operationId: String) {
-        if (!mobileSession.isSyncing) {
-            coroutineScope.launch {
-                mobileSession.conflicts.checkUncertainWriteStatus(state.selectedBudgetId, operationId, encryptionPassword)
             }
         }
     }

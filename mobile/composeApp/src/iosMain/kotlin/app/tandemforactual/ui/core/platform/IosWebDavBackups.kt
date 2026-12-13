@@ -83,8 +83,8 @@ internal class IosPendingWebDavBackup : PendingWebDavBackup {
                     .dataWithContentsOfFile(about)
                     ?.toByteArray()
                     ?.decodeToString()
-                    ?.split("\n", limit = 3)
-            if (lines == null || lines.size != 3 || !files.fileExistsAtPath(bytes)) return@locked null
+                    ?.split("\n", limit = QUEUED_BACKUP_LINES)
+            if (lines == null || lines.size != QUEUED_BACKUP_LINES || !files.fileExistsAtPath(bytes)) return@locked null
             QueuedWebDavBackup(lines[0], lines[1], lines[2])
         }
 
@@ -171,3 +171,4 @@ private fun NSData.toByteArray(): ByteArray {
 }
 
 private const val NETWORK_CHECK_MILLIS = 5_000L
+private const val QUEUED_BACKUP_LINES = 3

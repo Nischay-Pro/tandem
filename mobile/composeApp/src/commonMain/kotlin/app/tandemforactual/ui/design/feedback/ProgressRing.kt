@@ -32,6 +32,8 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
 private val RING_STROKE = 8.dp
+private const val RING_START_DEGREES = -90f
+private const val FULL_TURN_DEGREES = 360f
 
 /**
  * A round gauge filled clockwise from the top to [fraction], sweeping in when shown and easing to new values; reduce motion
@@ -65,9 +67,17 @@ internal fun ProgressRing(
             val stroke = RING_STROKE.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(track, RING_START_DEGREES, FULL_TURN_DEGREES, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             if (shown.value > 0f) {
-                drawArc(fill, -90f, 360f * shown.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(
+                    fill,
+                    RING_START_DEGREES,
+                    FULL_TURN_DEGREES * shown.value,
+                    false,
+                    Offset(inset, inset),
+                    arcSize,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                )
             }
         }
         content()

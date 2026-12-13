@@ -99,6 +99,25 @@ internal fun WebDavFolderSetup(
     )
 }
 
+@Composable
+private fun WebDavStopButton(
+    enabled: Boolean,
+    onConfirm: () -> Unit,
+) {
+    ConfirmedDestructiveButton(
+        stringResource(Res.string.backup_webdav_stop),
+        DestructiveConfirmation(
+            stringResource(Res.string.backup_webdav_stop_title),
+            stringResource(Res.string.backup_webdav_stop_message),
+            stringResource(Res.string.backup_webdav_stop),
+            stringResource(Res.string.accounts_cancel),
+        ),
+        Modifier.fillMaxWidth(),
+        enabled = enabled,
+        onConfirm = onConfirm,
+    )
+}
+
 /** Where automatic backups are copied on a WebDAV server, checked before it's saved. */
 @Composable
 internal fun WebDavBackupDialog(
@@ -150,20 +169,7 @@ internal fun WebDavBackupDialog(
                     loading = checking,
                     onClick = checkAndSave,
                 )
-                if (onRemove != null) {
-                    ConfirmedDestructiveButton(
-                        stringResource(Res.string.backup_webdav_stop),
-                        DestructiveConfirmation(
-                            stringResource(Res.string.backup_webdav_stop_title),
-                            stringResource(Res.string.backup_webdav_stop_message),
-                            stringResource(Res.string.backup_webdav_stop),
-                            stringResource(Res.string.accounts_cancel),
-                        ),
-                        Modifier.fillMaxWidth(),
-                        enabled = !checking,
-                        onConfirm = onRemove,
-                    )
-                }
+                if (onRemove != null) WebDavStopButton(enabled = !checking, onConfirm = onRemove)
             },
         ) {
             WebDavBackupFields(

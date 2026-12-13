@@ -249,7 +249,7 @@ enum TandemAutomation {
         budget: String?
     ) async throws -> AutomationAccountBalance {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.accountBalance(
+            IosAutomationReads.shared.accountBalance(
                 accountId: accountId,
                 accountName: accountName,
                 budget: budget
@@ -265,7 +265,7 @@ enum TandemAutomation {
         budget: String?
     ) async throws -> AutomationLeftToSpend {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.leftToSpend(
+            IosAutomationReads.shared.leftToSpend(
                 categoryId: categoryId,
                 categoryName: categoryName,
                 budget: budget
@@ -277,7 +277,7 @@ enum TandemAutomation {
 
     static func ask(_ question: ShapedQuestion, budget: String?) async throws -> AutomationAnswer {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.ask(
+            IosAutomationReads.shared.ask(
                 ask: question.ask,
                 category: question.category,
                 account: question.account,
@@ -292,7 +292,7 @@ enum TandemAutomation {
 
     static func questionNames(budget: String?) async throws -> AutomationRecords {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.questionNames(budget: budget) { records, failure in
+            IosAutomationReads.shared.questionNames(budget: budget) { records, failure in
                 TandemAutomation.resume(continuation, with: records, failure)
             }
         }
@@ -300,19 +300,19 @@ enum TandemAutomation {
 
     static func spotlightRecords() async -> AutomationRecords {
         await withCheckedContinuation { continuation in
-            IosAutomation.shared.spotlightRecords { continuation.resume(returning: $0) }
+            IosAutomationReads.shared.spotlightRecords { continuation.resume(returning: $0) }
         }
     }
 
     static func records() async -> AutomationRecords {
         await withCheckedContinuation { continuation in
-            IosAutomation.shared.records(budget: nil) { continuation.resume(returning: $0) }
+            IosAutomationReads.shared.records(budget: nil) { continuation.resume(returning: $0) }
         }
     }
 
     static func budgets() async -> [AutomationBudget] {
         await withCheckedContinuation { continuation in
-            IosAutomation.shared.budgets { continuation.resume(returning: $0) }
+            IosAutomationReads.shared.budgets { continuation.resume(returning: $0) }
         }
     }
 

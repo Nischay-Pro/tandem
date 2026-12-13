@@ -45,6 +45,8 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+private const val SEARCHABLE_OPTION_COUNT = 8
+
 /** Picks any number of items from a list; choosing none means all of them. */
 @Composable
 internal fun ChoiceSheet(
@@ -64,27 +66,10 @@ internal fun ChoiceSheet(
                 TandemModalHeader(title, onClose = onDismiss)
             },
             actions = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TandemActionButton(
-                        stringResource(Res.string.choice_sheet_clear),
-                        TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
-                        enabled = chosen.isNotEmpty(),
-                    ) {
-                        chosen = emptySet()
-                    }
-                    TandemActionButton(
-                        stringResource(Res.string.choice_sheet_done),
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                    ) { onDone(chosen) }
-                }
+                ChoiceSheetActions(canClear = chosen.isNotEmpty(), onClear = { chosen = emptySet() }, onDone = { onDone(chosen) })
             },
         ) {
-            if (options.size > 8) {
+            if (options.size > SEARCHABLE_OPTION_COUNT) {
                 TextFieldCard(
                     stringResource(Res.string.choice_sheet_search),
                     query,
@@ -118,5 +103,31 @@ internal fun ChoiceSheet(
                 fontSize = TandemTypography.caption,
             )
         }
+    }
+}
+
+@Composable
+private fun ChoiceSheetActions(
+    canClear: Boolean,
+    onClear: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TandemActionButton(
+            stringResource(Res.string.choice_sheet_clear),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.weight(1f),
+            enabled = canClear,
+        ) {
+            onClear()
+        }
+        TandemActionButton(
+            stringResource(Res.string.choice_sheet_done),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+        ) { onDone() }
     }
 }

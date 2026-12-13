@@ -238,110 +238,18 @@ private fun noMatchReason(
 
     fun closest(test: (StatementLedgerTransaction, Int) -> Boolean) =
         nearby.filter { (transaction, days) -> test(transaction, days) }.minByOrNull { kotlin.math.abs(it.second) }
-    closest { t, days -> t.amountMinor == row.amountMinor && t.id in claimed && kotlin.math.abs(days) <= MATCH_WINDOW_DAYS }
-        ?.let { return StatementNoMatchReason.AlreadyImported(it.first) }
-    closest { t, days -> t.amountMinor == -row.amountMinor && kotlin.math.abs(days) <= MATCH_WINDOW_DAYS }
-        ?.let { return StatementNoMatchReason.OppositeSign(it.first) }
-    closest { t, _ -> t.amountMinor == row.amountMinor }
-        ?.let { return StatementNoMatchReason.TooFarApart(it.first, it.second) }
-    return if (nearby.none { kotlin.math.abs(it.second) <= MATCH_WINDOW_DAYS }) {
-        StatementNoMatchReason.NothingNearby
-    } else {
-        StatementNoMatchReason.NoSameAmount
-    }
+    return closest { t, days -> t.amountMinor == row.amountMinor && t.id in claimed && kotlin.math.abs(days) <= MATCH_WINDOW_DAYS }
+        ?.let { StatementNoMatchReason.AlreadyImported(it.first) }
+        ?: closest { t, days -> t.amountMinor == -row.amountMinor && kotlin.math.abs(days) <= MATCH_WINDOW_DAYS }
+            ?.let { StatementNoMatchReason.OppositeSign(it.first) }
+        ?: closest { t, _ -> t.amountMinor == row.amountMinor }
+            ?.let { StatementNoMatchReason.TooFarApart(it.first, it.second) }
+        ?: if (nearby.none { kotlin.math.abs(it.second) <= MATCH_WINDOW_DAYS }) {
+            StatementNoMatchReason.NothingNearby
+        } else {
+            StatementNoMatchReason.NoSameAmount
+        }
 }
-
-private val GENERIC_WORDS =
-    setOf(
-        "ach",
-        "and",
-        "atm",
-        "authorized",
-        "autopay",
-        "bill",
-        "card",
-        "cash",
-        "charge",
-        "check",
-        "cheque",
-        "com",
-        "contactless",
-        "credit",
-        "debit",
-        "deposit",
-        "direct",
-        "fee",
-        "fees",
-        "for",
-        "from",
-        "gmbh",
-        "inc",
-        "llc",
-        "ltd",
-        "mastercard",
-        "mobile",
-        "online",
-        "payment",
-        "payments",
-        "pmt",
-        "pos",
-        "ppd",
-        "purchase",
-        "recurring",
-        "ref",
-        "reference",
-        "service",
-        "thank",
-        "the",
-        "transaction",
-        "transfer",
-        "visa",
-        "web",
-        "withdrawal",
-        "www",
-        "you",
-    )
-
-/** Words that can tell merchants apart: short words, numbers and generic banking words aren't evidence. */
-internal fun meaningfulWords(text: String): Set<String> =
-    text
-        .lowercase()
-        .split(Regex("[^\\p{L}]+"))
-        .filter { it.length >= 3 && it !in GENERIC_WORDS }
-        .toSet()
 
 private fun ledgerWords(transaction: StatementLedgerTransaction): Set<String> =
     meaningfulWords(listOfNotNull(transaction.payeeName, transaction.importedPayee, transaction.notes).joinToString(" "))
-
-private fun sharedWordCount(
-    first: Set<String>,
-    second: Set<String>,
-): Int = first.count { word -> second.any { it == word || sharesStem(it, word) } }
-
-private fun sharesStem(
-    first: String,
-    second: String,
-): Boolean = minOf(first.length, second.length) >= 4 && (first.startsWith(second) || second.startsWith(first))
-
-internal fun isoDayNumber(date: String): Int? {
-    val (year, month, day) = parseIsoDate(date) ?: return null
-    val y = if (month <= 2) year - 1 else year
-    val era = (if (y >= 0) y else y - 399) / 400
-    val yearOfEra = y - era * 400
-    val dayOfYear = (153 * (month + (if (month > 2) -3 else 9)) + 2) / 5 + day - 1
-    val dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-    return era * 146_097 + dayOfEra - 719_468
-}
-
-internal fun isoDate(dayNumber: Int): String {
-    val z = dayNumber + 719_468
-    val era = (if (z >= 0) z else z - 146_096) / 146_097
-    val dayOfEra = z - era * 146_097
-    val yearOfEra = (dayOfEra - dayOfEra / 1_460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
-    val dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
-    val mp = (5 * dayOfYear + 2) / 153
-    val day = dayOfYear - (153 * mp + 2) / 5 + 1
-    val month = if (mp < 10) mp + 3 else mp - 9
-    val year = yearOfEra + era * 400 + if (month <= 2) 1 else 0
-    return "${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
-}

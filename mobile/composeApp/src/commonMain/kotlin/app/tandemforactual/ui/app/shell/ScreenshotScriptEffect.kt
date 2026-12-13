@@ -80,6 +80,15 @@ private suspend fun showScriptedScreen(
     ctx: ShellContext,
     screenshotScript: ScreenshotScript,
 ) {
+    if (screenshotScript.screen in SCRIPTED_TABS) showScriptedTab(ctx, screenshotScript) else openScriptedPage(ctx, screenshotScript)
+}
+
+private val SCRIPTED_TABS = setOf("budget", "activity", "accounts", "reports", "home")
+
+private suspend fun showScriptedTab(
+    ctx: ShellContext,
+    screenshotScript: ScreenshotScript,
+) {
     val state = ctx.state
     val navigation = ctx.navigation
     val select = screenshotScript.select
@@ -110,7 +119,17 @@ private suspend fun showScriptedScreen(
         "home" -> {
             navigation.selectTab(AppRoute.HOME)
         }
+    }
+}
 
+private suspend fun openScriptedPage(
+    ctx: ShellContext,
+    screenshotScript: ScreenshotScript,
+) {
+    val state = ctx.state
+    val navigation = ctx.navigation
+    val select = screenshotScript.select
+    when (screenshotScript.screen) {
         "receipt-photos" -> {
             ctx.mobileSession.saveReceiptPhotoSettings(state.selectedBudgetId, ReceiptPhotoSettings(keep = true))
             navigation.open(AppRoute.RECEIPT_PHOTOS)
@@ -187,14 +206,15 @@ private suspend fun seedDemoPlanningForScreenshots(
     ctx: ShellContext,
     budgetId: String,
 ) {
-    seedDemoGoalsAndDebts(ctx, budgetId)
+    seedDemoGoals(ctx, budgetId)
+    seedDemoDebts(ctx, budgetId)
     seedDemoRetirementAndBills(ctx, budgetId)
     seedDemoReimbursementsAndResidence(ctx, budgetId)
     seedDemoDevicesAndReports(ctx, budgetId)
     seedDemoHoldingsAndOrders(ctx, budgetId)
 }
 
-private suspend fun seedDemoGoalsAndDebts(
+private suspend fun seedDemoGoals(
     ctx: ShellContext,
     budgetId: String,
 ) {
@@ -202,10 +222,7 @@ private suspend fun seedDemoGoalsAndDebts(
     val accounts = ctx.shell.liveAccounts
     val savingsAccount = accounts.firstOrNull { it.name.contains("savings", ignoreCase = true) }
     val brokerageAccount = accounts.firstOrNull { it.name.contains("brokerage", ignoreCase = true) }
-    val cardAccount = accounts.firstOrNull { it.name.contains("card", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
-    val loanAccount = accounts.firstOrNull { it.name.contains("loan", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
     val travelCategory = ctx.mobileSession.categoryRecords.firstOrNull { it.recordName()?.contains("travel", ignoreCase = true) == true }
-
     if (planning.savingsGoals.isEmpty()) {
         val goals =
             listOf(
@@ -239,7 +256,16 @@ private suspend fun seedDemoGoalsAndDebts(
             )
         goals.forEach { planning.saveSavingsGoal(budgetId, it) }
     }
+}
 
+private suspend fun seedDemoDebts(
+    ctx: ShellContext,
+    budgetId: String,
+) {
+    val planning = ctx.mobileSession.planning
+    val accounts = ctx.shell.liveAccounts
+    val cardAccount = accounts.firstOrNull { it.name.contains("card", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
+    val loanAccount = accounts.firstOrNull { it.name.contains("loan", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
     if (planning.debtTerms.isEmpty()) {
         cardAccount?.let {
             planning.saveDebtTerms(
@@ -247,9 +273,9 @@ private suspend fun seedDemoGoalsAndDebts(
                 DebtTerms(
                     "demo-debt-card",
                     it.id,
-                    2_199,
-                    4_500L,
-                    18,
+                    aprBasisPoints = 2_199,
+                    minimumPaymentMinor = 4_500L,
+                    dueDay = 18,
                     kind = DebtKind.CARD,
                     paysInFull = false,
                     shared = true,
@@ -260,7 +286,16 @@ private suspend fun seedDemoGoalsAndDebts(
         loanAccount?.let {
             planning.saveDebtTerms(
                 budgetId,
-                DebtTerms("demo-debt-loan", it.id, 590, 34_000L, 5, kind = DebtKind.LOAN, paysInFull = false, shared = true),
+                DebtTerms(
+                    "demo-debt-loan",
+                    it.id,
+                    aprBasisPoints = 590,
+                    minimumPaymentMinor = 34_000L,
+                    dueDay = 5,
+                    kind = DebtKind.LOAN,
+                    paysInFull = false,
+                    shared = true,
+                ),
             )
         }
     }

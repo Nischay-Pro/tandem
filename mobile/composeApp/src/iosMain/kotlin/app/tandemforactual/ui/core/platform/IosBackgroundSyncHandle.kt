@@ -98,28 +98,54 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         try {
             iosTandemDatabase
         } catch (_: Exception) {
-            return IosBackgroundSyncAlerts(taskSucceeded = false)
-        }
+            null
+        } ?: return IosBackgroundSyncAlerts(taskSucceeded = false)
     val credentialStore = IosDeviceCredentialStore()
-    var apiClient: TandemApiClient? = null
-    var syncRemindersEnabled = false
-    var conflictAlertsEnabled = false
-    var rejectedAlertsEnabled = false
-    var overspendingAlertsEnabled = false
+    val run = BackgroundSyncRun(database, credentialStore)
     return try {
-        val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
-        if (preferences["backgroundSyncEnabled"] != "true" && !afterAutomation) {
-            return IosBackgroundSyncAlerts(taskSucceeded = true)
+        run.sync(afterAutomation)
+    } catch (_: CancellationException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (_: IosCredentialUnavailableBeforeFirstUnlockException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (_: EncryptedDatabaseUnavailableException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (error: TandemApiException) {
+        if (error.errorCode == "invalid_device_credential") {
+            run.apiClient?.let { client -> runCatching { client.forgetSession() } }
+            runCatching { credentialStore.clear() }
         }
+        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = run.syncRemindersEnabled)
+    } catch (_: Exception) {
+        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = run.syncRemindersEnabled)
+    } finally {
+        run.apiClient?.close()
+    }
+}
+
+private class BackgroundSyncRun(
+    private val database: TandemDatabase,
+    private val credentialStore: IosDeviceCredentialStore,
+) {
+    var apiClient: TandemApiClient? = null
+        private set
+    var syncRemindersEnabled = false
+        private set
+
+    suspend fun sync(afterAutomation: Boolean): IosBackgroundSyncAlerts {
+        val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
+        if (preferences["backgroundSyncEnabled"] != "true" && !afterAutomation) return skipped()
         val policy = NotificationPolicy.read(preferences)
         syncRemindersEnabled = policy.allows(AlertKind.SYNC_FAILURE, platformMinuteOfDay())
-        conflictAlertsEnabled = AlertKind.NEEDS_REVIEW in policy.enabled
-        rejectedAlertsEnabled = AlertKind.REJECTED_EDIT in policy.enabled
-        overspendingAlertsEnabled = AlertKind.OVERSPENDING in policy.enabled
-        val budgetId =
-            sharedBudgetId(preferences)
-                ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
-        val storedSession = credentialStore.read() ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
+        return syncSharedBudget(preferences, policy)
+    }
+
+    private suspend fun syncSharedBudget(
+        preferences: Map<String, String>,
+        policy: NotificationPolicy,
+    ): IosBackgroundSyncAlerts {
+        val budgetId = sharedBudgetId(preferences) ?: return skipped()
+        val storedSession = credentialStore.read() ?: return skipped()
         val sessionClient =
             TandemApiClient(
                 allowInsecurePrivateNetwork = true,
@@ -131,28 +157,21 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
             )
         apiClient = sessionClient
         val authenticatedDevice = sessionClient.restoreStoredSession(storedSession)
-        if (budgetId !in authenticatedDevice.budgetIds) return IosBackgroundSyncAlerts(taskSucceeded = true)
         val budget =
-            sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId }
-                ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
-        val choices = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, budget.isEncrypted)
-        syncSelectedBudget(sessionClient, database, preferences, budgetId, choices)
-    } catch (error: CancellationException) {
-        IosBackgroundSyncAlerts(taskSucceeded = false)
-    } catch (_: IosCredentialUnavailableBeforeFirstUnlockException) {
-        IosBackgroundSyncAlerts(taskSucceeded = false)
-    } catch (_: EncryptedDatabaseUnavailableException) {
-        IosBackgroundSyncAlerts(taskSucceeded = false)
-    } catch (error: TandemApiException) {
-        if (error.errorCode == "invalid_device_credential") {
-            apiClient?.let { client -> runCatching { client.forgetSession() } }
-            runCatching { credentialStore.clear() }
-        }
-        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = syncRemindersEnabled)
-    } catch (_: Exception) {
-        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = syncRemindersEnabled)
-    } finally {
-        apiClient?.close()
+            if (budgetId in authenticatedDevice.budgetIds) {
+                sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId }
+            } else {
+                null
+            }
+        if (budget == null) return skipped()
+        val choices =
+            SyncAlertChoices(
+                AlertKind.OVERSPENDING in policy.enabled,
+                AlertKind.NEEDS_REVIEW in policy.enabled,
+                AlertKind.REJECTED_EDIT in policy.enabled,
+                budget.isEncrypted,
+            )
+        return syncSelectedBudget(sessionClient, database, preferences, budgetId, choices)
     }
 }
 

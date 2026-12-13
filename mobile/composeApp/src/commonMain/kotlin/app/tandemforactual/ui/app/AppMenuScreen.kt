@@ -92,6 +92,9 @@ import com.composables.icons.lucide.PanelsTopLeft
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
+private const val MENU_ENTER_OFFSET_DIVISOR = 6
+private const val MENU_EXIT_OFFSET_DIVISOR = 8
+
 /**
  * Full-screen menu behind the header's menu button: the budget and its sync state at the top, then everything else
  * Tandem can do, so tools that don't earn a tab are one tap away.
@@ -118,10 +121,10 @@ internal fun AppMenu(
         visible = visible,
         enter =
             fadeIn(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)) +
-                slideInHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS)) { -it / 6 },
+                slideInHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS)) { -it / MENU_ENTER_OFFSET_DIVISOR },
         exit =
             fadeOut(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)) +
-                slideOutHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)) { -it / 8 },
+                slideOutHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)) { -it / MENU_EXIT_OFFSET_DIVISOR },
     ) {
         val palette = tandemPalette
         Box(

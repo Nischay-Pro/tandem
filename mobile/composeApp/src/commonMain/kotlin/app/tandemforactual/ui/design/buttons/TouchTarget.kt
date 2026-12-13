@@ -13,17 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-
-/** What a [TouchTarget] does when tapped; [selected] makes it one choice of several. */
-internal class TouchTargetAction(
-    val onClick: () -> Unit,
-    val role: Role = Role.Button,
-    val onClickLabel: String? = null,
-    val selected: Boolean? = null,
-    val onLongClick: (() -> Unit)? = null,
-    val onLongClickLabel: String? = null,
-)
 
 /**
  * Gives a compact control a [MIN_TOUCH_TARGET] tappable area without growing what it draws; [content] applies the

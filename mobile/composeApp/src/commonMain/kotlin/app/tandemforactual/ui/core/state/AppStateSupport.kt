@@ -27,9 +27,9 @@ internal fun decodeLazyScrollPositions(serialized: String?): Map<String, Pair<In
                 null
             } else {
                 val values = entry.substring(delimiter + 1).split(',', limit = 2)
-                val index = values.getOrNull(0)?.toIntOrNull()
-                val offset = values.getOrNull(1)?.toIntOrNull()
-                if (index == null || offset == null || index < 0 || offset < 0) {
+                val index = values.getOrNull(0)?.toIntOrNull()?.takeIf { it >= 0 }
+                val offset = values.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
+                if (index == null || offset == null) {
                     null
                 } else {
                     entry.substring(0, delimiter) to (index to offset)
@@ -66,46 +66,53 @@ internal fun transactionFormHasUnsavedChanges(
 ): Boolean {
     val amount = state.parseAmountMinorUnits(state.transactionAmount)
     return when (route) {
-        AppRoute.NEW_TRANSACTION -> {
-            amount == null ||
-                amount != 0L ||
-                state.newTransactionAccountId != state.newTransactionInitialAccountId ||
-                state.transactionAccount != state.newTransactionInitialAccountName ||
-                state.transactionPayee.isNotBlank() ||
-                state.newTransactionPayeeId.isNotBlank() ||
-                state.transactionCategory.isNotBlank() ||
-                state.newTransactionCategoryId.isNotBlank() ||
-                state.transactionDate != state.newTransactionInitialDate ||
-                state.transactionType != "Spending" ||
-                state.transactionNotes.isNotBlank() ||
-                state.transactionSplit != null ||
-                state.transactionReceiptPhoto != null
-        }
-
-        AppRoute.EDIT_TRANSACTION -> {
-            amount == null ||
-                state.selectedTransactionAmountMinor?.let { amount != kotlin.math.abs(it) } != false ||
-                state.transactionType !=
-                transactionTypeForSelection(
-                    state.selectedTransactionIsTransfer,
-                    state.selectedTransactionAmountMinor,
-                ) ||
-                state.transactionNotes != state.selectedTransactionNotes ||
-                state.newTransactionAccountId != state.selectedTransactionAccountId ||
-                state.newTransactionPayeeId != state.selectedTransactionPayeeId ||
-                state.newTransactionCategoryId != state.selectedTransactionCategoryId ||
-                state.transactionDate != state.selectedTransactionDate ||
-                state.transactionAccount != state.selectedTransactionAccountName ||
-                state.transactionPayee != state.selectedTransactionPayeeName ||
-                state.transactionCategory != state.selectedTransactionCategoryName ||
-                state.transactionSplit != state.selectedTransactionSplit
-        }
-
-        else -> {
-            false
-        }
+        AppRoute.NEW_TRANSACTION -> newTransactionHasChanges(state, amount)
+        AppRoute.EDIT_TRANSACTION -> editedTransactionHasChanges(state, amount)
+        else -> false
     }
 }
+
+private fun newTransactionHasChanges(
+    state: AppState,
+    amount: Long?,
+): Boolean =
+    amount == null ||
+        amount != 0L ||
+        state.newTransactionAccountId != state.newTransactionInitialAccountId ||
+        state.transactionAccount != state.newTransactionInitialAccountName ||
+        state.transactionPayee.isNotBlank() ||
+        state.newTransactionPayeeId.isNotBlank() ||
+        state.transactionCategory.isNotBlank() ||
+        state.newTransactionCategoryId.isNotBlank() ||
+        state.transactionDate != state.newTransactionInitialDate ||
+        state.transactionType != "Spending" ||
+        state.transactionNotes.isNotBlank() ||
+        state.transactionSplit != null ||
+        state.transactionReceiptPhoto != null
+
+private fun editedTransactionHasChanges(
+    state: AppState,
+    amount: Long?,
+): Boolean =
+    amount == null ||
+        state.selectedTransactionAmountMinor?.let { amount != kotlin.math.abs(it) } != false ||
+        state.transactionType !=
+        transactionTypeForSelection(
+            state.selectedTransactionIsTransfer,
+            state.selectedTransactionAmountMinor,
+        ) ||
+        state.transactionNotes != state.selectedTransactionNotes ||
+        editedTransactionPartiesChanged(state) ||
+        state.transactionSplit != state.selectedTransactionSplit
+
+private fun editedTransactionPartiesChanged(state: AppState): Boolean =
+    state.newTransactionAccountId != state.selectedTransactionAccountId ||
+        state.newTransactionPayeeId != state.selectedTransactionPayeeId ||
+        state.newTransactionCategoryId != state.selectedTransactionCategoryId ||
+        state.transactionDate != state.selectedTransactionDate ||
+        state.transactionAccount != state.selectedTransactionAccountName ||
+        state.transactionPayee != state.selectedTransactionPayeeName ||
+        state.transactionCategory != state.selectedTransactionCategoryName
 
 internal fun restoreTransactionFormBaseline(
     state: AppState,

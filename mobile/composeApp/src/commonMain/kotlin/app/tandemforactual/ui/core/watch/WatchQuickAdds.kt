@@ -56,12 +56,30 @@ suspend fun addFromWatch(
     openBudget: suspend (AutomationTarget) -> TandemDatabase,
     whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome? = { _, _ -> null },
 ): WatchQuickAddOutcome {
-    fun refused(
-        message: String,
-        readOnly: Boolean = false,
-    ) = WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, message), readOnly = readOnly)
-    watchQuickAddRefusalText(preferences)?.let { return refused(it, watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY) }
-    val budgetId = sharedBudgetId(preferences) ?: return refused(getString(Res.string.automation_error_no_budget))
+    val refusal = watchQuickAddRefusalText(preferences)
+    val budgetId = sharedBudgetId(preferences)
+    return when {
+        refusal != null -> entry.refused(refusal, watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY)
+        budgetId == null -> entry.refused(getString(Res.string.automation_error_no_budget))
+        else -> addToSharedBudget(mainDatabase, preferences, entry, entryDateIso, nowEpochMs, openBudget, whenLocked, budgetId)
+    }
+}
+
+private fun WatchQuickAdd.refused(
+    message: String,
+    readOnly: Boolean = false,
+) = WatchQuickAddOutcome(WatchQuickAddResult(entryId, WatchQuickAddStatus.REFUSED, message), readOnly = readOnly)
+
+private suspend fun addToSharedBudget(
+    mainDatabase: TandemDatabase,
+    preferences: Map<String, String>,
+    entry: WatchQuickAdd,
+    entryDateIso: String,
+    nowEpochMs: Long,
+    openBudget: suspend (AutomationTarget) -> TandemDatabase,
+    whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome?,
+    budgetId: String,
+): WatchQuickAddOutcome {
     val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
     val unlocked = if (target.encrypted) WatchPairing.unlockedBudget(budgetId) else null
     val database =
@@ -91,7 +109,10 @@ suspend fun addFromWatch(
         if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
-        refused(error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) }, error.code == AutomationErrorCode.READ_ONLY)
+        entry.refused(
+            error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) },
+            error.code == AutomationErrorCode.READ_ONLY,
+        )
     } finally {
         if (database !== mainDatabase && database !== unlocked) database.close()
     }

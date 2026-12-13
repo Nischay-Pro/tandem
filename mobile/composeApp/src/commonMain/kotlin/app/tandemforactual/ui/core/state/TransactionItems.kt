@@ -48,9 +48,9 @@ internal fun buildLiveTransactionItems(
     dateLabels: TransactionDateLabels,
     missing: MissingNames,
 ): List<TransactionItem> {
-    val accounts = accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
-    val payees = payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
-    val categories = categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
+    val accounts = accountRecords.namesById()
+    val payees = payeeRecords.namesById()
+    val categories = categoryRecords.namesById()
     val payeeIconCache = mutableMapOf<String, DrawableResource?>()
     return records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
@@ -88,6 +88,9 @@ internal fun buildLiveTransactionItems(
         )
     }
 }
+
+private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =
+    mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
 
 /** A picker choice; [balanceMinor] is what a category has available, shown beside its name. */
 internal data class SelectorItem(

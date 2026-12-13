@@ -30,14 +30,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     val navigation = ctx.navigation
     val payeeRecords = mobileSession.payeeRecords
     val payeeCount = remember(payeeRecords) { payeeRecords.count { it.recordBody()?.stringValue("transfer_acct") == null } }
-    val openFromMenu: (AppRoute) -> Unit = { target ->
-        state.menuOpen = false
-        if (target in navigationRoutes(state.interfaceMode)) {
-            navigation.selectTab(target)
-        } else {
-            navigation.open(target)
-        }
-    }
+    val openFromMenu: (AppRoute) -> Unit = ctx::openFromMenu
     AppMenu(
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
         state = state,
@@ -83,4 +76,13 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         onAbout = { openFromMenu(AppRoute.ABOUT) },
         onLicenses = { openFromMenu(AppRoute.MERCHANT_ICON_LICENSES) },
     )
+}
+
+private fun ShellContext.openFromMenu(target: AppRoute) {
+    state.menuOpen = false
+    if (target in navigationRoutes(state.interfaceMode)) {
+        navigation.selectTab(target)
+    } else {
+        navigation.open(target)
+    }
 }

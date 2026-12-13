@@ -34,7 +34,7 @@ private fun JsonObject.categoryAmounts(
     monthId: String,
     offBudgetAccountIds: Set<String>,
 ): List<Pair<String, Long>> {
-    if (stringValue("date")?.take(7) != monthId || stringValue("account") in offBudgetAccountIds) return emptyList()
+    if (stringValue("date")?.take(MONTH_ID_LENGTH) != monthId || stringValue("account") in offBudgetAccountIds) return emptyList()
     val lines = (this["subtransactions"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     return lines.ifEmpty { listOf(this) }.mapNotNull { line ->
         val category = line.stringValue("category") ?: return@mapNotNull null
@@ -103,3 +103,5 @@ internal fun LiveBudgetMonthSummary.withPendingActivity(activity: Map<String, Lo
         totalBalanceMinor = totalBalanceMinor?.plus(spent),
     )
 }
+
+private const val MONTH_ID_LENGTH = 7

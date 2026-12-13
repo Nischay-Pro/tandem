@@ -36,9 +36,9 @@ internal class ReceiptReader(
             .dropLast(1)
     private val classes = reader.getOutputTensor(0).shape()[2]
     private val steps = reader.getOutputTensor(0).shape()[1]
-    private val detectInput by lazy { floatBuffer(DETECT_SIZE * DETECT_SIZE * 3) }
+    private val detectInput by lazy { floatBuffer(DETECT_SIZE * DETECT_SIZE * CHANNELS) }
     private val detectOutput by lazy { floatBuffer(DETECT_SIZE * DETECT_SIZE) }
-    private val readInput by lazy { floatBuffer(READ_HEIGHT * READ_WIDTH * 3) }
+    private val readInput by lazy { floatBuffer(READ_HEIGHT * READ_WIDTH * CHANNELS) }
     private val readOutput by lazy { floatBuffer(steps * classes) }
 
     private class Box(
@@ -54,6 +54,46 @@ internal class ReceiptReader(
         val height: Float,
         val left: Float,
     )
+
+    private class TextBlob(
+        var minX: Int,
+        var minY: Int,
+    ) {
+        var size = 0
+        var maxX = 0
+        var maxY = 0
+        var score = 0.0
+        private var sx = 0.0
+        private var sy = 0.0
+        private var sxx = 0.0
+        private var syy = 0.0
+        private var sxy = 0.0
+
+        fun add(
+            x: Int,
+            y: Int,
+            probability: Float,
+        ) {
+            size++
+            score += probability
+            sx += x
+            sy += y
+            sxx += x.toDouble() * x
+            syy += y.toDouble() * y
+            sxy += x.toDouble() * y
+            if (x < minX) minX = x
+            if (x > maxX) maxX = x
+            if (y < minY) minY = y
+            if (y > maxY) maxY = y
+        }
+
+        fun angleDegrees(): Double {
+            val mx = sx / size
+            val my = sy / size
+            val angle = 0.5 * atan2(2 * (sxy / size - mx * my), (sxx / size - mx * mx) - (syy / size - my * my))
+            return Math.toDegrees(angle)
+        }
+    }
 
     fun read(photo: Bitmap): List<String> {
         val (boxes, skew) = detect(photo)
@@ -74,7 +114,10 @@ internal class ReceiptReader(
         val pixels = IntArray(w * h).also { scaled.getPixels(it, 0, w, 0, 0, w, h) }
         if (scaled !== photo) scaled.recycle()
         val input = detectInput
-        fill(input, pixels, w, h, DETECT_SIZE, DETECT_SIZE) { value, channel -> (value / 255f - MEAN[channel]) / DEVIATION[channel] }
+        fill(input, pixels, w, h, DETECT_SIZE, DETECT_SIZE) { value, channel ->
+            (value / MAX_CHANNEL_VALUE - MEAN[channel]) /
+                DEVIATION[channel]
+        }
         val output = detectOutput.apply { clear() }
         detector.run(input, output)
         output.rewind()
@@ -99,59 +142,20 @@ internal class ReceiptReader(
         val angles = mutableListOf<Pair<Double, Int>>()
         for (start in probability.indices) {
             if (seen[start] || probability[start] <= TEXT_THRESHOLD) continue
-            var size = 0
-            var top = 0
-            stack[top++] = start
-            seen[start] = true
-            var minX = w
-            var maxX = 0
-            var minY = h
-            var maxY = 0
-            var score = 0.0
-            var sx = 0.0
-            var sy = 0.0
-            var sxx = 0.0
-            var syy = 0.0
-            var sxy = 0.0
-            while (top > 0) {
-                val index = stack[--top]
-                val x = index % w
-                val y = index / w
-                size++
-                score += probability[index]
-                sx += x
-                sy += y
-                sxx += x.toDouble() * x
-                syy += y.toDouble() * y
-                sxy += x.toDouble() * y
-                if (x < minX) minX = x
-                if (x > maxX) maxX = x
-                if (y < minY) minY = y
-                if (y > maxY) maxY = y
-                for (next in intArrayOf(index - 1, index + 1, index - w, index + w)) {
-                    if (next < 0 || next >= w * h || seen[next] || probability[next] <= TEXT_THRESHOLD) continue
-                    if ((next == index - 1 && x == 0) || (next == index + 1 && x == w - 1)) continue
-                    seen[next] = true
-                    stack[top++] = next
-                }
+            val blob = fillTextBlob(probability, w, h, start, seen, stack)
+            val boxW = blob.maxX - blob.minX + 1
+            val boxH = blob.maxY - blob.minY + 1
+            if (minOf(boxW, boxH) >= MIN_BOX_SIDE && blob.score / blob.size >= BOX_THRESHOLD) {
+                if (boxW > MIN_LINE_ASPECT * boxH) angles += blob.angleDegrees() to blob.size
+                val grow = boxW * boxH * UNCLIP_RATIO / (2f * (boxW + boxH))
+                boxes +=
+                    Box(
+                        ((blob.minX - grow) * scaleX).coerceAtLeast(0f),
+                        ((blob.minY - grow) * scaleY).coerceAtLeast(0f),
+                        ((blob.maxX + 1 + grow) * scaleX).coerceAtMost(w * scaleX),
+                        ((blob.maxY + 1 + grow) * scaleY).coerceAtMost(h * scaleY),
+                    )
             }
-            val boxW = maxX - minX + 1
-            val boxH = maxY - minY + 1
-            if (minOf(boxW, boxH) < 3 || score / size < BOX_THRESHOLD) continue
-            if (boxW > 3 * boxH) {
-                val mx = sx / size
-                val my = sy / size
-                val angle = 0.5 * atan2(2 * (sxy / size - mx * my), (sxx / size - mx * mx) - (syy / size - my * my))
-                angles += Math.toDegrees(angle) to size
-            }
-            val grow = boxW * boxH * UNCLIP_RATIO / (2f * (boxW + boxH))
-            boxes +=
-                Box(
-                    ((minX - grow) * scaleX).coerceAtLeast(0f),
-                    ((minY - grow) * scaleY).coerceAtLeast(0f),
-                    ((maxX + 1 + grow) * scaleX).coerceAtMost(w * scaleX),
-                    ((maxY + 1 + grow) * scaleY).coerceAtMost(h * scaleY),
-                )
         }
         return boxes to weightedMedian(angles).toFloat()
     }
@@ -181,7 +185,7 @@ internal class ReceiptReader(
             val pixels = IntArray(targetWidth * READ_HEIGHT).also { scaled.getPixels(it, 0, targetWidth, 0, 0, targetWidth, READ_HEIGHT) }
             scaled.recycle()
             val input = readInput
-            fill(input, pixels, targetWidth, READ_HEIGHT, READ_WIDTH, READ_HEIGHT) { value, _ -> value / 127.5f - 1f }
+            fill(input, pixels, targetWidth, READ_HEIGHT, READ_WIDTH, READ_HEIGHT) { value, _ -> value / HALF_CHANNEL_VALUE - 1f }
             val output = readOutput.apply { clear() }
             reader.run(input, output)
             val text = decode(output)
@@ -208,7 +212,7 @@ internal class ReceiptReader(
                     buffer.put(normalize(Color.red(c), 2))
                 }
             }
-            buffer.put(BLANK_ROW, 0, (rowWidth - if (y < height) width else 0) * 3)
+            buffer.put(BLANK_ROW, 0, (rowWidth - if (y < height) width else 0) * CHANNELS)
         }
         buffer.rewind()
     }
@@ -272,11 +276,58 @@ internal class ReceiptReader(
         const val BOX_THRESHOLD = 0.4
         const val UNCLIP_RATIO = 1.4f
         const val MIN_SKEW_DEGREES = 0.5f
+        const val MIN_BOX_SIDE = 3
+        const val MIN_LINE_ASPECT = 3
+        const val CHANNELS = 3
+        const val MAX_CHANNEL_VALUE = 255f
+        const val HALF_CHANNEL_VALUE = 127.5f
         val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         val DEVIATION = floatArrayOf(0.229f, 0.224f, 0.225f)
-        val BLANK_ROW = FloatArray(maxOf(DETECT_SIZE, READ_WIDTH) * 3)
+        val BLANK_ROW = FloatArray(maxOf(DETECT_SIZE, READ_WIDTH) * CHANNELS)
 
-        fun floatBuffer(count: Int): FloatBuffer = ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        fun fillTextBlob(
+            probability: FloatArray,
+            w: Int,
+            h: Int,
+            start: Int,
+            seen: BooleanArray,
+            stack: IntArray,
+        ): TextBlob {
+            val blob = TextBlob(minX = w, minY = h)
+            var top = 0
+            stack[top++] = start
+            seen[start] = true
+            while (top > 0) {
+                val index = stack[--top]
+                val x = index % w
+                val y = index / w
+                blob.add(x, y, probability[index])
+                for (next in intArrayOf(index - 1, index + 1, index - w, index + w)) {
+                    if (isTextNeighbour(probability, seen, w, h, index, next)) {
+                        seen[next] = true
+                        stack[top++] = next
+                    }
+                }
+            }
+            return blob
+        }
+
+        fun isTextNeighbour(
+            probability: FloatArray,
+            seen: BooleanArray,
+            w: Int,
+            h: Int,
+            index: Int,
+            next: Int,
+        ): Boolean {
+            val x = index % w
+            val inside = next >= 0 && next < w * h
+            val wrapsRow = (next == index - 1 && x == 0) || (next == index + 1 && x == w - 1)
+            return inside && !wrapsRow && !seen[next] && probability[next] > TEXT_THRESHOLD
+        }
+
+        fun floatBuffer(count: Int): FloatBuffer =
+            ByteBuffer.allocateDirect(count * Float.SIZE_BYTES).order(ByteOrder.nativeOrder()).asFloatBuffer()
 
         fun model(
             context: Context,

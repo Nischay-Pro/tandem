@@ -71,10 +71,12 @@ internal fun shortcutSections(shortcuts: List<Shortcut>): List<Pair<StringResour
             title to rows.map { it.label to it.keys.map(::shortcutKeyText).distinct() }
         }
 
+private fun ShortcutKey.shiftNotImpliedBySymbol(): Boolean = command || !printable || symbol.single().isLetter()
+
 internal fun shortcutKeyText(key: ShortcutKey): String =
     buildList {
         if (key.command) add(commandKeyLabel)
-        if (key.shift && (key.command || !key.printable || key.symbol.single().isLetter())) add("Shift")
+        if (key.shift && key.shiftNotImpliedBySymbol()) add("Shift")
         add(if (key.printable) key.symbol.uppercase() else key.symbol)
     }.joinToString(" ")
 

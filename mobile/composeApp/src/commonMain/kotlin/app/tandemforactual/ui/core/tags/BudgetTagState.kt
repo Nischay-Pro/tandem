@@ -11,13 +11,18 @@ import app.tandemforactual.data.store.budgetTags
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.session.TandemMobileSession
 
+private const val SHORT_HEX_LENGTH = 3
+private const val HEX_CHANNEL_LENGTH = 2
+private const val HEX_RADIX = 16
+
 private val hexColor = Regex("^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")
 
 /** The colour a tag stores as `#RGB` or `#RRGGBB`, or null for the theme's own. */
 internal fun tagColor(stored: String?): Color? {
     val hex = stored?.trim()?.takeIf(hexColor::matches)?.drop(1) ?: return null
-    val full = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
-    return Color(full.substring(0, 2).toInt(16), full.substring(2, 4).toInt(16), full.substring(4, 6).toInt(16))
+    val full = if (hex.length == SHORT_HEX_LENGTH) hex.map { "$it$it" }.joinToString("") else hex
+    val channels = full.chunked(HEX_CHANNEL_LENGTH).map { it.toInt(HEX_RADIX) }
+    return Color(channels[0], channels[1], channels[2])
 }
 
 /** The budget's saved tags, kept current as it syncs. */

@@ -41,6 +41,68 @@ internal const val MENU_PINS_UNSET = "default"
 
 private const val ACCOUNT_PHOTO_PREFIX = "accountPhoto:"
 
+private const val MIN_REPORT_RANGE_MONTHS = 3
+private const val MAX_REPORT_RANGE_MONTHS = 12
+
+internal fun Map<String, String>.restoredBoolean(
+    key: String,
+    current: Boolean,
+): Boolean = this[key]?.toBooleanStrictOrNull() ?: current
+
+private fun Map<String, String>.restoredString(
+    key: String,
+    current: String,
+): String = this[key] ?: current
+
+private fun AppState.budgetSessionSettings(): Map<String, String> =
+    mapOf(
+        "selectedBudget" to selectedBudget,
+        "selectedBudgetId" to selectedBudgetId,
+        "selectedBudgetEncrypted" to selectedBudgetEncrypted.toString(),
+        "serverUrl" to serverUrl,
+        "cachedBudgetCatalogJson" to cachedBudgetCatalogJson,
+        "reportsMonthId" to reportsMonthId,
+        "selectedReportKindName" to selectedReportKindName,
+        "reportsBudgetId" to reportsBudgetId,
+        "reportsPeriodMode" to reportsPeriodMode,
+        "reportsRangeMonths" to reportsRangeMonths.toString(),
+        "reportsRangePreset" to reportsRangePreset,
+        "reportsNetWorthRange" to reportsNetWorthRange,
+        "budgetTemplatesJson" to budgetTemplatesJson,
+        "statementCsvMappingsJson" to statementCsvMappingsJson,
+        "reduceMotionMode" to (reduceMotionOverride?.let { if (it) "on" else "off" } ?: "system"),
+        "appLanguage" to appLanguage,
+    )
+
+private fun AppState.restoreBudgetSession(saved: Map<String, String>) {
+    selectedBudget = saved.restoredString("selectedBudget", selectedBudget)
+    selectedBudgetId = saved.restoredString("selectedBudgetId", selectedBudgetId)
+    selectedBudgetEncrypted = saved.restoredBoolean("selectedBudgetEncrypted", selectedBudgetEncrypted)
+    serverUrl =
+        saved["serverUrl"]
+            ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }
+            ?: serverUrl
+    cachedBudgetCatalogJson = saved.restoredString("cachedBudgetCatalogJson", cachedBudgetCatalogJson)
+    reportsMonthId = saved.restoredString("reportsMonthId", reportsMonthId)
+    selectedReportKindName = saved.restoredString("selectedReportKindName", selectedReportKindName)
+    reportsBudgetId = saved.restoredString("reportsBudgetId", reportsBudgetId)
+    reportsPeriodMode = saved.restoredString("reportsPeriodMode", reportsPeriodMode)
+    reportsRangeMonths =
+        saved["reportsRangeMonths"]?.toIntOrNull()?.coerceIn(MIN_REPORT_RANGE_MONTHS, MAX_REPORT_RANGE_MONTHS) ?: reportsRangeMonths
+    reportsRangePreset = saved.restoredString("reportsRangePreset", reportsRangePreset)
+    reportsNetWorthRange = saved.restoredString("reportsNetWorthRange", reportsNetWorthRange)
+    budgetTemplatesJson = saved.restoredString("budgetTemplatesJson", budgetTemplatesJson)
+    statementCsvMappingsJson = saved.restoredString("statementCsvMappingsJson", statementCsvMappingsJson)
+}
+
+private fun AppState.restoreDeviceHistory(saved: Map<String, String>) {
+    unlockFailureCount = saved["unlockFailureCount"]?.toIntOrNull()?.coerceAtLeast(0) ?: unlockFailureCount
+    localServerUrl = saved.restoredString("localServerUrl", localServerUrl)
+    lastTransactionAccountId = saved.restoredString("lastTransactionAccountId", lastTransactionAccountId)
+    recentServerUrls = saved.restoredString("recentServerUrls", recentServerUrls)
+    unlockRetryAtEpochMillis = saved["unlockRetryAtEpochMillis"]?.toLongOrNull()?.coerceAtLeast(0L) ?: unlockRetryAtEpochMillis
+}
+
 internal class AppState :
     NotificationSettings by NotificationSettingsState(),
     SyncSettings by SyncSettingsState() {
@@ -316,35 +378,7 @@ internal class AppState :
         categoryEditRequested = false
         categoryMoveMoneyRequest = null
         budgetSheetRequest = null
-        selectedTransactionRecordId = ""
-        selectedTransactionAccountId = ""
-        selectedTransactionPayeeId = ""
-        selectedTransactionCategoryId = ""
-        selectedTransactionDate = ""
-        selectedTransactionAccountName = ""
-        selectedTransactionPayeeName = ""
-        selectedTransactionCategoryName = ""
-        selectedConflictOperationId = ""
-        actualPassword = ""
-        encryptedPassword = ""
-        transactionAmount = formatAmount(0)
-        transactionAccount = ""
-        newTransactionAccountId = ""
-        newTransactionInitialAccountId = ""
-        newTransactionInitialAccountName = ""
-        transactionPayee = ""
-        newTransactionPayeeId = ""
-        transactionCategory = ""
-        newTransactionCategoryId = ""
-        transactionDate = platformTodayIsoDate()
-        newTransactionInitialDate = ""
-        transactionType = "Spending"
-        transactionNotes = ""
-        selectedTransactionAmountMinor = null
-        selectedTransactionNotes = ""
-        selectedTransactionIsLive = false
-        selectedTransactionIsTransfer = false
-        conflictChoice = ""
+        clearTransactionSession()
         collapsedBudgetSections = ""
         pinnedCategoryIds = ""
         categoryIconOverrides = ""
@@ -399,23 +433,7 @@ internal class AppState :
             "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
             "biometricLockEnabled" to biometricLockEnabled.toString(),
             "appLockDelay" to appLockDelay.name,
-            "selectedBudget" to selectedBudget,
-            "selectedBudgetId" to selectedBudgetId,
-            "selectedBudgetEncrypted" to selectedBudgetEncrypted.toString(),
-            "serverUrl" to serverUrl,
-            "cachedBudgetCatalogJson" to cachedBudgetCatalogJson,
-            "reportsMonthId" to reportsMonthId,
-            "selectedReportKindName" to selectedReportKindName,
-            "reportsBudgetId" to reportsBudgetId,
-            "reportsPeriodMode" to reportsPeriodMode,
-            "reportsRangeMonths" to reportsRangeMonths.toString(),
-            "reportsRangePreset" to reportsRangePreset,
-            "reportsNetWorthRange" to reportsNetWorthRange,
-            "budgetTemplatesJson" to budgetTemplatesJson,
-            "statementCsvMappingsJson" to statementCsvMappingsJson,
-            "reduceMotionMode" to (reduceMotionOverride?.let { if (it) "on" else "off" } ?: "system"),
-            "appLanguage" to appLanguage,
-        ) + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
+        ) + budgetSessionSettings() + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
             mapOf(
                 "permissionsReviewed" to permissionsReviewed.toString(),
@@ -430,67 +448,51 @@ internal class AppState :
             ) + notificationPreferences()
 
     private fun restoreConnections(saved: Map<String, String>) {
-        bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
-        investmentPricesEnabled = saved["investmentPricesEnabled"]?.toBooleanStrictOrNull() ?: investmentPricesEnabled
-        cryptoPricesEnabled = saved["cryptoPricesEnabled"]?.toBooleanStrictOrNull() ?: cryptoPricesEnabled
+        bankIconsEnabled = saved.restoredBoolean("bankIconsEnabled", bankIconsEnabled)
+        investmentPricesEnabled = saved.restoredBoolean("investmentPricesEnabled", investmentPricesEnabled)
+        cryptoPricesEnabled = saved.restoredBoolean("cryptoPricesEnabled", cryptoPricesEnabled)
         exchangeRateFetching = ExchangeRateFetching.from(saved)
     }
 
     private fun restoreEditingLock(saved: Map<String, String>) {
-        lockEditing = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: lockEditing
-        actualUnsupported = saved["actualUnsupported"]?.toBooleanStrictOrNull() ?: actualUnsupported
+        lockEditing = saved.restoredBoolean("readOnlyMode", lockEditing)
+        actualUnsupported = saved.restoredBoolean("actualUnsupported", actualUnsupported)
     }
 
     fun restorePersistentSettings(saved: Map<String, String>) {
         theme = ThemeMode.entries.firstOrNull { it.name == saved["theme"] } ?: theme
         accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
-        backgroundStyle = saved["backgroundStyle"] ?: backgroundStyle
+        backgroundStyle = saved.restoredString("backgroundStyle", backgroundStyle)
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
         listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
-        homeLayout = saved["homeLayout"] ?: homeLayout
-        budgetShowProgressBars = saved["budgetShowProgressBars"]?.toBooleanStrictOrNull() ?: budgetShowProgressBars
+        homeLayout = saved.restoredString("homeLayout", homeLayout)
+        budgetShowProgressBars = saved.restoredBoolean("budgetShowProgressBars", budgetShowProgressBars)
         monthStartDay = saved["monthStartDay"]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay
-        monthStartPreviousWorkingDay = saved["monthStartPreviousWorkingDay"]?.toBooleanStrictOrNull() ?: monthStartPreviousWorkingDay
-        budgetHideSpentCategories = saved["budgetHideSpentCategories"]?.toBooleanStrictOrNull() ?: budgetHideSpentCategories
-        budgetStatusColors = saved["budgetStatusColors"]?.toBooleanStrictOrNull() ?: budgetStatusColors
-        budgetGroupTotals = saved["budgetGroupTotals"]?.toBooleanStrictOrNull() ?: budgetGroupTotals
-        privacyModeEnabled = saved["privacyModeEnabled"]?.toBooleanStrictOrNull() ?: privacyModeEnabled
+        monthStartPreviousWorkingDay = saved.restoredBoolean("monthStartPreviousWorkingDay", monthStartPreviousWorkingDay)
+        budgetHideSpentCategories = saved.restoredBoolean("budgetHideSpentCategories", budgetHideSpentCategories)
+        budgetStatusColors = saved.restoredBoolean("budgetStatusColors", budgetStatusColors)
+        budgetGroupTotals = saved.restoredBoolean("budgetGroupTotals", budgetGroupTotals)
+        privacyModeEnabled = saved.restoredBoolean("privacyModeEnabled", privacyModeEnabled)
         restoreConnections(saved)
-        hideAmountsGesture = saved["hideAmountsGesture"]?.toBooleanStrictOrNull() ?: hideAmountsGesture
-        hideAmountsShake = saved["hideAmountsShake"]?.toBooleanStrictOrNull() ?: hideAmountsShake
-        trustedCertificates = saved[TrustedCertificates.PREFERENCE_KEY] ?: trustedCertificates
-        privacyMaskNames = saved["privacyMaskNames"]?.toBooleanStrictOrNull() ?: privacyMaskNames
-        startPageName = saved["startPage"] ?: startPageName
-        defaultTransactionAccountId = saved["defaultTransactionAccountId"] ?: defaultTransactionAccountId
-        balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
-        keepCategoryOverRules = saved["keepCategoryOverRules"]?.toBooleanStrictOrNull() ?: keepCategoryOverRules
+        hideAmountsGesture = saved.restoredBoolean("hideAmountsGesture", hideAmountsGesture)
+        hideAmountsShake = saved.restoredBoolean("hideAmountsShake", hideAmountsShake)
+        trustedCertificates = saved.restoredString(TrustedCertificates.PREFERENCE_KEY, trustedCertificates)
+        privacyMaskNames = saved.restoredBoolean("privacyMaskNames", privacyMaskNames)
+        startPageName = saved.restoredString("startPage", startPageName)
+        defaultTransactionAccountId = saved.restoredString("defaultTransactionAccountId", defaultTransactionAccountId)
+        balanceAfterSaveEnabled = saved.restoredBoolean("balanceAfterSaveEnabled", balanceAfterSaveEnabled)
+        keepCategoryOverRules = saved.restoredBoolean("keepCategoryOverRules", keepCategoryOverRules)
         restoreAutomationSettings(saved)
         watchSettings = WatchSettings.from(saved)
-        collapsedBudgetSections = saved["collapsedBudgetSections"] ?: collapsedBudgetSections
-        pinnedCategoryIds = saved["pinnedCategoryIds"] ?: pinnedCategoryIds
-        menuPins = saved["menuPins"] ?: menuPins
-        categoryIconOverrides = saved["categoryIconOverrides"] ?: categoryIconOverrides
+        collapsedBudgetSections = saved.restoredString("collapsedBudgetSections", collapsedBudgetSections)
+        pinnedCategoryIds = saved.restoredString("pinnedCategoryIds", pinnedCategoryIds)
+        menuPins = saved.restoredString("menuPins", menuPins)
+        categoryIconOverrides = saved.restoredString("categoryIconOverrides", categoryIconOverrides)
         restoreEditingLock(saved)
-        hasDismissedBudgetHint = saved["hasDismissedBudgetHint"]?.toBooleanStrictOrNull() ?: hasDismissedBudgetHint
-        biometricLockEnabled = saved["biometricLockEnabled"]?.toBooleanStrictOrNull() ?: biometricLockEnabled
+        hasDismissedBudgetHint = saved.restoredBoolean("hasDismissedBudgetHint", hasDismissedBudgetHint)
+        biometricLockEnabled = saved.restoredBoolean("biometricLockEnabled", biometricLockEnabled)
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
-        selectedBudget = saved["selectedBudget"] ?: selectedBudget
-        selectedBudgetId = saved["selectedBudgetId"] ?: selectedBudgetId
-        selectedBudgetEncrypted = saved["selectedBudgetEncrypted"]?.toBooleanStrictOrNull() ?: selectedBudgetEncrypted
-        serverUrl =
-            saved["serverUrl"]
-                ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }
-                ?: serverUrl
-        cachedBudgetCatalogJson = saved["cachedBudgetCatalogJson"] ?: cachedBudgetCatalogJson
-        reportsMonthId = saved["reportsMonthId"] ?: reportsMonthId
-        selectedReportKindName = saved["selectedReportKindName"] ?: selectedReportKindName
-        reportsBudgetId = saved["reportsBudgetId"] ?: reportsBudgetId
-        reportsPeriodMode = saved["reportsPeriodMode"] ?: reportsPeriodMode
-        reportsRangeMonths = saved["reportsRangeMonths"]?.toIntOrNull()?.coerceIn(3, 12) ?: reportsRangeMonths
-        reportsRangePreset = saved["reportsRangePreset"] ?: reportsRangePreset
-        reportsNetWorthRange = saved["reportsNetWorthRange"] ?: reportsNetWorthRange
-        budgetTemplatesJson = saved["budgetTemplatesJson"] ?: budgetTemplatesJson
-        statementCsvMappingsJson = saved["statementCsvMappingsJson"] ?: statementCsvMappingsJson
+        restoreBudgetSession(saved)
         reduceMotionOverride =
             when (saved["reduceMotionMode"]) {
                 "on" -> true
@@ -498,17 +500,13 @@ internal class AppState :
                 "system" -> null
                 else -> reduceMotionOverride
             }
-        appLanguage = saved["appLanguage"] ?: appLanguage
+        appLanguage = saved.restoredString("appLanguage", appLanguage)
         restoreSyncSettings(saved)
-        permissionsReviewed = saved["permissionsReviewed"]?.toBooleanStrictOrNull() ?: permissionsReviewed
+        permissionsReviewed = saved.restoredBoolean("permissionsReviewed", permissionsReviewed)
         interfaceMode = InterfaceMode.entries.firstOrNull { it.name == saved["interfaceMode"] } ?: interfaceMode
-        experienceSettingsJson = saved["experienceSettingsJson"] ?: experienceSettingsJson
-        backupLogJson = saved["backupLogJson"] ?: backupLogJson
-        unlockFailureCount = saved["unlockFailureCount"]?.toIntOrNull()?.coerceAtLeast(0) ?: unlockFailureCount
-        localServerUrl = saved["localServerUrl"] ?: localServerUrl
-        lastTransactionAccountId = saved["lastTransactionAccountId"] ?: lastTransactionAccountId
-        recentServerUrls = saved["recentServerUrls"] ?: recentServerUrls
-        unlockRetryAtEpochMillis = saved["unlockRetryAtEpochMillis"]?.toLongOrNull()?.coerceAtLeast(0L) ?: unlockRetryAtEpochMillis
+        experienceSettingsJson = saved.restoredString("experienceSettingsJson", experienceSettingsJson)
+        backupLogJson = saved.restoredString("backupLogJson", backupLogJson)
+        restoreDeviceHistory(saved)
         restoreNotificationSettings(saved)
         accountPhotos =
             saved
@@ -518,13 +516,13 @@ internal class AppState :
     }
 
     private fun restoreAutomationSettings(saved: Map<String, String>) {
-        automationWritesEnabled = saved[AutomationAccess.WRITES]?.toBooleanStrictOrNull() ?: automationWritesEnabled
-        automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
-        automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
-        walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
-        notificationCaptureEnabled = saved[NotificationCapture.ENABLED]?.toBooleanStrictOrNull() ?: notificationCaptureEnabled
-        notificationCaptureApps = saved[NotificationCapture.APPS] ?: notificationCaptureApps
-        automationBudgets = saved[AutomationBudgets.PREFERENCE] ?: automationBudgets
+        automationWritesEnabled = saved.restoredBoolean(AutomationAccess.WRITES, automationWritesEnabled)
+        automationReadsEnabled = saved.restoredBoolean(AutomationAccess.READS, automationReadsEnabled)
+        automationReviewFirst = saved.restoredBoolean(AutomationAccess.REVIEW, automationReviewFirst)
+        walletCardAccounts = saved.restoredString(WalletCards.PREFERENCE, walletCardAccounts)
+        notificationCaptureEnabled = saved.restoredBoolean(NotificationCapture.ENABLED, notificationCaptureEnabled)
+        notificationCaptureApps = saved.restoredString(NotificationCapture.APPS, notificationCaptureApps)
+        automationBudgets = saved.restoredString(AutomationBudgets.PREFERENCE, automationBudgets)
     }
 
     /** The phone notification choices as background sync reads them. */
@@ -627,7 +625,9 @@ internal class AppState :
                         selectedReportKindName = saved["selectedReportKindName"] as? String ?: selectedReportKindName
                         reportsBudgetId = saved["reportsBudgetId"] as? String ?: reportsBudgetId
                         reportsPeriodMode = saved["reportsPeriodMode"] as? String ?: reportsPeriodMode
-                        reportsRangeMonths = (saved["reportsRangeMonths"] as? Int)?.coerceIn(3, 12) ?: reportsRangeMonths
+                        reportsRangeMonths =
+                            (saved["reportsRangeMonths"] as? Int)?.coerceIn(MIN_REPORT_RANGE_MONTHS, MAX_REPORT_RANGE_MONTHS)
+                                ?: reportsRangeMonths
                         reportsRangePreset = saved["reportsRangePreset"] as? String ?: reportsRangePreset
                         reportsNetWorthRange = saved["reportsNetWorthRange"] as? String ?: reportsNetWorthRange
                         statementCsvMappingsJson = saved["statementCsvMappingsJson"] as? String ?: statementCsvMappingsJson

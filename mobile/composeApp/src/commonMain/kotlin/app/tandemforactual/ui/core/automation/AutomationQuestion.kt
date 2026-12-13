@@ -40,6 +40,11 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
+private const val YEAR_LENGTH = 4
+private const val MONTH_START = 5
+private const val MONTH_END = 7
+private const val DAY_START = 8
+
 /**
  * A budget question asked in someone's own words, as the on-device model understood it: what they want ([ask], one of
  * `left`, `spent`, `budgeted`, `balance`, `ready`, `overspent`, `bills`, `average` or `top`), about which category or
@@ -196,7 +201,9 @@ private suspend fun billsAnswer(
 }
 
 private fun dayLabel(date: String): String =
-    formatShortDate(CalendarDate(date.take(4).toInt(), date.substring(5, 7).toInt(), date.substring(8).toInt()))
+    formatShortDate(
+        CalendarDate(date.take(YEAR_LENGTH).toInt(), date.substring(MONTH_START, MONTH_END).toInt(), date.substring(DAY_START).toInt()),
+    )
 
 private val RANGED_ASKS = setOf("spent", "budgeted", "overspent")
 private const val BILL_DAYS = 7

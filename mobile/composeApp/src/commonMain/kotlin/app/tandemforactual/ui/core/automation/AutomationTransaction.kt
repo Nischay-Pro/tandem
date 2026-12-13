@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.automation
 
+import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -11,56 +12,31 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.WriteLock
-import app.tandemforactual.data.store.cleanMerchantText
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
-import app.tandemforactual.data.store.learnPayeeBoilerplate
 import app.tandemforactual.data.store.markUnreviewed
 import app.tandemforactual.data.store.planBulkEdit
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.load
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
-import app.tandemforactual.ui.core.format.pluralUiText
-import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.session.transactions.BulkSelection
 import app.tandemforactual.ui.core.session.transactions.currentBody
 import app.tandemforactual.ui.core.session.transactions.updateWrite
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
-import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
-import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.automation_account_closed
-import app.tandemforactual.ui.generated.resources.automation_account_missing
-import app.tandemforactual.ui.generated.resources.automation_account_unknown
 import app.tandemforactual.ui.generated.resources.automation_added_hidden
 import app.tandemforactual.ui.generated.resources.automation_added_sealed
 import app.tandemforactual.ui.generated.resources.automation_added_to_approve
 import app.tandemforactual.ui.generated.resources.automation_added_waiting
-import app.tandemforactual.ui.generated.resources.automation_amount_decimals
-import app.tandemforactual.ui.generated.resources.automation_amount_missing
-import app.tandemforactual.ui.generated.resources.automation_amount_sign
-import app.tandemforactual.ui.generated.resources.automation_amount_whole
-import app.tandemforactual.ui.generated.resources.automation_amount_zero
-import app.tandemforactual.ui.generated.resources.automation_cleared_value
-import app.tandemforactual.ui.generated.resources.automation_date_format
-import app.tandemforactual.ui.generated.resources.automation_date_too_far
 import app.tandemforactual.ui.generated.resources.automation_save_failed_open
-import app.tandemforactual.ui.generated.resources.automation_transfer_payee
-import app.tandemforactual.ui.generated.resources.automation_transfer_same
 import app.tandemforactual.ui.generated.resources.automation_transfer_to
-import app.tandemforactual.ui.generated.resources.automation_transfer_unknown
-import app.tandemforactual.ui.generated.resources.session_amount_largest
 import app.tandemforactual.ui.generated.resources.sync_history_added
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -73,6 +49,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.getString
+
+private const val YEAR_MONTH_LENGTH = 7
 
 private val automationWrites = Mutex()
 
@@ -180,8 +158,12 @@ suspend fun addAutomatedTransaction(
             repository.enqueueWrite(writeRequest(operationId, budgetId, transactionId, resolved, notes, nowEpochMs))
         } catch (error: CancellationException) {
             throw error
-        } catch (error: Exception) {
-            throw AutomationException(AutomationErrorCode.SAVE_FAILED, uiText(Res.string.automation_save_failed_open))
+        } catch (error: IllegalStateException) {
+            throw saveFailed(error)
+        } catch (error: IllegalArgumentException) {
+            throw saveFailed(error)
+        } catch (error: SQLiteException) {
+            throw saveFailed(error)
         }
         log.add(AutomatedWrite(transactionId, operationId, externalId, source, nowEpochMs))
         AutomatedTransaction(
@@ -195,6 +177,9 @@ suspend fun addAutomatedTransaction(
             held = reviewFirst,
         )
     }
+
+private fun saveFailed(cause: Exception) =
+    AutomationException(AutomationErrorCode.SAVE_FAILED, uiText(Res.string.automation_save_failed_open), cause)
 
 /**
  * Approves a transaction waiting under To approve, as Approve there does: its notes lose the `#unreviewed` tag through
@@ -270,168 +255,6 @@ private suspend fun resolveTransaction(
     )
 }
 
-/** The amount in minor units, read with the keypad's strict parser; the sign must be given, `-` for money out. */
-internal fun automationAmount(
-    text: String?,
-    settings: BudgetDisplaySettings?,
-): Long {
-    val value = automationInput(text) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
-    if (value.first() !in "+-−") {
-        throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
-    }
-    val amount =
-        parseAmountMinorUnits(value, settings)
-            ?: throw AutomationException(AutomationErrorCode.AMOUNT, transactionAmountInputError(value, settings))
-    return checkedAmount(amount, settings)
-}
-
-private val PLAIN_AMOUNT = Regex("""^([+-])(\d{1,12})(?:\.(\d{1,6}))?$""")
-
-/** A signed amount written with a dot, such as "-12.4"; more decimals than the budget's currency has are refused. */
-internal fun automationPlainAmount(
-    text: String?,
-    settings: BudgetDisplaySettings?,
-): Long {
-    val value =
-        automationInput(text)?.replace('−', '-')
-            ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
-    val match =
-        PLAIN_AMOUNT.matchEntire(value)
-            ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
-    val (sign, whole, fraction) = match.destructured
-    val digits = (settings?.currencyFractionDigits ?: 2).coerceIn(0, 2)
-    val kept = fraction.trimEnd('0')
-    if (kept.length > digits) {
-        throw AutomationException(
-            AutomationErrorCode.AMOUNT,
-            if (digits == 0) {
-                uiText(Res.string.automation_amount_whole)
-            } else {
-                pluralUiText(Res.plurals.automation_amount_decimals, digits, digits)
-            },
-        )
-    }
-    val magnitude = whole.toLong() * 100 + kept.padEnd(2, '0').toLong()
-    return checkedAmount(if (sign == "-") -magnitude else magnitude, settings)
-}
-
-private fun checkedAmount(
-    amount: Long,
-    settings: BudgetDisplaySettings?,
-): Long {
-    if (amount == 0L) throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_zero))
-    if (amount == Long.MIN_VALUE || kotlin.math.abs(amount) > MAX_TRANSACTION_AMOUNT_MINOR_UNITS) {
-        throw AutomationException(
-            AutomationErrorCode.AMOUNT,
-            uiText(Res.string.session_amount_largest, formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS, settings)),
-        )
-    }
-    return amount
-}
-
-internal fun automationAccount(
-    accounts: List<BudgetRecordEntity>,
-    text: String?,
-): BudgetRecordEntity {
-    val name = text ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
-    val account =
-        accounts.matching(name)
-            ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_unknown, name))
-    if (account.recordBody()?.booleanValue("closed") == true) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_closed, account.recordName() ?: name))
-    }
-    return account
-}
-
-/** Which payee automation text means, the name for a new one, and the text as it came when that was cleaned up. */
-internal data class AutomationPayeeChoice(
-    val payee: BudgetRecordEntity?,
-    val newName: String?,
-    val importedText: String?,
-)
-
-/**
- * An exact payee first; otherwise the text with a card processor's tag and bank detail taken off, matched again or
- * used as the new payee's name. The original text stays as the imported payee so rules still see it.
- */
-internal fun automationPayeeChoice(
-    payees: List<BudgetRecordEntity>,
-    text: String,
-): AutomationPayeeChoice {
-    automationPayee(payees, text)?.let { return AutomationPayeeChoice(it, null, null) }
-    val cleaned = cleanMerchantText(text, learnPayeeBoilerplate(payees.mapNotNull { it.recordName() }))
-    if (cleaned == text) return AutomationPayeeChoice(null, text, null)
-    val matched = automationPayee(payees, cleaned)
-    return AutomationPayeeChoice(matched, cleaned.takeIf { matched == null }, text)
-}
-
-/** A transfer's amount without a sign moves money out of the account, to the account it's transferred to. */
-internal fun AutomationTransactionInput.signedForTransfer(): AutomationTransactionInput {
-    val text = automationInput(amount)
-    if (automationInput(transferTo) == null || text == null || text.first() in "+-−") return this
-    return copy(amount = "-$text")
-}
-
-/** The payee that moves money into [destination]; Actual adds the matching transaction there. */
-internal fun transferPayee(
-    payees: List<BudgetRecordEntity>,
-    account: BudgetRecordEntity,
-    destination: BudgetRecordEntity,
-): BudgetRecordEntity {
-    if (destination.recordId == account.recordId) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_transfer_same))
-    }
-    return payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue("transfer_acct") == destination.recordId }
-        ?: throw AutomationException(
-            AutomationErrorCode.ACCOUNT,
-            uiText(Res.string.automation_transfer_unknown, destination.recordName() ?: destination.recordId),
-        )
-}
-
-/** An existing payee by id or name, or null to create one with that name; transfer payees are refused. */
-internal fun automationPayee(
-    payees: List<BudgetRecordEntity>,
-    text: String,
-): BudgetRecordEntity? {
-    val payee = payees.matching(text) ?: return null
-    if (!payee.recordBody()?.stringValue("transfer_acct").isNullOrBlank()) {
-        throw AutomationException(AutomationErrorCode.PAYEE, uiText(Res.string.automation_transfer_payee))
-    }
-    return payee
-}
-
-internal fun automationDate(
-    text: String?,
-    todayIso: String,
-): String {
-    val value = automationInput(text) ?: return todayIso
-    val validation = validateTransactionDate(value, todayIso, confirmedFutureDate = null)
-    return when (validation.status) {
-        TransactionDateValidationStatus.VALID -> {
-            checkNotNull(validation.date)
-        }
-
-        TransactionDateValidationStatus.CONFIRMATION_REQUIRED -> {
-            throw AutomationException(AutomationErrorCode.DATE, uiText(Res.string.automation_date_too_far))
-        }
-
-        else -> {
-            throw AutomationException(AutomationErrorCode.DATE, uiText(Res.string.automation_date_format, todayIso))
-        }
-    }
-}
-
-internal fun automationCleared(text: String?): Boolean =
-    when (automationInput(text)?.lowercase()) {
-        null, "false", "no", "0", "off" -> false
-        "true", "yes", "1", "on" -> true
-        else -> throw AutomationException(AutomationErrorCode.CLEARED, uiText(Res.string.automation_cleared_value))
-    }
-
-/** The record with this id, or else the first with this name, ignoring case. */
-internal fun List<BudgetRecordEntity>.matching(text: String): BudgetRecordEntity? =
-    firstOrNull { it.recordId == text } ?: firstOrNull { it.recordName()?.trim().equals(text, ignoreCase = true) }
-
 private fun writeRequest(
     operationId: String,
     budgetId: String,
@@ -473,7 +296,7 @@ private fun writeRequest(
                 categoryId = categoryId,
                 payeeId = payeeId,
                 amountMinor = resolved.amountMinor,
-                budgetMonth = resolved.date.take(7),
+                budgetMonth = resolved.date.take(YEAR_MONTH_LENGTH),
             ),
     )
 }

@@ -1,7 +1,5 @@
 package app.tandemforactual.ui.core.state
 
-import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
 import app.tandemforactual.ui.core.format.asUiText
@@ -332,43 +330,12 @@ class LiveBudgetModelsTest {
     @Test
     fun projectsQueuedOfflineBudgetChangesAndClearsPendingMarksAfterSync() {
         val originalMonth =
-            record(
-                type = "budget-month",
-                id = "2026-11",
-                json =
-                    """{"month":"2026-11","toBudget":6000,"forNextMonth":0,"totalBudgeted":-5000,"categoryGroups":[{"id":"home","categories":[{"id":"rent","budgeted":2500,"activity":-2000,"balance":500,"carryover":true},{"id":"groceries","budgeted":1500,"activity":-800,"balance":700,"carryover":false},{"id":"dining","budgeted":1000,"activity":-700,"balance":300,"carryover":false}]}]}""",
+            novemberMonth(
+                """{"month":"2026-11","toBudget":6000,"forNextMonth":0,"totalBudgeted":-5000,"categoryGroups":[{"id":"home","categories":[{"id":"rent","budgeted":2500,"activity":-2000,"balance":500,"carryover":true},{"id":"groceries","budgeted":1500,"activity":-800,"balance":700,"carryover":false},{"id":"dining","budgeted":1000,"activity":-700,"balance":300,"carryover":false}]}]}""",
             )
-        val categories =
-            listOf(
-                record(type = "category", id = "rent", name = "Rent"),
-                record(type = "category", id = "groceries", name = "Groceries"),
-                record(type = "category", id = "dining", name = "Dining"),
-            )
+        val categories = homeCategories()
         val groups = listOf(record(type = "category-group", id = "home", name = "Home"))
-        val queuedMoves =
-            listOf(
-                queuedBudgetMutation(
-                    BudgetReorderKind.SET_CATEGORY_AMOUNT,
-                    itemId = "groceries",
-                    payload = """{"month":"2026-11","amountMinor":2400}""",
-                ),
-                queuedBudgetMutation(
-                    BudgetReorderKind.SET_CATEGORY_CARRYOVER,
-                    itemId = "dining",
-                    payload = """{"month":"2026-11","enabled":true}""",
-                ),
-                queuedBudgetMutation(
-                    BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
-                    itemId = "2026-11",
-                    payload = """{"month":"2026-11","amountMinor":1200}""",
-                ),
-                queuedBudgetMutation(
-                    BudgetReorderKind.MOVE_BUDGET_MONEY,
-                    itemId = "groceries:dining",
-                    payload =
-                        """{"month":"2026-11","fromCategoryId":"groceries","toCategoryId":"dining","amountMinor":300}""",
-                ),
-            )
+        val queuedMoves = offlineBudgetMoves()
         val offlineQueue =
             queuedMoves.fold(BudgetReorderQueueState()) { queue, move ->
                 queue.enqueue(move)
@@ -404,11 +371,8 @@ class LiveBudgetModelsTest {
         assertTrue(projectedCategories["dining"]?.carryover == true)
 
         val syncedMonth =
-            record(
-                type = "budget-month",
-                id = "2026-11",
-                json =
-                    """{"month":"2026-11","toBudget":3900,"forNextMonth":1200,"totalBudgeted":-5900,"categoryGroups":[{"id":"home","categories":[{"id":"rent","budgeted":2500,"activity":-2000,"balance":500,"carryover":true},{"id":"groceries","budgeted":2100,"activity":-800,"balance":1300,"carryover":false},{"id":"dining","budgeted":1300,"activity":-700,"balance":600,"carryover":true}]}]}""",
+            novemberMonth(
+                """{"month":"2026-11","toBudget":3900,"forNextMonth":1200,"totalBudgeted":-5900,"categoryGroups":[{"id":"home","categories":[{"id":"rent","budgeted":2500,"activity":-2000,"balance":500,"carryover":true},{"id":"groceries","budgeted":2100,"activity":-800,"balance":1300,"carryover":false},{"id":"dining","budgeted":1300,"activity":-700,"balance":600,"carryover":true}]}]}""",
             )
         val afterSync = liveBudgetMonthSummary(syncedMonth, categories, groups)
         val synced = requireNotNull(afterSync)
@@ -559,226 +523,41 @@ class LiveBudgetModelsTest {
         assertEquals(250, local.recordBody()?.longValue("balance_current"))
         assertNull(invalid.recordBody())
     }
-
-    @Test
-    fun mapsUpcomingSchedulesAndOmitsCompletedOrUndatedRows() {
-        val schedules =
-            listOf(
-                record(
-                    type = "schedule",
-                    id = "rent",
-                    json =
-                        """
-                        {"id":"rent","name":"Rent","payee":"landlord","account":"checking",
-                         "amount":150000,"next_date":"2026-11-15","completed":false,
-                         "date":{"frequency":"monthly","start":"2026-11-15"}}
-                        """.trimIndent(),
-                ),
-                record(
-                    type = "schedule",
-                    id = "variable",
-                    json =
-                        """
-                        {"id":"variable","payee":"utility","account":"checking",
-                         "amount":{"num1":5000,"num2":12000},"next_date":"2026-11-18",
-                         "date":"2026-11-18"}
-                        """.trimIndent(),
-                ),
-                record(
-                    type = "schedule",
-                    id = "completed",
-                    json = """{"id":"completed","next_date":"2026-11-01","completed":true}""",
-                ),
-                record(type = "schedule", id = "undated", json = """{"id":"undated"}"""),
-            )
-
-        val upcoming =
-            liveScheduleSummaries(
-                schedules,
-                listOf(
-                    record(type = "payee", id = "landlord", name = "North Apartments"),
-                    record(type = "payee", id = "utility", name = "Electric Company"),
-                ),
-                listOf(record(type = "account", id = "checking", name = "Household Checking")),
-                unnamed = UNNAMED_SCHEDULE,
-            )
-
-        assertEquals(listOf("rent", "variable"), upcoming.map { it.id })
-        assertEquals("Rent", upcoming.first().name)
-        assertEquals("Household Checking", upcoming.first().accountName)
-        assertEquals(150_000, upcoming.first().amountMinor)
-        assertEquals(5_000L to 12_000L, upcoming.last().amountRangeMinor)
-        assertTrue(upcoming.first().canSkip)
-        assertFalse(upcoming.last().canSkip)
-    }
-
-    @Test
-    fun appliesQueuedScheduleEditsAndDeletesToTheLocalUpcomingList() {
-        val schedules =
-            listOf(
-                record(
-                    type = "schedule",
-                    id = "rent",
-                    json =
-                        """{"id":"rent","name":"Rent","payee":"landlord","account":"checking","amount":150000,"next_date":"2026-11-15","date":{"frequency":"monthly","start":"2026-11-15"}}""",
-                ),
-                record(
-                    type = "schedule",
-                    id = "utility",
-                    json =
-                        """{"id":"utility","name":"Power","payee":"utility","account":"checking","amount":5000,"next_date":"2026-11-18","date":{"frequency":"monthly","start":"2026-11-18"}}""",
-                ),
-            )
-        val queuedActions =
-            listOf(
-                scheduleAction(
-                    id = "edit-rent",
-                    recordId = "rent",
-                    action = "edit",
-                    patchJson =
-                        """{"fields":{"name":"New Rent","accountId":"checking","payeeId":"landlord","amountMinor":165000,"amountOp":"is","date":{"frequency":"monthly","start":"2026-11-20"}}}""",
-                ),
-                scheduleAction(id = "delete-utility", recordId = "utility", action = "delete", patchJson = "{}"),
-            )
-
-        val upcoming =
-            liveScheduleSummaries(
-                schedules,
-                listOf(record(type = "payee", id = "landlord", name = "North Apartments")),
-                listOf(record(type = "account", id = "checking", name = "Household Checking")),
-                queuedActions,
-                UNNAMED_SCHEDULE,
-            )
-
-        assertEquals(listOf("rent"), upcoming.map { it.id })
-        assertEquals("New Rent", upcoming.single().name)
-        assertEquals("2026-11-20", upcoming.single().nextDate)
-        assertEquals(165_000L, upcoming.single().amountMinor)
-    }
-
-    @Test
-    fun theRegisterShowsMissedDueAndComingScheduledTransactions() {
-        fun schedule(
-            id: String,
-            next: String,
-            date: String,
-            account: String = "checking",
-        ) = LiveScheduleSummary(id, id, next, date, account, null, null, -1_000, null, "is", true)
-        val schedules =
-            listOf(
-                schedule("rent", "2026-11-18", """{"frequency":"monthly","start":"2026-08-18"}"""),
-                schedule("gym", "2026-11-21", """{"frequency":"weekly","start":"2026-11-07"}"""),
-                schedule("paid", "2026-11-22", "\"2026-11-22\""),
-                schedule("far", "2026-12-20", "\"2026-12-20\""),
-                schedule("other", "2026-11-21", "\"2026-11-21\"", account = "savings"),
-            )
-        val transactions = listOf(record(type = "transaction", id = "t1", json = """{"id":"t1","schedule":"paid","date":"2026-11-20"}"""))
-
-        val shown = scheduledOccurrences(schedules, transactions, "checking", "2026-11-21")
-
-        assertEquals(
-            listOf(
-                Triple("rent", "2026-11-18", OccurrenceStatus.MISSED),
-                Triple("gym", "2026-11-21", OccurrenceStatus.DUE),
-                Triple("gym", "2026-11-28", OccurrenceStatus.UPCOMING),
-            ),
-            shown.map { Triple(it.schedule.id, it.date, it.status) },
-        )
-        assertTrue(scheduledOccurrences(schedules, transactions, "checking", "soon").isEmpty())
-    }
-
-    @Test
-    fun aScheduleToATransferPayeeKnowsTheAccountItMovesMoneyTo() {
-        val schedules =
-            listOf(
-                record(
-                    type = "schedule",
-                    id = "save",
-                    json = """{"id":"save","payee":"to-savings","account":"checking","amount":-5000,"next_date":"2026-12-05"}""",
-                ),
-                record(type = "schedule", id = "rent", json = """{"id":"rent","payee":"landlord","next_date":"2026-12-01"}"""),
-            )
-        val payees =
-            listOf(
-                record(type = "payee", id = "to-savings", name = "Savings", json = """{"id":"to-savings","transfer_acct":"savings"}"""),
-                record(type = "payee", id = "landlord", name = "North Apartments"),
-            )
-
-        val upcoming = liveScheduleSummaries(schedules, payees, emptyList(), unnamed = UNNAMED_SCHEDULE)
-
-        assertEquals(listOf(null, "savings"), upcoming.map { it.transferAccountId })
-    }
-
-    @Test
-    fun aScheduleWithoutANameOrPayeeUsesTheGivenName() {
-        val schedules = listOf(record(type = "schedule", id = "bare", json = """{"id":"bare","next_date":"2026-12-01"}"""))
-
-        val upcoming = liveScheduleSummaries(schedules, emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
-
-        assertEquals(listOf(UNNAMED_SCHEDULE), upcoming.map { it.name })
-    }
-
-    @Test
-    fun showsAScheduleCreatedOnThisDeviceUntilActualHasIt() {
-        val queued =
-            listOf(
-                scheduleAction(
-                    id = "create-gym",
-                    recordId = "gym",
-                    action = "create",
-                    patchJson =
-                        """{"fields":{"accountId":"checking","payeeId":"club","amountOp":"isbetween",""" +
-                            """"amountRangeMinor":{"num1":-5000,"num2":-4000},"postsTransaction":true,""" +
-                            """"date":{"frequency":"monthly","start":"2026-12-03"}}}""",
-                ),
-                scheduleAction(id = "create-broken", recordId = "broken", action = "create", patchJson = """{"fields":{}}"""),
-            )
-        val payees = listOf(record(type = "payee", id = "club", name = "Climbing club"))
-        val accounts = listOf(record(type = "account", id = "checking", name = "Household Checking"))
-
-        val gym = liveScheduleSummaries(emptyList(), payees, accounts, queued, UNNAMED_SCHEDULE).single()
-
-        assertEquals("Climbing club", gym.name)
-        assertEquals("2026-12-03", gym.nextDate)
-        assertEquals(-5_000L to -4_000L, gym.amountRangeMinor)
-        assertEquals("Household Checking", gym.accountName)
-        assertTrue(gym.postsTransaction)
-        val confirmed = record(type = "schedule", id = "gym", json = """{"id":"gym","name":"Gym","next_date":"2026-12-03"}""")
-        assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, queued, UNNAMED_SCHEDULE).single().name)
-    }
 }
 
-private const val UNNAMED_SCHEDULE = "Unnamed schedule"
+private fun novemberMonth(json: String) = record(type = "budget-month", id = "2026-11", json = json)
 
-private fun scheduleAction(
-    id: String,
-    recordId: String,
-    action: String,
-    patchJson: String,
-) = OutboxOperationEntity(
-    operationId = id,
-    idempotencyKey = "schedule-action:$id",
-    budgetId = "budget",
-    recordType = "schedule-action",
-    recordId = recordId,
-    action = action,
-    baseRevision = null,
-    baseSnapshotJson = null,
-    patchJson = patchJson,
-    optimisticJson = null,
-    optimisticRecordDate = null,
-    optimisticAccountId = null,
-    optimisticCategoryId = null,
-    optimisticPayeeId = null,
-    optimisticAmountMinor = null,
-    optimisticBudgetMonth = null,
-    status = "queued",
-    attemptCount = 0,
-    serverOperationId = null,
-    lastErrorCode = null,
-    createdAtEpochMs = 1L,
-    updatedAtEpochMs = 1L,
-)
+private fun homeCategories() =
+    listOf(
+        record(type = "category", id = "rent", name = "Rent"),
+        record(type = "category", id = "groceries", name = "Groceries"),
+        record(type = "category", id = "dining", name = "Dining"),
+    )
+
+private fun offlineBudgetMoves() =
+    listOf(
+        queuedBudgetMutation(
+            BudgetReorderKind.SET_CATEGORY_AMOUNT,
+            itemId = "groceries",
+            payload = """{"month":"2026-11","amountMinor":2400}""",
+        ),
+        queuedBudgetMutation(
+            BudgetReorderKind.SET_CATEGORY_CARRYOVER,
+            itemId = "dining",
+            payload = """{"month":"2026-11","enabled":true}""",
+        ),
+        queuedBudgetMutation(
+            BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
+            itemId = "2026-11",
+            payload = """{"month":"2026-11","amountMinor":1200}""",
+        ),
+        queuedBudgetMutation(
+            BudgetReorderKind.MOVE_BUDGET_MONEY,
+            itemId = "groceries:dining",
+            payload =
+                """{"month":"2026-11","fromCategoryId":"groceries","toCategoryId":"dining","amountMinor":300}""",
+        ),
+    )
 
 private fun queuedBudgetMutation(
     kind: BudgetReorderKind,
@@ -793,28 +572,4 @@ private fun queuedBudgetMutation(
     desiredOrder = emptyList(),
     encryptionPassword = null,
     payloadJson = payload,
-)
-
-private fun record(
-    type: String,
-    id: String,
-    name: String? = null,
-    json: String? = null,
-) = BudgetRecordEntity(
-    budgetId = "budget",
-    recordType = type,
-    recordId = id,
-    remoteJson = json,
-    remoteRevision = "revision",
-    localJson = null,
-    localDeleted = false,
-    remoteDeleted = false,
-    syncGeneration = "generation",
-    recordDate = null,
-    accountId = null,
-    categoryId = null,
-    payeeId = null,
-    amountMinor = null,
-    budgetMonth = null,
-    displayName = name,
 )

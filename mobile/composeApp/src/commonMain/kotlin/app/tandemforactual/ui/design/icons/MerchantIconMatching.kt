@@ -65,6 +65,14 @@ internal class MerchantAliasMatcher<T> {
         var value: T? = null
         var titleMatch = false
         var licensePriority = Int.MAX_VALUE
+
+        fun yieldsTo(
+            licensePriority: Int,
+            isTitle: Boolean,
+        ): Boolean =
+            value == null ||
+                licensePriority < this.licensePriority ||
+                (licensePriority == this.licensePriority && isTitle && !titleMatch)
     }
 
     private val root = Node<T>()
@@ -83,11 +91,7 @@ internal class MerchantAliasMatcher<T> {
         var node = root
         for (word in words) node = node.children.getOrPut(word) { Node() }
 
-        if (
-            node.value == null ||
-            licensePriority < node.licensePriority ||
-            (licensePriority == node.licensePriority && isTitle && !node.titleMatch)
-        ) {
+        if (node.yieldsTo(licensePriority, isTitle)) {
             node.value = value
             node.titleMatch = isTitle
             node.licensePriority = licensePriority
@@ -107,9 +111,10 @@ internal class MerchantAliasMatcher<T> {
         var bestValue: T? = null
         for (index in words.indices) {
             node = node.children[words[index]] ?: break
-            val value = node.value ?: continue
-            val suffix = words.drop(index + 1)
-            if (suffix.isEmpty() || isStoreNumberSuffix(suffix)) bestValue = value
+            node.value?.let { value ->
+                val suffix = words.drop(index + 1)
+                if (suffix.isEmpty() || isStoreNumberSuffix(suffix)) bestValue = value
+            }
         }
         return bestValue
     }
@@ -125,12 +130,13 @@ internal class MerchantAliasMatcher<T> {
             var node = root
             for (end in start until words.size) {
                 node = node.children[words[end]] ?: break
-                val value = node.value ?: continue
-                val matchLength = end - start + 1
-                if (matchLength > bestLength || (matchLength == bestLength && node.licensePriority < bestPriority)) {
-                    bestValue = value
-                    bestLength = matchLength
-                    bestPriority = node.licensePriority
+                node.value?.let { value ->
+                    val matchLength = end - start + 1
+                    if (matchLength > bestLength || (matchLength == bestLength && node.licensePriority < bestPriority)) {
+                        bestValue = value
+                        bestLength = matchLength
+                        bestPriority = node.licensePriority
+                    }
                 }
             }
         }

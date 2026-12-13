@@ -6,33 +6,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 
-/**
- * Counts two-finger taps: both fingers down together, barely moving, lifted within [tapMillis]. Two of them no more
- * than [gapMillis] apart make a double tap.
- */
-internal class TwoFingerTaps(
-    private val tapMillis: Long,
-    private val gapMillis: Long,
-) {
-    private var lastTapEnd: Long? = null
-
-    /** Whether this gesture finishes a two-finger double tap. */
-    fun onGesture(
-        fingers: Int,
-        moved: Boolean,
-        startMillis: Long,
-        endMillis: Long,
-    ): Boolean {
-        val tap = fingers == 2 && !moved && endMillis - startMillis <= tapMillis
-        val previous = lastTapEnd
-        lastTapEnd = null
-        if (!tap) return false
-        if (previous != null && startMillis - previous <= gapMillis) return true
-        lastTapEnd = endMillis
-        return false
-    }
-}
-
 /** Calls [onDoubleTap] on a two-finger double tap anywhere inside, without taking touches from what's underneath. */
 internal fun Modifier.twoFingerDoubleTap(
     enabled: Boolean,

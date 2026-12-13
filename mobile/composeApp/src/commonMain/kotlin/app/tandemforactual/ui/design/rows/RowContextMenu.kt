@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -41,14 +40,6 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import kotlin.math.roundToInt
-
-/** One choice in a row's right-click menu. */
-internal class RowMenuAction(
-    val label: String,
-    val icon: ImageVector,
-    val destructive: Boolean = false,
-    val onClick: () -> Unit,
-)
 
 /**
  * Wraps a row so a right-click or secondary tap opens [actions] at the pointer, the same choices long-press and swipe give.

@@ -114,22 +114,6 @@ internal class IosPlanningFolderFiles(
 
     private fun child(name: String): NSURL = checkNotNull(folder().URLByAppendingPathComponent(name))
 
-    /** The real name behind an iCloud placeholder such as `.name.icloud`, which older iOS versions list for files not downloaded. */
-    private fun placeholderFor(name: String): String? =
-        name.takeIf { it.startsWith(".") && it.endsWith(".icloud") }?.removePrefix(".")?.removeSuffix(".icloud")
-
-    /** Runs a coordinated step and returns what it handed to `done`; it fails when the coordinator never ran it. */
-    private fun <T> coordinated(step: (NSFileCoordinator, (T?) -> Unit) -> Unit): T? {
-        var ran = false
-        var result: T? = null
-        step(NSFileCoordinator(filePresenter = null)) {
-            ran = true
-            result = it
-        }
-        check(ran) { "The planning folder couldn’t be reached" }
-        return result
-    }
-
     private fun <T> inFolder(block: (accessing: Boolean) -> T): T {
         val folder = folder()
         val accessing = folder.startAccessingSecurityScopedResource()
@@ -139,6 +123,22 @@ internal class IosPlanningFolderFiles(
             if (accessing) folder.stopAccessingSecurityScopedResource()
         }
     }
+}
+
+/** The real name behind an iCloud placeholder such as `.name.icloud`, which older iOS versions list for files not downloaded. */
+private fun placeholderFor(name: String): String? =
+    name.takeIf { it.startsWith(".") && it.endsWith(".icloud") }?.removePrefix(".")?.removeSuffix(".icloud")
+
+/** Runs a coordinated step and returns what it handed to `done`; it fails when the coordinator never ran it. */
+private fun <T> coordinated(step: (NSFileCoordinator, (T?) -> Unit) -> Unit): T? {
+    var ran = false
+    var result: T? = null
+    step(NSFileCoordinator(filePresenter = null)) {
+        ran = true
+        result = it
+    }
+    check(ran) { "The planning folder couldn’t be reached" }
+    return result
 }
 
 private fun NSData.toByteArray(): ByteArray {

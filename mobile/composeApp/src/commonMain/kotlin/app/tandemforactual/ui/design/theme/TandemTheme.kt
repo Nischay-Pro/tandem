@@ -22,18 +22,42 @@ internal const val TANDEM_STATUS_CHIP_TINT_ALPHA = 0.08f
 internal const val TANDEM_BADGE_TINT_ALPHA = 0.03f
 internal val TANDEM_BADGE_OUTLINE_WIDTH = 1.dp
 
+private val actualPurpleAccentLight = Color(0xFF7047E8)
+private val actualPurpleAccentDark = Color(0xFFB9A8FF)
+
+private val clarityAccentLight = Color(0xFF176B4B)
+private val clarityAccentDark = Color(0xFF76DDA6)
+
+private val warmAccentLight = Color(0xFFA84D2A)
+private val warmAccentDark = Color(0xFFFFB98B)
+
+private val tealAccentLight = Color(0xFF006C70)
+private val tealAccentDark = Color(0xFF54D7CE)
+
+private val blueAccentLight = Color(0xFF0055A4)
+private val blueAccentDark = Color(0xFF85C1FF)
+
+private val violetAccentLight = Color(0xFF6941A5)
+private val violetAccentDark = Color(0xFFC6AAFF)
+
+private val amberAccentLight = Color(0xFF8A4C00)
+private val amberAccentDark = Color(0xFFFFD08A)
+
+private val roseAccentLight = Color(0xFFB22650)
+private val roseAccentDark = Color(0xFFFFABC1)
+
 internal enum class AccentChoice(
     val lightColor: Color,
     val darkColor: Color,
 ) {
-    ACTUAL_PURPLE(Color(0xFF7047E8), Color(0xFFB9A8FF)),
-    CLARITY(Color(0xFF176B4B), Color(0xFF76DDA6)),
-    WARM(Color(0xFFA84D2A), Color(0xFFFFB98B)),
-    TEAL(Color(0xFF006C70), Color(0xFF54D7CE)),
-    BLUE(Color(0xFF0055A4), Color(0xFF85C1FF)),
-    VIOLET(Color(0xFF6941A5), Color(0xFFC6AAFF)),
-    AMBER(Color(0xFF8A4C00), Color(0xFFFFD08A)),
-    ROSE(Color(0xFFB22650), Color(0xFFFFABC1)),
+    ACTUAL_PURPLE(actualPurpleAccentLight, actualPurpleAccentDark),
+    CLARITY(clarityAccentLight, clarityAccentDark),
+    WARM(warmAccentLight, warmAccentDark),
+    TEAL(tealAccentLight, tealAccentDark),
+    BLUE(blueAccentLight, blueAccentDark),
+    VIOLET(violetAccentLight, violetAccentDark),
+    AMBER(amberAccentLight, amberAccentDark),
+    ROSE(roseAccentLight, roseAccentDark),
 }
 
 internal fun AccentChoice.colorFor(isDark: Boolean): Color = if (isDark) darkColor else lightColor
@@ -224,12 +248,14 @@ private val lightCategoryColors =
 
 internal val LocalReduceMotion = staticCompositionLocalOf { false }
 
+private const val WCAG_LUMINANCE_FLARE = 0.05f
+
 internal fun wcagContrastRatio(
     foreground: Color,
     background: Color,
 ): Float {
     val (lighter, darker) = listOf(foreground.luminance(), background.luminance()).sortedDescending()
-    return (lighter + 0.05f) / (darker + 0.05f)
+    return (lighter + WCAG_LUMINANCE_FLARE) / (darker + WCAG_LUMINANCE_FLARE)
 }
 
 internal fun isDarkTheme(
@@ -288,13 +314,84 @@ private data class TandemSurfaceColors(
     val muted: Color,
 )
 
+private val pureBlackSurface = Color(0xFF101116)
+private val pureBlackRaised = Color(0xFF1B1D25)
+private val pureBlackBorder = Color(0xFF30313C)
+private val pureBlackOutline = Color(0xFF6A6978)
+
 private fun TandemSurfaceColors.onPureBlack(): TandemSurfaceColors =
     copy(
         background = Color.Black,
-        surface = Color(0xFF101116),
-        raised = Color(0xFF1B1D25),
-        border = Color(0xFF30313C),
-        outline = Color(0xFF6A6978),
+        surface = pureBlackSurface,
+        raised = pureBlackRaised,
+        border = pureBlackBorder,
+        outline = pureBlackOutline,
+    )
+
+private val clarityDarkSurfaces =
+    TandemSurfaceColors(
+        background = Color(0xFF09180F),
+        surface = Color(0xFF11251A),
+        raised = Color(0xFF1A3324),
+        border = Color(0xFF2D4A38),
+        outline = Color(0xFF657F6D),
+        text = Color(0xFFEEF8F0),
+        muted = Color(0xFFB6CCBA),
+    )
+
+private val clarityLightSurfaces =
+    TandemSurfaceColors(
+        background = Color(0xFFF3F8F4),
+        surface = Color.White,
+        raised = Color(0xFFF7FBF8),
+        border = Color(0xFFDCE8DF),
+        outline = Color(0xFF819086),
+        text = Color(0xFF19251D),
+        muted = Color(0xFF526358),
+    )
+
+private val warmDarkSurfaces =
+    TandemSurfaceColors(
+        background = Color(0xFF1A100B),
+        surface = Color(0xFF291A12),
+        raised = Color(0xFF39251B),
+        border = Color(0xFF543A2B),
+        outline = Color(0xFF8A6F5E),
+        text = Color(0xFFFFF3EA),
+        muted = Color(0xFFE3C6B0),
+    )
+
+private val warmLightSurfaces =
+    TandemSurfaceColors(
+        background = Color(0xFFFBF5F0),
+        surface = Color.White,
+        raised = Color(0xFFFFF9F5),
+        border = Color(0xFFEBDDD2),
+        outline = Color(0xFF9A897E),
+        text = Color(0xFF2E251F),
+        muted = Color(0xFF69564B),
+    )
+
+private val defaultDarkSurfaces =
+    TandemSurfaceColors(
+        background = Color(0xFF100F19),
+        surface = Color(0xFF171622),
+        raised = Color(0xFF211F31),
+        border = Color(0xFF39364E),
+        outline = Color(0xFF6E6B81),
+        text = Color(0xFFF6F3FF),
+        muted = Color(0xFFC2BDD2),
+    )
+
+private val defaultLightSurfaces =
+    TandemSurfaceColors(
+        background = Color(0xFFF6F4FC),
+        surface = Color.White,
+        raised = Color(0xFFFAF9FF),
+        border = Color(0xFFE2DFF0),
+        outline = Color(0xFF8D899D),
+        text = Color(0xFF1E1B2B),
+        muted = Color(0xFF5B576D),
     )
 
 private fun tandemSurfaceColors(
@@ -302,77 +399,12 @@ private fun tandemSurfaceColors(
     isDark: Boolean,
 ): TandemSurfaceColors =
     when {
-        accent == AccentChoice.CLARITY && isDark -> {
-            TandemSurfaceColors(
-                background = Color(0xFF09180F),
-                surface = Color(0xFF11251A),
-                raised = Color(0xFF1A3324),
-                border = Color(0xFF2D4A38),
-                outline = Color(0xFF657F6D),
-                text = Color(0xFFEEF8F0),
-                muted = Color(0xFFB6CCBA),
-            )
-        }
-
-        accent == AccentChoice.CLARITY -> {
-            TandemSurfaceColors(
-                background = Color(0xFFF3F8F4),
-                surface = Color.White,
-                raised = Color(0xFFF7FBF8),
-                border = Color(0xFFDCE8DF),
-                outline = Color(0xFF819086),
-                text = Color(0xFF19251D),
-                muted = Color(0xFF526358),
-            )
-        }
-
-        accent == AccentChoice.WARM && isDark -> {
-            TandemSurfaceColors(
-                background = Color(0xFF1A100B),
-                surface = Color(0xFF291A12),
-                raised = Color(0xFF39251B),
-                border = Color(0xFF543A2B),
-                outline = Color(0xFF8A6F5E),
-                text = Color(0xFFFFF3EA),
-                muted = Color(0xFFE3C6B0),
-            )
-        }
-
-        accent == AccentChoice.WARM -> {
-            TandemSurfaceColors(
-                background = Color(0xFFFBF5F0),
-                surface = Color.White,
-                raised = Color(0xFFFFF9F5),
-                border = Color(0xFFEBDDD2),
-                outline = Color(0xFF9A897E),
-                text = Color(0xFF2E251F),
-                muted = Color(0xFF69564B),
-            )
-        }
-
-        isDark -> {
-            TandemSurfaceColors(
-                background = Color(0xFF100F19),
-                surface = Color(0xFF171622),
-                raised = Color(0xFF211F31),
-                border = Color(0xFF39364E),
-                outline = Color(0xFF6E6B81),
-                text = Color(0xFFF6F3FF),
-                muted = Color(0xFFC2BDD2),
-            )
-        }
-
-        else -> {
-            TandemSurfaceColors(
-                background = Color(0xFFF6F4FC),
-                surface = Color.White,
-                raised = Color(0xFFFAF9FF),
-                border = Color(0xFFE2DFF0),
-                outline = Color(0xFF8D899D),
-                text = Color(0xFF1E1B2B),
-                muted = Color(0xFF5B576D),
-            )
-        }
+        accent == AccentChoice.CLARITY && isDark -> clarityDarkSurfaces
+        accent == AccentChoice.CLARITY -> clarityLightSurfaces
+        accent == AccentChoice.WARM && isDark -> warmDarkSurfaces
+        accent == AccentChoice.WARM -> warmLightSurfaces
+        isDark -> defaultDarkSurfaces
+        else -> defaultLightSurfaces
     }
 
 internal val tandemPalette: TandemPalette

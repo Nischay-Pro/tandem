@@ -107,11 +107,7 @@ private fun ReimbursementDialog(
     var claimBy by remember { mutableStateOf<String?>(null) }
     val minor = reimbursementOwed(state.parseAmountMinorUnits(owed))
     val date = state.transactionDate.takeIf { it.length == 10 && it[4] == '-' }
-    val claimPlans =
-        mobileSession.planning.retirementProfiles
-            .map { it.planId }
-            .filter { it in Reimbursement.claimPlans }
-            .mapNotNull(RetirementPlans::byId)
+    val claimPlans = claimPlansFor(mobileSession)
     TandemChoiceDialog(visible = true, onDismissRequest = onClose) {
         SheetCard(
             maxWidth = 480.dp,
@@ -128,17 +124,7 @@ private fun ReimbursementDialog(
                     if (minor == null) return@TandemActionButton
                     onClose()
                     scope.launch {
-                        mobileSession.planning.saveReimbursement(
-                            state.selectedBudgetId,
-                            Reimbursement(
-                                state.selectedTransactionRecordId,
-                                minor,
-                                from.trim().ifBlank { null },
-                                state.transactionPayee.ifBlank { null },
-                                date,
-                                claimBy = claimBy,
-                            ),
-                        )
+                        mobileSession.planning.saveReimbursement(state.selectedBudgetId, state.reimbursementFor(minor, from, date, claimBy))
                     }
                 }
             },
@@ -170,3 +156,23 @@ private fun ReimbursementDialog(
         }
     }
 }
+
+private fun claimPlansFor(mobileSession: TandemMobileSession) =
+    mobileSession.planning.retirementProfiles
+        .map { it.planId }
+        .filter { it in Reimbursement.claimPlans }
+        .mapNotNull(RetirementPlans::byId)
+
+private fun AppState.reimbursementFor(
+    minor: Long,
+    from: String,
+    date: String?,
+    claimBy: String?,
+) = Reimbursement(
+    selectedTransactionRecordId,
+    minor,
+    from.trim().ifBlank { null },
+    transactionPayee.ifBlank { null },
+    date,
+    claimBy = claimBy,
+)

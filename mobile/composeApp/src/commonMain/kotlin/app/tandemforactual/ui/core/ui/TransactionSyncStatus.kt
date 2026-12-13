@@ -58,9 +58,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private fun transactionSyncRank(status: String): Int =
     when (status) {
-        "rejected", "conflict" -> 3
-        "uncertain" -> 2
-        "sending" -> 1
+        "rejected", "conflict" -> NEEDS_REVIEW_RANK
+        "uncertain" -> UNCERTAIN_RANK
+        "sending" -> SENDING_RANK
         else -> 0
     }
 
@@ -70,7 +70,7 @@ internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity
         .groupBy { it.recordId }
         .mapValues { (_, operations) -> operations.maxBy { transactionSyncRank(it.status) } }
 
-internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= 2
+internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= UNCERTAIN_RANK
 
 internal fun transactionSyncShortLabel(status: String): StringResource =
     when (status) {
@@ -172,3 +172,7 @@ internal fun TransactionSyncNotice(
         }
     })
 }
+
+private const val NEEDS_REVIEW_RANK = 3
+private const val UNCERTAIN_RANK = 2
+private const val SENDING_RANK = 1

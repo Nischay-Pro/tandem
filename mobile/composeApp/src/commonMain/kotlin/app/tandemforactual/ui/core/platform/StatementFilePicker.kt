@@ -1,18 +1,14 @@
 package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
-import app.tandemforactual.ui.core.format.UiText
-
-internal class PickedStatementFile(
-    val name: String,
-    val contents: String?,
-    val errorMessage: UiText? = null,
-    val bytes: ByteArray? = null,
-)
 
 internal const val MAX_STATEMENT_IMPORT_CHARS = 10_000_000
 internal const val MAX_STATEMENT_IMPORT_BYTES = 10_000_000
 internal const val MAX_BINARY_FILE_BYTES = 200_000_000
+private const val BITS_PER_BYTE = 8
+private const val BOM_HIGH_BYTE = 0xFE
+private const val BOM_LOW_BYTE = 0xFF
+private const val SNIFFED_BYTES = 4
 
 internal fun decodeStatementBytes(bytes: ByteArray): String =
     decodeUtf16(bytes) ?: runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }
@@ -60,22 +56,28 @@ private fun decodeUtf16(bytes: ByteArray): String? {
     if (bytes.size < 2) return null
     val first = bytes[0].toInt() and 0xFF
     val second = bytes[1].toInt() and 0xFF
-    val bigEndian =
-        when {
-            first == 0xFE && second == 0xFF -> true
-            first == 0xFF && second == 0xFE -> false
-            bytes.size >= 4 && first != 0 && second == 0 && bytes[3].toInt() == 0 -> false
-            bytes.size >= 4 && first == 0 && second != 0 && bytes[2].toInt() == 0 -> true
-            else -> return null
-        }
-    val start = if (first + second == 0xFE + 0xFF) 2 else 0
+    val bigEndian = utf16BigEndian(bytes, first, second) ?: return null
+    val start = if (first + second == BOM_HIGH_BYTE + BOM_LOW_BYTE) 2 else 0
     val units = (bytes.size - start) / 2
     return CharArray(units) { index ->
         val high = bytes[start + index * 2].toInt() and 0xFF
         val low = bytes[start + index * 2 + 1].toInt() and 0xFF
-        (if (bigEndian) (high shl 8) or low else (low shl 8) or high).toChar()
+        (if (bigEndian) (high shl BITS_PER_BYTE) or low else (low shl BITS_PER_BYTE) or high).toChar()
     }.concatToString()
 }
+
+private fun utf16BigEndian(
+    bytes: ByteArray,
+    first: Int,
+    second: Int,
+): Boolean? =
+    when {
+        first == BOM_HIGH_BYTE && second == BOM_LOW_BYTE -> true
+        first == BOM_LOW_BYTE && second == BOM_HIGH_BYTE -> false
+        bytes.size >= SNIFFED_BYTES && first != 0 && second == 0 && bytes[SNIFFED_BYTES - 1].toInt() == 0 -> false
+        bytes.size >= SNIFFED_BYTES && first == 0 && second != 0 && bytes[2].toInt() == 0 -> true
+        else -> null
+    }
 
 /** Picks a file; a [binary] pick keeps the raw bytes, up to [MAX_BINARY_FILE_BYTES], instead of decoding text. */
 @Composable

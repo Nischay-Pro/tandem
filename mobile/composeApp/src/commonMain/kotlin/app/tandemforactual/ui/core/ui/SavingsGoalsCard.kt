@@ -122,7 +122,7 @@ private fun savingsGoalDetail(
         }
 
         privacy -> {
-            stringResource(Res.string.savings_goals_percent_saved, (fraction * 100).toInt())
+            stringResource(Res.string.savings_goals_percent_saved, (fraction * PERCENT).toInt())
         }
 
         goal.targetDate != null && saved < goal.targetMinor -> {
@@ -148,3 +148,5 @@ private fun savingsGoalDetail(
             )
         }
     }
+
+private const val PERCENT = 100

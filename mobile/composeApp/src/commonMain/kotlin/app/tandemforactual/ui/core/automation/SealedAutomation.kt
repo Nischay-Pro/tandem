@@ -14,8 +14,6 @@ import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.watch.watchAccount
 import app.tandemforactual.ui.generated.resources.Res
@@ -23,9 +21,7 @@ import app.tandemforactual.ui.generated.resources.automation_account_missing
 import app.tandemforactual.ui.generated.resources.automation_amount_missing
 import app.tandemforactual.ui.generated.resources.automation_amount_sign
 import app.tandemforactual.ui.generated.resources.automation_save_failed
-import app.tandemforactual.ui.generated.resources.automation_sealed_add_failed
 import app.tandemforactual.ui.generated.resources.automation_sealed_locked
-import app.tandemforactual.ui.generated.resources.automation_sealed_unreadable
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -37,30 +33,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-
-/** What opening a budget's inbox did; [failures] are the reasons entries couldn't be added. */
-data class SealedInboxResult(
-    val added: Int,
-    val failures: List<AutomationException>,
-    val unreadable: Int,
-) {
-    /** One line for the person who just unlocked, or null when everything went in. */
-    internal val message: UiText?
-        get() =
-            when {
-                failures.isNotEmpty() -> {
-                    pluralUiText(Res.plurals.automation_sealed_add_failed, failures.size, failures.size, failures.first().text)
-                }
-
-                unreadable > 0 -> {
-                    pluralUiText(Res.plurals.automation_sealed_unreadable, unreadable, unreadable)
-                }
-
-                else -> {
-                    null
-                }
-            }
-}
 
 /**
  * Seals a transaction for a locked encrypted budget instead of adding it, using only what the device keeps in the
@@ -77,9 +49,7 @@ suspend fun sealAutomatedTransaction(
     accountRequired: Boolean = true,
     holdForReview: Boolean = false,
 ): AutomatedTransaction {
-    val publicKey =
-        InboxPublicKeys.read(mainDatabase, budgetId)
-            ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
+    val publicKey = inboxPublicKey(mainDatabase, budgetId)
     val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso, accountRequired), source, nowEpochMs, holdForReview)
     val entryId =
         try {
@@ -101,6 +71,13 @@ suspend fun sealAutomatedTransaction(
         held = holdForReview,
     )
 }
+
+private suspend fun inboxPublicKey(
+    mainDatabase: TandemDatabase,
+    budgetId: String,
+): ByteArray =
+    InboxPublicKeys.read(mainDatabase, budgetId)
+        ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
 
 /** Takes back a sealed transaction before it's added; false when it's no longer waiting. */
 suspend fun withdrawSealedTransaction(
@@ -205,6 +182,15 @@ internal fun checkedForSealing(
     todayIso: String,
     accountRequired: Boolean = true,
 ): AutomationTransactionInput {
+    checkSealableAmount(input)
+    if (accountRequired && automationInput(input.account) == null) {
+        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
+    }
+    automationCleared(input.cleared)
+    return input.copy(date = automationDate(input.date, todayIso))
+}
+
+private fun checkSealableAmount(input: AutomationTransactionInput) {
     val amount =
         automationInput(input.amount) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
     when (input.amountFormat) {
@@ -218,11 +204,6 @@ internal fun checkedForSealing(
             }
         }
     }
-    if (accountRequired && automationInput(input.account) == null) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
-    }
-    automationCleared(input.cleared)
-    return input.copy(date = automationDate(input.date, todayIso))
 }
 
 private fun sealedPayload(

@@ -56,6 +56,9 @@ import org.jetbrains.compose.resources.stringResource
 private const val SPIN_MILLIS = 1_000
 private const val FINISH_MILLIS = 580
 private const val CANCEL_MILLIS = 230
+private const val FULL_TURN_DEGREES = 360f
+private const val INDICATOR_RESTING_SCALE = 0.72f
+private const val INDICATOR_SCALE_GROWTH = 0.28f
 
 /** Pull distance of a page's pull-to-refresh gesture, plus the mark's spin and its return to the logo after a refresh or a short pull. */
 private class PullRefreshState {
@@ -109,7 +112,8 @@ internal fun PullToRefreshLazyColumn(
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
             content = content,
         )
-        if (isRefreshing || finishing || cancelling || pullDistancePx > 0f) {
+        val indicatorShown = isRefreshing || finishing || cancelling || pullDistancePx > 0f
+        if (indicatorShown) {
             PullRefreshIndicator(isRefreshing, state, refreshThresholdPx, indicatorOffset, reduceMotion, density)
         }
     }
@@ -189,17 +193,17 @@ private suspend fun animateRefreshMark(
 ) {
     if (isRefreshing) {
         state.finish.snapTo(0f)
-        while (!reduceMotion) state.spin.animateTo(state.spin.value + 360f, tween(SPIN_MILLIS, easing = LinearEasing))
+        while (!reduceMotion) state.spin.animateTo(state.spin.value + FULL_TURN_DEGREES, tween(SPIN_MILLIS, easing = LinearEasing))
     } else if (state.finish.value < 1f) {
-        val turn = ceil(state.spin.value / 360f) * 360f
-        val remainingMillis = ((turn - state.spin.value) / 360f * SPIN_MILLIS).toInt()
+        val turn = ceil(state.spin.value / FULL_TURN_DEGREES) * FULL_TURN_DEGREES
+        val remainingMillis = ((turn - state.spin.value) / FULL_TURN_DEGREES * SPIN_MILLIS).toInt()
         state.spin.animateTo(turn, tween(remainingMillis, easing = LinearEasing))
         state.spin.snapTo(0f)
         state.finish.animateTo(1f, tandemMotionSpec(reduceMotion, FINISH_MILLIS))
     }
 }
 
-private fun sweepEase(progress: Float): Float = 0.5f - 0.5f * cos(PI.toFloat() * progress.coerceIn(0f, 1f))
+private fun sweepEase(progress: Float): Float = (1f - cos(PI.toFloat() * progress.coerceIn(0f, 1f))) / 2f
 
 /** Refresh badge whose Tandem mark bends into a double sweep as the page is pulled, spins while refreshing, then settles back. */
 @Composable
@@ -233,8 +237,8 @@ private fun BoxScope.PullRefreshIndicator(
                 val pullVisibility = (shownPullPx / with(density) { 20.dp.toPx() }).coerceIn(0.2f, 1f) * (1f - cancelFade)
                 val visibleProgress = if (isRefreshing || finish < 1f) 1f - fade else pullVisibility
                 alpha = visibleProgress
-                scaleX = 0.72f + 0.28f * visibleProgress
-                scaleY = 0.72f + 0.28f * visibleProgress
+                scaleX = INDICATOR_RESTING_SCALE + INDICATOR_SCALE_GROWTH * visibleProgress
+                scaleY = INDICATOR_RESTING_SCALE + INDICATOR_SCALE_GROWTH * visibleProgress
                 translationY = -fade * with(density) { 44.dp.toPx() }
             }.clip(CircleShape)
             .background(tandemPalette.raised)

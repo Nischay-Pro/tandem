@@ -81,23 +81,24 @@ internal fun NotificationSettings.notificationPreferences(): Map<String, String>
     )
 
 internal fun NotificationSettings.restoreNotificationSettings(saved: Map<String, String>) {
-    syncReminders = saved["syncReminders"]?.toBooleanStrictOrNull() ?: syncReminders
-    conflictReviewAlerts = saved["conflictReviewAlerts"]?.toBooleanStrictOrNull() ?: conflictReviewAlerts
-    rejectedEditAlerts = saved["rejectedEditAlerts"]?.toBooleanStrictOrNull() ?: rejectedEditAlerts
-    overspendingAlerts = saved["overspendingAlerts"]?.toBooleanStrictOrNull() ?: overspendingAlerts
-    uncategorizedAlerts = saved["uncategorizedAlerts"]?.toBooleanStrictOrNull() ?: uncategorizedAlerts
-    appIconBadge = saved[APP_ICON_BADGE_PREFERENCE]?.toBooleanStrictOrNull() ?: appIconBadge
-    bankSyncAlerts = saved["bankSyncAlerts"]?.toBooleanStrictOrNull() ?: bankSyncAlerts
-    upcomingBillAlerts = saved["upcomingBillAlerts"]?.toBooleanStrictOrNull() ?: upcomingBillAlerts
-    cardDueAlerts = saved["cardDueAlerts"]?.toBooleanStrictOrNull() ?: cardDueAlerts
-    largeTransactionAlerts = saved["largeTransactionAlerts"]?.toBooleanStrictOrNull() ?: largeTransactionAlerts
-    priceRiseAlerts = saved["priceRiseAlerts"]?.toBooleanStrictOrNull() ?: priceRiseAlerts
-    otherDeviceChangeAlerts = saved["otherDeviceChangeAlerts"]?.toBooleanStrictOrNull() ?: otherDeviceChangeAlerts
-    receiptPhotoAlerts = saved["receiptPhotoAlerts"]?.toBooleanStrictOrNull() ?: receiptPhotoAlerts
+    syncReminders = saved.restoredBoolean("syncReminders", syncReminders)
+    conflictReviewAlerts = saved.restoredBoolean("conflictReviewAlerts", conflictReviewAlerts)
+    rejectedEditAlerts = saved.restoredBoolean("rejectedEditAlerts", rejectedEditAlerts)
+    overspendingAlerts = saved.restoredBoolean("overspendingAlerts", overspendingAlerts)
+    uncategorizedAlerts = saved.restoredBoolean("uncategorizedAlerts", uncategorizedAlerts)
+    appIconBadge = saved.restoredBoolean(APP_ICON_BADGE_PREFERENCE, appIconBadge)
+    bankSyncAlerts = saved.restoredBoolean("bankSyncAlerts", bankSyncAlerts)
+    upcomingBillAlerts = saved.restoredBoolean("upcomingBillAlerts", upcomingBillAlerts)
+    cardDueAlerts = saved.restoredBoolean("cardDueAlerts", cardDueAlerts)
+    largeTransactionAlerts = saved.restoredBoolean("largeTransactionAlerts", largeTransactionAlerts)
+    priceRiseAlerts = saved.restoredBoolean("priceRiseAlerts", priceRiseAlerts)
+    otherDeviceChangeAlerts = saved.restoredBoolean("otherDeviceChangeAlerts", otherDeviceChangeAlerts)
+    receiptPhotoAlerts = saved.restoredBoolean("receiptPhotoAlerts", receiptPhotoAlerts)
     quietHours = saved[NotificationPolicy.QUIET_HOURS]?.takeIf { QuietHours.parse(it) != null } ?: quietHours
     largeTransactionMinor =
         saved[NotificationPolicy.LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: largeTransactionMinor
-    billLeadDays = saved[NotificationPolicy.BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, 14) ?: billLeadDays
-    encryptedAlertDetails = saved[NotificationPolicy.ENCRYPTED_DETAILS]?.toBooleanStrictOrNull() ?: encryptedAlertDetails
-    timeSensitiveBillAlerts = saved[NotificationPolicy.TIME_SENSITIVE_BILLS]?.toBooleanStrictOrNull() ?: timeSensitiveBillAlerts
+    billLeadDays =
+        saved[NotificationPolicy.BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, NotificationPolicy.MAX_BILL_LEAD_DAYS) ?: billLeadDays
+    encryptedAlertDetails = saved.restoredBoolean(NotificationPolicy.ENCRYPTED_DETAILS, encryptedAlertDetails)
+    timeSensitiveBillAlerts = saved.restoredBoolean(NotificationPolicy.TIME_SENSITIVE_BILLS, timeSensitiveBillAlerts)
 }

@@ -41,7 +41,8 @@ object AutomationAccess {
 class AutomationException internal constructor(
     val code: Int,
     internal val text: UiText,
-) : Exception((text as? UiText.Plain)?.text) {
+    cause: Throwable? = null,
+) : Exception((text as? UiText.Plain)?.text, cause) {
     constructor(code: Int, message: String) : this(code, message.asUiText())
 
     /** The message in the device language. */
@@ -106,6 +107,19 @@ fun automationTarget(
     kind: AutomationKind,
     budgetId: String? = null,
 ): AutomationTarget {
+    requireKindAllowed(preferences, kind)
+    val selected = selectedRealBudgetId(preferences)
+    val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
+    if (kind == AutomationKind.WRITE) readOnlyReason(preferences)?.let { throw readOnlyAutomationError(it) }
+    if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
+    return chosen?.let { AutomationTarget(it.id, it.encrypted) }
+        ?: AutomationTarget(selected, preferences["selectedBudgetEncrypted"] == "true")
+}
+
+private fun requireKindAllowed(
+    preferences: Map<String, String>,
+    kind: AutomationKind,
+) {
     when (kind) {
         AutomationKind.WRITE -> {
             if (!AutomationAccess.writesAllowed(preferences)) {
@@ -119,17 +133,16 @@ fun automationTarget(
             }
         }
     }
+}
+
+private fun selectedRealBudgetId(preferences: Map<String, String>): String {
     val selected =
         preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
             ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_no_budget))
     if (isDemoBudgetId(selected)) {
         throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_sample_budget))
     }
-    val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
-    if (kind == AutomationKind.WRITE) readOnlyReason(preferences)?.let { throw readOnlyAutomationError(it) }
-    if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
-    return chosen?.let { AutomationTarget(it.id, it.encrypted) }
-        ?: AutomationTarget(selected, preferences["selectedBudgetEncrypted"] == "true")
+    return selected
 }
 
 /**

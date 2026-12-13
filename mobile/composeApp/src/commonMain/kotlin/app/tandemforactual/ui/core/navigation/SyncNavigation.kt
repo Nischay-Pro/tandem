@@ -11,21 +11,27 @@ internal fun openNeedsReview(
     transactionReview: OutboxOperationEntity?,
     scheduleReview: OutboxOperationEntity?,
     budgetMutationReview: OutboxOperationEntity?,
-): Boolean {
-    transactionReview?.let { operation ->
-        state.selectedConflictOperationId = operation.operationId
-        navigation.open(if (operation.status == "conflict") AppRoute.CONFLICT_REVIEW else AppRoute.UNCERTAIN_WRITE)
-        return true
+): Boolean =
+    when {
+        transactionReview != null -> {
+            state.selectedConflictOperationId = transactionReview.operationId
+            navigation.open(if (transactionReview.status == "conflict") AppRoute.CONFLICT_REVIEW else AppRoute.UNCERTAIN_WRITE)
+            true
+        }
+
+        scheduleReview != null -> {
+            state.pendingScheduleToOpenId = scheduleReview.recordId
+            navigation.open(AppRoute.SCHEDULES)
+            true
+        }
+
+        budgetMutationReview != null -> {
+            state.selectedConflictOperationId = budgetMutationReview.operationId
+            navigation.open(AppRoute.UNCERTAIN_WRITE)
+            true
+        }
+
+        else -> {
+            false
+        }
     }
-    scheduleReview?.let { operation ->
-        state.pendingScheduleToOpenId = operation.recordId
-        navigation.open(AppRoute.SCHEDULES)
-        return true
-    }
-    budgetMutationReview?.let { operation ->
-        state.selectedConflictOperationId = operation.operationId
-        navigation.open(AppRoute.UNCERTAIN_WRITE)
-        return true
-    }
-    return false
-}

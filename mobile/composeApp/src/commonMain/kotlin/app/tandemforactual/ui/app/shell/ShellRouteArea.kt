@@ -194,14 +194,11 @@ private fun ShellRouteTransitions(
     val ctx = chrome.ctx
     val shell = ctx.shell
     val routeBackground = appBackgroundBrush(ctx.state.backgroundStyle, tandemPalette, ctx.state.theme == ThemeMode.PURE_BLACK)
-    if (!ctx.transactionSheetActive &&
-        shell.backGestureProgress > 0f &&
-        shell.backPreviewRoute != null &&
-        shell.backPreviewRoute != ctx.routeEntry
-    ) {
+    val previewRoute = shell.backPreviewRoute?.takeIf { it != ctx.routeEntry }
+    if (!ctx.transactionSheetActive && shell.backGestureProgress > 0f && previewRoute != null) {
         ShellRoute(
             chrome,
-            shell.backPreviewRoute!!,
+            previewRoute,
             Modifier.fillMaxSize().backGesturePreview(shell).background(routeBackground),
             false,
             !layout.stationaryTabShell,

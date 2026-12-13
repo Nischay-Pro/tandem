@@ -84,12 +84,10 @@ internal fun parseStatementImport(
     numberFormat: String? = null,
     csvMapping: StatementCsvColumnMapping? = null,
 ): StatementParseResult {
-    if (currencyFractionDigits !in 0..9) {
+    if (currencyFractionDigits !in 0..MAX_CURRENCY_FRACTION_DIGITS) {
         throw StatementImportParseException(Res.string.accounts_import_currency_unsupported)
     }
-    val content = contents.removePrefix("\uFEFF").trim()
-    if (content.isBlank()) throw StatementImportParseException(Res.string.accounts_import_empty)
-    if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException(Res.string.accounts_import_too_large)
+    val content = statementContent(contents)
     val parsed =
         when (detectStatementFormat(content)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
@@ -99,10 +97,21 @@ internal fun parseStatementImport(
     if (parsed.transactions.isEmpty()) {
         throw StatementImportParseException(parsed.firstSkippedReason ?: uiText(Res.string.accounts_import_no_usable_rows))
     }
+    return parsed.withoutPreMinimumRows()
+}
+
+private fun statementContent(contents: String): String {
+    val content = contents.removePrefix("\uFEFF").trim()
+    if (content.isBlank()) throw StatementImportParseException(Res.string.accounts_import_empty)
+    if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException(Res.string.accounts_import_too_large)
+    return content
+}
+
+private fun StatementParseResult.withoutPreMinimumRows(): StatementParseResult {
     var rejectedPreMinimumRows = 0
     var firstPreMinimumReason: UiText? = null
     val transactionsOnOrAfterMinimum =
-        parsed.transactions.filter { transaction ->
+        transactions.filter { transaction ->
             if (transaction.date < MIN_TRANSACTION_DATE) {
                 rejectedPreMinimumRows++
                 if (firstPreMinimumReason == null) {
@@ -117,19 +126,25 @@ internal fun parseStatementImport(
     if (transactionsOnOrAfterMinimum.isEmpty()) {
         throw StatementImportParseException(firstPreMinimumReason ?: uiText(Res.string.accounts_import_all_too_early))
     }
-    if (parsed.transactions.size > MAX_STATEMENT_IMPORT_ROWS) {
+    if (transactions.size > MAX_STATEMENT_IMPORT_ROWS) {
         throw StatementImportParseException(
             pluralUiText(Res.plurals.accounts_import_too_many_rows, MAX_STATEMENT_IMPORT_ROWS, MAX_STATEMENT_IMPORT_ROWS),
         )
     }
-    return parsed.copy(
+    return copy(
         transactions = transactionsOnOrAfterMinimum,
-        skippedRows = parsed.skippedRows + rejectedPreMinimumRows,
-        firstSkippedReason = parsed.firstSkippedReason ?: firstPreMinimumReason,
+        skippedRows = skippedRows + rejectedPreMinimumRows,
+        firstSkippedReason = firstSkippedReason ?: firstPreMinimumReason,
     )
 }
 
 private const val MAX_STATEMENT_IMPORT_ROWS = 1_000
+private const val MAX_CURRENCY_FRACTION_DIGITS = 9
+internal const val PARSE_ERROR_EXCERPT_LENGTH = 48
+private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325UL
+private const val FNV_PRIME = 0x100000001b3UL
+private const val HEX_RADIX = 16
+private const val IMPORT_HASH_HEX_DIGITS = 16
 
 /** Actual `imported_id`s derived from each row, so the same statement gives the same ids however often it's read. */
 internal class StatementImportIds {
@@ -157,9 +172,9 @@ private fun stableImportId(
     val identity = "$date|$amount|${normalizedPayee.length}:$normalizedPayee"
     val occurrence = (occurrences[identity] ?: 0) + 1
     occurrences[identity] = occurrence
-    var hash = 0xcbf29ce484222325UL
+    var hash = FNV_OFFSET_BASIS
     identity.forEach { character ->
-        hash = (hash xor character.code.toULong()) * 0x100000001b3UL
+        hash = (hash xor character.code.toULong()) * FNV_PRIME
     }
-    return "tandem-import-${hash.toString(16).padStart(16, '0')}-$occurrence"
+    return "tandem-import-${hash.toString(HEX_RADIX).padStart(IMPORT_HASH_HEX_DIGITS, '0')}-$occurrence"
 }

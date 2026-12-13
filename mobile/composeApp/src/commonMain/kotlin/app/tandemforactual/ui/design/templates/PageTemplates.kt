@@ -188,6 +188,8 @@ internal fun LazyItemScope.tandemListItemModifier(reduceMotion: Boolean): Modifi
         fadeOutSpec = tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS),
     )
 
+private const val SURFACE_FADE_END = 0.42f
+
 internal fun appBackgroundBrush(
     style: String,
     palette: TandemPalette,
@@ -207,7 +209,7 @@ internal fun appBackgroundBrush(
                 colorStops =
                     arrayOf(
                         0f to palette.surface,
-                        0.42f to palette.background,
+                        SURFACE_FADE_END to palette.background,
                         1f to palette.background,
                     ),
             )

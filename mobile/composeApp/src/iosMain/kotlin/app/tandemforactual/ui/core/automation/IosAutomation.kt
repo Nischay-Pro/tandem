@@ -55,8 +55,6 @@ data class IosAutomationUndone(
 object IosAutomation {
     const val SOURCE = "Shortcuts"
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
     /** Adds a transaction through the outbox; [amount] is signed plain decimal text, such as "-12.4". */
     fun add(
         amount: String,
@@ -176,6 +174,76 @@ object IosAutomation {
         }
     }
 
+    /** Approves a transaction held for review from its notification, answering with what to say. */
+    fun approve(
+        budgetId: String,
+        transactionId: String,
+        completion: (String) -> Unit,
+    ) {
+        automationScope.launch {
+            val approved =
+                runCatching {
+                    withReadableBudget(budgetTarget(budgetId)) { database ->
+                        val now = Clock.System.now().toEpochMilliseconds()
+                        approveHeldTransaction(database, budgetId, transactionId, now, PreferenceWriteLock(iosTandemDatabase))
+                    }
+                }.getOrDefault(false)
+            completion(getString(if (approved) Res.string.automation_approved else Res.string.automation_approve_open))
+        }
+    }
+
+    fun undo(
+        budgetId: String,
+        transactionId: String,
+        completion: (IosAutomationUndone) -> Unit,
+    ) {
+        automationScope.launch {
+            val result =
+                runCatching {
+                    val now = Clock.System.now().toEpochMilliseconds()
+                    if (withdrawSealedTransaction(IosInboxFile.forBudget(budgetId), budgetId, transactionId)) {
+                        AutomationUndo.REMOVED
+                    } else {
+                        val writeLock = PreferenceWriteLock(iosTandemDatabase)
+                        withReadableBudget(budgetTarget(budgetId)) { database ->
+                            undoAutomatedTransaction(database, budgetId, transactionId, now, writeLock)
+                        }
+                    }
+                }.onFailure { if ((it as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal() }
+                    .getOrNull()
+            completion(
+                when (result) {
+                    AutomationUndo.REMOVED -> {
+                        IosAutomationUndone(getString(Res.string.automation_undo_removed), syncNeeded = false)
+                    }
+
+                    AutomationUndo.DELETING -> {
+                        IosAutomationUndone(getString(Res.string.automation_undo_deleting), syncNeeded = true)
+                    }
+
+                    else -> {
+                        IosAutomationUndone(getString(Res.string.automation_undo_changed), syncNeeded = false)
+                    }
+                },
+            )
+        }
+    }
+
+    /** Background sync may have moved a sealed entry into the encrypted budget's own database, so undo looks there. */
+    private suspend fun budgetTarget(budgetId: String): AutomationTarget {
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val encrypted =
+            if (budgetId == preferences["selectedBudgetId"]) {
+                preferences["selectedBudgetEncrypted"] == "true"
+            } else {
+                AutomationBudgets.decode(preferences).firstOrNull { it.id == budgetId }?.encrypted == true
+            }
+        return AutomationTarget(budgetId, encrypted)
+    }
+}
+
+/** Budget numbers and names Shortcuts, Siri and Spotlight may read, under the same rules as [IosAutomation]. */
+object IosAutomationReads {
     /** This month's left to spend from this device's copy, for [categoryId] or the whole budget. */
     fun leftToSpend(
         categoryId: String?,
@@ -233,7 +301,7 @@ object IosAutomation {
      * never an encrypted budget's.
      */
     fun spotlightRecords(completion: (AutomationRecords) -> Unit) {
-        scope.launch {
+        automationScope.launch {
             val records =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
@@ -253,7 +321,7 @@ object IosAutomation {
         budget: String?,
         completion: (AutomationRecords) -> Unit,
     ) {
-        scope.launch {
+        automationScope.launch {
             val records =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
@@ -268,7 +336,7 @@ object IosAutomation {
 
     /** The budgets Shortcuts may offer: none while both automation opt-ins are off. */
     fun budgets(completion: (List<AutomationBudget>) -> Unit) {
-        scope.launch {
+        automationScope.launch {
             val budgets =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
@@ -278,108 +346,43 @@ object IosAutomation {
             completion(budgets.orEmpty())
         }
     }
-
-    /**
-     * Runs [block] on [target]'s data. An encrypted budget opens only with the password the person allowed widgets,
-     * Siri and Shortcuts to use while it's locked; otherwise the call asks them to open Tandem.
-     */
-    private suspend fun <T> withReadableBudget(
-        target: AutomationTarget,
-        block: suspend (TandemDatabase) -> T,
-    ): T {
-        if (!target.encrypted) return block(iosTandemDatabase)
-        val database =
-            iosReadablePassword(target.budgetId)?.let { IosEncryptedBudgetVault().open(target.budgetId, it) }
-                ?: throw lockedBudget()
-        return try {
-            block(database)
-        } finally {
-            database.close()
-        }
-    }
-
-    /** Approves a transaction held for review from its notification, answering with what to say. */
-    fun approve(
-        budgetId: String,
-        transactionId: String,
-        completion: (String) -> Unit,
-    ) {
-        scope.launch {
-            val approved =
-                runCatching {
-                    withReadableBudget(budgetTarget(budgetId)) { database ->
-                        val now = Clock.System.now().toEpochMilliseconds()
-                        approveHeldTransaction(database, budgetId, transactionId, now, PreferenceWriteLock(iosTandemDatabase))
-                    }
-                }.getOrDefault(false)
-            completion(getString(if (approved) Res.string.automation_approved else Res.string.automation_approve_open))
-        }
-    }
-
-    fun undo(
-        budgetId: String,
-        transactionId: String,
-        completion: (IosAutomationUndone) -> Unit,
-    ) {
-        scope.launch {
-            val result =
-                runCatching {
-                    val now = Clock.System.now().toEpochMilliseconds()
-                    if (withdrawSealedTransaction(IosInboxFile.forBudget(budgetId), budgetId, transactionId)) {
-                        AutomationUndo.REMOVED
-                    } else {
-                        val writeLock = PreferenceWriteLock(iosTandemDatabase)
-                        withReadableBudget(budgetTarget(budgetId)) { database ->
-                            undoAutomatedTransaction(database, budgetId, transactionId, now, writeLock)
-                        }
-                    }
-                }.onFailure { if ((it as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal() }
-                    .getOrNull()
-            completion(
-                when (result) {
-                    AutomationUndo.REMOVED -> {
-                        IosAutomationUndone(getString(Res.string.automation_undo_removed), syncNeeded = false)
-                    }
-
-                    AutomationUndo.DELETING -> {
-                        IosAutomationUndone(getString(Res.string.automation_undo_deleting), syncNeeded = true)
-                    }
-
-                    else -> {
-                        IosAutomationUndone(getString(Res.string.automation_undo_changed), syncNeeded = false)
-                    }
-                },
-            )
-        }
-    }
-
-    /** Background sync may have moved a sealed entry into the encrypted budget's own database, so undo looks there. */
-    private suspend fun budgetTarget(budgetId: String): AutomationTarget {
-        val preferences = AppPreferencesStore(iosTandemDatabase).read()
-        val encrypted =
-            if (budgetId == preferences["selectedBudgetId"]) {
-                preferences["selectedBudgetEncrypted"] == "true"
-            } else {
-                AutomationBudgets.decode(preferences).firstOrNull { it.id == budgetId }?.encrypted == true
-            }
-        return AutomationTarget(budgetId, encrypted)
-    }
-
-    private fun <T : Any> answer(
-        completion: (T?, IosAutomationFailure?) -> Unit,
-        block: suspend () -> T,
-    ) {
-        scope.launch {
-            val outcome = runCatching { block() }
-            if ((outcome.exceptionOrNull() as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal()
-            val failure =
-                outcome.exceptionOrNull()?.let { error ->
-                    (error as? AutomationException)?.let { IosAutomationFailure(it.code, it.loadMessage()) }
-                        ?: IosAutomationFailure(AutomationErrorCode.SAVE_FAILED, getString(Res.string.automation_ios_unexpected))
-                }
-            completion(outcome.getOrNull(), failure)
-        }
-    }
-
-    private fun lockedBudget() = AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_ios_locked))
 }
+
+private val automationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+/**
+ * Runs [block] on [target]'s data. An encrypted budget opens only with the password the person allowed widgets,
+ * Siri and Shortcuts to use while it's locked; otherwise the call asks them to open Tandem.
+ */
+private suspend fun <T> withReadableBudget(
+    target: AutomationTarget,
+    block: suspend (TandemDatabase) -> T,
+): T {
+    if (!target.encrypted) return block(iosTandemDatabase)
+    val database =
+        iosReadablePassword(target.budgetId)?.let { IosEncryptedBudgetVault().open(target.budgetId, it) }
+            ?: throw lockedBudget()
+    return try {
+        block(database)
+    } finally {
+        database.close()
+    }
+}
+
+private fun <T : Any> answer(
+    completion: (T?, IosAutomationFailure?) -> Unit,
+    block: suspend () -> T,
+) {
+    automationScope.launch {
+        val outcome = runCatching { block() }
+        if ((outcome.exceptionOrNull() as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal()
+        val failure =
+            outcome.exceptionOrNull()?.let { error ->
+                (error as? AutomationException)?.let { IosAutomationFailure(it.code, it.loadMessage()) }
+                    ?: IosAutomationFailure(AutomationErrorCode.SAVE_FAILED, getString(Res.string.automation_ios_unexpected))
+            }
+        completion(outcome.getOrNull(), failure)
+    }
+}
+
+private fun lockedBudget() = AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_ios_locked))

@@ -408,35 +408,45 @@ class LocaleFormattingTest {
                         "$numberFormat rejects decimal mark for whole currency",
                     )
                 } else {
-                    val fractionalDigits = "123".take(minOf(fractionDigits, 2))
-                    val validAmount = "12${decimalMark}$fractionalDigits"
-                    val expectedMinorUnits = "12${fractionalDigits.padEnd(2, '0')}".toLong()
-                    val groupingMarkAsDecimal = "12${groupingMark}${fractionalDigits.take(2)}"
-                    assertEquals(
-                        expectedMinorUnits,
-                        platformParseDecimalMinorUnits(validAmount, settings),
-                        "$numberFormat/$fractionDigits typed decimal",
-                    )
-                    assertEquals(
-                        "1234567$fractionalDigits".toLong(),
-                        platformParseDecimalMinorUnits("1${groupingMark}234${groupingMark}567${decimalMark}$fractionalDigits", settings),
-                        "$numberFormat/$fractionDigits typed grouping and decimal",
-                    )
-                    assertNull(
-                        platformParseDecimalMinorUnits(groupingMarkAsDecimal, settings),
-                        "$numberFormat/$fractionDigits grouping mark is not a decimal",
-                    )
-                    assertNull(
-                        platformParseDecimalMinorUnits("12${decimalMark}${fractionalDigits}0", settings),
-                        "$numberFormat/$fractionDigits excess fractional digit",
-                    )
-                    assertNull(
-                        platformParseDecimalMinorUnits("1234${groupingMark}567${decimalMark}$fractionalDigits", settings),
-                        "$numberFormat/$fractionDigits malformed grouped decimal",
-                    )
+                    assertTypedDecimals(numberFormat, fractionDigits, decimalMark, groupingMark, settings)
                 }
             }
         }
+    }
+
+    private fun assertTypedDecimals(
+        numberFormat: String,
+        fractionDigits: Int,
+        decimalMark: Char,
+        groupingMark: Char,
+        settings: BudgetDisplaySettings,
+    ) {
+        val fractionalDigits = "123".take(minOf(fractionDigits, 2))
+        val validAmount = "12${decimalMark}$fractionalDigits"
+        val expectedMinorUnits = "12${fractionalDigits.padEnd(2, '0')}".toLong()
+        val groupingMarkAsDecimal = "12${groupingMark}${fractionalDigits.take(2)}"
+        assertEquals(
+            expectedMinorUnits,
+            platformParseDecimalMinorUnits(validAmount, settings),
+            "$numberFormat/$fractionDigits typed decimal",
+        )
+        assertEquals(
+            "1234567$fractionalDigits".toLong(),
+            platformParseDecimalMinorUnits("1${groupingMark}234${groupingMark}567${decimalMark}$fractionalDigits", settings),
+            "$numberFormat/$fractionDigits typed grouping and decimal",
+        )
+        assertNull(
+            platformParseDecimalMinorUnits(groupingMarkAsDecimal, settings),
+            "$numberFormat/$fractionDigits grouping mark is not a decimal",
+        )
+        assertNull(
+            platformParseDecimalMinorUnits("12${decimalMark}${fractionalDigits}0", settings),
+            "$numberFormat/$fractionDigits excess fractional digit",
+        )
+        assertNull(
+            platformParseDecimalMinorUnits("1234${groupingMark}567${decimalMark}$fractionalDigits", settings),
+            "$numberFormat/$fractionDigits malformed grouped decimal",
+        )
     }
 
     @Test

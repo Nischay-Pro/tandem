@@ -200,7 +200,8 @@ internal fun FirstSyncRecoveryKeyPrompt(
     var showing by remember(budgetId) { mutableStateOf(false) }
     LaunchedEffect(budgetId, eligible, mobileSession.planning.keyStatus.syncs) {
         val followsActual = mobileSession.planning.keyFollowsActual(budgetId)
-        if (eligible && !followsActual && !keyring.recoveryKeySaved(budgetId) && keyring.takeRecoveryKeyPrompt(budgetId)) {
+        val keyUnsaved = eligible && !followsActual && !keyring.recoveryKeySaved(budgetId)
+        if (keyUnsaved && keyring.takeRecoveryKeyPrompt(budgetId)) {
             recoveryKey = formatRecoveryKey(keyring.recoveryKey(budgetId))
             showing = true
         }

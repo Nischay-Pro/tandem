@@ -165,13 +165,7 @@ private fun TransactionRowContent(
             maskedName(transaction.payee),
             maskedName(secondaryLabel),
             amountText.takeUnless { customTrailing },
-            leading =
-                when {
-                    selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square, showsSelection = true)
-                    activityStyle -> activityTransactionLeading(transaction)
-                    transaction.isTransfer -> RowLeading.Account(maskedName(transaction.payee), fallback = Lucide.ArrowLeftRight)
-                    else -> RowLeading.Merchant(transaction.merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
-                },
+            leading = transactionRowLeading(transaction, activityStyle, selectionMode, selected),
             options =
                 ListRowOptions(
                     trailingColor = if (transaction.amountMinorUnits > 0) palette.positive else palette.text,
@@ -187,6 +181,20 @@ private fun TransactionRowContent(
         )
     }
 }
+
+@Composable
+private fun transactionRowLeading(
+    transaction: TransactionItem,
+    activityStyle: Boolean,
+    selectionMode: Boolean,
+    selected: Boolean,
+): RowLeading =
+    when {
+        selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square, showsSelection = true)
+        activityStyle -> activityTransactionLeading(transaction)
+        transaction.isTransfer -> RowLeading.Account(maskedName(transaction.payee), fallback = Lucide.ArrowLeftRight)
+        else -> RowLeading.Merchant(transaction.merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
+    }
 
 /** What can sit by a row's amount: its sync state, the account's balance after it and whether it has a receipt photo. */
 private data class TrailingExtras(

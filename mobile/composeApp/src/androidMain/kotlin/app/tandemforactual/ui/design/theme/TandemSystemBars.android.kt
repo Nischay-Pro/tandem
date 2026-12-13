@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 
 @Composable
@@ -51,8 +50,6 @@ internal actual fun TandemBackHandler(
             completed = true
             if (gestureStarted) onBackProgress(1f, direction)
             onBack()
-        } catch (error: CancellationException) {
-            throw error
         } finally {
             if (!completed) onBackProgress(0f, 1f)
         }

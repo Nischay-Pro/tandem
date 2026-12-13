@@ -1,67 +1,74 @@
 package app.tandemforactual.ui.core.format
 
-import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.transactions_amount_format_hint
-import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
-import app.tandemforactual.ui.generated.resources.transactions_amount_use_period
-import app.tandemforactual.ui.generated.resources.transactions_amount_whole_only
-
-internal data class DecimalSeparators(
-    val decimal: Char,
-    val grouping: Char,
-    val primaryGroupingSize: Int = 3,
-    val secondaryGroupingSize: Int = primaryGroupingSize,
-)
+private const val MAX_FRACTION_DIGITS = 10
+private const val AMBIGUOUS_FRACTION_DIGITS = 3
+private const val THOUSANDS_GROUP_SIZE = 3
+private const val DECIMAL_BASE = 10
+private val SIGN_CHARACTERS = setOf('-', '+', '\u2212')
 
 internal fun parseStrictMinorUnits(
     value: String,
     fractionDigits: Int,
     separators: DecimalSeparators,
 ): Long? {
-    if (fractionDigits !in 0..10 || separators.primaryGroupingSize <= 0 || separators.secondaryGroupingSize <= 0) {
+    if (fractionDigits !in 0..MAX_FRACTION_DIGITS || separators.primaryGroupingSize <= 0 || separators.secondaryGroupingSize <= 0) {
         return null
     }
 
-    val input = value.trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
-    if (input.isEmpty()) return null
+    val (negative, signedInput) = signedAmountText(value, separators.grouping) ?: return null
 
-    val normalized = normalizeGroupingSeparators(input, separators.grouping)
-    val negative = normalized.first() == '-' || normalized.first() == '\u2212'
-    val signedInput =
-        if (
-            normalized.first() == '-' ||
-            normalized.first() == '+' ||
-            normalized.first() == '\u2212'
-        ) {
-            normalized.drop(1)
-        } else {
-            normalized
-        }
-    if (signedInput.isEmpty()) return null
-
-    val decimalIndex = signedInput.indexOf(separators.decimal)
-    if (decimalIndex >= 0 && (fractionDigits == 0 || signedInput.indexOf(separators.decimal, decimalIndex + 1) >= 0)) {
-        return null
-    }
-    val integerPart = if (decimalIndex >= 0) signedInput.substring(0, decimalIndex) else signedInput
-    val fractionPart = if (decimalIndex >= 0) signedInput.substring(decimalIndex + 1) else ""
-    if (integerPart.isEmpty() || (decimalIndex >= 0 && fractionPart.isEmpty()) || fractionPart.length > fractionDigits) return null
+    val (integerPart, fractionPart) = splitAtDecimal(signedInput, separators.decimal, fractionDigits) ?: return null
+    if (integerPart.isEmpty() || fractionPart.length > fractionDigits) return null
 
     val integerGroups = integerPart.split(separators.grouping)
     if (integerGroups.size > 1 && !hasValidGrouping(integerGroups, separators)) return null
-    if (
-        fractionDigits == 3 &&
-        decimalIndex < 0 &&
+    if (fractionPart.isEmpty() && isAmbiguousThousands(fractionDigits, integerGroups, separators)) return null
+    return signedMinorUnits(integerGroups, fractionPart, fractionDigits, negative)
+}
+
+private fun signedAmountText(
+    value: String,
+    grouping: Char,
+): Pair<Boolean, String>? {
+    val input = value.trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
+    if (input.isEmpty()) return null
+    val normalized = normalizeGroupingSeparators(input, grouping)
+    val negative = normalized.first() == '-' || normalized.first() == '\u2212'
+    val signedInput = if (normalized.first() in SIGN_CHARACTERS) normalized.drop(1) else normalized
+    return (negative to signedInput).takeIf { signedInput.isNotEmpty() }
+}
+
+private fun splitAtDecimal(
+    signedInput: String,
+    decimal: Char,
+    fractionDigits: Int,
+): Pair<String, String>? {
+    val decimalIndex = signedInput.indexOf(decimal)
+    if (decimalIndex < 0) return signedInput to ""
+    if (fractionDigits == 0 || signedInput.indexOf(decimal, decimalIndex + 1) >= 0) return null
+    val fractionPart = signedInput.substring(decimalIndex + 1)
+    return (signedInput.substring(0, decimalIndex) to fractionPart).takeIf { fractionPart.isNotEmpty() }
+}
+
+// On a three-decimal budget, “1,234” may mean either 1.234 or 1,234.
+// Reject it instead of silently multiplying the user's intended amount by 1,000.
+private fun isAmbiguousThousands(
+    fractionDigits: Int,
+    integerGroups: List<String>,
+    separators: DecimalSeparators,
+): Boolean =
+    fractionDigits == AMBIGUOUS_FRACTION_DIGITS &&
         integerGroups.size == 2 &&
         separators.grouping in setOf('.', ',') &&
-        integerGroups.first().length in 1..3 &&
-        integerGroups.last().length == 3
-    ) {
-        // On a three-decimal budget, “1,234” may mean either 1.234 or 1,234.
-        // Reject it instead of silently multiplying the user's intended amount by 1,000.
-        return null
-    }
+        integerGroups.first().length in 1..THOUSANDS_GROUP_SIZE &&
+        integerGroups.last().length == THOUSANDS_GROUP_SIZE
+
+private fun signedMinorUnits(
+    integerGroups: List<String>,
+    fractionPart: String,
+    fractionDigits: Int,
+    negative: Boolean,
+): Long? {
     val integerDigits = integerGroups.joinToString(separator = "")
     val normalizedInteger = digitsOnly(integerDigits) ?: return null
     val normalizedFraction = digitsOnly(fractionPart) ?: return null
@@ -74,57 +81,6 @@ internal fun parseStrictMinorUnits(
         }
     return signedMinorUnits.toLongOrNull()
 }
-
-internal fun transactionAmountInputError(
-    value: String,
-    displaySettings: BudgetDisplaySettings?,
-): UiText {
-    val fractionDigits = displaySettings?.currencyFractionDigits ?: 2
-    val input = value.trim()
-    if (fractionDigits == 0 && ('.' in input || ',' in input)) {
-        return uiText(Res.string.transactions_amount_whole_only)
-    }
-
-    val decimalSeparator =
-        when (displaySettings?.numberFormat) {
-            "dot-comma", "space-comma" -> ','
-            "comma-dot", "apostrophe-dot", "comma-dot-in" -> '.'
-            else -> null
-        }
-    val wrongDecimalSeparator = decimalSeparator?.let { if (it == '.') ',' else '.' }
-    if (wrongDecimalSeparator != null && fractionDigits > 0 && decimalSeparator !in input) {
-        val possibleFraction = input.substringAfterLast(wrongDecimalSeparator, "")
-        if (possibleFraction.length in 1..fractionDigits && possibleFraction.all(Char::isDigit)) {
-            val example = "12$decimalSeparator${"0".repeat(fractionDigits)}"
-            val message =
-                if (decimalSeparator == ',') Res.string.transactions_amount_use_comma else Res.string.transactions_amount_use_period
-            return uiText(message, example)
-        }
-    }
-
-    return uiText(Res.string.transactions_amount_format_hint)
-}
-
-internal fun transactionAmountNeedsFormatConfirmation(
-    value: String,
-    amountMinorUnits: Long,
-    displaySettings: BudgetDisplaySettings?,
-): Boolean =
-    normalizeAmountForDisplayComparison(value) !=
-        normalizeAmountForDisplayComparison(formatAmount(amountMinorUnits, displaySettings))
-
-private fun normalizeAmountForDisplayComparison(value: String): String =
-    buildString(value.length) {
-        value.trim().forEach { character ->
-            append(
-                when {
-                    character == '\u00a0' || character == '\u202f' || character == '\u2009' -> ' '
-                    character == '\u2018' || character == '\u2019' || character == '\u02bc' -> '\''
-                    else -> character
-                },
-            )
-        }
-    }
 
 private fun normalizeGroupingSeparators(
     value: String,
@@ -190,8 +146,8 @@ internal fun storedHundredths(
 ): Long? {
     var value = typed
     repeat(STORED_AMOUNT_DIGITS - typedDigits) {
-        if (value > Long.MAX_VALUE / 10 || value < Long.MIN_VALUE / 10) return null
-        value *= 10
+        if (value > Long.MAX_VALUE / DECIMAL_BASE || value < Long.MIN_VALUE / DECIMAL_BASE) return null
+        value *= DECIMAL_BASE
     }
     return value
 }

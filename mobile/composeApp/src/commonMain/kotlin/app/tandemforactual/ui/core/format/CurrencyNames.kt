@@ -11,7 +11,7 @@ internal expect fun platformCountryName(code: String): String?
 /** The flag emoji of a two-letter country code, or empty for anything else. */
 internal fun flagEmoji(country: String): String {
     if (country.length != 2 || country.any { it !in 'A'..'Z' }) return ""
-    return country.map { "\uD83C${(0xDDE6 + (it - 'A')).toChar()}" }.joinToString("")
+    return country.map { "\uD83C${(REGIONAL_INDICATOR_A_LOW_SURROGATE + (it - 'A')).toChar()}" }.joinToString("")
 }
 
 /** The flag that stands for the currency: the EU's for the euro, else the issuing country's, or null for a union without one. */
@@ -24,3 +24,5 @@ internal val CurrencyInfo.flagCode: String?
             else -> countryCodes.singleOrNull()
         }
     }
+
+private const val REGIONAL_INDICATOR_A_LOW_SURROGATE = 0xDDE6

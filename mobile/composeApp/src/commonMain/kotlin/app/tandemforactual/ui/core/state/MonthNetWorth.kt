@@ -61,9 +61,12 @@ internal fun recentMonthIds(
     count: Int,
 ): List<String> {
     val today = parseReportMonth(todayIsoDate.take(7)) ?: return emptyList()
-    val current = today.year * 12 + today.month - 1
+    val current = today.year * MONTHS_PER_YEAR + today.month - 1
     return (count - 1 downTo 0).map { offset ->
         val index = current - offset
-        "${(index / 12).toString().padStart(4, '0')}-${(index % 12 + 1).toString().padStart(2, '0')}"
+        "${(index / MONTHS_PER_YEAR).toString().padStart(YEAR_DIGITS, '0')}-${(index % MONTHS_PER_YEAR + 1).toString().padStart(2, '0')}"
     }
 }
+
+private const val MONTHS_PER_YEAR = 12
+private const val YEAR_DIGITS = 4

@@ -25,19 +25,8 @@ import kotlinx.serialization.json.jsonPrimitive
 internal fun defaultCategoryRulesByPayee(rules: List<BudgetRecordEntity>): Map<String, List<String>> {
     val categoriesByPayee = mutableMapOf<String, MutableSet<String>>()
     rules.forEach { record ->
-        if (record.localDeleted || record.remoteDeleted) return@forEach
-        val body = record.recordBody() ?: return@forEach
-        if (body.booleanValue("tombstone") == true) return@forEach
-        val stage = body["stage"]?.jsonPrimitive?.contentOrNull
-        if (stage != null && stage != "default") return@forEach
-        if (body.stringValue("conditionsOp") != "and") return@forEach
-        val conditions = (body["conditions"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-        if (conditions.size != 1) return@forEach
-        val condition = conditions.single()
-        if (condition.stringValue("field") != "payee" || condition.stringValue("op") != "is") {
-            return@forEach
-        }
-        val payeeId = condition["value"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+        val body = record.liveDefaultRuleBody() ?: return@forEach
+        val payeeId = body.singlePayeeIsCondition() ?: return@forEach
         val actions = (body["actions"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
         actions.forEach { action ->
             if (action.stringValue("field") == "category" && action.stringValue("op") == "set") {
@@ -47,6 +36,21 @@ internal fun defaultCategoryRulesByPayee(rules: List<BudgetRecordEntity>): Map<S
         }
     }
     return categoriesByPayee.mapValues { (_, categories) -> categories.sorted() }
+}
+
+private fun BudgetRecordEntity.liveDefaultRuleBody(): JsonObject? {
+    if (localDeleted || remoteDeleted) return null
+    val body = recordBody() ?: return null
+    val stage = body["stage"]?.jsonPrimitive?.contentOrNull
+    val isDefaultAndRule =
+        body.booleanValue("tombstone") != true && (stage == null || stage == "default") && body.stringValue("conditionsOp") == "and"
+    return body.takeIf { isDefaultAndRule }
+}
+
+private fun JsonObject.singlePayeeIsCondition(): String? {
+    val condition = (this["conditions"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty().singleOrNull() ?: return null
+    if (condition.stringValue("field") != "payee" || condition.stringValue("op") != "is") return null
+    return condition["value"]?.jsonPrimitive?.contentOrNull
 }
 
 /** Narrows the rules list to rules whose conditions or actions name one of [ids]. */

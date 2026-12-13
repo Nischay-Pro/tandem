@@ -49,13 +49,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** One card on a dashboard page; [fullWidth] cards span every column. */
-internal class DashboardCard(
-    val key: Any,
-    val fullWidth: Boolean = false,
-    val content: @Composable () -> Unit,
-)
-
 private typealias PlacementOffsets = MutableMap<Any, Animatable<IntOffset, AnimationVector2D>>
 
 private data class DashboardPlacementPlan(
@@ -101,26 +94,43 @@ private class DashboardPlacementState {
         reduceMotion: Boolean,
         scope: CoroutineScope,
     ) {
-        val activeKeys = plan.targets.keys
+        dropStaleOffsets(plan.targets.keys)
+        if (reduceMotion) {
+            snapToPlan(plan, scope)
+        } else {
+            glideToPlan(plan, scope)
+        }
+    }
+
+    private fun dropStaleOffsets(activeKeys: Set<Any>) {
         offsets.keys.filter { it !in activeKeys }.forEach { staleKey ->
             jobs.remove(staleKey)?.cancel()
             pendingTargets.remove(staleKey)
             offsets.remove(staleKey)
         }
-        if (reduceMotion) {
-            jobs.values.forEach { it.cancel() }
-            jobs.clear()
-            plan.targets.forEach { (key, target) ->
-                pendingTargets[key] = target
-                val offset = offsets[key]
-                if (offset == null) {
-                    offsets[key] = Animatable(target, IntOffset.VectorConverter)
-                } else if (offset.isRunning || offset.targetValue != target || offset.value != target) {
-                    jobs[key] = scope.launch { offset.snapTo(target) }
-                }
+    }
+
+    private fun snapToPlan(
+        plan: DashboardPlacementPlan,
+        scope: CoroutineScope,
+    ) {
+        jobs.values.forEach { it.cancel() }
+        jobs.clear()
+        plan.targets.forEach { (key, target) ->
+            pendingTargets[key] = target
+            val offset = offsets[key]
+            if (offset == null) {
+                offsets[key] = Animatable(target, IntOffset.VectorConverter)
+            } else if (offset.isRunning || offset.targetValue != target || offset.value != target) {
+                jobs[key] = scope.launch { offset.snapTo(target) }
             }
-            return
         }
+    }
+
+    private suspend fun glideToPlan(
+        plan: DashboardPlacementPlan,
+        scope: CoroutineScope,
+    ) {
         plan.targets.forEach { (key, target) ->
             val offset =
                 offsets.getOrPut(key) {

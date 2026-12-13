@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -69,15 +71,8 @@ internal fun FloatingTransactionSave(
                 .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
                 .height(56.dp)
                 .clip(if (compact) CircleShape else RoundedCornerShape(TandemShapes.large))
-                .background(
-                    if (saved) {
-                        palette.positive
-                    } else if (enabled) {
-                        palette.accent
-                    } else {
-                        palette.raised
-                    },
-                ).semantics(mergeDescendants = true) {
+                .background(saveContainerColor(saved, enabled, palette))
+                .semantics(mergeDescendants = true) {
                     contentDescription = description
                 }.combinedClickable(
                     enabled = enabled && !saved,
@@ -119,3 +114,14 @@ internal fun FloatingTransactionSave(
         }
     }
 }
+
+private fun saveContainerColor(
+    saved: Boolean,
+    enabled: Boolean,
+    palette: TandemPalette,
+): Color =
+    when {
+        saved -> palette.positive
+        enabled -> palette.accent
+        else -> palette.raised
+    }

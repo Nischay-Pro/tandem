@@ -78,20 +78,20 @@ object QuickActionEvents {
 
     internal val destinationRequested: StateFlow<QuickAction?> = mutableDestination
 
-    private var sharedText: String? = null
-    private var sharedReceiptPhoto: String? = null
-    private var sharedStatement: PickedStatementFile? = null
+    internal val sharedText = Handoff<String>()
+    internal val sharedReceiptPhoto = Handoff<String>()
+    internal val sharedStatement = Handoff<PickedStatementFile>()
+    internal val quickAddDraft = Handoff<QuickAddDraft>()
+    internal val requestedAccountId = Handoff<String>()
+    internal val moveMoneyDraft = Handoff<MoveMoneyDraft>()
+    internal val billScheduleId = Handoff<String>()
     private var receiptScan = false
-    private var quickAddDraft: QuickAddDraft? = null
-    private var requestedAccountId: String? = null
-    private var moveMoneyDraft: MoveMoneyDraft? = null
-    private var billScheduleId: String? = null
 
     /** Opens a new transaction, in [accountId] when that account is open in the budget. */
     fun requestAddTransaction(accountId: String? = null) {
         receiptScan = false
-        quickAddDraft = null
-        requestedAccountId = accountId?.takeIf(String::isNotBlank)
+        quickAddDraft.put(null)
+        requestedAccountId.put(accountId?.takeIf(String::isNotBlank))
         mutableAddTransaction.value = true
     }
 
@@ -103,8 +103,8 @@ object QuickActionEvents {
 
             QuickAction.SCAN_RECEIPT -> {
                 receiptScan = true
-                quickAddDraft = null
-                requestedAccountId = null
+                quickAddDraft.put(null)
+                requestedAccountId.put(null)
                 mutableAddTransaction.value = true
             }
 
@@ -122,16 +122,16 @@ object QuickActionEvents {
         when (action) {
             QuickAction.ADD_TRANSACTION -> {
                 requestAddTransaction(linkParameter(link, "account"))
-                quickAddDraft = QuickAddDraft.fromLink(link)
+                quickAddDraft.put(QuickAddDraft.fromLink(link))
             }
 
             QuickAction.MOVE_MONEY -> {
-                moveMoneyDraft = MoveMoneyDraft.fromLink(link)
+                moveMoneyDraft.put(MoveMoneyDraft.fromLink(link))
                 open(action)
             }
 
             QuickAction.BILL -> {
-                billScheduleId = quickAddParameter(link, "id")?.substringBefore('@')?.takeIf(String::isNotBlank)
+                billScheduleId.put(quickAddParameter(link, "id")?.substringBefore('@')?.takeIf(String::isNotBlank))
                 open(action)
             }
 
@@ -144,43 +144,29 @@ object QuickActionEvents {
 
     /** Opens a new transaction prefilled from text shared into Tandem, such as a bank alert. */
     fun shareText(text: String) {
-        sharedText = text
+        sharedText.put(text)
         receiptScan = false
-        quickAddDraft = null
-        requestedAccountId = null
+        quickAddDraft.put(null)
+        requestedAccountId.put(null)
         mutableAddTransaction.value = true
     }
 
     /** Opens a new transaction and reads the receipt photo shared into Tandem. */
     fun shareReceiptPhoto(reference: String) {
-        sharedReceiptPhoto = reference
+        sharedReceiptPhoto.put(reference)
         receiptScan = false
-        quickAddDraft = null
-        requestedAccountId = null
+        quickAddDraft.put(null)
+        requestedAccountId.put(null)
         mutableAddTransaction.value = true
     }
 
     /** Opens Accounts so the person can choose where the shared statement goes. */
     internal fun shareStatement(file: PickedStatementFile) {
-        sharedStatement = file
+        sharedStatement.put(file)
         mutableDestination.value = QuickAction.ACCOUNTS
     }
 
-    internal fun consumeSharedText(): String? = sharedText.also { sharedText = null }
-
-    internal fun consumeSharedReceiptPhoto(): String? = sharedReceiptPhoto.also { sharedReceiptPhoto = null }
-
-    internal fun consumeSharedStatement(): PickedStatementFile? = sharedStatement.also { sharedStatement = null }
-
-    internal fun consumeQuickAddDraft(): QuickAddDraft? = quickAddDraft.also { quickAddDraft = null }
-
-    internal fun consumeMoveMoneyDraft(): MoveMoneyDraft? = moveMoneyDraft.also { moveMoneyDraft = null }
-
-    internal fun consumeBillScheduleId(): String? = billScheduleId.also { billScheduleId = null }
-
     internal fun consumeReceiptScan(): Boolean = receiptScan.also { receiptScan = false }
-
-    internal fun consumeRequestedAccount(): String? = requestedAccountId.also { requestedAccountId = null }
 
     internal fun consumeAddTransaction(): Boolean {
         val requested = mutableAddTransaction.value

@@ -78,13 +78,7 @@ internal fun PeriodicSyncEffects(
         state.selectedBudgetEncrypted,
         state.encryptedPassword,
     ) {
-        if (
-            !isAppInForeground ||
-            !state.syncOnOpen ||
-            !mobileSession.isAuthenticated ||
-            state.selectedBudgetId.isBlank() ||
-            (state.selectedBudgetEncrypted && state.encryptedPassword.isBlank())
-        ) {
+        if (!isAppInForeground || !canSyncSelectedBudgetOnOpen(state, mobileSession)) {
             return@LaunchedEffect
         }
         // Pick up changes from Actual and other devices while the budget is open.

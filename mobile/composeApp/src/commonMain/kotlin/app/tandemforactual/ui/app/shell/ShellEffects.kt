@@ -16,6 +16,13 @@ import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.ui.app.QuickAction
 import app.tandemforactual.ui.app.QuickActionEvents
+import app.tandemforactual.ui.app.consumeBillScheduleId
+import app.tandemforactual.ui.app.consumeMoveMoneyDraft
+import app.tandemforactual.ui.app.consumeQuickAddDraft
+import app.tandemforactual.ui.app.consumeRequestedAccount
+import app.tandemforactual.ui.app.consumeSharedReceiptPhoto
+import app.tandemforactual.ui.app.consumeSharedStatement
+import app.tandemforactual.ui.app.consumeSharedText
 import app.tandemforactual.ui.app.isBackPreviewStale
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
@@ -81,6 +88,16 @@ internal fun SessionQueueEffects(
     LaunchedEffect(serverVersions) {
         if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
     }
+    LocalAlertEffects(env, state, mobileSession, appPreferencesStore)
+}
+
+@Composable
+private fun LocalAlertEffects(
+    env: ShellEnvironment,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    appPreferencesStore: AppPreferencesStore?,
+) {
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     LaunchedEffect(state.selectedBudgetId, bankLinks) {
         val links = bankLinks.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
@@ -130,6 +147,16 @@ internal fun NavigationEffects(ctx: ShellContext) {
             ?.takeIf { it.isNotBlank() && it != state.selectedBudget }
             ?.let { state.selectedBudget = it }
     }
+    QuickAddEffect(ctx)
+    QuickDestinationEffect(ctx)
+}
+
+@Composable
+private fun QuickAddEffect(ctx: ShellContext) {
+    val state = ctx.state
+    val shell = ctx.shell
+    val mobileSession = ctx.mobileSession
+    val route = ctx.route
     val quickAddRequested by QuickActionEvents.addTransactionRequested.collectAsState()
     LaunchedEffect(
         quickAddRequested,
@@ -158,7 +185,6 @@ internal fun NavigationEffects(ctx: ShellContext) {
             }
         }
     }
-    QuickDestinationEffect(ctx)
 }
 
 /** An order confirmation or e-receipt goes to the form to read with its items; anything else is read as a payment message. */
@@ -191,23 +217,28 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
         if (quickDestination == null || !budgetReady) return@LaunchedEffect
         delay(TandemMotion.ROUTE_MILLIS * 2L)
         if (ctx.shell.routeTransitionInputBlocked) return@LaunchedEffect
-        val target =
-            when (QuickActionEvents.consumeDestination()) {
-                QuickAction.BUDGET_CHECKUP -> AppRoute.DATA_HEALTH
-                QuickAction.ACCOUNTS -> AppRoute.ACCOUNTS
-                QuickAction.REVIEW_TRANSACTIONS -> AppRoute.REVIEW_TRANSACTIONS
-                QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
-                QuickAction.BILL -> billTarget(state)
-                QuickAction.SUBSCRIPTIONS -> AppRoute.SUBSCRIPTIONS
-                QuickAction.READ_ONLY -> AppRoute.SECURITY_PRIVACY
-                QuickAction.RECEIPT_PHOTOS -> AppRoute.RECEIPT_PHOTOS
-                else -> null
-            } ?: return@LaunchedEffect
+        val target = quickDestinationRoute(QuickActionEvents.consumeDestination(), state) ?: return@LaunchedEffect
         state.menuOpen = false
         if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let { state.pendingStatementFile = it }
         if (target in navigationRoutes(state.interfaceMode)) ctx.navigation.selectTab(target) else ctx.navigation.open(target)
     }
 }
+
+private fun quickDestinationRoute(
+    action: QuickAction?,
+    state: AppState,
+): AppRoute? =
+    when (action) {
+        QuickAction.BUDGET_CHECKUP -> AppRoute.DATA_HEALTH
+        QuickAction.ACCOUNTS -> AppRoute.ACCOUNTS
+        QuickAction.REVIEW_TRANSACTIONS -> AppRoute.REVIEW_TRANSACTIONS
+        QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
+        QuickAction.BILL -> billTarget(state)
+        QuickAction.SUBSCRIPTIONS -> AppRoute.SUBSCRIPTIONS
+        QuickAction.READ_ONLY -> AppRoute.SECURITY_PRIVACY
+        QuickAction.RECEIPT_PHOTOS -> AppRoute.RECEIPT_PHOTOS
+        else -> null
+    }
 
 /** Opens Upcoming bills with the bill a widget row named, ready to post or skip. */
 internal fun billTarget(state: AppState): AppRoute {

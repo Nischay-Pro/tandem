@@ -20,7 +20,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -42,11 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
@@ -55,7 +54,6 @@ import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -67,9 +65,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.row_select
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -102,26 +97,7 @@ internal fun ListRow(
                 .defaultMinSize(minHeight = rowMinHeight)
                 .then(if (options.selected) Modifier.background(palette.accentSurface).semantics { selected = true } else Modifier)
                 .then(
-                    if (onClick != null || onLongClick != null) {
-                        Modifier
-                            .pointerHighlight(palette.text, reduceMotion = tandemReduceMotion)
-                            .combinedClickable(
-                                role = Role.Button,
-                                onClickLabel = title,
-                                onLongClickLabel = selectLabel,
-                                hapticFeedbackEnabled = false,
-                                onClick = onClick ?: {},
-                                onLongClick =
-                                    onLongClick?.let { longClick ->
-                                        {
-                                            haptics.perform(HapticEvent.LONG_PRESS)
-                                            longClick()
-                                        }
-                                    },
-                            )
-                    } else {
-                        Modifier
-                    },
+                    listRowClicks(ListRowClickLabels(title, selectLabel), palette.text, tandemReduceMotion, haptics, onClick, onLongClick),
                 ).padding(
                     horizontal = TandemLayout.listRowHorizontalInset,
                     vertical =
@@ -175,6 +151,40 @@ private fun ListRowTitle(
     }
 }
 
+private class ListRowClickLabels(
+    val click: String,
+    val longClick: String,
+)
+
+private fun listRowClicks(
+    labels: ListRowClickLabels,
+    highlight: Color,
+    reduceMotion: Boolean,
+    haptics: TandemHaptics,
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+): Modifier =
+    if (onClick != null || onLongClick != null) {
+        Modifier
+            .pointerHighlight(highlight, reduceMotion = reduceMotion)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = labels.click,
+                onLongClickLabel = labels.longClick,
+                hapticFeedbackEnabled = false,
+                onClick = onClick ?: {},
+                onLongClick =
+                    onLongClick?.let { longClick ->
+                        {
+                            haptics.perform(HapticEvent.LONG_PRESS)
+                            longClick()
+                        }
+                    },
+            )
+    } else {
+        Modifier
+    }
+
 /** Leading icon, merchant logo or letter tile of a list row, with its badge. */
 @Composable
 private fun ListRowLeadingTile(
@@ -208,52 +218,73 @@ private fun ListRowLeadingTile(
                     ),
             contentAlignment = Alignment.Center,
         ) {
-            when {
-                artwork.photo != null -> {
-                    AccountPhotoFill(artwork.photo)
-                }
-
-                resolvedPainter != null -> {
-                    Image(
-                        painter = resolvedPainter,
-                        contentDescription = null,
-                        modifier =
-                            Modifier
-                                .size(if (options.dense) TandemLayout.compactListRowLogoSize else TandemLayout.listRowLogoSize)
-                                .padding(TandemSpacing.xxSmall)
-                                .alpha(if (options.muted) 0.48f else 1f),
-                        contentScale = ContentScale.Fit,
-                    )
-                }
-
-                resolvedVector != null -> {
-                    Icon(
-                        imageVector = resolvedVector,
-                        contentDescription = null,
-                        modifier =
-                            Modifier.size(
-                                if (options.dense) TandemLayout.compactListRowIconSize else TandemLayout.listRowIconSize,
-                            ),
-                        tint = tint ?: if (options.muted) palette.muted else palette.accent,
-                    )
-                }
-
-                shown is RowLeading.Flag && shown.code != null -> {
-                    FlagGlyph(shown.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
-                }
-
-                shown is RowLeading.Letter -> {
-                    Text(
-                        shown.value,
-                        modifier = Modifier.clearAndSetSemantics {},
-                        color = titleColor,
-                        fontSize = if (options.dense) TandemTypography.action else TandemTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
+            ListRowLeadingContent(shown, LeadingGlyph(artwork.photo, resolvedPainter, resolvedVector, tint), options, titleColor)
         }
         options.badge?.let { RowBadgeMark(it) }
+    }
+}
+
+private class LeadingGlyph(
+    val photo: ImageBitmap?,
+    val painter: LogoPainter?,
+    val vector: ImageVector?,
+    val tint: Color?,
+)
+
+@Composable
+private fun ListRowLeadingContent(
+    shown: RowLeading,
+    glyph: LeadingGlyph,
+    options: ListRowOptions,
+    titleColor: Color,
+) {
+    val palette = tandemPalette
+    val resolvedPainter = glyph.painter
+    val resolvedVector = glyph.vector
+    val tint = glyph.tint
+    when {
+        glyph.photo != null -> {
+            AccountPhotoFill(glyph.photo)
+        }
+
+        resolvedPainter != null -> {
+            Image(
+                painter = resolvedPainter,
+                contentDescription = null,
+                modifier =
+                    Modifier
+                        .size(if (options.dense) TandemLayout.compactListRowLogoSize else TandemLayout.listRowLogoSize)
+                        .padding(TandemSpacing.xxSmall)
+                        .alpha(if (options.muted) MUTED_LOGO_ALPHA else 1f),
+                contentScale = ContentScale.Fit,
+            )
+        }
+
+        resolvedVector != null -> {
+            Icon(
+                imageVector = resolvedVector,
+                contentDescription = null,
+                modifier =
+                    Modifier.size(
+                        if (options.dense) TandemLayout.compactListRowIconSize else TandemLayout.listRowIconSize,
+                    ),
+                tint = tint ?: if (options.muted) palette.muted else palette.accent,
+            )
+        }
+
+        shown is RowLeading.Flag && shown.code != null -> {
+            FlagGlyph(shown.code, if (options.dense) TandemLayout.compactListRowFlagSize else TandemLayout.listRowFlagSize)
+        }
+
+        shown is RowLeading.Letter -> {
+            Text(
+                shown.value,
+                modifier = Modifier.clearAndSetSemantics {},
+                color = titleColor,
+                fontSize = if (options.dense) TandemTypography.action else TandemTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
@@ -289,28 +320,6 @@ private fun rememberLeadingArtwork(
         merchantArtwork = rememberMerchantArtwork(merchantResource),
     )
 }
-
-/** A category row's leading as the Budget screen draws it, from [logos]; any other leading as it is. */
-@Composable
-internal fun resolvedLeading(
-    leading: RowLeading,
-    logos: RowLogos?,
-): RowLeading = (leading as? RowLeading.Category)?.let { logos?.categoryLeading?.invoke(it.id, it.name) } ?: leading
-
-/** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none; never guessed from the row's title. */
-internal fun leadingVector(
-    leading: RowLeading,
-    chosen: ImageVector?,
-): ImageVector? =
-    when (leading) {
-        RowLeading.None, is RowLeading.Letter -> null
-        is RowLeading.Flag -> leading.fallback.takeIf { flagEmoji(leading.code.orEmpty()).isEmpty() }
-        is RowLeading.Icon -> leading.imageVector ?: Lucide.Receipt
-        is RowLeading.Merchant -> leading.fallback ?: Lucide.Store
-        is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
-        is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
-        is RowLeading.Category -> financeIcon(leading.name) ?: Lucide.Receipt
-    }
 
 /** The title column with [trailing] centered beside it, or under it once beside it would squeeze a word of the title apart. */
 @Composable
@@ -463,6 +472,7 @@ private fun ListRowTrailing(
 internal const val LIST_ROW_CHEVRON_TAG = "list-row-chevron"
 
 private const val TINT_WASH = 0.16f
+private const val MUTED_LOGO_ALPHA = 0.48f
 
 /** At the largest text sizes a row drops its decorative icon so the words keep the room. */
 private const val LEADING_HIDDEN_FONT_SCALE = 1.8f

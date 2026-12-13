@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.app
 
+private const val PERCENT_ESCAPE_LENGTH = 3
+
 /** What a shortcut or automation asked a new transaction to start with, from `?amount=12.50&payee=Corner%20Cafe`. */
 internal data class QuickAddDraft(
     val amount: String?,
@@ -49,10 +51,10 @@ internal fun percentDecode(value: String): String? {
     var index = 0
     while (index < value.length) {
         if (value[index] == '%') {
-            val hex = value.substring(index + 1, minOf(index + 3, value.length))
+            val hex = value.substring(index + 1, minOf(index + PERCENT_ESCAPE_LENGTH, value.length))
             val byte = if (hex.length == 2 && hex.all(Char::isLetterOrDigit)) hex.toIntOrNull(16) else null
             bytes += (byte ?: return null).toByte()
-            index += 3
+            index += PERCENT_ESCAPE_LENGTH
         } else {
             val end = value.indexOf('%', index).takeIf { it >= 0 } ?: value.length
             bytes += value.substring(index, end).encodeToByteArray().toList()

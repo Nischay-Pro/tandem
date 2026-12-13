@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -110,12 +111,7 @@ internal fun SwipeToDeleteBox(
                         settle.snapTo(dragOffset)
                         settling = true
                         try {
-                            if (swipeDeletes(dragOffset, velocity, width)) {
-                                settle.animateTo(-width.toFloat())
-                                onDelete()
-                                awaitDeleteAnswer { currentHeld }
-                            }
-                            settle.animateTo(0f)
+                            settleSwipe(settle, swipeDeletes(dragOffset, velocity, width), width, onDelete) { currentHeld }
                             dragOffset = 0f
                         } finally {
                             settling = false
@@ -143,6 +139,21 @@ private fun SwipeDeleteBackground(
 }
 
 /** Holds while the screen asks before deleting; when it doesn't ask, the row comes back after a pause. */
+private suspend fun settleSwipe(
+    settle: Animatable<Float, AnimationVector1D>,
+    deletes: Boolean,
+    width: Int,
+    onDelete: () -> Unit,
+    held: () -> Boolean,
+) {
+    if (deletes) {
+        settle.animateTo(-width.toFloat())
+        onDelete()
+        awaitDeleteAnswer(held)
+    }
+    settle.animateTo(0f)
+}
+
 private suspend fun awaitDeleteAnswer(held: () -> Boolean) {
     val asked = withTimeoutOrNull(RESTORE_AFTER_MILLIS) { snapshotFlow(held).first { it } } != null
     if (asked) snapshotFlow(held).first { !it }

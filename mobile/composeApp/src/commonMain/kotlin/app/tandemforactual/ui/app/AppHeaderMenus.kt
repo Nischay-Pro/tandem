@@ -107,44 +107,7 @@ internal fun BudgetHeaderMenu(
                 },
             )
         }
-        HeaderMenuDivider()
-        HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
-        HeaderMenuChoice(Lucide.List, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
-            state.budgetShowProgressBars = false
-            onDismiss()
-        })
-        HeaderMenuChoice(
-            Lucide.ChartNoAxesColumn,
-            stringResource(Res.string.header_cards),
-            selected = state.budgetShowProgressBars,
-            onClick = {
-                state.budgetShowProgressBars = true
-                onDismiss()
-            },
-        )
-        HeaderMenuDivider()
-        HeaderMenuLabel(stringResource(Res.string.header_show))
-        HeaderMenuChoice(
-            Lucide.CircleCheck,
-            stringResource(Res.string.header_fully_spent_categories),
-            selected = !state.budgetHideSpentCategories,
-            role = Role.Checkbox,
-            onClick = { state.budgetHideSpentCategories = !state.budgetHideSpentCategories },
-        )
-        HeaderMenuChoice(
-            Lucide.Palette,
-            stringResource(Res.string.header_status_colours),
-            selected = state.budgetStatusColors,
-            role = Role.Checkbox,
-            onClick = { state.budgetStatusColors = !state.budgetStatusColors },
-        )
-        HeaderMenuChoice(
-            Lucide.Sigma,
-            stringResource(Res.string.header_group_totals),
-            selected = state.budgetGroupTotals,
-            role = Role.Checkbox,
-            onClick = { state.budgetGroupTotals = !state.budgetGroupTotals },
-        )
+        BudgetDisplayChoices(state, onDismiss)
         HeaderMenuDivider()
         HeaderMenuLabel(stringResource(Res.string.security_privacy))
         HeaderMenuChoice(
@@ -155,6 +118,51 @@ internal fun BudgetHeaderMenu(
             onClick = { state.privacyModeEnabled = !state.privacyModeEnabled },
         )
     }
+}
+
+@Composable
+private fun BudgetDisplayChoices(
+    state: AppState,
+    onDismiss: () -> Unit,
+) {
+    HeaderMenuDivider()
+    HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
+    HeaderMenuChoice(Lucide.List, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
+        state.budgetShowProgressBars = false
+        onDismiss()
+    })
+    HeaderMenuChoice(
+        Lucide.ChartNoAxesColumn,
+        stringResource(Res.string.header_cards),
+        selected = state.budgetShowProgressBars,
+        onClick = {
+            state.budgetShowProgressBars = true
+            onDismiss()
+        },
+    )
+    HeaderMenuDivider()
+    HeaderMenuLabel(stringResource(Res.string.header_show))
+    HeaderMenuChoice(
+        Lucide.CircleCheck,
+        stringResource(Res.string.header_fully_spent_categories),
+        selected = !state.budgetHideSpentCategories,
+        role = Role.Checkbox,
+        onClick = { state.budgetHideSpentCategories = !state.budgetHideSpentCategories },
+    )
+    HeaderMenuChoice(
+        Lucide.Palette,
+        stringResource(Res.string.header_status_colours),
+        selected = state.budgetStatusColors,
+        role = Role.Checkbox,
+        onClick = { state.budgetStatusColors = !state.budgetStatusColors },
+    )
+    HeaderMenuChoice(
+        Lucide.Sigma,
+        stringResource(Res.string.header_group_totals),
+        selected = state.budgetGroupTotals,
+        role = Role.Checkbox,
+        onClick = { state.budgetGroupTotals = !state.budgetGroupTotals },
+    )
 }
 
 /** Overflow menu on the accounts header. */

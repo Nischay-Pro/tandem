@@ -21,7 +21,14 @@ internal fun detectStatementFormat(contents: String): StatementFormat {
     if (content.take(BINARY_SAMPLE_CHARS).any { it == '\u0000' || (it < ' ' && it !in "\t\r\n\u000C") }) {
         throw StatementImportParseException(Res.string.accounts_import_unknown_format)
     }
-    if (ofxMarker.containsMatchIn(content.take(OFX_SAMPLE_CHARS))) return StatementFormat.OFX
+    return when {
+        ofxMarker.containsMatchIn(content.take(OFX_SAMPLE_CHARS)) -> StatementFormat.OFX
+        looksLikeQif(content) -> StatementFormat.QIF
+        else -> StatementFormat.DELIMITED
+    }
+}
+
+private fun looksLikeQif(content: String): Boolean {
     val lines =
         content
             .lineSequence()
@@ -29,12 +36,10 @@ internal fun detectStatementFormat(contents: String): StatementFormat {
             .filter(String::isNotEmpty)
             .take(QIF_SAMPLE_LINES)
             .toList()
-    if (lines.firstOrNull()?.let(qifHeader::containsMatchIn) == true) return StatementFormat.QIF
-    val looksLikeQif =
-        lines.any { it == "^" } &&
-            lines.any { it.startsWith('D') && it.length > 1 } &&
-            lines.any { (it.startsWith('T') || it.startsWith('U')) && it.length > 1 }
-    return if (looksLikeQif) StatementFormat.QIF else StatementFormat.DELIMITED
+    if (lines.firstOrNull()?.let(qifHeader::containsMatchIn) == true) return true
+    return lines.any { it == "^" } &&
+        lines.any { it.startsWith('D') && it.length > 1 } &&
+        lines.any { (it.startsWith('T') || it.startsWith('U')) && it.length > 1 }
 }
 
 private const val BINARY_SAMPLE_CHARS = 2_048

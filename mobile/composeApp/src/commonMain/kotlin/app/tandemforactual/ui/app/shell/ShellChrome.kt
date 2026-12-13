@@ -55,6 +55,10 @@ import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
+private const val HEADER_CLOCK_TICK_MS = 60_000L
+private const val SYNC_ALIGNED_CLOCK_WINDOW_MS = 3_600_000L
+private const val MIN_HEADER_CLOCK_DELAY_MS = 1_000L
+
 /** Window and sync status values the shell chrome shares within one composition. */
 internal class ShellChromeState(
     val ctx: ShellContext,
@@ -154,12 +158,12 @@ internal fun headerClockDelayMs(
 ): Long {
     val sinceSync = lastSyncedAtEpochMs?.let { nowEpochMs - it }
     val phase =
-        if (sinceSync != null && sinceSync in 0L until 3_600_000L) {
-            sinceSync % 60_000L
+        if (sinceSync != null && sinceSync in 0L until SYNC_ALIGNED_CLOCK_WINDOW_MS) {
+            sinceSync % HEADER_CLOCK_TICK_MS
         } else {
-            nowEpochMs.mod(60_000L)
+            nowEpochMs.mod(HEADER_CLOCK_TICK_MS)
         }
-    return (60_000L - phase).coerceAtLeast(1_000L)
+    return (HEADER_CLOCK_TICK_MS - phase).coerceAtLeast(MIN_HEADER_CLOCK_DELAY_MS)
 }
 
 internal fun mainCloudStatus(ctx: ShellContext): MainCloudStatus {
@@ -200,6 +204,7 @@ internal fun ShellHeader(
             null
         }
     val conflictTitle = conflictPayeeTitle(conflictOperation, ctx.shell.liveTransactions, mobileSession)
+    val compactBudgetHeader = chrome.window.compactHeight && !ctx.transactionSheetActive && headerRoute == AppRoute.BUDGET
     Box(Modifier.scrolledHeaderSurface(scrolled, hairline = true).windowControlsPadding().reservesNoticeSpace(NoticeEdge.TOP)) {
         AppHeader(
             route = headerRoute,
@@ -218,9 +223,7 @@ internal fun ShellHeader(
             conflictTitle = conflictTitle,
             compactHeight = chrome.window.compactHeight,
             onAddTransaction =
-                if (chrome.window.compactHeight &&
-                    !ctx.transactionSheetActive &&
-                    headerRoute == AppRoute.BUDGET &&
+                if (compactBudgetHeader &&
                     shouldShowBudgetCreateAction(state.selectedBudgetId.isNotBlank(), ctx.budgetScoped.budgetGroupReorderActive)
                 ) {
                     { navigation.newTransaction(null) }

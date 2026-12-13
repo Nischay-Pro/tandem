@@ -55,8 +55,7 @@ import platform.UIKit.UIView
 import platform.UIKit.UIViewController
 import platform.UserNotifications.UNUserNotificationCenter
 
-@Suppress("ktlint:standard:function-naming")
-fun MainViewController(
+fun mainViewController(
     onBackgroundSyncSettingsChanged: ((Boolean, Boolean, String) -> Unit)? = null,
     onSystemAppearanceChanged: ((Boolean, Boolean) -> Unit)? = null,
     onRequestNotificationPermission: (() -> Unit)? = null,
@@ -91,23 +90,7 @@ private fun createTandemViewController(
                 }
             }
             val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
-            val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
-            val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
-            val backupSecrets =
-                remember {
-                    BackupSecrets(
-                        IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")),
-                        IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)),
-                    )
-                }
-            CompositionLocalProvider(
-                LocalBackupSecrets provides backupSecrets,
-                LocalPlanningFolders provides iosPlanningFolders,
-                LocalBankIcons provides bankIcons,
-                LocalCryptoMarket provides coinMarket,
-                LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
-                LocalWatchLink provides IosWatch,
-            ) {
+            IosPlatformLocals(windowControlsInset) {
                 Box(Modifier.fillMaxSize().ignoringFloatingKeyboard(), propagateMinConstraints = true) {
                     TandemApp(
                         actualBudgetFiles =
@@ -147,6 +130,31 @@ private fun createTandemViewController(
         }
     privacyCover = IosPrivacyCover(controller)
     return controller
+}
+
+@Composable
+private fun IosPlatformLocals(
+    windowControlsInset: ((UIView) -> Double)?,
+    content: @Composable () -> Unit,
+) {
+    val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
+    val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
+    val backupSecrets =
+        remember {
+            BackupSecrets(
+                IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")),
+                IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)),
+            )
+        }
+    CompositionLocalProvider(
+        LocalBackupSecrets provides backupSecrets,
+        LocalPlanningFolders provides iosPlanningFolders,
+        LocalBankIcons provides bankIcons,
+        LocalCryptoMarket provides coinMarket,
+        LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
+        LocalWatchLink provides IosWatch,
+        content = content,
+    )
 }
 
 /** [name] inside the app's Application Support folder, or null when iOS doesn't give one. */

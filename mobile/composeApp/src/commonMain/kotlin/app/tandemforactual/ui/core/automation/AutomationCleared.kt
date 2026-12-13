@@ -48,17 +48,7 @@ suspend fun markAutomatedTransactionCleared(
         }
     val base = record.remoteJson
     val revision = record.remoteRevision
-    if (waiting || base == null ||
-        revision.isNullOrBlank()
-    ) {
-        throw refused(Res.string.automation_clear_unsynced)
-    }
-    if (body.booleanValue("reconciled") == true) throw refused(Res.string.automation_clear_reconciled)
-    if (listOf("isChild", "is_child").any { body.booleanValue(it) == true } ||
-        listOf("parentId", "parent_id").any { body.stringValue(it) != null }
-    ) {
-        throw refused(Res.string.automation_clear_split)
-    }
+    clearRefusal(body, unsynced = waiting || base == null || revision.isNullOrBlank())?.let { throw refused(it) }
     if (body.booleanValue("cleared") == true) return false
     val patch = JsonObject(mapOf("cleared" to JsonPrimitive(true)))
     val optimistic = JsonObject(body + patch)
@@ -81,5 +71,28 @@ suspend fun markAutomatedTransactionCleared(
     )
     return true
 }
+
+private fun clearRefusal(
+    body: JsonObject,
+    unsynced: Boolean,
+): StringResource? =
+    when {
+        unsynced -> {
+            Res.string.automation_clear_unsynced
+        }
+
+        body.booleanValue("reconciled") == true -> {
+            Res.string.automation_clear_reconciled
+        }
+
+        listOf("isChild", "is_child").any { body.booleanValue(it) == true } ||
+            listOf("parentId", "parent_id").any { body.stringValue(it) != null } -> {
+            Res.string.automation_clear_split
+        }
+
+        else -> {
+            null
+        }
+    }
 
 private fun refused(message: StringResource) = AutomationException(AutomationErrorCode.CLEARED, uiText(message))

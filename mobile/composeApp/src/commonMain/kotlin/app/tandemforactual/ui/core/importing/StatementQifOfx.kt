@@ -11,32 +11,7 @@ internal fun parseQif(
     currencyFractionDigits: Int,
     numberFormat: String?,
 ): StatementParseResult {
-    val records = mutableListOf<Map<Char, String>>()
-    var current = mutableMapOf<Char, String>()
-    var inTransactions = true
-    content.lineSequence().forEach { rawLine ->
-        val line = rawLine.trim().removeSuffix("\r")
-        when {
-            line.startsWith("!Account", ignoreCase = true) -> {
-                inTransactions = false
-            }
-
-            line.startsWith("!Type:", ignoreCase = true) -> {
-                if (!inTransactions) current = mutableMapOf()
-                inTransactions = line.substringAfter(':').trim().lowercase() in QIF_TRANSACTION_TYPES
-            }
-
-            line == "^" -> {
-                if (current.isNotEmpty() && inTransactions) records += current
-                current = mutableMapOf()
-            }
-
-            line.length > 1 && line[0].isLetter() -> {
-                current[line[0]] = line.drop(1).trim()
-            }
-        }
-    }
-    if (current.isNotEmpty() && inTransactions) records += current
+    val records = qifRecords(content)
     var skipped = 0
     var firstSkippedReason: UiText? = null
     val ids = StatementImportIds()
@@ -69,6 +44,36 @@ internal fun parseQif(
             }
         }
     return StatementParseResult(transactions, skipped, firstSkippedReason)
+}
+
+private fun qifRecords(content: String): List<Map<Char, String>> {
+    val records = mutableListOf<Map<Char, String>>()
+    var current = mutableMapOf<Char, String>()
+    var inTransactions = true
+    content.lineSequence().forEach { rawLine ->
+        val line = rawLine.trim().removeSuffix("\r")
+        when {
+            line.startsWith("!Account", ignoreCase = true) -> {
+                inTransactions = false
+            }
+
+            line.startsWith("!Type:", ignoreCase = true) -> {
+                if (!inTransactions) current = mutableMapOf()
+                inTransactions = line.substringAfter(':').trim().lowercase() in QIF_TRANSACTION_TYPES
+            }
+
+            line == "^" -> {
+                if (current.isNotEmpty() && inTransactions) records += current
+                current = mutableMapOf()
+            }
+
+            line.length > 1 && line[0].isLetter() -> {
+                current[line[0]] = line.drop(1).trim()
+            }
+        }
+    }
+    if (current.isNotEmpty() && inTransactions) records += current
+    return records
 }
 
 private val QIF_TRANSACTION_TYPES = setOf("bank", "cash", "ccard", "oth a", "oth l", "invst")
@@ -119,7 +124,7 @@ private fun ofxField(
     record: String,
     name: String,
 ): String =
-    Regex("(?is)<$name>\\s*([^<\\r\\n]+)")
+    Regex("""(?is)<$name>\s*([^<\r\n]+)""")
         .find(record)
         ?.groupValues
         ?.getOrNull(1)
@@ -134,7 +139,7 @@ internal fun decodeOfxEntities(value: String): String =
     ofxEntity.replace(value) { match ->
         val name = match.groupValues[1]
         when {
-            name.startsWith("#x", ignoreCase = true) -> name.drop(2).toIntOrNull(16)?.let(::codePointText)
+            name.startsWith("#x", ignoreCase = true) -> name.drop(2).toIntOrNull(HEX_RADIX)?.let(::codePointText)
             name.startsWith("#") -> name.drop(1).toIntOrNull()?.let(::codePointText)
             else -> namedOfxEntities[name]
         } ?: match.value
@@ -144,16 +149,31 @@ private val namedOfxEntities = mapOf("amp" to "&", "lt" to "<", "gt" to ">", "qu
 
 private fun codePointText(codePoint: Int): String? =
     when {
-        codePoint !in 1..0x10FFFF || codePoint in 0xD800..0xDFFF -> {
+        codePoint !in 1..MAX_CODE_POINT || codePoint in HIGH_SURROGATE_START..LOW_SURROGATE_END -> {
             null
         }
 
-        codePoint < 0x10000 -> {
+        codePoint < MIN_SUPPLEMENTARY_CODE_POINT -> {
             codePoint.toChar().toString()
         }
 
         else -> {
-            val offset = codePoint - 0x10000
-            charArrayOf((0xD800 + (offset shr 10)).toChar(), (0xDC00 + (offset and 0x3FF)).toChar()).concatToString()
+            val offset = codePoint - MIN_SUPPLEMENTARY_CODE_POINT
+            charArrayOf(
+                (HIGH_SURROGATE_START + (offset shr SURROGATE_PAYLOAD_BITS)).toChar(),
+                (
+                    LOW_SURROGATE_START +
+                        (offset and SURROGATE_PAYLOAD_MASK)
+                ).toChar(),
+            ).concatToString()
         }
     }
+
+private const val HEX_RADIX = 16
+private const val MAX_CODE_POINT = 0x10FFFF
+private const val MIN_SUPPLEMENTARY_CODE_POINT = 0x10000
+private const val HIGH_SURROGATE_START = 0xD800
+private const val LOW_SURROGATE_START = 0xDC00
+private const val LOW_SURROGATE_END = 0xDFFF
+private const val SURROGATE_PAYLOAD_BITS = 10
+private const val SURROGATE_PAYLOAD_MASK = 0x3FF

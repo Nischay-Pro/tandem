@@ -43,7 +43,21 @@ internal fun DeviceAuthResult.failureMessage(): StringResource? =
         DeviceAuthResult.UNAVAILABLE -> Res.string.device_auth_unavailable
     }
 
-interface DeviceAuthenticator {
+interface PasswordCheckStore {
+    fun rememberPasswordCheck(
+        id: String,
+        password: String,
+    ) = Unit
+
+    fun matchesPasswordCheck(
+        id: String,
+        password: String,
+    ): Boolean? = null
+
+    fun forgetPasswordCheck(id: String) = Unit
+}
+
+interface DeviceAuthenticator : PasswordCheckStore {
     fun isAvailable(): Boolean
 
     fun biometricKind(): BiometricKind = BiometricKind.ANY
@@ -71,18 +85,6 @@ interface DeviceAuthenticator {
     ) = onResult(null)
 
     fun deleteSecret(id: String) = Unit
-
-    fun rememberPasswordCheck(
-        id: String,
-        password: String,
-    ) = Unit
-
-    fun matchesPasswordCheck(
-        id: String,
-        password: String,
-    ): Boolean? = null
-
-    fun forgetPasswordCheck(id: String) = Unit
 
     fun deleteAllSecrets() = Unit
 

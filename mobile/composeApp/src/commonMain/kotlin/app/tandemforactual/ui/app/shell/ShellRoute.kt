@@ -180,6 +180,32 @@ private fun ShellRouteContent(
     val ctx = chrome.ctx
     val env = ctx.env
     val visibleRoute = visibleEntry.route
+    val budgetId = ctx.state.selectedBudgetId
+    val logos = rememberRowLogos(ctx)
+    val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {
+        ctx.mobileSession
+            .receiptPhotoVersions(budgetId)
+            .map { it.keys }
+            .flowOn(Dispatchers.Default)
+    }.collectAsState(emptySet())
+    CompositionLocalProvider(
+        LocalRouteScrollState provides routeScrollState,
+        LocalRouteLazyListState provides routeLazyListState,
+        LocalDeviceAuthenticator provides env.deviceAuthenticator,
+        LocalEncryptedBudgetVault provides env.encryptedBudgetVault,
+        LocalBackgroundBudgetKeyStore provides env.backgroundBudgetKeyStore,
+        LocalCrashReports provides env.crashReports,
+        LocalShareText provides env.onShareText,
+        LocalWindowHinge provides currentWindowHinge,
+        LocalRowLogos provides logos,
+        LocalReceiptPhotoKeys provides receiptKeys,
+    ) {
+        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+    }
+}
+
+@Composable
+private fun rememberRowLogos(ctx: ShellContext): RowLogos {
     val matcher = ctx.shell.merchantIconMatcher
     val bankLinks = ctx.mobileSession.banking.linkedAccountsForBudget(ctx.state.selectedBudgetId)
     val bankIds = remember(bankLinks) { bankLinks.mapNotNull { link -> link.bankId?.let { link.name to it } }.toMap() }
@@ -206,38 +232,17 @@ private fun ShellRouteContent(
                     }
                 }.toMap()
         }
-    val logos =
-        remember(matcher, bankIds, downloadBankIcons, iconsByName, iconArtworksByName, photosByName) {
-            RowLogos(
-                payee = { matcher?.iconFor(it) },
-                account = { matcher?.accountIconFor(it) },
-                bankIcon = { name -> rememberBankIcon(bankIds[name], downloadBankIcons) },
-                bySlug = { matcher?.iconForSlug(it) },
-                chosenIcon = { iconsByName[it] },
-                chosenArtwork = { iconArtworksByName[it] },
-                photo = { photosByName[it] },
-                categoryLeading = { id, name -> ctx.state.categoryLeading(id, name) },
-            )
-        }
-    val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {
-        ctx.mobileSession
-            .receiptPhotoVersions(budgetId)
-            .map { it.keys }
-            .flowOn(Dispatchers.Default)
-    }.collectAsState(emptySet())
-    CompositionLocalProvider(
-        LocalRouteScrollState provides routeScrollState,
-        LocalRouteLazyListState provides routeLazyListState,
-        LocalDeviceAuthenticator provides env.deviceAuthenticator,
-        LocalEncryptedBudgetVault provides env.encryptedBudgetVault,
-        LocalBackgroundBudgetKeyStore provides env.backgroundBudgetKeyStore,
-        LocalCrashReports provides env.crashReports,
-        LocalShareText provides env.onShareText,
-        LocalWindowHinge provides currentWindowHinge,
-        LocalRowLogos provides logos,
-        LocalReceiptPhotoKeys provides receiptKeys,
-    ) {
-        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+    return remember(matcher, bankIds, downloadBankIcons, iconsByName, iconArtworksByName, photosByName) {
+        RowLogos(
+            payee = { matcher?.iconFor(it) },
+            account = { matcher?.accountIconFor(it) },
+            bankIcon = { name -> rememberBankIcon(bankIds[name], downloadBankIcons) },
+            bySlug = { matcher?.iconForSlug(it) },
+            chosenIcon = { iconsByName[it] },
+            chosenArtwork = { iconArtworksByName[it] },
+            photo = { photosByName[it] },
+            categoryLeading = { id, name -> ctx.state.categoryLeading(id, name) },
+        )
     }
 }
 

@@ -13,16 +13,9 @@ internal fun shouldTriggerAutomaticSync(
     lastAutomaticSyncAtEpochMillis: Long?,
     nowEpochMillis: Long,
 ): Boolean {
-    if (
-        !isBudgetVisible ||
-        !isAuthenticated ||
-        !syncOnOpen ||
-        budgetId.isBlank() ||
-        isSyncing ||
-        (encryptedBudgetNeedsPassword && !hasEncryptionPassword)
-    ) {
-        return false
-    }
+    val budgetReady = isBudgetVisible && isAuthenticated && budgetId.isNotBlank()
+    val canStart = syncOnOpen && !isSyncing && (!encryptedBudgetNeedsPassword || hasEncryptionPassword)
+    if (!budgetReady || !canStart) return false
     val lastSyncAt = lastAutomaticSyncAtEpochMillis ?: return true
     return nowEpochMillis < lastSyncAt || nowEpochMillis - lastSyncAt >= AUTOMATIC_SYNC_COOLDOWN_MS
 }

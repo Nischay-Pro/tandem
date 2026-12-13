@@ -87,7 +87,7 @@ internal val APP_LANGUAGES =
     )
 
 /** The share of strings [tag] translates when it's only partly translated, or null when it's complete. */
-internal fun partialTranslation(tag: String): Int? = TRANSLATION_COVERAGE[tag]?.takeIf { it < 100 }
+internal fun partialTranslation(tag: String): Int? = TRANSLATION_COVERAGE[tag]?.takeIf { it < FULL_COVERAGE_PERCENT }
 
 /** A saved choice that's no longer offered falls back to the device language. */
 internal fun appLanguageTag(saved: String): String? = APP_LANGUAGES.firstOrNull { it.tag == saved }?.tag
@@ -196,3 +196,5 @@ private fun LanguagePickerContent(
         }
     }
 }
+
+private const val FULL_COVERAGE_PERCENT = 100

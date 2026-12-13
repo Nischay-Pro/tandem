@@ -8,9 +8,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.accountClosedOverridesFor
 import app.tandemforactual.ui.core.session.budget.accountNameOverridesFor
@@ -26,7 +29,9 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryGroupCreatesFor
+import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.PendingActivityOverlay
+import app.tandemforactual.ui.core.state.PendingCategorySummary
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.liveAccountSummaries
@@ -124,15 +129,12 @@ private fun LiveTransactionEffects(
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
     val transactionRecords = mobileSession.transactionRecords
-    val activityTransactionRecords = mobileSession.activity.activityTransactionRecords
-    val activityTransactionRecordsVersion = mobileSession.activity.activityTransactionRecordsVersion
     val payeeRecords = mobileSession.payeeRecords
     val categoryRecords = mobileSession.categoryRecords
     val displaySettings = mobileSession.budgetDisplaySettings
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
-    val activityItemCache = remember { LiveTransactionItemCache() }
     LaunchedEffect(
         transactionRecords,
         accountRecords,
@@ -159,6 +161,25 @@ private fun LiveTransactionEffects(
                 )
             }
     }
+    LiveActivityTransactionsEffect(ctx, accountRecords, todayIso, dateLabels, missing)
+}
+
+@Composable
+private fun LiveActivityTransactionsEffect(
+    ctx: ShellContext,
+    accountRecords: List<BudgetRecordEntity>,
+    todayIso: String,
+    dateLabels: TransactionDateLabels,
+    missing: MissingNames,
+) {
+    val shell = ctx.shell
+    val mobileSession = ctx.mobileSession
+    val activityTransactionRecords = mobileSession.activity.activityTransactionRecords
+    val activityTransactionRecordsVersion = mobileSession.activity.activityTransactionRecordsVersion
+    val payeeRecords = mobileSession.payeeRecords
+    val categoryRecords = mobileSession.categoryRecords
+    val displaySettings = mobileSession.budgetDisplaySettings
+    val activityItemCache = remember { LiveTransactionItemCache() }
     LaunchedEffect(
         activityTransactionRecordsVersion,
         accountRecords,
@@ -192,42 +213,13 @@ private fun LiveTransactionEffects(
 internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
     val state = ctx.state
     val mobileSession = ctx.mobileSession
-    val budgetQueue = mobileSession.budgetQueue
-    val categoryVisibilityOverrides =
-        rememberDerived(mobileSession, state) { budgetQueue.categoryVisibilityOverridesFor(state.selectedBudgetId) }
-    val categoryGroupNameOverrides =
-        rememberDerived(mobileSession, state) { budgetQueue.categoryGroupNameOverridesFor(state.selectedBudgetId) }
-    val categoryNameOverrides = rememberDerived(mobileSession, state) { budgetQueue.categoryNameOverridesFor(state.selectedBudgetId) }
-    val categoryGroupIdOverrides = rememberDerived(mobileSession, state) { budgetQueue.categoryGroupIdOverridesFor(state.selectedBudgetId) }
-    val categoryGroupVisibilityOverrides =
-        rememberDerived(mobileSession, state) { budgetQueue.categoryGroupVisibilityOverridesFor(state.selectedBudgetId) }
-    val deletedCategoryIds = rememberDerived(mobileSession, state) { budgetQueue.deletedCategoryIdsFor(state.selectedBudgetId) }
-    val pendingCategoryGroups = rememberDerived(mobileSession, state) { budgetQueue.pendingCategoryGroupCreatesFor(state.selectedBudgetId) }
-    val pendingCategories = rememberDerived(mobileSession, state) { budgetQueue.pendingCategoryCreatesFor(state.selectedBudgetId) }
-    val pendingBudgetMutations = rememberDerived(mobileSession, state) { budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId) }
-    val categoryBudgetOverrides =
-        rememberDerived(mobileSession, state) { budgetQueue.pendingCategoryBudgetOverrides(state.selectedBudgetId, state.selectedMonthId) }
-    val categoryCarryoverOverrides =
-        rememberDerived(
-            mobileSession,
-            state,
-        ) { budgetQueue.pendingCategoryCarryoverOverrides(state.selectedBudgetId, state.selectedMonthId) }
+    val edits = rememberPendingBudgetEdits(ctx)
     val activityOverlay = remember(state.selectedBudgetId) { PendingActivityOverlay() }
     LaunchedEffect(
         mobileSession.selectedBudgetMonthRecord,
         mobileSession.categoryRecords,
         mobileSession.categoryGroupRecords,
-        categoryVisibilityOverrides,
-        categoryGroupNameOverrides,
-        categoryNameOverrides,
-        categoryGroupIdOverrides,
-        categoryGroupVisibilityOverrides,
-        deletedCategoryIds,
-        pendingCategoryGroups,
-        pendingCategories,
-        pendingBudgetMutations,
-        categoryBudgetOverrides,
-        categoryCarryoverOverrides,
+        edits,
         state.selectedMonthId,
         mobileSession.pendingWrites,
         mobileSession.accountRecords,
@@ -245,20 +237,73 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
                     monthRecord,
                     monthCategories,
                     monthCategoryGroups,
-                    categoryVisibilityOverrides,
-                    categoryGroupNameOverrides,
-                    categoryNameOverrides,
-                    categoryGroupIdOverrides,
-                    categoryGroupVisibilityOverrides,
-                    deletedCategoryIds,
-                    pendingCategoryGroups,
-                    pendingCategories,
-                    categoryBudgetOverrides,
-                    categoryCarryoverOverrides,
-                    pendingBudgetMutations,
+                    edits.categoryVisibilityOverrides,
+                    edits.categoryGroupNameOverrides,
+                    edits.categoryNameOverrides,
+                    edits.categoryGroupIdOverrides,
+                    edits.categoryGroupVisibilityOverrides,
+                    edits.deletedCategoryIds,
+                    edits.pendingCategoryGroups,
+                    edits.pendingCategories,
+                    edits.categoryBudgetOverrides,
+                    edits.categoryCarryoverOverrides,
+                    edits.pendingBudgetMutations,
                 )?.withPendingActivity(activity)
             }
     }
+}
+
+private data class PendingBudgetEdits(
+    val categoryVisibilityOverrides: Map<String, Boolean>,
+    val categoryGroupNameOverrides: Map<String, String>,
+    val categoryNameOverrides: Map<String, String>,
+    val categoryGroupIdOverrides: Map<String, String>,
+    val categoryGroupVisibilityOverrides: Map<String, Boolean>,
+    val deletedCategoryIds: Set<String>,
+    val pendingCategoryGroups: List<LiveCategoryGroupSummary>,
+    val pendingCategories: List<PendingCategorySummary>,
+    val pendingBudgetMutations: List<QueuedBudgetReorder>,
+    val categoryBudgetOverrides: Map<String, Long>,
+    val categoryCarryoverOverrides: Map<String, Boolean>,
+)
+
+@Composable
+private fun rememberPendingBudgetEdits(ctx: ShellContext): PendingBudgetEdits {
+    val state = ctx.state
+    val mobileSession = ctx.mobileSession
+    val budgetQueue = mobileSession.budgetQueue
+    return PendingBudgetEdits(
+        categoryVisibilityOverrides =
+            rememberDerived(mobileSession, state) { budgetQueue.categoryVisibilityOverridesFor(state.selectedBudgetId) },
+        categoryGroupNameOverrides =
+            rememberDerived(mobileSession, state) { budgetQueue.categoryGroupNameOverridesFor(state.selectedBudgetId) },
+        categoryNameOverrides = rememberDerived(mobileSession, state) { budgetQueue.categoryNameOverridesFor(state.selectedBudgetId) },
+        categoryGroupIdOverrides =
+            rememberDerived(
+                mobileSession,
+                state,
+            ) { budgetQueue.categoryGroupIdOverridesFor(state.selectedBudgetId) },
+        categoryGroupVisibilityOverrides =
+            rememberDerived(mobileSession, state) { budgetQueue.categoryGroupVisibilityOverridesFor(state.selectedBudgetId) },
+        deletedCategoryIds = rememberDerived(mobileSession, state) { budgetQueue.deletedCategoryIdsFor(state.selectedBudgetId) },
+        pendingCategoryGroups =
+            rememberDerived(
+                mobileSession,
+                state,
+            ) { budgetQueue.pendingCategoryGroupCreatesFor(state.selectedBudgetId) },
+        pendingCategories = rememberDerived(mobileSession, state) { budgetQueue.pendingCategoryCreatesFor(state.selectedBudgetId) },
+        pendingBudgetMutations = rememberDerived(mobileSession, state) { budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId) },
+        categoryBudgetOverrides =
+            rememberDerived(
+                mobileSession,
+                state,
+            ) { budgetQueue.pendingCategoryBudgetOverrides(state.selectedBudgetId, state.selectedMonthId) },
+        categoryCarryoverOverrides =
+            rememberDerived(
+                mobileSession,
+                state,
+            ) { budgetQueue.pendingCategoryCarryoverOverrides(state.selectedBudgetId, state.selectedMonthId) },
+    )
 }
 
 /** Category activity from transaction edits the selected month doesn't include yet. */

@@ -13,9 +13,9 @@ enum class AppLockDelay(
     internal val label: StringResource,
 ) {
     IMMEDIATELY(0L, Res.string.security_lock_after_immediately),
-    ONE_MINUTE(60_000L, Res.string.security_lock_after_1_minute),
-    FIVE_MINUTES(300_000L, Res.string.security_lock_after_5_minutes),
-    FIFTEEN_MINUTES(900_000L, Res.string.security_lock_after_15_minutes),
+    ONE_MINUTE(millis = 60_000L, label = Res.string.security_lock_after_1_minute),
+    FIVE_MINUTES(millis = 300_000L, label = Res.string.security_lock_after_5_minutes),
+    FIFTEEN_MINUTES(millis = 900_000L, label = Res.string.security_lock_after_15_minutes),
     ;
 
     companion object {

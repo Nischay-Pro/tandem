@@ -54,7 +54,7 @@ internal fun budgetDisplayNameForHeader(name: String): String {
         val codeStart = segment.lastIndexOf('(')
         segment.endsWith(')') &&
             codeStart >= 0 &&
-            segment.substring(codeStart + 1, segment.lastIndex).length == 3 &&
+            segment.substring(codeStart + 1, segment.lastIndex).length == CURRENCY_CODE_LENGTH &&
             segment.substring(codeStart + 1, segment.lastIndex).all { it in 'A'..'Z' }
     } ?: segments.firstOrNull().orEmpty()
 }
@@ -163,17 +163,51 @@ internal fun headerSyncCaption(
     val needsReview = pendingWriteStatuses.count { it in setOf("conflict", "uncertain", "rejected") }
     val waiting = pendingWriteStatuses.count { it in setOf("queued", "sending") }
     return when {
-        needsReview > 0 -> pluralUiText(Res.plurals.activity_sync_needs_review, needsReview, needsReview)
-        status == MainCloudStatus.SYNCING -> uiText(Res.string.sync_syncing)
-        status == MainCloudStatus.ERROR -> uiText(Res.string.sync_caption_failed)
-        status == MainCloudStatus.WAITING && waiting > 0 -> pluralUiText(Res.plurals.sync_caption_waiting_changes, waiting, waiting)
-        status == MainCloudStatus.WAITING -> uiText(Res.string.budget_waiting_to_sync)
-        waiting > 0 -> pluralUiText(Res.plurals.activity_sync_waiting, waiting, waiting)
-        status == MainCloudStatus.OFF -> uiText(Res.string.sync_saved_on_this_device)
-        lastSyncedAtEpochMs == null -> null
-        nowEpochMs - lastSyncedAtEpochMs < 60_000L -> uiText(Res.string.sync_caption_just_now)
-        nowEpochMs - lastSyncedAtEpochMs < 3_600_000L -> minutesAgoCaption(((nowEpochMs - lastSyncedAtEpochMs) / 60_000L).toInt())
-        else -> uiText(Res.string.bank_synced_at, formatMoment(lastSyncedAtEpochMs, nowEpochMs))
+        needsReview > 0 -> {
+            pluralUiText(Res.plurals.activity_sync_needs_review, needsReview, needsReview)
+        }
+
+        status == MainCloudStatus.SYNCING -> {
+            uiText(Res.string.sync_syncing)
+        }
+
+        status == MainCloudStatus.ERROR -> {
+            uiText(Res.string.sync_caption_failed)
+        }
+
+        status == MainCloudStatus.WAITING && waiting > 0 -> {
+            pluralUiText(Res.plurals.sync_caption_waiting_changes, waiting, waiting)
+        }
+
+        status == MainCloudStatus.WAITING -> {
+            uiText(Res.string.budget_waiting_to_sync)
+        }
+
+        waiting > 0 -> {
+            pluralUiText(Res.plurals.activity_sync_waiting, waiting, waiting)
+        }
+
+        status == MainCloudStatus.OFF -> {
+            uiText(Res.string.sync_saved_on_this_device)
+        }
+
+        lastSyncedAtEpochMs == null -> {
+            null
+        }
+
+        nowEpochMs - lastSyncedAtEpochMs < MILLIS_PER_MINUTE -> {
+            uiText(Res.string.sync_caption_just_now)
+        }
+
+        nowEpochMs - lastSyncedAtEpochMs < MILLIS_PER_HOUR -> {
+            minutesAgoCaption(
+                ((nowEpochMs - lastSyncedAtEpochMs) / MILLIS_PER_MINUTE).toInt(),
+            )
+        }
+
+        else -> {
+            uiText(Res.string.bank_synced_at, formatMoment(lastSyncedAtEpochMs, nowEpochMs))
+        }
     }
 }
 
@@ -200,3 +234,7 @@ internal fun writeStatusLabel(status: String): StringResource =
         "discarded" -> Res.string.sync_write_discarded
         else -> Res.string.sync_mutation_summary_change
     }
+
+private const val CURRENCY_CODE_LENGTH = 3
+private const val MILLIS_PER_MINUTE = 60_000L
+private const val MILLIS_PER_HOUR = 3_600_000L

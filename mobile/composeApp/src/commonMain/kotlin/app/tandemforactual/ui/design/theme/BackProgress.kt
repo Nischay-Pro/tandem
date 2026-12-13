@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+private const val BACK_PREVIEW_SHIFT_WIDTH_DIVISOR = 20f
+
 /**
  * How far a predictive back gesture has pulled an overlay, for [backProgress] to preview. Feed it from
  * [TandemBackHandler]'s `onBackProgress`; a cancelled gesture springs back to rest.
@@ -108,7 +110,7 @@ internal fun Modifier.backProgress(back: BackProgress): Modifier =
             val scale = 1f - (1f - TandemMotion.BACK_PREVIEW_SCALE) * progress
             scaleX = scale
             scaleY = scale
-            translationX = back.direction * progress * (size.width / 20f - 8.dp.toPx()).coerceAtLeast(0f)
+            translationX = back.direction * progress * (size.width / BACK_PREVIEW_SHIFT_WIDTH_DIVISOR - 8.dp.toPx()).coerceAtLeast(0f)
             alpha = 1f - (1f - TandemMotion.BACK_PREVIEW_ALPHA) * progress
             shape = RoundedCornerShape(TandemShapes.large * progress)
             clip = true

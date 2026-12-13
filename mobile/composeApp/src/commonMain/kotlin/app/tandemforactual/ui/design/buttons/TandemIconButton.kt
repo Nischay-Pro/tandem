@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -68,18 +69,11 @@ internal fun TandemIconButton(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val closeHoverColor = if (palette.surface.luminance() < 0.5f) palette.border else palette.surface
-    val resolvedContainerColor = containerColor ?: palette.raised.takeIf { modalClose }
-    val resolvedHoveredContainerColor = hoveredContainerColor ?: closeHoverColor.takeIf { modalClose }
-    val resolvedBorderColor = borderColor ?: palette.border.copy(alpha = 0.56f).takeIf { modalClose }
+    val chrome = iconButtonChrome(palette, modalClose, IconButtonChrome(containerColor, hoveredContainerColor, borderColor))
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val pressed by interactionSource.collectIsPressedAsState()
-    val backgroundTarget =
-        when {
-            (hovered || pressed) && resolvedHoveredContainerColor != null -> resolvedHoveredContainerColor
-            else -> resolvedContainerColor
-        }
+    val backgroundTarget = chrome.backgroundFor(highlighted = hovered || pressed)
     val animatedContainerColor by
         animateColorAsState(
             targetValue = backgroundTarget ?: Color.Transparent,
@@ -108,23 +102,48 @@ internal fun TandemIconButton(
             Modifier
                 .size(sizeDp.dp)
                 .clip(shape)
-                .then(
-                    if (resolvedContainerColor != null || resolvedHoveredContainerColor != null) {
-                        Modifier.background(animatedContainerColor)
-                    } else {
-                        Modifier
-                    },
-                ).hoverable(interactionSource)
-                .pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && resolvedHoveredContainerColor == null)
-                .then(resolvedBorderColor?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                .then(if (chrome.fills) Modifier.background(animatedContainerColor) else Modifier)
+                .hoverable(interactionSource)
+                .pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && chrome.hoveredContainer == null)
+                .then(chrome.border?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
                 .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            val baseTint = tint ?: palette.text
-            val iconTint = if (enabled) baseTint else baseTint.copy(alpha = 0.38f)
-            IconButtonGlyph(icon, iconSizeDp, loading, iconTint, tint ?: palette.accent)
+            IconButtonGlyph(icon, iconSizeDp, loading, iconTint(tint, enabled, palette), tint ?: palette.accent)
         }
     }
+}
+
+private class IconButtonChrome(
+    val container: Color?,
+    val hoveredContainer: Color?,
+    val border: Color?,
+) {
+    val fills: Boolean get() = container != null || hoveredContainer != null
+
+    fun backgroundFor(highlighted: Boolean): Color? = if (highlighted && hoveredContainer != null) hoveredContainer else container
+}
+
+private fun iconTint(
+    tint: Color?,
+    enabled: Boolean,
+    palette: TandemPalette,
+): Color {
+    val baseTint = tint ?: palette.text
+    return if (enabled) baseTint else baseTint.copy(alpha = 0.38f)
+}
+
+private fun iconButtonChrome(
+    palette: TandemPalette,
+    modalClose: Boolean,
+    requested: IconButtonChrome,
+): IconButtonChrome {
+    val closeHoverColor = if (palette.surface.luminance() < 0.5f) palette.border else palette.surface
+    return IconButtonChrome(
+        container = requested.container ?: palette.raised.takeIf { modalClose },
+        hoveredContainer = requested.hoveredContainer ?: closeHoverColor.takeIf { modalClose },
+        border = requested.border ?: palette.border.copy(alpha = 0.56f).takeIf { modalClose },
+    )
 }
 
 /** The button's icon, or a spinner in its place while the action runs. */

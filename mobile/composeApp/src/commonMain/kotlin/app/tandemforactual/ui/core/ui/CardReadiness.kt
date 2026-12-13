@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.planning.AccountKind
-import app.tandemforactual.data.planning.CardReadiness
 import app.tandemforactual.data.planning.CardReadinessMath
 import app.tandemforactual.data.planning.CardStatus
 import app.tandemforactual.data.planning.DebtKind
@@ -24,15 +23,6 @@ import app.tandemforactual.ui.generated.resources.card_ready_no_rate
 import app.tandemforactual.ui.generated.resources.card_ready_owed
 import app.tandemforactual.ui.generated.resources.card_ready_unknown
 import org.jetbrains.compose.resources.stringResource
-
-/** One card's readiness in the budget's currency, or the currency that has no rate to get there. */
-internal data class CardReadinessRow(
-    val account: LiveAccountSummary,
-    val terms: DebtTerms?,
-    val readiness: CardReadiness?,
-    val missingRate: String? = null,
-    val envelope: Boolean = true,
-)
 
 internal fun LiveAccountSummary.isCreditCard(terms: List<DebtTerms>): Boolean =
     kind == AccountKind.CREDIT_CARD || terms.any { it.accountId == id && it.kind == DebtKind.CARD }

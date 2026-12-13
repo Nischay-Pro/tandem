@@ -18,7 +18,7 @@ internal const val HISTORY_MONTHS = 6
 
 /** The last [HISTORY_MONTHS] months, oldest first, as yyyy-MM. */
 internal fun recentMonths(today: String = platformTodayIsoDate()): List<String> =
-    (HISTORY_MONTHS - 1 downTo 0).map { back -> SpendingInsights.shiftMonth(today.take(7), -back) }
+    (HISTORY_MONTHS - 1 downTo 0).map { back -> SpendingInsights.shiftMonth(today.take(YEAR_MONTH_LENGTH), -back) }
 
 /** Tags changed on this device that the budget file hasn't caught up with yet, by budget and bill tag. */
 internal object PendingBillTags {
@@ -100,3 +100,5 @@ internal fun rememberSharedBillPayments(
     val loaded = stored ?: return null
     return PendingBillTags.shown(state.selectedBudgetId, bill.tag, loaded)
 }
+
+private const val YEAR_MONTH_LENGTH = 7

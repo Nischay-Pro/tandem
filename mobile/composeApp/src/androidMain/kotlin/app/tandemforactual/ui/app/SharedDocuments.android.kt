@@ -15,8 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal enum class SharedDocumentKind { PDF, TEXT }
-
 /** A PDF, or an HTML or text file such as a saved order confirmation; anything else isn't read as a document. */
 internal fun sharedDocumentKind(
     mimeType: String?,

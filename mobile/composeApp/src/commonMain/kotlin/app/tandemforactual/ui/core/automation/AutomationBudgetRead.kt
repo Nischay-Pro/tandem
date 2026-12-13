@@ -28,6 +28,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getString
 
+private const val YEAR_MONTH_LENGTH = 7
+
 data class AutomationReadInput(
     val category: String? = null,
     val account: String? = null,
@@ -104,9 +106,9 @@ suspend fun readAutomationBudget(
     todayIso: String,
 ): AutomationBudgetNumbers {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val month = automationInput(input.month) ?: todayIso.take(7)
+    val month = automationInput(input.month) ?: todayIso.take(YEAR_MONTH_LENGTH)
     if (!MONTH.matches(month)) {
-        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(7)))
+        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(YEAR_MONTH_LENGTH)))
     }
     val body =
         repository.findRecord(budgetId, "budget-month", month)?.recordBody()

@@ -237,36 +237,14 @@ private fun DrawScope.drawAreaChart(
     fun point(i: Int) = Offset(areaChartX(i, values.size, size.width), areaChartY(values[i], range, top, bottom))
     layout.width = size.width
     layout.lowCenter = guides?.let { point(it.lowIndex) } ?: Offset.Unspecified
-    val line = Path().apply { values.indices.forEach { i -> point(i).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
-    val fill =
-        Path().apply {
-            moveTo(point(0).x, zeroY)
-            values.indices.forEach { i -> point(i).let { lineTo(it.x, it.y) } }
-            lineTo(point(values.lastIndex).x, zeroY)
-            close()
-        }
+    val points = values.indices.map(::point)
+    val line = areaChartLinePath(points)
+    val fill = areaChartFillPath(points, zeroY)
     val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     if (hasNegatives) drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
     guides?.let { drawAreaChartGuides(it, point(it.lowIndex), point(it.highIndex), revealFraction, palette) }
     clipRect(right = size.width * revealFraction) {
-        if (zeroY > top) {
-            clipRect(bottom = if (hasNegatives) zeroY else size.height) {
-                drawPath(
-                    fill,
-                    Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.28f), palette.accent.copy(alpha = 0f)), top, zeroY),
-                )
-                drawPath(line, palette.accent, style = stroke)
-            }
-        }
-        if (hasNegatives && bottom > zeroY) {
-            clipRect(top = zeroY) {
-                drawPath(
-                    fill,
-                    Brush.verticalGradient(listOf(palette.negative.copy(alpha = 0f), palette.negative.copy(alpha = 0.28f)), zeroY, bottom),
-                )
-                drawPath(line, palette.negative, style = stroke)
-            }
-        }
+        drawAreaChartZones(line, fill, AreaChartBounds(top, bottom, zeroY, hasNegatives), stroke, palette)
     }
     guides?.let { guide ->
         val low = point(guide.lowIndex)
@@ -274,14 +252,61 @@ private fun DrawScope.drawAreaChart(
     }
     selected?.takeIf { it in values.indices }?.let { i ->
         val p = point(i)
-        drawLine(
-            palette.muted,
-            Offset(p.x, 0f),
-            Offset(p.x, size.height),
-            1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
-        )
+        drawScrubLine(p.x, palette.muted)
         drawAreaChartDot(p, values[i], 4.dp.toPx(), palette)
+    }
+}
+
+private fun areaChartLinePath(points: List<Offset>): Path =
+    Path().apply { points.forEachIndexed { i, point -> if (i == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y) } }
+
+private fun areaChartFillPath(
+    points: List<Offset>,
+    zeroY: Float,
+): Path =
+    Path().apply {
+        moveTo(points.first().x, zeroY)
+        points.forEach { lineTo(it.x, it.y) }
+        lineTo(points.last().x, zeroY)
+        close()
+    }
+
+private class AreaChartBounds(
+    val top: Float,
+    val bottom: Float,
+    val zeroY: Float,
+    val hasNegatives: Boolean,
+)
+
+private fun DrawScope.drawAreaChartZones(
+    line: Path,
+    fill: Path,
+    bounds: AreaChartBounds,
+    stroke: Stroke,
+    palette: TandemPalette,
+) {
+    val zeroY = bounds.zeroY
+    if (zeroY > bounds.top) {
+        clipRect(bottom = if (bounds.hasNegatives) zeroY else size.height) {
+            drawPath(
+                fill,
+                Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.28f), palette.accent.copy(alpha = 0f)), bounds.top, zeroY),
+            )
+            drawPath(line, palette.accent, style = stroke)
+        }
+    }
+    if (bounds.hasNegatives && bounds.bottom > zeroY) {
+        clipRect(top = zeroY) {
+            drawPath(
+                fill,
+                Brush.verticalGradient(
+                    listOf(palette.negative.copy(alpha = 0f), palette.negative.copy(alpha = 0.28f)),
+                    zeroY,
+                    bounds.bottom,
+                ),
+            )
+            drawPath(line, palette.negative, style = stroke)
+        }
     }
 }
 

@@ -70,12 +70,13 @@ internal fun BudgetDisplaySettings?.amountOptions() =
 /** Parses a percentage such as "19.99" into basis points exactly, without floating point. */
 internal fun parseRateBasisPoints(value: String): Int? {
     val text = value.trim().removeSuffix("%").trim()
-    if (!Regex("^\\d{1,3}(\\.\\d{1,2})?$").matches(text)) return null
+    if (!Regex("""^\d{1,3}(\.\d{1,2})?$""").matches(text)) return null
     val (whole, fraction) = (text.split('.') + "").let { it[0] to it[1].padEnd(2, '0') }
-    return (whole.toInt() * 100 + fraction.toInt()).takeIf { it <= 10_000 }
+    return (whole.toInt() * BASIS_POINTS_PER_PERCENT + fraction.toInt()).takeIf { it <= MAX_RATE_BASIS_POINTS }
 }
 
-internal fun formatRateBasisPoints(basisPoints: Int): String = "${basisPoints / 100}.${(basisPoints % 100).toString().padStart(2, '0')}%"
+internal fun formatRateBasisPoints(basisPoints: Int): String =
+    "${basisPoints / BASIS_POINTS_PER_PERCENT}.${(basisPoints % BASIS_POINTS_PER_PERCENT).toString().padStart(2, '0')}%"
 
 /** How much a goal has: its linked category's balance, else its linked account's balance, else unknown. */
 internal fun SavingsGoal.saved(
@@ -240,3 +241,6 @@ internal fun MissingRatesMessage(currencies: List<String>) {
         InlineMessage(stringResource(Res.string.currency_missing_rates, currencies.joinToString()), InlineMessageKind.WARNING)
     }
 }
+
+private const val BASIS_POINTS_PER_PERCENT = 100
+private const val MAX_RATE_BASIS_POINTS = 10_000
