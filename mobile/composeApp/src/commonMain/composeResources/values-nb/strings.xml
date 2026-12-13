@@ -179,7 +179,6 @@
     <string name="nav_layout">Oppsett</string>
     <string name="nav_reports">Rapporter</string>
     <string name="nav_settings">Innstillinger</string>
-    <string name="personalize_choose_goals">Velg mål</string>
     <string name="personalize_continue">Fortsett</string>
     <string name="personalize_detail">Velg hva du vil ha hjelp med. Du kan endre alt senere.</string>
     <string name="personalize_finish">Åpne Hjem</string>
@@ -195,7 +194,6 @@
     <string name="settings_about">Om, hjelp og lisenser</string>
     <string name="settings_about_detail">Versjon og lisenser for åpen kildekode</string>
     <string name="settings_appearance">Utseende</string>
-    <string name="settings_appearance_detail">Tema, farge og animasjoner</string>
     <string name="settings_balance_after_save">Saldo etter lagring</string>
     <string name="settings_balance_after_save_detail">Vis hvor mye som er igjen i kategorien og kontosaldoen når du registrerer en transaksjon</string>
     <string name="settings_budget_preferences">Budsjettinnstillinger</string>
@@ -257,7 +255,6 @@
     <string name="setup_choose_a_budget">Velg et budsjett.</string>
     <string name="setup_choose_a_saved_budget">Velg et lagret budsjett.</string>
     <string name="setup_choose_a_server_budget_or">Velg et budsjett på serveren eller en lagret kopi.</string>
-    <string name="setup_choose_how_tandem_syncs_with">Velg hvordan Tandem synkroniserer med Actual. Du kan endre dette senere i Innstillinger.</string>
     <string name="setup_complete_offline_copy_saved">Full lokal kopi lagret</string>
     <string name="setup_connect_this_device_to_your">Koble denne enheten til Actual-serveren din for å velge et budsjett.</string>
     <string name="setup_connect_to_your_server">Koble til serveren din.</string>
@@ -265,21 +262,18 @@
     <string name="setup_continue">Fortsett</string>
     <string name="setup_continue_with_openid">Fortsett med OpenID</string>
     <string name="setup_couldn_t_save_a_complete">Kunne ikke lagre en full lokal kopi.</string>
-    <string name="setup_create_a_budget_in_actual">Opprett et budsjett i Actual, og kom tilbake hit for å logge inn.</string>
     <string name="setup_create_budget">Opprett</string>
     <string name="setup_done">Ferdig</string>
     <string name="setup_downloading_a_local_copy_so">Laster ned en lokal kopi, slik at budsjettet ditt også fungerer uten nett.</string>
     <string name="setup_encrypted">Kryptert</string>
     <string name="setup_encrypted_actual_budget">Kryptert Actual-budsjett</string>
     <string name="setup_encrypted_budget_saved_on_this">Kryptert budsjett · lagret på denne enheten</string>
-    <string name="setup_encrypted_budgets_sync_only_while">Krypterte budsjetter synkroniseres bare når de er låst opp.</string>
     <string name="setup_encrypted_saved_on_this_device">Kryptert · lagret på denne enheten</string>
     <string name="setup_enter_the_address_you_use">Skriv inn adressen du bruker til Actual Budget-serveren din.</string>
     <string name="setup_first_sync">Første synkronisering</string>
     <string name="setup_first_sync_complete">Første synkronisering fullført</string>
     <string name="setup_first_sync_needs_attention">Første synkronisering trenger oppfølging</string>
     <string name="setup_get_started">Koble til Actual</string>
-    <string name="setup_keep_it_up_to_date">Hold budsjettet oppdatert.</string>
     <string name="setup_keep_tandem_open_for_the">Hold Tandem åpen under den første nedlastingen.</string>
     <string name="setup_loading_budgets">Laster inn budsjetter</string>
     <string name="setup_making_it_yours">Gjør klart for deg.</string>
@@ -304,7 +298,6 @@
     <string name="setup_preparing_your_offline_copy">Klargjør den lokale kopien din.</string>
     <string name="setup_progress_step">Oppsett. Trinn %1$d av 4: %2$s.</string>
     <string name="setup_saved_on_this_device">Lagret på denne enheten</string>
-    <string name="setup_saving_your_budget_for_offline">Lagrer budsjettet for bruk uten nett.</string>
     <string name="setup_secure_connection">Sikker tilkobling</string>
     <string name="setup_see_how_tandem_works">Se hvordan Tandem fungerer</string>
     <string name="setup_select_the_actual_budget_to">Velg hvilket Actual-budsjett du vil bruke på denne enheten.</string>
@@ -318,8 +311,6 @@
     <string name="setup_sign_in_with_your_existing">Logg inn med din eksisterende Actual Budget-konto.</string>
     <string name="setup_signing_in">Logger inn</string>
     <string name="setup_sync_again_whenever_you_need">Synkroniser på nytt når du trenger det.</string>
-    <string name="setup_sync_in_the_background">Synkroniser i bakgrunnen</string>
-    <string name="setup_sync_over">SYNKRONISER OVER</string>
     <string name="setup_tandem_can_t_use_this">Tandem kan ikke bruke denne innloggingsmetoden. Endre Actual til passord eller OpenID.</string>
     <string name="setup_this_is_not_your_actual">Dette er ikke innloggingspassordet ditt for Actual. Tandem beholder det bare mens appen er låst opp.</string>
     <plurals name="setup_transactions_saved">
@@ -348,12 +339,9 @@
     <string name="theme_mode_dark">Mørkt</string>
     <string name="theme_mode_light">Lyst</string>
     <string name="theme_mode_pure_black">Helt svart</string>
-    <string name="tools_add">Legg til på Hjem</string>
     <string name="tools_add_short">Legg til</string>
-    <string name="tools_added">På Hjem</string>
     <string name="tools_added_short">Lagt til</string>
     <string name="tools_detail">Legg til det som hjelper deg. Du kan endre Hjem når som helst.</string>
-    <string name="tools_not_interested">Ikke interessert</string>
     <string name="tools_title">Foreslått for deg</string>
     <string name="transaction_date_today">I dag</string>
     <string name="transaction_date_undated">Uten dato</string>

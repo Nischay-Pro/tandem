@@ -734,7 +734,6 @@
     <string name="automation_reads_subtitle">Share left to spend and balances</string>
     <string name="automation_review_first">Review before adding</string>
     <string name="automation_review_first_subtitle">Added transactions wait under To approve on their account until you approve them</string>
-    <string name="automation_sample_budget">Automation works with your own budgets, not the sample. Connect to Actual to use it.</string>
     <string name="automation_sample_unavailable">Not available with sample data</string>
     <string name="automation_save_failed">Tandem couldn’t save the transaction on this device. Try again.</string>
     <string name="automation_save_failed_open">Tandem couldn’t save the transaction on this device. Open Tandem and try again.</string>
@@ -1348,7 +1347,6 @@
     <string name="budget_save">Save</string>
     <string name="budget_save_month_plan">Save %1$s plan</string>
     <string name="budget_saving">Saving…</string>
-    <string name="budget_see_all">See all</string>
     <string name="budget_selected">Selected</string>
     <string name="budget_show">Show</string>
     <string name="budget_show_hidden_items">Show hidden items</string>
@@ -1370,7 +1368,6 @@
     <string name="budget_sync_locked_question">Sync while locked?</string>
     <string name="budget_sync_locked_title">Schedule background sync</string>
     <string name="budget_sync_stopped">Background sync stopped because this device no longer had this budget’s password, for example after it changed in Actual. Turn on Schedule background sync to start it again.</string>
-    <string name="budget_synced_transactions">%1$s synced transactions</string>
     <string name="budget_target_snooze">Snooze target this month</string>
     <string name="budget_target_snoozed">Snoozed this month</string>
     <string name="budget_target_snoozed_detail">This target asks for nothing this month, and templates skip it. It counts again next month.</string>
@@ -2834,7 +2831,6 @@
     <string name="permissions_setup_detail">Tandem works without these. Allow what you want now, or change it later in Settings.</string>
     <string name="permissions_setup_title">Don’t miss a thing</string>
     <string name="permissions_title">On this device</string>
-    <string name="personalize_choose_goals">Choose my goals</string>
     <string name="personalize_continue">Continue</string>
     <string name="personalize_detail">Pick what you want help with. You can change everything later.</string>
     <string name="personalize_finish">Open Home</string>
@@ -4236,7 +4232,6 @@
     </plurals>
     <string name="scheduled_missed_on">Missed · %1$s</string>
     <string name="scheduled_next_count">Next %1$d</string>
-    <string name="schedules_actions">Schedule actions</string>
     <string name="schedules_add_another_day">Add another day</string>
     <string name="schedules_add_automatically">Add automatically</string>
     <string name="schedules_add_automatically_detail">Adds the transaction on its date, the next time Tandem syncs.</string>
@@ -4986,7 +4981,6 @@
     <string name="settings_about">About, help, and licenses</string>
     <string name="settings_about_detail">Version and open-source licenses</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_detail">Theme, accent color, and motion</string>
     <string name="settings_balance_after_save">Balance after saving</string>
     <string name="settings_balance_after_save_detail">Show what’s left in the category and the account’s balance when you add a transaction</string>
     <string name="settings_budget_preferences">Budget preferences</string>
@@ -5153,7 +5147,6 @@
     <string name="setup_choose_a_budget">Choose a budget.</string>
     <string name="setup_choose_a_saved_budget">Choose a saved budget.</string>
     <string name="setup_choose_a_server_budget_or">Choose a server budget or a saved copy.</string>
-    <string name="setup_choose_how_tandem_syncs_with">Choose how Tandem syncs with Actual. You can change this later in Settings.</string>
     <string name="setup_complete_offline_copy_saved">Complete offline copy saved</string>
     <string name="setup_connect_this_device_to_your">Connect this device to your Actual server to choose a budget.</string>
     <string name="setup_connect_to_your_server">Connect to your server.</string>
@@ -5161,7 +5154,6 @@
     <string name="setup_continue">Continue</string>
     <string name="setup_continue_with_openid">Continue with OpenID</string>
     <string name="setup_couldn_t_save_a_complete">Couldn’t save a complete offline copy.</string>
-    <string name="setup_create_a_budget_in_actual">Create a budget in Actual, then return here to sign in.</string>
     <string name="setup_create_budget">Create</string>
     <string name="setup_custom_headers_detail">For servers behind an access proxy that needs its own headers</string>
     <string name="setup_custom_headers_help">Only if a login page sits in front of your Actual server, such as Cloudflare Access or Authelia. Tandem can’t fill in that page, so ask whoever set it up for a service token and enter each header on its own line, for example CF-Access-Client-Id and CF-Access-Client-Secret. These aren’t your Actual password.</string>
@@ -5173,7 +5165,6 @@
     <string name="setup_encrypted">Encrypted</string>
     <string name="setup_encrypted_actual_budget">Encrypted Actual budget</string>
     <string name="setup_encrypted_budget_saved_on_this">Encrypted budget · saved on this device</string>
-    <string name="setup_encrypted_budgets_sync_only_while">Encrypted budgets sync only while unlocked.</string>
     <string name="setup_encrypted_saved_on_this_device">Encrypted · saved on this device</string>
     <string name="setup_enter_the_address_you_use">Enter the address you use to access your Actual Budget server.</string>
     <string name="setup_first_sync">First sync</string>
@@ -5181,7 +5172,6 @@
     <string name="setup_first_sync_needs_attention">First sync needs attention</string>
     <string name="setup_for_actual_budget">FOR ACTUAL BUDGET</string>
     <string name="setup_get_started">Connect to Actual</string>
-    <string name="setup_keep_it_up_to_date">Keep it up to date.</string>
     <string name="setup_keep_tandem_open_for_the">Keep Tandem open for the first download.</string>
     <string name="setup_loading_budgets">Loading budgets</string>
     <string name="setup_making_it_yours">Making it yours.</string>
@@ -5221,7 +5211,6 @@
         <item quantity="one">Saving %1$s transaction on this device…</item>
         <item quantity="other">Saving %1$s transactions on this device…</item>
     </plurals>
-    <string name="setup_saving_your_budget_for_offline">Saving your budget for offline use.</string>
     <string name="setup_secure_connection">Secure connection</string>
     <string name="setup_see_how_tandem_works">See how Tandem works</string>
     <string name="setup_select_the_actual_budget_to">Select the Actual budget to use on this device.</string>
@@ -5247,8 +5236,6 @@
     <string name="setup_signing_in">Signing in</string>
     <string name="setup_step_count">%1$s / %2$s</string>
     <string name="setup_sync_again_whenever_you_need">Sync again whenever you need.</string>
-    <string name="setup_sync_in_the_background">Sync in the background</string>
-    <string name="setup_sync_over">SYNC OVER</string>
     <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem can’t use this sign-in method. Change Actual to password or OpenID.</string>
     <string name="setup_this_is_not_your_actual">This is not your Actual sign-in password. Tandem keeps it only while the app is unlocked.</string>
@@ -5379,7 +5366,6 @@
     <string name="shell_settings_save_failed">Couldn’t save app settings. Try again.</string>
     <string name="shell_settings_still_unsaved">App settings still couldn’t be saved. Check local storage and try again.</string>
     <string name="shortcuts_back">Back</string>
-    <string name="shortcuts_close">Close</string>
     <string name="shortcuts_close_form">Close</string>
     <string name="shortcuts_confirm">Confirm</string>
     <string name="shortcuts_grid_cancel">Cancel editing</string>
@@ -6309,12 +6295,9 @@
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_pure_black">Pure black</string>
     <string name="theme_mode_system">System</string>
-    <string name="tools_add">Add to Home</string>
     <string name="tools_add_short">Add</string>
-    <string name="tools_added">On Home</string>
     <string name="tools_added_short">Added</string>
     <string name="tools_detail">Add what helps. You can change Home whenever you like.</string>
-    <string name="tools_not_interested">Not interested</string>
     <string name="tools_title">Suggested for you</string>
     <string name="transaction_category_required">Choose a category to save this transaction.</string>
     <string name="transaction_date_today">Today</string>

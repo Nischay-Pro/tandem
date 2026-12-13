@@ -17,12 +17,10 @@
     <string name="module_savings_goals_detail">Progress towards what you’re saving for</string>
     <string name="settings_about">About, help and licences</string>
     <string name="settings_about_detail">Version and open-source licences</string>
-    <string name="settings_appearance_detail">Theme, accent colour and motion</string>
     <string name="settings_budget_rules_detail">Rules that categorise transactions</string>
     <string name="settings_personalize_detail">Sections, order and goals</string>
     <string name="settings_reset_personalization">Reset personalisation</string>
     <string name="setup_access_your_actual_budget_anywhere">Connect to Actual. Keep your finances organised, wherever you are.</string>
-    <string name="setup_encrypted_budgets_sync_only_while">Encrypted budgets only sync while unlocked.</string>
     <string name="setup_this_is_not_your_actual">This is not your Actual sign-in password. Tandem only keeps it while the app is unlocked.</string>
     <string name="watch_after_unlock_detail">With app lock on, the watch only gets new numbers after you unlock Tandem, and shows Locked until then. Turn this off to let background syncs update it too. An encrypted budget always waits for you to unlock it.</string>
     <string name="watch_per_day_first">Lead with a daily amount</string>

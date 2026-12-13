@@ -1,0 +1,7 @@
+name: Monitor runner resources
+description: Sample CPU, memory and disk use in the background and add the peaks to the job summary when the job ends.
+runs:
+  using: node24
+  main: start.mjs
+  post: report.mjs
+  post-if: always()

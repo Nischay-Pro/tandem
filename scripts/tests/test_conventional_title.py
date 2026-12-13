@@ -67,9 +67,9 @@ class ReleaseNotesTests(unittest.TestCase):
         )
 
     def test_command_line(self) -> None:
-        run = lambda *args, text="": subprocess.run(  # noqa: E731
-            [sys.executable, str(SCRIPT), *args], input=text, capture_output=True, text=True, check=False
-        )
+        def run(*args: str, text: str = "") -> subprocess.CompletedProcess[str]:
+            return subprocess.run([sys.executable, str(SCRIPT), *args], input=text, capture_output=True, text=True, check=False)
+
         self.assertEqual(run("label", "fix: a thing").stdout, "bug\n")
         self.assertEqual(run("label", "no type").stdout, "")
         self.assertIn("security", run("labels").stdout.split())

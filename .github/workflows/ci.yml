@@ -19,12 +19,14 @@ concurrency:
 jobs:
   changes:
     name: Classify changes
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: read
       contents: read
     outputs:
+      baseline_profile: ${{ steps.scope.outputs.baseline_profile }}
       docs_only: ${{ steps.scope.outputs.docs_only }}
       ios: ${{ steps.scope.outputs.ios }}
       mobile: ${{ steps.scope.outputs.mobile }}
@@ -51,7 +53,14 @@ jobs:
           if [[ "$EVENT_NAME" == push || "$EVENT_NAME" == workflow_dispatch ]]; then
             BASE_SHA="$(bash scripts/ci-last-full-green.sh "$BUILD_SHA")"
           fi
+          # What the profile generator and benchmarks are built from, besides the app code they exercise.
+          baseline_profile_inputs=(
+            mobile/baselineprofile/ mobile/androidApp/build.gradle.kts
+            mobile/androidApp/src/release/generated/baselineProfiles/ scripts/screenshots/seed-demo.mjs
+            scripts/demo-budget/ .github/workflows/baseline-profile.yml .github/workflows/baseline-profile-build.yml
+          )
           {
+            echo "baseline_profile=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" "${baseline_profile_inputs[@]}")"
             echo "docs_only=$(bash scripts/ci-docs-only.sh "$BASE_SHA" "$BUILD_SHA")"
             echo "ios=$(bash scripts/ci-ios-needed.sh "$BASE_SHA" "$BUILD_SHA")"
             echo "mobile=$(bash scripts/ci-paths-changed.sh "$BASE_SHA" "$BUILD_SHA" mobile/)"
@@ -94,6 +103,9 @@ jobs:
 
       - name: Check dependencies use stable releases
         run: python3 scripts/check-prerelease-dependencies.py
+
+      - name: Test the Gradle dependency checksum scripts
+        run: python3 -m unittest discover -s scripts/tests -p 'test_gradle_*.py'
 
       - name: Test the PR type labels and release notes cleanup
         run: |
@@ -147,7 +159,7 @@ jobs:
 
   pr_title:
     name: Conventional PR title
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft != true
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -207,6 +219,15 @@ jobs:
 
       - name: Install icon pack build dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Test the npm licence check
+        run: python3 -m unittest discover -s scripts/tests -p 'test_licenses.py'
+
+      - name: Check production npm packages use AGPL-compatible licences
+        run: |
+          set -euo pipefail
+          pnpm licenses list --prod --json --recursive > "$RUNNER_TEMP/npm-licenses.json"
+          python3 scripts/check-licenses.py "$RUNNER_TEMP/npm-licenses.json"
 
       - name: Generate merchant icon resources
         run: node scripts/generate-thesvg-icon-pack.mjs --output mobile/composeApp/build/generated/thesvg-icon-pack/composeResources
@@ -283,6 +304,12 @@ jobs:
       - name: Check translation keys
         run: python3 scripts/check-translation-coverage.py
 
+      - name: Check every string resource is used
+        run: python3 scripts/check-unused-strings.py
+
+      - name: Test the unused strings guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_unused_strings.py'
+
       - name: Test the translation coverage guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_translation_coverage.py'
 
@@ -329,6 +356,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -339,7 +367,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           setup_android: "true"
 
       - name: Compile and test API client Android and JVM targets
@@ -377,6 +405,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -387,7 +416,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           setup_android: "true"
 
       - name: Compile and test data Android and JVM targets
@@ -426,6 +455,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -436,7 +466,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           setup_node: "true"
           setup_android: "true"
 
@@ -453,6 +483,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 60
     env:
       PR_APK: ${{ github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true' }}
@@ -465,7 +496,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           setup_node: "true"
           setup_android: "true"
 
@@ -498,6 +529,7 @@ jobs:
             :watch-protocol:ktlintCheck
             :wearable-play:ktlintCheck
             :wearApp:testDebugUnitTest
+            :wearApp:compileDebugAndroidTestKotlin
             :wearApp:ktlintCheck
           )
           if [[ "$PR_APK" == true ]]; then
@@ -532,6 +564,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 60
     steps:
       - name: Check out source
@@ -542,7 +575,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           setup_node: "true"
           setup_android: "true"
 
@@ -561,6 +594,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 120
     steps:
       - name: Check out source
@@ -571,7 +605,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           gradle_cache_key: android-release
           setup_node: "true"
           setup_android: "true"
@@ -630,6 +664,7 @@ jobs:
     needs: [changes, merchant_icon_pack]
     if: needs.changes.outputs.docs_only == 'false' && needs.changes.outputs.ios == 'true'
     runs-on: xcode-27
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 90
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
@@ -642,7 +677,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ !startsWith(github.head_ref || github.ref_name, 'dependabot/') && secrets.GRADLE_ENCRYPTION_KEY || '' }}
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           gradle_cache_key: ios
           cache_kotlin_native: "true"
 
@@ -887,6 +922,7 @@ jobs:
 
   secrets:
     name: Scan for secrets and personal details
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -906,8 +942,20 @@ jobs:
           echo "$GITLEAKS_SHA256  $archive" | sha256sum -c -
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
 
-      - name: Scan every commit for secrets
-        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner .'
+      # A pull request or merge group scans only its own commits, so another branch's commits can't fail it. Pushes
+      # and manual runs scan the whole history of the commit they build.
+      - name: Scan the new commits for secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BASE_SHA" ]]; then
+            range="$BASE_SHA..$HEAD_SHA"
+          else
+            range="$HEAD_SHA"
+          fi
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --log-opts="--full-history $range" .
 
       - name: Scan the checked-out tree for secrets
         run: '"$RUNNER_TEMP/gitleaks" dir --redact --verbose --no-banner .'
@@ -918,9 +966,20 @@ jobs:
       - name: Check for personal hostnames, email addresses and phone numbers
         run: python3 scripts/check-personal-details.py
 
+  baseline_profile:
+    name: Baseline profile and benchmarks
+    needs: changes
+    if: needs.changes.outputs.baseline_profile == 'true'
+    uses: ./.github/workflows/baseline-profile-build.yml
+    permissions:
+      contents: read
+    with:
+      require_benchmarks: true
+
   required_ci:
     name: Required CI
     needs:
+      - baseline_profile
       - changes
       - docs
       - mobile
@@ -929,11 +988,18 @@ jobs:
       - secrets
     if: always()
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: read
     steps:
       - name: Require documentation, applicable suites, and the pull request title and description
         env:
           EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
           CHANGE_RESULT: ${{ needs.changes.result }}
+          BASELINE_PROFILE: ${{ needs.changes.outputs.baseline_profile }}
+          BASELINE_PROFILE_RESULT: ${{ needs.baseline_profile.result }}
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           DOCS_RESULT: ${{ needs.docs.result }}
           MOBILE_RESULT: ${{ needs.mobile.result }}
@@ -941,6 +1007,11 @@ jobs:
           PR_TITLE_RESULT: ${{ needs.pr_title.result }}
           SECRETS_RESULT: ${{ needs.secrets.result }}
         run: |
+          # Fails rather than skips on a draft, so a draft run can never stand in for a passing one.
+          if [[ "$IS_DRAFT" == true ]]; then
+            echo "::error::CI runs when the pull request is marked ready for review."
+            exit 1
+          fi
           test "$CHANGE_RESULT" = success
           test "$DOCS_RESULT" = success
           test "$SECRETS_RESULT" = success
@@ -954,4 +1025,53 @@ jobs:
           fi
           if [[ "$EVENT_NAME" == pull_request ]]; then
             test "$PR_TITLE_RESULT" = success
+          fi
+          if [[ "$BASELINE_PROFILE" == true ]]; then
+            test "$BASELINE_PROFILE_RESULT" = success
+          else
+            test "$BASELINE_PROFILE_RESULT" = skipped
+            echo "The baseline profile and benchmarks are not needed: nothing they are built from changed."
+          fi
+
+      - name: Check out source and history
+        if: github.event_name != 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The verification metadata may only gain entries, and only the regeneration workflow writes it: a pull request
+      # that changes what Gradle resolves needs that workflow's status on its head commit.
+      - name: Require regenerated Gradle checksums and allow only additions to them
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            base_ref="$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$BRANCH&state=open" --jq '.[0].base.ref // empty')"
+            if [[ -z "$base_ref" ]]; then
+              echo "$BRANCH has no open pull request, so there is nothing to compare."
+              exit 0
+            fi
+            BASE_SHA="$(git merge-base "origin/$base_ref" HEAD)"
+          fi
+          metadata=mobile/gradle/verification-metadata.xml
+          keyring=mobile/gradle/verification-keyring.keys
+          base="$RUNNER_TEMP/verification-base"
+          mkdir -p "$base"
+          git show "$BASE_SHA:$metadata" > "$base/metadata.xml"
+          git show "$BASE_SHA:$keyring" > "$base/keyring.keys"
+          git show "origin/$DEFAULT_BRANCH:$metadata" > "$base/main.xml"
+          python3 -I scripts/gradle-verification-metadata.py guard "$metadata" --base "$base/metadata.xml" \
+            --main "$base/main.xml" --keyring "$keyring" --base-keyring "$base/keyring.keys"
+          if [[ "$EVENT_NAME" != merge_group ]]; then
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" |
+              python3 -I scripts/gradle-dependency-proof.py check --repo "$REPO" --sha "$HEAD_SHA"
           fi

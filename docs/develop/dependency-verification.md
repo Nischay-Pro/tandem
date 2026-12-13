@@ -15,42 +15,65 @@ toolchain the Kotlin/Native compiler downloads for itself are outside it.
 You don't need Gradle on your machine. CI regenerates the files on Linux and
 macOS, so the iOS-only artifacts are included, and commits them to your branch.
 
-1. **Push your change** to a branch in this repository and open a pull request
-   (a draft is fine). CI fails with `Dependency verification failed` for the
-   new artifacts.
+1. **Push your change** to a branch in this repository and open a pull request.
+   When it changes a file that can alter what Gradle resolves (any
+   `*.gradle.kts`, `gradle.properties`, `mobile/gradle/libs.versions.toml`,
+   the Gradle wrapper, a `buildSrc` or `build-logic` directory, or the
+   verification files themselves), the **Maintenance: Gradle dependency
+   verification** workflow starts on its own and adds the
+   `regenerate-gradle-verification` label to show checksums are pending.
+   Drafts wait until they are marked ready for review.
 
-2. **Add the `regenerate-gradle-verification` label** to the pull request:
+   **Check:** the run finishes and adds a `build: update Gradle dependency
+verification metadata` commit to your branch, or leaves it as it is when
+   nothing changed. Either way it posts a successful **Gradle dependency
+   checksums** status on that commit, removes the label and starts CI on it.
 
-   ```sh
-   gh api -X POST repos/{owner}/{repo}/issues/<number>/labels \
-     -f 'labels[]=regenerate-gradle-verification'
-   ```
-
-   **Check:** the **Maintenance: Gradle dependency verification** run finishes
-   and adds a `build: update Gradle dependency verification metadata` commit to
-   your branch, then starts CI on that commit.
-
-3. **Review the diff** of `verification-metadata.xml` before merging: new
+2. **Review the diff** of `verification-metadata.xml` before merging: new
    entries should match the dependencies you added.
 
-4. **Pull the commit** before you push again:
+3. **Pull the commit** before you push again:
 
    ```sh
    git pull --rebase
    ```
 
-Each run rebuilds the file from scratch, so entries for dependencies the build
-no longer uses disappear. The workflow removes the label after every run,
-whether or not it committed; add it again to regenerate after more changes.
-Pull requests from forks can't use the label; a maintainer regenerates the
-metadata for them.
+**Required CI** fails while a pull request that changes those files has no
+successful **Gradle dependency checksums** status on its latest commit. Every
+push starts a new regeneration and cancels the one in progress, so wait for it
+to finish. Removing the label changes nothing: the workflow adds it back until
+the status is there. Add the label by hand to regenerate anyway. Pull requests
+from forks can't run the workflow; a maintainer regenerates the metadata for
+them.
 
 The workflow can't be started by hand. A run on the default branch would let the
 branch's build write caches that the signed release builds restore.
 
+### What a regeneration may change
+
+Each run resolves everything from an empty Gradle cache, so its result depends
+only on the build, then adds what it recorded to the base branch's files. It
+only ever adds: entries for dependencies the build no longer uses stay. When
+Gradle groups several groups under one key with a pattern, the run lists the
+exact groups that key signed instead.
+
+**Required CI** checks the same rules on every pull request, against the base
+branch, so a hand edit can't loosen verification either:
+
+- The `<configuration>` settings, apart from the trusted and ignored keys, match
+  the base branch's and `main`'s byte for byte.
+- No component, artifact, checksum, ignored key, trusted key or key scope is
+  removed or changed, and no key leaves the keyring.
+- A new trusted key, or a new scope for an existing one, names exact groups,
+  never a pattern.
+
+A deliberate change to the configuration needs its own pull request, approved by
+the owner. `scripts/gradle-verification-metadata.py` holds these checks and
+`scripts/tests/test_gradle_verification_metadata.py` tests them.
+
 ## Dependabot
 
-Dependabot Gradle pull requests regenerate the metadata on their own. Once the
+Dependabot Gradle pull requests regenerate the metadata the same way. Once the
 workflow has pushed to a pull request, Dependabot no longer rebases it by
 itself. When the pull request falls behind or the metadata conflicts with
 another merged update, comment `@dependabot recreate`: Dependabot rebuilds the

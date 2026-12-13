@@ -1,41 +1,67 @@
 name: "Maintenance: Gradle dependency verification"
 
-# Regenerates mobile/gradle/verification-metadata.xml and its keyring on Linux and macOS and commits them to the branch.
-# Runs for Dependabot Gradle pull requests and for same-repository pull requests labelled regenerate-gradle-verification.
-# The Gradle jobs run the branch's code with a read-only token and no secrets; only the commit job can write, and it
-# never runs the branch's code: it checks the two generated files and commits them. There is deliberately no manual
-# trigger: a run started on the default branch would let the branch's code write caches that release builds restore.
+# Regenerates mobile/gradle/verification-metadata.xml and its keyring for every same-repository pull request whose
+# changes can alter what Gradle resolves, and again after each push to it. The regenerate-gradle-verification label
+# shows a regeneration is pending; adding it by hand forces one. When a run finishes it posts a successful
+# "Gradle dependency checksums" status on the commit it leaves, which Required CI needs before such a pull request
+# can merge. The Gradle jobs run the branch's code with a read-only token and no secrets or caches; only the commit
+# job can write, and it only merges, checks and commits the generated files. There is deliberately no manual trigger:
+# a run started on the default branch would let the branch's code write caches that release builds restore.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, labeled]
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
 permissions:
   contents: read
 
+# A push or the label restarts the regeneration on the new head. Other events, the bot's own push among them, get a
+# group of their own so they never cancel it.
+concurrency:
+  group: >-
+    gradle-verification-${{ github.event.pull_request.number }}-${{ (github.actor != 'github-actions[bot]' &&
+    (contains(fromJSON('["opened", "reopened", "synchronize", "ready_for_review"]'), github.event.action) ||
+    (github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification')))
+    && 'regenerate' || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   target:
-    name: Choose the branch to regenerate
-    # The metadata commit's own pull_request run waits for approval and, with the bot as actor, skips this job, so
-    # the commit never triggers another regeneration.
-    if:
-      >- # zizmor: ignore[bot-conditions] the PR author and branch checks already gate the job
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification') ||
-      (github.event.action != 'labeled' && github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/gradle/')))
+    name: Decide whether to regenerate
+    # The metadata commit's own pull_request run, with the bot as actor, skips this job, so the commit never triggers
+    # another regeneration.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'github-actions[bot]' &&
+      github.event.action != 'unlabeled' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'regenerate-gradle-verification')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: read
     outputs:
       branch: ${{ steps.branch.outputs.branch }}
+      changed: ${{ steps.branch.outputs.changed }}
+      run: ${{ steps.branch.outputs.run }}
       sha: ${{ steps.branch.outputs.sha }}
     steps:
-      - name: Resolve the branch head
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Resolve the branch head and whether it needs checksums
         id: branch
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           set -euo pipefail
           if [[ -z "$BRANCH" || "$BRANCH" == "$DEFAULT_BRANCH" ]]; then
@@ -43,15 +69,45 @@ jobs:
             exit 1
           fi
           sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha)"
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          changed="$(python3 -I scripts/gradle-dependency-proof.py changed <<<"$files")"
+          needed="$(python3 -I scripts/gradle-dependency-proof.py needed --repo "$REPO" --sha "$sha" <<<"$files")"
+          if [[ "$ACTION" == labeled ]]; then
+            run=true
+          elif [[ "$IS_DRAFT" == true ]]; then
+            echo "Drafts regenerate when marked ready for review, or when labelled regenerate-gradle-verification."
+            run=false
+          else
+            run="$needed"
+          fi
+          echo "Dependency files changed: $changed. Regenerating: $run."
+          {
+            echo "branch=$BRANCH"
+            echo "changed=$changed"
+            echo "run=$run"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+
+  pending:
+    name: Show that checksums are being regenerated
+    needs: target
+    if: needs.target.outputs.run == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Add the regenerate label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: gh api "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=regenerate-gradle-verification" --silent
 
   linux:
     name: Record Linux dependencies
-    concurrency:
-      group: gradle-verification-linux-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
     needs: target
+    if: needs.target.outputs.run == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 180
     steps:
@@ -61,13 +117,18 @@ jobs:
           ref: ${{ needs.target.outputs.sha }}
           persist-credentials: false
 
+      # No Gradle cache: resolving everything afresh records every POM and BOM a clean build downloads.
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
+          gradle_cache: "false"
           setup_node: "true"
           setup_android: "true"
 
-      # Start from the configuration and keyring only, so entries for dependencies the build no longer uses drop out.
+      - name: Check the Gradle dependency cache is empty
+        run: test ! -e "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+
+      # Record everything this build resolves on its own; the commit job adds it to the base branch's entries.
       - name: Clear the recorded checksums and trusted keys
         run: |
           python3 -I - mobile/gradle/verification-metadata.xml <<'PY'
@@ -95,7 +156,7 @@ jobs:
             :composeApp:compileAndroidMain :composeApp:testAndroidHostTest :composeApp:ktlintCheck \
             :androidApp:testDebugUnitTest :androidApp:ktlintCheck :baselineprofile:ktlintCheck \
             :watch-protocol:jvmTest :watch-protocol:ktlintCheck :wearable-play:ktlintCheck \
-            :wearApp:testDebugUnitTest :wearApp:ktlintCheck || status=1
+            :wearApp:testDebugUnitTest :wearApp:compileDebugAndroidTestKotlin :wearApp:ktlintCheck || status=1
           ./gradlew "${write[@]}" :androidApp:lintRelease :wearApp:lintRelease || status=1
           ./gradlew "${write[@]}" \
             :androidApp:assembleRelease :androidApp:bundleRelease :androidApp:cyclonedxDirectBom \
@@ -105,10 +166,24 @@ jobs:
           # Without a device the connected tasks fail, but only after building and resolving everything they test with.
           ./gradlew "${write[@]}" \
             :data:connectedAndroidDeviceTest :androidApp:generateBaselineProfile \
-            :baselineprofile:connectedBenchmarkReleaseAndroidTest || true
+            :baselineprofile:connectedBenchmarkReleaseAndroidTest :wearApp:connectedDebugAndroidTest || true
           if [[ "$status" -ne 0 ]]; then
             echo "::warning::Some tasks failed; the metadata still lists every dependency Gradle resolved."
           fi
+
+      # Gradle writes a pattern when one key signs several groups; the commit job narrows it to the groups listed here.
+      - name: List the key that signed each group
+        run: >-
+          python3 -I scripts/gradle-verification-metadata.py signers
+          "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" > "$RUNNER_TEMP/signers-linux.txt"
+
+      - name: Keep the Linux signers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-verification-signers-linux
+          path: ${{ runner.temp }}/signers-linux.txt
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Keep the Linux metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -123,6 +198,7 @@ jobs:
   icon_pack:
     name: Generate merchant icon resources on Linux
     needs: target
+    if: needs.target.outputs.run == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -161,9 +237,6 @@ jobs:
 
   macos:
     name: Add macOS and iOS dependencies
-    concurrency:
-      group: gradle-verification-macos-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
     needs: [target, linux, icon_pack]
     runs-on: xcode-27
     timeout-minutes: 300
@@ -176,11 +249,15 @@ jobs:
           ref: ${{ needs.target.outputs.sha }}
           persist-credentials: false
 
-      # No Kotlin/Native cache, so the build downloads and records the compiler distribution itself.
+      # No Gradle or Kotlin/Native cache, so the build downloads and records everything, the compiler included.
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
+          gradle_cache: "false"
           setup_node: "true"
+
+      - name: Check the Gradle dependency cache is empty
+        run: test ! -e "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
 
       - name: Start from the Linux metadata
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -275,6 +352,19 @@ jobs:
           :composeApp:iosArm64ResolveResourcesFromDependencies --rerun
           :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies --rerun
 
+      - name: List the key that signed each group
+        run: >-
+          python3 -I scripts/gradle-verification-metadata.py signers
+          "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" > "$RUNNER_TEMP/signers-macos.txt"
+
+      - name: Keep the macOS signers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-verification-signers-macos
+          path: ${{ runner.temp }}/signers-macos.txt
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Keep the merged metadata
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -287,15 +377,14 @@ jobs:
 
   commit:
     name: Commit the metadata to the branch
-    concurrency:
-      group: gradle-verification-commit-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
     needs: [target, macos]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       actions: write
       contents: write
+      pull-requests: write
+      statuses: write
     steps:
       - name: Download the merged metadata
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -303,15 +392,26 @@ jobs:
           name: gradle-verification
           path: ${{ runner.temp }}/verification
 
-      - name: Accept only the two expected files
+      - name: Download the signers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: gradle-verification-signers-*
+          path: ${{ runner.temp }}/signers
+          merge-multiple: true
+
+      - name: Accept only the expected files
         env:
           DIR: ${{ runner.temp }}/verification
+          SIGNERS: ${{ runner.temp }}/signers
         run: |
           set -euo pipefail
           test "$(cd "$DIR" && find . -mindepth 1 | sort | tr '\n' ' ')" = "./verification-keyring.keys ./verification-metadata.xml "
           test "$(find "$DIR" -type f -size -32M | wc -l)" -eq 2
-          python3 -I -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])' "$DIR/verification-metadata.xml"
-          grep -q -- '-----BEGIN PGP PUBLIC KEY BLOCK-----' "$DIR/verification-keyring.keys"
+          test "$(cd "$SIGNERS" && find . -mindepth 1 | sort | tr '\n' ' ')" = "./signers-linux.txt ./signers-macos.txt "
+          if grep -vqE '^[A-Za-z0-9_.-]+ [0-9A-F]{16}([0-9A-F]{24})?$' "$SIGNERS"/signers-*.txt; then
+            echo "::error::A signers list has a line that is not a group and a key id."
+            exit 1
+          fi
 
       - name: Check out the branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -319,207 +419,93 @@ jobs:
           ref: ${{ needs.target.outputs.branch }}
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes the commit and uploads no artifacts
 
-      # Gradle reads this file with a lenient, namespace-unaware parser, so accept only the exact structure Gradle writes.
-      # The configuration, apart from the recorded keys, must match this branch's and main's byte for byte, and every
-      # trusted key must name a specific group. Anything else could loosen verification.
-      - name: Keep the verification settings unchanged
+      # The result is the base branch's files plus what this build recorded: nothing the base records can be dropped
+      # or changed, the settings stay the base's and main's byte for byte, and new trusted keys name exact groups.
+      - name: Add the regenerated entries to the base branch's metadata
         env:
-          NEW: ${{ runner.temp }}/verification/verification-metadata.xml
-          MAIN: ${{ runner.temp }}/main-verification-metadata.xml
+          DIR: ${{ runner.temp }}/verification
+          OUT: ${{ runner.temp }}/merged
+          SIGNERS: ${{ runner.temp }}/signers
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          bases=(mobile/gradle/verification-metadata.xml)
-          git fetch --no-tags --depth=1 origin "$DEFAULT_BRANCH"
-          if git show "FETCH_HEAD:mobile/gradle/verification-metadata.xml" > "$MAIN" 2>/dev/null; then
-            bases+=("$MAIN")
-          fi
-          python3 -I - "$NEW" "${bases[@]}" <<'PY'
-          import re, sys
+          mkdir -p "$OUT"
+          git fetch --no-tags --depth=1 origin "$BASE_REF" "$DEFAULT_BRANCH"
+          git show "origin/$BASE_REF:mobile/gradle/verification-metadata.xml" > "$OUT/base.xml"
+          git show "origin/$BASE_REF:mobile/gradle/verification-keyring.keys" > "$OUT/base.keys"
+          git show "origin/$DEFAULT_BRANCH:mobile/gradle/verification-metadata.xml" > "$OUT/main.xml"
+          python3 -I scripts/gradle-verification-metadata.py merge \
+            --base "$OUT/base.xml" --base-keyring "$OUT/base.keys" \
+            --generated "$DIR/verification-metadata.xml" --generated-keyring "$DIR/verification-keyring.keys" \
+            --signers "$SIGNERS/signers-linux.txt" "$SIGNERS/signers-macos.txt" \
+            --output "$OUT/verification-metadata.xml" --output-keyring "$OUT/verification-keyring.keys"
+          python3 -I scripts/gradle-verification-metadata.py guard "$OUT/verification-metadata.xml" \
+            --base "$OUT/base.xml" --main "$OUT/main.xml" \
+            --keyring "$OUT/verification-keyring.keys" --base-keyring "$OUT/base.keys"
 
-          HEADER = re.compile(
-              r'<\?xml version="1\.0" encoding="UTF-8"\?>\n'
-              r'<verification-metadata xmlns="https://schema\.gradle\.org/dependency-verification" '
-              r'xmlns:xsi="http://www\.w3\.org/2001/XMLSchema-instance" '
-              r'xsi:schemaLocation="https://schema\.gradle\.org/dependency-verification '
-              r'https://schema\.gradle\.org/dependency-verification/dependency-verification-1\.[0-9]+\.xsd">'
-          )
-          FOOTER = "</verification-metadata>"
-          TAG = re.compile(r'<(/?)([a-z0-9-]+)((?:\s+[a-z-]+="[^"<>&]*")*)\s*(/?)>')
-          ATTRIBUTE = re.compile(r'([a-z-]+)="([^"<>&]*)"')
-          TEXT = {"verify-metadata": {"true", "false"}, "verify-signatures": {"true", "false"}, "keyring-format": {"armored", "binary"}}
-          CHECKSUM = ({"value"}, {"value", "origin", "reason"})
-          # parent: {child: (required attributes, allowed attributes)}
-          SCHEMA = {
-              None: {"verification-metadata": (set(), set())},
-              "verification-metadata": {"configuration": (set(), set()), "components": (set(), set())},
-              "configuration": {
-                  "verify-metadata": (set(), set()),
-                  "verify-signatures": (set(), set()),
-                  "key-servers": ({"enabled"}, {"enabled"}),
-                  "keyring-format": (set(), set()),
-                  "trusted-artifacts": (set(), set()),
-                  "ignored-keys": (set(), set()),
-                  "trusted-keys": (set(), set()),
-              },
-              "trusted-artifacts": {"trust": (set(), {"group", "name", "version", "file", "regex"})},
-              "ignored-keys": {"ignored-key": ({"id"}, {"id", "reason"})},
-              "trusted-keys": {"trusted-key": ({"id"}, {"id", "group", "name", "version", "regex"})},
-              "trusted-key": {"trusting": ({"group"}, {"group", "regex"})},
-              "components": {"component": ({"group", "name", "version"}, {"group", "name", "version"})},
-              "component": {"artifact": ({"name"}, {"name"})},
-              "artifact": {"sha256": CHECKSUM, "sha512": CHECKSUM, "pgp": CHECKSUM, "ignored-keys": (set(), set())},
-          }
-          LITERAL = re.compile(r"[A-Za-z0-9_.+-]+")
-          REGEX_GROUP = re.compile(r"\^[A-Za-z0-9_-]+(\[\.\][A-Za-z0-9_-]+)+\(\$\|\(\[\.\]\.\*\)\)")
-          FINGERPRINT = re.compile(r"[0-9A-F]{40}")
-          KEY_ID = re.compile(r"[0-9A-F]{16}|[0-9A-F]{40}")
-
-
-          def fail(message):
-              sys.exit(f"Refusing to commit the generated metadata: {message}")
-
-
-          def check_group(attributes, where):
-              group = attributes.get("group")
-              if group is None:
-                  fail(f"{where} has no group")
-              if attributes.get("regex") == "true":
-                  if not REGEX_GROUP.fullmatch(group) or "name" in attributes or "version" in attributes:
-                      fail(f"{where} trusts {group!r}, which is not an anchored group prefix")
-              elif not all(LITERAL.fullmatch(attributes[key]) for key in ("group", "name", "version") if key in attributes):
-                  fail(f"{where} is not scoped to a literal group")
-
-
-          def validate(raw):
-              if any(ord(char) > 127 for char in raw):
-                  fail("it contains non-ASCII characters")
-              header = HEADER.match(raw)
-              if not header or raw.rstrip("\n")[-len(FOOTER):] != FOOTER:
-                  fail("the root element is not the one Gradle writes")
-              body = raw[header.end():raw.rstrip("\n").rindex(FOOTER)]
-              if re.search(r"&|xmlns|<!|<\?", body):
-                  fail("it contains an entity, namespace, comment, DOCTYPE or processing instruction")
-              stack = ["verification-metadata"]
-              children = {0: []}
-              key = None
-              position = 0
-              for match in TAG.finditer(body):
-                  text = body[position:match.start()]
-                  position = match.end()
-                  closing, name, attribute_text, empty = match.groups()
-                  parent = stack[-1]
-                  if closing:
-                      if attribute_text or empty or name != parent:
-                          fail(f"unexpected closing tag {name}")
-                      if name in TEXT:
-                          if text not in TEXT[name]:
-                              fail(f"{name} must be exactly one of {sorted(TEXT[name])}")
-                      elif text.strip():
-                          fail(f"text inside {name}")
-                      if name == "trusted-key" and key is not None:
-                          attributes, trusting = key
-                          where = f"trusted key {attributes['id']}"
-                          if trusting:
-                              if set(attributes) != {"id"}:
-                                  fail(f"{where} has trusting entries and its own scope")
-                              for entry in trusting:
-                                  check_group(entry, where)
-                          else:
-                              check_group(attributes, where)
-                          key = None
-                      stack.pop()
-                      continue
-                  if text.strip() or (parent in TEXT):
-                      fail(f"text or an element inside {parent}")
-                  if name not in SCHEMA.get(parent, {}):
-                      fail(f"{name} is not allowed inside {parent}")
-                  required, allowed = SCHEMA[parent][name]
-                  pairs = ATTRIBUTE.findall(attribute_text)
-                  attributes = dict(pairs)
-                  if len(attributes) != len(pairs) or not required <= set(attributes) <= allowed:
-                      fail(f"{name} has unexpected attributes {sorted(attributes)}")
-                  if "regex" in attributes and attributes["regex"] != "true":
-                      fail(f"{name} has regex={attributes['regex']!r}")
-                  if name == "key-servers" and attributes["enabled"] not in ("true", "false"):
-                      fail("key-servers enabled must be true or false")
-                  if name == "ignored-key" and not KEY_ID.fullmatch(attributes["id"].upper()):
-                      fail(f"ignored key {attributes['id']!r} is not a key id")
-                  if name == "trusted-key":
-                      if not FINGERPRINT.fullmatch(attributes["id"].upper()):
-                          fail(f"trusted key {attributes['id']!r} is not a full fingerprint")
-                      key = (attributes, [])
-                      if empty:
-                          check_group(attributes, f"trusted key {attributes['id']}")
-                          key = None
-                  if name == "trusting":
-                      key[1].append(attributes)
-                  if parent == "verification-metadata":
-                      children[0].append(name)
-                  if not empty:
-                      stack.append(name)
-                  elif name in TEXT:
-                      fail(f"{name} must have a value")
-              if body[position:].strip() or stack != ["verification-metadata"]:
-                  fail("the document is not well formed")
-              if children[0] != ["configuration", "components"]:
-                  fail("it needs exactly one configuration followed by components")
-
-
-          def settings(raw):
-              block = re.search(r"<configuration>.*?</configuration>", raw, re.S).group(0)
-              return re.sub(r"[ \t]*<(trusted-keys|ignored-keys)>.*?</\1>\n?", "", block, flags=re.S)
-
-
-          generated, *bases = sys.argv[1:]
-          new = open(generated, encoding="utf-8").read()
-          validate(new)
-          for base in bases:
-              if settings(open(base, encoding="utf-8").read()) != settings(new):
-                  fail(f"it changes the verification settings in {base}")
-          print("The generated metadata keeps the verification settings and scopes every trusted key.")
-          PY
-
-      - name: Commit and push the metadata, then run CI on it
+      # The status goes on the commit before CI starts on it, so Required CI there always sees it.
+      - name: Commit the metadata, mark the head as checked, then run CI on it
         env:
           GH_TOKEN: ${{ github.token }}
-          DIR: ${{ runner.temp }}/verification
+          OUT: ${{ runner.temp }}/merged
           BRANCH: ${{ needs.target.outputs.branch }}
+          CHANGED: ${{ needs.target.outputs.changed }}
           EXPECTED_SHA: ${{ needs.target.outputs.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
-            echo "::warning::$BRANCH moved while the metadata was generated, so nothing was committed. A Dependabot push starts a new run; otherwise add the label again."
+            echo "::warning::$BRANCH moved while the metadata was generated, so nothing was committed. The push that moved it starts a new run."
             exit 0
           fi
-          cp "$DIR/verification-metadata.xml" "$DIR/verification-keyring.keys" mobile/gradle/
-          if git diff --quiet -- mobile/gradle && [[ -z "$(git status --porcelain -- mobile/gradle)" ]]; then
+          cp "$OUT/verification-metadata.xml" "$OUT/verification-keyring.keys" mobile/gradle/
+          if [[ -z "$(git status --porcelain -- mobile/gradle)" ]]; then
             echo "The verification metadata is already up to date."
-            exit 0
+            head="$EXPECTED_SHA"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add mobile/gradle/verification-metadata.xml mobile/gradle/verification-keyring.keys
+            git commit -m "build: update Gradle dependency verification metadata"
+            git push origin "HEAD:refs/heads/$BRANCH"
+            head="$(git rev-parse HEAD)"
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mobile/gradle/verification-metadata.xml mobile/gradle/verification-keyring.keys
-          git commit -m "build: update Gradle dependency verification metadata"
-          git push origin "HEAD:refs/heads/$BRANCH"
-          # The workflow token's push only gets pull_request runs waiting for approval, so start CI directly.
-          gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
+          gh api "repos/$REPO/statuses/$head" -f state=success -f context="Gradle dependency checksums" \
+            -f description="Checksums regenerated for this commit" -f target_url="$RUN_URL" --silent
+          # The workflow token's push only gets pull_request runs waiting for approval, and the run for a human push
+          # may have failed Required CI before the status existed, so start CI directly.
+          if [[ "$head" != "$EXPECTED_SHA" || "$CHANGED" == true ]]; then
+            gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
+          fi
+          gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true
 
-  unlabel:
-    name: Remove the regenerate label
-    needs: [target, linux, icon_pack, macos, commit]
+  relabel:
+    name: Keep the regenerate label until the checksums are done
     if: >-
-      always() && github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification' &&
+      github.event.action == 'unlabeled' && github.event.label.name == 'regenerate-gradle-verification' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       pull-requests: write
+      statuses: read
     steps:
-      - name: Remove the label whether or not the run committed
+      - name: Add the label back unless the head has the checksums status
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-        run: gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true
+        run: |
+          set -euo pipefail
+          sha="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)"
+          latest="$(gh api "repos/$REPO/commits/$sha/statuses?per_page=100" \
+            --jq '[.[] | select(.context == "Gradle dependency checksums")][0] | "\(.state) \(.creator.login)"')"
+          if [[ "$latest" == "success github-actions[bot]" ]]; then
+            echo "$sha has the checksums, so the label stays off."
+            exit 0
+          fi
+          gh api "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=regenerate-gradle-verification" --silent
+          echo "::notice::The label shows checksums are pending for $sha, so it was added back."

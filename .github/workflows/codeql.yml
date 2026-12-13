@@ -2,6 +2,7 @@ name: "Security: CodeQL"
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
       - main
@@ -18,7 +19,9 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-26.04
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 60
     permissions:
       actions: read

@@ -1,9 +1,10 @@
 name: "Maintenance: Delete closed PR caches"
 
 # A pull request's caches can only be read by that pull request, so they're dead weight once it closes and push
-# main's caches out of the 10 GB limit sooner. Runs in the base repository's context and never checks out PR code.
+# main's caches out of the 10 GB limit sooner. Never checks out PR code. Fork pull requests and Dependabot's own
+# closes get a read-only token, so they are skipped; their caches age out on their own.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] deletes caches only; never checks out or runs PR code
+  pull_request:
     types: [closed]
 
 permissions: {}
@@ -11,6 +12,8 @@ permissions: {}
 jobs:
   delete:
     name: Delete the pull request's caches
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

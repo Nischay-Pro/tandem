@@ -66,7 +66,6 @@
     <string name="settings_about">యాప్ గురించి, సహాయం, లైసెన్స్‌లు</string>
     <string name="settings_about_detail">వెర్షన్, ఓపెన్ సోర్స్ లైసెన్స్‌లు</string>
     <string name="settings_appearance">కనిపించే తీరు</string>
-    <string name="settings_appearance_detail">థీమ్, హైలైట్ రంగు, యానిమేషన్‌లు</string>
     <string name="settings_balance_after_save">సేవ్ చేసిన తర్వాత బ్యాలెన్స్</string>
     <string name="settings_balance_after_save_detail">లావాదేవీ జోడించినప్పుడు వర్గంలో మిగిలిన మొత్తం మరియు ఖాతా బ్యాలెన్స్ చూపించు</string>
     <string name="settings_budget_preferences">బడ్జెట్ సెట్టింగ్‌లు</string>

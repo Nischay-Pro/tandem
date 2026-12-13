@@ -1,0 +1,42 @@
+name: "Security: Submit the Gradle dependency graph"
+
+# Sends every dependency the mobile build resolves to GitHub's dependency graph, so Dependabot alerts cover the Gradle
+# dependencies, including transitive ones that no build file names.
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: dependency-graph-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    name: Submit the mobile dependencies
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: gradle-cache
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_key: dependency-graph
+          setup_node: "true"
+          setup_android: "true"
+
+      - name: Resolve and submit every Gradle dependency
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          build-root-directory: mobile
+          dependency-graph: generate-and-submit
