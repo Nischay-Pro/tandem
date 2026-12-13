@@ -69,58 +69,81 @@ internal object Sha256 {
             -0x398e870e,
         )
 
+    private const val BYTE_MASK = 0xff
+    private const val HEX_RADIX = 16
+    private const val BITS_PER_BYTE = 8
+    private const val WORD_BYTES = 4
+    private const val WORD_BITS = 32
+    private const val BLOCK_BYTES = 64
+    private const val BLOCK_WORDS = 16
+    private const val ROUNDS = 64
+    private const val LENGTH_BYTES = 8
+    private const val DIGEST_BYTES = 32
+    private const val PADDING_MARK = 0x80
+
     fun hex(input: String): String =
-        digest(input.encodeToByteArray()).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+        digest(input.encodeToByteArray()).joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
 
     fun digest(input: ByteArray): ByteArray {
         val h = intArrayOf(0x6a09e667, -0x4498517b, 0x3c6ef372, -0x5ab00ac6, 0x510e527f, -0x64fa9774, 0x1f83d9ab, 0x5be0cd19)
-        val bitLength = input.size.toLong() * 8
-        val padded = ByteArray(((input.size + 9 + 63) / 64) * 64)
-        input.copyInto(padded)
-        padded[input.size] = 0x80.toByte()
-        for (i in 0 until 8) padded[padded.size - 1 - i] = (bitLength ushr (8 * i)).toByte()
-        val w = IntArray(64)
-        for (block in padded.indices step 64) {
-            for (t in 0 until 16) {
-                val o = block + t * 4
-                w[t] =
-                    ((padded[o].toInt() and 0xff) shl 24) or ((padded[o + 1].toInt() and 0xff) shl 16) or
-                    ((padded[o + 2].toInt() and 0xff) shl 8) or (padded[o + 3].toInt() and 0xff)
-            }
-            for (t in 16 until 64) {
-                val s0 = w[t - 15].rotateRight(7) xor w[t - 15].rotateRight(18) xor (w[t - 15] ushr 3)
-                val s1 = w[t - 2].rotateRight(17) xor w[t - 2].rotateRight(19) xor (w[t - 2] ushr 10)
-                w[t] = w[t - 16] + s0 + w[t - 7] + s1
-            }
-            var a = h[0]
-            var b = h[1]
-            var c = h[2]
-            var d = h[3]
-            var e = h[4]
-            var f = h[5]
-            var g = h[6]
-            var hh = h[7]
-            for (t in 0 until 64) {
-                val t1 = hh + (e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)) + ((e and f) xor (e.inv() and g)) + k[t] + w[t]
-                val t2 = (a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)) + ((a and b) xor (a and c) xor (b and c))
-                hh = g
-                g = f
-                f = e
-                e = d + t1
-                d = c
-                c = b
-                b = a
-                a = t1 + t2
-            }
-            h[0] += a
-            h[1] += b
-            h[2] += c
-            h[3] += d
-            h[4] += e
-            h[5] += f
-            h[6] += g
-            h[7] += hh
+        val padded = padded(input)
+        val w = IntArray(ROUNDS)
+        for (block in padded.indices step BLOCK_BYTES) {
+            for (t in 0 until BLOCK_WORDS) w[t] = bigEndianWord(padded, block + t * WORD_BYTES)
+            for (t in BLOCK_WORDS until ROUNDS) w[t] = scheduleWord(w, t)
+            compress(h, w)
         }
-        return ByteArray(32) { (h[it / 4] ushr (24 - 8 * (it % 4))).toByte() }
+        return ByteArray(DIGEST_BYTES) { (h[it / WORD_BYTES] ushr (WORD_BITS - BITS_PER_BYTE * (it % WORD_BYTES + 1))).toByte() }
+    }
+
+    /** [input], a one bit, zeros, and its length in bits, filling whole blocks. */
+    private fun padded(input: ByteArray): ByteArray {
+        val bitLength = input.size.toLong() * BITS_PER_BYTE
+        val padded = ByteArray((input.size + 1 + LENGTH_BYTES + BLOCK_BYTES - 1) / BLOCK_BYTES * BLOCK_BYTES)
+        input.copyInto(padded)
+        padded[input.size] = PADDING_MARK.toByte()
+        for (i in 0 until LENGTH_BYTES) padded[padded.size - 1 - i] = (bitLength ushr (BITS_PER_BYTE * i)).toByte()
+        return padded
+    }
+
+    private fun bigEndianWord(
+        bytes: ByteArray,
+        offset: Int,
+    ): Int = (0 until WORD_BYTES).fold(0) { word, i -> (word shl BITS_PER_BYTE) or (bytes[offset + i].toInt() and BYTE_MASK) }
+
+    private fun scheduleWord(
+        w: IntArray,
+        t: Int,
+    ): Int {
+        val back15 = w[t - 15]
+        val back2 = w[t - 2]
+        val s0 = back15.rotateRight(7) xor back15.rotateRight(18) xor (back15 ushr 3)
+        val s1 = back2.rotateRight(17) xor back2.rotateRight(19) xor (back2 ushr 10)
+        val word = w[t - 16] + s0 + w[t - 7] + s1
+        return word
+    }
+
+    private fun compress(
+        h: IntArray,
+        w: IntArray,
+    ) {
+        var (a, b, c, d) = h
+        var e = h[4]
+        var f = h[5]
+        var g = h[6]
+        var hh = h[7]
+        for (t in 0 until ROUNDS) {
+            val t1 = hh + (e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)) + ((e and f) xor (e.inv() and g)) + k[t] + w[t]
+            val t2 = (a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)) + ((a and b) xor (a and c) xor (b and c))
+            hh = g
+            g = f
+            f = e
+            e = d + t1
+            d = c
+            c = b
+            b = a
+            a = t1 + t2
+        }
+        intArrayOf(a, b, c, d, e, f, g, hh).forEachIndexed { i, word -> h[i] += word }
     }
 }

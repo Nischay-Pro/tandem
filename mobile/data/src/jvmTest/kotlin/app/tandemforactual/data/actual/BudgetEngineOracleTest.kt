@@ -33,7 +33,11 @@ class BudgetEngineOracleTest {
             repeat(SCENARIOS) { i ->
                 val s = generator.next("generated-$i")
                 val problems = BudgetMathsFixtures.differences(BudgetMathsOracle.months(s), db.engineMonths(s))
-                if (problems.isNotEmpty()) fail("${s.name} (seed $SEED)\n${problems.take(20).joinToString("\n")}\n${s.toJson()}")
+                if (problems.isNotEmpty()) {
+                    fail(
+                        listOf("${s.name} (seed $SEED)", problems.take(20).joinToString("\n"), s.toJson()).joinToString("\n"),
+                    )
+                }
             }
         }
 

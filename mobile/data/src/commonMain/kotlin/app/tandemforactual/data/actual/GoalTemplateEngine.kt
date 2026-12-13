@@ -30,9 +30,17 @@ class GoalTemplateEngine(
         val errors: List<String>,
         val orphans: List<String>,
         val warnings: List<String>,
-    )
+    ) {
+        fun outcome(): GoalTemplateOutcome =
+            if (errors.isNotEmpty()) {
+                GoalTemplateOutcome(0, errors, emptyList(), warnings)
+            } else {
+                contexts.map { it.values() }.let { GoalTemplateOutcome(it.size, emptyList(), it, warnings) }
+            }
+    }
 
     private val legacy = release.legacy
+    private val checks = GoalTemplateChecks(db, legacy)
 
     private class NoteTemplates(
         val id: String,
@@ -68,7 +76,7 @@ class GoalTemplateEngine(
 
     /** `checkTemplateNotes`: lines that don't parse and schedules that don't exist, as Actual words them. */
     fun check(): List<String> {
-        val schedules = activeSchedules().mapNotNull { it["name"] as String? }.toSet()
+        val schedules = checks.activeSchedules().mapNotNull { it["name"] as String? }.toSet()
         return noteTemplates().flatMap { category ->
             category.templates.mapNotNull { template ->
                 when {
@@ -91,8 +99,6 @@ class GoalTemplateEngine(
             }
         }
     }
-
-    private fun activeSchedules() = db.query("SELECT id, name FROM schedules WHERE name NOT NULL AND tombstone = 0")
 
     private fun category(row: Row) = GoalCategory(row["id"] as String, row["name"] as String, truthy(row["is_income"]))
 
@@ -120,13 +126,6 @@ class GoalTemplateEngine(
         categoryIds: Collection<String>? = null,
         skipped: Set<String> = emptySet(),
     ): GoalTemplateOutcome = compute(month, force, categoryIds, skipped).outcome()
-
-    internal fun Computed.outcome(): GoalTemplateOutcome =
-        if (errors.isNotEmpty()) {
-            GoalTemplateOutcome(0, errors, emptyList(), warnings)
-        } else {
-            contexts.map { it.values() }.let { GoalTemplateOutcome(it.size, emptyList(), it, warnings) }
-        }
 
     /** The category's templates, what they ask for in [month], and the goal Actual shows for it. */
     fun status(
@@ -161,59 +160,21 @@ class GoalTemplateEngine(
         val budget =
             GoalTemplateBudget(db, month, today, release, tracking, ActualBudgetReader(db) { release }.budgetCells(today, tracking))
         val templates = templates()
-        var available = budget.value(month, if (tracking) "total-saved" else "to-budget")
-        val contexts = mutableListOf<GoalTemplateContext>()
-        val errors = mutableListOf<String>()
-        val orphans = mutableListOf<String>()
-        val warnings = mutableListOf<String>()
-        for (category in (categoryIds?.let(::chosenCategories) ?: visibleCategories()).filterNot { it.id in skipped }) {
+        val collected = Collected(budget.value(month, if (tracking) "total-saved" else "to-budget"))
+        val categories = (categoryIds?.let(::chosenCategories) ?: visibleCategories()).filterNot { it.id in skipped }
+        for (category in categories) {
             val list = templates[category.id]
             val budgeted = budget.value(month, "budget-${category.id}")
             if (list == null) {
-                orphans += category.id
-                continue
-            }
-            if (budgeted != 0L && !force) continue
-            try {
-                val checked = checked(budget, list)
-                val expired = checked.filter { isExpired(it, month) }
-                val context = GoalTemplateContext(category, budget, checked - expired.toSet(), fromLastMonth(budget, category), budgeted)
-                expired.filter { isExpired(it, budget.currentMonth) }.forEach {
-                    warnings += "${category.name}: Ignoring ${jsText(it.amount)} by ${it.month} because the target month has passed. " +
-                        "You can remove it."
+                collected.orphans += category.id
+            } else if (budgeted == 0L || force) {
+                collected.add(category, budgeted) {
+                    checks.context(budget, category, list, budgeted, fromLastMonth(budget, category), collected.warnings)
                 }
-                if (expired.isNotEmpty() && context.isEmpty) {
-                    orphans += category.id
-                    continue
-                }
-                if (!context.isGoalOnly) available += budgeted
-                available += context.limitExcess
-                contexts += context
-            } catch (error: GoalTemplateException) {
-                errors += "${category.name}: ${error.message}"
             }
         }
-        if (errors.isEmpty()) run(contexts, available)
-        return Computed(contexts, errors, orphans, warnings)
-    }
-
-    private fun run(
-        contexts: List<GoalTemplateContext>,
-        start: Long,
-    ) {
-        var available = start
-        for (priority in contexts.flatMap { it.priorities }.distinct().sorted()) {
-            val availableAtStart = available
-            contexts.forEach { available -= it.runPriority(priority, available, availableAtStart) }
-        }
-        var sharing = contexts.filter { it.hasRemainder() }
-        while (available > 0 && sharing.isNotEmpty()) {
-            val perWeight = available.toDouble() / sharing.sumOf { it.remainderWeight() }
-            val before = available
-            sharing.forEach { available -= it.runRemainder(available, perWeight) }
-            if (available == before) break
-            sharing = contexts.filter { it.hasRemainder() }
-        }
+        if (collected.errors.isEmpty()) runPriorities(collected.contexts, collected.available)
+        return Computed(collected.contexts, collected.errors, collected.orphans, collected.warnings)
     }
 
     private fun fromLastMonth(
@@ -223,78 +184,39 @@ class GoalTemplateEngine(
         val last = ActualMonths.add(budget.month, -1)
         val leftover = budget.value(last, "leftover-${category.id}")
         val carryover = budget.flag(last, "carryover-${category.id}")
-        return if ((leftover < 0 && !carryover) || category.isIncome || (tracking && !carryover)) 0 else leftover
+        val carried = !category.isIncome && (carryover || (leftover >= 0 && !tracking))
+        return if (carried) leftover else 0
     }
+}
 
-    /** The checks `CategoryTemplateContext.init` runs before it builds a category's context. */
-    private fun checked(
-        budget: GoalTemplateBudget,
-        templates: List<GoalTemplate>,
-    ): List<GoalTemplate> {
-        if (templates.any { it.type == "periodic" && it.periodCount < 1 }) {
-            throw GoalTemplateException("Template repeat interval must be a whole number greater than 0")
-        }
-        checkSchedulesAndTargets(budget, templates)
-        val incomes = incomeCategories(db)
-        templates.filter { it.type == "percentage" }.forEach { template ->
-            val name = template.category.lowercase()
-            val known =
-                name in setOf("all income", "available funds") || incomes.any { it.name.lowercase() == name || it.id == template.category }
-            if (!known) throw GoalTemplateException("Category \"${template.category}\" is not found in available income categories")
-        }
-        return templates
-    }
+/** The contexts, errors, orphans and warnings `computeTemplates` gathers, and the money available to them. */
+private class Collected(
+    var available: Long,
+) {
+    val contexts = mutableListOf<GoalTemplateContext>()
+    val errors = mutableListOf<String>()
+    val orphans = mutableListOf<String>()
+    val warnings = mutableListOf<String>()
 
-    private fun checkSchedulesAndTargets(
-        budget: GoalTemplateBudget,
-        templates: List<GoalTemplate>,
+    /** Adds the context [build] makes for [category], an orphan when it makes none, or the error that stops it. */
+    fun add(
+        category: GoalCategory,
+        budgeted: Long,
+        build: () -> GoalTemplateContext?,
     ) {
-        val timed = templates.filter { it.type == "schedule" || it.type == "by" }
-        if (timed.isEmpty()) return
-        val active = activeSchedules()
-        val ids = active.map { it["id"] }.toSet()
-        val names = active.mapNotNull { (it["name"] as String?)?.trim() }.toSet()
-        timed.filter { it.type == "schedule" }.forEach { template ->
-            when {
-                template.scheduleId != null && template.scheduleId !in ids -> {
-                    throw GoalTemplateException("Schedule ${template.name ?: template.scheduleId} does not exist")
-                }
-
-                template.scheduleId == null && template.name == null -> {
-                    throw GoalTemplateException(
-                        "Schedule template has no scheduleId or name",
-                    )
-                }
-
-                template.scheduleId == null && template.name!!.trim() !in names -> {
-                    throw GoalTemplateException("Schedule ${template.name.trim()} does not exist")
-                }
+        val context =
+            try {
+                build()
+            } catch (error: GoalTemplateException) {
+                errors += "${category.name}: ${error.message}"
+                return
             }
-        }
-        val lowest = timed.minOf { it.priority ?: 0 }
-        if (timed.any { it.priority != lowest }) {
-            throw GoalTemplateException(
-                "Schedule and By templates must be the same priority level. " +
-                    "Fix by setting all Schedule and By templates to priority level $lowest",
-            )
-        }
-        if (legacy?.passedTargetsFail != true) return
-        if (templates.any { isPassed(it, budget.month) }) {
-            throw GoalTemplateException("Target month has passed, remove or update the target month")
+        if (context == null) {
+            orphans += category.id
+        } else {
+            if (!context.isGoalOnly) available += budgeted
+            available += context.limitExcess
+            contexts += context
         }
     }
-
-    /** `isTemplateExpired`: a `by` or `spend` target whose month has passed is left out instead of failing. */
-    private fun isExpired(
-        template: GoalTemplate,
-        month: String,
-    ) = legacy?.passedTargetsFail != true && isPassed(template, month)
-
-    private fun isPassed(
-        template: GoalTemplate,
-        month: String,
-    ) = (template.type == "by" || template.type == "spend") &&
-        (template.repeat ?: 0) == 0 &&
-        template.annual != true &&
-        GoalMonths.months(template.month, month) < 0
 }

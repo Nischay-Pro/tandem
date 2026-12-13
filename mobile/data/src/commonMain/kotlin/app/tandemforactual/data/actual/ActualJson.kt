@@ -12,7 +12,7 @@ import kotlinx.serialization.json.doubleOrNull
 fun jsMathRound(value: Double): Double {
     if (!value.isFinite()) return value
     val floor = kotlin.math.floor(value)
-    return if (value - floor >= 0.5) floor + 1 else floor
+    return if (value - floor >= HALF) floor + 1 else floor
 }
 
 /** A JSON number as JavaScript prints it: integral values without a fraction. */
@@ -28,7 +28,7 @@ internal fun jsonNumber(value: Any?): JsonElement =
 
         is Double -> {
             if (value == kotlin.math.floor(value) &&
-                kotlin.math.abs(value) < 9.007199254740992E15
+                kotlin.math.abs(value) < SAFE_INTEGER_LIMIT
             ) {
                 JsonPrimitive(value.toLong())
             } else {
@@ -92,23 +92,7 @@ private fun jsNumberString(
     raw: String,
 ): String = if (raw.none { it == '.' || it == 'e' || it == 'E' }) raw else formatNumber(value)
 
-internal fun quoteJson(text: String): String {
-    val out = StringBuilder(text.length + 2).append('"')
-    for ((i, c) in text.withIndex()) {
-        val lone =
-            (c.isHighSurrogate() && (i + 1 >= text.length || !text[i + 1].isLowSurrogate())) ||
-                (c.isLowSurrogate() && (i == 0 || !text[i - 1].isHighSurrogate()))
-        when {
-            c == '"' -> out.append("\\\"")
-            c == '\\' -> out.append("\\\\")
-            c == '\b' -> out.append("\\b")
-            c == '\u000C' -> out.append("\\f")
-            c == '\n' -> out.append("\\n")
-            c == '\r' -> out.append("\\r")
-            c == '\t' -> out.append("\\t")
-            c < ' ' || lone -> out.append("\\u").append(c.code.toString(16).padStart(4, '0'))
-            else -> out.append(c)
-        }
-    }
-    return out.append('"').toString()
-}
+private const val HALF = 0.5
+
+/** `Number.MAX_SAFE_INTEGER` + 1: from here on, doubles skip whole numbers. */
+private const val SAFE_INTEGER_LIMIT = 9.007199254740992E15

@@ -80,4 +80,6 @@ private fun groupDigits(
         .joinToString(separator)
         .reversed()
 
-private fun pow10(exponent: Int): Long = (1..exponent).fold(1L) { acc, _ -> acc * 10 }
+private fun pow10(exponent: Int): Long = (1..exponent).fold(1L) { acc, _ -> acc * DECIMAL_BASE }
+
+private const val DECIMAL_BASE = 10L

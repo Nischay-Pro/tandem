@@ -137,143 +137,60 @@ class ActualMessageStore(
         message: CrdtMessage,
         deferUnknownSchema: Boolean,
     ): Boolean {
-        val (_, dataset, row, column, value) = message
-        if (dataset == "prefs" || dataset == "spreadsheet_cells") return true
-        if (isLocalOnly(dataset)) return false
-        if (value is CrdtValue.Unknown) {
-            if (deferUnknownSchema) {
-                defer(message)
-                return false
+        val (_, dataset, _, _, value) = message
+        return when {
+            dataset == "prefs" || dataset == "spreadsheet_cells" -> {
+                true
             }
-            throw ActualSchemaException("Unknown value format: ${value.raw}")
+
+            isLocalOnly(dataset) -> {
+                false
+            }
+
+            value !is CrdtValue.Unknown -> {
+                writeCell(message, deferUnknownSchema)
+            }
+
+            deferUnknownSchema -> {
+                PendingMessages(db).defer(message)
+                false
+            }
+
+            else -> {
+                throw ActualSchemaException("Unknown value format: ${value.raw}")
+            }
         }
-        val bound: Any? = (value as? CrdtValue.Number)?.value ?: (value as? CrdtValue.Text)?.value
-        try {
-            val exists = db.first("SELECT 1 AS found FROM ${quote(dataset)} WHERE id = ?", row) != null
-            if (exists) {
-                db.execute("UPDATE ${quote(dataset)} SET ${quote(column)} = ? WHERE id = ?", bound, row)
-            } else {
-                db.execute("INSERT INTO ${quote(dataset)} (id, ${quote(column)}) VALUES (?, ?)", row, bound)
-            }
-        } catch (error: Exception) {
-            if (deferUnknownSchema && isMissingSchema(error)) {
-                defer(message)
-                return false
-            }
-            throw ActualSchemaException(error.message ?: "could not apply change", error)
-        }
-        return true
     }
 
-    private fun defer(message: CrdtMessage) {
-        db.execute(PENDING_MESSAGES_TABLE_SQL)
-        db.execute(
-            """
-            INSERT INTO messages_pending (timestamp, dataset, row, column, value) VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(dataset, row, column) DO UPDATE SET timestamp = excluded.timestamp, value = excluded.value
-            WHERE excluded.timestamp > messages_pending.timestamp
-            """.trimIndent(),
-            message.timestamp.toString(),
-            message.dataset,
-            message.row,
-            message.column,
-            message.value.serialize(),
-        )
-    }
+    private fun writeCell(
+        message: CrdtMessage,
+        deferUnknownSchema: Boolean,
+    ): Boolean =
+        try {
+            db.writeCell(message.dataset, message.row, message.column, message.value)
+            true
+        } catch (error: Exception) {
+            if (!deferUnknownSchema ||
+                !isMissingSchema(error)
+            ) {
+                throw ActualSchemaException(error.message ?: "could not apply change", error)
+            }
+            PendingMessages(db).defer(message)
+            false
+        }
 
     /**
      * Applies messages deferred by an older version whose schema or value format is now known, as Actual does when it
      * opens a budget. Ones still unknown stay; ones SQLite keeps rejecting are dropped. Returns how many were applied.
      */
-    fun replayPending(): Int =
-        db.transaction {
-            db.execute(PENDING_MESSAGES_TABLE_SQL)
-            db.execute(
-                """
-                DELETE FROM messages_pending WHERE EXISTS (SELECT 1 FROM messages_crdt c WHERE c.dataset = messages_pending.dataset
-                  AND c.row = messages_pending.row AND c.column = messages_pending.column AND c.timestamp > messages_pending.timestamp)
-                """.trimIndent(),
-            )
-            var waiting =
-                db.query("SELECT dataset, row, column, value FROM messages_pending ORDER BY timestamp").map {
-                    PendingCell(it["dataset"] as String, it["row"] as String, it["column"] as String, it["value"] as String)
-                }
-            var applied = 0
-            while (waiting.isNotEmpty()) {
-                val outcomes = waiting.map { it to replayOne(it) }
-                applied += outcomes.count { it.second == Replay.APPLIED }
-                val failed = outcomes.filter { it.second == Replay.FAILED }.map { it.first }
-                if (failed.size == waiting.size) {
-                    failed.forEach { it.forget() }
-                    break
-                }
-                waiting = failed
-            }
-            applied
-        }
-
-    private data class PendingCell(
-        val dataset: String,
-        val row: String,
-        val column: String,
-        val value: String,
-    )
-
-    private enum class Replay { APPLIED, NEWER_VERSION, FAILED }
-
-    private fun replayOne(cell: PendingCell): Replay {
-        if (isLocalOnly(cell.dataset)) return Replay.FAILED
-        val value = CrdtValue.deserialize(cell.value)
-        if (value is CrdtValue.Unknown) return Replay.NEWER_VERSION
-        val bound: Any? = (value as? CrdtValue.Number)?.value ?: (value as? CrdtValue.Text)?.value
-        try {
-            val exists = db.first("SELECT 1 AS found FROM ${quote(cell.dataset)} WHERE id = ?", cell.row) != null
-            if (exists) {
-                db.execute("UPDATE ${quote(cell.dataset)} SET ${quote(cell.column)} = ? WHERE id = ?", bound, cell.row)
-            } else {
-                db.execute("INSERT INTO ${quote(cell.dataset)} (id, ${quote(cell.column)}) VALUES (?, ?)", cell.row, bound)
-            }
-        } catch (error: Exception) {
-            if (isMissingSchema(error)) return Replay.NEWER_VERSION
-            if (!DETERMINISTIC_SQLITE_ERROR.containsMatchIn(error.message.orEmpty())) throw error
-            return Replay.FAILED
-        }
-        cell.forget()
-        return Replay.APPLIED
-    }
-
-    private fun PendingCell.forget() =
-        db.execute("DELETE FROM messages_pending WHERE dataset = ? AND row = ? AND column = ?", dataset, row, column)
-
-    private fun isMissingSchema(error: Exception): Boolean {
-        val text = error.message.orEmpty()
-        return "no such table" in text || "no such column" in text || "has no column named" in text
-    }
+    fun replayPending(): Int = PendingMessages(db).replay()
 
     companion object {
-        private const val PENDING_MESSAGES_TABLE_SQL =
-            "CREATE TABLE IF NOT EXISTS messages_pending (dataset TEXT NOT NULL, row TEXT NOT NULL, column TEXT NOT NULL, " +
-                "timestamp TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (dataset, row, column))"
+        private const val CLIENT_ID_LENGTH = 16
+        private const val HEX_DIGITS = "0123456789abcdef"
 
-        private val DETERMINISTIC_SQLITE_ERROR =
-            Regex(
-                "constraint failed|datatype mismatch|cannot store|generated column|string or blob too big|syntax error",
-                RegexOption.IGNORE_CASE,
-            )
-
-        fun makeClientId(): String = (1..16).joinToString("") { "0123456789abcdef"[kotlin.random.Random.nextInt(16)].toString() }
-
-        private fun quote(identifier: String): String = "\"" + identifier.replace("\"", "\"\"") + "\""
+        fun makeClientId(): String = (1..CLIENT_ID_LENGTH).joinToString("") { HEX_DIGITS.random().toString() }
     }
-}
-
-private val LOCAL_ONLY_TABLES = setOf("kvcache", "kvcache_key", "db_version", "schedules_json_paths")
-private val LOCAL_ONLY_PREFIXES = listOf("messages_", "tandem_", "sqlite_", "v_", "__")
-
-/** Tables holding this device's own sync, key and cache state, which no synced change may write. */
-private fun isLocalOnly(dataset: String): Boolean {
-    val name = dataset.lowercase()
-    return name in LOCAL_ONLY_TABLES || LOCAL_ONLY_PREFIXES.any(name::startsWith)
 }
 
 class ActualSchemaException(

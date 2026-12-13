@@ -74,11 +74,9 @@ class ActualPostingTest {
     }
 
     @Test
-    fun conditionsCoverEveryOperator() {
-        val f = fixture("rules-engine-parity".let { "rules-parity" })
-        f.db.execute("UPDATE rules SET tombstone = 1")
+    fun amountConditionsFollowTheirDirection() {
+        val f = rulesFixture()
         val checking = f.id("accounts", "Checking")
-        val food = f.id("categories", "Food")
         val tag = { notes: String -> f.run("account" to checking, "date" to "2026-05-01", "amount" to -500L, "notes" to notes)["notes"] }
         f.rule(
             """[{"op":"is","field":"amount","value":500,"options":{"outflow":true}}]""",
@@ -92,7 +90,12 @@ class ActualPostingTest {
         assertEquals("inflow", f.run("account" to checking, "date" to "2026-05-01", "amount" to 500L)["notes"])
         assertEquals("outflow", f.run("account" to checking, "date" to "2026-05-01", "amount" to -500L)["notes"])
         assertEquals(null, f.run("account" to checking, "date" to "2026-05-01", "amount" to 7L)["notes"])
-        f.db.execute("UPDATE rules SET tombstone = 1")
+    }
+
+    @Test
+    fun dateAndNoteConditionsCombineAndAnEmptyPayeeNameClearsThePayee() {
+        val f = rulesFixture()
+        val checking = f.id("accounts", "Checking")
         f.rule(
             """[{"op":"is","field":"date","value":{"frequency":"monthly","start":"2026-01-01","interval":1,"patterns":[],"skipWeekend":false,"weekendSolveMode":"after","endMode":"never"}}]""",
             """[{"op":"append-notes","value":" recur"}]""",
@@ -124,7 +127,13 @@ class ActualPostingTest {
         f.db.execute("UPDATE rules SET tombstone = 1")
         f.rule("""[{"op":"is","field":"cleared","value":true}]""", """[{"op":"set","field":"payee_name","value":""}]""")
         assertNull(f.run("account" to checking, "date" to "2026-05-01", "amount" to -1L, "cleared" to true, "payee" to fresh)["payee"])
-        f.db.execute("UPDATE rules SET tombstone = 1")
+    }
+
+    @Test
+    fun otherOperatorsAndBrokenConditionsNeverMatch() {
+        val f = rulesFixture()
+        val checking = f.id("accounts", "Checking")
+        val food = f.id("categories", "Food")
         f.rule("""[{"op":"gt","field":"imported_payee","value":"a"}]""", """[{"op":"set","field":"notes","value":"never"}]""")
         f.rule("""[{"op":"onBudget","field":"account"}]""", """[{"op":"set","field":"category","value":null}]""")
         val cleared = f.run("account" to checking, "date" to "2026-05-01", "amount" to -1L, "category" to food, "imported_payee" to "z")
@@ -141,13 +150,23 @@ class ActualPostingTest {
         assertTrue(f.run("account" to "missing", "date" to "2026-05-01", "amount" to -1L, "category" to food).containsKey("category"))
         f.rule("""[{"op":"is","field":"amount","value":-7}]""", """[{"op":"set","field":"notes","value":"x","options":{"formula":"=1"}}]""")
         assertFailsWith<UnsupportedRuleException> { f.run("account" to checking, "date" to "2026-05-01", "amount" to -7L) }
-        f.db.execute("UPDATE rules SET tombstone = 1")
+    }
+
+    @Test
+    fun aFormulaSplitAmountIsUnsupported() {
+        val f = rulesFixture()
+        val checking = f.id("accounts", "Checking")
         f.rule(
             """[{"op":"is","field":"amount","value":-8}]""",
             """[{"op":"set-split-amount","value":1,"options":{"splitIndex":1,"method":"formula"}}]""",
         )
         assertFailsWith<UnsupportedRuleException> { f.run("account" to checking, "date" to "2026-05-01", "amount" to -8L) }
-        f.db.execute("UPDATE rules SET tombstone = 1")
+    }
+
+    @Test
+    fun aFixedSplitAmountSplitsTheTransaction() {
+        val f = rulesFixture()
+        val checking = f.id("accounts", "Checking")
         f.rule(
             """[{"op":"is","field":"amount","value":-9}]""",
             """[{"op":"set-split-amount","value":-4,"options":{"splitIndex":1,"method":"fixed-amount"}}]""",
@@ -156,6 +175,8 @@ class ActualPostingTest {
         val split = f.run("account" to checking, "date" to "2026-05-01", "amount" to -9L)["subtransactions"] as List<Map<String, Any?>>
         assertEquals(-4L, split.single()["amount"])
     }
+
+    private fun rulesFixture() = fixture("rules-parity").also { it.db.execute("UPDATE rules SET tombstone = 1") }
 
     @Test
     fun addTransactionsResolvesPayeesAndSplits() {
@@ -253,8 +274,8 @@ class ActualPostingTest {
         f.db.execute(
             "UPDATE rules SET conditions = ? WHERE id = ?",
             Regex(
-                "\\{\"op\":\"isapprox\",\"field\":\"date\",\"value\":\\{[^}]*\\}[^}]*\\}",
-            ).replace(conditions, "{\"op\":\"is\",\"field\":\"date\",\"value\":\"2027-04-02\"}"),
+                """\{"op":"isapprox","field":"date","value":\{[^}]*\}[^}]*\}""",
+            ).replace(conditions, """{"op":"is","field":"date","value":"2027-04-02"}"""),
             ruleId,
         )
         f.db.execute("UPDATE schedules SET posts_transaction = 0 WHERE id = ?", id)

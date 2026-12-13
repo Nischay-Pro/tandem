@@ -1,0 +1,89 @@
+package app.tandemforactual.data.actual
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/** The schedule records [read][ActualBudgetReader.read] returns, without building the rest of the budget. */
+fun ActualBudgetReader.schedules(): List<JsonObject> {
+    val schedules = ActualRecurringRecords(db)
+    schedules.refreshJsonPaths(schedules.rules())
+    return schedules.rows()
+}
+
+/** One schedule as [schedules] returns it, assuming its rule is unchanged since the last [schedules] or read. */
+fun ActualBudgetReader.schedule(id: String): JsonObject? = ActualRecurringRecords(db).rows(id).firstOrNull()
+
+/** A budget's rules and schedules, as Actual loads them. */
+internal class ActualRecurringRecords(
+    private val db: ActualDatabase,
+) {
+    fun rules(): List<JsonObject> {
+        val mappings =
+            (
+                db.query("SELECT id, transferId AS target FROM category_mapping") +
+                    db.query("SELECT id, targetId AS target FROM payee_mapping")
+            ).mapNotNull { row -> (row["target"] as String?)?.let { row["id"] as String to it } }
+                .toMap()
+        return ActualRules.load(
+            db.query("SELECT * FROM rules WHERE conditions IS NOT NULL AND actions IS NOT NULL AND tombstone = 0"),
+            mappings,
+        )
+    }
+
+    fun rows(id: String? = null): List<JsonObject> =
+        (
+            if (id == null) {
+                db.query("SELECT * FROM v_schedules WHERE tombstone = 0")
+            } else {
+                db.query("SELECT * FROM v_schedules WHERE tombstone = 0 AND id = ?", id)
+            }
+        ).map {
+            jsonObjectOf(
+                "id" to jsonString(it["id"]),
+                "name" to jsonString(it["name"]),
+                "rule" to jsonString(it["rule"]),
+                "next_date" to
+                    ((it["next_date"] as? Number)?.let { d -> JsonPrimitive(ActualMonths.dateString(d.toLong())) } ?: JsonNull),
+                "completed" to jsonBool(it["completed"]),
+                "posts_transaction" to jsonBool(it["posts_transaction"]),
+                "payee" to jsonString(it["_payee"]),
+                "account" to jsonString(it["_account"]),
+                "amount" to jsonFallback(it["_amount"]),
+                "amountOp" to jsonString(it["_amountOp"]),
+                "date" to jsonFallback(it["_date"]),
+            )
+        }
+
+    /** Actual keeps `schedules_json_paths` locally, rebuilt from the rules each time a budget loads. */
+    fun refreshJsonPaths(rules: List<JsonObject>) {
+        db.transaction {
+            rules.forEach { rule ->
+                val scheduleId =
+                    rule
+                        .array(
+                            "actions",
+                        ).firstOrNull { it.text("op") == "link-schedule" }
+                        ?.let { (it["value"] as? JsonPrimitive)?.contentOrNull }
+                        ?: return@forEach
+                val conditions = rule.array("conditions")
+
+                fun path(match: (JsonObject) -> Boolean): String? = conditions.indexOfFirst(match).takeIf { it >= 0 }?.let { "$[$it]" }
+                db.execute(
+                    "INSERT OR REPLACE INTO schedules_json_paths (schedule_id, payee, account, amount, date) VALUES (?, ?, ?, ?, ?)",
+                    scheduleId,
+                    path { it.text("op") == "is" && it.text("field") == "payee" },
+                    path { it.text("op") == "is" && it.text("field") == "account" },
+                    path { it.text("op") in setOf("is", "isapprox", "isbetween") && it.text("field") == "amount" },
+                    path { it.text("op") in setOf("is", "isapprox") && it.text("field") == "date" },
+                )
+            }
+        }
+    }
+
+    private fun JsonObject.array(key: String): List<JsonObject> = (this[key] as? JsonArray)?.map { it as JsonObject }.orEmpty()
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+}

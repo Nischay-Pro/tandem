@@ -18,7 +18,7 @@ fun ActualScheduleEdits.create(
     fields: JsonObject,
 ) = writer.batch {
     if (db.first("SELECT id FROM schedules WHERE id = ?", id) != null) return@batch
-    validate(fields)
+    validateScheduleFields(fields)
     val date = fields["date"] ?: fail("Choose a date for this schedule")
     val amount = fields["amountMinor"] ?: fields["amountRangeMinor"] ?: fail("Enter an amount for this schedule")
     val accountId = fields.value("accountId") as String?
@@ -69,7 +69,7 @@ internal fun ActualScheduleEdits.insertSchedule(
     extraActions: List<JsonObject>,
 ) {
     val name = (fields.value("name") as String?)?.trim()?.ifEmpty { null }
-    if (name != null && name.length > 100) fail("Schedule names must be between 1 and 100 characters")
+    if (name != null && name.length > MAX_SCHEDULE_NAME_LENGTH) fail("Schedule names must be between 1 and 100 characters")
     if (name != null && schedules().nameTaken(id, name)) fail("A schedule with this name already exists")
     val dateValue = conditions.first { it.value("field") == "date" }["value"]
     val next = ActualRecurrence.nextDateFrom(dateValue, Day.parse(today()))?.let { ActualMonths.dateInt(it.toString()) }
@@ -80,8 +80,8 @@ internal fun ActualScheduleEdits.insertSchedule(
             linkedMapOf(
                 "stage" to null,
                 "conditions_op" to "and",
-                "conditions" to stringifyJson(JsonArray(conditions.map { internal(it) })),
-                "actions" to stringifyJson(JsonArray(actions.map { internal(it) })),
+                "conditions" to stringifyJson(JsonArray(conditions.map { withInternalField(it) })),
+                "actions" to stringifyJson(JsonArray(actions.map { withInternalField(it) })),
                 "tombstone" to 0L,
             ),
         )

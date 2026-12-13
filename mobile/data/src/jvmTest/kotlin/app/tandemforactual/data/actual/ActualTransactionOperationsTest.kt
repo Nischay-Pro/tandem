@@ -262,33 +262,14 @@ class ActualTransactionOperationsTest {
                     ).map { it["id"] as String }
             val (shop, market, own) = payees
 
-            fun line(amount: Long) =
-                buildJsonObject {
-                    put("amount", amount)
-                    put("category", groceries)
-                }
-
-            fun lines(id: String) =
-                db
-                    .query(
-                        "SELECT account, date, cleared, payee FROM v_transactions WHERE parent_id = ? ORDER BY sort_order DESC",
-                        db.first("SELECT id FROM v_transactions WHERE imported_id = ?", id)?.get("id") ?: id,
-                    ).map { listOf(it["account"], (it["date"] as Number).toLong(), it["cleared"], it["payee"]) }
-
             val id = id()
             val split =
                 JsonObject(
-                    create + ("payee" to JsonPrimitive(shop)) + ("subtransactions" to JsonArray(listOf(line(-1000), line(-234)))),
+                    create + ("payee" to JsonPrimitive(shop)) +
+                        ("subtransactions" to JsonArray(listOf(splitLine(-1000, groceries), splitLine(-234, groceries)))),
                 )
             assertEquals(OperationStatus.COMMITTED, submit(id, "create", split).status)
-            val second =
-                (
-                    (
-                        reader.transaction(
-                            id,
-                        )!!["subtransactions"] as JsonArray
-                    )[1] as JsonObject
-                )["id"]!!.let { (it as JsonPrimitive).content }
+            val second = reader.transaction(id)!!.splitLineIds()[1]
             val ownPayee = buildJsonObject { put("payee", own) }
             assertEquals(OperationStatus.COMMITTED, submit(second, "update", ownPayee, reader.transaction(second)).status)
 
@@ -303,34 +284,24 @@ class ActualTransactionOperationsTest {
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", moved, reader.transaction(id)).status)
             assertEquals(
                 listOf(listOf(savings, 20261123L, 1L, market), listOf(savings, 20261123L, 1L, own)),
-                lines(id),
+                lineStates(id),
             )
 
             val before = checkNotNull(reader.transaction(id))
-            val kept = (before["subtransactions"] as JsonArray).map { (it as JsonObject)["id"]!! }
+            val kept = before.splitLineIds()
             val resplit =
                 buildJsonObject {
                     put("payee", shop)
-                    put(
-                        "subtransactions",
-                        JsonArray(
-                            listOf(
-                                JsonObject(line(-1100) + ("id" to kept[0])),
-                                JsonObject(
-                                    line(-134) + ("id" to kept[1]),
-                                ),
-                            ),
-                        ),
-                    )
+                    put("subtransactions", lines(splitLine(-1100, groceries, kept[0]), splitLine(-134, groceries, kept[1])))
                 }
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", resplit, before).status)
-            assertEquals(listOf(listOf(savings, 20261123L, 1L, shop), listOf(savings, 20261123L, 1L, own)), lines(id))
+            assertEquals(listOf(listOf(savings, 20261123L, 1L, shop), listOf(savings, 20261123L, 1L, own)), lineStates(id))
 
             val threeLines =
                 buildJsonObject {
                     put(
                         "subtransactions",
-                        JsonArray(listOf(line(-1000) + ("id" to kept[0]), line(-134) + ("id" to kept[1]), line(-100)).map(::JsonObject)),
+                        lines(splitLine(-1000, groceries, kept[0]), splitLine(-134, groceries, kept[1]), splitLine(-100, groceries)),
                     )
                 }
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", threeLines, reader.transaction(id)).status)
@@ -344,119 +315,31 @@ class ActualTransactionOperationsTest {
     @Test
     fun editsAWholeSplitAndTurnsItBackIntoOneTransaction() =
         withBudget {
-            val other =
-                db
-                    .first(
-                        "SELECT id FROM categories WHERE tombstone = 0 AND hidden = 0 AND id != ? ORDER BY name",
-                        groceries,
-                    )?.get("id") as String
-
-            fun line(
-                amount: Long,
-                category: String?,
-                id: String? = null,
-            ) = buildJsonObject {
-                if (id != null) put("id", id)
-                put("amount", amount)
-                put("category", category)
-            }
-
-            fun lines(vararg lines: JsonObject) = JsonArray(lines.toList())
-
-            fun JsonObject.lineIds() = (this["subtransactions"] as JsonArray).map { ((it as JsonObject)["id"] as JsonPrimitive).content }
-
-            fun JsonObject.lineAmounts() =
-                (this["subtransactions"] as JsonArray).map {
-                    ((it as JsonObject)["amount"] as JsonPrimitive).content.toLong()
-                }
+            val other = otherCategory()
             val id = id()
-            submit(id, "create", JsonObject(create + ("subtransactions" to lines(line(-1000, groceries), line(-234, other)))))
+            submit(id, "create", JsonObject(create + ("subtransactions" to lines(splitLine(-1000, groceries), splitLine(-234, other)))))
             val base = checkNotNull(reader.transaction(id))
-            val (first, second) = base.lineIds()
+            val (first, second) = base.splitLineIds()
 
             val edit =
                 buildJsonObject {
-                    put("subtransactions", lines(line(-600, other, first), line(-500, groceries), line(-500, other)))
+                    put("subtransactions", lines(splitLine(-600, other, first), splitLine(-500, groceries), splitLine(-500, other)))
                     put("amount", -1600)
                     put("notes", "shared")
                 }
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", edit, base).status)
             val edited = checkNotNull(reader.transaction(id))
             assertEquals(listOf(-600L, -500L, -500L), edited.lineAmounts())
-            assertEquals(first, edited.lineIds().first())
-            assertEquals(false, second in edited.lineIds())
+            assertEquals(first, edited.splitLineIds().first())
+            assertEquals(false, second in edited.splitLineIds())
             assertEquals(JsonPrimitive(-1600), edited["amount"])
             assertEquals(JsonPrimitive("shared"), edited["notes"])
-
             assertEquals(OperationStatus.CONFLICT, submit(id, "update", buildJsonObject { put("subtransactions", lines()) }, base).status)
             val stale = JsonObject(edited + ("notes" to JsonPrimitive("before")))
-            assertEquals(
-                OperationStatus.CONFLICT,
-                submit(
-                    id,
-                    "update",
-                    buildJsonObject {
-                        put("subtransactions", lines())
-                        put("notes", "mine")
-                    },
-                    stale,
-                ).status,
-            )
+            val mine = JsonObject(mapOf("subtransactions" to lines(), "notes" to JsonPrimitive("mine")))
+            assertEquals(OperationStatus.CONFLICT, submit(id, "update", mine, stale).status)
 
-            fun reject(
-                patch: JsonObject,
-                target: String = id,
-                snapshot: JsonObject = edited,
-            ) = submit(target, "update", patch, snapshot).errorCode
-            val childId = edited.lineIds().first()
-            assertEquals(
-                "split-not-editable",
-                reject(
-                    buildJsonObject {
-                        put("subtransactions", lines())
-                    },
-                    childId,
-                    checkNotNull(reader.transaction(childId)),
-                ),
-            )
-            assertEquals(
-                "split-line-not-found",
-                reject(buildJsonObject { put("subtransactions", lines(line(-800, groceries, "missing"), line(-800, other))) }),
-            )
-            assertEquals(
-                "category-not-found",
-                reject(buildJsonObject { put("subtransactions", lines(line(-800, "missing"), line(-800, other))) }),
-            )
-            assertEquals(
-                "category-not-found",
-                reject(
-                    buildJsonObject {
-                        put("subtransactions", lines())
-                        put("category", "missing")
-                    },
-                ),
-            )
-            assertEquals(
-                "payee-not-found",
-                reject(
-                    buildJsonObject {
-                        put("subtransactions", lines())
-                        put("payee", "missing")
-                    },
-                ),
-            )
-            assertFailsWith<InvalidTransactionRequestException> {
-                reject(
-                    buildJsonObject {
-                        put("subtransactions", lines())
-                        put("date", "2026-11-22")
-                    },
-                )
-            }
-            assertFailsWith<InvalidTransactionRequestException> {
-                reject(buildJsonObject { put("subtransactions", lines(line(-800, groceries), line(-1, other))) })
-            }
-
+            rejectsBadSplitEdits(id, edited, other)
             assertEquals(
                 OperationStatus.COMMITTED,
                 submit(
@@ -472,23 +355,30 @@ class ActualTransactionOperationsTest {
             val single = checkNotNull(reader.transaction(id))
             assertEquals(JsonPrimitive(false), single["isParent"])
             assertEquals(JsonPrimitive(groceries), single["category"])
-            assertEquals(emptyList(), single.lineIds())
+            assertEquals(emptyList(), single.splitLineIds())
 
             assertEquals(
                 OperationStatus.COMMITTED,
                 submit(
                     id,
                     "update",
-                    buildJsonObject { put("subtransactions", lines(line(-1000, groceries), line(-600, other))) },
+                    buildJsonObject { put("subtransactions", lines(splitLine(-1000, groceries), splitLine(-600, other))) },
                     single,
                 ).status,
             )
             assertEquals(JsonPrimitive(true), reader.transaction(id)?.get("isParent"))
+        }
 
+    @Test
+    fun aTransferCannotBeSplit() =
+        withBudget {
             val transfer = id()
             submit(transfer, "create", JsonObject(create + mapOf("payee" to JsonPrimitive(savingsPayee), "category" to JsonNull)))
             val transferBase = checkNotNull(reader.transaction(transfer))
-            assertEquals("split-not-editable", reject(buildJsonObject { put("subtransactions", lines()) }, transfer, transferBase))
+            assertEquals(
+                "split-not-editable",
+                submit(transfer, "update", buildJsonObject { put("subtransactions", lines()) }, transferBase).errorCode,
+            )
         }
 
     @Test
@@ -630,5 +520,97 @@ class ActualTransactionOperationsTest {
         assertEquals(1.5, scalar(JsonPrimitive(1.5)))
         val values = JsonArray(listOf(JsonPrimitive("field")))
         assertEquals(values, scalar(values))
+    }
+
+    private fun splitLine(
+        amount: Long,
+        category: String?,
+        id: String? = null,
+    ) = buildJsonObject {
+        if (id != null) put("id", id)
+        put("amount", amount)
+        put("category", category)
+    }
+
+    private fun Budget.otherCategory() =
+        db
+            .first(
+                "SELECT id FROM categories WHERE tombstone = 0 AND hidden = 0 AND id != ? ORDER BY name",
+                groceries,
+            )?.get("id") as String
+
+    private fun lines(vararg lines: JsonObject) = JsonArray(lines.toList())
+
+    private fun JsonObject.lineAmounts() =
+        (this["subtransactions"] as JsonArray).map {
+            ((it as JsonObject)["amount"] as JsonPrimitive).content.toLong()
+        }
+
+    /** Each split line's account, date, cleared flag and payee, in order. */
+    private fun Budget.lineStates(id: String) =
+        db
+            .query(
+                "SELECT account, date, cleared, payee FROM v_transactions WHERE parent_id = ? ORDER BY sort_order DESC",
+                db.first("SELECT id FROM v_transactions WHERE imported_id = ?", id)?.get("id") ?: id,
+            ).map { listOf(it["account"], (it["date"] as Number).toLong(), it["cleared"], it["payee"]) }
+
+    private fun Budget.rejectsBadSplitEdits(
+        id: String,
+        edited: JsonObject,
+        other: String,
+    ) {
+        fun reject(
+            patch: JsonObject,
+            target: String = id,
+            snapshot: JsonObject = edited,
+        ) = submit(target, "update", patch, snapshot).errorCode
+        val childId = edited.splitLineIds().first()
+        assertEquals(
+            "split-not-editable",
+            reject(
+                buildJsonObject {
+                    put("subtransactions", lines())
+                },
+                childId,
+                checkNotNull(reader.transaction(childId)),
+            ),
+        )
+        assertEquals(
+            "split-line-not-found",
+            reject(buildJsonObject { put("subtransactions", lines(splitLine(-800, groceries, "missing"), splitLine(-800, other))) }),
+        )
+        assertEquals(
+            "category-not-found",
+            reject(buildJsonObject { put("subtransactions", lines(splitLine(-800, "missing"), splitLine(-800, other))) }),
+        )
+        assertEquals(
+            "category-not-found",
+            reject(
+                buildJsonObject {
+                    put("subtransactions", lines())
+                    put("category", "missing")
+                },
+            ),
+        )
+        assertEquals(
+            "payee-not-found",
+            reject(
+                buildJsonObject {
+                    put("subtransactions", lines())
+                    put("payee", "missing")
+                },
+            ),
+        )
+        assertFailsWith<InvalidTransactionRequestException> {
+            reject(
+                buildJsonObject {
+                    put("subtransactions", lines())
+                    put("date", "2026-11-22")
+                },
+            )
+        }
+        assertFailsWith<InvalidTransactionRequestException> {
+            reject(buildJsonObject { put("subtransactions", lines(splitLine(-800, groceries), splitLine(-1, other))) })
+        }
     }
 }

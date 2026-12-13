@@ -1,0 +1,50 @@
+package app.tandemforactual.data.actual
+
+import kotlinx.serialization.json.JsonObject
+
+internal enum class NextDate { RESET, ADVANCE, REFRESH }
+
+/** `setNextDate`: RESET recomputes the base date after an edit, ADVANCE skips an occurrence, REFRESH follows today. */
+internal fun ActualScheduleEdits.setNextDate(
+    id: String,
+    conditions: List<JsonObject>,
+    mode: NextDate,
+) {
+    val dateCondition = conditions.firstOrNull(::isDateCondition) ?: return
+    val current = db.first("SELECT next_date FROM v_schedules WHERE id = ?", id)?.get("next_date") as Number?
+    val currentDay = current?.let { Day.parse(ActualMonths.dateString(it.toLong())) }
+    val next =
+        if (mode == NextDate.ADVANCE) {
+            ActualRecurrence.nextDateAfter(dateCondition["value"], currentDay ?: Day.parse(today()))
+        } else {
+            ActualRecurrence.nextDateFrom(dateCondition["value"], Day.parse(today()))
+        } ?: return
+    if (next == currentDay) return
+    val row = db.first("SELECT id, base_next_date_ts FROM schedules_next_date WHERE schedule_id = ?", id) ?: return
+    val repr = ActualMonths.dateInt(next.toString())
+    if (mode == NextDate.RESET) {
+        writer.update(
+            "schedules_next_date",
+            row["id"] as String,
+            linkedMapOf(
+                "base_next_date" to repr,
+                "base_next_date_ts" to writer.nowMillis(),
+            ),
+        )
+    } else {
+        writer.update(
+            "schedules_next_date",
+            row["id"] as String,
+            linkedMapOf(
+                "local_next_date" to repr,
+                "local_next_date_ts" to row["base_next_date_ts"],
+            ),
+        )
+    }
+}
+
+/** `allowAutoPostingToRunAgainToday`: lets the schedule service post a schedule saved after today's run. */
+internal fun ActualScheduleEdits.allowAutoPostingToRunAgainToday() {
+    db.execute("CREATE TABLE IF NOT EXISTS tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
+    db.execute("DELETE FROM tandem_prefs WHERE id = 'lastScheduleRun'")
+}

@@ -87,24 +87,28 @@ internal class ActualScheduleDiscovery(
         account: String,
     ): List<Candidate> {
         val weekday = WEEKDAYS[today.weekday - 1]
-        val monthly = { start: Day -> if (start.dayOfMonth > 28) null else config("start" to start, "frequency" to "monthly") }
+        val monthly = { start: Day ->
+            if (start.dayOfMonth >
+                LAST_DAY_IN_EVERY_MONTH
+            ) {
+                null
+            } else {
+                config("start" to start, "frequency" to "monthly")
+            }
+        }
         val lastDay = { start: Day -> config("frequency" to "monthly", "patterns" to listOf(-1), "start" to start, day = true) }
-        val firstThird = nthWeekdays(listOf(1, 3), weekday)
-        val secondFourth = nthWeekdays(listOf(2, 4), weekday)
-        return search(latest.plus(-28), 14, account) { config("frequency" to "weekly", "start" to it) } +
-            search(latest.plus(-49), 14, account) { config("frequency" to "weekly", "interval" to 2, "start" to it) } +
-            search(addMonths(latest, -4), 62, account, monthly) +
-            search(addMonths(latest, -3), 1, account, lastDay) +
-            search(addMonths(latest, -4), 1, account, lastDay) +
-            search(latest.plus(-56), 14, account, firstThird) +
-            search(addMonths(latest, -8), 14, account, secondFourth)
+        val firstThird = nthWeekdays(FIRST_AND_THIRD, weekday)
+        val secondFourth = nthWeekdays(SECOND_AND_FOURTH, weekday)
+        return search(latest.plus(-WEEKLY_LOOKBACK_DAYS), TWO_WEEKS, account) { config("frequency" to "weekly", "start" to it) } +
+            search(latest.plus(-FORTNIGHTLY_LOOKBACK_DAYS), TWO_WEEKS, account) {
+                config("frequency" to "weekly", "interval" to 2, "start" to it)
+            } +
+            search(addMonths(latest, -MONTHLY_LOOKBACK_MONTHS), TWO_MONTHS, account, monthly) +
+            search(addMonths(latest, -LAST_DAY_LOOKBACK_MONTHS), 1, account, lastDay) +
+            search(addMonths(latest, -MONTHLY_LOOKBACK_MONTHS), 1, account, lastDay) +
+            search(latest.plus(-NTH_WEEKDAY_LOOKBACK_DAYS), TWO_WEEKS, account, firstThird) +
+            search(addMonths(latest, -SECOND_FOURTH_LOOKBACK_MONTHS), TWO_WEEKS, account, secondFourth)
     }
-
-    /** Actual looks for today's weekday here, not the start's. */
-    private fun nthWeekdays(
-        nths: List<Int>,
-        weekday: String,
-    ): (Day) -> JsonObject? = { start -> config("start" to start, "frequency" to "monthly", "patterns" to nths).withWeekday(weekday) }
 
     private fun search(
         baseStart: Day,
@@ -114,7 +118,12 @@ internal class ActualScheduleDiscovery(
     ): List<Candidate> =
         (0 until days).flatMap { offset ->
             val config = configFor(baseStart.plus(offset.toLong())) ?: return@flatMap emptyList()
-            val dates = ActualRecurrence.upcoming(RecurConfig.parse(config), Day.parse(config.value("start") as String), 3)
+            val dates =
+                ActualRecurrence.upcoming(
+                    RecurConfig.parse(config),
+                    Day.parse(config.value("start") as String),
+                    OCCURRENCES_MATCHED,
+                )
             match(dates.map { Occurrence(it, payments(it, account)) }, config, account)
         }
 
@@ -129,8 +138,8 @@ internal class ActualScheduleDiscovery(
                     "WHERE t.account = ? AND t.schedule IS NULL AND t.is_child = 0 AND p.transfer_acct IS NULL " +
                     "AND t.date >= ? AND t.date <= ? ORDER BY t.date, t.sort_order, t.id",
                 account,
-                ActualMonths.dateInt(date.plus(-2).toString()),
-                ActualMonths.dateInt(date.plus(2).toString()),
+                ActualMonths.dateInt(date.plus(-PAYMENT_WINDOW_DAYS).toString()),
+                ActualMonths.dateInt(date.plus(PAYMENT_WINDOW_DAYS).toString()),
             ).map {
                 val day = Day.parse(ActualMonths.dateString((it["date"] as Number).toLong()))
                 Payment(day, (it["amount"] as Number).toLong(), it["payee"] as String?)
@@ -174,7 +183,7 @@ internal class ActualScheduleDiscovery(
         while (true) {
             val interval = (config["interval"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 1L
             val start = Day.parse(config.value("start") as String)
-            val earlier = if (config.value("frequency") == "weekly") start.plus(-7 * interval) else addMonths(start, -interval)
+            val earlier = if (config.value("frequency") == "weekly") start.plus(-DAYS_PER_WEEK * interval) else addMonths(start, -interval)
             val moved = JsonObject(config + ("start" to JsonPrimitive(earlier.toString())))
             val first = ActualRecurrence.upcoming(RecurConfig.parse(moved), earlier, 1).firstOrNull() ?: return config
             if (first >= start || !matches(candidate, first)) return config
@@ -187,7 +196,7 @@ internal class ActualScheduleDiscovery(
         date: Day,
     ): Boolean {
         val spread = if (candidate.exactAmount) 0L else threshold(candidate.amount)
-        val days = if (candidate.exactDate) 0L else 2L
+        val days = if (candidate.exactDate) 0L else PAYMENT_WINDOW_DAYS
         return db.first(
             "SELECT 1 AS found FROM v_transactions WHERE is_parent = 0 AND account = ? AND payee = ? " +
                 "AND amount >= ? AND amount <= ? AND date >= ? AND date <= ?",
@@ -199,49 +208,73 @@ internal class ActualScheduleDiscovery(
             ActualMonths.dateInt(date.plus(days).toString()),
         ) != null
     }
-
-    private fun threshold(amount: Long) = jsMathRound(abs(amount) * 0.075).toLong()
-
-    private fun rank(
-        a: Day,
-        b: Day,
-    ) = 1.0 / (abs(a.epoch - b.epoch) + 1)
-
-    private fun config(
-        vararg entries: Pair<String, Any>,
-        day: Boolean = false,
-    ): JsonObject =
-        JsonObject(
-            entries.associate { (key, value) ->
-                key to
-                    when (value) {
-                        is Day -> JsonPrimitive(value.toString())
-                        is Int -> JsonPrimitive(value)
-                        is List<*> -> JsonArray(value.map { pattern(if (day) "day" else "", it as Int) })
-                        else -> JsonPrimitive(value.toString())
-                    }
-            },
-        )
-
-    private fun pattern(
-        type: String,
-        value: Int,
-    ) = JsonObject(linkedMapOf("type" to JsonPrimitive(type), "value" to JsonPrimitive(value)))
-
-    private fun JsonObject.withWeekday(weekday: String): JsonObject {
-        val patterns = (this["patterns"] as JsonArray).map { JsonObject((it as JsonObject) + ("type" to JsonPrimitive(weekday))) }
-        return JsonObject(this + ("patterns" to JsonArray(patterns)))
-    }
-
-    private fun addMonths(
-        day: Day,
-        months: Long,
-    ): Day {
-        val index = day.year * 12 + (day.month - 1) + months
-        val year = index.floorDiv(12L)
-        val month = index.mod(12L) + 1
-        return Day.of(year, month, minOf(day.dayOfMonth, daysInMonth(year, month)))
-    }
 }
 
 private val WEEKDAYS = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+
+/** An amount within this share either way still counts as the same payment. */
+private const val APPROX_SHARE = 0.075
+private const val PAYMENT_WINDOW_DAYS = 2L
+private const val OCCURRENCES_MATCHED = 3
+private const val LAST_DAY_IN_EVERY_MONTH = 28
+private const val DAYS_PER_WEEK = 7L
+private const val MONTHS_PER_YEAR = 12L
+private const val TWO_WEEKS = 14
+private const val TWO_MONTHS = 62
+private const val WEEKLY_LOOKBACK_DAYS = 28L
+private const val FORTNIGHTLY_LOOKBACK_DAYS = 49L
+private const val NTH_WEEKDAY_LOOKBACK_DAYS = 56L
+private const val LAST_DAY_LOOKBACK_MONTHS = 3L
+private const val MONTHLY_LOOKBACK_MONTHS = 4L
+private const val SECOND_FOURTH_LOOKBACK_MONTHS = 8L
+private val FIRST_AND_THIRD = listOf(1, 3)
+private val SECOND_AND_FOURTH = listOf(2, 4)
+
+private fun threshold(amount: Long) = jsMathRound(abs(amount) * APPROX_SHARE).toLong()
+
+private fun rank(
+    a: Day,
+    b: Day,
+) = 1.0 / (abs(a.epoch - b.epoch) + 1)
+
+private fun config(
+    vararg entries: Pair<String, Any>,
+    day: Boolean = false,
+): JsonObject =
+    JsonObject(
+        entries.associate { (key, value) ->
+            key to
+                when (value) {
+                    is Day -> JsonPrimitive(value.toString())
+                    is Int -> JsonPrimitive(value)
+                    is List<*> -> JsonArray(value.map { pattern(if (day) "day" else "", it as Int) })
+                    else -> JsonPrimitive(value.toString())
+                }
+        },
+    )
+
+private fun pattern(
+    type: String,
+    value: Int,
+) = JsonObject(linkedMapOf("type" to JsonPrimitive(type), "value" to JsonPrimitive(value)))
+
+private fun JsonObject.withWeekday(weekday: String): JsonObject {
+    val patterns = (this["patterns"] as JsonArray).map { JsonObject((it as JsonObject) + ("type" to JsonPrimitive(weekday))) }
+    return JsonObject(this + ("patterns" to JsonArray(patterns)))
+}
+
+private fun addMonths(
+    day: Day,
+    months: Long,
+): Day {
+    val index = day.year * MONTHS_PER_YEAR + (day.month - 1) + months
+    val year = index.floorDiv(MONTHS_PER_YEAR)
+    val month = index.mod(MONTHS_PER_YEAR) + 1
+    return Day.of(year, month, minOf(day.dayOfMonth, daysInMonth(year, month)))
+}
+
+/** Actual looks for today's weekday here, not the start's. */
+private fun nthWeekdays(
+    nths: List<Int>,
+    weekday: String,
+): (Day) -> JsonObject? = { start -> config("start" to start, "frequency" to "monthly", "patterns" to nths).withWeekday(weekday) }

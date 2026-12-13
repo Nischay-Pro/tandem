@@ -1,0 +1,47 @@
+package app.tandemforactual.data.actual
+
+/** The swatches Actual's tag color picker offers first, stored in the tags table as written here. */
+val ACTUAL_TAG_COLORS =
+    listOf(
+        "#690CB0",
+        "#D32F2F",
+        "#C2185B",
+        "#7B1FA2",
+        "#512DA8",
+        "#303F9F",
+        "#1976D2",
+        "#0288D1",
+        "#0097A7",
+        "#00796B",
+        "#388E3C",
+        "#689F38",
+        "#AFB42B",
+        "#FBC02D",
+        "#FFA000",
+        "#F57C00",
+        "#E64A19",
+        "#5D4037",
+        "#616161",
+        "#455A64",
+    )
+
+/** The characters JavaScript's `\s` matches, as a regex character class body. */
+internal const val JS_SPACE = """\t\n\u000B\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF"""
+private val noteTag = Regex("(?<!#)#([^#$JS_SPACE]+)")
+
+internal fun hasTagsTable(db: ActualDatabase) = db.first("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tags'") != null
+
+/** Actual's `renameTagInNotes`: every `#old` not escaped by another `#` and ending at a space, `#` or the end. */
+fun renameTagInNotes(
+    notes: String,
+    oldTag: String,
+    newTag: String,
+): String = Regex("(?<!#)#${Regex.escape(oldTag)}(?=[#$JS_SPACE]|$)").replace(notes) { "#$newTag" }
+
+/** Actual's `extractTagsFromText`: each tag once, in the order the notes first use it. */
+fun extractTagsFromText(notes: String): List<String> =
+    noteTag
+        .findAll(notes)
+        .map { it.groupValues[1] }
+        .distinct()
+        .toList()

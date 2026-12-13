@@ -115,7 +115,18 @@ class GoalTemplateEngineTest {
 
     @Test
     fun descriptionsAndCleanupLinesFollowActualsRules() {
-        val templates = goalTemplatesFromNote("Rent for the flat\nPaid on the 1st\n#template 1200\n\nnote\n#cleanup source\n#goal 50")
+        val templates =
+            goalTemplatesFromNote(
+                listOf(
+                    "Rent for the flat",
+                    "Paid on the 1st",
+                    "#template 1200",
+                    "",
+                    "note",
+                    "#cleanup source",
+                    "#goal 50",
+                ).joinToString("\n"),
+            )
         assertEquals("Rent for the flat\nPaid on the 1st", templates[0].description)
         assertNull(templates[1].description)
         assertEquals(
