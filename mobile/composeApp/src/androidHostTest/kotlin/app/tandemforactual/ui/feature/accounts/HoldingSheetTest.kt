@@ -26,6 +26,10 @@ class HoldingSheetTest {
     fun unitsAcceptACommaAsTheDecimalMark() {
         assertEquals("12.5", parseUnits(" 12,5 "))
         assertEquals("1200.5", parseUnits("1,200.5"))
+        assertEquals("1000", parseUnits("1,000"))
+        assertEquals("1234567", parseUnits("1,234,567"))
+        assertEquals("1200.5", parseUnits("1.200,5"))
+        assertEquals("0.500", parseUnits("0,500"))
         assertNull(parseUnits("0"))
         assertNull(parseUnits("lots"))
     }

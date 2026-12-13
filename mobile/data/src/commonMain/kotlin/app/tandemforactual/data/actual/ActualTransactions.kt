@@ -96,7 +96,20 @@ class ActualTransactions(
             @Suppress("UNCHECKED_CAST")
             val given = (input["subtransactions"] as List<Map<String, Any?>>?)?.map { it + ("account" to accountId) }
             val chosen = trans["category"]?.takeIf { keepCategory }
-            val ruled = runRules(trans).let { if (chosen == null) it else it - "subtransactions" + ("category" to chosen) }
+            val preSplitPayee = trans["payee"]
+            val ruled =
+                runRules(trans).let {
+                    if (chosen == null) {
+                        it
+                    } else {
+                        val cleaned = it - setOf("subtransactions", "is_parent", "error") + ("category" to chosen)
+                        if (truthy(it["is_parent"]) && cleaned["payee"] == null && preSplitPayee != null) {
+                            cleaned + ("payee" to preSplitPayee)
+                        } else {
+                            cleaned
+                        }
+                    }
+                }
             val final = LinkedHashMap<String, Any?>()
             final["id"] = writer.uuid()
             final.putAll(ruled)

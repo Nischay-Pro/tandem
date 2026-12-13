@@ -117,7 +117,13 @@ class ActualScheduleEdits(
         writer.batch {
             val schedule = schedules().active(id) ?: changed()
             if (schedule.value("next_date") != expectedNextDate) changed()
-            postNext(schedule)
+            val existing =
+                db.first(
+                    "SELECT id FROM v_transactions WHERE schedule = ? AND date = ? AND is_child = 0 LIMIT 1",
+                    id,
+                    ActualDates.toInt(expectedNextDate),
+                )
+            (existing?.get("id") as? String) ?: postNext(schedule)
         }
 
     internal fun postNext(schedule: JsonObject): String {

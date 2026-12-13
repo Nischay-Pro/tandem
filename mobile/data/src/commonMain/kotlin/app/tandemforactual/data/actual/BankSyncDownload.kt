@@ -103,8 +103,7 @@ internal class BankSyncDownload(
     }
 
     private fun hasTransactions() =
-        db.first("SELECT 1 AS x FROM v_transactions WHERE account = ? AND date <= ? LIMIT 1", account.id, ActualDates.toInt(today())) !=
-            null
+        db.first("SELECT 1 AS x FROM v_transactions WHERE account = ? LIMIT 1", account.id) != null
 
     /** The balance before the first download: the provider's current balance, less what the download brings in. */
     private fun startingBalance(): Long {
