@@ -86,6 +86,7 @@ data class AutomaticBackupSettings(
 
 object AutomaticBackups {
     const val FILE_PREFIX = "tandem-backup-"
+    private const val MILLIS_PER_HOUR = 3_600_000L
 
     /** How long the device's copy can go without syncing before a backup's status says when it last synced. */
     const val STALE_AFTER_MILLIS = 24 * MILLIS_PER_HOUR
@@ -123,7 +124,6 @@ object AutomaticBackups {
 
     const val PARTIAL_SUFFIX = ".partial"
     private const val SLUG_LENGTH = 40
-    private const val MILLIS_PER_HOUR = 3_600_000L
     private const val FNV_OFFSET_BASIS = 0x811c9dc5
     private const val FNV_PRIME = 0x01000193
     private const val BYTE_MASK = 0xff
