@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.design.inputs
 
 import app.tandemforactual.ui.core.DECIMAL_BASE
+import app.tandemforactual.ui.core.MAX_CURRENCY_FRACTION_DIGITS
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.math.abs
 
@@ -135,5 +136,3 @@ private fun divideRounded(
     if (remainder == 0L || kotlin.math.abs(remainder) * 2 < kotlin.math.abs(denominator)) return quotient
     return quotient + if ((numerator < 0) xor (denominator < 0)) -1 else 1
 }
-
-private const val MAX_CURRENCY_FRACTION_DIGITS = 9

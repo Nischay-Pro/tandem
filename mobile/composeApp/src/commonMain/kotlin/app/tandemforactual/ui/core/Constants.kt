@@ -26,6 +26,7 @@ internal const val TENTHS_PER_UNIT = 10
 internal const val DECIMAL_BASE = 10
 internal const val HEX_RADIX = 16
 internal const val THOUSANDS_GROUP_SIZE = 3
+internal const val MAX_CURRENCY_FRACTION_DIGITS = 9
 
 internal const val MINUTES_PER_HOUR = 60
 internal const val MILLIS_PER_SECOND = 1_000L
