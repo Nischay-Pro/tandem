@@ -93,7 +93,11 @@ the owner. `scripts/gradle-verification-metadata.py` holds these checks and
 
 ## Dependabot
 
-Dependabot Gradle pull requests regenerate the metadata the same way. Once the
+Dependabot Gradle pull requests regenerate the metadata the same way. Their
+runs get only Dependabot secrets, so the App's key and client ID are also kept
+as the `TANDEM_BOT_KEY` and `TANDEM_BOT_CLIENT_ID` Dependabot repository
+secrets; without them the commit job fails and names the missing secret. Those
+runs don't add or remove the label, because their token is read-only. Once the
 workflow has pushed to a pull request, Dependabot no longer rebases it by
 itself. When the pull request falls behind or the metadata conflicts with
 another merged update, comment `@dependabot recreate`: Dependabot rebuilds the
