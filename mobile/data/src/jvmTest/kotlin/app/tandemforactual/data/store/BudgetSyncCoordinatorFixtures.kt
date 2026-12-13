@@ -5,7 +5,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import kotlinx.coroutines.Dispatchers
 
-internal data class ChangeRequest(
+data class ChangeRequest(
     val cursor: String,
     val throughCursor: String?,
     val encryptionPassword: String?,
