@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.ui
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.IsoCalendar.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.generated.resources.Res
@@ -95,4 +96,4 @@ internal fun creditUse(
     return (limitMinor - owed).coerceAtLeast(0) to (owed * PERCENT / limitMinor).toInt()
 }
 
-private val DAYS_OF_MONTH = 1..31
+private val DAYS_OF_MONTH = 1..MAX_DAYS_PER_MONTH

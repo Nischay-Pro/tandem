@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.MomentFormatTemplates
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -55,9 +58,9 @@ import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
-private const val HEADER_CLOCK_TICK_MS = 60_000L
-private const val SYNC_ALIGNED_CLOCK_WINDOW_MS = 3_600_000L
-private const val MIN_HEADER_CLOCK_DELAY_MS = 1_000L
+private const val HEADER_CLOCK_TICK_MS = MILLIS_PER_MINUTE
+private const val SYNC_ALIGNED_CLOCK_WINDOW_MS = MILLIS_PER_HOUR
+private const val MIN_HEADER_CLOCK_DELAY_MS = MILLIS_PER_SECOND
 
 /** Window and sync status values the shell chrome shares within one composition. */
 internal class ShellChromeState(
