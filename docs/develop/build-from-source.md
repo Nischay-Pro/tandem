@@ -108,7 +108,22 @@ APK apart from the signature. Use the versions in the
 
 ## Build the iOS app
 
-1. **Build the simulator app** on a Mac with Xcode selected:
+1. **Bring in the merchant icon pack.** Rendering it takes hours on macOS, so
+   Gradle on a Mac refuses to generate it. Generate it on Linux, as the
+   `merchant_icon_pack` job in `.github/workflows/ci.yml` does, and copy it to
+   the Mac:
+
+   ```sh
+   node scripts/generate-thesvg-icon-pack.mjs \
+     --output mobile/composeApp/build/generated/thesvg-icon-pack/composeResources
+   ```
+
+   **Check:** `files/merchant-icon-catalog.json` exists in that folder on the
+   Mac. macOS CI jobs must download it there and set
+   `TANDEM_PREGENERATED_ICON_PACK=true`; `scripts/check-github-workflows.sh`
+   fails any that don't.
+
+2. **Build the simulator app** on a Mac with Xcode selected:
 
    ```sh
    xcodebuild \

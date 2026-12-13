@@ -24,11 +24,21 @@ val combinedComposeResources =
   }
 val usePreGeneratedIconPack =
   providers.environmentVariable("TANDEM_PREGENERATED_ICON_PACK").map { it == "true" }.orElse(false)
+val isMacOsHost = providers.systemProperty("os.name").map { it.startsWith("Mac") }.orElse(false)
 val generateTheSvgIconPack =
   tasks.register<Exec>("generateTheSvgIconPack") {
     group = "build setup"
     description = "Creates offline Compose merchant resources from pinned catalogs and documented brand sources."
-    enabled = !usePreGeneratedIconPack.get()
+    val requirePreGeneratedIconPack = isMacOsHost.get()
+    enabled = requirePreGeneratedIconPack || !usePreGeneratedIconPack.get()
+    if (requirePreGeneratedIconPack) {
+      val catalog = generatedTheSvgResources.get().file("files/merchant-icon-catalog.json").asFile
+      val missingPackMessage =
+        "On macOS the merchant icon pack must be generated on Linux and downloaded into " +
+          "${generatedTheSvgResources.get().asFile}. See the merchant_icon_pack job in .github/workflows/ci.yml."
+      onlyIf("the pregenerated merchant icon pack is missing") { !catalog.exists() }
+      doFirst { throw GradleException(missingPackMessage) }
+    }
     workingDir = repositoryRoot
     commandLine(
       "node",

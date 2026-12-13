@@ -16,3 +16,6 @@ if command -v uvx >/dev/null; then
 else
   pipx run "zizmor==$zizmor_version" "${zizmor_args[@]}" .github/
 fi
+
+python3 -m unittest discover -s scripts/tests -p 'test_macos_icon_pack.py'
+python3 scripts/check-macos-icon-pack.py
