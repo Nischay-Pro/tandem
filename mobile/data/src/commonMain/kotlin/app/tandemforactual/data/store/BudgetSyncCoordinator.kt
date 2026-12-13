@@ -11,6 +11,8 @@ import kotlinx.coroutines.withContext
 private val processSyncMutex = Mutex()
 
 private const val MAX_ERROR_CODE_LENGTH = 100
+private const val SYNC_REQUEST_FAILED = "sync-request-failed"
+private const val CANCELLED_SYNC = "sync-cancelled"
 
 data class BudgetSyncSummary(
     val fullSnapshotApplied: Boolean,
@@ -31,7 +33,10 @@ class BudgetSyncCoordinator(
     private val reader = BudgetSyncReader(repository, remote)
     private val writes = BudgetWriteSync(repository, remote)
 
-    /** Refreshes budget access before syncing writes, or checks one uncertain operation without sending writes. */
+    /**
+     * Refreshes budget access before syncing writes, or checks one uncertain operation without sending writes. A sync
+     * that doesn't finish is marked failed, whatever stopped it; a remote failure is thrown as the remote's own error.
+     */
     suspend fun synchronize(
         budgetId: String,
         encryptionPassword: String? = null,
@@ -39,6 +44,7 @@ class BudgetSyncCoordinator(
         reconcileUncertainOperationId: String? = null,
     ): BudgetSyncSummary =
         processSyncMutex.withLock {
+            var failureCode: String? = if (reconcileUncertainOperationId == null) SYNC_REQUEST_FAILED else null
             try {
                 require(reconcileUncertainOperationId == null || reconcileUncertainOperationId.isNotBlank()) {
                     "Operation ID must not be blank"
@@ -46,10 +52,17 @@ class BudgetSyncCoordinator(
                 require(reconcileUncertainOperationId == null || !sendQueuedWrites) {
                     "A status-only check cannot send queued writes"
                 }
-                synchronizeLocked(budgetId, encryptionPassword, sendQueuedWrites, reconcileUncertainOperationId)
-            } catch (error: Exception) {
-                if (reconcileUncertainOperationId == null) recordSyncFailure(budgetId, error)
+                syncStep { synchronizeLocked(budgetId, encryptionPassword, sendQueuedWrites, reconcileUncertainOperationId) }
+                    .onSuccess { failureCode = null }
+                    .getOrElse { error ->
+                        failureCode = failureCode?.let { error.syncErrorCode() }
+                        throw (error as? BudgetSyncTransportException)?.cause ?: error
+                    }
+            } catch (error: CancellationException) {
+                failureCode = failureCode?.let { CANCELLED_SYNC }
                 throw error
+            } finally {
+                failureCode?.let { recordSyncFailure(budgetId, it) }
             }
         }
 
@@ -84,20 +97,13 @@ class BudgetSyncCoordinator(
         )
     }
 
+    /** Marks the sync failed under [code], keeping the original failure as the caller-visible error. */
     private suspend fun recordSyncFailure(
         budgetId: String,
-        error: Exception,
+        code: String,
     ) {
-        if (error is CancellationException) {
-            withContext(NonCancellable) {
-                runCatching { repository.markSyncFailed(budgetId, "sync-cancelled") }
-            }
-            return
-        }
-        try {
-            repository.markSyncFailed(budgetId, error.syncErrorCode())
-        } catch (_: Exception) {
-            // Keep the original sync failure as the caller-visible error.
+        withContext(NonCancellable) {
+            runCatching { repository.markSyncFailed(budgetId, code) }
         }
     }
 
@@ -132,7 +138,7 @@ internal fun Throwable.syncErrorCode(): String =
     when (this) {
         is BudgetSyncRemoteException -> errorCode.safeCode()
         is BudgetSyncProtocolException -> "invalid-sync-response"
-        else -> "sync-request-failed"
+        else -> SYNC_REQUEST_FAILED
     }
 
 internal fun String.safeCode(): String =

@@ -214,7 +214,7 @@ private suspend fun LocalBudgetRepository.finishSnapshot(
 }
 
 /** The records of one snapshot page, checked to be valid, of [generation] and without duplicates. */
-private fun stagedPage(
+private fun LocalBudgetRepository.stagedPage(
     budgetId: String,
     generation: String,
     records: List<RemoteBudgetRecord>,

@@ -1,5 +1,6 @@
 package app.tandemforactual.data.actual
 
+import androidx.sqlite.SQLiteException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -169,7 +170,7 @@ class ActualMessageStore(
         try {
             db.writeCell(message.dataset, message.row, message.column, message.value)
             true
-        } catch (error: Exception) {
+        } catch (error: SQLiteException) {
             if (!deferUnknownSchema ||
                 !isMissingSchema(error)
             ) {

@@ -184,6 +184,11 @@ class BudgetSyncRemoteException(
         get() = awaitingUpload || (httpStatus != null && httpStatus in setOf(401, 403, 404))
 }
 
+/** The remote couldn't finish a call for a reason of its own, such as the network; [cause] is the remote's own error. */
+class BudgetSyncTransportException(
+    override val cause: Exception,
+) : Exception(cause.message, cause)
+
 class BudgetSyncProtocolException(
     message: String,
     cause: Throwable? = null,

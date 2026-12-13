@@ -159,7 +159,7 @@ internal class BudgetWriteSync(
         generation: String,
         encryptionPassword: String?,
     ): UncertainWriteResolution =
-        try {
+        syncStep {
             val result = remote.readOperation(operation, encryptionPassword)
             val outcome = applyOperationResult(operation, result, generation, encryptionPassword)
             when {
@@ -177,8 +177,7 @@ internal class BudgetWriteSync(
                     UncertainWriteResolution(WriteOutcome.UNCERTAIN)
                 }
             }
-        } catch (error: Exception) {
-            if (error is CancellationException) throw error
+        }.getOrElse { error ->
             repository.markWriteUncertain(operation.operationId, error.syncErrorCode())
             UncertainWriteResolution(WriteOutcome.UNCERTAIN, error.syncErrorCode())
         }
@@ -257,15 +256,12 @@ internal class BudgetWriteSync(
         step: suspend () -> T,
     ): Result<T> =
         try {
-            Result.success(step())
-        } catch (error: Exception) {
-            if (error is CancellationException) {
-                withContext(NonCancellable) {
-                    runCatching { repository.markWriteUncertain(operationId, cancelledCode) }
-                }
-                throw error
+            syncStep(step)
+        } catch (error: CancellationException) {
+            withContext(NonCancellable) {
+                runCatching { repository.markWriteUncertain(operationId, cancelledCode) }
             }
-            Result.failure(error)
+            throw error
         }
 }
 

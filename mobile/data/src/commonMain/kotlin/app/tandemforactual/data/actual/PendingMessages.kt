@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+import androidx.sqlite.SQLiteException
+
 /** Changes kept in `messages_pending` because this version doesn't know their table, column or value format yet. */
 internal class PendingMessages(
     private val db: ActualDatabase,
@@ -72,7 +74,7 @@ internal class PendingMessages(
             try {
                 db.writeCell(cell.dataset, cell.row, cell.column, value)
                 Replay.APPLIED
-            } catch (error: Exception) {
+            } catch (error: SQLiteException) {
                 failure(error)
             }
         if (outcome == Replay.APPLIED) cell.forget()
