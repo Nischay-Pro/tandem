@@ -3,6 +3,9 @@ package app.tandemforactual.api.client
 import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.data.store.PlatformSecurityException
+import dev.whyoleg.cryptography.CryptographyException
+import javax.crypto.AEADBadTagException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,6 +26,9 @@ class BudgetWorkFailuresTest {
                 BudgetSyncProtocolException("x"),
                 IOException("x"),
                 SQLiteException("x"),
+                PlatformSecurityException("x"),
+                AEADBadTagException("x"),
+                CryptographyException("x"),
                 IllegalStateException("x"),
                 IllegalArgumentException("x"),
                 UnsupportedOperationException("x"),

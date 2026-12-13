@@ -1,7 +1,6 @@
 package app.tandemforactual.android
 
 import android.content.Context
-import android.util.Base64
 import androidx.core.content.edit
 import app.tandemforactual.ui.core.security.DevicePasswordChecks
 import java.security.MessageDigest
@@ -53,10 +52,6 @@ private fun derive(
 }
 
 private fun checkKey(id: String) = "$id$CHECK_SUFFIX"
-
-private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
-
-private fun decode(value: String) = Base64.decode(value, Base64.NO_WRAP)
 
 internal const val SECRETS_FILE = "tandem_biometric_secrets"
 internal const val CHECK_SUFFIX = ".check"

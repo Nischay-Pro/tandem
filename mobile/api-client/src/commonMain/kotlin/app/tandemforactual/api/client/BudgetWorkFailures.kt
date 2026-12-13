@@ -3,20 +3,18 @@ package app.tandemforactual.api.client
 import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.data.store.PlatformSecurityException
+import dev.whyoleg.cryptography.CryptographyException
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 
 /**
  * The failure [block] ended with, or null when it finished. Budget work fails with Tandem's and Actual's own errors,
- * network and database failures, or the argument, state, lookup, cast and arithmetic errors of the code reading a
- * budget. Cancellation passes through.
+ * network, database, key and cipher failures, or one of [codeFailure]'s. Cancellation passes through.
  */
 internal suspend fun budgetWorkFailure(block: suspend () -> Unit): Exception? =
     try {
-        block()
-        null
-    } catch (error: CancellationException) {
-        throw error
+        codeFailure(block)
     } catch (error: TandemApiException) {
         error
     } catch (error: ActualServerException) {
@@ -29,6 +27,19 @@ internal suspend fun budgetWorkFailure(block: suspend () -> Unit): Exception? =
         error
     } catch (error: SQLiteException) {
         error
+    } catch (error: PlatformSecurityException) {
+        error
+    } catch (error: CryptographyException) {
+        error
+    }
+
+/** The argument, state, lookup, cast or arithmetic error [block] ended with, or null when it finished. */
+private suspend fun codeFailure(block: suspend () -> Unit): Exception? =
+    try {
+        block()
+        null
+    } catch (error: CancellationException) {
+        throw error
     } catch (error: IllegalStateException) {
         error
     } catch (error: IllegalArgumentException) {

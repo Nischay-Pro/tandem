@@ -47,7 +47,7 @@ internal class AndroidDeviceCredentialStore(
         val iv = encrypted.copyOfRange(0, IV_SIZE)
         val ciphertext = encrypted.copyOfRange(IV_SIZE, encrypted.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, encryptionKey(), GCMParameterSpec(TAG_SIZE_BITS, iv))
+        cipher.init(Cipher.DECRYPT_MODE, encryptionKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
         return String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
     }
 
@@ -88,12 +88,12 @@ internal class AndroidDeviceCredentialStore(
     }
 
     private fun deleteKey() {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
     }
 
     private fun encryptionKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         val storedKey = keyStore.getKey(keyAlias, null)
         if (storedKey is SecretKey) return storedKey
 
@@ -120,9 +120,9 @@ internal class AndroidDeviceCredentialStore(
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setRandomizedEncryptionRequired(true)
                 .setUserAuthenticationRequired(false)
-                .setKeySize(KEY_SIZE_BITS)
+                .setKeySize(AES_KEY_BITS)
         if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) spec.setIsStrongBoxBacked(true)
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(spec.build())
         return generator.generateKey()
     }
@@ -133,10 +133,7 @@ internal class AndroidDeviceCredentialStore(
 
     private companion object {
         const val PREFERENCES_NAME = "tandem_secure_session"
-        const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         const val IV_SIZE = 12
-        const val TAG_SIZE_BITS = 128
-        const val KEY_SIZE_BITS = 256
     }
 }
 

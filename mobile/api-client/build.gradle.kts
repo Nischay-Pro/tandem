@@ -25,6 +25,7 @@ kotlin {
   sourceSets {
     commonMain.dependencies {
       implementation(project(":data"))
+      implementation(libs.cryptographyCore)
       implementation(libs.room3Runtime)
       implementation(libs.coroutinesCore)
       implementation(libs.ktorClientCore)

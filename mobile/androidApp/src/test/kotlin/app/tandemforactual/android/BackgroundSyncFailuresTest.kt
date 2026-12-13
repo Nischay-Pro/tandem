@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.database.SQLException
+import app.tandemforactual.api.client.ActualServerException
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
@@ -24,6 +25,7 @@ class BackgroundSyncFailuresTest {
         runBlocking {
             listOf(
                 TandemApiException("x"),
+                ActualServerException("x"),
                 BudgetSyncRemoteException("x"),
                 BudgetSyncTransportException(IOException("x")),
                 BudgetSyncProtocolException("x"),

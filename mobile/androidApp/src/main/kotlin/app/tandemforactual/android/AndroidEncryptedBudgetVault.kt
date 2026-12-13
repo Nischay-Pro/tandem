@@ -1,7 +1,6 @@
 package app.tandemforactual.android
 
 import android.content.Context
-import android.util.Base64
 import androidx.core.content.edit
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
@@ -70,7 +69,7 @@ class AndroidEncryptedBudgetVault(
     ): PendingEncryptedBudget =
         withContext(Dispatchers.Default) {
             val databaseKey = randomBytes(KEY_BYTES)
-            var opened = false
+            var databaseOpened = false
             val (entry, database) =
                 try {
                     val salt = randomBytes(SALT_BYTES)
@@ -82,9 +81,9 @@ class AndroidEncryptedBudgetVault(
                             iv = cipher.iv,
                             wrappedKey = cipher.doFinal(databaseKey),
                         )
-                    (created to openDatabase(created.fileName, databaseKey)).also { opened = true }
+                    (created to openDatabase(created.fileName, databaseKey)).also { databaseOpened = true }
                 } finally {
-                    if (!opened) databaseKey.fill(0)
+                    if (!databaseOpened) databaseKey.fill(0)
                 }
             object : PendingEncryptedBudget {
                 override val database: TandemDatabase = database
@@ -212,10 +211,6 @@ private fun deleteDatabaseFiles(
 }
 
 private fun randomBytes(size: Int) = ByteArray(size).also { SecureRandom().nextBytes(it) }
-
-private fun encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
-
-private fun decode(value: String): ByteArray = Base64.decode(value, Base64.NO_WRAP)
 
 private const val VAULT_FILE = "tandem_budget_vaults"
 private const val KEY_BYTES = 32

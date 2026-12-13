@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.database.SQLException
+import app.tandemforactual.api.client.ActualServerException
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
@@ -18,6 +19,8 @@ internal suspend fun backgroundSyncFailure(sync: suspend () -> Unit): Exception?
     try {
         codeFailure(sync)
     } catch (error: TandemApiException) {
+        error
+    } catch (error: ActualServerException) {
         error
     } catch (error: BudgetSyncRemoteException) {
         error
