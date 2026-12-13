@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.ServerBudgetEncryption
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
-import kotlinx.coroutines.CancellationException
+import app.tandemforactual.ui.core.session.expectedResult
+import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -99,7 +99,7 @@ internal class PlanningStartOverController(
         val stuckOn = planning.keyStatus.stuckOn(budgetId)
         if (stuckOn == null || !canStart(budgetId) || !planning.hasDatabase) return PlanningStartOver.FAILED
         if (planning.writableStore(budgetId) == null) return PlanningStartOver.FAILED
-        val encryption = runCatchingExceptCancellation { apiClient.serverEncryption(budgetId) }.getOrNull()
+        val encryption = expectedResult { apiClient.serverEncryption(budgetId) }.getOrNull()
         startOverRefusal(encryption, planning.keyFollowsActual(budgetId))?.let { return it }
         val outcome =
             withContext(NonCancellable) {
@@ -114,24 +114,23 @@ internal class PlanningStartOverController(
     private suspend fun replaceKeys(
         budgetId: String,
         stuckOn: String,
-    ): PlanningStartOver {
-        var outcome = PlanningStartOver.FAILED
-        try {
-            planning.route.run(budgetId) { transport ->
-                outcome =
-                    withContext(Dispatchers.Default) {
-                        replaceKeysToStartOver(planning.keyring, planning.planningSync(budgetId, transport), budgetId, stuckOn)
+    ): PlanningStartOver =
+        recoverExpected(
+            {
+                try {
+                    var outcome = PlanningStartOver.FAILED
+                    planning.route.run(budgetId) { transport ->
+                        outcome =
+                            withContext(Dispatchers.Default) {
+                                replaceKeysToStartOver(planning.keyring, planning.planningSync(budgetId, transport), budgetId, stuckOn)
+                            }
                     }
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: PlanningResetUnsupportedException) {
-            outcome = PlanningStartOver.UPDATE_SERVER
-        } catch (_: Exception) {
-            outcome = PlanningStartOver.FAILED
-        }
-        return outcome
-    }
+                    outcome
+                } catch (_: PlanningResetUnsupportedException) {
+                    PlanningStartOver.UPDATE_SERVER
+                }
+            },
+        ) { PlanningStartOver.FAILED }
 }
 
 /**

@@ -5,39 +5,24 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BulkEditContext
 import app.tandemforactual.data.store.BulkTarget
 import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.LocalOperationConflictException
-import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.bulkIdempotencyKey
-import app.tandemforactual.data.store.discardWrite
-import app.tandemforactual.data.store.enqueueWrite
-import app.tandemforactual.data.store.enqueueWrites
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
-import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.localStorageFailureMessage
-import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
-import app.tandemforactual.ui.generated.resources.session_bulk_change_failed
-import app.tandemforactual.ui.generated.resources.session_bulk_nothing_to_change
-import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial
-import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial_title
 import app.tandemforactual.ui.generated.resources.session_edit_transactions_wrong_account
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -58,24 +43,12 @@ internal class BulkWrite(
     val previous: OutboxOperationEntity? = null,
 )
 
-private class BulkUndoStep(
-    val operationId: String,
-    val previous: OutboxOperationEntity?,
-)
-
 private val BLOCKING_STATUSES = setOf("sending", "uncertain", "conflict")
 private val CREATE_FIELDS = setOf("account", "amount", "date", "payee", "category", "notes", "cleared", "subtransactions")
 
 /** Refuses a bulk action in read-only mode or for a budget this sign-in doesn't own. */
-internal suspend fun TransactionController.canWriteBulk(): Boolean {
-    host.reportTransactionWriteMessage(null)
-    if (host.refuseWriteInReadOnlyMode()) return false
-    if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_edit_transactions_wrong_account))
-        return false
-    }
-    return true
-}
+internal suspend fun TransactionController.canWriteBulk(): Boolean =
+    !refuseTransactionWrite(uiText(Res.string.session_edit_transactions_wrong_account))
 
 /** Reads the selection in the order given, with each split line's split, as the device shows them now. */
 internal suspend fun TransactionController.readBulkSelection(
@@ -149,13 +122,38 @@ internal fun BulkSelection.updateWrite(
     val waiting = pending[id].orEmpty()
     if (waiting.any { it.status in BLOCKING_STATUSES }) return null
     val current = record.currentBody() ?: return null
-    queuedTransactionCreateToEdit(waiting)?.let { create ->
-        val createFields = JsonObject(fields - "reconciled")
-        if (!CREATE_FIELDS.containsAll(createFields.keys)) return null
-        val patch = JsonObject(Json.parseToJsonElement(create.patchJson).jsonObject + createFields)
-        val optimistic = JsonObject(current + createFields)
-        return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now), create)
+    val create = queuedTransactionCreateToEdit(waiting)
+    return if (create == null) {
+        syncedUpdateWrite(budgetId, record, waiting, current, fields, now)
+    } else {
+        queuedCreateWrite(budgetId, id, create, current, fields, now)
     }
+}
+
+/** The queued new transaction [create] with [fields] folded in, or null when it gains a field a new transaction can't set. */
+private fun BulkSelection.queuedCreateWrite(
+    budgetId: String,
+    id: String,
+    create: OutboxOperationEntity,
+    current: JsonObject,
+    fields: JsonObject,
+    now: Long,
+): BulkWrite? {
+    val createFields = JsonObject(fields - "reconciled")
+    if (!CREATE_FIELDS.containsAll(createFields.keys)) return null
+    val patch = JsonObject(Json.parseToJsonElement(create.patchJson).jsonObject + createFields)
+    val optimistic = JsonObject(current + createFields)
+    return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now), create)
+}
+
+private fun BulkSelection.syncedUpdateWrite(
+    budgetId: String,
+    record: BudgetRecordEntity,
+    waiting: List<OutboxOperationEntity>,
+    current: JsonObject,
+    fields: JsonObject,
+    now: Long,
+): BulkWrite? {
     val baseJson = record.remoteJson
     val revision = record.remoteRevision
     if (record.remoteDeleted || baseJson == null || revision.isNullOrBlank()) return null
@@ -163,7 +161,7 @@ internal fun BulkSelection.updateWrite(
         waiting.firstOrNull { it.status == "queued" && it.serverOperationId == null && it.action == LocalWriteAction.UPDATE.name }
     val patch = JsonObject(queued?.let { Json.parseToJsonElement(it.patchJson).jsonObject }.orEmpty() + fields)
     val optimistic = JsonObject(current + fields)
-    return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now), queued)
+    return BulkWrite(bulkRequest(budgetId, record.recordId, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now), queued)
 }
 
 /** A delete of [id], or null when it has edits waiting that need to sync first. */
@@ -203,96 +201,5 @@ internal fun BulkSelection.bulkRequest(
         optimisticJson = optimistic?.toString(),
         createdAtEpochMs = now,
         optimisticProjection = optimistic?.toProjection(),
-    )
-}
-
-/** Queues every write of a bulk action at once and offers one undo for all of them. */
-internal suspend fun TransactionController.enqueueBulk(
-    budgetId: String,
-    writes: List<BulkWrite>,
-    message: UiText,
-): Boolean {
-    val repository = host.repository ?: return false
-    if (writes.isEmpty()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_bulk_nothing_to_change))
-        return false
-    }
-    host.markSavingTransaction(true)
-    try {
-        val enqueued = repository.enqueueWrites(writes.map(BulkWrite::request))
-        val steps = enqueued.zip(writes) { queued, write -> BulkUndoStep(queued.operation.operationId, write.previous) }
-        host.loadLocalRecords(budgetId)
-        showUndoNotice(message, budgetId) { undoBulk(budgetId, steps) }
-        return true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: LocalOperationConflictException) {
-        host.reportTransactionWriteMessage(pendingTransactionEditMessage())
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_bulk_change_failed)))
-    } finally {
-        host.markSavingTransaction(false)
-    }
-    host.loadLocalRecords(budgetId)
-    return false
-}
-
-/** Takes back every write of a bulk action that is still on this device; the rest are undone from Change History. */
-private suspend fun TransactionController.undoBulk(
-    budgetId: String,
-    steps: List<BulkUndoStep>,
-) {
-    val repository = host.repository ?: return
-    var synced = 0
-    for (step in steps) {
-        val write = repository.findWrite(step.operationId)
-        if (write == null || write.status != "queued" || write.serverOperationId != null) {
-            synced++
-            continue
-        }
-        try {
-            val previous = step.previous
-            if (previous == null) repository.discardWrite(write.operationId) else repository.enqueueWrite(previous.restored())
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            synced++
-        }
-    }
-    host.loadLocalRecords(budgetId)
-    if (synced > 0) {
-        showSaveNotice(
-            budgetId,
-            uiText(Res.string.session_bulk_undo_partial_title),
-            uiText(Res.string.session_bulk_undo_partial),
-            InlineMessageKind.WARNING,
-            null,
-        )
-    }
-}
-
-private fun OutboxOperationEntity.restored(): LocalWriteRequest {
-    val operationId = Uuid.random().toString()
-    return LocalWriteRequest(
-        operationId = operationId,
-        idempotencyKey = operationId,
-        budgetId = budgetId,
-        recordType = recordType,
-        recordId = recordId,
-        action = LocalWriteAction.valueOf(action),
-        baseRevision = baseRevision,
-        baseSnapshotJson = baseSnapshotJson,
-        patchJson = patchJson,
-        optimisticJson = optimisticJson,
-        createdAtEpochMs = createdAtEpochMs,
-        optimisticProjection =
-            LocalRecordProjection(
-                optimisticRecordDate,
-                optimisticAccountId,
-                optimisticCategoryId,
-                optimisticPayeeId,
-                optimisticAmountMinor,
-                optimisticBudgetMonth,
-            ),
     )
 }

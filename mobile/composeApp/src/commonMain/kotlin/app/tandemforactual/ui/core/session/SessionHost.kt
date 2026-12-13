@@ -21,75 +21,37 @@ import kotlinx.coroutines.CoroutineScope
  * The shared core of the session that feature controllers rely on: the server client, local storage, sync and the
  * action feedback shown to the person. Controllers depend on this instead of the whole session.
  */
-internal interface SessionHost {
+internal interface SessionHost :
+    SessionFeedbackHost,
+    SessionRecordsHost {
     val apiClient: TandemApiClient
     val repository: LocalBudgetRepository?
     val sessionScope: CoroutineScope
     val authenticatedDevice: AuthenticatedDevice?
+    val isAuthenticated: Boolean
     val isSyncing: Boolean
     val isSigningOut: Boolean
-    val isPerformingBudgetAction: Boolean
-    val isServerReachable: Boolean
-    val pendingWrites: List<OutboxOperationEntity>
-    val budgetActionMessage: UiText?
-    val transactionWriteMessage: UiText?
+    var isServerReachable: Boolean
     val syncError: UiText?
     val nowEpochMillis: () -> Long
+    val currentDateIso: () -> String
 
     /** Budget passwords entered this session, kept in memory only, so queued work can be sent later. */
     val scheduleActionEncryptionPasswords: MutableMap<String, String>
 
-    val feedback: BudgetActionRunner
     val budgetQueue: BudgetEditQueue
     val planning: PlanningController
     val conflicts: ConflictController
     val syncCoordinator: BudgetSyncCoordinator?
-    val currentDateIso: () -> String
-    val accountRecords: List<BudgetRecordEntity>
-
-    fun clearTransactionWriteMessage()
-
-    fun clearCachedBudgetPresentation()
-
-    val isAuthenticated: Boolean
-    val isSavingTransaction: Boolean
-    val categoryRecords: List<BudgetRecordEntity>
-    val categoryGroupRecords: List<BudgetRecordEntity>
-    val payeeRecords: List<BudgetRecordEntity>
-    val ruleRecords: List<BudgetRecordEntity>
     val preferencesStore: AppPreferencesStore?
     val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
-
-    fun markSavingTransaction(saving: Boolean)
-
-    fun replacePayeeRecords(records: List<BudgetRecordEntity>)
+    val writeLock: WriteLock
 
     fun missingServerFeature(kind: BudgetReorderKind): String?
 
-    suspend fun loadLocalRecords(budgetId: String)
-
-    fun reportBudgetActionMessage(message: UiText?)
-
-    fun reportTransactionWriteMessage(message: UiText?)
-
-    fun markServerReachable(reachable: Boolean)
-
-    fun replacePendingWrites(writes: List<OutboxOperationEntity>)
-
-    fun refuseWriteInReadOnlyMode(): Boolean
-
-    val writeLock: WriteLock
-
-    /** Tells the person a change wasn't saved because the budget is read-only. */
-    fun reportReadOnly(reason: ReadOnlyReason)
-
-    suspend fun isCurrentIdentityCacheOwner(): Boolean
-
-    suspend fun activeBudgetCacheOwner(): String?
-
-    suspend fun budgetCacheOwnerForLocalEdit(): String?
-
-    suspend fun <T> withoutBudgetActionFeedback(action: suspend () -> T): T
+    fun markServerReachable(reachable: Boolean) {
+        isServerReachable = reachable
+    }
 
     suspend fun synchronize(
         budgetId: String,
@@ -99,4 +61,62 @@ internal interface SessionHost {
         retryQueuedBudgetMutations: Boolean = true,
         background: Boolean = false,
     ): BudgetSyncSummary?
+}
+
+/** What the person is told about the changes they make, and the read-only refusal. */
+internal interface SessionFeedbackHost {
+    val feedback: BudgetActionRunner
+    val isPerformingBudgetAction: Boolean
+    val budgetActionMessage: UiText?
+    var transactionWriteMessage: UiText?
+    var isSavingTransaction: Boolean
+
+    fun markSavingTransaction(saving: Boolean) {
+        isSavingTransaction = saving
+    }
+
+    fun reportBudgetActionMessage(message: UiText?) {
+        feedback.budgetActionMessage = message
+    }
+
+    fun reportTransactionWriteMessage(message: UiText?) {
+        transactionWriteMessage = message
+    }
+
+    fun clearTransactionWriteMessage()
+
+    fun refuseWriteInReadOnlyMode(): Boolean
+
+    /** Tells the person a change wasn't saved because the budget is read-only. */
+    fun reportReadOnly(reason: ReadOnlyReason)
+
+    suspend fun <T> withoutBudgetActionFeedback(action: suspend () -> T): T = feedback.withoutBudgetActionFeedback(action)
+}
+
+/** The device's copy of the open budget as the session shows it, and whose copy it is. */
+internal interface SessionRecordsHost {
+    var pendingWrites: List<OutboxOperationEntity>
+    val accountRecords: List<BudgetRecordEntity>
+    val categoryRecords: List<BudgetRecordEntity>
+    val categoryGroupRecords: List<BudgetRecordEntity>
+    var payeeRecords: List<BudgetRecordEntity>
+    val ruleRecords: List<BudgetRecordEntity>
+
+    suspend fun loadLocalRecords(budgetId: String)
+
+    fun replacePayeeRecords(records: List<BudgetRecordEntity>) {
+        payeeRecords = records
+    }
+
+    fun replacePendingWrites(writes: List<OutboxOperationEntity>) {
+        pendingWrites = writes
+    }
+
+    fun clearCachedBudgetPresentation()
+
+    suspend fun isCurrentIdentityCacheOwner(): Boolean
+
+    suspend fun activeBudgetCacheOwner(): String?
+
+    suspend fun budgetCacheOwnerForLocalEdit(): String?
 }

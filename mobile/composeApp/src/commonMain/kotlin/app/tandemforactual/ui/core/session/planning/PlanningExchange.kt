@@ -11,9 +11,9 @@ import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.session.PlanningKeyring
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
+import app.tandemforactual.ui.core.session.expectedResult
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 
 /** One planning exchange at a time in this process, so the app and background sync never interleave. */
@@ -31,7 +31,7 @@ internal suspend fun exchangePlanning(
     budgetId: String,
 ) {
     exchangePlanning(keyring, sync, budgetId, apiClient.budgetSecret(budgetId)) {
-        runCatchingExceptCancellation { apiClient.serverEncryption(budgetId) }.getOrNull()
+        expectedResult { apiClient.serverEncryption(budgetId) }.getOrNull()
     }
 }
 
@@ -195,21 +195,21 @@ private suspend fun keepSharedKeyWrapped(
 
 /** What one planning sync attempt means for the person: synced, off, or why it has to wait. */
 internal suspend fun planningSyncOutcome(attempt: suspend () -> Boolean): PlanningSyncStatus =
-    try {
-        if (attempt()) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF
-    } catch (error: CancellationException) {
-        throw error
-    } catch (mismatch: PlanningKeyMismatchException) {
-        when {
-            mismatch is OlderBudgetKeyException -> PlanningSyncStatus.NEEDS_KEY_MOVE
-            mismatch.wrapping == PlanningKeyWrapping.BUDGET_KEY -> PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
-            else -> PlanningSyncStatus.NEEDS_RECOVERY_KEY
-        }
-    } catch (error: ExtensionSyncException) {
-        extensionFailureStatus(error.status, error.code)
-    } catch (error: Exception) {
-        folderFailureStatus(error) ?: PlanningSyncStatus.WAITING
-    }
+    recoverExpected(
+        {
+            try {
+                if (attempt()) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF
+            } catch (mismatch: PlanningKeyMismatchException) {
+                when {
+                    mismatch is OlderBudgetKeyException -> PlanningSyncStatus.NEEDS_KEY_MOVE
+                    mismatch.wrapping == PlanningKeyWrapping.BUDGET_KEY -> PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
+                    else -> PlanningSyncStatus.NEEDS_RECOVERY_KEY
+                }
+            } catch (error: ExtensionSyncException) {
+                extensionFailureStatus(error.status, error.code)
+            }
+        },
+    ) { folderFailureStatus(it) ?: PlanningSyncStatus.WAITING }
 
 /** The last planning sync result for a budget, kept so Sync Center shows what background sync ran into. */
 internal object LastPlanningSync {
@@ -220,7 +220,7 @@ internal object LastPlanningSync {
         budgetId: String,
         status: PlanningSyncStatus,
     ) {
-        runCatchingExceptCancellation { AppPreferencesStore(database).putValue(key(budgetId), status.name) }
+        expectedResult { AppPreferencesStore(database).putValue(key(budgetId), status.name) }
     }
 
     /** A saved problem the person has to fix; a sync that ran or is only waiting isn't one. */
@@ -228,7 +228,7 @@ internal object LastPlanningSync {
         database: TandemDatabase,
         budgetId: String,
     ): PlanningSyncStatus? {
-        val saved = runCatchingExceptCancellation { AppPreferencesStore(database).read()[key(budgetId)] }.getOrNull()
+        val saved = expectedResult { AppPreferencesStore(database).read()[key(budgetId)] }.getOrNull()
         return PlanningSyncStatus.entries.firstOrNull { it.name == saved }?.takeIf {
             it != PlanningSyncStatus.SYNCED && it != PlanningSyncStatus.OFF && it != PlanningSyncStatus.WAITING
         }

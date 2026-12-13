@@ -32,3 +32,5 @@ internal val BUDGET_PASSWORD_ERROR_CODES =
 internal const val ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS = 3_000L
 
 internal const val RECENT_PAYEE_COUNT = 5
+
+internal const val MAX_NAME_LENGTH = 100

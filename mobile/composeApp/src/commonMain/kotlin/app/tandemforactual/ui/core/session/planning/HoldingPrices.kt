@@ -5,7 +5,6 @@ import app.tandemforactual.api.client.PriceException
 import app.tandemforactual.api.client.PriceSource
 import app.tandemforactual.api.client.YahooPriceSource
 import app.tandemforactual.data.planning.Holding
-import kotlinx.coroutines.CancellationException
 
 /** Opens a price source; only used once the person turns investment prices on. */
 internal val LocalPriceSource = staticCompositionLocalOf<() -> PriceSource> { { YahooPriceSource.connect() } }
@@ -50,8 +49,6 @@ internal suspend fun fetchHoldingPrices(
                         priceFetched = true,
                     )
                 null
-            } catch (error: CancellationException) {
-                throw error
             } catch (_: PriceException.UnknownSymbol) {
                 unknown += holding.name
                 null
@@ -59,7 +56,7 @@ internal suspend fun fetchHoldingPrices(
                 PriceFetchProblem.BUSY
             } catch (_: PriceException.BadResponse) {
                 PriceFetchProblem.UNREADABLE
-            } catch (_: Exception) {
+            } catch (_: PriceException.Unreachable) {
                 PriceFetchProblem.UNREACHABLE
             }
         if (problem != null) return PriceFetchResult(updated, unknown, problem)

@@ -4,10 +4,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import app.tandemforactual.api.client.CoinCatalog
 import app.tandemforactual.api.client.CoinLoreSource
 import app.tandemforactual.api.client.CryptoPriceSource
+import app.tandemforactual.api.client.CryptoPrices
 import app.tandemforactual.api.client.PriceException
 import app.tandemforactual.data.planning.CryptoHolding
 import kotlin.time.Clock
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
@@ -81,34 +81,46 @@ internal suspend fun fetchCryptoPrices(
 ): CryptoPriceResult {
     val updated = mutableListOf<CryptoHolding>()
     val unknown = mutableListOf<String>()
-    holdings
-        .map { it.coinId }
-        .distinct()
-        .chunked(CoinLoreSource.MAX_IDS)
-        .forEachIndexed { index, ids ->
-            if (index > 0) pause()
-            val prices =
-                try {
-                    source.prices(ids.toSet())
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: PriceException.UnknownSymbol) {
-                    null
-                } catch (_: PriceException.RateLimited) {
-                    return CryptoPriceResult(updated, unknown, CryptoPriceProblem.BUSY)
-                } catch (_: PriceException.BadResponse) {
-                    return CryptoPriceResult(updated, unknown, CryptoPriceProblem.UNREADABLE)
-                } catch (_: Exception) {
-                    return CryptoPriceResult(updated, unknown, CryptoPriceProblem.UNREACHABLE)
-                }
-            holdings.filter { it.coinId in ids }.forEach { holding ->
-                val price = prices?.usd?.get(holding.coinId)
-                if (prices == null || price == null) {
-                    unknown += holding.symbol
-                } else {
-                    updated += holding.copy(priceUsd = price, pricedAtEpochMillis = prices.syncedAtEpochMillis)
-                }
+    var problem: CryptoPriceProblem? = null
+    val batches =
+        holdings
+            .map { it.coinId }
+            .distinct()
+            .chunked(CoinLoreSource.MAX_IDS)
+    for ((index, ids) in batches.withIndex()) {
+        if (index > 0) pause()
+        val lookup = lookUpPrices(source, ids.toSet())
+        problem = lookup.problem
+        if (problem != null) break
+        holdings.filter { it.coinId in ids }.forEach { holding ->
+            val price = lookup.prices?.usd?.get(holding.coinId)
+            if (lookup.prices == null || price == null) {
+                unknown += holding.symbol
+            } else {
+                updated += holding.copy(priceUsd = price, pricedAtEpochMillis = lookup.prices.syncedAtEpochMillis)
             }
         }
-    return CryptoPriceResult(updated, unknown.distinct(), null)
+    }
+    return CryptoPriceResult(updated, if (problem == null) unknown.distinct() else unknown, problem)
 }
+
+/** One request's prices, null when CoinLore knows none of the coins, or the problem that stops the lookup. */
+private class PriceLookup(
+    val prices: CryptoPrices?,
+    val problem: CryptoPriceProblem?,
+)
+
+private suspend fun lookUpPrices(
+    source: CryptoPriceSource,
+    ids: Set<String>,
+): PriceLookup =
+    try {
+        PriceLookup(source.prices(ids), null)
+    } catch (error: PriceException) {
+        when (error) {
+            is PriceException.UnknownSymbol -> PriceLookup(null, null)
+            is PriceException.RateLimited -> PriceLookup(null, CryptoPriceProblem.BUSY)
+            is PriceException.BadResponse -> PriceLookup(null, CryptoPriceProblem.UNREADABLE)
+            is PriceException.Unreachable -> PriceLookup(null, CryptoPriceProblem.UNREACHABLE)
+        }
+    }

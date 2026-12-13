@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.InvalidLocalWriteException
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.RemoteOperationStatus
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
@@ -27,6 +28,7 @@ import app.tandemforactual.ui.core.session.conflicts.RepositoryConflictResolutio
 import app.tandemforactual.ui.core.session.conflicts.TransactionConflictResolution
 import app.tandemforactual.ui.core.session.discardOperation
 import app.tandemforactual.ui.core.session.discardedPendingWriteMessage
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_check_change_failed
 import app.tandemforactual.ui.generated.resources.session_check_no_longer_waiting
@@ -44,29 +46,49 @@ import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed_ch
 import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed_sign_in
 import app.tandemforactual.ui.generated.resources.session_discard_verify_failed
 import app.tandemforactual.ui.generated.resources.session_read_only_mode_short
-import kotlinx.coroutines.CancellationException
 
 /** Edits that conflict with Actual or whose result is uncertain: resolving, discarding, retrying and checking their status. */
 internal class ConflictController(
     private val host: SessionHost,
 ) {
+    private val uncertainCheck = UncertainWriteCheck()
+
+    private val resolutionSync =
+        object : ConflictResolutionSync {
+            override suspend fun confirmConflictWithServer(
+                budgetId: String,
+                operationId: String,
+                encryptionPassword: String?,
+            ): Boolean = this@ConflictController.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
+
+            override suspend fun synchronize(
+                budgetId: String,
+                encryptionPassword: String?,
+                retryQueuedBudgetMutations: Boolean,
+            ): BudgetSyncSummary? =
+                host.synchronize(
+                    budgetId = budgetId,
+                    encryptionPassword = encryptionPassword,
+                    retryQueuedBudgetMutations = retryQueuedBudgetMutations,
+                )
+        }
+
     suspend fun confirmConflictWithServer(
         budgetId: String,
         operationId: String,
         encryptionPassword: String?,
     ): Boolean {
         serverConfirmedConflictOperationId = null
-        val summary =
-            host.synchronize(
-                budgetId = budgetId,
-                encryptionPassword = encryptionPassword,
-                sendQueuedWrites = false,
-                retryQueuedBudgetMutations = false,
-            ) ?: return false
+        host.synchronize(
+            budgetId = budgetId,
+            encryptionPassword = encryptionPassword,
+            sendQueuedWrites = false,
+            retryQueuedBudgetMutations = false,
+        ) ?: return false
         val operation = host.repository?.readPendingWrites(budgetId)?.firstOrNull { it.operationId == operationId }
-        if (operation?.status != "conflict") return false
-        serverConfirmedConflictOperationId = operationId
-        return true
+        val confirmed = operation?.status == "conflict"
+        if (confirmed) serverConfirmedConflictOperationId = operationId
+        return confirmed
     }
 
     suspend fun resolveConflict(
@@ -77,68 +99,54 @@ internal class ConflictController(
         reviewedRevision: String,
     ) {
         host.clearTransactionWriteMessage()
-        if (host.refuseWriteInReadOnlyMode()) {
-            reportConflictResolution(operationId, host.transactionWriteMessage ?: uiText(Res.string.session_read_only_mode_short))
-            return
-        }
-        if (host.isSavingTransaction) {
-            reportConflictResolution(
-                operationId,
-                uiText(Res.string.session_conflict_decision_saving),
-            )
-            return
-        }
         val localRepository = host.repository
-        if (localRepository == null) {
-            reportConflictResolution(operationId, uiText(Res.string.session_conflict_storage_unavailable))
-            return
+        when {
+            host.refuseWriteInReadOnlyMode() -> {
+                reportConflictResolution(operationId, host.transactionWriteMessage ?: uiText(Res.string.session_read_only_mode_short))
+            }
+
+            host.isSavingTransaction -> {
+                reportConflictResolution(operationId, uiText(Res.string.session_conflict_decision_saving))
+            }
+
+            localRepository == null -> {
+                reportConflictResolution(operationId, uiText(Res.string.session_conflict_storage_unavailable))
+            }
+
+            localRepository.readPendingWrites(budgetId).none { it.operationId == operationId && it.status == "conflict" } -> {
+                reportConflictResolution(operationId, uiText(Res.string.session_conflict_no_longer_needs_review))
+                host.loadLocalRecords(budgetId)
+            }
+
+            else -> {
+                resolveAndReport(budgetId, operationId) {
+                    TransactionConflictResolution(
+                        store = RepositoryConflictResolutionStore(localRepository),
+                        sync = resolutionSync,
+                        nowEpochMillis = host.nowEpochMillis,
+                    ).resolve(budgetId, operationId, keepDeviceVersion, encryptionPassword, reviewedRevision)
+                }
+            }
         }
-        val operation = localRepository.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }
-        if (operation == null || operation.status != "conflict") {
-            reportConflictResolution(operationId, uiText(Res.string.session_conflict_no_longer_needs_review))
-            host.loadLocalRecords(budgetId)
-            return
-        }
+    }
+
+    private suspend fun resolveAndReport(
+        budgetId: String,
+        operationId: String,
+        resolve: suspend () -> UiText,
+    ) {
         host.markSavingTransaction(true)
         try {
-            val workflow =
-                TransactionConflictResolution(
-                    store = RepositoryConflictResolutionStore(localRepository),
-                    sync =
-                        object : ConflictResolutionSync {
-                            override suspend fun confirmConflictWithServer(
-                                budgetId: String,
-                                operationId: String,
-                                encryptionPassword: String?,
-                            ): Boolean = this@ConflictController.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
-
-                            override suspend fun synchronize(
-                                budgetId: String,
-                                encryptionPassword: String?,
-                                retryQueuedBudgetMutations: Boolean,
-                            ): BudgetSyncSummary? =
-                                host.synchronize(
-                                    budgetId = budgetId,
-                                    encryptionPassword = encryptionPassword,
-                                    retryQueuedBudgetMutations = retryQueuedBudgetMutations,
-                                )
-                        },
-                    nowEpochMillis = host.nowEpochMillis,
-                )
-            reportConflictResolution(
-                operationId,
-                workflow.resolve(budgetId, operationId, keepDeviceVersion, encryptionPassword, reviewedRevision),
-                saved = true,
+            recoverExpected(
+                {
+                    reportConflictResolution(operationId, resolve(), saved = true)
+                    host.loadLocalRecords(budgetId)
+                },
+                {
+                    reportConflictResolution(operationId, uiText(Res.string.session_conflict_unconfirmed))
+                    host.loadLocalRecords(budgetId)
+                },
             )
-            host.loadLocalRecords(budgetId)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            reportConflictResolution(
-                operationId,
-                uiText(Res.string.session_conflict_unconfirmed),
-            )
-            host.loadLocalRecords(budgetId)
         } finally {
             host.markSavingTransaction(false)
         }
@@ -150,43 +158,24 @@ internal class ConflictController(
         encryptionPassword: String? = null,
     ) {
         host.reportTransactionWriteMessage(null)
-        clearUncertainWriteCheck()
+        uncertainCheck.clear()
         if (host.refuseWriteInReadOnlyMode()) return
         val localRepository = host.repository ?: return
         val operation = localRepository.findWrite(operationId)
-        if (operation?.status == "uncertain" && operation.recordType != "budget-mutation") {
-            if (operation.recordType != "transaction") {
-                uncertainWriteCheckError = uiText(Res.string.session_discard_unconfirmed_change)
-                uncertainWriteCheckErrorOperationId = operationId
-                return
+        val uncertain = operation?.status == "uncertain" && operation.recordType != "budget-mutation"
+        when {
+            operation != null && uncertain && operation.recordType == "transaction" -> {
+                discardUncertainTransactionWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
             }
-            discardUncertainTransactionWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
-            return
-        }
-        if (operation?.recordType == "budget-mutation" && !host.budgetQueue.restoreBudgetReorderQueue()) {
-            host.reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
-            return
-        }
-        val discarded =
-            try {
-                localRepository.discardWrite(operationId)
-                true
-            } catch (_: NoSuchElementException) {
-                false
-            } catch (_: InvalidLocalWriteException) {
-                false
+
+            uncertain -> {
+                uncertainCheck.fail(operationId, uiText(Res.string.session_discard_unconfirmed_change))
             }
-        if (!discarded) {
-            host.loadLocalRecords(budgetId)
-            host.reportTransactionWriteMessage(DISCARD_STARTED_SYNCING_MESSAGE)
-            return
+
+            else -> {
+                host.discardWaitingWrite(budgetId, operationId, localRepository, operation)
+            }
         }
-        if (operation?.recordType == "budget-mutation") {
-            host.budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
-            if (operation.status != "uncertain") host.budgetQueue.retryQueuedBudgetReorders()
-        }
-        host.loadLocalRecords(budgetId)
-        host.reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))
     }
 
     private suspend fun discardUncertainTransactionWrite(
@@ -198,59 +187,50 @@ internal class ConflictController(
     ) {
         val coordinator = host.syncCoordinator
         if (coordinator == null || !host.isCurrentIdentityCacheOwner()) {
-            uncertainWriteCheckError =
-                uiText(Res.string.session_discard_unconfirmed_sign_in)
-            uncertainWriteCheckErrorOperationId = operationId
-            checkedWriteOperation = operation
-            checkedWriteOperationId = operationId
+            uncertainCheck.fail(operationId, uiText(Res.string.session_discard_unconfirmed_sign_in))
+            uncertainCheck.operation = operation
+            uncertainCheck.operationId = operationId
             return
         }
         host.markSavingTransaction(true)
         try {
-            val result =
-                host.apiClient.withExclusiveSession {
-                    coordinator.discardUncertainWrite(
-                        budgetId,
-                        operationId,
-                    )
-                }
-            if (result.status == app.tandemforactual.data.store.RemoteOperationStatus.REJECTED &&
-                result.errorCode == "discarded-by-user"
-            ) {
-                host.loadLocalRecords(budgetId)
-                checkedWriteOperation = localRepository.findWrite(operationId)
-                checkedWriteOperationId = operationId
-                host.reportTransactionWriteMessage(discardedPendingWriteMessage("uncertain"))
-                return
-            }
-
-            val summary =
-                host.synchronize(
-                    budgetId = budgetId,
-                    encryptionPassword = encryptionPassword,
-                    sendQueuedWrites = false,
-                    reconcileUncertainOperationId = operationId,
-                )
-            checkedWriteOperation = localRepository.findWrite(operationId)
-            checkedWriteOperationId = operationId
-            if (checkedWriteOperation?.status == "uncertain") {
-                uncertainWriteCheckError =
-                    if (summary == null) {
-                        uiText(Res.string.session_discard_unconfirmed)
-                    } else {
-                        uiText(Res.string.session_discard_still_uncertain)
+            recoverExpected(
+                {
+                    val result = host.apiClient.withExclusiveSession { coordinator.discardUncertainWrite(budgetId, operationId) }
+                    if (result.status == RemoteOperationStatus.REJECTED && result.errorCode == "discarded-by-user") {
+                        host.loadLocalRecords(budgetId)
+                        uncertainCheck.operation = localRepository.findWrite(operationId)
+                        uncertainCheck.operationId = operationId
+                        host.reportTransactionWriteMessage(discardedPendingWriteMessage("uncertain"))
+                        return
                     }
-                uncertainWriteCheckErrorOperationId = operationId
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            checkedWriteOperation = localRepository.findWrite(operationId)
-            checkedWriteOperationId = operationId
-            uncertainWriteCheckError =
-                uiText(Res.string.session_discard_unconfirmed)
-            uncertainWriteCheckErrorOperationId = operationId
-            host.loadLocalRecords(budgetId)
+                    val summary =
+                        host.synchronize(
+                            budgetId = budgetId,
+                            encryptionPassword = encryptionPassword,
+                            sendQueuedWrites = false,
+                            reconcileUncertainOperationId = operationId,
+                        )
+                    uncertainCheck.operation = localRepository.findWrite(operationId)
+                    uncertainCheck.operationId = operationId
+                    if (uncertainCheck.operation?.status == "uncertain") {
+                        uncertainCheck.fail(
+                            operationId,
+                            if (summary == null) {
+                                uiText(Res.string.session_discard_unconfirmed)
+                            } else {
+                                uiText(Res.string.session_discard_still_uncertain)
+                            },
+                        )
+                    }
+                },
+                {
+                    uncertainCheck.operation = localRepository.findWrite(operationId)
+                    uncertainCheck.operationId = operationId
+                    uncertainCheck.fail(operationId, uiText(Res.string.session_discard_unconfirmed))
+                    host.loadLocalRecords(budgetId)
+                },
+            )
         } finally {
             host.markSavingTransaction(false)
         }
@@ -262,36 +242,22 @@ internal class ConflictController(
         encryptionPassword: String?,
     ) {
         host.reportTransactionWriteMessage(null)
-        clearUncertainWriteCheck()
+        uncertainCheck.clear()
         if (host.refuseWriteInReadOnlyMode()) return
         val localRepository = host.repository ?: return
         val waiting =
             when (localRepository.findWrite(operationId)?.status) {
-                "uncertain" -> requeueUncertainWrite(localRepository, operationId)
+                "uncertain" -> localRepository.requeueUncertainWrite(operationId)
                 "queued" -> true
                 else -> false
             }
-        if (!waiting) {
+        if (waiting) {
+            host.synchronize(budgetId, encryptionPassword)
+        } else {
             host.reportTransactionWriteMessage(uiText(Res.string.session_discard_no_longer_waiting))
-            host.loadLocalRecords(budgetId)
-            return
         }
-        host.synchronize(budgetId, encryptionPassword)
         host.loadLocalRecords(budgetId)
     }
-
-    private suspend fun requeueUncertainWrite(
-        localRepository: LocalBudgetRepository,
-        operationId: String,
-    ): Boolean =
-        try {
-            localRepository.retryUncertainWrite(operationId)
-            true
-        } catch (_: NoSuchElementException) {
-            false
-        } catch (_: InvalidLocalWriteException) {
-            false
-        }
 
     suspend fun checkUncertainWriteStatus(
         budgetId: String,
@@ -299,7 +265,7 @@ internal class ConflictController(
         encryptionPassword: String?,
     ) {
         if (host.isSyncing) return
-        clearUncertainWriteCheck()
+        uncertainCheck.clear()
         val summary =
             host.synchronize(
                 budgetId = budgetId,
@@ -308,42 +274,32 @@ internal class ConflictController(
                 reconcileUncertainOperationId = operationId,
             )
         if (summary == null) {
-            checkedWriteOperationId = operationId
-            uncertainWriteCheckError = host.syncError ?: uiText(Res.string.session_check_change_failed)
-            uncertainWriteCheckErrorOperationId = operationId
+            uncertainCheck.operationId = operationId
+            uncertainCheck.fail(operationId, host.syncError ?: uiText(Res.string.session_check_change_failed))
             return
         }
 
-        checkedWriteOperationId = operationId
+        uncertainCheck.operationId = operationId
         summary.operationStatusErrorCode?.takeIf { it != "operation_not_found" }?.let { statusErrorCode ->
-            uncertainWriteCheckError =
+            uncertainCheck.fail(
+                operationId,
                 apiFailureMessage(
                     errorCode = statusErrorCode,
                     httpStatus = apiFailureHttpStatus(statusErrorCode, null),
                     context = ApiFailureContext.SYNC,
                     fallback = uiText(Res.string.session_check_status_failed),
-                )
-            uncertainWriteCheckErrorOperationId = operationId
+                ),
+            )
         }
-        try {
-            checkedWriteOperation = host.repository?.findWrite(operationId)
-            if (checkedWriteOperation == null) {
-                uncertainWriteCheckError = uiText(Res.string.session_check_no_longer_waiting)
-                uncertainWriteCheckErrorOperationId = operationId
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            uncertainWriteCheckError = uiText(Res.string.session_check_status_local_failed)
-            uncertainWriteCheckErrorOperationId = operationId
-        }
-    }
-
-    private fun clearUncertainWriteCheck() {
-        checkedWriteOperation = null
-        checkedWriteOperationId = null
-        uncertainWriteCheckError = null
-        uncertainWriteCheckErrorOperationId = null
+        recoverExpected(
+            {
+                uncertainCheck.operation = host.repository?.findWrite(operationId)
+                if (uncertainCheck.operation == null) {
+                    uncertainCheck.fail(operationId, uiText(Res.string.session_check_no_longer_waiting))
+                }
+            },
+            { uncertainCheck.fail(operationId, uiText(Res.string.session_check_status_local_failed)) },
+        )
     }
 
     fun clearConflictResolutionFeedback() {
@@ -368,17 +324,13 @@ internal class ConflictController(
     /** Set the moment a retry, discard or conflict decision is asked for, so a second tap waits for the first. */
     var writeInFlight = false
 
-    var checkedWriteOperation by mutableStateOf<OutboxOperationEntity?>(null)
-        private set
+    val checkedWriteOperation: OutboxOperationEntity? get() = uncertainCheck.operation
 
-    var checkedWriteOperationId by mutableStateOf<String?>(null)
-        private set
+    val checkedWriteOperationId: String? get() = uncertainCheck.operationId
 
-    var uncertainWriteCheckError by mutableStateOf<UiText?>(null)
-        private set
+    val uncertainWriteCheckError: UiText? get() = uncertainCheck.error
 
-    var uncertainWriteCheckErrorOperationId by mutableStateOf<String?>(null)
-        private set
+    val uncertainWriteCheckErrorOperationId: String? get() = uncertainCheck.errorOperationId
 
     /** Clears the message about the last conflict resolution. */
     fun clearFeedback() {
@@ -388,13 +340,58 @@ internal class ConflictController(
 
     /** Forgets everything about the open budget's conflicts, for sign-out or switching budgets. */
     fun reset() {
-        checkedWriteOperation = null
-        checkedWriteOperationId = null
-        uncertainWriteCheckError = null
-        uncertainWriteCheckErrorOperationId = null
-        conflictResolutionFeedback = null
-        serverConfirmedConflictOperationId = null
+        uncertainCheck.clear()
+        clearFeedback()
     }
 }
+
+/** Takes a write that is still waiting off the queue, unless it has already started syncing. */
+private suspend fun SessionHost.discardWaitingWrite(
+    budgetId: String,
+    operationId: String,
+    localRepository: LocalBudgetRepository,
+    operation: OutboxOperationEntity?,
+) {
+    val budgetMutation = operation?.recordType == "budget-mutation"
+    when {
+        budgetMutation && !budgetQueue.restoreBudgetReorderQueue() -> {
+            reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
+        }
+
+        !localRepository.discardIfWaiting(operationId) -> {
+            loadLocalRecords(budgetId)
+            reportTransactionWriteMessage(DISCARD_STARTED_SYNCING_MESSAGE)
+        }
+
+        else -> {
+            if (budgetMutation) {
+                budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
+                if (operation?.status != "uncertain") budgetQueue.retryQueuedBudgetReorders()
+            }
+            loadLocalRecords(budgetId)
+            reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))
+        }
+    }
+}
+
+private suspend fun LocalBudgetRepository.discardIfWaiting(operationId: String): Boolean =
+    try {
+        discardWrite(operationId)
+        true
+    } catch (_: NoSuchElementException) {
+        false
+    } catch (_: InvalidLocalWriteException) {
+        false
+    }
+
+private suspend fun LocalBudgetRepository.requeueUncertainWrite(operationId: String): Boolean =
+    try {
+        retryUncertainWrite(operationId)
+        true
+    } catch (_: NoSuchElementException) {
+        false
+    } catch (_: InvalidLocalWriteException) {
+        false
+    }
 
 private val DISCARD_STARTED_SYNCING_MESSAGE = uiText(Res.string.session_discard_started_syncing)

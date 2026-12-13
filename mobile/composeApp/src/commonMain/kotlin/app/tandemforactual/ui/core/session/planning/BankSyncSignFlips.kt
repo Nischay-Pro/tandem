@@ -8,12 +8,12 @@ import app.tandemforactual.data.planning.setBankSyncSignFlip
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.PlanningKeyring
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
+import app.tandemforactual.ui.core.session.expectedResult
 import kotlinx.coroutines.flow.first
 
 /** The accounts whose bank sync reverses each amount, from the budget's planning records; none when they can't be read. */
 internal suspend fun PlanningController.bankSyncSignFlips(budgetId: String): Set<String> =
-    runCatchingExceptCancellation { planningStore(budgetId)?.bankSyncSignFlips()?.first() }.getOrNull().orEmpty()
+    expectedResult { planningStore(budgetId)?.bankSyncSignFlips()?.first() }.getOrNull().orEmpty()
 
 /** Saves whether the account's bank sync reverses amounts, for every Tandem device; read-only mode leaves it unchanged. */
 internal suspend fun PlanningController.saveBankSyncSignFlip(
@@ -35,7 +35,7 @@ object BankSyncSignFlips {
         budgetId: String,
     ): Set<String> {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return emptySet()
-        return runCatchingExceptCancellation {
+        return expectedResult {
             PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }
                 .bankSyncSignFlips()
                 .first()

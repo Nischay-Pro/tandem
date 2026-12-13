@@ -2,11 +2,14 @@ package app.tandemforactual.ui.core.session.schedules
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalScheduleActionOutboxItem
 import app.tandemforactual.data.store.enqueueScheduleAction
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
@@ -21,7 +24,6 @@ import app.tandemforactual.ui.generated.resources.session_schedule_refresh_first
 import app.tandemforactual.ui.generated.resources.session_schedule_save_failed
 import app.tandemforactual.ui.generated.resources.session_schedule_storage_unavailable
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -40,7 +42,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_required))
         return false
     }
-    if (cleanName != null && cleanName.length > 100) {
+    if (cleanName != null && cleanName.length > MAX_NAME_LENGTH) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_too_long))
         return false
     }
@@ -98,7 +100,6 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_queue_load_failed))
         return false
     }
-    val operationId = Uuid.random().toString()
     val payload =
         buildJsonObject {
             expectedNextDate?.let { put("expectedNextDate", it) }
@@ -107,30 +108,42 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
             put("cacheOwner", cacheOwner)
             put("encrypted", !encryptionPassword.isNullOrBlank())
         }.toString()
-    return try {
-        val operation =
-            localRepository.enqueueScheduleAction(
-                LocalScheduleActionOutboxItem(
-                    operationId = operationId,
-                    budgetId = budgetId,
-                    scheduleId = scheduleId,
-                    action = action,
-                    payloadJson = payload,
-                    createdAtEpochMs = host.nowEpochMillis(),
-                ),
-            )
-        if (!encryptionPassword.isNullOrBlank()) host.scheduleActionEncryptionPasswords[budgetId] = encryptionPassword
-        refreshScheduleActionQueue(budgetId)
-        host.reportBudgetActionMessage(null)
-        scheduleActionRetrySignal += 1
-        operation.status in setOf("queued", "sending", "committed")
-    } catch (error: LocalOperationConflictException) {
-        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_waiting))
-        false
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        host.reportBudgetActionMessage(localStorageFailureMessage(error, uiText(Res.string.session_schedule_action_save_failed)))
+    return saveScheduleAction(
+        localRepository,
+        LocalScheduleActionOutboxItem(
+            operationId = Uuid.random().toString(),
+            budgetId = budgetId,
+            scheduleId = scheduleId,
+            action = action,
+            payloadJson = payload,
+            createdAtEpochMs = host.nowEpochMillis(),
+        ),
+        encryptionPassword,
+    )
+}
+
+private suspend fun ScheduleActionController.saveScheduleAction(
+    localRepository: LocalBudgetRepository,
+    item: LocalScheduleActionOutboxItem,
+    encryptionPassword: String?,
+): Boolean {
+    val budgetId = item.budgetId
+    return recoverExpected(
+        {
+            val operation = localRepository.enqueueScheduleAction(item)
+            if (!encryptionPassword.isNullOrBlank()) host.scheduleActionEncryptionPasswords[budgetId] = encryptionPassword
+            refreshScheduleActionQueue(budgetId)
+            host.reportBudgetActionMessage(null)
+            scheduleActionRetrySignal += 1
+            operation.status in setOf("queued", "sending", "committed")
+        },
+    ) { error ->
+        host.reportBudgetActionMessage(
+            when (error) {
+                is LocalOperationConflictException -> uiText(Res.string.session_schedule_action_waiting)
+                else -> localStorageFailureMessage(error, uiText(Res.string.session_schedule_action_save_failed))
+            },
+        )
         false
     }
 }

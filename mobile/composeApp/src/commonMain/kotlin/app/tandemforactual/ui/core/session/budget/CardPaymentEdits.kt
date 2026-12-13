@@ -13,8 +13,8 @@ import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.data.actual.SignCheckFinding
 import app.tandemforactual.data.actual.SignFlipResult
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.planning.saveBankSyncSignFlip
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_card_payment_failed
 import app.tandemforactual.ui.generated.resources.session_sign_flip_failed
@@ -28,7 +28,7 @@ internal suspend fun BudgetEdits.cardPaymentMatches(
     date: String,
     encryptionPassword: String?,
 ): CardPaymentMatches? =
-    runCatchingExceptCancellation {
+    expectedResult {
         host.apiClient.withExclusiveSession {
             host.apiClient.budgetCardPaymentMatches(budgetId, cardId, fundingId, amountMinor, date, encryptionPassword)
         }
@@ -50,7 +50,7 @@ internal suspend fun BudgetEdits.signCheck(
     isCard: Boolean,
     encryptionPassword: String?,
 ): SignCheckFinding? =
-    runCatchingExceptCancellation {
+    expectedResult {
         host.apiClient.withExclusiveSession { host.apiClient.budgetSignCheck(budgetId, accountId, isCard, encryptionPassword) }
     }.onSuccess { signFlags.put(budgetId, accountId, it) }.getOrNull()
 
@@ -60,7 +60,7 @@ internal suspend fun BudgetEdits.refreshSignFlags(
     accounts: Map<String, Boolean>,
     encryptionPassword: String?,
 ) {
-    runCatchingExceptCancellation {
+    expectedResult {
         host.apiClient.withExclusiveSession { host.apiClient.budgetSignChecks(budgetId, accounts, encryptionPassword) }
     }.onSuccess { signFlags.update(budgetId, it) }
 }
@@ -71,7 +71,7 @@ internal suspend fun BudgetEdits.dismissSignCheck(
     encryptionPassword: String?,
 ) {
     signFlags.put(budgetId, finding.accountId, null)
-    runCatchingExceptCancellation {
+    expectedResult {
         host.apiClient.withExclusiveSession {
             host.apiClient.dismissBudgetSignCheck(budgetId, finding.accountId, finding.newestDate, encryptionPassword)
         }
@@ -107,7 +107,7 @@ internal suspend fun BudgetEdits.fileImportFlip(
     fileType: String,
     encryptionPassword: String?,
 ): Boolean =
-    runCatchingExceptCancellation {
+    expectedResult {
         host.apiClient.withExclusiveSession { host.apiClient.budgetFileImportFlip(budgetId, accountId, fileType, encryptionPassword) }
     }.getOrDefault(false)
 
@@ -119,7 +119,7 @@ internal suspend fun BudgetEdits.saveFileImportFlip(
     flip: Boolean,
     encryptionPassword: String?,
 ) {
-    runCatchingExceptCancellation {
+    expectedResult {
         host.apiClient.withExclusiveSession {
             host.apiClient.setBudgetFileImportFlip(budgetId, accountId, fileType, flip, encryptionPassword)
         }

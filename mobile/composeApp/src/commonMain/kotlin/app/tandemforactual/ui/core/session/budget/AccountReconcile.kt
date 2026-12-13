@@ -1,0 +1,181 @@
+package app.tandemforactual.ui.core.session.budget
+
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.enqueueWrites
+import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.localStorageFailureMessage
+import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.toProjection
+import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_reconcile_no_changes
+import app.tandemforactual.ui.generated.resources.session_reconcile_nothing
+import app.tandemforactual.ui.generated.resources.session_reconcile_queue_failed
+import app.tandemforactual.ui.generated.resources.session_reconcile_read_failed
+import app.tandemforactual.ui.generated.resources.session_reconcile_saved
+import app.tandemforactual.ui.generated.resources.session_reconcile_sign_in_first
+import app.tandemforactual.ui.generated.resources.session_reconcile_sync_pending_first
+import kotlin.uuid.Uuid
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.StringResource
+
+internal suspend fun BudgetEdits.markTransactionsReconciled(
+    budgetId: String,
+    accountId: String,
+    transactionIds: Set<String>,
+    clearedChoices: Map<String, Boolean>,
+): Boolean {
+    host.reportTransactionWriteMessage(null)
+    val ids = transactionIds.filter(String::isNotBlank).distinct()
+    val localRepository = host.repository
+    val ready = !host.refuseWriteInReadOnlyMode() && canReconcile(localRepository, budgetId, ids) && !host.isSavingTransaction
+    if (!ready || localRepository == null) return false
+    host.markSavingTransaction(true)
+    return try {
+        recoverExpected({ saveReconcile(localRepository, budgetId, accountId, ids, clearedChoices) }) { error ->
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_reconcile_queue_failed)))
+            false
+        }
+    } finally {
+        host.markSavingTransaction(false)
+    }
+}
+
+/** Says why nothing can be reconciled yet; true when it can. */
+private fun BudgetEdits.canReconcile(
+    localRepository: LocalBudgetRepository?,
+    budgetId: String,
+    ids: List<String>,
+): Boolean {
+    val refusal =
+        when {
+            localRepository == null || !host.isAuthenticated || budgetId.isBlank() -> Res.string.session_reconcile_sign_in_first
+            ids.isEmpty() -> Res.string.session_reconcile_nothing
+            else -> null
+        }
+    refusal?.let { host.reportTransactionWriteMessage(uiText(it)) }
+    return refusal == null
+}
+
+private suspend fun BudgetEdits.saveReconcile(
+    localRepository: LocalBudgetRepository,
+    budgetId: String,
+    accountId: String,
+    ids: List<String>,
+    clearedChoices: Map<String, Boolean>,
+): Boolean {
+    val recordsById =
+        localRepository
+            .findRecordsByIds(budgetId, "transaction", ids)
+            .associateBy(BudgetRecordEntity::recordId)
+    val steps = ids.map { reconcileStep(budgetId, accountId, it, recordsById[it], clearedChoices[it]) }
+    val refusal = steps.filterIsInstance<ReconcileStep.Refused>().firstOrNull()
+    val requests = steps.filterIsInstance<ReconcileStep.Write>().map { it.request }
+    return when {
+        refusal != null -> {
+            host.reportTransactionWriteMessage(uiText(refusal.message))
+            false
+        }
+
+        requests.isEmpty() -> {
+            host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_no_changes))
+            true
+        }
+
+        else -> {
+            localRepository.enqueueWrites(requests)
+            host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_saved))
+            host.loadLocalRecords(budgetId)
+            true
+        }
+    }
+}
+
+/** One transaction's part of a reconcile: a write, nothing to change, or why it can't be reconciled yet. */
+private sealed interface ReconcileStep {
+    class Write(
+        val request: LocalWriteRequest,
+    ) : ReconcileStep
+
+    data object Unchanged : ReconcileStep
+
+    class Refused(
+        val message: StringResource,
+    ) : ReconcileStep
+}
+
+private fun BudgetEdits.reconcileStep(
+    budgetId: String,
+    accountId: String,
+    transactionId: String,
+    record: BudgetRecordEntity?,
+    clearedChoice: Boolean?,
+): ReconcileStep {
+    val reconcilable = record?.takeIf { it.isSyncedTransactionIn(accountId) }
+    val baseJson = reconcilable?.remoteJson
+    val revision = reconcilable?.remoteRevision
+    if (baseJson == null || revision.isNullOrBlank()) return ReconcileStep.Refused(Res.string.session_reconcile_sync_pending_first)
+    val base =
+        runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
+            ?: return ReconcileStep.Refused(Res.string.session_reconcile_read_failed)
+    val currentlyCleared = base.booleanValue("cleared") == true
+    val shouldBeCleared = clearedChoice ?: currentlyCleared
+    return when {
+        base.booleanValue("reconciled") == true -> {
+            ReconcileStep.Unchanged
+        }
+
+        currentlyCleared == shouldBeCleared && !shouldBeCleared -> {
+            ReconcileStep.Unchanged
+        }
+
+        else -> {
+            ReconcileStep.Write(
+                reconcileWriteRequest(budgetId, transactionId, base, revision, baseJson, currentlyCleared, shouldBeCleared),
+            )
+        }
+    }
+}
+
+private fun BudgetRecordEntity.isSyncedTransactionIn(accountId: String): Boolean =
+    !localDeleted && !remoteDeleted && this.accountId == accountId && !isParent && localJson == null
+
+private fun BudgetEdits.reconcileWriteRequest(
+    budgetId: String,
+    transactionId: String,
+    base: JsonObject,
+    revision: String,
+    baseJson: String,
+    currentlyCleared: Boolean,
+    shouldBeCleared: Boolean,
+): LocalWriteRequest {
+    val patch =
+        buildJsonObject {
+            if (currentlyCleared != shouldBeCleared) put("cleared", shouldBeCleared)
+            if (shouldBeCleared) put("reconciled", true)
+        }
+    val optimistic = JsonObject(base + patch)
+    val operationId = Uuid.random().toString()
+    return LocalWriteRequest(
+        operationId = operationId,
+        idempotencyKey = operationId,
+        budgetId = budgetId,
+        recordType = "transaction",
+        recordId = transactionId,
+        action = LocalWriteAction.UPDATE,
+        baseRevision = revision,
+        baseSnapshotJson = baseJson,
+        patchJson = patch.toString(),
+        optimisticJson = optimistic.toString(),
+        createdAtEpochMs = host.nowEpochMillis(),
+        optimisticProjection = optimistic.toProjection(),
+    )
+}

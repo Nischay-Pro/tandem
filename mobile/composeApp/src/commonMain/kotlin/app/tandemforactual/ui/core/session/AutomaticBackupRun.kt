@@ -126,31 +126,77 @@ private suspend fun attemptWith(
 ): AutomaticBackupResult {
     platform.progress(0)
     client.restoreStoredSession(storedSession)
-    val copyEncrypted = client.storedCopyEncrypted(selected.id) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
+    return when (val preparation = prepare(client, selected, platform)) {
+        is BackupPreparation.Skip -> AutomaticBackupResult.skipped(preparation.problem)
+        is BackupPreparation.Ready -> buildAndDeliver(client, settings, preparation, database, platform, now)
+    }
+}
+
+private sealed interface BackupPreparation {
+    class Ready(
+        val budget: BackupBudget,
+        val password: String?,
+        val passphrase: String?,
+    ) : BackupPreparation
+
+    class Skip(
+        val problem: BackupProblem,
+    ) : BackupPreparation
+}
+
+/** The budget, its password and the backup passphrase, or why the backup has to wait. */
+private suspend fun prepare(
+    client: TandemApiClient,
+    selected: BackupBudget,
+    platform: AutomaticBackupPlatform,
+): BackupPreparation {
+    val copyEncrypted = client.storedCopyEncrypted(selected.id) ?: return BackupPreparation.Skip(BackupProblem.NO_DEVICE_COPY)
     val budget = selected.copy(encrypted = selected.encrypted || copyEncrypted)
     val password =
         if (budget.encrypted) {
-            platform.backgroundPassword(budget.id) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_BACKGROUND_KEY)
+            platform.backgroundPassword(budget.id) ?: return BackupPreparation.Skip(BackupProblem.NO_BACKGROUND_KEY)
         } else {
             null
         }
     val passphrase = platform.passphrase()
-    if (AutomaticBackups.needsPassphrase(budget.encrypted, passphrase != null)) {
-        return AutomaticBackupResult.skipped(BackupProblem.NEEDS_PASSPHRASE)
+    return if (AutomaticBackups.needsPassphrase(budget.encrypted, passphrase != null)) {
+        BackupPreparation.Skip(BackupProblem.NEEDS_PASSPHRASE)
+    } else {
+        BackupPreparation.Ready(budget, password, passphrase)
     }
+}
+
+private suspend fun buildAndDeliver(
+    client: TandemApiClient,
+    settings: AutomaticBackupSettings,
+    ready: BackupPreparation.Ready,
+    database: TandemDatabase,
+    platform: AutomaticBackupPlatform,
+    now: Long,
+): AutomaticBackupResult {
     platform.progress(PROGRESS_BUILDING)
-    val (bytes, syncedAt) =
+    val built =
         try {
-            backup(database, client, platform, budget, password, passphrase)
+            backup(database, client, platform, ready.budget, ready.password, ready.passphrase)
         } catch (error: TandemApiException) {
-            if (error.errorCode == "no_device_copy") return AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
-            throw error
+            if (error.errorCode != "no_device_copy") throw error
+            null
         }
-    if (!AutomaticBackups.mayWrite(budget.encrypted, BudgetBackupFile.isSealed(bytes))) {
-        return AutomaticBackupResult.skipped(BackupProblem.NEEDS_PASSPHRASE)
+    return when {
+        built == null -> {
+            AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
+        }
+
+        !AutomaticBackups.mayWrite(ready.budget.encrypted, BudgetBackupFile.isSealed(built.first)) -> {
+            AutomaticBackupResult.skipped(BackupProblem.NEEDS_PASSPHRASE)
+        }
+
+        else -> {
+            platform.progress(PROGRESS_SAVING)
+            deliver(settings, ready.budget, built.first, AutomaticBackups.staleSince(built.second, now), platform)
+                .also { platform.progress(PROGRESS_DONE) }
+        }
     }
-    platform.progress(PROGRESS_SAVING)
-    return deliver(settings, budget, bytes, AutomaticBackups.staleSince(syncedAt, now), platform).also { platform.progress(100) }
 }
 
 /**
@@ -211,3 +257,4 @@ private suspend fun deliver(
 private const val PROGRESS_BUILDING = 25
 private const val PROGRESS_SAVING = 70
 private const val PROGRESS_SAVED = 85
+private const val PROGRESS_DONE = 100

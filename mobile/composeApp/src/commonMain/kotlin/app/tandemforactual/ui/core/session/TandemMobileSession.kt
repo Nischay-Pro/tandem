@@ -83,13 +83,7 @@ internal class TandemMobileSession(
 
     override val budgetActionMessage: UiText? get() = feedback.budgetActionMessage
 
-    override fun reportBudgetActionMessage(message: UiText?) {
-        feedback.budgetActionMessage = message
-    }
-
     override val isPerformingBudgetAction: Boolean get() = feedback.isPerformingBudgetAction
-
-    override suspend fun <T> withoutBudgetActionFeedback(action: suspend () -> T): T = feedback.withoutBudgetActionFeedback(action)
 
     /** Budget edits saved on the device and sent to Actual in order. */
     override val budgetQueue: BudgetEditQueue = BudgetEditQueue(this) { budgetEdits }
@@ -185,11 +179,6 @@ internal class TandemMobileSession(
         internal set
 
     override var isServerReachable by mutableStateOf(false)
-        internal set
-
-    override fun markServerReachable(reachable: Boolean) {
-        isServerReachable = reachable
-    }
 
     var hasCachedSnapshot by mutableStateOf(false)
         internal set
@@ -254,8 +243,6 @@ internal class TandemMobileSession(
     var syncCompleteBudgetId by mutableStateOf<String?>(null)
         internal set
 
-    fun syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
-
     override val syncError: UiText? get() = syncPresentation.error
 
     val syncRecovery: SyncRecovery get() = syncRecovery(syncPresentation.errorCode, syncPresentation.errorStatus)
@@ -268,28 +255,13 @@ internal class TandemMobileSession(
         internal set
 
     override var pendingWrites by mutableStateOf<List<OutboxOperationEntity>>(emptyList())
-        internal set
-
-    override fun replacePendingWrites(writes: List<OutboxOperationEntity>) {
-        pendingWrites = writes
-    }
 
     var conflictRecordsByRecordId by mutableStateOf<Map<String, BudgetRecordEntity>>(emptyMap())
         internal set
 
     override var isSavingTransaction by mutableStateOf(false)
-        internal set
-
-    override fun markSavingTransaction(saving: Boolean) {
-        isSavingTransaction = saving
-    }
 
     override var transactionWriteMessage by mutableStateOf<UiText?>(null)
-        internal set
-
-    override fun reportTransactionWriteMessage(message: UiText?) {
-        transactionWriteMessage = message
-    }
 
     override val scheduleActionEncryptionPasswords: MutableMap<String, String> = mutableMapOf()
 
@@ -298,24 +270,6 @@ internal class TandemMobileSession(
     override suspend fun budgetCacheOwnerForLocalEdit(): String? = cacheOwnerForLocalEdit()
 
     internal val readOnlyMode: Boolean get() = writeLock.current != null
-
-    /**
-     * Lock editing, which the sample budget always has on (it never syncs, so its changes would have nowhere to go), as
-     * does an Actual server Tandem no longer supports.
-     */
-    fun setReadOnlyMode(
-        enabled: Boolean,
-        sample: Boolean = false,
-        actualUnsupported: Boolean = false,
-    ) {
-        writeLock.current =
-            when {
-                sample -> ReadOnlyReason.SAMPLE_BUDGET
-                actualUnsupported -> ReadOnlyReason.ACTUAL_UNSUPPORTED
-                enabled -> ReadOnlyReason.LOCKED
-                else -> null
-            }
-    }
 
     override fun clearTransactionWriteMessage() {
         transactionWriteMessage = null
@@ -363,11 +317,6 @@ internal class TandemMobileSession(
         internal set
 
     override var payeeRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
-        internal set
-
-    override fun replacePayeeRecords(records: List<BudgetRecordEntity>) {
-        payeeRecords = records
-    }
 
     override var categoryRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
@@ -21,7 +22,6 @@ import app.tandemforactual.ui.generated.resources.session_split_invalid
 import app.tandemforactual.ui.generated.resources.session_split_save_failed
 import app.tandemforactual.ui.generated.resources.session_split_stale
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -50,16 +50,8 @@ internal suspend fun TransactionController.updateSplit(
     budgetId: String,
     edit: SplitEdit,
 ): Boolean {
-    host.reportTransactionWriteMessage(null)
-    if (host.refuseWriteInReadOnlyMode()) return false
-    if (!edit.isValid()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_split_invalid))
-        return false
-    }
-    if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_edit_transaction_wrong_account))
-        return false
-    }
+    val invalid = uiText(Res.string.session_split_invalid).takeUnless { edit.isValid() }
+    if (refuseTransactionWrite(uiText(Res.string.session_edit_transaction_wrong_account), invalid)) return false
     val localRepository = host.repository
     if (localRepository == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_split_stale))
@@ -83,45 +75,64 @@ internal suspend fun TransactionController.updateSplit(
     val current = localRepository.findRecord(budgetId, "transaction", edit.parentId)
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
-    if (current == null || current.remoteDeleted || baseJson == null || (!editingLocalCreate && revision.isNullOrBlank())) {
+    if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_split_stale))
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
-    val patch = splitEditPatch(base, edit)
-    host.markSavingTransaction(true)
-    try {
-        val optimistic = JsonObject(base + patch + ("isParent" to JsonPrimitive(edit.lines.isNotEmpty())))
-        val operationId = Uuid.random().toString()
-        localRepository.enqueueWrite(
-            LocalWriteRequest(
-                operationId = operationId,
-                idempotencyKey = operationId,
-                budgetId = budgetId,
-                recordType = "transaction",
-                recordId = edit.parentId,
-                action = if (editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
-                baseRevision = revision,
-                baseSnapshotJson = if (editingLocalCreate) null else baseJson,
-                patchJson = if (editingLocalCreate) optimistic.toString() else patch.toString(),
-                optimisticJson = optimistic.toString(),
-                createdAtEpochMs = host.nowEpochMillis(),
-                optimisticProjection = optimistic.toProjection(),
-            ),
-        )
-        host.loadLocalRecords(budgetId)
-        return true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: LocalOperationConflictException) {
-        host.reportTransactionWriteMessage(pendingTransactionEditMessage())
-        return false
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_split_save_failed)))
-        return false
-    } finally {
-        host.markSavingTransaction(false)
-    }
+    val request = SplitEditRequest(budgetId, edit, base, editingLocalCreate, revision, baseJson)
+    return saveSplitEdit(localRepository, request)
+}
+
+private class SplitEditRequest(
+    val budgetId: String,
+    val edit: SplitEdit,
+    val base: JsonObject,
+    val editingLocalCreate: Boolean,
+    val revision: String?,
+    val baseJson: String,
+)
+
+private suspend fun TransactionController.saveSplitEdit(
+    localRepository: LocalBudgetRepository,
+    request: SplitEditRequest,
+): Boolean {
+    val budgetId = request.budgetId
+    val edit = request.edit
+    val patch = splitEditPatch(request.base, edit)
+    return savingTransaction(
+        {
+            try {
+                val optimistic = JsonObject(request.base + patch + ("isParent" to JsonPrimitive(edit.lines.isNotEmpty())))
+                val operationId = Uuid.random().toString()
+                localRepository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = operationId,
+                        idempotencyKey = operationId,
+                        budgetId = budgetId,
+                        recordType = "transaction",
+                        recordId = edit.parentId,
+                        action = if (request.editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
+                        baseRevision = request.revision,
+                        baseSnapshotJson = if (request.editingLocalCreate) null else request.baseJson,
+                        patchJson = if (request.editingLocalCreate) optimistic.toString() else patch.toString(),
+                        optimisticJson = optimistic.toString(),
+                        createdAtEpochMs = host.nowEpochMillis(),
+                        optimisticProjection = optimistic.toProjection(),
+                    ),
+                )
+                host.loadLocalRecords(budgetId)
+                true
+            } catch (_: LocalOperationConflictException) {
+                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+                false
+            }
+        },
+        { error ->
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_split_save_failed)))
+            false
+        },
+    )
 }
 
 /** A non-zero amount within the largest allowed, and lines, if any, that are each non-zero and add up to it. */
