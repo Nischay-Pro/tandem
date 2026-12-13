@@ -39,10 +39,13 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.recovery_key_needed
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_show
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_show_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_budget_not_open
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_changed
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_failed
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_folder
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_follows_actual
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_not_current
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_not_shared
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_sync_off
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_start_over_unfinished
@@ -246,11 +249,17 @@ private fun RecoveryKeyProblem(
 /** Why replacing the key changed nothing; read-only and an unfinished start over say so elsewhere. */
 private fun replacementProblem(outcome: PlanningKeyReplacement): StringResource? =
     when (outcome) {
+        PlanningKeyReplacement.BUDGET_NOT_OPEN -> Res.string.recovery_key_replace_budget_not_open
+
         PlanningKeyReplacement.FOLLOWS_ACTUAL_KEY -> Res.string.recovery_key_replace_follows_actual
 
         PlanningKeyReplacement.SYNC_OFF -> Res.string.recovery_key_replace_sync_off
 
+        PlanningKeyReplacement.FOLDER_PROBLEM -> Res.string.recovery_key_replace_folder
+
         PlanningKeyReplacement.NOT_CURRENT_KEY -> Res.string.recovery_key_replace_not_current
+
+        PlanningKeyReplacement.NOT_SHARED_YET -> Res.string.recovery_key_replace_not_shared
 
         PlanningKeyReplacement.KEY_CHANGED -> Res.string.recovery_key_replace_changed
 
