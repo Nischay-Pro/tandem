@@ -45,7 +45,7 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val SEARCHABLE_OPTION_COUNT = 8
+internal const val PICKER_SEARCH_THRESHOLD = 8
 
 /** Picks any number of items from a list; choosing none means all of them. */
 @Composable
@@ -69,7 +69,7 @@ internal fun ChoiceSheet(
                 ChoiceSheetActions(canClear = chosen.isNotEmpty(), onClear = { chosen = emptySet() }, onDone = { onDone(chosen) })
             },
         ) {
-            if (options.size > SEARCHABLE_OPTION_COUNT) {
+            if (options.size > PICKER_SEARCH_THRESHOLD) {
                 TextFieldCard(
                     stringResource(Res.string.choice_sheet_search),
                     query,

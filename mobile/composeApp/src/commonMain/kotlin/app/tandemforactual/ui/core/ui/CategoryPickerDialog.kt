@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.sheets.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -43,7 +44,7 @@ internal fun CategoryPickerDialog(
             spacing = TandemSpacing.small,
             header = { TandemModalHeader(title = content.title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
         ) {
-            if (content.values.size > MAX_CHOICES_WITHOUT_SEARCH) {
+            if (content.values.size > PICKER_SEARCH_THRESHOLD) {
                 SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {
                     selectorSearchDone(sections.matches, query, choose, null)
                 }
@@ -60,4 +61,3 @@ internal fun CategoryPickerDialog(
 }
 
 private val CATEGORY_PICKER_MAX_HEIGHT = 640.dp
-private const val MAX_CHOICES_WITHOUT_SEARCH = 8

@@ -20,6 +20,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.FieldFrame
@@ -88,7 +89,7 @@ internal fun ChoiceSearchDialog(
                 TandemModalHeader(title = title, titleSize = TandemTypography.cardTitle, onClose = close)
             },
         ) {
-            if (options.size > SEARCH_THRESHOLD) {
+            if (options.size > PICKER_SEARCH_THRESHOLD) {
                 ActivitySearchInput(query, onValueChange = { query = it }, placeholder = searchPlaceholder)
             }
             val shown = remember(options, query) { filterChoices(options, query) }
@@ -129,5 +130,3 @@ internal fun filterChoices(
     val needle = query.trim()
     return if (needle.isEmpty()) options else options.filter { it.second.contains(needle, ignoreCase = true) }
 }
-
-private const val SEARCH_THRESHOLD = 8
