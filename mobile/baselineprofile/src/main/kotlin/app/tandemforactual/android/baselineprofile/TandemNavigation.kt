@@ -35,13 +35,15 @@ fun UiDevice.signInIfNeeded() {
     fail(message)
 }
 
+private val textField: BySelector = By.clazz("android.widget.EditText")
+
 private fun UiDevice.signInStep(): Boolean {
-    val field = findObject(By.clazz("android.widget.EditText"))
+    val hasField = hasObject(textField)
     return when {
         hasObject(tab(Tandem.BUDGET)) -> true
         shows("Connect to Actual") -> clickText("Connect to Actual")
-        field != null && shows("Server URL") -> fillAndPress(field, Tandem.serverUrl, "Continue")
-        field != null && shows("Actual password") -> fillAndPress(field, Tandem.password, "Sign in")
+        hasField && shows("Server URL") -> fillAndPress("Server URL", Tandem.serverUrl, "Continue")
+        hasField && shows("Actual password") -> fillAndPress("Actual password", Tandem.password, "Sign in")
         else -> budgetStep()
     }
 }
@@ -56,14 +58,25 @@ private fun UiDevice.budgetStep(): Boolean =
         else -> clickText("Continue")
     }
 
+/** The field is looked up afresh, and a screen that is already leaving ends this pass instead of failing it. */
 private fun UiDevice.fillAndPress(
-    field: UiObject2,
+    screen: String,
     value: String,
     button: String,
 ): Boolean {
-    field.text = value
+    var filled = false
+    retryStale {
+        filled = false
+        findObject(textField)?.let {
+            it.text = value
+            filled = true
+        }
+    }
+    if (!filled) return false
     waitForIdle(IDLE_WAIT_MS)
-    return clickText(button)
+    val pressed = clickText(button)
+    if (pressed) wait(Until.gone(By.text(label(screen))), SHORT_WAIT_MS)
+    return pressed
 }
 
 /** Waits until the signed-in shell shows its navigation. */
