@@ -10,15 +10,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
-/** How a chart touch ended: lifted where it was put down, dragged along the chart, or handed to the scrolling page. */
-internal enum class ChartScrubEnd { TAP, DRAG, CANCEL }
+private const val SCRUB_LINE_DASH_PX = 6f
 
 /**
  * Reports the finger's position while it presses and drags sideways along a chart, and how the touch ended.
@@ -121,4 +124,17 @@ private suspend fun AwaitPointerEventScope.followSidewaysDrag(
         if (horizontal) change.consume()
         onScrub(change.position)
     }
+}
+
+internal fun DrawScope.drawScrubLine(
+    x: Float,
+    color: Color,
+) {
+    drawLine(
+        color,
+        Offset(x, 0f),
+        Offset(x, size.height),
+        1.dp.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(SCRUB_LINE_DASH_PX, SCRUB_LINE_DASH_PX)),
+    )
 }

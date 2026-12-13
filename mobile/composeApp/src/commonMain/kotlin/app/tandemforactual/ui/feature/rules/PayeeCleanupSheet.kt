@@ -26,6 +26,9 @@ import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
 import app.tandemforactual.data.store.payeeDuplicateGroups
 import app.tandemforactual.data.store.payeeTransactionCounts
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.MERGE_ACTION
+import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
@@ -337,9 +340,9 @@ private suspend fun BudgetEdits.apply(
     password: String?,
 ): Boolean =
     when (step) {
-        is PayeeCleanupStep.Merge -> manageBudgetPayee(budgetId, step.payeeId, "merge", null, step.intoId, password)
-        is PayeeCleanupStep.Rename -> manageBudgetPayee(budgetId, step.payeeId, "rename", step.name, null, password)
-        is PayeeCleanupStep.Delete -> manageBudgetPayee(budgetId, step.payeeId, "delete", null, null, password)
+        is PayeeCleanupStep.Merge -> manageBudgetPayee(budgetId, step.payeeId, MERGE_ACTION, null, step.intoId, password)
+        is PayeeCleanupStep.Rename -> manageBudgetPayee(budgetId, step.payeeId, RENAME_ACTION, step.name, null, password)
+        is PayeeCleanupStep.Delete -> manageBudgetPayee(budgetId, step.payeeId, DELETE_ACTION, null, null, password)
     }
 
 private const val MAX_UNUSED_SHOWN = 5

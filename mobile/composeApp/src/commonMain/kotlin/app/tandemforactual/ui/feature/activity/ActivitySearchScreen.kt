@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -186,7 +187,7 @@ private fun ColumnScope.ActivitySearchResults(
             ?.takeIf { state.activitySortOrder == ActivitySortOrder.NEWEST_FIRST }
             ?.let { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id } }
             ?.recordBody()
-            ?.longValue("balance_current")
+            ?.longValue(BALANCE_CURRENT_COLUMN)
     if (
         isLiveBudget &&
         (

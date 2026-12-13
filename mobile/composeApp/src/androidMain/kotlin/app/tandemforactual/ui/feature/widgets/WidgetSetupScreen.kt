@@ -20,6 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.ACCENT_KEY
+import app.tandemforactual.ui.core.REDUCE_MOTION_MODE_KEY
+import app.tandemforactual.ui.core.REDUCE_MOTION_ON
+import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.templates.CheckBoxRow
@@ -60,11 +64,11 @@ fun WidgetSetupScreen(
     onClose: () -> Unit,
     onConfirm: (List<String>) -> Unit,
 ) {
-    val mode = ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM
+    val mode = ThemeMode.entries.firstOrNull { it.name == preferences[THEME_KEY] } ?: ThemeMode.SYSTEM
     TandemTheme(
         mode,
-        AccentChoice.entries.firstOrNull { it.name == preferences["accent"] } ?: AccentChoice.ACTUAL_PURPLE,
-        reduceMotion = preferences["reduceMotionMode"] == "on",
+        AccentChoice.entries.firstOrNull { it.name == preferences[ACCENT_KEY] } ?: AccentChoice.ACTUAL_PURPLE,
+        reduceMotion = preferences[REDUCE_MOTION_MODE_KEY] == REDUCE_MOTION_ON,
         animateThemeChanges = false,
     ) {
         TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))

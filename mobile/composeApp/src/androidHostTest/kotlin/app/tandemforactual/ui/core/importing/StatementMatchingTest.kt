@@ -260,7 +260,11 @@ class StatementMatchingTest {
     @Test
     fun aReferenceColumnThatRepeatsIsNotProofOfADuplicate() {
         val statement =
-            "Date,Amount,Reference\n2026-11-03,-3.20,PRET A MANGER LONDON\n2026-11-03,-3.20,PRET A MANGER LONDON\n"
+            """
+            Date,Amount,Reference
+            2026-11-03,-3.20,PRET A MANGER LONDON
+            2026-11-03,-3.20,PRET A MANGER LONDON
+            """.trimIndent() + "\n"
         val parsed = parseStatementImport("starling.csv", statement)
         val review = reviewStatement(parsed.transactions, emptyList())
 

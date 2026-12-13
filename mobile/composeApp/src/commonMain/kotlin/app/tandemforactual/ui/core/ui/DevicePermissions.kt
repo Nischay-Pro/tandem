@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,18 +58,7 @@ import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Wifi
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** A system permission or setting Tandem can ask for, whether it's allowed now, and how to ask or open its setting. */
-internal class DevicePermission(
-    val id: String,
-    val icon: ImageVector,
-    val title: StringResource,
-    val reason: StringResource,
-    val allowed: Boolean,
-    val allow: () -> Unit,
-)
 
 /**
  * What applies on this device: notifications where the platform lets Tandem ask, local network only for a server on the

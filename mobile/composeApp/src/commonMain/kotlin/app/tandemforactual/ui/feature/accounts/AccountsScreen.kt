@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.formatAccountMoney
@@ -370,11 +371,11 @@ private fun rememberAccountReorder(
 ): AccountReorder {
     val scope = rememberCoroutineScope()
     val serverAccountOrder = remember(liveAccounts) { sortAccountsForList(liveAccounts).map { it.id } }
-    val accountOrderStatus = mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, "accounts")
+    val accountOrderStatus = mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, ACCOUNTS_SCOPE)
     val queuedAccountMoves =
         mobileSession
             .budgetQueue
-            .budgetReorderMovesFor(state.selectedBudgetId, "accounts")
+            .budgetReorderMovesFor(state.selectedBudgetId, ACCOUNTS_SCOPE)
             .filter { it.kind == BudgetReorderKind.MOVE_ACCOUNT }
     val queuedAccountOrder = budgetOrderForScreen(serverAccountOrder, accountOrderStatus, queuedAccountMoves)
     val selectedAccountOrderId = rememberSaveable(state.selectedBudgetId) { mutableStateOf<String?>(null) }
@@ -399,10 +400,10 @@ internal class AccountReorder(
             ?: drag.currentOrder(
                 budgetOrderForScreen(
                     serverOrder,
-                    mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, "accounts"),
+                    mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, ACCOUNTS_SCOPE),
                     mobileSession
                         .budgetQueue
-                        .budgetReorderMovesFor(state.selectedBudgetId, "accounts")
+                        .budgetReorderMovesFor(state.selectedBudgetId, ACCOUNTS_SCOPE)
                         .filter { it.kind == BudgetReorderKind.MOVE_ACCOUNT },
                 ),
             )
@@ -418,7 +419,7 @@ internal class AccountReorder(
         if (nextGroupOrder == currentGroupOrder) return
         val nextFullOrder = reorderAccountsWithinSlots(currentOrder, movableAccountIds, nextGroupOrder)
         scope.launch {
-            mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, "accounts")
+            mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, ACCOUNTS_SCOPE)
             mobileSession.budgetEdits.moveBudgetAccount(
                 state.selectedBudgetId,
                 accountId,
@@ -439,7 +440,7 @@ internal class AccountReorder(
         val current = actualAccountOrder(ordered)
         if (next.isEmpty() || next == current) return
         scope.launch {
-            mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, "accounts")
+            mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, ACCOUNTS_SCOPE)
             mobileSession.budgetEdits.moveBudgetAccount(
                 state.selectedBudgetId,
                 next.first(),
@@ -456,7 +457,7 @@ internal class AccountReorder(
         movableAccountIds: List<String>,
     ) {
         selectedAccountOrderId = accountId
-        mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, "accounts")
+        mobileSession.budgetQueue.clearBudgetReorderMessage(state.selectedBudgetId, ACCOUNTS_SCOPE)
         mobileSession.feedback.clearBudgetActionMessage()
         val fullOrder = latestOrder()
         drag.start(

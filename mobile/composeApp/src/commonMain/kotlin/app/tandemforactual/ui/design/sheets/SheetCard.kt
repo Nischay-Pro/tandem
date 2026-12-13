@@ -18,12 +18,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 internal val SHEET_CARD_MAX_WIDTH = 440.dp
-internal const val SHEET_CARD_BODY_TAG = "sheet-card-body"
 
 /**
  * The card inside a task sheet or dialog. Its width is capped, and in a short window the [body] shrinks and scrolls

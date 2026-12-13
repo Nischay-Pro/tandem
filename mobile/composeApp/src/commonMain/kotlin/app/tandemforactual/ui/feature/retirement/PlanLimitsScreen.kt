@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -77,7 +78,7 @@ internal fun PlanLimitsScreen(
             val published = planMoney(profile.publishedAllowance(plan, year, status), plan.currency)
             TextFieldCard(
                 stringResource(Res.string.retirement_limits_field, plan.displayName, planYearLabel(plan, year).resolve()),
-                drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / 100).toString() }.orEmpty(),
+                drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty(),
                 { drafts[plan.id] = it.filter(Char::isDigit).take(9) },
                 TextFieldOptions(
                     placeholder =
@@ -133,7 +134,7 @@ private fun withLimitDraft(
 ): RetirementProfile {
     if (profile.planId !in drafts) return profile
     val year = RetirementPlans.byId(profile.planId)!!.planYear(today) + step
-    val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)
+    val entered = drafts[profile.planId]?.toLongOrNull()?.times(HUNDREDTHS_PER_UNIT)
     val overrides = if (entered == null) profile.limitOverrides - year else profile.limitOverrides + (year to entered)
     return profile.copy(limitOverrides = overrides)
 }

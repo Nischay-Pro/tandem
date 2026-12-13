@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
+import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -100,10 +102,10 @@ private fun NewTransactionFormContent(
                 onDismissKeypad = dismissKeypad,
             )
             NewTransactionTools(state, mobileSession, offBudget, receiptScan, dismissKeypad)
-            val splitting = state.transactionSplit != null && state.transactionType != "Transfer" && !offBudget
+            val splitting = state.transactionSplit != null && state.transactionType != TRANSFER && !offBudget
             val category = save.categoryField(state)
             TransactionFormDetailsCard(state, navigation, pickers, offBudget, dismissKeypad, showCategory = !splitting, category = category)
-            if (state.transactionType != "Transfer" && !offBudget) {
+            if (state.transactionType != TRANSFER && !offBudget) {
                 ReceiptItemsSplit(state, receiptScan.receiptLines, receiptCategories)
                 TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad)
             }
@@ -143,7 +145,7 @@ private fun NewTransactionTools(
     onDismissKeypad: () -> Unit,
 ) {
     TransactionTemplatesRow(state, mobileSession)
-    if (state.transactionType == "Transfer") return
+    if (state.transactionType == TRANSFER) return
     TransactionToolsRow {
         if (state.transactionSplit == null && !offBudget) TransactionSplitButton(state, onDismissKeypad)
         TransactionReceiptScanButton(receiptScan, onDismissKeypad)
@@ -197,11 +199,11 @@ private fun newTransactionTargetIsValid(
             mobileSession.payeeRecords
                 .firstOrNull { it.recordId == state.newTransactionPayeeId }
                 ?.recordBody()
-                ?.stringValue("transfer_acct")
+                ?.stringValue(TRANSFER_ACCT_COLUMN)
         }
     val split = state.transactionSplit
     return when {
-        state.transactionType == "Transfer" -> {
+        state.transactionType == TRANSFER -> {
             isValidTransferDestination(state.newTransactionAccountId, transferDestinationAccountId)
         }
 

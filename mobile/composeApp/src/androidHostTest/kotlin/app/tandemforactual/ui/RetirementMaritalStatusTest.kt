@@ -194,8 +194,4 @@ class RetirementMaritalStatusTest {
         assertNull(extensionValueLabel(MaritalStatusRecord.FIELD, "OTHER"))
         assertNull(extensionValueLabel("name", "SINGLE"))
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

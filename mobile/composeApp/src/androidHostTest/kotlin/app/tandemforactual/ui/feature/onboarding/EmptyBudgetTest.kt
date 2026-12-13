@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.onboarding
 
+import app.tandemforactual.ui.core.EMPTY_BUDGET
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -27,12 +27,8 @@ internal fun BudgetSessionEffects(ctx: ShellContext) {
     val mobileSession = ctx.mobileSession
     val route = ctx.route
     LaunchedEffect(route, mobileSession.authenticatedDevice?.deviceId) {
-        if (
-            route == AppRoute.BUDGET_CHOOSER &&
-            mobileSession.isAuthenticated &&
-            !mobileSession.budgetCatalogLoaded &&
-            mobileSession.budgets.isEmpty()
-        ) {
+        val catalogMissing = !mobileSession.budgetCatalogLoaded && mobileSession.budgets.isEmpty()
+        if (route == AppRoute.BUDGET_CHOOSER && mobileSession.isAuthenticated && catalogMissing) {
             mobileSession.loadBudgets()
         }
     }

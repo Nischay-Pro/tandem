@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.loadReceiptPhoto
 import app.tandemforactual.ui.core.session.planning.receiptPhotoKeys
@@ -78,7 +79,7 @@ internal fun TransactionReceiptCard(
                     "transaction",
                     transactionId,
                 )?.recordBody()
-                ?.stringValue("importedId")
+                ?.stringValue(IMPORTED_ID_FIELD)
         value = receiptPhotoKeys(transactionId, importedId)
     }
     val versions by remember(budgetId, mobileSession.databaseGeneration) {

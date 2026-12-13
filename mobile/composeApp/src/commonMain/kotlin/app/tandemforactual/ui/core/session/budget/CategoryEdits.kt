@@ -2,8 +2,9 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.generated.resources.Res
@@ -92,7 +93,7 @@ internal suspend fun BudgetEdits.manageBudgetCategoryGroup(
     encryptionPassword: String?,
     idempotencyKey: String? = null,
 ): Boolean {
-    if (action == "rename" && name.isNullOrBlank()) {
+    if (action == RENAME_ACTION && name.isNullOrBlank()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_required)
         return false
     }

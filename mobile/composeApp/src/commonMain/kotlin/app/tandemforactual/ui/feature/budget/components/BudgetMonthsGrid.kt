@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.BUDGET_MONTHS_HEADER_KEY
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -55,7 +56,6 @@ import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
-internal const val BUDGET_MONTHS_HEADER_KEY = "budget-months-header"
 private val TODAY_TRACK = 2.dp
 
 /** The grid over the months on screen: every spending category in screen order, income left out. */

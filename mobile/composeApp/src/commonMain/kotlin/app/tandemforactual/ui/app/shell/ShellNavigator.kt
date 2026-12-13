@@ -5,6 +5,7 @@ import app.tandemforactual.ui.app.accountDetailKey
 import app.tandemforactual.ui.app.activityDetailKey
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.listDetailPage
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.state.AppRoute
@@ -26,6 +27,8 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val ROUTE_INPUT_SETTLE_MILLIS = 80L
 
 /** Back stack operations of the app shell; rebuilt on every composition like the lambdas it replaces. */
 internal class ShellNavigator(
@@ -50,7 +53,7 @@ internal class ShellNavigator(
             shell.routeTransitionInputJob?.cancel()
             shell.routeTransitionInputJob =
                 coroutineScope.launch {
-                    delay(TandemMotion.ROUTE_MILLIS.toLong() + 80L)
+                    delay(TandemMotion.ROUTE_MILLIS.toLong() + ROUTE_INPUT_SETTLE_MILLIS)
                     shell.routeTransitionInputBlocked = false
                     shell.routeTransitionInputJob = null
                 }
@@ -80,7 +83,7 @@ internal class ShellNavigator(
             state.newTransactionCategoryId = ""
             state.transactionDate = platformTodayIsoDate()
             state.newTransactionInitialDate = state.transactionDate
-            state.transactionType = "Spending"
+            state.transactionType = SPENDING
             state.transactionNotes = ""
             state.transactionSplit = null
             state.selectedTransactionRecordId = ""
@@ -92,30 +95,6 @@ internal class ShellNavigator(
             state.selectedTransactionIsLive = false
             state.selectedTransactionIsTransfer = false
             backStack.add(newRouteEntry(AppRoute.NEW_TRANSACTION))
-        }
-    }
-
-    fun listDetailOpen(list: AppRoute): Boolean =
-        when (list) {
-            AppRoute.ACCOUNTS -> accountDetailKey(state, shell.liveAccounts) != null
-            AppRoute.ACTIVITY -> activityDetailKey(state, shell.liveActivityTransactions) != null
-            else -> false
-        }
-
-    fun showListDetail(change: ListDetailChange) {
-        shell.routeTransitionDirection = 0f
-        when (change) {
-            ListDetailChange.SHOW_PANE -> {
-                backStack.removeAt(backStack.lastIndex)
-            }
-
-            ListDetailChange.SHOW_PAGE -> {
-                backStack
-                    .last()
-                    .route
-                    .listDetailPage()
-                    ?.let { backStack.add(newRouteEntry(it)) }
-            }
         }
     }
 
@@ -139,39 +118,6 @@ internal class ShellNavigator(
             backStack.addAll(tabSelection.backStack)
         }
         shell.savedTabBackStacks = tabSelection.savedTabBackStacks
-    }
-
-    private fun reselectTab(tab: AppRoute) {
-        val key = routeContentStateKey(backStack.last(), state.selectedBudgetId)
-        val scroll = shell.routeScrollStates[key]
-        val list = shell.routeLazyListStates[key]
-        val atTop =
-            (scroll?.value ?: 0) == 0 &&
-                (list?.firstVisibleItemIndex ?: 0) == 0 &&
-                (list?.firstVisibleItemScrollOffset ?: 0) == 0
-        when (tabReselectAction(tab, atTop)) {
-            TabReselectAction.SCROLL_TO_TOP -> {
-                coroutineScope.launch {
-                    if (reduceMotion) {
-                        scroll?.scrollTo(0)
-                        list?.scrollToItem(0)
-                    } else {
-                        launch { scroll?.animateScrollTo(0) }
-                        list?.animateScrollToItem(0)
-                    }
-                }
-            }
-
-            TabReselectAction.OPEN_ACTIVITY_SEARCH -> {
-                openGeneralActivitySearch(state, appNavigation())
-            }
-
-            TabReselectAction.SHOW_ACCOUNT_SEARCH -> {
-                state.accountsSearchExpanded = true
-            }
-
-            TabReselectAction.NONE -> {}
-        }
     }
 
     /** A tap on a workspace rail tab: the open tab goes to its top as in [selectTab], any other opens at its root. */
@@ -225,17 +171,6 @@ internal class ShellNavigator(
                 }
             }
         }
-    }
-
-    private fun cancelBackGesture() {
-        shell.backGestureCancelJob?.cancel()
-        shell.backGestureCancelJob = null
-        shell.backGestureCommitPending = false
-        shell.backButtonTransitionRunning = false
-        shell.backGestureProgress = 0f
-        shell.backGestureOutgoingEntry = null
-        shell.backPreviewRoute = null
-        shell.queuedBackPresses = 0
     }
 
     fun handleBack() {
@@ -296,4 +231,72 @@ internal class ShellNavigator(
             shell.pendingBackAfterRouteTransition = true
         }
     }
+}
+
+internal fun ShellNavigator.listDetailOpen(list: AppRoute): Boolean =
+    when (list) {
+        AppRoute.ACCOUNTS -> accountDetailKey(state, shell.liveAccounts) != null
+        AppRoute.ACTIVITY -> activityDetailKey(state, shell.liveActivityTransactions) != null
+        else -> false
+    }
+
+internal fun ShellNavigator.showListDetail(change: ListDetailChange) {
+    shell.routeTransitionDirection = 0f
+    when (change) {
+        ListDetailChange.SHOW_PANE -> {
+            shell.backStack.removeAt(shell.backStack.lastIndex)
+        }
+
+        ListDetailChange.SHOW_PAGE -> {
+            shell.backStack
+                .last()
+                .route
+                .listDetailPage()
+                ?.let { shell.backStack.add(newRouteEntry(it)) }
+        }
+    }
+}
+
+private fun ShellNavigator.reselectTab(tab: AppRoute) {
+    val key = routeContentStateKey(shell.backStack.last(), state.selectedBudgetId)
+    val scroll = shell.routeScrollStates[key]
+    val list = shell.routeLazyListStates[key]
+    val atTop =
+        (scroll?.value ?: 0) == 0 &&
+            (list?.firstVisibleItemIndex ?: 0) == 0 &&
+            (list?.firstVisibleItemScrollOffset ?: 0) == 0
+    when (tabReselectAction(tab, atTop)) {
+        TabReselectAction.SCROLL_TO_TOP -> {
+            coroutineScope.launch {
+                if (reduceMotion) {
+                    scroll?.scrollTo(0)
+                    list?.scrollToItem(0)
+                } else {
+                    launch { scroll?.animateScrollTo(0) }
+                    list?.animateScrollToItem(0)
+                }
+            }
+        }
+
+        TabReselectAction.OPEN_ACTIVITY_SEARCH -> {
+            openGeneralActivitySearch(state, appNavigation())
+        }
+
+        TabReselectAction.SHOW_ACCOUNT_SEARCH -> {
+            state.accountsSearchExpanded = true
+        }
+
+        TabReselectAction.NONE -> {}
+    }
+}
+
+private fun ShellNavigator.cancelBackGesture() {
+    shell.backGestureCancelJob?.cancel()
+    shell.backGestureCancelJob = null
+    shell.backGestureCommitPending = false
+    shell.backButtonTransitionRunning = false
+    shell.backGestureProgress = 0f
+    shell.backGestureOutgoingEntry = null
+    shell.backPreviewRoute = null
+    shell.queuedBackPresses = 0
 }

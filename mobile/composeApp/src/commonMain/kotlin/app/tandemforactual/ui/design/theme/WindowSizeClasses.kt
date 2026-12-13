@@ -10,11 +10,11 @@ import androidx.compose.ui.platform.LocalWindowInfo
 internal enum class WindowWidthClass(
     val minDp: Float,
 ) {
-    COMPACT(0f),
-    MEDIUM(600f),
-    EXPANDED(840f),
-    LARGE(1_200f),
-    EXTRA_LARGE(1_600f),
+    COMPACT(minDp = 0f),
+    MEDIUM(minDp = 600f),
+    EXPANDED(minDp = 840f),
+    LARGE(minDp = 1_200f),
+    EXTRA_LARGE(minDp = 1_600f),
     ;
 
     companion object {
@@ -26,9 +26,9 @@ internal enum class WindowWidthClass(
 internal enum class WindowHeightClass(
     val minDp: Float,
 ) {
-    COMPACT(0f),
-    MEDIUM(480f),
-    EXPANDED(900f),
+    COMPACT(minDp = 0f),
+    MEDIUM(minDp = 480f),
+    EXPANDED(minDp = 900f),
     ;
 
     companion object {

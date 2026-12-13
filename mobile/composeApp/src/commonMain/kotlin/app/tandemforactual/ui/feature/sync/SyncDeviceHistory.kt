@@ -10,6 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
@@ -64,11 +67,11 @@ internal fun DeviceWriteHistory(
                 runCatching {
                     Json
                         .parseToJsonElement(
-                            write.optimisticJson ?: write.baseSnapshotJson ?: "{}",
+                            write.optimisticJson ?: write.baseSnapshotJson ?: EMPTY_JSON_OBJECT,
                         ).jsonObject
                 }.getOrNull()
-            val payee = (body?.get("payee") as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }
-            val amount = (body?.get("amount") as? JsonPrimitive)?.longOrNull
+            val payee = (body?.get(PAYEE_FIELD) as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }
+            val amount = (body?.get(AMOUNT_FIELD) as? JsonPrimitive)?.longOrNull
             ListRow(
                 deviceWriteActionLabel(write.action, payee ?: stringResource(Res.string.sync_history_a_transaction)).resolve(),
                 "${deviceWriteStatusLabel(write.status, write.lastErrorCode).resolve()} · " +

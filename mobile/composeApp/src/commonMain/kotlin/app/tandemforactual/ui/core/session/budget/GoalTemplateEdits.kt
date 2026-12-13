@@ -5,6 +5,13 @@ import app.tandemforactual.api.client.checkBudgetGoalTemplates
 import app.tandemforactual.api.client.previewBudgetGoalTemplates
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.GoalTemplateStatus
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_IDS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.FORCE_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.SKIPPED_CATEGORY_IDS_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
@@ -32,17 +39,17 @@ internal suspend fun BudgetEdits.applyGoalTemplates(
         month,
         "budget-$month",
         buildJsonObject {
-            put("month", month)
-            put("force", force)
-            categoryIds?.let { ids -> put("categoryIds", JsonArray(ids.map(::JsonPrimitive))) }
-            if (skipped.isNotEmpty()) put("skippedCategoryIds", JsonArray(skipped.sorted().map(::JsonPrimitive)))
+            put(MONTH_FIELD, month)
+            put(FORCE_FIELD, force)
+            categoryIds?.let { ids -> put(CATEGORY_IDS_FIELD, JsonArray(ids.map(::JsonPrimitive))) }
+            if (skipped.isNotEmpty()) put(SKIPPED_CATEGORY_IDS_FIELD, JsonArray(skipped.sorted().map(::JsonPrimitive)))
             put(
-                "assignments",
+                ASSIGNMENTS_FIELD,
                 JsonArray(
                     preview.values.map { value ->
                         buildJsonObject {
-                            put("categoryId", value.categoryId)
-                            put("amountMinor", value.budgeted)
+                            put(CATEGORY_ID_FIELD, value.categoryId)
+                            put(AMOUNT_MINOR_FIELD, value.budgeted)
                         }
                     },
                 ),

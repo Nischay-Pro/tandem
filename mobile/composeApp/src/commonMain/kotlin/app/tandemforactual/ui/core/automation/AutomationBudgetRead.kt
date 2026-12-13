@@ -8,7 +8,22 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readAccountBalance
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.BALANCE_FIELD
+import app.tandemforactual.ui.core.BUDGETED_FIELD
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.SPENT_FIELD
+import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
+import app.tandemforactual.ui.core.TOTAL_BUDGETED_FIELD
+import app.tandemforactual.ui.core.TOTAL_SPENT_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_FIELD
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
@@ -104,21 +119,21 @@ suspend fun readAutomationBudget(
     todayIso: String,
 ): AutomationBudgetNumbers {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val month = automationInput(input.month) ?: todayIso.take(7)
+    val month = automationInput(input.month) ?: monthIdOf(todayIso)
     if (!MONTH.matches(month)) {
-        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(7)))
+        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, monthIdOf(todayIso)))
     }
     val body =
-        repository.findRecord(budgetId, "budget-month", month)?.recordBody()
+        repository.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.recordBody()
             ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, uiText(Res.string.automation_month_missing, month))
     val categoryText = automationInput(input.category)
     val scope = categoryText?.let { budgetMonthCategory(body, it) } ?: body
-    val leftKey = if (categoryText == null) "totalBalance" else "balance"
-    val budgetedKey = if (categoryText == null) "totalBudgeted" else "budgeted"
-    val spentKey = if (categoryText == null) "totalSpent" else "spent"
+    val leftKey = if (categoryText == null) TOTAL_BALANCE_FIELD else BALANCE_FIELD
+    val budgetedKey = if (categoryText == null) TOTAL_BUDGETED_FIELD else BUDGETED_FIELD
+    val spentKey = if (categoryText == null) TOTAL_SPENT_FIELD else SPENT_FIELD
     val balance =
         automationInput(input.account)?.let { text ->
-            val account = automationAccount(repository.findRecords(budgetId, "account"), text)
+            val account = automationAccount(repository.findRecords(budgetId, ACCOUNT_RECORD), text)
             repository.readAccountBalance(budgetId, account.recordId, todayIso)
         }
     return AutomationBudgetNumbers(
@@ -126,7 +141,7 @@ suspend fun readAutomationBudget(
         budgetedMinor = scope.longValue(budgetedKey),
         spentMinor = scope.longValue(spentKey)?.let { -it },
         accountBalanceMinor = balance,
-        toBudgetMinor = body.longValue("toBudget"),
+        toBudgetMinor = body.longValue(TO_BUDGET_FIELD),
         displaySettings = repository.readBudgetDisplaySettings(budgetId),
     )
 }
@@ -136,12 +151,12 @@ private fun budgetMonthCategory(
     text: String,
 ): JsonObject {
     val categories =
-        (month["categoryGroups"] as? JsonArray)
+        (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
             .orEmpty()
             .mapNotNull { it as? JsonObject }
-            .flatMap { group -> (group["categories"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
-    return categories.firstOrNull { it.stringValue("id") == text }
-        ?: categories.firstOrNull { it.stringValue("name")?.trim().equals(text, ignoreCase = true) }
+            .flatMap { group -> (group[CATEGORIES_FIELD] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
+    return categories.firstOrNull { it.stringValue(ID_FIELD) == text }
+        ?: categories.firstOrNull { it.stringValue(NAME_FIELD)?.trim().equals(text, ignoreCase = true) }
         ?: throw AutomationException(AutomationErrorCode.CATEGORY, uiText(Res.string.automation_category_unknown, text))
 }
 
@@ -153,9 +168,9 @@ fun automationDecimal(
     val magnitude = kotlin.math.abs(hundredths)
     val text =
         if (fractionDigits <= 0) {
-            ((magnitude + 50) / 100).toString()
+            ((magnitude + HUNDREDTHS_PER_UNIT / 2) / HUNDREDTHS_PER_UNIT).toString()
         } else {
-            "${magnitude / 100}.${(magnitude % 100).toString().padStart(2, '0')}"
+            "${magnitude / HUNDREDTHS_PER_UNIT}.${(magnitude % HUNDREDTHS_PER_UNIT).toString().padStart(2, '0')}"
         }
     return if (hundredths < 0 && text.any { it in '1'..'9' }) "-$text" else text
 }

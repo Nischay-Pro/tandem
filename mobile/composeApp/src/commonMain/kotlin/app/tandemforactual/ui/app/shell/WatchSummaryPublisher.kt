@@ -39,23 +39,8 @@ internal fun PublishWatchSummary(
     val paired by link.paired.collectAsState()
     val state = ctx.state
     val session = ctx.mobileSession
-    val encryptedOpen =
-        !state.selectedBudgetEncrypted ||
-            (state.encryptedPassword.isNotBlank() && session.boundEncryptedBudgetId == state.selectedBudgetId)
-    val opened = isAppInForeground && (!state.biometricLockEnabled || ctx.shell.appLockState.unlocked) && encryptedOpen
-    val summaryKey =
-        listOf(
-            opened,
-            state.selectedBudgetId,
-            state.privacyModeEnabled,
-            state.readOnlyMode,
-            state.biometricLockEnabled,
-            state.watchSettings,
-            state.lastTransactionAccountId,
-            session.lastSyncSummary,
-            session.pendingWrites.size,
-            session.databaseGeneration,
-        )
+    val opened = ctx.budgetOpenOnScreen(isAppInForeground)
+    val summaryKey = ctx.watchSummaryKey(opened)
     if (link === WatchPairing) ShareUnlockedBudget(ctx)
     var previousSummaryKey by remember(link) { mutableStateOf<List<Any?>?>(null) }
     SideEffect {
@@ -100,6 +85,27 @@ internal fun PublishWatchSummary(
         }
     }
 }
+
+private fun ShellContext.budgetOpenOnScreen(isAppInForeground: Boolean): Boolean {
+    val encryptedOpen =
+        !state.selectedBudgetEncrypted ||
+            (state.encryptedPassword.isNotBlank() && mobileSession.boundEncryptedBudgetId == state.selectedBudgetId)
+    return isAppInForeground && (!state.biometricLockEnabled || shell.appLockState.unlocked) && encryptedOpen
+}
+
+private fun ShellContext.watchSummaryKey(opened: Boolean): List<Any?> =
+    listOf(
+        opened,
+        state.selectedBudgetId,
+        state.privacyModeEnabled,
+        state.readOnlyMode,
+        state.biometricLockEnabled,
+        state.watchSettings,
+        state.lastTransactionAccountId,
+        mobileSession.lastSyncSummary,
+        mobileSession.pendingWrites.size,
+        mobileSession.databaseGeneration,
+    )
 
 /** Lets the watch service add entries to the encrypted budget Tandem has unlocked, and sync after each one. */
 @Composable

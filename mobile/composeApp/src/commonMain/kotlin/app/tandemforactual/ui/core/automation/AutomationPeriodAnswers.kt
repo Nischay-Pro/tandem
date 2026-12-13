@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.readPeriodMonths
 import app.tandemforactual.data.store.topSpending
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -140,7 +141,7 @@ suspend fun automationAverage(
     todayIso: String,
 ): AutomationAverage {
     val month = questionPeriod(period, todayIso).months.last()
-    val single = QuestionPeriod.Month(month, current = month == todayIso.take(7))
+    val single = QuestionPeriod.Month(month, current = month == monthIdOf(todayIso))
     val read = periodRead(database, budgetId, single) { uiText(Res.string.automation_month_missing, reportMonthLabel(month)) }
     val count = (averageMonths ?: DEFAULT_AVERAGE_MONTHS).coerceIn(1, MAX_AVERAGE_MONTHS)
     val earlier = readPeriodMonths(LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }, budgetId, monthsBefore(month, count))

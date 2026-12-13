@@ -18,6 +18,10 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.MomentFormatTemplates
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -54,6 +58,10 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+
+private const val HEADER_CLOCK_TICK_MS = MILLIS_PER_MINUTE
+private const val SYNC_ALIGNED_CLOCK_WINDOW_MS = MILLIS_PER_HOUR
+private const val MIN_HEADER_CLOCK_DELAY_MS = MILLIS_PER_SECOND
 
 /** Window and sync status values the shell chrome shares within one composition. */
 internal class ShellChromeState(
@@ -154,12 +162,12 @@ internal fun headerClockDelayMs(
 ): Long {
     val sinceSync = lastSyncedAtEpochMs?.let { nowEpochMs - it }
     val phase =
-        if (sinceSync != null && sinceSync in 0L until 3_600_000L) {
-            sinceSync % 60_000L
+        if (sinceSync != null && sinceSync in 0L until SYNC_ALIGNED_CLOCK_WINDOW_MS) {
+            sinceSync % HEADER_CLOCK_TICK_MS
         } else {
-            nowEpochMs.mod(60_000L)
+            nowEpochMs.mod(HEADER_CLOCK_TICK_MS)
         }
-    return (60_000L - phase).coerceAtLeast(1_000L)
+    return (HEADER_CLOCK_TICK_MS - phase).coerceAtLeast(MIN_HEADER_CLOCK_DELAY_MS)
 }
 
 internal fun mainCloudStatus(ctx: ShellContext): MainCloudStatus {
@@ -195,11 +203,12 @@ internal fun ShellHeader(
     val conflictOperation =
         if (headerRoute == AppRoute.CONFLICT_REVIEW) {
             mobileSession.pendingWrites
-                .firstOrNull { it.operationId == state.selectedConflictOperationId && it.status == "conflict" }
+                .firstOrNull { it.operationId == state.selectedConflictOperationId && it.status == CONFLICT_STATUS }
         } else {
             null
         }
     val conflictTitle = conflictPayeeTitle(conflictOperation, ctx.shell.liveTransactions, mobileSession)
+    val compactBudgetHeader = chrome.window.compactHeight && !ctx.transactionSheetActive && headerRoute == AppRoute.BUDGET
     Box(Modifier.scrolledHeaderSurface(scrolled, hairline = true).windowControlsPadding().reservesNoticeSpace(NoticeEdge.TOP)) {
         AppHeader(
             route = headerRoute,
@@ -218,9 +227,7 @@ internal fun ShellHeader(
             conflictTitle = conflictTitle,
             compactHeight = chrome.window.compactHeight,
             onAddTransaction =
-                if (chrome.window.compactHeight &&
-                    !ctx.transactionSheetActive &&
-                    headerRoute == AppRoute.BUDGET &&
+                if (compactBudgetHeader &&
                     shouldShowBudgetCreateAction(state.selectedBudgetId.isNotBlank(), ctx.budgetScoped.budgetGroupReorderActive)
                 ) {
                     { navigation.newTransaction(null) }

@@ -39,11 +39,6 @@ import app.tandemforactual.ui.generated.resources.note_show_less
 import app.tandemforactual.ui.generated.resources.note_show_more
 import org.jetbrains.compose.resources.stringResource
 
-internal data class NoteLink(
-    val range: IntRange,
-    val url: String,
-)
-
 private val noteUrl = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"]+""")
 
 /** Web addresses in [text], without trailing punctuation or an unmatched closing bracket; `www.` links open over https. */

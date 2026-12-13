@@ -6,6 +6,9 @@ import app.tandemforactual.data.store.DEMO_BUDGET_PREFIX
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.EMPTY_BUDGET
+import app.tandemforactual.ui.core.ENVELOPE_BUDGET_TYPE
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sample_budget_envelope
@@ -21,8 +24,8 @@ internal enum class SampleBudget(
     val variant: String,
     val title: StringResource,
 ) {
-    ENVELOPE("envelope", Res.string.session_sample_budget_envelope),
-    TRACKING("tracking", Res.string.session_sample_budget_tracking),
+    ENVELOPE(ENVELOPE_BUDGET_TYPE, Res.string.session_sample_budget_envelope),
+    TRACKING(TRACKING_BUDGET_TYPE, Res.string.session_sample_budget_tracking),
     ;
 
     val budgetId: String get() = DEMO_BUDGET_PREFIX + variant
@@ -46,7 +49,7 @@ internal suspend fun TandemMobileSession.installSampleBudget(sample: SampleBudge
                 DemoBudgetBuilder(files, nowEpochMillis) { Uuid.random().toString() }.build(
                     sample.budgetId,
                     sample.variant,
-                    Res.readBytes(EMPTY_BUDGET_FILE),
+                    Res.readBytes(EMPTY_BUDGET),
                     Res.readBytes(SAMPLE_BUDGET_FILE).decodeToString(),
                     platformTodayIsoDate(),
                 )
@@ -73,5 +76,4 @@ internal suspend fun TandemMobileSession.removeSampleBudgets() {
         .forEach { removeBudgetFromDevice(it, vault = null) }
 }
 
-private const val EMPTY_BUDGET_FILE = "files/empty-budget.sqlite"
 private const val SAMPLE_BUDGET_FILE = "files/demo-budget.json"

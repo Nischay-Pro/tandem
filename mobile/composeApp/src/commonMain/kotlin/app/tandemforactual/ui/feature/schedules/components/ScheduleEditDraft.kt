@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 
 /** One "on specific days" entry of a monthly schedule: a day of the month, or the nth weekday ([value] -1 is the last). */
 internal data class SchedulePattern(
@@ -91,7 +92,7 @@ internal data class ScheduleDraftValues(
     val name: String = "",
     val amount: String = "",
     val amountMax: String = "",
-    val amountRule: String = "isapprox",
+    val amountRule: String = ISAPPROX_OPERATOR,
     val outflow: Boolean = true,
     val accountId: String = "",
     val payeeId: String = "",

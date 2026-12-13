@@ -31,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.ADD_ACCOUNTS_ACTION
+import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -286,19 +289,8 @@ private fun appHeaderTitle(
     liveAccounts: List<LiveAccountSummary>,
     liveBudgetMonth: LiveBudgetMonthSummary?,
     activitySelectionTotalMinor: Long?,
-): String {
-    val headerCategoryGroups = liveBudgetMonth?.groups.orEmpty()
-    val headerGroup =
-        headerCategoryGroups.firstOrNull { it.id == state.selectedCategoryGroupId }
-            ?: headerCategoryGroups.firstOrNull()
-    val headerGroupName = headerGroup?.name
-    val headerCategoryName =
-        headerCategoryGroups
-            .asSequence()
-            .flatMap { it.categories.asSequence() }
-            .firstOrNull { it.id == state.selectedCategoryId }
-            ?.name
-    return when (route) {
+): String =
+    when (route) {
         AppRoute.NEW_TRANSACTION -> {
             stringResource(Res.string.header_add_transaction)
         }
@@ -307,12 +299,8 @@ private fun appHeaderTitle(
             state.selectedBudget.ifBlank { stringResource(Res.string.header_choose_a_budget) }
         }
 
-        AppRoute.CATEGORY_GROUP -> {
-            headerGroupName ?: stringResource(Res.string.header_category_group)
-        }
-
-        AppRoute.CATEGORY_DETAIL -> {
-            headerCategoryName ?: stringResource(Res.string.header_category)
+        AppRoute.CATEGORY_GROUP, AppRoute.CATEGORY_DETAIL -> {
+            categoryHeaderTitle(route, state, liveBudgetMonth)
         }
 
         AppRoute.ACCOUNT_DETAIL -> {
@@ -329,10 +317,42 @@ private fun appHeaderTitle(
             activitySelectionTotalMinor?.let(state::maskedCurrency) ?: stringResource(route.title)
         }
 
-        AppRoute.CONFLICT_REVIEW -> {
-            stringResource(route.title)
+        AppRoute.REPORT_DETAIL, AppRoute.CUSTOM_REPORT, AppRoute.RESIDENCE_PERIOD, AppRoute.SHARED_BILL_EDIT -> {
+            editorHeaderTitle(route, state)
         }
 
+        else -> {
+            stringResource(route.title)
+        }
+    }
+
+@Composable
+private fun categoryHeaderTitle(
+    route: AppRoute,
+    state: AppState,
+    liveBudgetMonth: LiveBudgetMonthSummary?,
+): String {
+    val headerCategoryGroups = liveBudgetMonth?.groups.orEmpty()
+    return if (route == AppRoute.CATEGORY_GROUP) {
+        val headerGroup =
+            headerCategoryGroups.firstOrNull { it.id == state.selectedCategoryGroupId }
+                ?: headerCategoryGroups.firstOrNull()
+        headerGroup?.name ?: stringResource(Res.string.header_category_group)
+    } else {
+        headerCategoryGroups
+            .asSequence()
+            .flatMap { it.categories.asSequence() }
+            .firstOrNull { it.id == state.selectedCategoryId }
+            ?.name ?: stringResource(Res.string.header_category)
+    }
+}
+
+@Composable
+private fun editorHeaderTitle(
+    route: AppRoute,
+    state: AppState,
+): String =
+    when (route) {
         AppRoute.REPORT_DETAIL -> {
             ReportKind.entries
                 .firstOrNull { it.name == state.selectedReportKindName }
@@ -350,15 +370,10 @@ private fun appHeaderTitle(
             )
         }
 
-        AppRoute.SHARED_BILL_EDIT -> {
+        else -> {
             stringResource(if (state.selectedSharedBillId.isBlank()) Res.string.header_add_shared_bill else route.title)
         }
-
-        else -> {
-            stringResource(route.title)
-        }
     }
-}
 
 /** Route-specific actions at the end of the standard header row. */
 @Composable
@@ -378,7 +393,7 @@ private fun AppHeaderActions(
     val palette = tandemPalette
     when (route) {
         AppRoute.CHOOSE_PAYEE -> {
-            if (state.selectedBudgetId.isNotBlank() && state.transactionType != "Transfer") {
+            if (state.selectedBudgetId.isNotBlank() && state.transactionType != TRANSFER) {
                 TandemIconButton(
                     Lucide.Tags,
                     stringResource(Res.string.route_manage_payees),
@@ -426,14 +441,26 @@ private fun AppHeaderActions(
         }
 
         else -> {
-            if (route == AppRoute.HOME) {
-                AdvancedModeSwitch(state)
-                Spacer(Modifier.width(TandemSpacing.small))
-            }
-            if (route.isTab(state.interfaceMode)) MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
-            if (route.isTransactionForm()) TandemModalCloseButton(onClick = onBack)
+            DefaultHeaderActions(route, state, syncStatus, pendingWriteStatuses, onSync, onBack)
         }
     }
+}
+
+@Composable
+private fun DefaultHeaderActions(
+    route: AppRoute,
+    state: AppState,
+    syncStatus: MainCloudStatus,
+    pendingWriteStatuses: Collection<String>,
+    onSync: () -> Unit,
+    onBack: () -> Unit,
+) {
+    if (route == AppRoute.HOME) {
+        AdvancedModeSwitch(state)
+        Spacer(Modifier.width(TandemSpacing.small))
+    }
+    if (route.isTab(state.interfaceMode)) MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
+    if (route.isTransactionForm()) TandemModalCloseButton(onClick = onBack)
 }
 
 /** Search toggle and overflow menu on the accounts header. */
@@ -461,11 +488,11 @@ private fun AccountsHeaderActions(
             onDismiss = { headerMenuExpanded = false },
             onAddAccount = {
                 headerMenuExpanded = false
-                state.accountsRequestedAction = "add"
+                state.accountsRequestedAction = ADD_ACCOUNTS_ACTION
             },
             onManageBanks = {
                 headerMenuExpanded = false
-                state.accountsRequestedAction = "banks"
+                state.accountsRequestedAction = LINKED_BANKS_ACCOUNTS_ACTION
             },
             onSwitchBudget = {
                 headerMenuExpanded = false

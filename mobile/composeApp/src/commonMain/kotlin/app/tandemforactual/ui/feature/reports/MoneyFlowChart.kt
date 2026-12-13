@@ -55,7 +55,7 @@ import app.tandemforactual.data.flow.FlowLayout
 import app.tandemforactual.data.flow.FlowLayoutSpec
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.layoutMoneyFlow
-import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
+import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemTypography

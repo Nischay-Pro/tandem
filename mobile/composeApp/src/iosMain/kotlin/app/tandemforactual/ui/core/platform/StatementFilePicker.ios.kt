@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.ui.core.DEFAULT_STATEMENT_FILE_NAME
+import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
+import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
@@ -67,7 +70,7 @@ private class StatementDocumentPickerDelegate(
     ) {
         val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
         val path = url.path ?: return
-        val filename = url.lastPathComponent ?: "statement.csv"
+        val filename = url.lastPathComponent ?: DEFAULT_STATEMENT_FILE_NAME
         scope.launch {
             val file = withContext(Dispatchers.Default) { readStatementFile(path, filename, binary) }
             withContext(Dispatchers.Main) { onPicked(file) }
@@ -87,19 +90,14 @@ internal fun readStatementFile(
     return try {
         val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, null)
         val fileSize = (attributes?.get(NSFileSize) as? NSNumber)?.longLongValue
-        if (fileSize != null && fileSize > limit) {
-            return PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-        }
-        val data =
-            NSFileManager.defaultManager.contentsAtPath(path)
-                ?: return PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
-        if (data.length.toLong() > limit) {
-            return PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-        }
-        if (binary) {
-            PickedStatementFile(filename, null, bytes = data.copyBytes())
-        } else {
-            PickedStatementFile(filename, decodeStatementBytes(data.copyBytes()))
+        val sizeTooLarge = fileSize != null && fileSize > limit
+        val data = if (sizeTooLarge) null else NSFileManager.defaultManager.contentsAtPath(path)
+        when {
+            sizeTooLarge -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
+            data == null -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
+            data.length.toLong() > limit -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
+            binary -> PickedStatementFile(filename, null, bytes = data.copyBytes())
+            else -> PickedStatementFile(filename, decodeStatementBytes(data.copyBytes()))
         }
     } catch (error: CancellationException) {
         throw error

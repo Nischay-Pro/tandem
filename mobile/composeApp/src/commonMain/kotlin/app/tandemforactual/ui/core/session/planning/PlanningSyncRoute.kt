@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.PlanningFolderMemory
 import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
@@ -177,8 +178,6 @@ private class PreferenceFolderMemory(
 
     override suspend fun save(state: String) = store.putValue(name, state)
 }
-
-private const val HEX_RADIX = 16
 
 /** One budget in one folder, so choosing another folder starts reading it from the beginning. */
 private fun memoryKey(

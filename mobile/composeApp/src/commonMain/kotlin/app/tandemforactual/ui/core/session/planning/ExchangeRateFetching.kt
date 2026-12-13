@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.exchangeRates
 import app.tandemforactual.data.planning.fetchedRateChanges
 import app.tandemforactual.data.planning.save
 import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.ui.core.RATE_LIMITED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -107,7 +108,7 @@ data class ExchangeRateFetching(
         const val ERROR = "exchangeRatesError"
         const val SOURCE = "frankfurter"
         private const val UNREACHABLE = "unreachable"
-        private const val RATE_LIMITED = "rate_limited"
+        private const val RATE_LIMITED = RATE_LIMITED_ERROR_CODE
         private const val UNKNOWN_CURRENCY = "unknown_currency"
         private const val INVALID_ADDRESS = "invalid_address"
         private const val BAD_RESPONSE = "bad_response"

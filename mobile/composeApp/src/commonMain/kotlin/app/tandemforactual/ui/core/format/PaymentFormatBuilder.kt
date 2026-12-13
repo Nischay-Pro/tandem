@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.payment_part_account
 import app.tandemforactual.ui.generated.resources.payment_part_amount
@@ -16,12 +21,12 @@ internal enum class PaymentPart(
     /** Its text varies in length, like a name, so it takes as little as it can and the words after it decide where it ends. */
     private val varies: Boolean = false,
 ) {
-    AMOUNT("amount", Res.string.payment_part_amount),
-    PAYEE("payee", Res.string.payment_part_payee, varies = true),
-    ACCOUNT("account", Res.string.payment_part_account),
-    DATE("date", Res.string.payment_part_date, varies = true),
+    AMOUNT(AMOUNT_FIELD, Res.string.payment_part_amount),
+    PAYEE(PAYEE_FIELD, Res.string.payment_part_payee, varies = true),
+    ACCOUNT(ACCOUNT_FIELD, Res.string.payment_part_account),
+    DATE(DATE_FIELD, Res.string.payment_part_date, varies = true),
     REFERENCE("ref", Res.string.payment_part_reference),
-    DIRECTION("type", Res.string.payment_part_direction),
+    DIRECTION(TYPE_FIELD, Res.string.payment_part_direction),
     ;
 
     /** Whether the part marked as [text] varies in length: always for names and dates, and for any mark of several words. */
@@ -158,11 +163,7 @@ private fun messageLiteral(text: String): String =
                 }
 
                 ch.isDigit() -> {
-                    while (index < text.length &&
-                        (text[index].isDigit() || (text[index] in ",." && text.getOrNull(index + 1)?.isDigit() == true))
-                    ) {
-                        index++
-                    }
+                    while (continuesNumber(text, index)) index++
                     append("""[\d,.]+""")
                 }
 
@@ -174,6 +175,14 @@ private fun messageLiteral(text: String): String =
             }
         }
     }
+
+private fun continuesNumber(
+    text: String,
+    index: Int,
+): Boolean {
+    val ch = text.getOrNull(index) ?: return false
+    return ch.isDigit() || (ch in ",." && text.getOrNull(index + 1)?.isDigit() == true)
+}
 
 private fun lastWords(text: String): String = LEADING_CONTEXT.find(text)?.value.orEmpty()
 

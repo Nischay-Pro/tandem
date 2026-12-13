@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -98,10 +101,10 @@ internal data class TransactionSplitDraft(
                         add(
                             buildJsonObject {
                                 put("key", line.key)
-                                put("amount", line.amountText)
-                                put("category", line.categoryId)
+                                put(AMOUNT_FIELD, line.amountText)
+                                put(CATEGORY_FIELD, line.categoryId)
                                 put("categoryName", line.categoryName)
-                                line.id?.let { put("id", it) }
+                                line.id?.let { put(ID_FIELD, it) }
                             },
                         )
                     }
@@ -120,10 +123,10 @@ internal data class TransactionSplitDraft(
                     val key = (line["key"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
                     SplitLine(
                         key = key,
-                        amountText = line.text("amount").orEmpty(),
-                        categoryId = line.text("category").orEmpty(),
+                        amountText = line.text(AMOUNT_FIELD).orEmpty(),
+                        categoryId = line.text(CATEGORY_FIELD).orEmpty(),
                         categoryName = line.text("categoryName").orEmpty(),
-                        id = line.text("id"),
+                        id = line.text(ID_FIELD),
                     )
                 } ?: return null
             return TransactionSplitDraft(lines, (saved["picking"] as? JsonPrimitive)?.intOrNull)

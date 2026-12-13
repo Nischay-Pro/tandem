@@ -7,6 +7,10 @@ import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
@@ -68,9 +72,9 @@ internal fun activityCategoryGroups(
     return categories
         .mapNotNull { record ->
             val body = record.recordBody() ?: return@mapNotNull null
-            val groupId = body.stringValue("group") ?: body.stringValue("cat_group") ?: body.stringValue("group_id")
+            val groupId = body.stringValue(GROUP_FIELD) ?: body.stringValue(CAT_GROUP_COLUMN) ?: body.stringValue(GROUP_ID_COLUMN)
             val group = groupId?.let(groupsById::get)
-            val income = body.booleanValue("is_income") == true || group?.recordBody()?.booleanValue("is_income") == true
+            val income = body.booleanValue(IS_INCOME_COLUMN) == true || group?.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true
             record.recordId to ActivityCategoryGroup(groupId, group?.recordName().orEmpty(), income)
         }.toMap()
 }

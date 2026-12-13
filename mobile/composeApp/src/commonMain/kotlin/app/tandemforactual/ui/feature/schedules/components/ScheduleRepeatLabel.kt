@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.feature.schedules.components
 
+import app.tandemforactual.ui.core.FREQUENCY_FIELD
+import app.tandemforactual.ui.core.START_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
+import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -118,13 +122,13 @@ private val ORDINALS =
 internal fun ordinal(n: Int): UiText = ORDINALS.getOrNull(n - 1)?.let { uiText(it) } ?: n.toString().asUiText()
 
 private fun startDay(config: JsonObject): Int? {
-    val start = config["start"]?.jsonPrimitive?.contentOrNull ?: return null
+    val start = config[START_FIELD]?.jsonPrimitive?.contentOrNull ?: return null
     return start.takeLast(2).toIntOrNull()
 }
 
 private fun weekdayWords(pattern: JsonObject): UiText {
-    val name = WEEKDAY_NAMES[pattern["type"]?.jsonPrimitive?.contentOrNull]?.let { uiText(it) } ?: "".asUiText()
-    return when (val value = pattern["value"]?.jsonPrimitive?.intOrNull ?: 1) {
+    val name = WEEKDAY_NAMES[pattern[TYPE_FIELD]?.jsonPrimitive?.contentOrNull]?.let { uiText(it) } ?: "".asUiText()
+    return when (val value = pattern[VALUE_FIELD]?.jsonPrimitive?.intOrNull ?: 1) {
         -1 -> uiText(Res.string.schedules_repeat_last_weekday, name)
         else -> uiText(Res.string.schedules_repeat_nth_weekday, ordinal(value), name)
     }
@@ -153,12 +157,16 @@ internal fun scheduleRepeatLabel(dateJson: String): UiText {
     if (value is JsonPrimitive) return uiText(Res.string.schedules_repeat_once_on, formatLiveDate(value.contentOrNull))
     val config = value as? JsonObject ?: return uiText(Res.string.schedules_repeats)
     val interval = config["interval"]?.jsonPrimitive?.intOrNull ?: 1
-    val frequency = config["frequency"]?.jsonPrimitive?.contentOrNull
+    val frequency = config[FREQUENCY_FIELD]?.jsonPrimitive?.contentOrNull
     val every = everyWords(frequency, interval)
     if (frequency != "monthly") return every
     val patterns = (config["patterns"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-    val days = patterns.filter { it["type"]?.jsonPrimitive?.contentOrNull == "day" }.mapNotNull { it["value"]?.jsonPrimitive?.intOrNull }
-    val weekdays = patterns.filter { it["type"]?.jsonPrimitive?.contentOrNull != "day" }
+    val days =
+        patterns
+            .filter {
+                it[TYPE_FIELD]?.jsonPrimitive?.contentOrNull == "day"
+            }.mapNotNull { it[VALUE_FIELD]?.jsonPrimitive?.intOrNull }
+    val weekdays = patterns.filter { it[TYPE_FIELD]?.jsonPrimitive?.contentOrNull != "day" }
     val on =
         when {
             weekdays.isNotEmpty() -> weekdays.map(::weekdayWords).joinedWithAnd()

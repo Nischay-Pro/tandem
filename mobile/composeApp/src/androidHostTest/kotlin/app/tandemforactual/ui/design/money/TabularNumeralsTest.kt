@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
+import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.ListRow
@@ -16,7 +17,6 @@ import app.tandemforactual.ui.design.templates.AmountHero
 import app.tandemforactual.ui.design.templates.SettingRow
 import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.theme.AccentChoice
-import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS_STYLE
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode

@@ -26,6 +26,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
+import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -68,12 +72,12 @@ internal class StepDraft(
 
     fun toStep(): VestingStep? {
         val y = years.toIntOrNull() ?: return null
-        val p = percent.toIntOrNull()?.coerceIn(0, 100) ?: return null
-        return VestingStep(y, p * 100)
+        val p = percent.toIntOrNull()?.coerceIn(0, PERCENT) ?: return null
+        return VestingStep(y, p * BASIS_POINTS_PER_PERCENT)
     }
 
     companion object {
-        fun of(step: VestingStep) = StepDraft(step.years.toString(), (step.basisPoints / 100).toString())
+        fun of(step: VestingStep) = StepDraft(step.years.toString(), (step.basisPoints / BASIS_POINTS_PER_PERCENT).toString())
     }
 }
 
@@ -143,7 +147,7 @@ internal fun AdvancedMatchCard(
                 VestingSteps(steps)
                 if (steps.isNotEmpty()) {
                     TextFieldCard(stringResource(Res.string.retirement_vesting_year_joined), joined.year, {
-                        joined.onYear(it.filter(Char::isDigit).take(4))
+                        joined.onYear(it.filter(Char::isDigit).take(YEAR_LENGTH))
                     }, digits)
                     Text(
                         stringResource(Res.string.retirement_vesting_month_joined),
@@ -151,7 +155,7 @@ internal fun AdvancedMatchCard(
                         fontSize = TandemTypography.label,
                     )
                     PillGrid(
-                        (1..12).map<Int, Pair<Int?, String>> {
+                        (1..MONTHS_PER_YEAR).map<Int, Pair<Int?, String>> {
                             it to formatShortMonthName(it)
                         },
                         joined.month,
@@ -195,6 +199,6 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
         icon = Lucide.Plus,
     ) {
         val last = steps.lastOrNull()?.toStep()
-        steps.add(StepDraft(((last?.years ?: 0) + 1).toString(), "100"))
+        steps.add(StepDraft(((last?.years ?: 0) + 1).toString(), PERCENT.toString()))
     }
 }

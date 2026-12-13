@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -175,7 +176,7 @@ private fun categoryDetailModel(
         remember(categoryRecords) {
             HashMap<String, Boolean>().apply {
                 categoryRecords.forEach { record ->
-                    getOrPut(record.recordId) { record.recordBody()?.booleanValue("is_income") ?: false }
+                    getOrPut(record.recordId) { record.recordBody()?.booleanValue(IS_INCOME_COLUMN) ?: false }
                 }
             }
         }

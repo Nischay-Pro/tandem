@@ -1,4 +1,45 @@
 package app.tandemforactual.ui.feature.rules
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.ACTIONS_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.AND_CONDITIONS_OP
+import app.tandemforactual.ui.core.APPEND_NOTES_ACTION
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.CONDITIONS_FIELD
+import app.tandemforactual.ui.core.CONDITIONS_OP_FIELD
+import app.tandemforactual.ui.core.CONTAINS_OPERATOR
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.DEFAULT_STAGE
+import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
+import app.tandemforactual.ui.core.GTE_OPERATOR
+import app.tandemforactual.ui.core.GT_OPERATOR
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
+import app.tandemforactual.ui.core.INFLOW_FIELD
+import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
+import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
+import app.tandemforactual.ui.core.IS_NOT_OPERATOR
+import app.tandemforactual.ui.core.IS_OPERATOR
+import app.tandemforactual.ui.core.LTE_OPERATOR
+import app.tandemforactual.ui.core.LT_OPERATOR
+import app.tandemforactual.ui.core.MATCHES_OPERATOR
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.NUM1_FIELD
+import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.OPTIONS_FIELD
+import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.OUTFLOW_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.POST_STAGE
+import app.tandemforactual.ui.core.PREPEND_NOTES_ACTION
+import app.tandemforactual.ui.core.PRE_STAGE
+import app.tandemforactual.ui.core.RULE_FIELD_KEY
+import app.tandemforactual.ui.core.SET_OPERATOR
+import app.tandemforactual.ui.core.STAGE_FIELD
+import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.signedAmount
@@ -58,15 +99,15 @@ internal enum class RuleConditionField(
     val label: StringResource,
     val ops: List<String>,
 ) {
-    PAYEE("payee", Res.string.sync_field_payee, ID_OPS),
-    IMPORTED_PAYEE("imported_payee", Res.string.sync_history_field_imported_description, TEXT_OPS),
-    NOTES("notes", Res.string.sync_field_notes, TEXT_OPS),
-    ACCOUNT("account", Res.string.sync_field_account, ID_OPS),
-    CATEGORY("category", Res.string.sync_field_category, ID_OPS),
-    AMOUNT("amount", Res.string.sync_field_amount, AMOUNT_OPS),
-    MONEY_OUT("amount", Res.string.schedules_money_out, AMOUNT_OPS),
-    MONEY_IN("amount", Res.string.schedules_money_in, AMOUNT_OPS),
-    DATE("date", Res.string.sync_field_date, DATE_OPS),
+    PAYEE(PAYEE_FIELD, Res.string.sync_field_payee, ID_OPS),
+    IMPORTED_PAYEE(IMPORTED_PAYEE_COLUMN, Res.string.sync_history_field_imported_description, TEXT_OPS),
+    NOTES(NOTES_FIELD, Res.string.sync_field_notes, TEXT_OPS),
+    ACCOUNT(ACCOUNT_FIELD, Res.string.sync_field_account, ID_OPS),
+    CATEGORY(CATEGORY_FIELD, Res.string.sync_field_category, ID_OPS),
+    AMOUNT(AMOUNT_FIELD, Res.string.sync_field_amount, AMOUNT_OPS),
+    MONEY_OUT(AMOUNT_FIELD, Res.string.schedules_money_out, AMOUNT_OPS),
+    MONEY_IN(AMOUNT_FIELD, Res.string.schedules_money_in, AMOUNT_OPS),
+    DATE(DATE_FIELD, Res.string.sync_field_date, DATE_OPS),
     ;
 
     val usesIds: Boolean get() = ops === ID_OPS
@@ -74,13 +115,13 @@ internal enum class RuleConditionField(
     val usesDate: Boolean get() = ops === DATE_OPS
 
     /** The comparisons the server's Actual accepts; a date range needs Actual 26.12. */
-    fun ops(dateRanges: Boolean): List<String> = if (usesDate && !dateRanges) ops - "isbetween" else ops
+    fun ops(dateRanges: Boolean): List<String> = if (usesDate && !dateRanges) ops - IS_BETWEEN_OPERATOR else ops
 }
 
-private val ID_OPS = listOf("is", "isNot", "oneOf", "notOneOf")
-private val TEXT_OPS = listOf("is", "isNot", "contains", "doesNotContain", "matches")
-private val AMOUNT_OPS = listOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte")
-private val DATE_OPS = listOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte")
+private val ID_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR, ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)
+private val TEXT_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR, CONTAINS_OPERATOR, DOES_NOT_CONTAIN_OPERATOR, MATCHES_OPERATOR)
+private val AMOUNT_OPS = listOf(IS_OPERATOR, ISAPPROX_OPERATOR, IS_BETWEEN_OPERATOR, GT_OPERATOR, GTE_OPERATOR, LT_OPERATOR, LTE_OPERATOR)
+private val DATE_OPS = listOf(IS_OPERATOR, ISAPPROX_OPERATOR, IS_BETWEEN_OPERATOR, GT_OPERATOR, GTE_OPERATOR, LT_OPERATOR, LTE_OPERATOR)
 private val ISO_DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
 
 internal enum class RuleActionKind(
@@ -88,16 +129,16 @@ internal enum class RuleActionKind(
     val field: String?,
     val op: String,
 ) {
-    SET_CATEGORY(Res.string.activity_bulk_set_category, "category", "set"),
-    SET_PAYEE(Res.string.activity_bulk_set_payee, "payee", "set"),
-    SET_ACCOUNT(Res.string.rules_action_set_account, "account", "set"),
-    SET_NOTES(Res.string.rules_action_set_notes, "notes", "set"),
-    PREPEND_NOTES(Res.string.rules_action_prepend_notes, null, "prepend-notes"),
-    APPEND_NOTES(Res.string.rules_action_append_notes, null, "append-notes"),
-    SET_CLEARED(Res.string.rules_action_set_cleared, "cleared", "set"),
+    SET_CATEGORY(Res.string.activity_bulk_set_category, CATEGORY_FIELD, SET_OPERATOR),
+    SET_PAYEE(Res.string.activity_bulk_set_payee, PAYEE_FIELD, SET_OPERATOR),
+    SET_ACCOUNT(Res.string.rules_action_set_account, ACCOUNT_FIELD, SET_OPERATOR),
+    SET_NOTES(Res.string.rules_action_set_notes, NOTES_FIELD, SET_OPERATOR),
+    PREPEND_NOTES(Res.string.rules_action_prepend_notes, null, PREPEND_NOTES_ACTION),
+    APPEND_NOTES(Res.string.rules_action_append_notes, null, APPEND_NOTES_ACTION),
+    SET_CLEARED(Res.string.rules_action_set_cleared, CLEARED_FIELD, SET_OPERATOR),
     ;
 
-    val usesId: Boolean get() = this.field in setOf("category", "payee", "account")
+    val usesId: Boolean get() = this.field in setOf(CATEGORY_FIELD, PAYEE_FIELD, ACCOUNT_FIELD)
 }
 
 internal enum class RuleStage(
@@ -105,9 +146,9 @@ internal enum class RuleStage(
     val label: StringResource,
     val detail: StringResource,
 ) {
-    PRE("pre", Res.string.rules_stage_first, Res.string.rules_stage_first_detail),
-    DEFAULT("default", Res.string.rules_stage_normal, Res.string.rules_stage_normal_detail),
-    POST("post", Res.string.rules_stage_last, Res.string.rules_stage_last_detail),
+    PRE(PRE_STAGE, Res.string.rules_stage_first, Res.string.rules_stage_first_detail),
+    DEFAULT(DEFAULT_STAGE, Res.string.rules_stage_normal, Res.string.rules_stage_normal_detail),
+    POST(POST_STAGE, Res.string.rules_stage_last, Res.string.rules_stage_last_detail),
 }
 
 /** Why a rule draft can't be saved yet. */
@@ -143,51 +184,51 @@ internal data class RuleDraft(
 /** Returns null when the rule uses anything the editor can't show faithfully. */
 internal fun JsonObject.toRuleDraftOrNull(formatAmount: (Long) -> String): RuleDraft? {
     val stage =
-        when ((this["stage"] as? JsonPrimitive)?.contentOrNull) {
-            "pre" -> RuleStage.PRE
-            "post" -> RuleStage.POST
-            null, "default" -> RuleStage.DEFAULT
+        when ((this[STAGE_FIELD] as? JsonPrimitive)?.contentOrNull) {
+            PRE_STAGE -> RuleStage.PRE
+            POST_STAGE -> RuleStage.POST
+            null, DEFAULT_STAGE -> RuleStage.DEFAULT
             else -> return null
         }
     val matchAll =
-        when ((this["conditionsOp"] as? JsonPrimitive)?.contentOrNull) {
+        when ((this[CONDITIONS_OP_FIELD] as? JsonPrimitive)?.contentOrNull) {
             "or" -> false
-            null, "and" -> true
+            null, AND_CONDITIONS_OP -> true
             else -> return null
         }
     val conditions =
-        (this["conditions"] as? JsonArray ?: return null).map {
+        (this[CONDITIONS_FIELD] as? JsonArray ?: return null).map {
             (it as? JsonObject)?.toConditionDraft(formatAmount)
                 ?: return null
         }
-    val actions = (this["actions"] as? JsonArray ?: return null).map { (it as? JsonObject)?.toActionDraft() ?: return null }
+    val actions = (this[ACTIONS_FIELD] as? JsonArray ?: return null).map { (it as? JsonObject)?.toActionDraft() ?: return null }
     if (conditions.isEmpty() || actions.isEmpty()) return null
     return RuleDraft(stage, matchAll, conditions, actions)
 }
 
 private fun JsonObject.toConditionDraft(formatAmount: (Long) -> String): RuleConditionDraft? {
-    val wireField = (this["field"] as? JsonPrimitive)?.contentOrNull ?: return null
-    val op = (this["op"] as? JsonPrimitive)?.contentOrNull ?: return null
-    val options = this["options"] as? JsonObject
-    val inflow = (options?.get("inflow") as? JsonPrimitive)?.booleanOrNull == true
-    val outflow = (options?.get("outflow") as? JsonPrimitive)?.booleanOrNull == true
-    if (options != null && options.keys.any { it !in setOf("inflow", "outflow") }) return null
+    val wireField = (this[RULE_FIELD_KEY] as? JsonPrimitive)?.contentOrNull ?: return null
+    val op = (this[OP_FIELD] as? JsonPrimitive)?.contentOrNull ?: return null
+    val options = this[OPTIONS_FIELD] as? JsonObject
+    val inflow = (options?.get(INFLOW_FIELD) as? JsonPrimitive)?.booleanOrNull == true
+    val outflow = (options?.get(OUTFLOW_FIELD) as? JsonPrimitive)?.booleanOrNull == true
+    if (options != null && options.keys.any { it !in setOf(INFLOW_FIELD, OUTFLOW_FIELD) }) return null
     if (inflow && outflow) return null
     val field =
         when {
-            wireField == "amount" && outflow -> RuleConditionField.MONEY_OUT
-            wireField == "amount" && inflow -> RuleConditionField.MONEY_IN
-            wireField == "amount" -> RuleConditionField.AMOUNT
+            wireField == AMOUNT_FIELD && outflow -> RuleConditionField.MONEY_OUT
+            wireField == AMOUNT_FIELD && inflow -> RuleConditionField.MONEY_IN
+            wireField == AMOUNT_FIELD -> RuleConditionField.AMOUNT
             options != null && (inflow || outflow) -> return null
             else -> RuleConditionField.entries.firstOrNull { it.wire == wireField && !it.usesAmount } ?: return null
         }
     if (op !in field.ops) return null
-    val value = this["value"] ?: return null
+    val value = this[VALUE_FIELD] ?: return null
     return when {
-        field.usesAmount && op == "isbetween" -> {
+        field.usesAmount && op == IS_BETWEEN_OPERATOR -> {
             val range = value as? JsonObject ?: return null
-            val low = (range["num1"] as? JsonPrimitive)?.longOrNull ?: return null
-            val high = (range["num2"] as? JsonPrimitive)?.longOrNull ?: return null
+            val low = (range[NUM1_FIELD] as? JsonPrimitive)?.longOrNull ?: return null
+            val high = (range[NUM2_FIELD] as? JsonPrimitive)?.longOrNull ?: return null
             RuleConditionDraft(field, op, amountText = formatAmount(low), amountMaxText = formatAmount(high))
         }
 
@@ -195,16 +236,22 @@ private fun JsonObject.toConditionDraft(formatAmount: (Long) -> String): RuleCon
             RuleConditionDraft(field, op, amountText = formatAmount((value as? JsonPrimitive)?.longOrNull ?: return null))
         }
 
-        field.usesDate && op == "isbetween" -> {
+        field.usesDate && op == IS_BETWEEN_OPERATOR -> {
             val range = value as? JsonObject ?: return null
-            RuleConditionDraft(field, op, date = range["num1"].isoDate() ?: return null, dateTo = range["num2"].isoDate() ?: return null)
+            RuleConditionDraft(
+                field,
+                op,
+                date = range[NUM1_FIELD].isoDate() ?: return null,
+                dateTo =
+                    range[NUM2_FIELD].isoDate() ?: return null,
+            )
         }
 
         field.usesDate -> {
             RuleConditionDraft(field, op, date = value.isoDate() ?: return null)
         }
 
-        field.usesIds && op in setOf("oneOf", "notOneOf") -> {
+        field.usesIds && op in setOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR) -> {
             val ids = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull ?: return null } ?: return null
             RuleConditionDraft(field, op, ids = ids)
         }
@@ -223,11 +270,11 @@ private fun JsonObject.toConditionDraft(formatAmount: (Long) -> String): RuleCon
 private fun JsonElement?.isoDate(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { ISO_DATE.matches(it) }
 
 private fun JsonObject.toActionDraft(): RuleActionDraft? {
-    if (this["options"] != null) return null
-    val op = (this["op"] as? JsonPrimitive)?.contentOrNull ?: return null
-    val field = (this["field"] as? JsonPrimitive)?.contentOrNull
-    val kind = RuleActionKind.entries.firstOrNull { it.op == op && it.field == (if (op == "set") field else null) } ?: return null
-    val value = this["value"] as? JsonPrimitive ?: return null
+    if (this[OPTIONS_FIELD] != null) return null
+    val op = (this[OP_FIELD] as? JsonPrimitive)?.contentOrNull ?: return null
+    val field = (this[RULE_FIELD_KEY] as? JsonPrimitive)?.contentOrNull
+    val kind = RuleActionKind.entries.firstOrNull { it.op == op && it.field == (if (op == SET_OPERATOR) field else null) } ?: return null
+    val value = this[VALUE_FIELD] as? JsonPrimitive ?: return null
     return when {
         kind == RuleActionKind.SET_CLEARED -> RuleActionDraft(kind, cleared = value.booleanOrNull ?: return null)
         kind.usesId -> RuleActionDraft(kind, id = value.takeIf { it.isString }?.contentOrNull ?: return null)
@@ -245,10 +292,10 @@ internal fun RuleDraft.toRequestBody(parseAmount: (String) -> Long?): Result<Jso
     if (setFields.size != setFields.toSet().size) return problem(uiText(Res.string.rules_problem_field_set_twice))
     return Result.success(
         buildJsonObject {
-            put("stage", stage.wire)
-            put("conditionsOp", if (matchAll) "and" else "or")
-            put("conditions", buildJsonArray { conditions.forEach { add(it.toWire(parseAmount)) } })
-            put("actions", buildJsonArray { actions.forEach { add(it.toWire()) } })
+            put(STAGE_FIELD, stage.wire)
+            put(CONDITIONS_OP_FIELD, if (matchAll) AND_CONDITIONS_OP else "or")
+            put(CONDITIONS_FIELD, buildJsonArray { conditions.forEach { add(it.toWire(parseAmount)) } })
+            put(ACTIONS_FIELD, buildJsonArray { actions.forEach { add(it.toWire()) } })
         },
     )
 }
@@ -258,8 +305,8 @@ internal fun RuleDraft.toPreviewBody(parseAmount: (String) -> Long?): JsonObject
     val ready = conditions.filter { it.problem(parseAmount) == null }
     if (ready.isEmpty()) return null
     return buildJsonObject {
-        put("conditionsOp", if (matchAll) "and" else "or")
-        put("conditions", buildJsonArray { ready.forEach { add(it.toWire(parseAmount)) } })
+        put(CONDITIONS_OP_FIELD, if (matchAll) AND_CONDITIONS_OP else "or")
+        put(CONDITIONS_FIELD, buildJsonArray { ready.forEach { add(it.toWire(parseAmount)) } })
     }
 }
 
@@ -270,7 +317,7 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): UiText? 
     val high = signedAmount(amountMaxText, parseAmount)
     val label = uiText(field.label)
     return when {
-        field.usesAmount && op == "isbetween" -> {
+        field.usesAmount && op == IS_BETWEEN_OPERATOR -> {
             when {
                 low == null || high == null -> uiText(Res.string.rules_problem_both_amounts, label)
                 field == RuleConditionField.AMOUNT && low > high -> uiText(Res.string.rules_problem_lower_amount_first, label)
@@ -282,7 +329,7 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): UiText? 
             if (low == null) uiText(Res.string.rules_problem_amount, label) else null
         }
 
-        field.usesDate && op == "isbetween" -> {
+        field.usesDate && op == IS_BETWEEN_OPERATOR -> {
             if (date.isEmpty() || dateTo.isEmpty()) uiText(Res.string.rules_problem_both_dates, label) else null
         }
 
@@ -298,7 +345,7 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): UiText? 
             uiText(Res.string.rules_problem_text, label)
         }
 
-        op == "matches" && runCatching { Regex(text) }.isFailure -> {
+        op == MATCHES_OPERATOR && runCatching { Regex(text) }.isFailure -> {
             uiText(Res.string.rules_problem_pattern, label)
         }
 
@@ -332,10 +379,10 @@ private fun RuleActionDraft.problem(): UiText? =
 
 private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObject =
     buildJsonObject {
-        put("field", field.wire)
-        put("op", op)
+        put(RULE_FIELD_KEY, field.wire)
+        put(OP_FIELD, op)
         when {
-            field.usesAmount && op == "isbetween" -> {
+            field.usesAmount && op == IS_BETWEEN_OPERATOR -> {
                 val ends =
                     listOf(amountText, amountMaxText)
                         .map { signedAmount(it, parseAmount)!!.signedFor(field) }
@@ -343,23 +390,23 @@ private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObjec
                 put(
                     "range",
                     buildJsonObject {
-                        put("num1", ends.first())
-                        put("num2", ends.last())
+                        put(NUM1_FIELD, ends.first())
+                        put(NUM2_FIELD, ends.last())
                     },
                 )
             }
 
             field.usesAmount -> {
-                put("amountMinor", signedAmount(amountText, parseAmount)!!.signedFor(field))
+                put(AMOUNT_MINOR_FIELD, signedAmount(amountText, parseAmount)!!.signedFor(field))
             }
 
-            field.usesDate && op == "isbetween" -> {
+            field.usesDate && op == IS_BETWEEN_OPERATOR -> {
                 val ends = listOf(date, dateTo).sorted()
                 put(
                     "range",
                     buildJsonObject {
-                        put("num1", ends.first())
-                        put("num2", ends.last())
+                        put(NUM1_FIELD, ends.first())
+                        put(NUM2_FIELD, ends.last())
                     },
                 )
             }
@@ -368,7 +415,7 @@ private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObjec
                 put("text", date)
             }
 
-            field.usesIds && op in setOf("oneOf", "notOneOf") -> {
+            field.usesIds && op in setOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR) -> {
                 put("ids", buildJsonArray { ids.forEach { add(JsonPrimitive(it)) } })
             }
 
@@ -380,18 +427,18 @@ private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObjec
                 put("text", text)
             }
         }
-        if (field == RuleConditionField.MONEY_IN) put("inflow", true)
-        if (field == RuleConditionField.MONEY_OUT) put("outflow", true)
+        if (field == RuleConditionField.MONEY_IN) put(INFLOW_FIELD, true)
+        if (field == RuleConditionField.MONEY_OUT) put(OUTFLOW_FIELD, true)
     }
 
 private fun Long.signedFor(field: RuleConditionField): Long = if (field == RuleConditionField.AMOUNT) this else absoluteValue
 
 private fun RuleActionDraft.toWire(): JsonObject =
     buildJsonObject {
-        kind.field?.let { put("field", it) }
-        put("op", kind.op)
+        kind.field?.let { put(RULE_FIELD_KEY, it) }
+        put(OP_FIELD, kind.op)
         when {
-            kind == RuleActionKind.SET_CLEARED -> put("cleared", cleared)
+            kind == RuleActionKind.SET_CLEARED -> put(CLEARED_FIELD, cleared)
             kind.usesId -> put("text", id)
             else -> put("text", text)
         }
@@ -408,6 +455,6 @@ internal fun RuleConditionDraft.withField(next: RuleConditionField): RuleConditi
 internal fun RuleConditionDraft.withOp(next: String): RuleConditionDraft =
     when {
         next == op -> this
-        field.usesIds && next in setOf("is", "isNot") -> copy(op = next, ids = ids.take(1))
+        field.usesIds && next in setOf(IS_OPERATOR, IS_NOT_OPERATOR) -> copy(op = next, ids = ids.take(1))
         else -> copy(op = next)
     }

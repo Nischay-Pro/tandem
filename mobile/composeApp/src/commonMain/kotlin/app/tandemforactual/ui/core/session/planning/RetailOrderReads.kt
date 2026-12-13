@@ -9,6 +9,9 @@ import app.tandemforactual.data.orders.RetailOrder
 import app.tandemforactual.data.orders.RetailOrders
 import app.tandemforactual.data.orders.orderTransactions
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.PAYEE_RECORD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.SessionHost
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -40,10 +43,10 @@ internal suspend fun SessionHost.retailOrderTransactions(
         val records =
             repository.findRecords(
                 budgetId,
-                "transaction",
+                TRANSACTION_RECORD,
                 fromDate = ActualDates.addDays(first, -ORDER_DAYS_BEFORE),
                 throughDate = ActualDates.addDays(dates.max(), REFUND_DAYS_AFTER),
             )
-        orderTransactions(records, repository.findRecords(budgetId, "payee"), repository.findRecords(budgetId, "account"))
+        orderTransactions(records, repository.findRecords(budgetId, PAYEE_RECORD), repository.findRecords(budgetId, ACCOUNT_RECORD))
     }
 }

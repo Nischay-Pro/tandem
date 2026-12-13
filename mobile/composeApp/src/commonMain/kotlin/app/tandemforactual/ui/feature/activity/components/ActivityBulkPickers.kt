@@ -20,6 +20,10 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.noteTagName
 import app.tandemforactual.data.store.noteTags
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.DELETED_FIELD
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
@@ -107,21 +111,21 @@ internal fun activityBulkOptions(
                 sources.categories
                     .filterNot {
                         val body = it.recordBody()
-                        body?.booleanValue("hidden") == true || body?.booleanValue("deleted") == true
+                        body?.booleanValue(HIDDEN_FIELD) == true || body?.booleanValue(DELETED_FIELD) == true
                     }.mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
         }
 
         ActivityBulkPicker.PAYEE -> {
             listOf(ActivityBulkOption(null, none.payee)) +
                 sources.payees
-                    .filter { it.recordBody()?.stringValue("transfer_acct") == null }
+                    .filter { it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == null }
                     .mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
                     .sortedBy { it.title.lowercase() }
         }
 
         ActivityBulkPicker.ACCOUNT -> {
             sources.accounts
-                .filterNot { it.recordBody()?.booleanValue("closed") == true }
+                .filterNot { it.recordBody()?.booleanValue(CLOSED_FIELD) == true }
                 .mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
         }
 

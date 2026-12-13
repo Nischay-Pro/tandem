@@ -37,6 +37,11 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.skeleton_loading
 import org.jetbrains.compose.resources.stringResource
 
+private const val SKELETON_TITLE_LONG = 0.55f
+private const val SKELETON_TITLE_SHORT = 0.4f
+private const val SKELETON_DETAIL_SHORT = 0.35f
+private const val SKELETON_DETAIL_LONG = 0.5f
+
 /** Placeholder rows shaped like list rows, shown while the first page of a list loads. */
 @Composable
 internal fun SkeletonRows(
@@ -77,14 +82,14 @@ internal fun SkeletonRows(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     Row(
                         Modifier
-                            .fillMaxWidth(if (index % 2 == 0) 0.55f else 0.4f)
+                            .fillMaxWidth(if (index % 2 == 0) SKELETON_TITLE_LONG else SKELETON_TITLE_SHORT)
                             .height(12.dp)
                             .clip(shape)
                             .background(palette.border),
                     ) {}
                     Row(
                         Modifier
-                            .fillMaxWidth(if (index % 2 == 0) 0.35f else 0.5f)
+                            .fillMaxWidth(if (index % 2 == 0) SKELETON_DETAIL_SHORT else SKELETON_DETAIL_LONG)
                             .height(10.dp)
                             .clip(shape)
                             .background(palette.border),

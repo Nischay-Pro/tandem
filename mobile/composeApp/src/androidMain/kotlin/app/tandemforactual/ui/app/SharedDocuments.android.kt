@@ -9,13 +9,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
+import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
+import app.tandemforactual.ui.core.PLAIN_TEXT_MIME_TYPE
+import app.tandemforactual.ui.core.RECEIPTS_CACHE_FOLDER
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-internal enum class SharedDocumentKind { PDF, TEXT }
 
 /** A PDF, or an HTML or text file such as a saved order confirmation; anything else isn't read as a document. */
 internal fun sharedDocumentKind(
@@ -127,7 +128,7 @@ private fun drawPage(
         val bitmap = Bitmap.createBitmap(PDF_PAGE_WIDTH, height, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.WHITE)
         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-        val folder = File(context.cacheDir, "receipts").apply { mkdirs() }
+        val folder = File(context.cacheDir, RECEIPTS_CACHE_FOLDER).apply { mkdirs() }
         val file = File(folder, "order-${System.currentTimeMillis()}.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
         bitmap.recycle()
@@ -136,9 +137,9 @@ private fun drawPage(
         page.close()
     }
 
-private val TEXT_MIME_TYPES = setOf("text/plain", "text/html", "application/xhtml+xml", "message/rfc822")
+private val TEXT_MIME_TYPES = setOf(PLAIN_TEXT_MIME_TYPE, "text/html", "application/xhtml+xml", "message/rfc822")
 private val TEXT_EXTENSIONS = setOf("txt", "htm", "html", "eml")
-private const val MAX_TEXT_BYTES = 512 * 1024
+private const val MAX_TEXT_BYTES = 512 * BYTES_PER_KILOBYTE
 private const val MAX_PDF_PAGES = 5
 private const val PDF_TEXT_EXTENSION = 13
 private const val PDF_PAGE_WIDTH = 1_400

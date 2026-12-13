@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
+import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.TandemMobileSession

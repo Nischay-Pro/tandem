@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.core.session.budget
 
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ENABLED_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.parseQueuePayload
 import app.tandemforactual.ui.core.session.requiredAssignments
@@ -15,10 +19,10 @@ internal fun BudgetEditQueue.pendingCategoryBudgetOverrides(
     val overrides = mutableMapOf<String, Long>()
     budgetReorderQueue.moves.filter { it.budgetId == budgetId }.forEach { move ->
         val payload = move.payloadJson?.let(::parseQueuePayload) ?: return@forEach
-        if (payload.stringValue("month") != month) return@forEach
+        if (payload.stringValue(MONTH_FIELD) != month) return@forEach
         when (move.kind) {
             BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-                payload.longValue("amountMinor")?.let { overrides[move.itemId] = it }
+                payload.longValue(AMOUNT_MINOR_FIELD)?.let { overrides[move.itemId] = it }
             }
 
             BudgetReorderKind.APPLY_BUDGET_TEMPLATE, BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
@@ -39,12 +43,12 @@ internal fun BudgetEditQueue.pendingCategoryCarryoverOverrides(
         .filter { move ->
             move.budgetId == budgetId &&
                 move.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER &&
-                move.payloadJson?.let(::parseQueuePayload)?.stringValue("month") == month
+                move.payloadJson?.let(::parseQueuePayload)?.stringValue(MONTH_FIELD) == month
         }.associate {
             it.itemId to (
                 it.payloadJson
                     ?.let(::parseQueuePayload)
-                    ?.get("enabled")
+                    ?.get(ENABLED_FIELD)
                     ?.jsonPrimitive
                     ?.booleanOrNull ?: false
             )
@@ -59,5 +63,5 @@ internal fun BudgetEditQueue.noteOverridesFor(
         .filter { it.budgetId == budgetId && it.kind == kind }
         .associate { move ->
             val payload = move.payloadJson?.let(::parseQueuePayload)
-            move.itemId to payload?.stringValue("note").orEmpty()
+            move.itemId to payload?.stringValue(NOTE_FIELD).orEmpty()
         }

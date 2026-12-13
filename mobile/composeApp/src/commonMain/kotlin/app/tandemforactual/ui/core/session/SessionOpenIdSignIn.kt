@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -44,7 +45,7 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
         isServerReachable = false
         signInError =
             apiFailureMessage(
-                "network-error",
+                NETWORK_ERROR_CODE,
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_start_failed),

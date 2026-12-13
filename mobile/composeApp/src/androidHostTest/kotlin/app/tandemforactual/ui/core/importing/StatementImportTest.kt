@@ -25,11 +25,13 @@ class StatementImportTest {
             parseStatementImport(
                 filename = "date-bounds.csv",
                 contents =
-                    "Date,Payee,Amount\n" +
-                        "2036-11-10,Future bill,1.00\n" +
-                        "2036-11-11,Future,2.00\n" +
-                        "2062-03-04,Far future,3.00\n" +
-                        "1994-12-31,Too old,3.00\n",
+                    """
+                    Date,Payee,Amount
+                    2036-11-10,Future bill,1.00
+                    2036-11-11,Future,2.00
+                    2062-03-04,Far future,3.00
+                    1994-12-31,Too old,3.00
+                    """.trimIndent() + "\n",
             )
 
         assertEquals(
@@ -98,9 +100,11 @@ class StatementImportTest {
         val parsed =
             parseStatementImport(
                 "yen.csv",
-                "Date,Payee,Amount\n" +
-                    "11/01/2026,Market,1500\n" +
-                    "11/02/2026,Refund,\"-2,500\"\n",
+                """
+                Date,Payee,Amount
+                11/01/2026,Market,1500
+                11/02/2026,Refund,"-2,500"
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 0,
                 numberFormat = "comma-dot",
             )
@@ -124,7 +128,13 @@ class StatementImportTest {
         val usFormatted =
             parseStatementImport(
                 "yen-us-format.qif",
-                "!Type:Bank\nD11/01/2026\nT1,234\nPMarket\n^\n",
+                """
+                !Type:Bank
+                D11/01/2026
+                T1,234
+                PMarket
+                ^
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 0,
                 numberFormat = "comma-dot",
             )
@@ -133,7 +143,13 @@ class StatementImportTest {
         val europeanFormatted =
             parseStatementImport(
                 "yen-european-format.qif",
-                "!Type:Bank\nD11/01/2026\nT1.234\nPMarket\n^\n",
+                """
+                !Type:Bank
+                D11/01/2026
+                T1.234
+                PMarket
+                ^
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 0,
                 numberFormat = "dot-comma",
             )
@@ -142,7 +158,13 @@ class StatementImportTest {
         assertThrows(StatementImportParseException::class.java) {
             parseStatementImport(
                 "yen-us-decimal.qif",
-                "!Type:Bank\nD11/01/2026\nT1.234\nPMarket\n^\n",
+                """
+                !Type:Bank
+                D11/01/2026
+                T1.234
+                PMarket
+                ^
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 0,
                 numberFormat = "comma-dot",
             )
@@ -150,7 +172,13 @@ class StatementImportTest {
         assertThrows(StatementImportParseException::class.java) {
             parseStatementImport(
                 "yen-european-decimal.qif",
-                "!Type:Bank\nD11/01/2026\nT1,234\nPMarket\n^\n",
+                """
+                !Type:Bank
+                D11/01/2026
+                T1,234
+                PMarket
+                ^
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 0,
                 numberFormat = "dot-comma",
             )
@@ -158,13 +186,15 @@ class StatementImportTest {
     }
 
     @Test
-    fun parsesThreeDecimalAmountsInCsvQifAndOfx() {
+    fun parsesThreeDecimalAmountsInCsv() {
         val csv =
             parseStatementImport(
                 "three-decimal.csv",
-                "Date,Payee,Amount\n" +
-                    "11/01/2026,Cafe,1.234\n" +
-                    "11/02/2026,Market,-23.5\n",
+                """
+                Date,Payee,Amount
+                11/01/2026,Cafe,1.234
+                11/02/2026,Market,-23.5
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 3,
                 numberFormat = "comma-dot",
             )
@@ -184,7 +214,10 @@ class StatementImportTest {
         assertThrows(StatementImportParseException::class.java) {
             parseStatementImport(
                 "grouped.csv",
-                "Date,Payee,Amount\n11/01/2026,Market,\"1,234\"\n",
+                """
+                Date,Payee,Amount
+                11/01/2026,Market,"1,234"
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 3,
                 numberFormat = "comma-dot",
             )
@@ -193,16 +226,29 @@ class StatementImportTest {
         val european =
             parseStatementImport(
                 "three-decimal-europe.csv",
-                "Date;Payee;Amount\n11/01/2026;Market;1,234\n11/02/2026;Cafe;-2,5\n",
+                """
+                Date;Payee;Amount
+                11/01/2026;Market;1,234
+                11/02/2026;Cafe;-2,5
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 3,
                 numberFormat = "dot-comma",
             )
         assertEquals(listOf(123L, -250L), european.transactions.map { it.amountMinor })
+    }
 
+    @Test
+    fun parsesThreeDecimalAmountsInQifAndOfx() {
         val qif =
             parseStatementImport(
                 "three-decimal.qif",
-                "!Type:Bank\nD11/03/2026\nT-12.345\nPShop\n^\n",
+                """
+                !Type:Bank
+                D11/03/2026
+                T-12.345
+                PShop
+                ^
+                """.trimIndent() + "\n",
                 currencyFractionDigits = 3,
                 numberFormat = "comma-dot",
             )
@@ -223,9 +269,11 @@ class StatementImportTest {
         val parsed =
             parseStatementImport(
                 "bank.csv",
-                "Date,Payee,Debit,Credit,FitId,Memo\r\n" +
-                    "11/01/2026,\"Market, Main St.\",12.34,,row-1,Groceries\r\n" +
-                    "11/02/2026,Employer,,\"2,500.00\",row-2,Paycheck\r\n",
+                listOf(
+                    "Date,Payee,Debit,Credit,FitId,Memo",
+                    """11/01/2026,"Market, Main St.",12.34,,row-1,Groceries""",
+                    """11/02/2026,Employer,,"2,500.00",row-2,Paycheck""",
+                ).joinToString("\r\n", postfix = "\r\n"),
             )
 
         assertEquals(2, parsed.transactions.size)
@@ -242,9 +290,11 @@ class StatementImportTest {
     @Test
     fun inspectsCsvHeadersAndUsesAnExplicitColumnMappingForBankSpecificNames() {
         val statement =
-            "Posted On,Details,Money Out,Money In,Transaction Trace,Extra\n" +
-                "11/04/2026,Corner Market,18.50,,ref-1,Groceries\n" +
-                "11/05/2026,Payroll,,2500.00,ref-2,Paycheck\n"
+            """
+            Posted On,Details,Money Out,Money In,Transaction Trace,Extra
+            11/04/2026,Corner Market,18.50,,ref-1,Groceries
+            11/05/2026,Payroll,,2500.00,ref-2,Paycheck
+            """.trimIndent() + "\n"
         val layout = inspectStatementCsv(statement)
 
         assertEquals(
@@ -369,8 +419,10 @@ class StatementImportTest {
         val withCurrencyCode =
             parseStatementImport(
                 "bank.csv",
-                "Date,Description,Amount\n" +
-                    "10/31/2026,Household purchase,\"CAD -1,234.56\"\n",
+                """
+                Date,Description,Amount
+                10/31/2026,Household purchase,"CAD -1,234.56"
+                """.trimIndent() + "\n",
             )
         assertEquals(-123_456L, withCurrencyCode.transactions.single().amountMinor)
     }
@@ -380,11 +432,13 @@ class StatementImportTest {
         val parsed =
             parseStatementImport(
                 "dates.csv",
-                "Date,Payee,Amount\n" +
-                    "31.10.2026,Market,1.00\n" +
-                    "03 Nov 2026,Transit,2.00\n" +
-                    "\"Nov 3, 2026\",Cafe,3.00\n" +
-                    "2026/11/04,Pharmacy,4.00\n",
+                """
+                Date,Payee,Amount
+                31.10.2026,Market,1.00
+                03 Nov 2026,Transit,2.00
+                "Nov 3, 2026",Cafe,3.00
+                2026/11/04,Pharmacy,4.00
+                """.trimIndent() + "\n",
                 dateOrder = StatementDateOrder.DAY_MONTH_YEAR,
             )
 
@@ -403,9 +457,11 @@ class StatementImportTest {
     @Test
     fun repeatedReferenceValuesFallBackToDistinctStableImportIds() {
         val statement =
-            "Date,Payee,Amount,Reference\n" +
-                "11/01/2026,Market,12.00,statement_1\n" +
-                "11/01/2026,Market,12.00,statement_1\n"
+            """
+            Date,Payee,Amount,Reference
+            11/01/2026,Market,12.00,statement_1
+            11/01/2026,Market,12.00,statement_1
+            """.trimIndent() + "\n"
         val first = parseStatementImport("references.csv", statement).transactions.map { it.importedId }
         val retry = parseStatementImport("references.csv", statement).transactions.map { it.importedId }
 
@@ -419,11 +475,13 @@ class StatementImportTest {
         val parsed =
             parseStatementImport(
                 "amounts.csv",
-                "Date,Payee,Amount\n" +
-                    "11/01/2026,Market,\"1,234.56-\"\n" +
-                    "11/02/2026,Pet Clinic,12.34 DR\n" +
-                    "11/03/2026,Refund,12.34 CR\n" +
-                    "11/04/2026,Unclear,12.345\n",
+                """
+                Date,Payee,Amount
+                11/01/2026,Market,"1,234.56-"
+                11/02/2026,Pet Clinic,12.34 DR
+                11/03/2026,Refund,12.34 CR
+                11/04/2026,Unclear,12.345
+                """.trimIndent() + "\n",
             )
 
         assertEquals(listOf(-123_456L, -1_234L, 1_234L), parsed.transactions.map { it.amountMinor })
@@ -439,9 +497,11 @@ class StatementImportTest {
         val parsed =
             parseStatementImport(
                 "amounts.csv",
-                "Date,Payee,Amount\n" +
-                    "11/01/2026,Market,\"1,2x\"\n" +
-                    "11/02/2026,Cafe,12.34\n",
+                """
+                Date,Payee,Amount
+                11/01/2026,Market,"1,2x"
+                11/02/2026,Cafe,12.34
+                """.trimIndent() + "\n",
             )
 
         assertEquals(1, parsed.skippedRows)
@@ -470,7 +530,14 @@ class StatementImportTest {
         val qif =
             parseStatementImport(
                 "account.qif",
-                "!Type:Bank\nD11/03/2026\nT-42.18\nPCorner Market\nMGroceries\n^\n",
+                """
+                !Type:Bank
+                D11/03/2026
+                T-42.18
+                PCorner Market
+                MGroceries
+                ^
+                """.trimIndent() + "\n",
             )
         assertEquals("2026-11-03", qif.transactions.single().date)
         assertEquals(-4_218L, qif.transactions.single().amountMinor)
@@ -502,19 +569,23 @@ class StatementImportTest {
         val first =
             parseStatementImport(
                 "first.csv",
-                "Date,Amount,Payee\n" +
-                    "11/01/2026,-12.00,Target\n" +
-                    "11/02/2026,-5.00,Market\n" +
-                    "11/02/2026,-5.00,Market\n",
+                """
+                Date,Amount,Payee
+                11/01/2026,-12.00,Target
+                11/02/2026,-5.00,Market
+                11/02/2026,-5.00,Market
+                """.trimIndent() + "\n",
             )
         val overlapping =
             parseStatementImport(
                 "overlap.csv",
-                "Date,Amount,Payee\n" +
-                    "11/03/2026,-8.00,Coffee Shop\n" +
-                    "11/02/2026,-5.00,Market\n" +
-                    "11/01/2026,-12.00,Target\n" +
-                    "11/02/2026,-5.00,Market\n",
+                """
+                Date,Amount,Payee
+                11/03/2026,-8.00,Coffee Shop
+                11/02/2026,-5.00,Market
+                11/01/2026,-12.00,Target
+                11/02/2026,-5.00,Market
+                """.trimIndent() + "\n",
             )
 
         val firstIds = first.transactions.associate { it.payeeName to it.importedId }
@@ -556,10 +627,12 @@ class StatementImportTest {
         val parsed =
             parseStatementImport(
                 "card.csv",
-                "Date,Payee,Type,Amount\n" +
-                    "11/01/2026,Thank you,Payment,500.00\n" +
-                    "11/02/2026,Utility,Payment,-40.00\n" +
-                    "11/03/2026,Market,Purchase,12.00\n",
+                """
+                Date,Payee,Type,Amount
+                11/01/2026,Thank you,Payment,500.00
+                11/02/2026,Utility,Payment,-40.00
+                11/03/2026,Market,Purchase,12.00
+                """.trimIndent() + "\n",
             )
 
         assertEquals(listOf(50_000L, -4_000L, -1_200L), parsed.transactions.map { it.amountMinor })

@@ -15,6 +15,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -165,8 +166,4 @@ class RetailOrdersScreenTest {
         amountMinor = amount,
         budgetMonth = date.take(7),
     )
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

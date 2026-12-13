@@ -1,56 +1,13 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_amount_column
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_date_column
-import app.tandemforactual.ui.generated.resources.accounts_import_csv_no_header
-import app.tandemforactual.ui.generated.resources.accounts_import_csv_unfinished_quote
 import app.tandemforactual.ui.generated.resources.accounts_import_row_zero_skipped
-
-internal data class StatementCsvStructure(
-    val delimiter: Char,
-    val rows: List<List<String>>,
-    val headerIndex: Int?,
-    val dataStart: Int,
-    val dataEnd: Int = rows.size,
-) {
-    val header: List<String>
-        get() =
-            headerIndex?.let(rows::get)
-                ?: List(dataRows.maxOfOrNull { it.value.size } ?: 0) { "Column ${it + 1}" }
-
-    val dataRows: List<IndexedValue<List<String>>>
-        get() = rows.withIndex().toList().subList(dataStart, dataEnd)
-}
-
-internal fun readStatementCsvStructure(content: String): StatementCsvStructure {
-    val delimiter = detectCsvDelimiter(content)
-    val rows = parseCsvRows(content, delimiter).filter { row -> row.any(String::isNotBlank) }
-    if (rows.isEmpty()) throw StatementImportParseException(Res.string.accounts_import_csv_no_header)
-    val transactionRows = rows.indices.filter { looksLikeTransactionRow(rows[it]) }
-    if (transactionRows.isEmpty()) return StatementCsvStructure(delimiter, rows, 0, 1)
-    val width =
-        transactionRows
-            .groupingBy { rows[it].size }
-            .eachCount()
-            .maxBy { it.value }
-            .key
-    val firstTransaction = transactionRows.first { kotlin.math.abs(rows[it].size - width) <= 1 }
-    val headerIndex =
-        (firstTransaction - 1 downTo 0).firstOrNull { index ->
-            rows[index].none(::looksLikeStatementDate) && rows[index].count(String::isNotBlank) >= 2
-        }
-    val dataStart = headerIndex?.plus(1) ?: (0..firstTransaction).first { index -> rows[index].any(::looksLikeStatementDate) }
-    val footerStart =
-        (transactionRows.last() + 1 until rows.size).firstOrNull { index ->
-            (index until rows.size).all { rows[it].any(footerLabel::containsMatchIn) }
-        } ?: rows.size
-    return StatementCsvStructure(delimiter, rows, headerIndex, dataStart, footerStart)
-}
-
-private val footerLabel = Regex("(?i)^(?:totals?|sum|closing balance|opening balance|balance|summary|end of statement)\\b")
 
 internal fun looksLikeTransactionRow(row: List<String>): Boolean {
     val dateIndex = row.indexOfFirst(::looksLikeStatementDate)
@@ -64,7 +21,7 @@ internal fun looksLikeStatementDate(cell: String): Boolean =
 internal fun looksLikeStatementAmount(cell: String): Boolean =
     cell.any(Char::isDigit) &&
         !looksLikeStatementDate(cell) &&
-        listOf("comma-dot", "dot-comma").any { format -> runCatching { parseMoney(cell, 2, format) }.isSuccess }
+        listOf(COMMA_DOT_NUMBER_FORMAT, DOT_COMMA_NUMBER_FORMAT).any { format -> runCatching { parseMoney(cell, 2, format) }.isSuccess }
 
 private val CSV_DELIMITERS = listOf(',', ';', '\t', '|')
 
@@ -84,57 +41,6 @@ internal fun detectCsvDelimiter(content: String): Char {
 }
 
 private const val DELIMITER_SAMPLE_LINES = 60
-
-internal fun parseCsvRows(
-    content: String,
-    delimiter: Char,
-    strict: Boolean = true,
-): List<List<String>> {
-    val rows = mutableListOf<List<String>>()
-    val row = mutableListOf<String>()
-    val cell = StringBuilder()
-    var quoted = false
-    var index = 0
-    while (index < content.length) {
-        val char = content[index]
-        when {
-            char == '"' && quoted && content.getOrNull(index + 1) == '"' -> {
-                cell.append('"')
-                index++
-            }
-
-            char == '"' && quoted -> {
-                quoted = false
-            }
-
-            char == '"' && cell.isBlank() -> {
-                quoted = true
-            }
-
-            char == delimiter && !quoted -> {
-                row += cell.toString().trim()
-                cell.clear()
-            }
-
-            (char == '\n' || char == '\r') && !quoted -> {
-                row += cell.toString().trim()
-                cell.clear()
-                rows += row.toList()
-                row.clear()
-                if (char == '\r' && content.getOrNull(index + 1) == '\n') index++
-            }
-
-            else -> {
-                cell.append(char)
-            }
-        }
-        index++
-    }
-    row += cell.toString().trim()
-    if (row.any(String::isNotBlank)) rows += row.toList()
-    if (quoted && strict) throw StatementImportParseException(Res.string.accounts_import_csv_unfinished_quote)
-    return rows
-}
 
 internal fun parseCsv(
     content: String,

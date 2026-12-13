@@ -28,6 +28,14 @@ private val exchangeEasing = CubicBezierEasing(0.65f, 0f, 0.45f, 1f)
 private val exchangeControl = Offset(230f, -90f)
 private val exchangeEnd = Offset(180f, 104.57378f)
 private val arcLengths = exchangeArcLengths(samples = 48)
+private val upperBarStart = Offset(180f, 365f)
+private val upperBarEnd = Offset(880f, 165f)
+private val lowerBarStart = Offset(360f, 469.57378f)
+private val lowerBarEnd = Offset(1_060f, 269.57378f)
+private val stemTop = Offset(620f, 239.28572f)
+private val stemBottom = Offset(620f, 1_112.8989f)
+private const val LOADER_CORNER_PERCENT = 25
+private const val HALF_EXCHANGE = 0.5f
 
 /** The Tandem mark with its two bars trading places, for full-screen waits. Rests on the static mark when motion is reduced. */
 @Composable
@@ -53,7 +61,7 @@ internal fun TandemLogoLoader(
         }
     Canvas(
         modifier
-            .clip(RoundedCornerShape(25))
+            .clip(RoundedCornerShape(LOADER_CORNER_PERCENT))
             .semantics { this.contentDescription = contentDescription },
     ) {
         drawRect(background)
@@ -66,15 +74,15 @@ internal fun exchangeOffset(cycle: Float): Offset {
     val travelled =
         when {
             cycle < 0.10f -> 0f
-            cycle < 0.44f -> 0.5f * exchangeEasing.transform((cycle - 0.10f) / 0.34f)
-            cycle < 0.56f -> 0.5f
-            cycle < 0.90f -> 0.5f + 0.5f * exchangeEasing.transform((cycle - 0.56f) / 0.34f)
+            cycle < 0.44f -> HALF_EXCHANGE * exchangeEasing.transform((cycle - 0.10f) / 0.34f)
+            cycle < 0.56f -> HALF_EXCHANGE
+            cycle < 0.90f -> HALF_EXCHANGE + HALF_EXCHANGE * exchangeEasing.transform((cycle - 0.56f) / 0.34f)
             else -> 1f
         }
-    return if (travelled <= 0.5f) {
+    return if (travelled <= HALF_EXCHANGE) {
         quadraticPoint(parameterAtArc(travelled * 2f))
     } else {
-        exchangeEnd - quadraticPoint(parameterAtArc((travelled - 0.5f) * 2f))
+        exchangeEnd - quadraticPoint(parameterAtArc((travelled - HALF_EXCHANGE) * 2f))
     }
 }
 
@@ -90,9 +98,9 @@ private fun DrawScope.drawMark(
         end: Offset,
     ) = drawLine(color, start * scale, end * scale, strokeWidth = width)
 
-    bar(Offset(180f, 365f) + offset, Offset(880f, 165f) + offset)
-    bar(Offset(360f, 469.57378f) - offset, Offset(1_060f, 269.57378f) - offset)
-    bar(Offset(620f, 239.28572f), Offset(620f, 1_112.8989f))
+    bar(upperBarStart + offset, upperBarEnd + offset)
+    bar(lowerBarStart - offset, lowerBarEnd - offset)
+    bar(stemTop, stemBottom)
 }
 
 private fun quadraticPoint(t: Float): Offset {

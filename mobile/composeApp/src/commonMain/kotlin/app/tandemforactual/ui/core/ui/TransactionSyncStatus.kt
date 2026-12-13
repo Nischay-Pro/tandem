@@ -22,6 +22,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.navigation.openNeedsReview
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -58,34 +64,34 @@ import org.jetbrains.compose.resources.stringResource
 
 private fun transactionSyncRank(status: String): Int =
     when (status) {
-        "rejected", "conflict" -> 3
-        "uncertain" -> 2
-        "sending" -> 1
+        REJECTED_STATUS, CONFLICT_STATUS -> NEEDS_REVIEW_RANK
+        UNCERTAIN_STATUS -> UNCERTAIN_RANK
+        SENDING_STATUS -> SENDING_RANK
         else -> 0
     }
 
 internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity>): Map<String, OutboxOperationEntity> =
     pendingWrites
-        .filter { it.recordType == "transaction" && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+        .filter { it.recordType == TRANSACTION_RECORD && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
         .groupBy { it.recordId }
         .mapValues { (_, operations) -> operations.maxBy { transactionSyncRank(it.status) } }
 
-internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= 2
+internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= UNCERTAIN_RANK
 
 internal fun transactionSyncShortLabel(status: String): StringResource =
     when (status) {
-        "queued" -> Res.string.transaction_sync_waiting
-        "sending" -> Res.string.sync_uncertain_heading_sending
-        "uncertain" -> Res.string.transaction_sync_unconfirmed
-        "rejected" -> Res.string.sync_rejected_title
+        QUEUED_STATUS -> Res.string.transaction_sync_waiting
+        SENDING_STATUS -> Res.string.sync_uncertain_heading_sending
+        UNCERTAIN_STATUS -> Res.string.transaction_sync_unconfirmed
+        REJECTED_STATUS -> Res.string.sync_rejected_title
         else -> Res.string.sync_needs_review
     }
 
 @Composable
 internal fun transactionSyncColor(status: String): Color =
     when (status) {
-        "rejected" -> tandemPalette.negative
-        "conflict", "uncertain" -> tandemPalette.warning
+        REJECTED_STATUS -> tandemPalette.negative
+        CONFLICT_STATUS, UNCERTAIN_STATUS -> tandemPalette.warning
         else -> tandemPalette.accent
     }
 
@@ -144,19 +150,19 @@ internal fun TransactionSyncNotice(
     val status = operation.status
     val (icon, title, detail) =
         when (status) {
-            "queued" -> {
+            QUEUED_STATUS -> {
                 Triple(Lucide.Clock, Res.string.budget_waiting_to_sync, Res.string.transaction_sync_queued_detail)
             }
 
-            "sending" -> {
+            SENDING_STATUS -> {
                 Triple(Lucide.RefreshCw, Res.string.sync_uncertain_heading_sending, Res.string.transaction_sync_sending_detail)
             }
 
-            "uncertain" -> {
+            UNCERTAIN_STATUS -> {
                 Triple(Lucide.CircleAlert, Res.string.sync_uncertain_heading_unknown, Res.string.transaction_sync_uncertain_detail)
             }
 
-            "rejected" -> {
+            REJECTED_STATUS -> {
                 Triple(Lucide.TriangleAlert, Res.string.sync_change_rejected, Res.string.transaction_sync_rejected_detail)
             }
 
@@ -172,3 +178,7 @@ internal fun TransactionSyncNotice(
         }
     })
 }
+
+private const val NEEDS_REVIEW_RANK = 3
+private const val UNCERTAIN_RANK = 2
+private const val SENDING_RANK = 1

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -55,8 +56,8 @@ internal fun RejectedWriteScreen(
     if (state.selectedBudgetId.isNotBlank()) {
         val operation =
             mobileSession.pendingWrites.firstOrNull {
-                it.operationId == state.selectedConflictOperationId && it.status == "rejected"
-            } ?: mobileSession.pendingWrites.firstOrNull { it.status == "rejected" }
+                it.operationId == state.selectedConflictOperationId && it.status == REJECTED_STATUS
+            } ?: mobileSession.pendingWrites.firstOrNull { it.status == REJECTED_STATUS }
         val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
         val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
         val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits

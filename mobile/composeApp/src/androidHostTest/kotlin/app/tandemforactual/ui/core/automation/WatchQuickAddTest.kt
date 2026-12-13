@@ -9,6 +9,11 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.PASSWORD
+import app.tandemforactual.ui.TODAY
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,10 +145,6 @@ class WatchQuickAddTest {
     }
 
     private companion object {
-        const val BUDGET = "budget-1"
-        const val PASSWORD = "correct horse"
         const val ENTRY = "6F1C2D3E-4B5A-4C6D-8E7F-90A1B2C3D4E5"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
     }
 }

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.SCOPES_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -43,8 +44,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import org.jetbrains.compose.resources.StringResource
-
-internal const val BUDGET_GROUP_ORDER_SCOPE = "category-groups"
 
 internal enum class BudgetReorderKind(
     val failureMessage: StringResource,
@@ -166,12 +165,6 @@ internal fun categoryVisibilityKey(
     categoryId: String,
 ): String = "$budgetId::$categoryId"
 
-/** Scope suffix for the separately listed hidden categories of a group. */
-internal const val HIDDEN_CATEGORY_SCOPE_SUFFIX = "::hidden"
-
-/** Status scope for a batched reorder; the lists it covers are named in its payload. */
-internal const val ORDER_BATCH_SCOPE = "order-batch"
-
 internal val REFRESH_FAILED_MESSAGE = uiText(Res.string.session_budget_action_refresh_failed)
 
 /** Reorder kinds that are held on the device and sent together in one request. */
@@ -193,7 +186,7 @@ internal fun QueuedBudgetReorder.orderBatchScopes(): List<String> =
                         .parseToJsonElement(it)
                         .jsonObject
                 }.getOrNull()
-            }?.get("scopes")
+            }?.get(SCOPES_FIELD)
             ?.let { it as? JsonArray }
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             .orEmpty()

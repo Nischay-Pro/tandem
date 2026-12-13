@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.app.routes
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.DELETED_FIELD
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.SelectorGroup
@@ -64,7 +67,7 @@ internal fun categoryPickerModel(
 private fun storedCategoryItems(records: List<BudgetRecordEntity>): List<SelectorItem> =
     records.mapNotNull { record ->
         val body = record.recordBody()
-        if (body?.booleanValue("hidden") == true || body?.booleanValue("deleted") == true) {
+        if (body?.booleanValue(HIDDEN_FIELD) == true || body?.booleanValue(DELETED_FIELD) == true) {
             null
         } else {
             record.recordName()?.let { SelectorItem(record.recordId, it) }
@@ -78,9 +81,9 @@ private fun storedGroupItems(
     records.mapNotNull { record ->
         val body = record.recordBody() ?: return@mapNotNull null
         if (
-            (body.booleanValue("is_income") ?: false) != income ||
-            body.booleanValue("hidden") == true ||
-            body.booleanValue("deleted") == true
+            (body.booleanValue(IS_INCOME_COLUMN) ?: false) != income ||
+            body.booleanValue(HIDDEN_FIELD) == true ||
+            body.booleanValue(DELETED_FIELD) == true
         ) {
             return@mapNotNull null
         }

@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.StatementLedgerTransaction
+import app.tandemforactual.ui.core.CSV_EXTENSION
+import app.tandemforactual.ui.core.QIF_EXTENSION
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -176,8 +178,8 @@ internal fun rememberStatementImportState(
 /** Actual's file type for its per-account `flip-amount` setting; only CSV and QIF imports keep one. */
 internal fun statementFlipFileType(contents: String?): String? =
     when (contents?.let { runCatching { detectStatementFormat(it) }.getOrNull() }) {
-        StatementFormat.DELIMITED -> "csv"
-        StatementFormat.QIF -> "qif"
+        StatementFormat.DELIMITED -> CSV_EXTENSION
+        StatementFormat.QIF -> QIF_EXTENSION
         else -> null
     }
 

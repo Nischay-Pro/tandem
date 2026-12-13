@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.saveForeignTransactionFee
 import app.tandemforactual.ui.core.state.AppState

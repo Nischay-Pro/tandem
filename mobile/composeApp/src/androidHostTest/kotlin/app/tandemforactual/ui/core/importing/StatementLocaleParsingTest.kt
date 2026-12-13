@@ -14,7 +14,21 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "quicken.qif",
-                "!Type:Bank\nD1/ 5'26\nT-4.00\nPCafe\n^\nD12/31'25\nT-5.00\nPMarket\n^\nD 2/ 3'2026\nT-6.00\nPBakery\n^\n",
+                """
+                !Type:Bank
+                D1/ 5'26
+                T-4.00
+                PCafe
+                ^
+                D12/31'25
+                T-5.00
+                PMarket
+                ^
+                D 2/ 3'2026
+                T-6.00
+                PBakery
+                ^
+                """.trimIndent() + "\n",
             )
 
         assertEquals(listOf("2026-01-05", "2025-12-31", "2026-02-03"), parsed.transactions.map { it.date })
@@ -25,7 +39,11 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "day-first.csv",
-                "Date,Payee,Amount\n05/04/2026,Cafe,1.00\n13/04/2026,Market,2.00\n",
+                """
+                Date,Payee,Amount
+                05/04/2026,Cafe,1.00
+                13/04/2026,Market,2.00
+                """.trimIndent() + "\n",
                 dateOrder = StatementDateOrder.MONTH_DAY_YEAR,
             )
 
@@ -37,7 +55,17 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "month-first.qif",
-                "!Type:Bank\nD04/05/2026\nT-1.00\nPCafe\n^\nD04/13/2026\nT-2.00\nPMarket\n^\n",
+                """
+                !Type:Bank
+                D04/05/2026
+                T-1.00
+                PCafe
+                ^
+                D04/13/2026
+                T-2.00
+                PMarket
+                ^
+                """.trimIndent() + "\n",
                 dateOrder = StatementDateOrder.DAY_MONTH_YEAR,
             )
 
@@ -59,7 +87,14 @@ class StatementLocaleParsingTest {
     fun filesThatMixDayFirstAndMonthFirstDatesAreRejected() {
         val error =
             assertFailsWith<StatementImportParseException> {
-                parseStatementImport("mixed.csv", "Date,Payee,Amount\n13/04/2026,Cafe,1.00\n04/14/2026,Market,2.00\n")
+                parseStatementImport(
+                    "mixed.csv",
+                    """
+                    Date,Payee,Amount
+                    13/04/2026,Cafe,1.00
+                    04/14/2026,Market,2.00
+                    """.trimIndent() + "\n",
+                )
             }
 
         assertEquals(uiText(Res.string.accounts_import_mixed_dates), error.text)
@@ -98,7 +133,14 @@ class StatementLocaleParsingTest {
         assertEquals(-150_000L, parseMoney("-1,500", 2, null))
         assertEquals(123_456L, parseMoney("1,234.56", 2, null))
         assertFailsWith<StatementImportParseException> { parseMoney("1.234", 2, null) }
-        val parsed = parseStatementImport("default-format.csv", "Date,Payee,Amount\n11/01/2026,Rent,\"-1,500\"\n")
+        val parsed =
+            parseStatementImport(
+                "default-format.csv",
+                """
+                Date,Payee,Amount
+                11/01/2026,Rent,"-1,500"
+                """.trimIndent() + "\n",
+            )
         assertEquals(-150_000L, parsed.transactions.single().amountMinor)
     }
 
@@ -124,7 +166,15 @@ class StatementLocaleParsingTest {
         assertEquals("2026-10-31", parseStatementDate("31.Oct.2026", order))
         assertEquals("2026-10-31", parseStatementDate("Oct-31-2026", order))
         assertEquals("2026-10-31", parseStatementDate("31 Oct. 2026", order))
-        val parsed = parseStatementImport("dashed.csv", "Date,Payee,Amount\n31-Oct-2026,Market,-4.00\n01-NOV-2026,Cafe,-2.00\n")
+        val parsed =
+            parseStatementImport(
+                "dashed.csv",
+                """
+                Date,Payee,Amount
+                31-Oct-2026,Market,-4.00
+                01-NOV-2026,Cafe,-2.00
+                """.trimIndent() + "\n",
+            )
         assertEquals(listOf("2026-10-31", "2026-11-01"), parsed.transactions.map { it.date })
     }
 
@@ -133,12 +183,14 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "typed.csv",
-                "Date,Payee,Type,Amount\n" +
-                    "11/01/2026,Refund,Direct debit refund,25.00\n" +
-                    "11/02/2026,Cashback,DEBIT_CARD,12.00\n" +
-                    "11/03/2026,Gym,Debit,30.00\n" +
-                    "11/04/2026,Bank,DR,5.00\n" +
-                    "11/05/2026,Salary,CR,-100.00\n",
+                """
+                Date,Payee,Type,Amount
+                11/01/2026,Refund,Direct debit refund,25.00
+                11/02/2026,Cashback,DEBIT_CARD,12.00
+                11/03/2026,Gym,Debit,30.00
+                11/04/2026,Bank,DR,5.00
+                11/05/2026,Salary,CR,-100.00
+                """.trimIndent() + "\n",
             )
 
         assertEquals(listOf(2_500L, 1_200L, -3_000L, -500L, 10_000L), parsed.transactions.map { it.amountMinor })
@@ -149,8 +201,25 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "with-account.qif",
-                "!Option:AutoSwitch\n!Account\nNChecking\nTBank\n^\nNSavings\nTBank\n^\n!Clear:AutoSwitch\n" +
-                    "!Account\nNChecking\nTBank\n!Type:Bank\nD11/01/2026\nT-4.00\nPCafe\n^\n",
+                """
+                !Option:AutoSwitch
+                !Account
+                NChecking
+                TBank
+                ^
+                NSavings
+                TBank
+                ^
+                !Clear:AutoSwitch
+                !Account
+                NChecking
+                TBank
+                !Type:Bank
+                D11/01/2026
+                T-4.00
+                PCafe
+                ^
+                """.trimIndent() + "\n",
             )
 
         assertEquals(0, parsed.skippedRows)
@@ -204,14 +273,18 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "inch-marks.csv",
-                "Date,Payee,Amount\n2026-10-01,Amazon 27\" Monitor,-199.99\n2026-10-02,\"Shelf, 12\"\" deep\",-20.00\n" +
-                    "2026-10-03,Board 4\" wide,-5.00\n",
+                """
+                Date,Payee,Amount
+                2026-10-01,Amazon 27" Monitor,-199.99
+                2026-10-02,"Shelf, 12"" deep",-20.00
+                2026-10-03,Board 4" wide,-5.00
+                """.trimIndent() + "\n",
             )
 
         assertEquals(0, parsed.skippedRows)
         assertEquals(listOf("Amazon 27\" Monitor", "Shelf, 12\" deep", "Board 4\" wide"), parsed.transactions.map { it.payeeName })
         assertEquals(listOf(-19_999L, -2_000L, -500L), parsed.transactions.map { it.amountMinor })
-        assertEquals(listOf(listOf("a", "b\"c", "d")), parseCsvRows(" \"a\",b\"c,d", ','))
+        assertEquals(listOf(listOf("a", "b\"c", "d")), parseCsvRows(""" "a",b"c,d""", ','))
     }
 
     @Test
@@ -219,7 +292,17 @@ class StatementLocaleParsingTest {
         assertEquals(50L, parseMoney(".50", 2, "comma-dot"))
         assertEquals(-99L, parseMoney("-.99", 2, "comma-dot"))
         assertEquals(50L, parseMoney(",50", 2, "dot-comma"))
-        val parsed = parseStatementImport("cents.qif", "!Type:Bank\nD11/01/2026\nT-.50\nPParking\n^\n")
+        val parsed =
+            parseStatementImport(
+                "cents.qif",
+                """
+                !Type:Bank
+                D11/01/2026
+                T-.50
+                PParking
+                ^
+                """.trimIndent() + "\n",
+            )
 
         assertEquals(-50L, parsed.transactions.single().amountMinor)
     }
@@ -248,9 +331,27 @@ class StatementLocaleParsingTest {
         val parsed =
             parseStatementImport(
                 "with-lists.qif",
-                "!Type:Cat\nNGroceries\nDFood\nE\n^\n!Type:Class\nNHome\nDHousehold\n^\n" +
-                    "!Type:Bank\nD11/01/2026\nT-4.00\nPCafe\n^\n" +
-                    "!Type:Memorized\nKC\nT-9.00\nPGym\n^\n",
+                """
+                !Type:Cat
+                NGroceries
+                DFood
+                E
+                ^
+                !Type:Class
+                NHome
+                DHousehold
+                ^
+                !Type:Bank
+                D11/01/2026
+                T-4.00
+                PCafe
+                ^
+                !Type:Memorized
+                KC
+                T-9.00
+                PGym
+                ^
+                """.trimIndent() + "\n",
             )
 
         assertEquals(0, parsed.skippedRows)

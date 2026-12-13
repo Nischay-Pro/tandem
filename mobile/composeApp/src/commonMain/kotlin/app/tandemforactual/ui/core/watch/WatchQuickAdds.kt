@@ -8,7 +8,10 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WatchQuickAddRefusal
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchQuickAddRefusal
-import app.tandemforactual.ui.core.automation.AutomatedTransaction
+import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -31,17 +34,6 @@ import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchQuickAddStatus
 import org.jetbrains.compose.resources.getString
 
-/** How Change History and the automation log name transactions added on a watch. */
-const val WATCH_SOURCE = "Watch"
-
-/** [readOnly] when the entry was refused because the budget is read-only, so the phone can say so outside the app. */
-class WatchQuickAddOutcome(
-    val result: WatchQuickAddResult,
-    val target: AutomationTarget? = null,
-    val added: AutomatedTransaction? = null,
-    val readOnly: Boolean = false,
-)
-
 /**
  * Adds a watch entry through the outbox the way automation apps do, dated the day it was entered. The entry id keeps
  * a resent entry from being added twice. A locked encrypted budget answers [WatchQuickAddStatus.LOCKED] so the watch
@@ -56,13 +48,31 @@ suspend fun addFromWatch(
     openBudget: suspend (AutomationTarget) -> TandemDatabase,
     whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome? = { _, _ -> null },
 ): WatchQuickAddOutcome {
-    fun refused(
-        message: String,
-        readOnly: Boolean = false,
-    ) = WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, message), readOnly = readOnly)
-    watchQuickAddRefusalText(preferences)?.let { return refused(it, watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY) }
-    val budgetId = sharedBudgetId(preferences) ?: return refused(getString(Res.string.automation_error_no_budget))
-    val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+    val refusal = watchQuickAddRefusalText(preferences)
+    val budgetId = sharedBudgetId(preferences)
+    return when {
+        refusal != null -> entry.refused(refusal, watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY)
+        budgetId == null -> entry.refused(getString(Res.string.automation_error_no_budget))
+        else -> addToSharedBudget(mainDatabase, preferences, entry, entryDateIso, nowEpochMs, openBudget, whenLocked, budgetId)
+    }
+}
+
+private fun WatchQuickAdd.refused(
+    message: String,
+    readOnly: Boolean = false,
+) = WatchQuickAddOutcome(WatchQuickAddResult(entryId, WatchQuickAddStatus.REFUSED, message), readOnly = readOnly)
+
+private suspend fun addToSharedBudget(
+    mainDatabase: TandemDatabase,
+    preferences: Map<String, String>,
+    entry: WatchQuickAdd,
+    entryDateIso: String,
+    nowEpochMs: Long,
+    openBudget: suspend (AutomationTarget) -> TandemDatabase,
+    whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome?,
+    budgetId: String,
+): WatchQuickAddOutcome {
+    val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
     val unlocked = if (target.encrypted) WatchPairing.unlockedBudget(budgetId) else null
     val database =
         try {
@@ -87,11 +97,22 @@ suspend fun addFromWatch(
                 writeLock = PreferenceWriteLock(mainDatabase),
             )
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
-        val message = if (added.repeated) null else added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true")
+        val message =
+            if (added.repeated) {
+                null
+            } else {
+                added.notificationSummary(
+                    hideAmounts =
+                        preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                )
+            }
         if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
-        refused(error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) }, error.code == AutomationErrorCode.READ_ONLY)
+        entry.refused(
+            error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) },
+            error.code == AutomationErrorCode.READ_ONLY,
+        )
     } finally {
         if (database !== mainDatabase && database !== unlocked) database.close()
     }
@@ -111,7 +132,7 @@ suspend fun sealFromWatch(
     entryDateIso: String,
     nowEpochMs: Long,
 ): WatchQuickAddOutcome {
-    val input = entry.input(preferences["lastTransactionAccountId"], entryDateIso)
+    val input = entry.input(preferences[LAST_TRANSACTION_ACCOUNT_ID_KEY], entryDateIso)
     val sealed =
         try {
             sealAutomatedTransaction(

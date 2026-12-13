@@ -22,11 +22,11 @@ internal enum class WorkspaceLayout(
     val minHeightDp: Float = 0f,
     val label: StringResource,
 ) {
-    SINGLE(1, 0f, label = Res.string.layout_single),
-    TWO(2, 760f, label = Res.string.layout_two),
-    THREE(3, 1_080f, label = Res.string.layout_three),
-    FOUR(4, 1_360f, label = Res.string.layout_four),
-    GRID(4, 760f, 700f, Res.string.layout_grid),
+    SINGLE(paneCount = 1, minWidthDp = 0f, label = Res.string.layout_single),
+    TWO(paneCount = 2, minWidthDp = 760f, label = Res.string.layout_two),
+    THREE(paneCount = 3, minWidthDp = 1_080f, label = Res.string.layout_three),
+    FOUR(paneCount = 4, minWidthDp = 1_360f, label = Res.string.layout_four),
+    GRID(paneCount = 4, minWidthDp = 760f, minHeightDp = 700f, label = Res.string.layout_grid),
     ;
 
     fun fits(

@@ -24,6 +24,11 @@ import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
+private const val RESTING_ALPHA = 0.45f
+private const val BREATH_ALPHA_RANGE = 0.55f
+private const val RESTING_SCALE = 0.9f
+private const val BREATH_SCALE_RANGE = 0.1f
+
 @Composable
 internal fun MainCloudStatusButton(
     syncStatus: MainCloudStatus,
@@ -53,9 +58,9 @@ internal fun MainCloudStatusButton(
     TandemIconButton(
         modifier =
             Modifier.graphicsLayer {
-                alpha = 0.45f + 0.55f * emphasis
-                scaleX = 0.9f + 0.1f * emphasis
-                scaleY = 0.9f + 0.1f * emphasis
+                alpha = RESTING_ALPHA + BREATH_ALPHA_RANGE * emphasis
+                scaleX = RESTING_SCALE + BREATH_SCALE_RANGE * emphasis
+                scaleY = RESTING_SCALE + BREATH_SCALE_RANGE * emphasis
             },
         icon =
             when (syncStatus) {

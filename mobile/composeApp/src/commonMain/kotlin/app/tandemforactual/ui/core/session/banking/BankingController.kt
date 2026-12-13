@@ -15,6 +15,8 @@ import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProvider
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.SERVER_TIMEOUT_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.HttpStatus
@@ -34,7 +36,8 @@ internal data class BudgetScopedValue<T>(
 }
 
 internal fun isRetryableBankLinkStatusFailure(error: TandemApiException): Boolean =
-    error.errorCode in setOf("address_unreachable", "server_timeout") || error.httpStatus?.let { it in HttpStatus.SERVER_ERROR } == true
+    error.errorCode in setOf(ADDRESS_UNREACHABLE_ERROR_CODE, SERVER_TIMEOUT_ERROR_CODE) ||
+        error.httpStatus?.let { it in HttpStatus.SERVER_ERROR } == true
 
 /** Bank links for the open budget: providers, browser sign-in, linking and bank sync through the Actual server. */
 internal class BankingController(

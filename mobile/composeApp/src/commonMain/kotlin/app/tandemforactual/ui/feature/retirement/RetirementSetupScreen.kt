@@ -42,11 +42,13 @@ import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.regionNames
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -139,7 +141,7 @@ internal fun RetirementSetupScreen(
                 }
             }
         }
-    val thisYear = platformTodayIsoDate().take(4).toInt()
+    val thisYear = yearOf(platformTodayIsoDate()).toInt()
     val about = remember { AboutYouAnswers(existing, mobileSession.planning.maritalStatus, thisYear) }
     var stepIndex by remember { mutableStateOf(0) }
     val steps = listOf(SetupStep.Countries) + regions.map { SetupStep.Country(it) } + SetupStep.AboutYou
@@ -468,7 +470,7 @@ private fun AboutYouStep(
     TextFieldCard(
         stringResource(Res.string.retirement_setup_birth_year),
         answers.birthYear,
-        { answers.birthYear = it.filter(Char::isDigit).take(4) },
+        { answers.birthYear = it.filter(Char::isDigit).take(YEAR_LENGTH) },
         TextFieldOptions(
             placeholder = stringResource(Res.string.retirement_optional),
             keyboardOptions =

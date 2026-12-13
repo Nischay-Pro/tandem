@@ -11,7 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.clearBudgetMutationCorrectionMessage
@@ -55,7 +59,7 @@ internal fun BudgetMutationActions(
 ) {
     val retryEnabled = !state.readOnlyMode && !(mutation?.requiresEncryptionPassword == true && state.encryptedPassword.isBlank())
     when (operation.status) {
-        "uncertain", "conflict" -> {
+        UNCERTAIN_STATUS, CONFLICT_STATUS -> {
             PrimaryButton(
                 if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
                     stringResource(Res.string.sync_mutation_refresh_budget)
@@ -82,8 +86,8 @@ internal fun BudgetMutationActions(
             }
         }
 
-        "rejected" -> {
-            val isRejectedCategoryRename = operation.action == "RENAME_CATEGORY"
+        REJECTED_STATUS -> {
+            val isRejectedCategoryRename = operation.action == BudgetReorderKind.RENAME_CATEGORY.name
             if (isRejectedCategoryRename && mutation != null) {
                 CategoryRenameCorrection(operation, mutation, itemName, state, mobileSession, navigation, scope, onDiscard)
             } else if (budgetMutationCanRetry(operation.lastErrorCode)) {

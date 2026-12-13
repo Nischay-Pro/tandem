@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.MIN_PANE_WIDTH_DP
+import app.tandemforactual.ui.core.PANE_DIVIDER_TAG
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -76,8 +78,6 @@ internal fun listPaneFraction(
     widthDp: Float,
     containerWidthDp: Float,
 ): Float = widthDp.coerceIn(listPaneWidthRange(containerWidthDp)) / containerWidthDp
-
-internal const val PANE_DIVIDER_TAG = "pane-divider"
 
 /** How far a drag of [deltaPx] moves the list pane's edge, in dp; under right-to-left the list sits on the right. */
 internal fun paneDragDeltaDp(

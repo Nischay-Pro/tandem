@@ -11,6 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -98,11 +100,11 @@ private fun ScheduleDetailBody(
     editForm: @Composable () -> Unit,
 ) {
     when (dialog.dialogMode) {
-        "delete" -> {
+        DELETE_ACTION -> {
             ScheduleDeleteHint()
         }
 
-        "edit" -> {
+        EDIT_ACTION -> {
             editForm()
         }
 
@@ -115,7 +117,7 @@ private fun ScheduleDetailBody(
                 onPosted = { selection.showScheduleEditor = false },
                 onEdit = { selection.startEditing(dialog) },
                 onDelete = {
-                    dialog.dialogMode = "delete"
+                    dialog.dialogMode = DELETE_ACTION
                     dialog.showDeleteScheduleConfirmation = true
                 },
             )
@@ -131,7 +133,7 @@ private fun ScheduleDetailHeader(
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary,
 ) {
-    ScheduleSheetHeader(mobileSession, selectedSchedule.name, editing = dialog.dialogMode == "edit") {
+    ScheduleSheetHeader(mobileSession, selectedSchedule.name, editing = dialog.dialogMode == EDIT_ACTION) {
         selection.showScheduleEditor = false
         state.pendingScheduleToOpenId = null
         dialog.dialogMode = "menu"

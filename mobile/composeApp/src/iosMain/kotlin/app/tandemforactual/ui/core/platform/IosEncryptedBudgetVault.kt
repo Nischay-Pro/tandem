@@ -7,6 +7,8 @@ import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
 import app.tandemforactual.data.database.encryptedTandemDatabasePath
 import app.tandemforactual.data.database.unlockEncryptedTandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
+import app.tandemforactual.ui.core.BYTE_MASK
+import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -113,7 +115,7 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
     ): String {
         val passwordLength = password.encodeToByteArray().size
         val saltBytes = salt.toUByteArray()
-        val key = UByteArray(KEY_BYTES)
+        val key = UByteArray(DATABASE_KEY_BYTES)
         val status =
             CCKeyDerivationPBKDF(
                 kCCPBKDF2.convert(),
@@ -143,12 +145,12 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         val fileName: String,
         val salt: ByteArray,
     ) {
-        fun serialize(): String = "$fileName|${salt.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }}"
+        fun serialize(): String = "$fileName|${salt.joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }}"
 
         companion object {
             fun parse(value: String): VaultEntry? {
                 val parts = value.split("|").takeIf { it.size == 2 && it[1].length % 2 == 0 } ?: return null
-                val salt = runCatching { parts[1].chunked(2).map { it.toInt(16).toByte() }.toByteArray() }.getOrNull() ?: return null
+                val salt = runCatching { parts[1].chunked(2).map { it.toInt(HEX_RADIX).toByte() }.toByteArray() }.getOrNull() ?: return null
                 return VaultEntry(parts[0], salt)
             }
         }
@@ -156,7 +158,7 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
 
     private companion object {
         const val VAULT_KEY = "tandem_budget_vaults"
-        const val KEY_BYTES = 32
+        const val DATABASE_KEY_BYTES = 32
         const val SALT_BYTES = 16
         const val PBKDF2_ITERATIONS = 310_000
     }

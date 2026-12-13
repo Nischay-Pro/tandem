@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -83,7 +84,7 @@ class SignOutCacheClearFailureTest {
                 revokeCurrentDeviceForSignOut = {
                     revokeCalls += 1
                     assertNotNull(savedCredential)
-                    assertNotNull(repository.findRecord(BUDGET_ID, "transaction", TRANSACTION_ID))
+                    assertNotNull(repository.findRecord(BUDGET, "transaction", TRANSACTION_ID))
                 },
             )
         try {
@@ -121,7 +122,7 @@ class SignOutCacheClearFailureTest {
         try {
             val cachedTransaction =
                 LocalBudgetRepository(reopenedDatabase) { NOW }
-                    .findRecord(BUDGET_ID, "transaction", TRANSACTION_ID)
+                    .findRecord(BUDGET, "transaction", TRANSACTION_ID)
             assertEquals(TRANSACTION_JSON, cachedTransaction?.remoteJson)
             assertEquals(
                 """{"serverUrl":"https://actual.example.test","principalId":"principal-1"}""",
@@ -141,7 +142,7 @@ class SignOutCacheClearFailureTest {
                 try {
                     val repository = LocalBudgetRepository(database) { NOW }
                     seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = true)
-                    val queued = repository.readPendingWrites(BUDGET_ID).single()
+                    val queued = repository.readPendingWrites(BUDGET).single()
                     database.outboxDao().put(
                         queued.copy(
                             status = status,
@@ -180,10 +181,10 @@ class SignOutCacheClearFailureTest {
                     assertEquals(0, revokeCalls, "$status edits must not revoke the device")
                     assertEquals(0, credentialClearCalls, "$status edits must not clear the credential")
                     assertEquals(storedSession(), savedCredential)
-                    assertEquals(status, repository.readPendingWrites(BUDGET_ID).single().status)
+                    assertEquals(status, repository.readPendingWrites(BUDGET).single().status)
                     assertEquals(
                         OPTIMISTIC_TRANSACTION_JSON,
-                        repository.findRecord(BUDGET_ID, "transaction", TRANSACTION_ID)?.localJson,
+                        repository.findRecord(BUDGET, "transaction", TRANSACTION_ID)?.localJson,
                     )
                     assertTrue(session.isAuthenticated)
                     assertEquals(uiText(Res.string.session_sign_out_blocked_pending), session.signOutError)
@@ -230,10 +231,10 @@ class SignOutCacheClearFailureTest {
                 assertFalse(session.signOutAndClearLocalData(), "an unsent edit in the main store must block sign-out")
                 assertEquals(uiText(Res.string.session_sign_out_blocked_pending), session.signOutError)
 
-                main.outboxDao().put(mainRepository.readPendingWrites(BUDGET_ID).single().copy(status = "committed"))
+                main.outboxDao().put(mainRepository.readPendingWrites(BUDGET).single().copy(status = "committed"))
                 assertTrue(session.signOutAndClearLocalData())
-                assertNull(mainRepository.findRecord(BUDGET_ID, "transaction", TRANSACTION_ID))
-                assertNull(vaultRepository.findRecord(BUDGET_ID, "transaction", TRANSACTION_ID))
+                assertNull(mainRepository.findRecord(BUDGET, "transaction", TRANSACTION_ID))
+                assertNull(vaultRepository.findRecord(BUDGET, "transaction", TRANSACTION_ID))
                 assertNull(session.boundEncryptedBudgetId)
             } finally {
                 main.close()
@@ -247,14 +248,14 @@ class SignOutCacheClearFailureTest {
         withPendingWrite: Boolean,
     ) {
         repository.applyFullSnapshot(
-            budgetId = BUDGET_ID,
+            budgetId = BUDGET,
             generation = "generation-1",
             cursor = "cursor-1",
             expectedCheckpoint = null,
             records =
                 listOf(
                     RemoteBudgetRecord(
-                        budgetId = BUDGET_ID,
+                        budgetId = BUDGET,
                         recordType = "transaction",
                         recordId = TRANSACTION_ID,
                         revision = "revision-1",
@@ -272,7 +273,7 @@ class SignOutCacheClearFailureTest {
                 LocalWriteRequest(
                     operationId = "pending-edit",
                     idempotencyKey = "pending-edit-key",
-                    budgetId = BUDGET_ID,
+                    budgetId = BUDGET,
                     recordType = "transaction",
                     recordId = TRANSACTION_ID,
                     action = LocalWriteAction.UPDATE,
@@ -302,13 +303,11 @@ class SignOutCacheClearFailureTest {
             .build()
 
     private fun storedSession(): String =
-        """{"serverUrl":"https://actual.example.test","token":"saved-token","deviceId":"device-1","principalId":"principal-1","budgetIds":["$BUDGET_ID"]}"""
+        """{"serverUrl":"https://actual.example.test","token":"saved-token","deviceId":"device-1","principalId":"principal-1","budgetIds":["$BUDGET"]}"""
 
     private companion object {
         const val DATABASE_NAME = "sign-out-cache-clear-failure.db"
-        const val BUDGET_ID = "budget-1"
-        const val TRANSACTION_ID = "transaction-1"
-        const val CACHE_OWNER_KEY = "internal:budget-cache-owner-v1"
+        const val CACHE_OWNER_KEY = BUDGET_CACHE_OWNER_KEY
         const val NOW = 1_000L
         const val TRANSACTION_JSON = """{"id":"transaction-1","amount":1000}"""
         const val OPTIMISTIC_TRANSACTION_JSON = """{"id":"transaction-1","amount":1200}"""

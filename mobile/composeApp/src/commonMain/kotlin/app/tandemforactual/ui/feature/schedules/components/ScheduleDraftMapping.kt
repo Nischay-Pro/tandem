@@ -1,5 +1,25 @@
 package app.tandemforactual.ui.feature.schedules.components
 
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
+import app.tandemforactual.ui.core.AMOUNT_RANGE_MINOR_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.FREQUENCY_FIELD
+import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.NUM1_FIELD
+import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.POSTS_TRANSACTION_FIELD
+import app.tandemforactual.ui.core.START_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
+import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.format.parseIsoDate
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.ScheduleSeed
@@ -33,10 +53,9 @@ import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.StringResource
 
 // Keep in sync with ActualScheduleEdits.MAX_SCHEDULE_AMOUNT.
-private const val MAX_SCHEDULE_AMOUNT_MINOR_UNITS = 1_000_000_000L
 
 private val RECUR_KEYS =
-    setOf("frequency", "interval", "start", "patterns", "skipWeekend", "weekendSolveMode", "endMode", "endOccurrences", "endDate")
+    setOf(FREQUENCY_FIELD, "interval", START_FIELD, "patterns", "skipWeekend", "weekendSolveMode", "endMode", "endOccurrences", "endDate")
 
 /** The form filled from an existing schedule, with [categoryId] read from its rule. */
 internal fun scheduleDraftValues(
@@ -62,14 +81,14 @@ internal fun scheduleDraftValues(
         accountId = schedule.accountId.orEmpty(),
         payeeId = schedule.payeeId.orEmpty(),
         categoryId = categoryId.orEmpty(),
-        date = text("start") ?: (dateValue as? JsonPrimitive)?.contentOrNull ?: schedule.nextDate,
-        frequency = text("frequency") ?: "once",
+        date = text(START_FIELD) ?: (dateValue as? JsonPrimitive)?.contentOrNull ?: schedule.nextDate,
+        frequency = text(FREQUENCY_FIELD) ?: "once",
         interval = text("interval") ?: "1",
         patterns =
             (config?.get("patterns") as? JsonArray).orEmpty().mapNotNull { element ->
                 val pattern = element as? JsonObject ?: return@mapNotNull null
-                val type = pattern["type"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                pattern["value"]?.jsonPrimitive?.intOrNull?.let { SchedulePattern(type, it) }
+                val type = pattern[TYPE_FIELD]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                pattern[VALUE_FIELD]?.jsonPrimitive?.intOrNull?.let { SchedulePattern(type, it) }
             },
         skipWeekend = config?.get("skipWeekend")?.jsonPrimitive?.booleanOrNull ?: false,
         weekendMode = text("weekendSolveMode") ?: "after",
@@ -131,41 +150,41 @@ internal fun ScheduleEditDraft.validationError(
     val repeats = frequencyDraft != "once"
     return when {
         nameRequired && nameDraft.isBlank() -> {
-            ScheduleDraftError("name", ScheduleDraftProblem.NAME_MISSING)
+            ScheduleDraftError(NAME_FIELD, ScheduleDraftProblem.NAME_MISSING)
         }
 
         nameDraft.trim().length > 100 -> {
-            ScheduleDraftError("name", ScheduleDraftProblem.NAME_TOO_LONG)
+            ScheduleDraftError(NAME_FIELD, ScheduleDraftProblem.NAME_TOO_LONG)
         }
 
         amountMinor == null -> {
-            ScheduleDraftError("amount", ScheduleDraftProblem.AMOUNT_INVALID)
+            ScheduleDraftError(AMOUNT_FIELD, ScheduleDraftProblem.AMOUNT_INVALID)
         }
 
-        amountMinor !in lowestAmount()..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
-            ScheduleDraftError("amount", ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
+        amountMinor !in lowestAmount()..MAX_TRANSACTION_AMOUNT_MINOR_UNITS -> {
+            ScheduleDraftError(AMOUNT_FIELD, ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
         }
 
-        amountRuleDraft == "isbetween" && amountMaxMinor == null -> {
+        amountRuleDraft == IS_BETWEEN_OPERATOR && amountMaxMinor == null -> {
             ScheduleDraftError("maximum", ScheduleDraftProblem.MAXIMUM_INVALID)
         }
 
-        amountRuleDraft == "isbetween" &&
+        amountRuleDraft == IS_BETWEEN_OPERATOR &&
             amountMaxMinor != null &&
-            amountMaxMinor !in 0..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
+            amountMaxMinor !in 0..MAX_TRANSACTION_AMOUNT_MINOR_UNITS -> {
             ScheduleDraftError("maximum", ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
         }
 
-        amountRuleDraft == "isbetween" && amountMinor > amountMaxMinor!! -> {
+        amountRuleDraft == IS_BETWEEN_OPERATOR && amountMinor > amountMaxMinor!! -> {
             ScheduleDraftError("maximum", ScheduleDraftProblem.MAXIMUM_BELOW_MINIMUM)
         }
 
         accountIdDraft.isBlank() -> {
-            ScheduleDraftError("account", ScheduleDraftProblem.ACCOUNT_MISSING)
+            ScheduleDraftError(ACCOUNT_FIELD, ScheduleDraftProblem.ACCOUNT_MISSING)
         }
 
         payeeIdDraft.isBlank() -> {
-            ScheduleDraftError("payee", ScheduleDraftProblem.PAYEE_MISSING)
+            ScheduleDraftError(PAYEE_FIELD, ScheduleDraftProblem.PAYEE_MISSING)
         }
 
         repeats && (interval == null || interval !in 1..999) -> {
@@ -199,20 +218,20 @@ internal fun ScheduleEditDraft.savedAmounts(
     amountMinor: Long?,
     amountMaxMinor: Long?,
 ): Pair<Long?, Long?> {
-    val crossesZero = amountRuleDraft == "isbetween" && (amountMinor ?: 0) < 0 && (amountMaxMinor ?: -1) >= 0
+    val crossesZero = amountRuleDraft == IS_BETWEEN_OPERATOR && (amountMinor ?: 0) < 0 && (amountMaxMinor ?: -1) >= 0
     return if (crossesZero) amountMinor to amountMaxMinor else amountMinor?.let(::abs) to amountMaxMinor?.let(::abs)
 }
 
-private fun ScheduleEditDraft.lowestAmount(): Long = if (amountRuleDraft == "isbetween") -MAX_SCHEDULE_AMOUNT_MINOR_UNITS else 0
+private fun ScheduleEditDraft.lowestAmount(): Long = if (amountRuleDraft == IS_BETWEEN_OPERATOR) -MAX_TRANSACTION_AMOUNT_MINOR_UNITS else 0
 
 /** The date rule Actual stores: a plain date, or a recurring config keeping any keys this form doesn't edit. */
 internal fun ScheduleEditDraft.dateRule(previous: JsonObject?): JsonElement {
     if (frequencyDraft == "once") return JsonPrimitive(dateDraft)
     return buildJsonObject {
         previous?.forEach { (key, value) -> if (key !in RECUR_KEYS) put(key, value) }
-        put("frequency", frequencyDraft)
+        put(FREQUENCY_FIELD, frequencyDraft)
         put("interval", intervalDraft.toIntOrNull() ?: 1)
-        put("start", dateDraft)
+        put(START_FIELD, dateDraft)
         put(
             "patterns",
             buildJsonArray {
@@ -220,8 +239,8 @@ internal fun ScheduleEditDraft.dateRule(previous: JsonObject?): JsonElement {
                     patternsDraft.forEach { pattern ->
                         add(
                             buildJsonObject {
-                                put("type", pattern.type)
-                                put("value", pattern.value)
+                                put(TYPE_FIELD, pattern.type)
+                                put(VALUE_FIELD, pattern.value)
                             },
                         )
                     }
@@ -245,27 +264,27 @@ internal fun ScheduleEditDraft.scheduleFields(
 ): JsonObject =
     buildJsonObject {
         val name = nameDraft.trim()
-        if (!creating || name.isNotEmpty()) put("name", name)
-        put("accountId", accountIdDraft)
-        put("payeeId", payeeIdDraft)
-        put("amountOp", amountRuleDraft)
-        if (amountRuleDraft == "isbetween") {
+        if (!creating || name.isNotEmpty()) put(NAME_FIELD, name)
+        put(ACCOUNT_ID_FIELD, accountIdDraft)
+        put(PAYEE_ID_FIELD, payeeIdDraft)
+        put(AMOUNT_OP_FIELD, amountRuleDraft)
+        if (amountRuleDraft == IS_BETWEEN_OPERATOR) {
             val high = amountMaxMinor ?: amountMinor
             put(
-                "amountRangeMinor",
+                AMOUNT_RANGE_MINOR_FIELD,
                 buildJsonObject {
                     val signed = !outflowDraft || amountMinor < 0
-                    put("num1", if (signed) amountMinor else -high)
-                    put("num2", if (signed) high else -amountMinor)
+                    put(NUM1_FIELD, if (signed) amountMinor else -high)
+                    put(NUM2_FIELD, if (signed) high else -amountMinor)
                 },
             )
         } else {
-            put("amountMinor", if (outflowDraft) -amountMinor else amountMinor)
+            put(AMOUNT_MINOR_FIELD, if (outflowDraft) -amountMinor else amountMinor)
         }
-        put("date", dateRule(previousDate))
+        put(DATE_FIELD, dateRule(previousDate))
         when {
-            categoryIdDraft.isNotBlank() -> put("categoryId", categoryIdDraft)
-            !creating -> put("categoryId", JsonNull)
+            categoryIdDraft.isNotBlank() -> put(CATEGORY_ID_FIELD, categoryIdDraft)
+            !creating -> put(CATEGORY_ID_FIELD, JsonNull)
         }
-        put("postsTransaction", postsTransactionDraft)
+        put(POSTS_TRANSACTION_FIELD, postsTransactionDraft)
     }

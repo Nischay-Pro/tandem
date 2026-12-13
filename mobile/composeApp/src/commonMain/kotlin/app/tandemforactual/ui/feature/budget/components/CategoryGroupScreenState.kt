@@ -8,8 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-
-internal const val UNSELECTED_GROUP_DELETE_DESTINATION = "__choose_group_delete_destination__"
+import app.tandemforactual.ui.core.UNSELECTED_GROUP_DELETE_DESTINATION
 
 /** Open dialogs, drafts and the reordering selection of the category group screen. */
 @Stable

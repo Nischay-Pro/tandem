@@ -26,6 +26,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.HEADER_TAG
+import app.tandemforactual.ui.PAGE_TAG
 import app.tandemforactual.ui.app.FloatingActionClearance
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -274,8 +276,6 @@ class DashboardGridLayoutTest {
     }
 
     private companion object {
-        const val HEADER_TAG = "header"
-        const val PAGE_TAG = "page"
         const val PRIMARY_TAG = "primary"
         const val SECONDARY_TAG = "secondary"
         const val CLEARANCE_CARD_COUNT = 16

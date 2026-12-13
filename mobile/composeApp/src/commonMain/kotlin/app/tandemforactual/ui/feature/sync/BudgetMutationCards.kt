@@ -12,6 +12,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -124,33 +130,33 @@ internal fun budgetMutationReason(
     itemName: String,
 ): String =
     when {
-        operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
+        operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
             budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
 
-        operation.status == "rejected" &&
-            operation.lastErrorCode == "invalid_request" &&
+        operation.status == REJECTED_STATUS &&
+            operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE &&
             mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
             stringResource(Res.string.sync_mutation_reason_hidden_only, itemName)
         }
 
-        operation.status == "rejected" -> {
+        operation.status == REJECTED_STATUS -> {
             budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
 
-        operation.status == "uncertain" -> {
+        operation.status == UNCERTAIN_STATUS -> {
             stringResource(Res.string.sync_mutation_reason_uncertain)
         }
 
-        operation.status == "conflict" -> {
+        operation.status == CONFLICT_STATUS -> {
             stringResource(Res.string.sync_mutation_reason_conflict)
         }
 
-        operation.status == "queued" -> {
+        operation.status == QUEUED_STATUS -> {
             stringResource(Res.string.sync_mutation_reason_queued)
         }
 
-        operation.status == "sending" -> {
+        operation.status == SENDING_STATUS -> {
             stringResource(Res.string.sync_mutation_reason_sending)
         }
 

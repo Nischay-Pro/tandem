@@ -18,6 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.app.ListDetailPanes
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.formatInteger
@@ -428,7 +431,7 @@ private fun SchedulePendingNotices(
         InlineMessage(
             text = mobileSession.schedules.scheduleActionStatusMessage(pendingAction).resolve(),
             kind =
-                if (pendingAction.status in setOf("uncertain", "conflict", "rejected")) {
+                if (pendingAction.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)) {
                     InlineMessageKind.WARNING
                 } else {
                     InlineMessageKind.INFO

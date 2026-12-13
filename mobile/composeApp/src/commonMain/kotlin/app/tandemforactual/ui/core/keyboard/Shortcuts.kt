@@ -9,6 +9,9 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import app.tandemforactual.ui.core.MOVE_MONEY_SHORTCUT
+import app.tandemforactual.ui.core.NEW_TRANSACTION_SHORTCUT
+import app.tandemforactual.ui.core.SCAN_RECEIPT_SHORTCUT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -187,14 +190,14 @@ internal val TAB_KEYS = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five)
 internal val SHORTCUTS: List<Shortcut> =
     listOf(
         global(
-            "new-transaction",
+            NEW_TRANSACTION_SHORTCUT,
             ShortcutAction.NEW_TRANSACTION,
             Res.string.shortcuts_new_transaction,
             command(Key.N, "n"),
             ShortcutMenu.FILE,
         ),
         global(
-            "scan-receipt",
+            SCAN_RECEIPT_SHORTCUT,
             ShortcutAction.SCAN_RECEIPT,
             Res.string.transactions_scan_receipt,
             commandShift(Key.N, "n"),
@@ -207,7 +210,7 @@ internal val SHORTCUTS: List<Shortcut> =
             command(Key.I, "i"),
             ShortcutMenu.FILE,
         ),
-        global("move-money", ShortcutAction.MOVE_MONEY, Res.string.budget_move_money, null, ShortcutMenu.FILE),
+        global(MOVE_MONEY_SHORTCUT, ShortcutAction.MOVE_MONEY, Res.string.budget_move_money, null, ShortcutMenu.FILE),
         global("switch-budget", ShortcutAction.SWITCH_BUDGET, Res.string.menu_switch_budget, command(Key.O, "o"), ShortcutMenu.FILE),
         global("search", ShortcutAction.SEARCH, Res.string.shortcuts_search, command(Key.F, "f"), ShortcutMenu.GO),
         global("quick-jump", ShortcutAction.QUICK_JUMP, Res.string.quick_jump_title, command(Key.K, "k"), ShortcutMenu.GO),

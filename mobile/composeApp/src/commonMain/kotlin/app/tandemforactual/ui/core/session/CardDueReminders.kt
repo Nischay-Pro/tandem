@@ -14,10 +14,13 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
@@ -48,16 +51,15 @@ internal fun nextDueDate(
     today: String,
 ): String {
     fun on(monthId: String) = "$monthId-${dueDay.coerceAtMost(daysInMonth(monthId) ?: dueDay).toString().padStart(2, '0')}"
-    val month = today.take(MONTH_ID_LENGTH)
+    val month = monthIdOf(today)
     val thisMonth = on(month)
     return if (thisMonth >= today) {
         thisMonth
     } else {
-        on(ActualDates.addDays("$month-28", DAYS_FROM_28TH_INTO_NEXT_MONTH).take(MONTH_ID_LENGTH))
+        on(monthIdOf(ActualDates.addDays("$month-28", DAYS_FROM_28TH_INTO_NEXT_MONTH)))
     }
 }
 
-private const val MONTH_ID_LENGTH = 7
 private const val DAYS_FROM_28TH_INTO_NEXT_MONTH = 7
 
 /** Cards with a due day and a balance owed whose next payment falls within [leadDays] of [today], soonest first. */
@@ -103,8 +105,8 @@ object CardDueReminders {
         val unnamed = getString(Res.string.session_card_due_unnamed)
         val accounts =
             repository
-                .findRecords(budgetId, "account")
-                .associate { it.recordId to ((it.recordName() ?: unnamed) to it.recordBody()?.longValue("balance_current")) }
+                .findRecords(budgetId, ACCOUNT_RECORD)
+                .associate { it.recordId to ((it.recordName() ?: unnamed) to it.recordBody()?.longValue(BALANCE_CURRENT_COLUMN)) }
         val due = cardsDue(terms, accounts, today, policy.billLeadDays)
         val store = AppPreferencesStore(database)
         val announcedKey = "internal:announced-card-due:$budgetId"

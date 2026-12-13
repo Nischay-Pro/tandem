@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import app.tandemforactual.ui.core.PLAIN_TEXT_MIME_TYPE
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,7 +42,7 @@ internal actual fun rememberTextSharer(): (text: String) -> Unit {
     val context = LocalContext.current
     return remember(context) {
         { text ->
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            val send = Intent(Intent.ACTION_SEND).setType(PLAIN_TEXT_MIME_TYPE).putExtra(Intent.EXTRA_TEXT, text)
             context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }

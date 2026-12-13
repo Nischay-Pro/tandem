@@ -1,0 +1,228 @@
+package app.tandemforactual.ui.core.state
+
+import app.tandemforactual.data.database.OutboxOperationEntity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class LiveScheduleSummariesTest {
+    @Test
+    fun mapsUpcomingSchedulesAndOmitsCompletedOrUndatedRows() {
+        val schedules =
+            listOf(
+                record(
+                    type = "schedule",
+                    id = "rent",
+                    json =
+                        """
+                        {"id":"rent","name":"Rent","payee":"landlord","account":"checking",
+                         "amount":150000,"next_date":"2026-11-15","completed":false,
+                         "date":{"frequency":"monthly","start":"2026-11-15"}}
+                        """.trimIndent(),
+                ),
+                record(
+                    type = "schedule",
+                    id = "variable",
+                    json =
+                        """
+                        {"id":"variable","payee":"utility","account":"checking",
+                         "amount":{"num1":5000,"num2":12000},"next_date":"2026-11-18",
+                         "date":"2026-11-18"}
+                        """.trimIndent(),
+                ),
+                record(
+                    type = "schedule",
+                    id = "completed",
+                    json = """{"id":"completed","next_date":"2026-11-01","completed":true}""",
+                ),
+                record(type = "schedule", id = "undated", json = """{"id":"undated"}"""),
+            )
+
+        val upcoming =
+            liveScheduleSummaries(
+                schedules,
+                listOf(
+                    record(type = "payee", id = "landlord", name = "North Apartments"),
+                    record(type = "payee", id = "utility", name = "Electric Company"),
+                ),
+                listOf(record(type = "account", id = "checking", name = "Household Checking")),
+                unnamed = UNNAMED_SCHEDULE,
+            )
+
+        assertEquals(listOf("rent", "variable"), upcoming.map { it.id })
+        assertEquals("Rent", upcoming.first().name)
+        assertEquals("Household Checking", upcoming.first().accountName)
+        assertEquals(150_000, upcoming.first().amountMinor)
+        assertEquals(5_000L to 12_000L, upcoming.last().amountRangeMinor)
+        assertTrue(upcoming.first().canSkip)
+        assertFalse(upcoming.last().canSkip)
+    }
+
+    @Test
+    fun appliesQueuedScheduleEditsAndDeletesToTheLocalUpcomingList() {
+        val schedules =
+            listOf(
+                record(
+                    type = "schedule",
+                    id = "rent",
+                    json =
+                        """{"id":"rent","name":"Rent","payee":"landlord","account":"checking","amount":150000,"next_date":"2026-11-15","date":{"frequency":"monthly","start":"2026-11-15"}}""",
+                ),
+                record(
+                    type = "schedule",
+                    id = "utility",
+                    json =
+                        """{"id":"utility","name":"Power","payee":"utility","account":"checking","amount":5000,"next_date":"2026-11-18","date":{"frequency":"monthly","start":"2026-11-18"}}""",
+                ),
+            )
+        val queuedActions =
+            listOf(
+                scheduleAction(
+                    id = "edit-rent",
+                    recordId = "rent",
+                    action = "edit",
+                    patchJson =
+                        """{"fields":{"name":"New Rent","accountId":"checking","payeeId":"landlord","amountMinor":165000,"amountOp":"is","date":{"frequency":"monthly","start":"2026-11-20"}}}""",
+                ),
+                scheduleAction(id = "delete-utility", recordId = "utility", action = "delete", patchJson = "{}"),
+            )
+
+        val upcoming =
+            liveScheduleSummaries(
+                schedules,
+                listOf(record(type = "payee", id = "landlord", name = "North Apartments")),
+                listOf(record(type = "account", id = "checking", name = "Household Checking")),
+                queuedActions,
+                UNNAMED_SCHEDULE,
+            )
+
+        assertEquals(listOf("rent"), upcoming.map { it.id })
+        assertEquals("New Rent", upcoming.single().name)
+        assertEquals("2026-11-20", upcoming.single().nextDate)
+        assertEquals(165_000L, upcoming.single().amountMinor)
+    }
+
+    @Test
+    fun theRegisterShowsMissedDueAndComingScheduledTransactions() {
+        fun schedule(
+            id: String,
+            next: String,
+            date: String,
+            account: String = "checking",
+        ) = LiveScheduleSummary(id, id, next, date, account, null, null, -1_000, null, "is", true)
+        val schedules =
+            listOf(
+                schedule("rent", "2026-11-18", """{"frequency":"monthly","start":"2026-08-18"}"""),
+                schedule("gym", "2026-11-21", """{"frequency":"weekly","start":"2026-11-07"}"""),
+                schedule("paid", "2026-11-22", "\"2026-11-22\""),
+                schedule("far", "2026-12-20", "\"2026-12-20\""),
+                schedule("other", "2026-11-21", "\"2026-11-21\"", account = "savings"),
+            )
+        val transactions = listOf(record(type = "transaction", id = "t1", json = """{"id":"t1","schedule":"paid","date":"2026-11-20"}"""))
+
+        val shown = scheduledOccurrences(schedules, transactions, "checking", "2026-11-21")
+
+        assertEquals(
+            listOf(
+                Triple("rent", "2026-11-18", OccurrenceStatus.MISSED),
+                Triple("gym", "2026-11-21", OccurrenceStatus.DUE),
+                Triple("gym", "2026-11-28", OccurrenceStatus.UPCOMING),
+            ),
+            shown.map { Triple(it.schedule.id, it.date, it.status) },
+        )
+        assertTrue(scheduledOccurrences(schedules, transactions, "checking", "soon").isEmpty())
+    }
+
+    @Test
+    fun aScheduleToATransferPayeeKnowsTheAccountItMovesMoneyTo() {
+        val schedules =
+            listOf(
+                record(
+                    type = "schedule",
+                    id = "save",
+                    json = """{"id":"save","payee":"to-savings","account":"checking","amount":-5000,"next_date":"2026-12-05"}""",
+                ),
+                record(type = "schedule", id = "rent", json = """{"id":"rent","payee":"landlord","next_date":"2026-12-01"}"""),
+            )
+        val payees =
+            listOf(
+                record(type = "payee", id = "to-savings", name = "Savings", json = """{"id":"to-savings","transfer_acct":"savings"}"""),
+                record(type = "payee", id = "landlord", name = "North Apartments"),
+            )
+
+        val upcoming = liveScheduleSummaries(schedules, payees, emptyList(), unnamed = UNNAMED_SCHEDULE)
+
+        assertEquals(listOf(null, "savings"), upcoming.map { it.transferAccountId })
+    }
+
+    @Test
+    fun aScheduleWithoutANameOrPayeeUsesTheGivenName() {
+        val schedules = listOf(record(type = "schedule", id = "bare", json = """{"id":"bare","next_date":"2026-12-01"}"""))
+
+        val upcoming = liveScheduleSummaries(schedules, emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
+
+        assertEquals(listOf(UNNAMED_SCHEDULE), upcoming.map { it.name })
+    }
+
+    @Test
+    fun showsAScheduleCreatedOnThisDeviceUntilActualHasIt() {
+        val queued =
+            listOf(
+                scheduleAction(
+                    id = "create-gym",
+                    recordId = "gym",
+                    action = "create",
+                    patchJson =
+                        """{"fields":{"accountId":"checking","payeeId":"club","amountOp":"isbetween",""" +
+                            """"amountRangeMinor":{"num1":-5000,"num2":-4000},"postsTransaction":true,""" +
+                            """"date":{"frequency":"monthly","start":"2026-12-03"}}}""",
+                ),
+                scheduleAction(id = "create-broken", recordId = "broken", action = "create", patchJson = """{"fields":{}}"""),
+            )
+        val payees = listOf(record(type = "payee", id = "club", name = "Climbing club"))
+        val accounts = listOf(record(type = "account", id = "checking", name = "Household Checking"))
+
+        val gym = liveScheduleSummaries(emptyList(), payees, accounts, queued, UNNAMED_SCHEDULE).single()
+
+        assertEquals("Climbing club", gym.name)
+        assertEquals("2026-12-03", gym.nextDate)
+        assertEquals(-5_000L to -4_000L, gym.amountRangeMinor)
+        assertEquals("Household Checking", gym.accountName)
+        assertTrue(gym.postsTransaction)
+        val confirmed = record(type = "schedule", id = "gym", json = """{"id":"gym","name":"Gym","next_date":"2026-12-03"}""")
+        assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, queued, UNNAMED_SCHEDULE).single().name)
+    }
+}
+
+private const val UNNAMED_SCHEDULE = "Unnamed schedule"
+
+private fun scheduleAction(
+    id: String,
+    recordId: String,
+    action: String,
+    patchJson: String,
+) = OutboxOperationEntity(
+    operationId = id,
+    idempotencyKey = "schedule-action:$id",
+    budgetId = "budget",
+    recordType = "schedule-action",
+    recordId = recordId,
+    action = action,
+    baseRevision = null,
+    baseSnapshotJson = null,
+    patchJson = patchJson,
+    optimisticJson = null,
+    optimisticRecordDate = null,
+    optimisticAccountId = null,
+    optimisticCategoryId = null,
+    optimisticPayeeId = null,
+    optimisticAmountMinor = null,
+    optimisticBudgetMonth = null,
+    status = "queued",
+    attemptCount = 0,
+    serverOperationId = null,
+    lastErrorCode = null,
+    createdAtEpochMs = 1L,
+    updatedAtEpochMs = 1L,
+)

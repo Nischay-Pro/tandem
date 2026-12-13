@@ -6,6 +6,9 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.attentionCount
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.APP_ICON_BADGE_PREFERENCE
+import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,8 +20,10 @@ private val badgeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 /** How many transactions in the open budget want attention; none while the badge is off, app lock is on or it's encrypted. */
 internal suspend fun appIconBadgeCount(database: TandemDatabase): Int {
     val preferences = AppPreferencesStore(database).read()
-    val on = preferences[APP_ICON_BADGE_PREFERENCE] == "true"
-    val closed = preferences["biometricLockEnabled"] == "true" || preferences["selectedBudgetEncrypted"] == "true"
+    val on = preferences[APP_ICON_BADGE_PREFERENCE]?.toBooleanStrictOrNull() == true
+    val closed =
+        preferences[BIOMETRIC_LOCK_ENABLED_KEY]?.toBooleanStrictOrNull() == true ||
+            preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true
     if (!on || closed) return 0
     val budgetId = sharedBudgetId(preferences) ?: return 0
     return attentionCount(LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }, budgetId)

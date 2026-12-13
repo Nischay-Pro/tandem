@@ -5,6 +5,7 @@ package app.tandemforactual.ui.core.session.planning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -42,7 +43,7 @@ internal fun FetchExchangeRatesWhenOn(
         val today = platformTodayIsoDate()
         val historyStart =
             mobileSession.budgetMonthIds
-                .filter { MONTH.matches(it) && it <= today.take(7) }
+                .filter { MONTH.matches(it) && it <= monthIdOf(today) }
                 .minOrNull()
                 ?.let { "$it-01" }
         val key = "$budgetId $today $budgetCurrency $foreign ${fetching.server}"

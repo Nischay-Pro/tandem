@@ -2,8 +2,8 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.BUDGET_ORDER_FLUSH_INTERVAL_MS
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.session.BUDGET_ORDER_FLUSH_INTERVAL_MS
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue

@@ -28,7 +28,10 @@ import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import app.tandemforactual.data.planning.savingsGoals
 import app.tandemforactual.data.store.UnlockedWriteLock
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.LOCATION
 import app.tandemforactual.ui.MemoryCredentialStore
+import app.tandemforactual.ui.SESSION
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
@@ -991,10 +994,5 @@ class PlanningStartOverTest {
 
     private companion object {
         const val UNFINISHED = "An earlier start over hasn’t finished. Sync planning details, then try again."
-
-        const val SESSION =
-            """{"serverUrl":"https://actual.example","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
-        const val BUDGET = "budget-1"
-        const val LOCATION = "content://tree/Tandem"
     }
 }

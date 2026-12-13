@@ -60,19 +60,6 @@ import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 
-/** Which tab shell, header, rail and workspace panes the scaffold shows in this composition. */
-internal class ShellLayout(
-    val tabShellRoute: AppRoute?,
-    val shellHeaderRoute: AppRoute,
-    val workspaceLayout: WorkspaceLayout,
-    val workspaceActive: Boolean,
-    val workspacePanes: List<AppRoute>,
-    val showRail: Boolean,
-    val imeVisible: Boolean,
-) {
-    val stationaryTabShell = tabShellRoute != null
-}
-
 /** The window-filling scaffold: keyboard shortcuts, the side rail, and the header, routes and bottom bar column. */
 @Composable
 internal fun ShellScaffold(
@@ -155,21 +142,33 @@ private fun shellLayout(chrome: ShellChromeState): ShellLayout {
             WorkspaceLayout.SINGLE
         }
     val workspaceTabs = navigationRoutes(state.interfaceMode)
-    val workspaceActive =
-        workspaceLayout != WorkspaceLayout.SINGLE &&
-            tabShellRoute != null &&
-            tabShellRoute in workspaceTabs &&
-            ctx.backStack.all { it.route.opensInWorkspacePane() } &&
-            !ctx.transactionSheetActive &&
-            (ctx.shell.backGestureProgress == 0f || !route.isTab(state.interfaceMode))
+    val workspaceActive = chrome.workspaceActive(workspaceLayout, tabShellRoute, workspaceTabs)
     val workspacePanes = state.workspace.panesFor(workspaceLayout.paneCount, tabShellRoute ?: route, workspaceTabs)
-    val behindFloatingEditor = ctx.transactionSheetActive && chrome.window.floatsEditors
-    val showRail =
-        chrome.useRail &&
-            tabShellRoute != null &&
-            ((if (behindFloatingEditor) ctx.backgroundRouteEntry.route else route).showsBottomNavigation() || workspaceActive) &&
-            (!ctx.transactionSheetActive || behindFloatingEditor)
+    val showRail = chrome.showsRail(tabShellRoute, workspaceActive)
     return ShellLayout(tabShellRoute, shellHeaderRoute, workspaceLayout, workspaceActive, workspacePanes, showRail, imeVisible)
+}
+
+private fun ShellChromeState.workspaceActive(
+    workspaceLayout: WorkspaceLayout,
+    tabShellRoute: AppRoute?,
+    workspaceTabs: List<AppRoute>,
+): Boolean =
+    workspaceLayout != WorkspaceLayout.SINGLE &&
+        tabShellRoute != null &&
+        tabShellRoute in workspaceTabs &&
+        ctx.backStack.all { it.route.opensInWorkspacePane() } &&
+        !ctx.transactionSheetActive &&
+        (ctx.shell.backGestureProgress == 0f || !ctx.route.isTab(ctx.state.interfaceMode))
+
+private fun ShellChromeState.showsRail(
+    tabShellRoute: AppRoute?,
+    workspaceActive: Boolean,
+): Boolean {
+    val behindFloatingEditor = ctx.transactionSheetActive && window.floatsEditors
+    return useRail &&
+        tabShellRoute != null &&
+        ((if (behindFloatingEditor) ctx.backgroundRouteEntry.route else ctx.route).showsBottomNavigation() || workspaceActive) &&
+        (!ctx.transactionSheetActive || behindFloatingEditor)
 }
 
 @Composable

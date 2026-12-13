@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.planning.foreignTransactionFeeMinor
 import app.tandemforactual.data.planning.notesWithForeignAmount
 import app.tandemforactual.data.planning.parseForeignAmountNote
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.foreignFeeTerms
 import app.tandemforactual.ui.core.format.storedHundredths
 import app.tandemforactual.ui.core.state.AppState
@@ -103,5 +104,4 @@ internal fun ForeignFeeEffect(
     }
 }
 
-private const val SPENDING = "Spending"
 private const val MAX_FEE_LABEL_LENGTH = 80

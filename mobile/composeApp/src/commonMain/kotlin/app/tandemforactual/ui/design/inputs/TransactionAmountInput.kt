@@ -1,9 +1,12 @@
 package app.tandemforactual.ui.design.inputs
 
+import app.tandemforactual.ui.core.DECIMAL_BASE
+import app.tandemforactual.ui.core.MAX_CURRENCY_FRACTION_DIGITS
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.math.abs
 
 // Kept in sync with MAX_TRANSACTION_AMOUNT in the API reconciliation layer.
-internal const val MAX_TRANSACTION_AMOUNT_MINOR_UNITS = 1_000_000_000L
+private val decimalDigits = 0..9
 
 internal fun isValidTransferDestination(
     sourceAccountId: String,
@@ -27,18 +30,18 @@ internal fun amountDigitExceedsLimit(
     currentMinorUnits: Long,
     digit: Int,
 ): Boolean {
-    require(digit in 0..9)
+    require(digit in decimalDigits)
     val current =
         (if (currentMinorUnits == Long.MIN_VALUE) Long.MAX_VALUE else abs(currentMinorUnits))
             .coerceAtMost(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
-    return current > (MAX_TRANSACTION_AMOUNT_MINOR_UNITS - digit) / 10
+    return current > (MAX_TRANSACTION_AMOUNT_MINOR_UNITS - digit) / DECIMAL_BASE
 }
 
 internal fun appendAmountDigit(
     currentMinorUnits: Long,
     digit: Int,
 ): Long {
-    require(digit in 0..9)
+    require(digit in decimalDigits)
     val current =
         (if (currentMinorUnits == Long.MIN_VALUE) Long.MAX_VALUE else abs(currentMinorUnits))
             .coerceAtMost(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
@@ -46,7 +49,7 @@ internal fun appendAmountDigit(
         if (amountDigitExceedsLimit(current, digit)) {
             MAX_TRANSACTION_AMOUNT_MINOR_UNITS
         } else {
-            current * 10 + digit
+            current * DECIMAL_BASE + digit
         }
     return if (currentMinorUnits < 0) -next else next
 }
@@ -55,7 +58,7 @@ internal fun removeAmountDigit(currentMinorUnits: Long): Long {
     val current =
         (if (currentMinorUnits == Long.MIN_VALUE) Long.MAX_VALUE else abs(currentMinorUnits))
             .coerceAtMost(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
-    val next = current / 10
+    val next = current / DECIMAL_BASE
     return if (currentMinorUnits < 0) -next else next
 }
 
@@ -65,7 +68,7 @@ internal fun calculateAmountMinorUnits(
     operator: String,
     fractionDigits: Int = 2,
 ): Long? {
-    if (fractionDigits !in 0..9) return null
+    if (fractionDigits !in 0..MAX_CURRENCY_FRACTION_DIGITS) return null
     if (left !in -MAX_TRANSACTION_AMOUNT_MINOR_UNITS..MAX_TRANSACTION_AMOUNT_MINOR_UNITS ||
         right !in -MAX_TRANSACTION_AMOUNT_MINOR_UNITS..MAX_TRANSACTION_AMOUNT_MINOR_UNITS
     ) {
@@ -100,7 +103,7 @@ internal fun appendAmountFractionDigit(
     fractionDigitsTyped: Int,
     fractionDigits: Int,
 ): Long {
-    require(digit in 0..9)
+    require(digit in decimalDigits)
     val current = transactionAmountInputMagnitude(currentMinorUnits)
     if (fractionDigitsTyped >= fractionDigits) return current
     return (current + digit * decimalScale(fractionDigits - 1 - fractionDigitsTyped)).coerceAtMost(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
@@ -115,12 +118,12 @@ internal fun removeAmountFractionDigit(
     val current = transactionAmountInputMagnitude(currentMinorUnits)
     if (fractionDigitsTyped <= 0) return current / decimalScale(fractionDigits)
     val place = decimalScale(fractionDigits - fractionDigitsTyped)
-    return current - (current / place % 10) * place
+    return current - (current / place % DECIMAL_BASE) * place
 }
 
 private fun decimalScale(fractionDigits: Int): Long {
     var scale = 1L
-    repeat(fractionDigits) { scale *= 10L }
+    repeat(fractionDigits) { scale *= DECIMAL_BASE }
     return scale
 }
 

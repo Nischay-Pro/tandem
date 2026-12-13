@@ -9,6 +9,15 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -24,7 +33,6 @@ import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_add_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_amount_above_zero
@@ -101,7 +109,7 @@ private suspend fun TransactionController.saveNewTransaction(
             val savedWrite = localRepository.findWrite(writeRequest.operationId)
             host.reportTransactionWriteMessage(newTransactionSaveMessage(savedWrite?.status, summary))
             host.loadLocalRecords(budgetId)
-            savedWrite?.status in setOf("committed", "queued")
+            savedWrite?.status in setOf(COMMITTED_STATUS, QUEUED_STATUS)
         },
         { error ->
             host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_transaction_save_unconfirmed)))
@@ -192,7 +200,7 @@ private fun TransactionController.newTransactionAccount(accountId: String): Budg
         host.reportTransactionWriteMessage(uiText(Res.string.session_choose_account_before_saving))
         return null
     }
-    if (account.recordBody()?.booleanValue("closed") == true) {
+    if (account.recordBody()?.booleanValue(CLOSED_FIELD) == true) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_choose_open_account))
         return null
     }
@@ -212,7 +220,7 @@ private fun TransactionController.validateNewTransactionPayee(
         payeeId
             ?.let { id -> host.payeeRecords.firstOrNull { it.recordId == id } }
             ?.recordBody()
-            ?.stringValue("transfer_acct")
+            ?.stringValue(TRANSFER_ACCT_COLUMN)
     if (isTransfer && transferDestinationId.isNullOrBlank()) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_choose_transfer_destination))
         return false
@@ -251,23 +259,23 @@ private fun newTransactionSaveMessage(
     summary: BudgetSyncSummary?,
 ): UiText =
     when (status) {
-        "committed" -> {
+        COMMITTED_STATUS -> {
             uiText(Res.string.session_transaction_added)
         }
 
-        "queued" -> {
+        QUEUED_STATUS -> {
             uiText(Res.string.session_transaction_saved_waiting)
         }
 
-        "conflict" -> {
+        CONFLICT_STATUS -> {
             uiText(Res.string.session_transaction_already_in_actual)
         }
 
-        "uncertain", "sending" -> {
+        UNCERTAIN_STATUS, SENDING_STATUS -> {
             uiText(Res.string.session_transaction_save_unconfirmed)
         }
 
-        "rejected" -> {
+        REJECTED_STATUS -> {
             uiText(Res.string.session_transaction_add_rejected)
         }
 

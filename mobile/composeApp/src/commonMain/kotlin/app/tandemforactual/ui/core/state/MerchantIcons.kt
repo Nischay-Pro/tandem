@@ -63,36 +63,57 @@ internal suspend fun loadMerchantIconMatcherPack(): MerchantIconMatcherPack {
     val prioritiesBySlug = mutableMapOf<String, Int>()
     val accountMatcher = MerchantAliasMatcher<DrawableResource>()
 
-    for (line in index.lineSequence()) {
-        if (line.isBlank()) continue
-        val fields = line.split('\t', limit = 5)
-        if (fields.size != 5) continue
-        val slug = fields[0]
-        val resourceName = fields[1]
-        val licensePriority = fields[2].toIntOrNull() ?: continue
-        val isTitle = fields[3] == "1"
-        val label = fields[4]
-        val resource = resources[resourceName] ?: continue
-        resourcesBySlug[slug] = resource
-        prioritiesBySlug[slug] = licensePriority
-        matcher.add(label, resource, licensePriority, isTitle)
-        if (slug in accountIssuerSlugs) accountMatcher.add(label, resource, licensePriority, isTitle)
+    for (entry in index.lineSequence().mapNotNull { matcherIndexEntry(it, resources) }) {
+        resourcesBySlug[entry.slug] = entry.resource
+        prioritiesBySlug[entry.slug] = entry.licensePriority
+        matcher.add(entry.label, entry.resource, entry.licensePriority, entry.isTitle)
+        if (entry.slug in accountIssuerSlugs) accountMatcher.add(entry.label, entry.resource, entry.licensePriority, entry.isTitle)
     }
-
-    for ((slug, aliases) in supplementaryMerchantAliases) {
-        val resource = resourcesBySlug[slug] ?: continue
-        val licensePriority = prioritiesBySlug[slug] ?: continue
-        aliases.forEach { alias -> matcher.add(alias, resource, licensePriority, isTitle = false) }
-    }
-
-    for ((slug, aliases) in supplementaryAccountIssuerAliases) {
-        val resource = resourcesBySlug[slug] ?: continue
-        val licensePriority = prioritiesBySlug[slug] ?: continue
-        aliases.forEach { alias -> accountMatcher.add(alias, resource, licensePriority, isTitle = false) }
-    }
+    matcher.addSupplementaryAliases(supplementaryMerchantAliases, resourcesBySlug, prioritiesBySlug)
+    accountMatcher.addSupplementaryAliases(supplementaryAccountIssuerAliases, resourcesBySlug, prioritiesBySlug)
 
     return MerchantIconMatcherPack(matcher, accountMatcher, resourcesBySlug)
 }
+
+private class MatcherIndexEntry(
+    val slug: String,
+    val resource: DrawableResource,
+    val licensePriority: Int,
+    val isTitle: Boolean,
+    val label: String,
+)
+
+private fun matcherIndexEntry(
+    line: String,
+    resources: Map<String, DrawableResource>,
+): MatcherIndexEntry? {
+    val fields =
+        line.split('\t', limit = MATCHER_INDEX_FIELDS).takeIf { line.isNotBlank() && it.size == MATCHER_INDEX_FIELDS } ?: return null
+    val (slug, resourceName, priorityText, titleFlag, label) = fields
+    val licensePriority = priorityText.toIntOrNull()
+    val resource = resources[resourceName]
+    return if (licensePriority != null && resource != null) {
+        MatcherIndexEntry(slug, resource, licensePriority, titleFlag == "1", label)
+    } else {
+        null
+    }
+}
+
+private fun MerchantAliasMatcher<DrawableResource>.addSupplementaryAliases(
+    aliasesBySlug: Map<String, List<String>>,
+    resourcesBySlug: Map<String, DrawableResource>,
+    prioritiesBySlug: Map<String, Int>,
+) {
+    for ((slug, aliases) in aliasesBySlug) {
+        val resource = resourcesBySlug[slug]
+        val licensePriority = prioritiesBySlug[slug]
+        if (resource != null && licensePriority != null) {
+            aliases.forEach { alias -> add(alias, resource, licensePriority, isTitle = false) }
+        }
+    }
+}
+
+private const val MATCHER_INDEX_FIELDS = 5
 
 internal suspend fun loadMerchantIconCatalog(): MerchantIconCatalog {
     val catalog = Json.parseToJsonElement(Res.readBytes("files/merchant-icon-catalog.json").decodeToString()).jsonObject

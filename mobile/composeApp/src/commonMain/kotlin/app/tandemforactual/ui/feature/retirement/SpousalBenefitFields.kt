@@ -19,6 +19,9 @@ import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.data.regions.us.pension.SpousalBenefit
 import app.tandemforactual.data.regions.us.pension.SpousalReason
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -50,21 +53,26 @@ import org.jetbrains.compose.resources.stringResource
 internal class SpouseDraft(
     saved: SpouseBenefit?,
 ) {
-    var monthly by mutableStateOf(saved?.let { (it.monthlyMinor / 100).toString() }.orEmpty())
+    var monthly by mutableStateOf(saved?.let { (it.monthlyMinor / HUNDREDTHS_PER_UNIT).toString() }.orEmpty())
     var birthYear by mutableStateOf(saved?.birthYear?.toString().orEmpty())
 
     val birthYearOrNull: Int? get() = birthYear.toIntOrNull()?.takeIf { it in 1900..2100 }
 
-    fun toBenefit(): SpouseBenefit? = monthly.toLongOrNull()?.takeIf { it > 0 }?.let { SpouseBenefit(it * 100, birthYearOrNull) }
+    fun toBenefit(): SpouseBenefit? =
+        monthly
+            .toLongOrNull()
+            ?.takeIf {
+                it > 0
+            }?.let { SpouseBenefit(it * HUNDREDTHS_PER_UNIT, birthYearOrNull) }
 }
 
 /** A full retirement age in months as words: "67", or "66 and 10 months". */
 @Composable
 internal fun fullAgeText(months: Int): String =
-    if (months % 12 == 0) {
-        (months / 12).toString()
+    if (months % MONTHS_PER_YEAR == 0) {
+        (months / MONTHS_PER_YEAR).toString()
     } else {
-        stringResource(Res.string.retirement_spousal_age_months, months / 12, months % 12)
+        stringResource(Res.string.retirement_spousal_age_months, months / MONTHS_PER_YEAR, months % MONTHS_PER_YEAR)
     }
 
 /**
@@ -97,7 +105,7 @@ internal fun SpousalBenefitFields(
     TextFieldCard(
         stringResource(Res.string.retirement_spousal_spouse_birth_year),
         draft.birthYear,
-        { draft.birthYear = it.filter(Char::isDigit).take(4) },
+        { draft.birthYear = it.filter(Char::isDigit).take(YEAR_LENGTH) },
         TextFieldOptions(placeholder = stringResource(Res.string.retirement_optional), keyboardOptions = number),
     )
     draft.birthYearOrNull?.let { year ->
@@ -108,7 +116,7 @@ internal fun SpousalBenefitFields(
         )
     }
     val spouse = draft.toBenefit() ?: return
-    val ownMinor = (ownAmount.toLongOrNull() ?: 0) * 100
+    val ownMinor = (ownAmount.toLongOrNull() ?: 0) * HUNDREDTHS_PER_UNIT
     val benefit = SocialSecurity.spousal(ownMinor, startAge, birthYear, spouse.monthlyMinor, spouse.birthYear)
     SpousalResult(benefit, currency)
     val spouseYear = spouse.birthYear

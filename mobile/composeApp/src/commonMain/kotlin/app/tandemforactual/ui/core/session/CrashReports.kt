@@ -15,8 +15,6 @@ internal val LocalCrashReports = staticCompositionLocalOf<CrashReports?> { null 
 
 internal val LocalShareText = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
-internal const val MAX_CRASH_REPORTS = 5
-
 /** Plain-text report: versions, device and stack trace only — no budget data is ever added. */
 fun crashReportText(
     appVersion: String,

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -78,7 +79,7 @@ internal fun RuleChoiceField(
                 }
             },
         ) {
-            if (options.size > SEARCH_THRESHOLD) {
+            if (options.size > PICKER_SEARCH_THRESHOLD) {
                 ActivitySearchInput(query, onValueChange = { query = it }, placeholder = findHint)
             }
             val shown =
@@ -124,5 +125,3 @@ private fun RuleChoiceList(
         }
     }
 }
-
-private const val SEARCH_THRESHOLD = 8

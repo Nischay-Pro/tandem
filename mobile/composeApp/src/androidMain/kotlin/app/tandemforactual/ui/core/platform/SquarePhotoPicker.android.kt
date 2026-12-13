@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import app.tandemforactual.ui.core.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.SQUARE_PHOTO_SIZE
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,17 +40,7 @@ private fun squareJpeg(
     context: Context,
     uri: Uri,
 ): ByteArray? {
-    val resolver = context.contentResolver
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    val shortest = minOf(bounds.outWidth, bounds.outHeight)
-    if (shortest <= 0) return null
-    var sample = 1
-    while (shortest / (sample * 2) >= SQUARE_PHOTO_SIZE) sample *= 2
-    val decoded =
-        resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: return null
+    val decoded = decodeNearSquareSize(context, uri) ?: return null
     val side = minOf(decoded.width, decoded.height)
     val scale = SQUARE_PHOTO_SIZE.toFloat() / side
     val matrix =
@@ -63,6 +55,22 @@ private fun squareJpeg(
     }
 }
 
+private fun decodeNearSquareSize(
+    context: Context,
+    uri: Uri,
+): Bitmap? {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    val shortest = minOf(bounds.outWidth, bounds.outHeight)
+    if (shortest <= 0) return null
+    var sample = 1
+    while (shortest / (sample * 2) >= SQUARE_PHOTO_SIZE) sample *= 2
+    return resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+}
+
 private fun rotation(
     context: Context,
     uri: Uri,
@@ -70,12 +78,15 @@ private fun rotation(
     runCatching {
         context.contentResolver.openInputStream(uri)?.use {
             when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                ExifInterface.ORIENTATION_ROTATE_90 -> QUARTER_TURN_DEGREES
+                ExifInterface.ORIENTATION_ROTATE_180 -> HALF_TURN_DEGREES
+                ExifInterface.ORIENTATION_ROTATE_270 -> THREE_QUARTER_TURN_DEGREES
                 else -> 0f
             }
         }
     }.getOrNull() ?: 0f
 
 private const val JPEG_QUALITY = 85
+private const val QUARTER_TURN_DEGREES = FULL_TURN_DEGREES / 4
+private const val HALF_TURN_DEGREES = FULL_TURN_DEGREES / 2
+private const val THREE_QUARTER_TURN_DEGREES = FULL_TURN_DEGREES * 3 / 4

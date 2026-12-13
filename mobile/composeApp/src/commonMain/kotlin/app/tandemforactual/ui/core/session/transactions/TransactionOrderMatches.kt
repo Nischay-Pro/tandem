@@ -1,6 +1,11 @@
 package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.orders.OrderApplication
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.IS_PARENT_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.generated.resources.Res
@@ -40,13 +45,13 @@ private fun BulkSelection.orderWrite(
     now: Long,
 ): BulkWrite? {
     val target = targets.firstOrNull { it.id == application.transactionId } ?: return null
-    val split = (target.body["subtransactions"] as? JsonArray).orEmpty().isNotEmpty()
+    val split = (target.body[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty().isNotEmpty()
     if (target.parent != null || split) return null
     val write = updateWrite(budgetId, application.transactionId, orderFields(application), now) ?: return null
     if (application.lines.isEmpty()) return write
     val optimistic =
         write.request.optimisticJson?.let { json ->
-            JsonObject(Json.parseToJsonElement(json).jsonObject + ("isParent" to JsonPrimitive(true)))
+            JsonObject(Json.parseToJsonElement(json).jsonObject + (IS_PARENT_FIELD to JsonPrimitive(true)))
         }
     val request = write.request.copy(optimisticJson = optimistic?.toString(), optimisticProjection = optimistic?.toProjection())
     return BulkWrite(request, write.previous)
@@ -54,18 +59,18 @@ private fun BulkSelection.orderWrite(
 
 private fun orderFields(application: OrderApplication): JsonObject =
     buildJsonObject {
-        put("notes", application.notes)
+        put(NOTES_FIELD, application.notes)
         when {
             application.lines.isNotEmpty() -> {
-                put("category", JsonNull)
+                put(CATEGORY_FIELD, JsonNull)
                 put(
-                    "subtransactions",
+                    SUBTRANSACTIONS_FIELD,
                     JsonArray(
                         application.lines.map { line ->
                             buildJsonObject {
-                                put("amount", line.amountMinor)
-                                put("category", line.categoryId)
-                                put("notes", line.notes)
+                                put(AMOUNT_FIELD, line.amountMinor)
+                                put(CATEGORY_FIELD, line.categoryId)
+                                put(NOTES_FIELD, line.notes)
                             }
                         },
                     ),
@@ -73,7 +78,7 @@ private fun orderFields(application: OrderApplication): JsonObject =
             }
 
             application.categoryId != null -> {
-                put("category", application.categoryId)
+                put(CATEGORY_FIELD, application.categoryId)
             }
         }
     }

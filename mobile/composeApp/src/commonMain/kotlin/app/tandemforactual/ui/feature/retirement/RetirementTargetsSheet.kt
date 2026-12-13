@@ -14,6 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AUD_CURRENCY_CODE
+import app.tandemforactual.ui.core.CAD_CURRENCY_CODE
+import app.tandemforactual.ui.core.EUR_CURRENCY_CODE
+import app.tandemforactual.ui.core.GBP_CURRENCY_CODE
+import app.tandemforactual.ui.core.INR_CURRENCY_CODE
+import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.amountOptions
@@ -43,12 +49,12 @@ import org.jetbrains.compose.resources.stringResource
 /** The symbol plan amounts use for [currency], or null to show its code. */
 internal fun planCurrencySymbol(currency: String): String? =
     when (currency) {
-        "USD" -> "$"
-        "CAD" -> "CA$"
-        "INR" -> "₹"
-        "GBP" -> "£"
-        "EUR" -> "€"
-        "AUD" -> "A$"
+        USD_CURRENCY_CODE -> "$"
+        CAD_CURRENCY_CODE -> "CA$"
+        INR_CURRENCY_CODE -> "₹"
+        GBP_CURRENCY_CODE -> "£"
+        EUR_CURRENCY_CODE -> "€"
+        AUD_CURRENCY_CODE -> "A$"
         else -> null
     }
 

@@ -16,6 +16,7 @@ import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.PlanningKeyring
@@ -172,9 +173,5 @@ class PlanningKeyReplacementTest {
 
         val noDatabase = PlanningController(TandemApiClient(), { null }, WriteLock { null }, { 1_000L }) {}
         assertEquals(PlanningKeyReplacement.BUDGET_NOT_OPEN, runBlocking { noDatabase.replacePlanningKey(BUDGET) })
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.LIST_TAG
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -38,7 +39,7 @@ class HingePanesRenderTest {
     fun panesMeetEitherSideOfAVerticalHinge() {
         val (left, right) = renderWithCentredHinge(hingeWidthPx = 40f)
 
-        assertNear(left, composeTestRule.onNodeWithTag(LIST).getUnclippedBoundsInRoot().right)
+        assertNear(left, composeTestRule.onNodeWithTag(LIST_TAG).getUnclippedBoundsInRoot().right)
         assertNear(right, composeTestRule.onNodeWithTag(DETAIL).getUnclippedBoundsInRoot().left)
     }
 
@@ -47,7 +48,7 @@ class HingePanesRenderTest {
     fun aHingeThatLeavesNarrowPanesKeepsOnePane() {
         renderWithCentredHinge(hingeWidthPx = 0f)
 
-        composeTestRule.onNodeWithTag(LIST).assertExists()
+        composeTestRule.onNodeWithTag(LIST_TAG).assertExists()
         composeTestRule.onNodeWithTag(DETAIL).assertDoesNotExist()
     }
 
@@ -68,7 +69,7 @@ class HingePanesRenderTest {
                                 detailKey = "detail",
                                 emptyTitle = "Nothing selected",
                                 emptyMessage = "Pick an item",
-                                list = { Box(Modifier.fillMaxSize().testTag(LIST)) },
+                                list = { Box(Modifier.fillMaxSize().testTag(LIST_TAG)) },
                                 detail = { Box(Modifier.fillMaxSize().testTag(DETAIL)) },
                             )
                         }
@@ -86,7 +87,6 @@ class HingePanesRenderTest {
     ) = assertTrue(abs(expected.value - actual.value) <= 1f, "expected an edge at $expected but it was at $actual")
 
     private companion object {
-        const val LIST = "list"
         const val DETAIL = "detail"
     }
 }

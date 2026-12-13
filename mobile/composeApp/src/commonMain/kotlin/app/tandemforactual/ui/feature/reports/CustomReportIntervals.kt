@@ -28,10 +28,13 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.ReportInterval
+import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
+import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -83,7 +86,7 @@ internal fun reportIntervalLabel(
 
         ReportInterval.QUARTERLY -> {
             val quarter = (key.drop(5).toIntOrNull() ?: 1).let { (it - 1) / 3 + 1 }
-            uiText(Res.string.reports_quarter_short, quarter, key.take(4).takeLast(2))
+            uiText(Res.string.reports_quarter_short, quarter, yearOf(key).takeLast(2))
         }
 
         else -> {
@@ -151,7 +154,7 @@ internal fun CustomReportIntervalTrend(
 ) {
     val palette = tandemPalette
     val labels = result.intervalLabels(report.interval)
-    val top = result.rows.take(MAX_TREND_ROWS)
+    val top = result.rows.take(MAX_REPORT_CHART_ROWS)
     val range = remember(result) { sparkBarRange(top.flatMap { it.intervals }) }
     var scrub by remember(result) { mutableStateOf<Int?>(null) }
     SectionCard(stringResource(Res.string.reports_trend), stringResource(Res.string.reports_largest_first, noun)) {
@@ -216,7 +219,7 @@ internal fun CustomReportIntervalTable(
     val palette = tandemPalette
     val scroll = rememberScrollState()
     val total = stringResource(Res.string.home_total)
-    val shown = result.rows.take(MAX_INTERVAL_TABLE_ROWS)
+    val shown = result.rows.take(MAX_REPORT_TABLE_ROWS)
     SectionCard(stringResource(Res.string.reports_table), null) {
         Column(Modifier.fillMaxWidth()) {
             IntervalTableRow(stringResource(report.grouping.label), result.intervalLabels(report.interval), total, scroll, header = true)
@@ -310,7 +313,3 @@ private fun IntervalCell(
 private val NAME_COLUMN_WIDTH = 132.dp
 
 private val CELL_WIDTH = 88.dp
-
-private const val MAX_TREND_ROWS = 8
-
-private const val MAX_INTERVAL_TABLE_ROWS = 50

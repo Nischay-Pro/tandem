@@ -38,10 +38,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatCompactReportCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
@@ -354,7 +356,7 @@ internal fun ReportMonthAxis(
     width: Dp,
     slotWidth: Dp,
 ) {
-    val currentMonthId = platformTodayIsoDate().take(7)
+    val currentMonthId = monthIdOf(platformTodayIsoDate())
     Row(Modifier.width(width), verticalAlignment = Alignment.CenterVertically) {
         monthIds.forEachIndexed { index, monthId ->
             val isCurrentMonth = monthId == currentMonthId

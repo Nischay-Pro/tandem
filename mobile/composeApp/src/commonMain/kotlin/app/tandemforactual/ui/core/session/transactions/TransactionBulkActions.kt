@@ -8,6 +8,17 @@ import app.tandemforactual.data.store.bulkDuplicatePatch
 import app.tandemforactual.data.store.bulkDuplicateSources
 import app.tandemforactual.data.store.planBulkEdit
 import app.tandemforactual.data.store.planBulkMerge
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
+import app.tandemforactual.ui.core.IS_CHILD_FIELD
+import app.tandemforactual.ui.core.IS_PARENT_FIELD
+import app.tandemforactual.ui.core.PARENT_ID_FIELD
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.SCHEDULE_FIELD
+import app.tandemforactual.ui.core.STARTING_BALANCE_FIELD
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -79,17 +90,17 @@ private fun duplicateOptimistic(
     JsonObject(
         patch +
             mapOf(
-                "id" to JsonPrimitive(id),
-                "reconciled" to JsonPrimitive(false),
-                "importedId" to JsonNull,
-                "importedPayee" to JsonNull,
-                "startingBalance" to JsonNull,
-                "schedule" to JsonNull,
-                "transferId" to JsonNull,
-                "isParent" to JsonPrimitive(false),
-                "isChild" to JsonPrimitive(false),
-                "parentId" to JsonNull,
-                "subtransactions" to (patch["subtransactions"] ?: JsonArray(emptyList())),
+                ID_FIELD to JsonPrimitive(id),
+                RECONCILED_FIELD to JsonPrimitive(false),
+                IMPORTED_ID_FIELD to JsonNull,
+                IMPORTED_PAYEE_FIELD to JsonNull,
+                STARTING_BALANCE_FIELD to JsonNull,
+                SCHEDULE_FIELD to JsonNull,
+                TRANSFER_ID_FIELD to JsonNull,
+                IS_PARENT_FIELD to JsonPrimitive(false),
+                IS_CHILD_FIELD to JsonPrimitive(false),
+                PARENT_ID_FIELD to JsonNull,
+                SUBTRANSACTIONS_FIELD to (patch[SUBTRANSACTIONS_FIELD] ?: JsonArray(emptyList())),
             ),
     )
 

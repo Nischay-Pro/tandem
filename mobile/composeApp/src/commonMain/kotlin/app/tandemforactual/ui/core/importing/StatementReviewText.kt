@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.MATCH_WINDOW_DAYS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.pluralUiText

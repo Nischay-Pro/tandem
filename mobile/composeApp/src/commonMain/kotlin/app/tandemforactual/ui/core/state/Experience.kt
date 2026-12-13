@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.ORDER_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -239,8 +241,8 @@ internal fun decodeExperienceSettings(json: String): Map<String, ExperienceSetti
                 primaryGoal = FinancialGoal.entries.firstOrNull { it.name == text("primary") },
                 personalizationDeferred = (body["deferred"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 pinnedModules = names("pinned").mapNotNull { name -> HomeModule.entries.firstOrNull { it.name == name } },
-                hiddenModules = names("hidden").mapNotNull { name -> HomeModule.entries.firstOrNull { it.name == name } }.toSet(),
-                moduleOrder = names("order").mapNotNull { name -> HomeModule.entries.firstOrNull { it.name == name } },
+                hiddenModules = names(HIDDEN_FIELD).mapNotNull { name -> HomeModule.entries.firstOrNull { it.name == name } }.toSet(),
+                moduleOrder = names(ORDER_FIELD).mapNotNull { name -> HomeModule.entries.firstOrNull { it.name == name } },
             )
         }
     }.getOrDefault(emptyMap())
@@ -254,8 +256,8 @@ internal fun encodeExperienceSettings(settings: Map<String, ExperienceSettings>)
                     value.primaryGoal?.let { put("primary", JsonPrimitive(it.name)) }
                     put("deferred", JsonPrimitive(value.personalizationDeferred))
                     put("pinned", JsonArray(value.pinnedModules.map { JsonPrimitive(it.name) }))
-                    put("hidden", JsonArray(value.hiddenModules.sortedBy { it.ordinal }.map { JsonPrimitive(it.name) }))
-                    if (value.moduleOrder.isNotEmpty()) put("order", JsonArray(value.moduleOrder.map { JsonPrimitive(it.name) }))
+                    put(HIDDEN_FIELD, JsonArray(value.hiddenModules.sortedBy { it.ordinal }.map { JsonPrimitive(it.name) }))
+                    if (value.moduleOrder.isNotEmpty()) put(ORDER_FIELD, JsonArray(value.moduleOrder.map { JsonPrimitive(it.name) }))
                 },
             )
         },

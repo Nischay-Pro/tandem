@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.notesWithForeignAmount
 import app.tandemforactual.data.planning.notesWithoutForeignAmount
 import app.tandemforactual.data.planning.parseForeignAmountNote
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
@@ -212,7 +215,7 @@ private fun TransactionFormFeedback(
 ) {
     when {
         fieldError != null -> {
-            FieldErrorMessage(fieldError, owner = FeedbackMessageOwner.Field("amount"))
+            FieldErrorMessage(fieldError, owner = FeedbackMessageOwner.Field(AMOUNT_FIELD))
         }
 
         actionError != null -> {
@@ -245,7 +248,7 @@ internal fun TransactionFormDetailsCard(
     val chooseSource = stringResource(Res.string.transactions_choose_source_account)
     val chooseDestination = stringResource(Res.string.transactions_choose_destination_account)
     SectionCard(title = "") {
-        if (state.transactionType == "Transfer") {
+        if (state.transactionType == TRANSFER) {
             TransactionPickerRow(state.transactionAccount, chooseSource, Lucide.WalletCards) {
                 onDismissKeypad()
                 pickers.showAccountPicker = true
@@ -270,7 +273,7 @@ internal fun TransactionFormDetailsCard(
                     AnimatedReveal(visible = category?.missing == true) {
                         FieldErrorMessage(
                             stringResource(Res.string.transaction_category_required),
-                            owner = FeedbackMessageOwner.Field("category"),
+                            owner = FeedbackMessageOwner.Field(CATEGORY_FIELD),
                             modifier =
                                 Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.small),
                         )

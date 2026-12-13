@@ -46,7 +46,7 @@ class CustomPaymentFormatsTest {
             assertEquals(nestedMessage, paymentFormatProblem(pattern, "12"), pattern)
         }
         assertNull(paymentFormatProblem("(?<amount>\\d+)(?: on (?<date>\\S+))?", "12 on 1/2"))
-        assertNull(paymentFormatProblem("(?<amount>\\d+)(?: on (?<date>(?:\\d{1,2}/){2}\\d{2,4}))?", "12 on 11/28/2026"))
+        assertNull(paymentFormatProblem("""(?<amount>\d+)(?: on (?<date>(?:\d{1,2}/){2}\d{2,4}))?""", "12 on 11/28/2026"))
         assertNull(paymentFormatProblem("spent (?<amount>\\d+)(?:\\+)+", "spent 12++"))
         assertNull(paymentFormatProblem("spent (?<amount>\\d+)(?:[+]+)", "spent 12++"))
     }

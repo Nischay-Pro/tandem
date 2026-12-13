@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.BASE_ORDER_FIELD
+import app.tandemforactual.ui.core.BUDGET_ID_FIELD
+import app.tandemforactual.ui.core.IS_INCOME_FIELD
+import app.tandemforactual.ui.core.KIND_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -21,16 +26,16 @@ internal fun encodeBudgetReorderQueue(state: BudgetReorderQueueState): String =
                 state.moves.forEach { move ->
                     add(
                         buildJsonObject {
-                            put("budgetId", move.budgetId)
+                            put(BUDGET_ID_FIELD, move.budgetId)
                             put("operationId", move.operationId)
                             put("scopeId", move.scopeId)
-                            put("kind", move.kind.name)
+                            put(KIND_FIELD, move.kind.name)
                             put("itemId", move.itemId)
                             put("targetId", move.targetId?.let(::JsonPrimitive) ?: JsonNull)
                             put("desiredOrder", buildJsonArray { move.desiredOrder.forEach { add(JsonPrimitive(it)) } })
-                            put("baseOrder", buildJsonArray { move.baseOrder.forEach { add(JsonPrimitive(it)) } })
-                            put("name", move.name?.let(::JsonPrimitive) ?: JsonNull)
-                            put("isIncome", move.isIncome)
+                            put(BASE_ORDER_FIELD, buildJsonArray { move.baseOrder.forEach { add(JsonPrimitive(it)) } })
+                            put(NAME_FIELD, move.name?.let(::JsonPrimitive) ?: JsonNull)
+                            put(IS_INCOME_FIELD, move.isIncome)
                             put("parentGroupId", move.parentGroupId?.let(::JsonPrimitive) ?: JsonNull)
                             put("refreshOnly", move.refreshOnly)
                             put("refreshBeforeSend", move.refreshBeforeSend)
@@ -100,9 +105,9 @@ internal fun decodeBudgetReorderQueue(encoded: String?): BudgetReorderQueueState
 }
 
 private fun decodeQueuedMove(move: JsonObject): QueuedBudgetReorder? {
-    val budgetId = move.queueString("budgetId") ?: return null
+    val budgetId = move.queueString(BUDGET_ID_FIELD) ?: return null
     val scopeId = move.queueString("scopeId") ?: return null
-    val kind = move.queueString("kind")?.let { runCatching { BudgetReorderKind.valueOf(it) }.getOrNull() } ?: return null
+    val kind = move.queueString(KIND_FIELD)?.let { runCatching { BudgetReorderKind.valueOf(it) }.getOrNull() } ?: return null
     val itemId = move.queueString("itemId") ?: return null
     return QueuedBudgetReorder(
         budgetId = budgetId,
@@ -112,9 +117,9 @@ private fun decodeQueuedMove(move: JsonObject): QueuedBudgetReorder? {
         targetId = move.queueString("targetId"),
         desiredOrder = move.queueStrings("desiredOrder"),
         encryptionPassword = null,
-        baseOrder = move.queueStrings("baseOrder"),
-        name = move.queueString("name"),
-        isIncome = move.queueFlag("isIncome"),
+        baseOrder = move.queueStrings(BASE_ORDER_FIELD),
+        name = move.queueString(NAME_FIELD),
+        isIncome = move.queueFlag(IS_INCOME_FIELD),
         parentGroupId = move.queueString("parentGroupId"),
         refreshOnly = move.queueFlag("refreshOnly"),
         refreshBeforeSend = move.queueFlag("refreshBeforeSend"),

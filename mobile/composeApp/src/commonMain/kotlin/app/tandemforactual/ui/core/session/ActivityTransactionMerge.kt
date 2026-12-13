@@ -3,8 +3,7 @@ package app.tandemforactual.ui.core.session
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.BudgetRecordEntity
-
-internal const val ACTIVITY_TRANSACTION_PAGE_SIZE = 50
+import app.tandemforactual.ui.core.ACTIVITY_TRANSACTION_PAGE_SIZE
 
 internal const val ACTIVITY_TRANSACTION_REFRESH_LIMIT = 200
 

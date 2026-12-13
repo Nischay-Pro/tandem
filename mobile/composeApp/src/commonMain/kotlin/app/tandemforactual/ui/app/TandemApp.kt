@@ -121,11 +121,6 @@ internal fun AppRoute.showsBottomNavigation(): Boolean =
 
 internal fun AppRoute.isReportDetail(): Boolean = this == AppRoute.REPORT_DETAIL
 
-/** How often an open budget pulls changes from the server while the app is on screen. */
-internal const val UNDO_NOTICE_MILLIS = 6_000L
-
-internal const val BUDGET_PERIODIC_SYNC_INTERVAL_MS = 60_000L
-
 internal fun <T> isBackPreviewStale(
     preview: T?,
     gestureOrigin: T?,

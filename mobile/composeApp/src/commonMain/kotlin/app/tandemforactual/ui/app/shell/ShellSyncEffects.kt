@@ -9,10 +9,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import app.tandemforactual.ui.core.session.NetworkKind
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.configureLocalServer
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.shouldTriggerAutomaticSync
 import app.tandemforactual.ui.core.state.shouldTriggerAutomaticSyncForRouteEntry
 import kotlinx.coroutines.launch
@@ -116,15 +118,18 @@ internal fun RouteSyncEffect(
         state.selectedBudgetEncrypted,
         state.encryptedPassword,
     ) {
-        if (
-            shouldTriggerAutomaticSyncForRouteEntry(ctx.shell.previousRoute, route) &&
-            state.syncOnOpen &&
-            mobileSession.isAuthenticated &&
-            state.selectedBudgetId.isNotBlank() &&
-            (!state.selectedBudgetEncrypted || state.encryptedPassword.isNotBlank())
-        ) {
+        if (shouldTriggerAutomaticSyncForRouteEntry(ctx.shell.previousRoute, route) && canSyncSelectedBudgetOnOpen(state, mobileSession)) {
             automaticSyncRequest.value()
         }
         ctx.shell.previousRoute = route
     }
 }
+
+internal fun canSyncSelectedBudgetOnOpen(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): Boolean =
+    state.syncOnOpen &&
+        mobileSession.isAuthenticated &&
+        state.selectedBudgetId.isNotBlank() &&
+        (!state.selectedBudgetEncrypted || state.encryptedPassword.isNotBlank())

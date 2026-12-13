@@ -3,6 +3,11 @@ package app.tandemforactual.ui.feature.schedules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.state.AppState
@@ -44,7 +49,7 @@ internal fun rememberScheduleFormOptions(
         val payees =
             payeeRecords.filter(live).mapNotNull { record ->
                 val name = record.recordName() ?: return@mapNotNull null
-                val transfer = record.recordBody()?.stringValue("transfer_acct") != null
+                val transfer = record.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) != null
                 Triple(record.recordId, if (transfer) transferLabel.replace(NAME_SLOT, name) else name, transfer)
             }
         val payeeOptions =
@@ -58,7 +63,7 @@ internal fun rememberScheduleFormOptions(
             payees = payeeOptions,
             categories =
                 categoryRecords
-                    .filter { live(it) && it.recordBody()?.booleanValue("hidden") != true }
+                    .filter { live(it) && it.recordBody()?.booleanValue(HIDDEN_FIELD) != true }
                     .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
                     .sortedBy { it.second.lowercase() },
         )
@@ -96,7 +101,7 @@ internal fun saveScheduleEdit(
             mobileSession.schedules.manageBudgetSchedule(
                 state.selectedBudgetId,
                 selectedSchedule.id,
-                "edit",
+                EDIT_ACTION,
                 null,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
                 fields,
@@ -125,7 +130,7 @@ internal fun saveNewSchedule(
             mobileSession.schedules.manageBudgetSchedule(
                 state.selectedBudgetId,
                 id,
-                "create",
+                CREATE_ACTION,
                 null,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
                 fields,
@@ -147,7 +152,7 @@ internal fun deleteSchedule(
             mobileSession.schedules.manageBudgetSchedule(
                 state.selectedBudgetId,
                 selectedSchedule.id,
-                "delete",
+                DELETE_ACTION,
                 null,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
             )

@@ -43,7 +43,7 @@ internal fun LiveUpcomingBillsCard(
         expanded = expanded,
         onToggleExpanded = { state.toggleBudgetSection(sectionKey) },
     ) {
-        schedules.take(3).forEachIndexed { index, schedule ->
+        schedules.take(UPCOMING_BILLS_SHOWN).forEachIndexed { index, schedule ->
             if (index > 0) DividerLine()
             ListRow(
                 schedule.name,
@@ -57,3 +57,5 @@ internal fun LiveUpcomingBillsCard(
     }
     ScheduleActionsSheet(state, mobileSession, navigation, schedules, sheet)
 }
+
+private const val UPCOMING_BILLS_SHOWN = 3

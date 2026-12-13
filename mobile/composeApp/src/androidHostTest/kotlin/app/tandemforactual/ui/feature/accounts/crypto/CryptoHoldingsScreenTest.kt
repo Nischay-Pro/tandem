@@ -20,6 +20,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.CryptoHolding
 import app.tandemforactual.data.planning.saveCryptoHolding
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.CryptoMarket
@@ -215,9 +216,5 @@ class CryptoHoldingsScreenTest {
         composeTestRule.onNodeWithText("Use “My token”").performClick()
         assertEquals(listOf(CryptoCoin("", "My token", "My token", null)), picked)
         assertEquals(emptyList(), source.calls)
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

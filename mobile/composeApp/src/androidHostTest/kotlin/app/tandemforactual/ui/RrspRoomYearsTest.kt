@@ -84,8 +84,4 @@ class RrspRoomYearsTest {
         composeTestRule.waitUntil(5_000) { saved(Tfsa.id).roomStart == RoomStart(year, 750_000) }
         assertEquals(lastYears, saved(Rrsp.id).rrspInputs)
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

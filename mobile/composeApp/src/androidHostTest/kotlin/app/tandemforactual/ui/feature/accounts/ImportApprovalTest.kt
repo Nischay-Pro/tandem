@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -122,8 +123,4 @@ class ImportApprovalTest {
         amountMinor = -100L,
         budgetMonth = "2026-11",
     )
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

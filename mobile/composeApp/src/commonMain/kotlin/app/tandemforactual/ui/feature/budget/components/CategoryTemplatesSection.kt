@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.GoalTemplateStatus
 import app.tandemforactual.data.actual.goalTemplatesFromNote
 import app.tandemforactual.data.actual.noteWithoutTemplateLine
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.resolve
@@ -125,7 +126,7 @@ private fun TemplatesBody(
     scope: CoroutineScope,
 ) {
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val money: (Double) -> String = { state.maskedCurrency((it * MINOR_PER_MAJOR).roundToLong()) }
+    val money: (Double) -> String = { state.maskedCurrency((it * HUNDREDTHS_PER_UNIT).roundToLong()) }
     val templates = remember(note) { goalTemplatesFromNote(note) }
     if (templates.isEmpty()) {
         Text(
@@ -212,5 +213,3 @@ private fun TemplateRow(
         }
     }
 }
-
-private const val MINOR_PER_MAJOR = 100.0

@@ -6,6 +6,9 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrites
 import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -73,7 +76,7 @@ private suspend fun BudgetEdits.saveReconcile(
 ): Boolean {
     val recordsById =
         localRepository
-            .findRecordsByIds(budgetId, "transaction", ids)
+            .findRecordsByIds(budgetId, TRANSACTION_RECORD, ids)
             .associateBy(BudgetRecordEntity::recordId)
     val requests = mutableListOf<LocalWriteRequest>()
     val refusal =
@@ -128,10 +131,10 @@ private fun BudgetEdits.reconcileStep(
     val base =
         runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
             ?: return ReconcileStep.Refused(Res.string.session_reconcile_read_failed)
-    val currentlyCleared = base.booleanValue("cleared") == true
+    val currentlyCleared = base.booleanValue(CLEARED_FIELD) == true
     val shouldBeCleared = clearedChoice ?: currentlyCleared
     return when {
-        base.booleanValue("reconciled") == true -> {
+        base.booleanValue(RECONCILED_FIELD) == true -> {
             ReconcileStep.Unchanged
         }
 
@@ -161,8 +164,8 @@ private fun BudgetEdits.reconcileWriteRequest(
 ): LocalWriteRequest {
     val patch =
         buildJsonObject {
-            if (currentlyCleared != shouldBeCleared) put("cleared", shouldBeCleared)
-            if (shouldBeCleared) put("reconciled", true)
+            if (currentlyCleared != shouldBeCleared) put(CLEARED_FIELD, shouldBeCleared)
+            if (shouldBeCleared) put(RECONCILED_FIELD, true)
         }
     val optimistic = JsonObject(base + patch)
     val operationId = Uuid.random().toString()
@@ -170,7 +173,7 @@ private fun BudgetEdits.reconcileWriteRequest(
         operationId = operationId,
         idempotencyKey = operationId,
         budgetId = budgetId,
-        recordType = "transaction",
+        recordType = TRANSACTION_RECORD,
         recordId = transactionId,
         action = LocalWriteAction.UPDATE,
         baseRevision = revision,

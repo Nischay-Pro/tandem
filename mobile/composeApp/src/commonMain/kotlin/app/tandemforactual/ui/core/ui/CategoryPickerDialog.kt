@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.state.SelectorGroup
+import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -21,17 +21,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-
-/** What a category picker dialog lists and how it reads. */
-internal class CategoryPickerContent(
-    val title: String,
-    val searchLabel: String,
-    val searchPlaceholder: String,
-    val noMatches: String,
-    val values: List<SelectorItem>,
-    val groups: List<SelectorGroup>,
-    val balances: SelectorBalances?,
-)
 
 /** The transaction category picker's grouped, searchable list with each category's balance, as a dialog. */
 @Composable
@@ -51,11 +40,11 @@ internal fun CategoryPickerDialog(
     TandemChoiceDialog(visible, onDismiss) {
         SheetCard(
             scrollBody = false,
-            modifier = Modifier.heightIn(max = 640.dp),
+            modifier = Modifier.heightIn(max = CATEGORY_PICKER_MAX_HEIGHT),
             spacing = TandemSpacing.small,
             header = { TandemModalHeader(title = content.title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
         ) {
-            if (content.values.size > 8) {
+            if (content.values.size > PICKER_SEARCH_THRESHOLD) {
                 SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {
                     selectorSearchDone(sections.matches, query, choose, null)
                 }
@@ -70,3 +59,5 @@ internal fun CategoryPickerDialog(
         }
     }
 }
+
+private val CATEGORY_PICKER_MAX_HEIGHT = 640.dp

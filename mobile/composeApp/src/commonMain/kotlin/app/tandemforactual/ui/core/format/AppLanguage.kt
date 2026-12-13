@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.ENGLISH_LANGUAGE_CODE
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -68,7 +70,7 @@ internal data class AppLanguage(
 /** Languages offered in the picker; a translation lives in composeResources/values-<tag>/strings.xml. */
 internal val APP_LANGUAGES =
     listOf(
-        AppLanguage("en", "English", Res.string.language_name_en),
+        AppLanguage(ENGLISH_LANGUAGE_CODE, "English", Res.string.language_name_en),
         AppLanguage("en-GB", "English (UK)", Res.string.language_name_en_gb),
         AppLanguage("cs", "Čeština", Res.string.language_name_cs),
         AppLanguage("da", "Dansk", Res.string.language_name_da),
@@ -87,7 +89,7 @@ internal val APP_LANGUAGES =
     )
 
 /** The share of strings [tag] translates when it's only partly translated, or null when it's complete. */
-internal fun partialTranslation(tag: String): Int? = TRANSLATION_COVERAGE[tag]?.takeIf { it < 100 }
+internal fun partialTranslation(tag: String): Int? = TRANSLATION_COVERAGE[tag]?.takeIf { it < FULL_COVERAGE_PERCENT }
 
 /** A saved choice that's no longer offered falls back to the device language. */
 internal fun appLanguageTag(saved: String): String? = APP_LANGUAGES.firstOrNull { it.tag == saved }?.tag
@@ -196,3 +198,5 @@ private fun LanguagePickerContent(
         }
     }
 }
+
+private const val FULL_COVERAGE_PERCENT = PERCENT

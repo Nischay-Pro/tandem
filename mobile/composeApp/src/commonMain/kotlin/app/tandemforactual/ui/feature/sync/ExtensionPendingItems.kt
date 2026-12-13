@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PendingPlanningChange
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.generated.resources.Res
@@ -64,5 +66,5 @@ private fun kindOf(change: PendingPlanningChange) =
 
 private fun recordName(change: PendingPlanningChange): String? =
     change.record?.let { record ->
-        listOf("name", "payeeName").firstNotNullOfOrNull { (record[it] as? JsonPrimitive)?.contentOrNull }
+        listOf(NAME_FIELD, PAYEE_NAME_FIELD).firstNotNullOfOrNull { (record[it] as? JsonPrimitive)?.contentOrNull }
     }

@@ -21,13 +21,13 @@ class IosLockedReadsTest {
                 ),
             )
             val failure = CompletableDeferred<IosAutomationFailure?>()
-            IosAutomation.leftToSpend("groceries", "Groceries", null) { _, error -> failure.complete(error) }
+            IosAutomationReads.leftToSpend("groceries", "Groceries", null) { _, error -> failure.complete(error) }
             val error = failure.await()
             assertEquals(AutomationErrorCode.BUDGET_LOCKED, error?.code)
             assertEquals("Open Tandem to unlock this budget.", error?.message)
 
             val records = CompletableDeferred<AutomationRecords>()
-            IosAutomation.records(null) { records.complete(it) }
+            IosAutomationReads.records(null) { records.complete(it) }
             assertTrue(records.await().accounts.isEmpty())
             assertTrue(records.await().categories.isEmpty())
 
@@ -51,7 +51,7 @@ class IosLockedReadsTest {
 
     private suspend fun questionNamesFailure(): IosAutomationFailure? {
         val failure = CompletableDeferred<IosAutomationFailure?>()
-        IosAutomation.questionNames(null) { _, error -> failure.complete(error) }
+        IosAutomationReads.questionNames(null) { _, error -> failure.complete(error) }
         return failure.await()
     }
 }

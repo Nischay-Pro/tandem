@@ -15,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -128,7 +130,7 @@ internal fun ManagePayeesScreen(
     if (payee.sheetVisible && selectedPayee != null && payee.mode == "confirm-merge") {
         MergePayeesDialog(payee, selectedPayee, mergeTarget, state, mobileSession, scope)
     }
-    if (payee.sheetVisible && selectedPayee != null && payee.mode == "delete") {
+    if (payee.sheetVisible && selectedPayee != null && payee.mode == DELETE_ACTION) {
         DeletePayeeDialog(payee, selectedPayee, state, mobileSession, scope)
     }
 }
@@ -226,7 +228,7 @@ private fun DefaultCategorySection(
                 mobileSession.budgetEdits.manageBudgetPayee(
                     state.selectedBudgetId,
                     selectedPayee.first,
-                    "default-category",
+                    DEFAULT_CATEGORY_ACTION,
                     null,
                     null,
                     state.encryptedPassword.takeIf { it.isNotBlank() },

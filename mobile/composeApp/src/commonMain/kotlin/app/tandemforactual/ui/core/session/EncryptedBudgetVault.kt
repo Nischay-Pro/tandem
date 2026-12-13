@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.importBudgetWrites
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_ATTEMPTS_EXCEEDED
 
 interface EncryptedBudgetVault {
     fun hasStore(budgetId: String): Boolean

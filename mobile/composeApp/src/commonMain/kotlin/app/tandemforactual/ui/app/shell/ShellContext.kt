@@ -25,6 +25,7 @@ internal class ShellContext(
     val navigation = navigator.appNavigation()
     val signInActions = SignInActions(env, state, shell, mobileSession, navigation, coroutineScope, uriHandler)
     val budgetActions = BudgetActions(state, mobileSession, navigation, coroutineScope, haptics)
+    val pendingWriteActions = PendingWriteActions(state, mobileSession, coroutineScope)
 
     val backStack = shell.backStack
     val routeEntry = backStack.last()

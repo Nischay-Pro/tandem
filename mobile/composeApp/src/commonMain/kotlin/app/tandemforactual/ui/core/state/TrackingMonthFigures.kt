@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
+
 /** A tracking budget's month: income expected and received, spending budgeted and spent, and what was saved against the plan. */
 internal data class TrackingMonthFigures(
     val expectedIncomeMinor: Long,
@@ -31,4 +33,4 @@ internal fun trackingMonthFigures(groups: List<LiveCategoryGroupSummary>): Track
 
 /** Whether the open budget is a tracking budget, where categories get a plan instead of money. */
 internal val AppState.isTrackingBudget: Boolean
-    get() = selectedBudgetId.isNotBlank() && budgetDisplaySettings?.budgetType == "tracking"
+    get() = selectedBudgetId.isNotBlank() && budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE

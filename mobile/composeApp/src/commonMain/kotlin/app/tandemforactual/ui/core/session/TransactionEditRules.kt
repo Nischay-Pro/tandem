@@ -4,6 +4,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.signedAmount
 import app.tandemforactual.ui.core.format.uiText
@@ -25,8 +35,8 @@ internal fun pendingTransactionEditMessage(): UiText = uiText(Res.string.session
 
 internal fun blockedTransactionEditMessage(status: String): UiText =
     when (status) {
-        "conflict" -> uiText(Res.string.session_transaction_needs_review)
-        "uncertain" -> uiText(Res.string.session_transaction_status_unknown)
+        CONFLICT_STATUS -> uiText(Res.string.session_transaction_needs_review)
+        UNCERTAIN_STATUS -> uiText(Res.string.session_transaction_status_unknown)
         else -> uiText(Res.string.session_transaction_syncing)
     }
 
@@ -40,7 +50,7 @@ internal fun queuedTransactionEditToDiscardForNoOp(
         pendingWrites
             .firstOrNull {
                 it.action == LocalWriteAction.UPDATE.name &&
-                    it.status == "queued" &&
+                    it.status == QUEUED_STATUS &&
                     it.serverOperationId == null
             }?.operationId
     }
@@ -48,7 +58,7 @@ internal fun queuedTransactionEditToDiscardForNoOp(
 internal fun queuedTransactionCreateToEdit(pendingWrites: List<OutboxOperationEntity>): OutboxOperationEntity? =
     pendingWrites.firstOrNull {
         it.action == LocalWriteAction.CREATE.name &&
-            it.status == "queued" &&
+            it.status == QUEUED_STATUS &&
             it.serverOperationId == null
     }
 
@@ -61,25 +71,25 @@ internal fun buildTransactionEditPatch(
     removeSplit: Boolean = false,
 ): JsonObject =
     buildJsonObject {
-        val currentAmount = base.longValue("amount") ?: fallbackCurrentAmount
-        val currentNotes = base.stringValue("notes") ?: ""
-        if (signedAmount != currentAmount) put("amount", JsonPrimitive(signedAmount))
-        if (notes != currentNotes) put("notes", JsonPrimitive(notes))
-        if (removeSplit) put("subtransactions", JsonArray(emptyList()))
+        val currentAmount = base.longValue(AMOUNT_FIELD) ?: fallbackCurrentAmount
+        val currentNotes = base.stringValue(NOTES_FIELD) ?: ""
+        if (signedAmount != currentAmount) put(AMOUNT_FIELD, JsonPrimitive(signedAmount))
+        if (notes != currentNotes) put(NOTES_FIELD, JsonPrimitive(notes))
+        if (removeSplit) put(SUBTRANSACTIONS_FIELD, JsonArray(emptyList()))
         details?.let { requested ->
-            if (requested.accountId != base.stringValue("account")) put("account", JsonPrimitive(requested.accountId))
-            if (requested.payeeId != base.stringValue("payee")) {
-                put("payee", requested.payeeId?.let(::JsonPrimitive) ?: JsonNull)
+            if (requested.accountId != base.stringValue(ACCOUNT_FIELD)) put(ACCOUNT_FIELD, JsonPrimitive(requested.accountId))
+            if (requested.payeeId != base.stringValue(PAYEE_FIELD)) {
+                put(PAYEE_FIELD, requested.payeeId?.let(::JsonPrimitive) ?: JsonNull)
             }
-            if (requested.categoryId != base.stringValue("category")) {
-                put("category", requested.categoryId?.let(::JsonPrimitive) ?: JsonNull)
+            if (requested.categoryId != base.stringValue(CATEGORY_FIELD)) {
+                put(CATEGORY_FIELD, requested.categoryId?.let(::JsonPrimitive) ?: JsonNull)
             }
-            if (requested.date != base.stringValue("date")) put("date", JsonPrimitive(requested.date))
+            if (requested.date != base.stringValue(DATE_FIELD)) put(DATE_FIELD, JsonPrimitive(requested.date))
         }
     }
 
 internal fun discardedPendingWriteMessage(operationStatus: String?): UiText =
-    if (operationStatus == "uncertain") {
+    if (operationStatus == UNCERTAIN_STATUS) {
         uiText(Res.string.session_pending_change_removed_uncertain)
     } else {
         uiText(Res.string.session_edit_discarded)

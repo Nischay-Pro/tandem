@@ -21,7 +21,7 @@ import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.regions.us.retirement.k401.K401
-import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits

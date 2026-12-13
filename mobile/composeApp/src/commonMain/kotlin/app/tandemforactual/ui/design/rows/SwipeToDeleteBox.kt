@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -51,7 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val DELETE_THRESHOLD = 0.4f
 private const val FLING_VELOCITY = 1_800f
 private const val FLING_MIN_DISTANCE = 0.2f
-private const val RESTORE_AFTER_MILLIS = 4_000L
+private const val RESTORE_AFTER_MILLIS = 4 * MILLIS_PER_SECOND
 
 /**
  * Swipe the row left to delete it; screen readers get the same action as a custom action. While [held] the swiped row
@@ -110,12 +112,7 @@ internal fun SwipeToDeleteBox(
                         settle.snapTo(dragOffset)
                         settling = true
                         try {
-                            if (swipeDeletes(dragOffset, velocity, width)) {
-                                settle.animateTo(-width.toFloat())
-                                onDelete()
-                                awaitDeleteAnswer { currentHeld }
-                            }
-                            settle.animateTo(0f)
+                            settleSwipe(settle, swipeDeletes(dragOffset, velocity, width), width, onDelete) { currentHeld }
                             dragOffset = 0f
                         } finally {
                             settling = false
@@ -143,6 +140,21 @@ private fun SwipeDeleteBackground(
 }
 
 /** Holds while the screen asks before deleting; when it doesn't ask, the row comes back after a pause. */
+private suspend fun settleSwipe(
+    settle: Animatable<Float, AnimationVector1D>,
+    deletes: Boolean,
+    width: Int,
+    onDelete: () -> Unit,
+    held: () -> Boolean,
+) {
+    if (deletes) {
+        settle.animateTo(-width.toFloat())
+        onDelete()
+        awaitDeleteAnswer(held)
+    }
+    settle.animateTo(0f)
+}
+
 private suspend fun awaitDeleteAnswer(held: () -> Boolean) {
     val asked = withTimeoutOrNull(RESTORE_AFTER_MILLIS) { snapshotFlow(held).first { it } } != null
     if (asked) snapshotFlow(held).first { !it }

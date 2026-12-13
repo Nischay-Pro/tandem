@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
@@ -78,9 +80,9 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                     val selectedWrite =
                         mobileSession.pendingWrites
                             .firstOrNull { it.operationId == state.selectedConflictOperationId }
-                    if (selectedWrite?.recordType == "budget-mutation") {
+                    if (selectedWrite?.recordType == BUDGET_MUTATION_RECORD) {
                         BudgetMutationReviewScreen(state, mobileSession, navigation, onDiscardWrite)
-                    } else if (selectedWrite?.status == "rejected") {
+                    } else if (selectedWrite?.status == REJECTED_STATUS) {
                         RejectedWriteScreen(state, mobileSession, navigation, onDiscardWrite, liveTransactions)
                     } else {
                         UncertainWriteScreen(

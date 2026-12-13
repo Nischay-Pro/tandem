@@ -1,5 +1,17 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -54,30 +66,27 @@ internal enum class BudgetMutationFailureDisposition {
     REVIEW,
 }
 
-/** Local outbox code written when a `sending` entry is found after the app process restarts. */
-internal const val SEND_INTERRUPTED_ERROR_CODE = "process-restarted-during-send"
-
 internal fun budgetMutationFailureDisposition(errorCode: String?): BudgetMutationFailureDisposition =
     when (errorCode) {
         SEND_INTERRUPTED_ERROR_CODE -> BudgetMutationFailureDisposition.SEND_INTERRUPTED
-        "operation_in_progress" -> BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS
-        "operation_uncertain" -> BudgetMutationFailureDisposition.OPERATION_UNCERTAIN
-        "operation_rejected" -> BudgetMutationFailureDisposition.OPERATION_REJECTED
-        "idempotency_key_reused" -> BudgetMutationFailureDisposition.IDEMPOTENCY_KEY_REUSED
-        "operation_result_unavailable" -> BudgetMutationFailureDisposition.RESULT_UNAVAILABLE
-        "invalid_request" -> BudgetMutationFailureDisposition.INPUT_REJECTED
+        OPERATION_IN_PROGRESS_ERROR_CODE -> BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS
+        OPERATION_UNCERTAIN_ERROR_CODE -> BudgetMutationFailureDisposition.OPERATION_UNCERTAIN
+        OPERATION_REJECTED_ERROR_CODE -> BudgetMutationFailureDisposition.OPERATION_REJECTED
+        IDEMPOTENCY_KEY_REUSED_ERROR_CODE -> BudgetMutationFailureDisposition.IDEMPOTENCY_KEY_REUSED
+        OPERATION_RESULT_UNAVAILABLE_ERROR_CODE -> BudgetMutationFailureDisposition.RESULT_UNAVAILABLE
+        INVALID_REQUEST_ERROR_CODE -> BudgetMutationFailureDisposition.INPUT_REJECTED
         else -> BudgetMutationFailureDisposition.REVIEW
     }
 
 internal fun budgetMutationFailureMessage(errorCode: String?): UiText =
     when (errorCode) {
-        "idempotency_key_reused" -> uiText(Res.string.session_mutation_idempotency_key_reused)
-        "operation_in_progress" -> uiText(Res.string.session_mutation_operation_in_progress)
+        IDEMPOTENCY_KEY_REUSED_ERROR_CODE -> uiText(Res.string.session_mutation_idempotency_key_reused)
+        OPERATION_IN_PROGRESS_ERROR_CODE -> uiText(Res.string.session_mutation_operation_in_progress)
         SEND_INTERRUPTED_ERROR_CODE -> uiText(Res.string.session_mutation_send_interrupted)
-        "operation_uncertain" -> uiText(Res.string.session_mutation_operation_uncertain)
-        "operation_rejected" -> uiText(Res.string.session_mutation_operation_rejected)
-        "operation_result_unavailable" -> uiText(Res.string.session_saved_not_refreshed)
-        "invalid_request" -> uiText(Res.string.session_mutation_invalid_request)
+        OPERATION_UNCERTAIN_ERROR_CODE -> uiText(Res.string.session_mutation_operation_uncertain)
+        OPERATION_REJECTED_ERROR_CODE -> uiText(Res.string.session_mutation_operation_rejected)
+        OPERATION_RESULT_UNAVAILABLE_ERROR_CODE -> uiText(Res.string.session_saved_not_refreshed)
+        INVALID_REQUEST_ERROR_CODE -> uiText(Res.string.session_mutation_invalid_request)
         else -> uiText(Res.string.session_mutation_unexpected)
     }
 
@@ -87,12 +96,12 @@ internal fun budgetMutationFailureMessage(
     itemName: String?,
 ): UiText =
     when {
-        errorCode == "invalid_request" && isBudgetOrderMutation(kind) -> {
+        errorCode == INVALID_REQUEST_ERROR_CODE && isBudgetOrderMutation(kind) -> {
             val name = itemName?.takeIf(String::isNotBlank)?.asUiText() ?: uiText(Res.string.session_mutation_this_item)
             uiText(Res.string.session_mutation_reorder_rejected, name)
         }
 
-        errorCode == "invalid_request" && kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
+        errorCode == INVALID_REQUEST_ERROR_CODE && kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
             val categoryName = itemName?.takeIf(String::isNotBlank)?.asUiText() ?: uiText(Res.string.session_mutation_this_category)
             uiText(Res.string.session_mutation_hidden_category_missing, categoryName)
         }
@@ -114,14 +123,14 @@ internal fun isBudgetOrderMutation(kind: BudgetReorderKind?): Boolean =
 internal fun isRejectedBudgetOrderRequest(
     errorCode: String?,
     kind: BudgetReorderKind?,
-): Boolean = errorCode == "invalid_request" && isBudgetOrderMutation(kind)
+): Boolean = errorCode == INVALID_REQUEST_ERROR_CODE && isBudgetOrderMutation(kind)
 
 internal fun budgetMutationStatusLabel(status: String): StringResource =
     when (status) {
-        "conflict" -> Res.string.sync_needs_review
-        "uncertain" -> Res.string.sync_uncertain_heading_unknown
-        "rejected" -> Res.string.sync_rejected_title
-        "queued" -> Res.string.sync_uncertain_heading_queued
-        "sending" -> Res.string.sync_uncertain_heading_sending
+        CONFLICT_STATUS -> Res.string.sync_needs_review
+        UNCERTAIN_STATUS -> Res.string.sync_uncertain_heading_unknown
+        REJECTED_STATUS -> Res.string.sync_rejected_title
+        QUEUED_STATUS -> Res.string.sync_uncertain_heading_queued
+        SENDING_STATUS -> Res.string.sync_uncertain_heading_sending
         else -> Res.string.sync_mutation_pending
     }

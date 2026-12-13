@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -18,7 +19,6 @@ import app.tandemforactual.ui.feature.reports.CategorySpendingPoint
 import app.tandemforactual.ui.feature.reports.MonthlyMoneyPoint
 import app.tandemforactual.ui.feature.reports.MonthlySpendingAverage
 import app.tandemforactual.ui.feature.reports.NetWorthPoint
-import app.tandemforactual.ui.feature.reports.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import app.tandemforactual.ui.feature.reports.budgetedSpentPoints
 import app.tandemforactual.ui.feature.reports.budgetedSpentSummary

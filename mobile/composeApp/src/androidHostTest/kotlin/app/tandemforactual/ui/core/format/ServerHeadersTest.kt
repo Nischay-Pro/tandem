@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class ServerHeadersTest {
     @Test
     fun headersAreReadOnePerLine() {
-        val text = "CF-Access-Client-Id: abc.access\n\n  X-Token :  s3cr:et  \n"
+        val text = listOf("CF-Access-Client-Id: abc.access", "", "  X-Token :  s3cr:et  ", "").joinToString("\n")
         assertEquals(mapOf("CF-Access-Client-Id" to "abc.access", "X-Token" to "s3cr:et"), parseServerHeaders(text).getOrThrow())
         assertEquals(emptyMap(), parseServerHeaders("  \n").getOrThrow())
     }

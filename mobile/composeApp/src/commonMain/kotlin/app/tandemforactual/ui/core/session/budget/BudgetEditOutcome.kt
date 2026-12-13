@@ -10,6 +10,9 @@ import app.tandemforactual.data.store.remapPendingCategoryReferences
 import app.tandemforactual.data.store.remapPendingPayeeReferences
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
 import app.tandemforactual.data.store.saveLocalPayee
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
+import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetMutationFailureDisposition
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -144,8 +147,8 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
         host.repository?.returnBudgetMutationToQueue(request.operationId, "refresh-unavailable")
     } else if (isSignInFailureStatus(actionOutcome.httpStatus)) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, "sign-in-required")
-    } else if (actionOutcome.errorCode == "operation_rejected") {
-        host.repository?.markBudgetMutationRejected(request.operationId, "operation_rejected")
+    } else if (actionOutcome.errorCode == OPERATION_REJECTED_ERROR_CODE) {
+        host.repository?.markBudgetMutationRejected(request.operationId, OPERATION_REJECTED_ERROR_CODE)
     } else if (actionOutcome.httpStatus == HttpStatus.CONFLICT) {
         host.repository?.markBudgetMutationConflict(request.operationId, actionOutcome.errorCode ?: "http-409")
     } else if (actionOutcome.shouldRetry) {
@@ -284,8 +287,8 @@ private fun BudgetEditQueue.createdCategoryQueue(
                     .firstOrNull { record ->
                         record.displayName == request.name &&
                             record.recordBody()?.let { body ->
-                                body.stringValue("group") == request.parentGroupId ||
-                                    body.stringValue("group_id") == request.parentGroupId
+                                body.stringValue(GROUP_FIELD) == request.parentGroupId ||
+                                    body.stringValue(GROUP_ID_COLUMN) == request.parentGroupId
                             } == true
                     }?.recordId
             if (actualCategoryId != null) {

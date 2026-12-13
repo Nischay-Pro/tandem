@@ -6,6 +6,9 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.IosActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.PreferenceWriteLock
+import app.tandemforactual.ui.core.BACKUP_PASSPHRASE_KEYCHAIN
+import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
+import app.tandemforactual.ui.core.POSIX_LOCALE_ID
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.AutomaticBackupPlatform
 import app.tandemforactual.ui.core.session.AutomaticBackups
@@ -34,9 +37,9 @@ internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
 
     override fun backgroundPassword(budgetId: String): String? = iosReadablePassword(budgetId)
 
-    override fun passphrase(): String? = IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")).read()
+    override fun passphrase(): String? = IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_PASSPHRASE_KEYCHAIN)).read()
 
-    override fun planningKeys(): DeviceCredentialStore = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    override fun planningKeys(): DeviceCredentialStore = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
 
     override fun apiClient(): TandemApiClient =
         TandemApiClient(
@@ -64,7 +67,7 @@ internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
     override fun stamp(): String =
         NSDateFormatter()
             .apply {
-                locale = NSLocale(localeIdentifier = "en_US_POSIX")
+                locale = NSLocale(localeIdentifier = POSIX_LOCALE_ID)
                 dateFormat = "yyyy-MM-dd-HHmm"
             }.stringFromDate(NSDate())
 }

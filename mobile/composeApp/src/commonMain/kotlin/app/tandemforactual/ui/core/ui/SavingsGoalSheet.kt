@@ -104,17 +104,8 @@ internal fun SavingsGoalSheet(
                         val amount = parseAmountMinorUnits(target, settings)
                         error = savingsGoalProblem(name, amount, date)
                         if (error == null && amount != null) {
-                            onSave(
-                                SavingsGoal(
-                                    id = goal?.id ?: Uuid.random().toString(),
-                                    name = name.trim(),
-                                    targetMinor = amount,
-                                    currency = settings?.currencyCode.orEmpty(),
-                                    targetDate = date.ifBlank { null },
-                                    categoryId = categoryId,
-                                    shared = !keepPrivate,
-                                ),
-                            )
+                            val form = SavingsGoalForm(name, date, categoryId, keepPrivate)
+                            onSave(form.toGoal(goal?.id ?: Uuid.random().toString(), amount, settings?.currencyCode.orEmpty()))
                         }
                     }
                 }
@@ -123,7 +114,7 @@ internal fun SavingsGoalSheet(
             TextFieldCard(
                 stringResource(Res.string.savings_goal_name),
                 name,
-                { name = it.take(60) },
+                { name = it.take(MAX_GOAL_NAME_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.savings_goal_name_placeholder)),
             )
             TextFieldCard(stringResource(Res.string.savings_goal_target), target, { target = it }, settings.amountOptions())
@@ -152,6 +143,29 @@ internal fun SavingsGoalSheet(
     }
 }
 
+private class SavingsGoalForm(
+    val name: String,
+    val date: String,
+    val categoryId: String?,
+    val keepPrivate: Boolean,
+)
+
+private fun SavingsGoalForm.toGoal(
+    id: String,
+    amount: Long,
+    currency: String,
+) = SavingsGoal(
+    id = id,
+    name = name.trim(),
+    targetMinor = amount,
+    currency = currency,
+    targetDate = date.ifBlank { null },
+    categoryId = categoryId,
+    shared = !keepPrivate,
+)
+
+private const val MAX_GOAL_NAME_LENGTH = 60
+
 /** The first thing to fix before a goal can be saved, or null. */
 private fun savingsGoalProblem(
     name: String,
@@ -161,7 +175,7 @@ private fun savingsGoalProblem(
     when {
         name.isBlank() -> Res.string.savings_goal_error_name
         amount == null || amount <= 0 -> Res.string.savings_goal_error_target
-        date.isNotBlank() && !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date) -> Res.string.savings_goal_error_date
+        date.isNotBlank() && !Regex("""^\d{4}-\d{2}-\d{2}$""").matches(date) -> Res.string.savings_goal_error_date
         else -> null
     }
 

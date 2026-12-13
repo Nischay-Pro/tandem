@@ -11,6 +11,16 @@ import app.tandemforactual.data.store.newlyOverspentCategories
 import app.tandemforactual.data.store.overspentCategories
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.unannouncedSchedules
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.AT_FIELD
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.KIND_FIELD
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.SCHEDULE_FIELD
+import app.tandemforactual.ui.core.VALUES_FIELD
+import app.tandemforactual.ui.core.format.monthIdOf
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,11 +42,11 @@ data class AutomationEvent(
 )
 
 object AutomationEventValue {
-    const val CATEGORY = "category"
+    const val CATEGORY = CATEGORY_FIELD
     const val CATEGORY_ID = "category_id"
     const val OVERSPENT_BY = "overspent_by"
-    const val SCHEDULE = "schedule"
-    const val AMOUNT = "amount"
+    const val SCHEDULE = SCHEDULE_FIELD
+    const val AMOUNT = AMOUNT_FIELD
     const val DUE_DATE = "due_date"
     const val ERROR = "error"
 }
@@ -67,7 +77,7 @@ private suspend fun budgetAutomationEvents(
     val repository = LocalBudgetRepository(budgetDatabase, writeLock = ReadingOnly) { nowEpochMs }
     val digits = repository.readBudgetDisplaySettings(budgetId)?.currencyFractionDigits ?: 2
     val overspent =
-        newlyOverspentCategories(repository, store, OVERSPENT_KEY, budgetId, todayIso.take(7)).orEmpty().map { category ->
+        newlyOverspentCategories(repository, store, OVERSPENT_KEY, budgetId, monthIdOf(todayIso)).orEmpty().map { category ->
             AutomationEvent(Uuid.random().toString(), AutomationEventKind.CATEGORY_OVERSPENT, category.values(digits), nowEpochMs)
         }
     val due = dueSchedules(repository, budgetId, todayIso, todayIso)
@@ -91,8 +101,8 @@ private suspend fun syncFailedEvent(
     nowEpochMs: Long,
 ): AutomationEvent? {
     val store = AppPreferencesStore(mainDatabase)
-    if (store.read()[SYNC_FAILED_KEY] == "true") return null
-    store.putValue(SYNC_FAILED_KEY, "true")
+    if (store.read()[SYNC_FAILED_KEY]?.toBooleanStrictOrNull() == true) return null
+    store.putValue(SYNC_FAILED_KEY, true.toString())
     return AutomationEvent(
         Uuid.random().toString(),
         AutomationEventKind.SYNC_FAILED,
@@ -155,7 +165,7 @@ suspend fun categoriesOverBudget(
     todayIso: String,
 ): List<OverspentCategory> {
     val record =
-        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, "budget-month", todayIso.take(7))
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, BUDGET_MONTH_RECORD, monthIdOf(todayIso))
             ?: return emptyList()
     val all = overspentCategories(record.localJson ?: record.remoteJson.orEmpty())
     val wanted = automationInput(category) ?: return all
@@ -184,7 +194,7 @@ private fun OverspentCategory.values(digits: Int) =
     )
 
 private const val EVENT_KEY = "internal:automation-events-v1"
-private const val EVENT_KEEP_MS = 60L * 60 * 1000
+private const val EVENT_KEEP_MS = MILLIS_PER_HOUR
 private const val MAX_EVENTS = 50
 
 /**
@@ -215,16 +225,16 @@ class AutomationEventStore(
         return array.orEmpty().mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
             AutomationEvent(
-                id = (item["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null,
+                id = (item[ID_FIELD] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null,
                 kind =
-                    AutomationEventKind.entries.firstOrNull { it.name == (item["kind"] as? JsonPrimitive)?.contentOrNull }
+                    AutomationEventKind.entries.firstOrNull { it.name == (item[KIND_FIELD] as? JsonPrimitive)?.contentOrNull }
                         ?: return@mapNotNull null,
                 values =
-                    (item["values"] as? JsonObject)
+                    (item[VALUES_FIELD] as? JsonObject)
                         .orEmpty()
                         .mapNotNull { (key, value) -> (value as? JsonPrimitive)?.contentOrNull?.let { key to it } }
                         .toMap(),
-                atEpochMs = (item["at"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null,
+                atEpochMs = (item[AT_FIELD] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null,
             )
         }
     }
@@ -233,10 +243,10 @@ class AutomationEventStore(
         JsonArray(
             events.map { event ->
                 buildJsonObject {
-                    put("id", event.id)
-                    put("kind", event.kind.name)
-                    put("values", JsonObject(event.values.mapValues { JsonPrimitive(it.value) }))
-                    put("at", event.atEpochMs)
+                    put(ID_FIELD, event.id)
+                    put(KIND_FIELD, event.kind.name)
+                    put(VALUES_FIELD, JsonObject(event.values.mapValues { JsonPrimitive(it.value) }))
+                    put(AT_FIELD, event.atEpochMs)
                 }
             },
         ).toString()

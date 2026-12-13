@@ -22,6 +22,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -175,7 +176,7 @@ private fun billAmountOptions(settings: BudgetDisplaySettings?) =
     TextFieldOptions(
         placeholder = "0",
         currencySymbol = settings?.currencySymbol ?: "$",
-        currencySymbolAfter = settings?.currencySymbolPosition == "after",
+        currencySymbolAfter = settings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
         amountFractionDigits = settings?.currencyFractionDigits ?: 2,
     )
 

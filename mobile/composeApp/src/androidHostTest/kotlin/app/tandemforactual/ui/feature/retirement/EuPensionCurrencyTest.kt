@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.eu.retirement.occupational.OccupationalPension
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -96,9 +97,5 @@ class EuPensionCurrencyTest {
         fields[0].performTextReplacement("65")
         composeTestRule.onNodeWithText("Enter the age it starts at to save this estimate.").assertDoesNotExist()
         composeTestRule.onNodeWithText("Save estimates").assertIsEnabled()
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

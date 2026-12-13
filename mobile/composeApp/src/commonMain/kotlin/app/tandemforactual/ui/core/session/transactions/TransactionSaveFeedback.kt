@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.ui.core.BALANCE_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -57,14 +61,14 @@ internal fun categoryMonthBalance(
     categoryId: String,
 ): Long? {
     val month = monthJson?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
-    return (month["categoryGroups"] as? JsonArray)
+    return (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
         .orEmpty()
         .asSequence()
         .mapNotNull { it as? JsonObject }
-        .flatMap { (it["categories"] as? JsonArray).orEmpty().asSequence() }
+        .flatMap { (it[CATEGORIES_FIELD] as? JsonArray).orEmpty().asSequence() }
         .mapNotNull { it as? JsonObject }
-        .firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == categoryId }
-        ?.let { (it["balance"] as? JsonPrimitive)?.longOrNull }
+        .firstOrNull { (it[ID_FIELD] as? JsonPrimitive)?.contentOrNull == categoryId }
+        ?.let { (it[BALANCE_FIELD] as? JsonPrimitive)?.longOrNull }
 }
 
 /**

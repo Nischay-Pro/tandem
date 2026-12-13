@@ -5,6 +5,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.BACKUP_NOW
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -117,7 +118,7 @@ class WebDavBackupUploadTest {
             val name = AutomaticBackups.fileName("Home", "b1", "2026-12-01-0900", sealed = false)
             pending.write(QueuedWebDavBackup(name, "b1", "Home"), byteArrayOf(4, 2))
 
-            assertTrue(uploadQueuedWebDavBackup(store, pending, { "secret" }, { NOW }, connect = dav::connect))
+            assertTrue(uploadQueuedWebDavBackup(store, pending, { "secret" }, { BACKUP_NOW }, connect = dav::connect))
 
             assertNull(pending.read())
             assertContentEquals(byteArrayOf(4, 2), dav.files[name])
@@ -126,7 +127,7 @@ class WebDavBackupUploadTest {
             val result = AutomaticBackupResult.decode(preferences[AutomaticBackupResult.KEY])
             assertEquals(setOf(BackupDestination.FOLDER, BackupDestination.WEBDAV), result?.savedTo)
             assertEquals(emptySet(), result?.waiting)
-            assertEquals(NOW.toString(), preferences[AutomaticBackupSettings.LAST_RUN])
+            assertEquals(BACKUP_NOW.toString(), preferences[AutomaticBackupSettings.LAST_RUN])
         }
 
     @Test
@@ -134,10 +135,10 @@ class WebDavBackupUploadTest {
         withStore { store ->
             val dav = FakeDav()
             val pending = MemoryPending()
-            assertTrue(uploadQueuedWebDavBackup(store, pending, { "secret" }, { NOW }, connect = dav::connect))
+            assertTrue(uploadQueuedWebDavBackup(store, pending, { "secret" }, { BACKUP_NOW }, connect = dav::connect))
             pending.write(QueuedWebDavBackup("a.zip", "b1", "Home"), byteArrayOf(1))
 
-            assertTrue(uploadQueuedWebDavBackup(store, pending, { "secret" }, { NOW }, connect = dav::connect))
+            assertTrue(uploadQueuedWebDavBackup(store, pending, { "secret" }, { BACKUP_NOW }, connect = dav::connect))
 
             assertNull(pending.read())
             assertEquals(0, dav.connections)
@@ -151,7 +152,7 @@ class WebDavBackupUploadTest {
             val pending = MemoryPending()
             pending.write(QueuedWebDavBackup("a.zip", "b1", "Home"), byteArrayOf(1))
 
-            assertFalse(uploadQueuedWebDavBackup(store, pending, { "secret" }, { NOW }, { false }, dav::connect))
+            assertFalse(uploadQueuedWebDavBackup(store, pending, { "secret" }, { BACKUP_NOW }, { false }, dav::connect))
 
             assertEquals("a.zip", pending.read()?.name)
             assertEquals(0, dav.connections)
@@ -165,10 +166,12 @@ class WebDavBackupUploadTest {
             val pending = MemoryPending()
             pending.write(QueuedWebDavBackup("a.zip", "b1", "Home"), byteArrayOf(1))
 
-            assertFalse(uploadQueuedWebDavBackup(store, pending, { error("locked") }, { NOW }, connect = FakeDav()::connect))
+            assertFalse(uploadQueuedWebDavBackup(store, pending, { error("locked") }, { BACKUP_NOW }, connect = FakeDav()::connect))
             assertEquals(BackupProblem.WEBDAV_PASSWORD, AutomaticBackupResult.decode(store.read()[AutomaticBackupResult.KEY])?.problem)
 
-            assertFalse(uploadQueuedWebDavBackup(store, pending, { "wrong" }, { NOW }, connect = FakeDav(rejectSignIn = true)::connect))
+            assertFalse(
+                uploadQueuedWebDavBackup(store, pending, { "wrong" }, { BACKUP_NOW }, connect = FakeDav(rejectSignIn = true)::connect),
+            )
             val result = AutomaticBackupResult.decode(store.read()[AutomaticBackupResult.KEY])
             assertEquals(BackupProblem.WEBDAV, result?.problem)
             assertEquals(emptySet(), result?.waiting)
@@ -198,7 +201,6 @@ class WebDavBackupUploadTest {
         }
 
     private companion object {
-        const val NOW = 1_764_500_000_000L
         val WAITING =
             AutomaticBackupResult(
                 AutomaticBackupResult.Outcome.SAVED,

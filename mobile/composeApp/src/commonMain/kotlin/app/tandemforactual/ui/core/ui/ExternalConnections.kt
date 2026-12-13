@@ -56,20 +56,7 @@ import app.tandemforactual.ui.generated.resources.connections_rate_server_invali
 import app.tandemforactual.ui.generated.resources.connections_rate_server_save
 import app.tandemforactual.ui.generated.resources.connections_rate_server_saved
 import app.tandemforactual.ui.generated.resources.connections_title
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** A feature that contacts a service other than the user's Actual server; off until the user turns it on. */
-internal class ExternalConnection(
-    val title: StringResource,
-    val detail: StringResource,
-    val shortTitle: StringResource,
-    val subtitle: StringResource,
-    val shared: List<StringResource>,
-    val isOn: (AppState) -> Boolean,
-    val turn: (AppState, Boolean) -> Unit,
-    val advanced: (@Composable (AppState) -> Unit)? = null,
-)
 
 internal val externalConnections =
     listOf(

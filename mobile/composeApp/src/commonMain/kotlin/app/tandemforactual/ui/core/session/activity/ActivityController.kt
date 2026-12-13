@@ -6,9 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.findTransactionPage
+import app.tandemforactual.ui.core.ACTIVITY_TRANSACTION_PAGE_SIZE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.ACTIVITY_TRANSACTION_PAGE_SIZE
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.activityTransactionRefreshLimit
 import app.tandemforactual.ui.core.session.mergeRefreshedActivityTransactions

@@ -37,6 +37,7 @@ import app.tandemforactual.data.actual.HealthIssueKind
 import app.tandemforactual.data.actual.HealthRow
 import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.RulePrivacy
 import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.load
@@ -447,7 +448,7 @@ private fun CheckupActions(
             scope.launch {
                 val deleted =
                     if (issue.kind == HealthIssueKind.UNUSED_PAYEES) {
-                        mobileSession.budgetEdits.manageBudgetPayee(state.selectedBudgetId, row.id, "delete", null, null, password)
+                        mobileSession.budgetEdits.manageBudgetPayee(state.selectedBudgetId, row.id, DELETE_ACTION, null, null, password)
                     } else {
                         mobileSession.transactions.deleteTransactionsWithUndo(
                             state.selectedBudgetId,

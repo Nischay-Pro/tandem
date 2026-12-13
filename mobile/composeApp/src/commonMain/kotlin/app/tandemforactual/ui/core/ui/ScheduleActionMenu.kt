@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -106,7 +109,7 @@ internal fun runScheduleAction(
                 action,
                 null,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
-                expectedNextDate = schedule.nextDate.takeIf { action != "delete" },
+                expectedNextDate = schedule.nextDate.takeIf { action != DELETE_ACTION },
             )
         onResult(done)
     }
@@ -145,7 +148,7 @@ internal fun ScheduleActionMenu(
         icon = Lucide.CalendarDays,
         enabled = !busy && !blocked,
         loading = busy,
-    ) { run("post") }
+    ) { run(POST_ACTION) }
     if (schedule.canSkip) {
         TandemActionButton(
             stringResource(Res.string.schedule_menu_skip_next),
@@ -154,7 +157,7 @@ internal fun ScheduleActionMenu(
             icon = Lucide.CalendarDays,
             enabled = !busy && !blocked,
             loading = busy,
-        ) { run("skip") }
+        ) { run(SKIP_ACTION) }
     }
     TandemActionButton(
         stringResource(Res.string.schedule_menu_edit),

@@ -36,6 +36,8 @@ import app.tandemforactual.ui.app.FloatingTransactionAction
 import app.tandemforactual.ui.app.LocalWindowHinge
 import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.app.showsBottomNavigation
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
@@ -180,6 +182,32 @@ private fun ShellRouteContent(
     val ctx = chrome.ctx
     val env = ctx.env
     val visibleRoute = visibleEntry.route
+    val budgetId = ctx.state.selectedBudgetId
+    val logos = rememberRowLogos(ctx)
+    val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {
+        ctx.mobileSession
+            .receiptPhotoVersions(budgetId)
+            .map { it.keys }
+            .flowOn(Dispatchers.Default)
+    }.collectAsState(emptySet())
+    CompositionLocalProvider(
+        LocalRouteScrollState provides routeScrollState,
+        LocalRouteLazyListState provides routeLazyListState,
+        LocalDeviceAuthenticator provides env.deviceAuthenticator,
+        LocalEncryptedBudgetVault provides env.encryptedBudgetVault,
+        LocalBackgroundBudgetKeyStore provides env.backgroundBudgetKeyStore,
+        LocalCrashReports provides env.crashReports,
+        LocalShareText provides env.onShareText,
+        LocalWindowHinge provides currentWindowHinge,
+        LocalRowLogos provides logos,
+        LocalReceiptPhotoKeys provides receiptKeys,
+    ) {
+        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+    }
+}
+
+@Composable
+private fun rememberRowLogos(ctx: ShellContext): RowLogos {
     val matcher = ctx.shell.merchantIconMatcher
     val bankLinks = ctx.mobileSession.banking.linkedAccountsForBudget(ctx.state.selectedBudgetId)
     val bankIds = remember(bankLinks) { bankLinks.mapNotNull { link -> link.bankId?.let { link.name to it } }.toMap() }
@@ -206,38 +234,17 @@ private fun ShellRouteContent(
                     }
                 }.toMap()
         }
-    val logos =
-        remember(matcher, bankIds, downloadBankIcons, iconsByName, iconArtworksByName, photosByName) {
-            RowLogos(
-                payee = { matcher?.iconFor(it) },
-                account = { matcher?.accountIconFor(it) },
-                bankIcon = { name -> rememberBankIcon(bankIds[name], downloadBankIcons) },
-                bySlug = { matcher?.iconForSlug(it) },
-                chosenIcon = { iconsByName[it] },
-                chosenArtwork = { iconArtworksByName[it] },
-                photo = { photosByName[it] },
-                categoryLeading = { id, name -> ctx.state.categoryLeading(id, name) },
-            )
-        }
-    val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {
-        ctx.mobileSession
-            .receiptPhotoVersions(budgetId)
-            .map { it.keys }
-            .flowOn(Dispatchers.Default)
-    }.collectAsState(emptySet())
-    CompositionLocalProvider(
-        LocalRouteScrollState provides routeScrollState,
-        LocalRouteLazyListState provides routeLazyListState,
-        LocalDeviceAuthenticator provides env.deviceAuthenticator,
-        LocalEncryptedBudgetVault provides env.encryptedBudgetVault,
-        LocalBackgroundBudgetKeyStore provides env.backgroundBudgetKeyStore,
-        LocalCrashReports provides env.crashReports,
-        LocalShareText provides env.onShareText,
-        LocalWindowHinge provides currentWindowHinge,
-        LocalRowLogos provides logos,
-        LocalReceiptPhotoKeys provides receiptKeys,
-    ) {
-        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+    return remember(matcher, bankIds, downloadBankIcons, iconsByName, iconArtworksByName, photosByName) {
+        RowLogos(
+            payee = { matcher?.iconFor(it) },
+            account = { matcher?.accountIconFor(it) },
+            bankIcon = { name -> rememberBankIcon(bankIds[name], downloadBankIcons) },
+            bySlug = { matcher?.iconForSlug(it) },
+            chosenIcon = { iconsByName[it] },
+            chosenArtwork = { iconArtworksByName[it] },
+            photo = { photosByName[it] },
+            categoryLeading = { id, name -> ctx.state.categoryLeading(id, name) },
+        )
     }
 }
 
@@ -333,7 +340,7 @@ private fun routeFloatingActions(
     val pendingSyncOperation =
         mobileSession.pendingWrites.firstOrNull {
             it.operationId == state.selectedConflictOperationId &&
-                (it.status == "queued" || (it.status == "sending" && mobileSession.isSyncing))
+                (it.status == QUEUED_STATUS || (it.status == SENDING_STATUS && mobileSession.isSyncing))
         }
     return FloatingActionsShown(
         sync = visibleRoute == AppRoute.UNCERTAIN_WRITE && pendingSyncOperation != null,

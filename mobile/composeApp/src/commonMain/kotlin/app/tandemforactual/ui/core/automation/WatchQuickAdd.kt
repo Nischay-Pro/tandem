@@ -3,6 +3,10 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.watch.watchQuickAddRefusalText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.watch_quick_add_repeated
@@ -24,8 +28,6 @@ data class WatchQuickAddReply(
     val added: Boolean,
     val message: String,
 )
-
-const val WATCH_SOURCE = "Watch"
 
 private val ENTRY_ID = Regex("^[A-Za-z0-9-]{8,64}$")
 
@@ -53,13 +55,13 @@ suspend fun addWatchQuickAdd(
             amount = entry.amount,
             payee = entry.payee,
             category = entry.categoryId,
-            account = entry.accountId?.takeIf(String::isNotBlank) ?: preferences["lastTransactionAccountId"],
+            account = entry.accountId?.takeIf(String::isNotBlank) ?: preferences[LAST_TRANSACTION_ACCOUNT_ID_KEY],
             externalId = "watch:${entry.id}",
             amountFormat = AutomationAmountFormat.PLAIN,
         )
     return try {
         val added =
-            if (preferences["selectedBudgetEncrypted"] == "true") {
+            if (preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true) {
                 sealAutomatedTransaction(database, inbox, budgetId, input, WATCH_SOURCE, todayIso, nowEpochMs)
             } else {
                 addAutomatedTransaction(database, budgetId, input, WATCH_SOURCE, todayIso, nowEpochMs)
@@ -71,7 +73,7 @@ suspend fun addWatchQuickAdd(
                 if (added.repeated) {
                     getString(Res.string.watch_quick_add_repeated)
                 } else {
-                    added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true")
+                    added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true)
                 },
         )
     } catch (error: AutomationException) {

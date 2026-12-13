@@ -34,6 +34,7 @@ import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -45,21 +46,6 @@ import app.tandemforactual.ui.generated.resources.templates_delete_digit
 import app.tandemforactual.ui.generated.resources.templates_done
 import app.tandemforactual.ui.generated.resources.templates_finish_amount
 import org.jetbrains.compose.resources.stringResource
-
-internal const val AMOUNT_KEYPAD_TAG = "amount-keypad"
-
-/** What the keypad does for each key, whether it's tapped or typed on a hardware keyboard. */
-internal class AmountKeypadActions(
-    val onDigit: (Int) -> Unit,
-    val onDelete: () -> Unit,
-    val onOperator: (String) -> Unit,
-    val onEquals: () -> Unit,
-    val onDone: () -> Unit,
-    val onDecimal: (() -> Unit)? = null,
-    val onClear: (() -> Unit)? = null,
-) {
-    fun withoutDecimal(): AmountKeypadActions = AmountKeypadActions(onDigit, onDelete, onOperator, onEquals, onDone, onClear = onClear)
-}
 
 @Composable
 internal fun TransactionAmountKeypad(
@@ -102,6 +88,7 @@ internal fun TransactionAmountKeypad(
 
 private val KEYPAD_NARROW_WIDTH = 280.dp
 private const val KEYPAD_WEIGHTS = 4.15f
+private val keypadDigitRows = listOf(listOf(7, 8, 9), listOf(4, 5, 6), listOf(1, 2, 3))
 
 @Composable
 private fun AmountKeypadDigits(
@@ -110,7 +97,7 @@ private fun AmountKeypadDigits(
     modifier: Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        listOf(listOf(7, 8, 9), listOf(4, 5, 6), listOf(1, 2, 3)).forEach { row ->
+        keypadDigitRows.forEach { row ->
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                 row.forEach { digit ->
                     AmountPadKey(digit.toString(), Modifier.weight(1f)) { actions.onDigit(digit) }
@@ -177,7 +164,7 @@ internal fun handleAmountKeypadKey(
     event: KeyEvent,
     actions: AmountKeypadActions,
 ): Boolean {
-    if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return false
+    if (event.type != KeyEventType.KeyDown || event.hasShortcutModifier()) return false
     when (event.key) {
         Key.Backspace, Key.Delete -> {
             actions.onDelete()
@@ -194,6 +181,8 @@ internal fun handleAmountKeypadKey(
     }
     return true
 }
+
+private fun KeyEvent.hasShortcutModifier(): Boolean = isCtrlPressed || isMetaPressed || isAltPressed
 
 private val amountKeypadKeyCharacters: Map<Key, Char> =
     listOf(Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)

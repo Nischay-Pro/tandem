@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -46,12 +47,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.EU_FLAG_REGION
+import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.money.tabularTextStyle
-import app.tandemforactual.ui.design.rows.FLAG_TEST_TAG
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -107,7 +109,7 @@ internal fun <T> PillGrid(
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
     val flagged = options.any { flagEmoji(flag(it.first).orEmpty()).isNotEmpty() }
-    val flagWidth = if (flagged) measurer.measure(flagEmoji("EU"), style).size.width else 0
+    val flagWidth = if (flagged) measurer.measure(flagEmoji(EU_FLAG_REGION), style).size.width else 0
     val longestWord =
         options.maxOfOrNull { (_, label) -> label.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } } ?: 0
     val flagRoom = if (flagged) TandemSpacing.extraSmall else 0.dp
@@ -199,34 +201,45 @@ private fun FilterPill(
                 .indication(interactions, LocalIndication.current)
                 .heightIn(min = 40.dp)
                 .padding(horizontal = if (compact) TandemSpacing.extraSmall else TandemSpacing.large, vertical = 10.dp)
-        val weight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-        val emoji = flagEmoji(flag.orEmpty())
-        if (emoji.isEmpty()) {
+        FilterPillLabel(label, flagEmoji(flag.orEmpty()), decoration, content, selected, amount)
+    }
+}
+
+@Composable
+private fun FilterPillLabel(
+    label: String,
+    emoji: String,
+    decoration: Modifier,
+    content: Color,
+    selected: Boolean,
+    amount: Boolean,
+) {
+    val weight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+    if (emoji.isEmpty()) {
+        Text(
+            label,
+            decoration.wrapContentHeight(),
+            color = content,
+            textAlign = TextAlign.Center,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = weight,
+            style = if (amount) tabularTextStyle else LocalTextStyle.current,
+        )
+    } else {
+        Row(
+            decoration,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(emoji, Modifier.clearAndSetSemantics { testTag = FLAG_TEST_TAG }, fontSize = TandemTypography.compactBody)
             Text(
                 label,
-                decoration.wrapContentHeight(),
+                Modifier.weight(1f, fill = false),
                 color = content,
                 textAlign = TextAlign.Center,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = weight,
-                style = if (amount) tabularTextStyle else LocalTextStyle.current,
             )
-        } else {
-            Row(
-                decoration,
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(emoji, Modifier.clearAndSetSemantics { testTag = FLAG_TEST_TAG }, fontSize = TandemTypography.compactBody)
-                Text(
-                    label,
-                    Modifier.weight(1f, fill = false),
-                    color = content,
-                    textAlign = TextAlign.Center,
-                    fontSize = TandemTypography.compactBody,
-                    fontWeight = weight,
-                )
-            }
         }
     }
 }

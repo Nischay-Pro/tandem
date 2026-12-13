@@ -15,10 +15,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
+import app.tandemforactual.ui.core.BOTTOM_BAR_SCRIM_TAG
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
-
-internal const val BOTTOM_BAR_SCRIM_TAG = "bottom-bar-scrim"
 
 /**
  * A bar floating over the foot of a scrolling page. The page fades into its background just above the bar and stays

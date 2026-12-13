@@ -26,6 +26,11 @@ internal enum class LogoTone {
     BALANCED,
 }
 
+private const val MIN_INK_ALPHA = 0.05f
+private const val DARK_INK_LUMINANCE = 0.08f
+private const val LIGHT_INK_LUMINANCE = 0.55f
+private const val FULL_BLEED_INK_SHARE = 0.9f
+
 internal data class LogoArtwork(
     val image: ImageBitmap,
     val tone: LogoTone,
@@ -42,15 +47,15 @@ internal fun ImageBitmap.logoTone(): LogoTone {
     for (y in 0 until height) {
         for (x in 0 until width) {
             val color = pixels[x, y]
-            if (color.alpha < 0.05f) continue
+            if (color.alpha < MIN_INK_ALPHA) continue
             val luminance = color.copy(alpha = 1f).luminance()
             ink += color.alpha
-            if (luminance < 0.08f) dark += color.alpha
-            if (luminance > 0.55f) light += color.alpha
+            if (luminance < DARK_INK_LUMINANCE) dark += color.alpha
+            if (luminance > LIGHT_INK_LUMINANCE) light += color.alpha
         }
     }
     return when {
-        ink == 0f || ink > width * height * 0.9f -> LogoTone.BALANCED
+        ink == 0f || ink > width * height * FULL_BLEED_INK_SHARE -> LogoTone.BALANCED
         dark > ink / 2f -> LogoTone.DARK
         light > ink / 2f -> LogoTone.LIGHT
         else -> LogoTone.BALANCED

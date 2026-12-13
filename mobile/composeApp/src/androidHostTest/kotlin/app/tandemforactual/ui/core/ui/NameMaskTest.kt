@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.ui
 
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.Test
 import kotlin.test.assertEquals

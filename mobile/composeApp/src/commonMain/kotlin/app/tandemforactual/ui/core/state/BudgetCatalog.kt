@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.BUDGET_ID_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -15,8 +17,8 @@ internal fun encodeCachedBudgetCatalog(budgets: List<BudgetCatalogItem>): String
     JsonArray(
         budgets.map { budget ->
             buildJsonObject {
-                put("budgetId", budget.budgetId)
-                put("name", budget.name)
+                put(BUDGET_ID_FIELD, budget.budgetId)
+                put(NAME_FIELD, budget.name)
                 put("isEncrypted", budget.isEncrypted)
             }
         },
@@ -29,8 +31,8 @@ internal fun decodeCachedBudgetCatalog(value: String): List<BudgetCatalogItem> =
             .jsonArray
             .mapNotNull { element ->
                 val budget = element as? JsonObject ?: return@mapNotNull null
-                val budgetId = budget.stringValue("budgetId") ?: return@mapNotNull null
-                val name = budget.stringValue("name") ?: return@mapNotNull null
+                val budgetId = budget.stringValue(BUDGET_ID_FIELD) ?: return@mapNotNull null
+                val name = budget.stringValue(NAME_FIELD) ?: return@mapNotNull null
                 val isEncrypted = (budget["isEncrypted"] as? JsonPrimitive)?.booleanOrNull ?: return@mapNotNull null
                 BudgetCatalogItem(budgetId, name, isEncrypted)
             }

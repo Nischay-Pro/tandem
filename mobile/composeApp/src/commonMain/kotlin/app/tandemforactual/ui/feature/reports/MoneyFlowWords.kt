@@ -28,10 +28,10 @@ import app.tandemforactual.data.flow.FlowNodeKind
 import app.tandemforactual.data.flow.FlowTone
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.formatReportCurrency
 import app.tandemforactual.ui.core.format.formatReportPercentage
 import app.tandemforactual.ui.core.format.reportMonthLabel
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.money.PrivacyAmountText

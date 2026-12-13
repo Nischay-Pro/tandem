@@ -43,6 +43,7 @@ internal fun FieldFrame(
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.medium)
     val resolvedMinHeight = minHeight ?: if (large) 82.dp else 52.dp
+    val insets = fieldFrameInsets(large, compactEnd)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         Row(
@@ -59,27 +60,7 @@ internal fun FieldFrame(
                         } else {
                             Modifier
                         },
-                    ).padding(
-                        start = if (large) TandemSpacing.screen else TandemSpacing.large,
-                        end =
-                            when {
-                                large -> TandemSpacing.screen
-                                compactEnd -> TandemSpacing.small
-                                else -> TandemSpacing.large
-                            },
-                        top =
-                            when {
-                                large -> TandemSpacing.screen
-                                compactEnd -> TandemSpacing.xxSmall
-                                else -> TandemSpacing.medium
-                            },
-                        bottom =
-                            when {
-                                large -> TandemSpacing.screen
-                                compactEnd -> TandemSpacing.xxSmall
-                                else -> TandemSpacing.medium
-                            },
-                    ),
+                    ).padding(start = insets.start, end = insets.end, top = insets.vertical, bottom = insets.vertical),
             verticalAlignment = verticalAlignment,
             horizontalArrangement = horizontalArrangement,
         ) {
@@ -87,3 +68,19 @@ internal fun FieldFrame(
         }
     }
 }
+
+private class FieldFrameInsets(
+    val start: Dp,
+    val end: Dp,
+    val vertical: Dp,
+)
+
+private fun fieldFrameInsets(
+    large: Boolean,
+    compactEnd: Boolean,
+): FieldFrameInsets =
+    when {
+        large -> FieldFrameInsets(TandemSpacing.screen, TandemSpacing.screen, TandemSpacing.screen)
+        compactEnd -> FieldFrameInsets(TandemSpacing.large, TandemSpacing.small, TandemSpacing.xxSmall)
+        else -> FieldFrameInsets(TandemSpacing.large, TandemSpacing.large, TandemSpacing.medium)
+    }

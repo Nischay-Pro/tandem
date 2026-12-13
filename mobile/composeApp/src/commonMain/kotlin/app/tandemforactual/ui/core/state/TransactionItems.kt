@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.design.templates.financeIcon
@@ -48,9 +49,9 @@ internal fun buildLiveTransactionItems(
     dateLabels: TransactionDateLabels,
     missing: MissingNames,
 ): List<TransactionItem> {
-    val accounts = accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
-    val payees = payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
-    val categories = categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
+    val accounts = accountRecords.namesById()
+    val payees = payeeRecords.namesById()
+    val categories = categoryRecords.namesById()
     val payeeIconCache = mutableMapOf<String, DrawableResource?>()
     return records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
@@ -89,6 +90,9 @@ internal fun buildLiveTransactionItems(
     }
 }
 
+private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =
+    mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
+
 /** A picker choice; [balanceMinor] is what a category has available, shown beside its name. */
 internal data class SelectorItem(
     val id: String,
@@ -109,5 +113,5 @@ internal data class SelectorGroup(
 internal fun String?.hasSplitLines(): Boolean =
     this != null &&
         runCatching {
-            (Json.parseToJsonElement(this).jsonObject["subtransactions"] as? JsonArray)?.isNotEmpty() == true
+            (Json.parseToJsonElement(this).jsonObject[SUBTRANSACTIONS_FIELD] as? JsonArray)?.isNotEmpty() == true
         }.getOrDefault(false)

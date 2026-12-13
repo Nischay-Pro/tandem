@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+
 internal fun shouldTriggerAutomaticSync(
     isBudgetVisible: Boolean,
     isAuthenticated: Boolean,
@@ -13,16 +15,9 @@ internal fun shouldTriggerAutomaticSync(
     lastAutomaticSyncAtEpochMillis: Long?,
     nowEpochMillis: Long,
 ): Boolean {
-    if (
-        !isBudgetVisible ||
-        !isAuthenticated ||
-        !syncOnOpen ||
-        budgetId.isBlank() ||
-        isSyncing ||
-        (encryptedBudgetNeedsPassword && !hasEncryptionPassword)
-    ) {
-        return false
-    }
+    val budgetReady = isBudgetVisible && isAuthenticated && budgetId.isNotBlank()
+    val canStart = syncOnOpen && !isSyncing && (!encryptedBudgetNeedsPassword || hasEncryptionPassword)
+    if (!budgetReady || !canStart) return false
     val lastSyncAt = lastAutomaticSyncAtEpochMillis ?: return true
     return nowEpochMillis < lastSyncAt || nowEpochMillis - lastSyncAt >= AUTOMATIC_SYNC_COOLDOWN_MS
 }
@@ -61,4 +56,4 @@ internal fun resolveAppStartupDestination(
     return if (isAuthenticated) AppStartupDestination.BUDGET_CHOOSER else AppStartupDestination.WELCOME
 }
 
-internal const val AUTOMATIC_SYNC_COOLDOWN_MS = 30_000L
+internal const val AUTOMATIC_SYNC_COOLDOWN_MS = 30 * MILLIS_PER_SECOND

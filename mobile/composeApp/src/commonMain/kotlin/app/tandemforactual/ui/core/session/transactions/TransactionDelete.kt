@@ -12,6 +12,11 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.restoreDiscardedCreate
+import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
+import app.tandemforactual.ui.core.DISCARDED_STATUS
+import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -33,8 +38,6 @@ import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_already_synced
 import kotlin.uuid.Uuid
-
-private const val DISCARDED_BY_USER = "discarded-by-user"
 
 /** Deletes right away and offers an undo while the deletions are still waiting to sync. */
 internal suspend fun TransactionController.deleteTransactionsWithUndo(
@@ -112,10 +115,10 @@ private suspend fun restorableDelete(
     budgetId: String,
     transactionId: String,
 ): OutboxOperationEntity? {
-    val writes = localRepository.readPendingWrites(budgetId).filter { it.recordType == "transaction" && it.recordId == transactionId }
-    return writes.lastOrNull { it.action == LocalWriteAction.DELETE.name && it.status == "queued" }
+    val writes = localRepository.readPendingWrites(budgetId).filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
+    return writes.lastOrNull { it.action == LocalWriteAction.DELETE.name && it.status == QUEUED_STATUS }
         ?: writes.lastOrNull {
-            it.action == LocalWriteAction.CREATE.name && it.status == "discarded" && it.lastErrorCode == DISCARDED_BY_USER
+            it.action == LocalWriteAction.CREATE.name && it.status == DISCARDED_STATUS && it.lastErrorCode == DISCARDED_BY_USER_ERROR_CODE
         }
 }
 
@@ -134,16 +137,16 @@ internal suspend fun TransactionController.deleteTransaction(
         localRepository
             .readPendingWrites(budgetId)
             .filter {
-                it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+                it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
             }.maxByOrNull { it.updatedAtEpochMs }
-    if (pendingForRecord?.action == LocalWriteAction.CREATE.name && pendingForRecord.status == "queued") {
+    if (pendingForRecord?.action == LocalWriteAction.CREATE.name && pendingForRecord.status == QUEUED_STATUS) {
         return discardQueuedTransactionCreate(localRepository, budgetId, pendingForRecord)
     }
-    if (pendingForRecord != null && pendingForRecord.status != "queued") {
+    if (pendingForRecord != null && pendingForRecord.status != QUEUED_STATUS) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_delete_review_first))
         return false
     }
-    val current = localRepository.findRecord(budgetId, "transaction", transactionId)?.takeUnless { it.remoteDeleted }
+    val current = localRepository.findRecord(budgetId, TRANSACTION_RECORD, transactionId)?.takeUnless { it.remoteDeleted }
     val baseJson = current?.remoteJson
     val revision = current?.remoteRevision?.takeUnless { it.isBlank() }
     if (baseJson == null || revision == null) {
@@ -188,12 +191,12 @@ private suspend fun TransactionController.enqueueTransactionDelete(
                     operationId = operationId,
                     idempotencyKey = group?.let { bulkIdempotencyKey(it, operationId) } ?: operationId,
                     budgetId = budgetId,
-                    recordType = "transaction",
+                    recordType = TRANSACTION_RECORD,
                     recordId = transactionId,
                     action = LocalWriteAction.DELETE,
                     baseRevision = revision,
                     baseSnapshotJson = baseJson,
-                    patchJson = "{}",
+                    patchJson = EMPTY_JSON_OBJECT,
                     optimisticJson = null,
                     createdAtEpochMs = host.nowEpochMillis(),
                     optimisticProjection = null,

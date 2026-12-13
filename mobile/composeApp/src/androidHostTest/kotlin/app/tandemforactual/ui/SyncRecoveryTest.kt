@@ -1,6 +1,6 @@
 package app.tandemforactual.ui
 
-import app.tandemforactual.ui.core.session.IDENTITY_MISMATCH_ERROR_CODE
+import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.syncRecovery
 import kotlin.test.Test

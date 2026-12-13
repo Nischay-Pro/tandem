@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.noteWithTemplateLine
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -271,7 +272,7 @@ private fun PercentFields(
 ) {
     val incomes =
         mobileSession.categoryRecords
-            .filter { (it.recordBody()?.get("is_income") as? JsonPrimitive)?.booleanOrNull == true }
+            .filter { (it.recordBody()?.get(IS_INCOME_COLUMN) as? JsonPrimitive)?.booleanOrNull == true }
             .mapNotNull { it.recordName() }
     TextFieldCard(
         stringResource(Res.string.budget_template_percent),

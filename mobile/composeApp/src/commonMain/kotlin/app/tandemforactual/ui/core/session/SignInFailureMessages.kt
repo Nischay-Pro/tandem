@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.INVALID_CREDENTIALS_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
@@ -49,10 +51,10 @@ internal fun signInFailureMessage(
     usingApiKey: Boolean,
     deviceOffline: Boolean = DeviceConnectivity.isOffline,
 ): UiText =
-    if (usingApiKey && errorCode == "invalid_credentials") {
+    if (usingApiKey && errorCode == INVALID_CREDENTIALS_ERROR_CODE) {
         uiText(Res.string.session_api_invalid_api_key)
     } else {
         apiFailureMessage(errorCode, httpStatus, ApiFailureContext.SIGN_IN, uiText(Res.string.session_sign_in_failed), host, deviceOffline)
     }
 
-private val NOT_ACTUAL_CODES = setOf("invalid_response", "address_unreachable")
+private val NOT_ACTUAL_CODES = setOf("invalid_response", ADDRESS_UNREACHABLE_ERROR_CODE)

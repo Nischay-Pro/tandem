@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
@@ -212,9 +213,5 @@ class ReceiptPhotosPageTest {
     fun theReceiptPhotoCleanUpLinkOpensThePage() {
         assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/receipt-photos"))
         assertEquals(QuickAction.RECEIPT_PHOTOS, QuickActionEvents.consumeDestination())
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

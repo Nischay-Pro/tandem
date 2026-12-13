@@ -183,7 +183,6 @@ class ExtensionSyncNoticeTest {
     }
 
     private companion object {
-        const val SERVER = "https://budget.example"
         const val KEY = "budget.example"
         const val TITLE = "Tandem Extension Sync found on your server"
     }

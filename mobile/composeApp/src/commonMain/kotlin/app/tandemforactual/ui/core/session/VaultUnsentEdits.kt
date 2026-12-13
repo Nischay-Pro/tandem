@@ -1,13 +1,12 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.store.observePendingWrites
+import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
-
-internal const val VAULTS_WITH_UNSENT_EDITS_KEY = "internal:vaults-with-unsent-edits"
 
 /** Encrypted budgets whose vault holds edits Actual doesn't have yet, read from main storage so it's known while they're locked. */
 internal suspend fun TandemMobileSession.vaultsWithUnsentEdits(): Set<String> =
