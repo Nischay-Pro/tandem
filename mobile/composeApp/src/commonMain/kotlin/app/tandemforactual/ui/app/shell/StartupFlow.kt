@@ -110,6 +110,9 @@ internal fun StartupEffects(
         if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
         val hasEncryptedStore = hasEncryptedStore(env.encryptedBudgetVault, state.selectedBudgetId)
         if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
+        val destination = startupDestination(state, shell, mobileSession, hasEncryptedStore)
+        if (destination == AppStartupDestination.BUDGET_CHOOSER && mobileSession.loadCachedBudgets().isNotEmpty()) return@LaunchedEffect
+        if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
         leaveStartupRoute(state, shell, navigator, mobileSession, hasEncryptedStore)
     }
     ReportFullyDrawnWhen { startPageLoaded(shell) }
@@ -132,6 +135,21 @@ private fun startPageLoaded(shell: AppShellState): Boolean =
         else -> true
     }
 
+private fun startupDestination(
+    state: AppState,
+    shell: AppShellState,
+    mobileSession: TandemMobileSession,
+    hasEncryptedStore: Boolean,
+): AppStartupDestination =
+    resolveAppStartupDestination(
+        cacheDiscoveryComplete = shell.cacheDiscoveryComplete,
+        hasCachedBudget = mobileSession.cachedBudgets.isNotEmpty() || hasEncryptedStore,
+        preferencesReady = state.settingsStorageReady,
+        preferencesFailed = state.settingsStorageError != null,
+        sessionRestoreComplete = shell.sessionRestoreComplete,
+        isAuthenticated = mobileSession.isAuthenticated,
+    )
+
 private fun leaveStartupRoute(
     state: AppState,
     shell: AppShellState,
@@ -140,16 +158,7 @@ private fun leaveStartupRoute(
     hasEncryptedStore: Boolean,
 ) {
     val backStack = shell.backStack
-    val destination =
-        resolveAppStartupDestination(
-            cacheDiscoveryComplete = shell.cacheDiscoveryComplete,
-            hasCachedBudget = mobileSession.cachedBudgets.isNotEmpty() || hasEncryptedStore,
-            preferencesReady = state.settingsStorageReady,
-            preferencesFailed = state.settingsStorageError != null,
-            sessionRestoreComplete = shell.sessionRestoreComplete,
-            isAuthenticated = mobileSession.isAuthenticated,
-        )
-    when (destination) {
+    when (startupDestination(state, shell, mobileSession, hasEncryptedStore)) {
         AppStartupDestination.WAIT -> {}
 
         AppStartupDestination.CACHED_BUDGET -> {
