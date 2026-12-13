@@ -107,11 +107,14 @@ jobs:
 
       - name: Test the Gradle dependency checksum scripts
         run: |
-          python3 -m unittest discover -s scripts/tests -p 'test_gradle_*.py'
-          python3 -m venv "$RUNNER_TEMP/guard-venv"
-          "$RUNNER_TEMP/guard-venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes \
-            --only-binary :all: -r scripts/requirements-workflow-guard.txt
-          "$RUNNER_TEMP/guard-venv/bin/python" -I -m unittest discover -s scripts/tests -p 'test_bot_key_usage.py'
+          python3 -I -m unittest discover -s scripts/tests -p 'test_gradle_*.py'
+          requirements="$PWD/scripts/requirements-workflow-guard.txt"
+          tests="$PWD/scripts/tests"
+          cd "$RUNNER_TEMP"
+          python3 -I -m venv guard-venv
+          guard-venv/bin/python -I -m pip install --isolated --quiet --disable-pip-version-check --require-hashes \
+            --only-binary :all: -r "$requirements"
+          guard-venv/bin/python -I -m unittest discover -s "$tests" -p 'test_bot_key_usage.py'
 
       - name: Test the PR type labels and release notes cleanup
         run: |
@@ -1088,10 +1091,14 @@ jobs:
           git show "$BASE_SHA:$metadata" > "$base/metadata.xml"
           git show "$BASE_SHA:$keyring" > "$base/keyring.keys"
           git show "origin/$DEFAULT_BRANCH:$metadata" > "$base/main.xml"
-          python3 -m venv "$RUNNER_TEMP/guard-venv"
-          "$RUNNER_TEMP/guard-venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes \
-            --only-binary :all: -r "$base/requirements-workflow-guard.txt"
-          "$RUNNER_TEMP/guard-venv/bin/python" -I "$base/check-bot-key-usage.py" .
+          workspace="$PWD"
+          (
+            cd "$RUNNER_TEMP"
+            python3 -I -m venv guard-venv
+            guard-venv/bin/python -I -m pip install --isolated --quiet --disable-pip-version-check --require-hashes \
+              --only-binary :all: -r "$base/requirements-workflow-guard.txt"
+            guard-venv/bin/python -I "$base/check-bot-key-usage.py" "$workspace"
+          )
           python3 -I "$base/gradle-verification-metadata.py" guard "$metadata" --base "$base/metadata.xml" \
             --main "$base/main.xml" --keyring "$keyring" --base-keyring "$base/keyring.keys"
           if [[ "$EVENT_NAME" != merge_group ]]; then

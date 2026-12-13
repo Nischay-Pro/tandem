@@ -7,9 +7,11 @@ core schema fails. The raw text of any other file under .github/ is scanned too.
 - TANDEM_BOT_ (secrets.TANDEM_BOT_KEY, vars.TANDEM_BOT_CLIENT_ID or any other form) or tandem-bot, in any case, in a
   key or string anywhere but jobs.commit of .github/workflows/gradle-verification.yml;
 - inside ${{ }}, any use of secrets other than secrets.NAME, even in that job;
-- an environment name that isn't a string, or whose expression uses anything but string literals, github.actor,
-  github.event_name, github.ref and the operators == != && || ! ( );
-- secrets: inherit, unless the called workflow is a local ./.github/workflows/ file, which is scanned itself.
+- a ${{ that never ends, found the way the runner finds it: a }} inside a quoted string doesn't end it;
+- an environment name that isn't a string, or whose expression does more than choose between string literals by
+  comparing github.actor, github.event_name or github.ref with a string literal;
+- secrets: inherit, unless the called workflow is a local ./.github/workflows/ file, which is scanned itself;
+- environment or secrets keys, or an inherit value, in any other case.
 
 This stops such code from merging. It can't stop someone with write access from running a workflow on a push.
 """
@@ -19,6 +21,7 @@ from __future__ import annotations
 import posixpath
 import re
 import sys
+from collections.abc import Hashable
 from pathlib import Path
 
 import yaml
@@ -26,9 +29,10 @@ import yaml
 ALLOWED_FILE = ".github/workflows/gradle-verification.yml"
 ALLOWED_JOB = ("jobs", "commit")
 MENTION = re.compile(r"TANDEM_BOT_|tandem-bot", re.IGNORECASE)
-EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.DOTALL)
 SECRETS_BY_NAME = re.compile(r"\bsecrets\b(?!\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*)", re.IGNORECASE)
-ENVIRONMENT_TOKEN = re.compile(r"\s+|'(?:[^']|'')*'|github\.(?:actor|event_name|ref)\b|==|!=|&&|\|\||!|\(|\)")
+ENVIRONMENT_TOKEN = re.compile(r"\s+|'(?:[^']|'')*'|github\.(?:actor|event_name|ref)(?![\w.-])|==|!=|&&|\|\||!|\(|\)")
+COMPARISON = ("==", "!=")
+UNENDED = object()
 LOCAL_WORKFLOWS = ".github/workflows/"
 
 
@@ -41,6 +45,8 @@ class StrictLoader(yaml.SafeLoader):
             if key_node.tag == "tag:yaml.org,2002:merge":
                 continue
             key = self.construct_object(key_node, deep=True)
+            if not isinstance(key, Hashable):
+                raise yaml.constructor.ConstructorError(None, None, "a key that isn't a scalar", key_node.start_mark)
             if key in seen:
                 raise yaml.constructor.ConstructorError(None, None, f"repeated key {key!r}", key_node.start_mark)
             seen.add(key)
@@ -51,6 +57,28 @@ StrictLoader.yaml_constructors = dict(yaml.SafeLoader.yaml_constructors)
 for tag in ("binary", "set", "omap", "pairs"):
     del StrictLoader.yaml_constructors[f"tag:yaml.org,2002:{tag}"]
 StrictLoader.yaml_constructors["tag:yaml.org,2002:timestamp"] = yaml.SafeLoader.construct_yaml_str
+
+
+def expressions(text):
+    """The body of every ${{ }}, ended as the runner ends it; UNENDED when one never ends."""
+    start = text.find("${{")
+    while start != -1:
+        index, quoted = start + 3, False
+        while index < len(text):
+            if text[index] == "'":
+                quoted = not quoted
+            elif not quoted and text.startswith("}}", index):
+                break
+            index += 1
+        else:
+            yield UNENDED
+            return
+        yield text[start + 3 : index]
+        start = text.find("${{", index + 2)
+
+
+def reads_secrets_by_more_than_name(text):
+    return any(body is UNENDED or SECRETS_BY_NAME.search(body) for body in expressions(text))
 
 
 def strings(node, path=()):
@@ -83,10 +111,36 @@ def environment_problem(value):
     for name in names:
         if not isinstance(name, str):
             return "has a name that isn't a string"
-        for body in EXPRESSION.findall(name):
-            if ENVIRONMENT_TOKEN.sub("", body):
-                return "builds its name from more than literals, github.actor, github.event_name and github.ref"
+        for body in expressions(name):
+            if body is UNENDED or not literal_choice(body):
+                return "does more than choose a literal by comparing github.actor, github.event_name or github.ref"
     return None
+
+
+def literal_choice(body):
+    if ENVIRONMENT_TOKEN.sub("", body):
+        return False
+    tokens = [token for token in ENVIRONMENT_TOKEN.findall(body) if not token.isspace()]
+    for index, token in enumerate(tokens):
+        if token.startswith("github."):
+            after = tokens[index + 1 : index + 3]
+            before = tokens[max(index - 2, 0) : index]
+            literal_after = len(after) == 2 and after[0] in COMPARISON and after[1].startswith("'")
+            literal_before = len(before) == 2 and before[1] in COMPARISON and before[0].startswith("'")
+            if not (literal_after or literal_before):
+                return False
+    return True
+
+
+def odd_case(node):
+    found = []
+    for key, value in node.items():
+        if isinstance(key, str) and key.lower() in ("environment", "secrets") and key != key.lower():
+            found.append(f"spells the {key.lower()} key as {key!r}")
+        if isinstance(key, str) and key.lower() == "secrets" and isinstance(value, str):
+            if value.lower() == "inherit" and value != "inherit":
+                found.append(f"spells inherit as {value!r}")
+    return found
 
 
 def local_workflow(uses):
@@ -102,7 +156,7 @@ def show(path):
 def yaml_violations(relative, text):
     try:
         document = yaml.load(text, Loader=StrictLoader)  # noqa: S506 - a SafeLoader subclass
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, TypeError, ValueError, RecursionError) as error:
         return [f"{relative}: does not parse as strict YAML ({error.__class__.__name__}: {error})"]
     allowed = relative == ALLOWED_FILE and isinstance(document, dict) and isinstance(document.get("jobs"), dict)
     found = []
@@ -110,9 +164,11 @@ def yaml_violations(relative, text):
         inside = allowed and tuple(path[:2]) == ALLOWED_JOB
         if MENTION.search(value) and not inside:
             found.append(f"{relative}: {show(path)} mentions the bot App")
-        if any(SECRETS_BY_NAME.search(body) for body in EXPRESSION.findall(value)):
-            found.append(f"{relative}: {show(path)} reads secrets other than by name")
+        if reads_secrets_by_more_than_name(value):
+            found.append(f"{relative}: {show(path)} reads secrets other than by name, or never ends an expression")
     for path, node in walk(document):
+        if isinstance(node, dict):
+            found += [f"{relative}: {show(path)} {problem}" for problem in odd_case(node)]
         if path and path[-1] == "environment" and (problem := environment_problem(node)):
             found.append(f"{relative}: {show(path)} {problem}")
         if isinstance(node, dict) and node.get("secrets") == "inherit" and not local_workflow(node.get("uses")):
@@ -125,10 +181,10 @@ def violations(root):
     for path in sorted(p for p in (Path(root) / ".github").rglob("*") if p.is_file()):
         relative = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
-        if path.suffix in (".yml", ".yaml"):
+        if path.suffix.lower() in (".yml", ".yaml"):
             found += yaml_violations(relative, text)
-        elif MENTION.search(text) or any(SECRETS_BY_NAME.search(body) for body in EXPRESSION.findall(text)):
-            found.append(f"{relative}: mentions the bot App or reads secrets other than by name")
+        elif MENTION.search(text) or reads_secrets_by_more_than_name(text):
+            found.append(f"{relative}: mentions the bot App, reads secrets other than by name, or never ends an expression")
     return found
 
 
@@ -138,8 +194,8 @@ def main(argv=None):
     if found:
         sys.exit(
             f"::error::Only jobs > commit of {ALLOWED_FILE} may use the bot App's key, client ID or the tandem-bot "
-            "environment; secrets are read only by name, and environment names come only from literals and "
-            "github.actor, github.event_name and github.ref.\n" + "\n".join(found)
+            "environment; secrets are read only by name, and environment names only choose a literal by comparing "
+            "github.actor, github.event_name or github.ref with one.\n" + "\n".join(found)
         )
     print(f"Only jobs > commit of {ALLOWED_FILE} can reach the bot App's key.")
 

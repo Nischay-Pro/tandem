@@ -46,7 +46,7 @@ def check(files):
         return GUARD.violations(root)
 
 
-VERBS = (" mentions", " reads", " has", " builds", " passes", " does")
+VERBS = (" mentions", " reads", " has", " builds", " passes", " does", " spells")
 
 
 def locations(found):
@@ -130,7 +130,7 @@ class BotKeyUsageTest(unittest.TestCase):
             found,
             [
                 ".github/actions/x/action.yml: runs > env > TANDEM_BOT_KEY mentions the bot App",
-                ".github/notes.txt: mentions the bot App or reads secrets other than by name",
+                ".github/notes.txt: mentions the bot App, reads secrets other than by name, or never ends an expression",
                 ".github/workflows/ci.yml: jobs > commit > env > ID mentions the bot App",
                 ".github/workflows/other.yml: jobs > a > environment mentions the bot App",
             ],
@@ -144,6 +144,10 @@ class BotKeyUsageTest(unittest.TestCase):
             "${{ toJSON(secrets.*) }}",
             "${{ join(secrets.*, ',') }}",
             "${{ secrets[format('{0}{1}', 'A', 'B')] }}",
+            "${{ format('}}{0}', toJSON(secrets)) }}",
+            "${{ format('it''s }}{0}', toJSON(secrets)) }}",
+            "${{ secrets.A }} ${{ format('}}', toJSON(secrets)) }}",
+            "${{ format('}}{0}', secrets.A",
         ):
             text = ALLOWED.replace("          private-key: ${{ secrets.TANDEM_BOT_KEY }}", f"          private-key: {expression}")
             self.assertEqual(
@@ -161,9 +165,13 @@ class BotKeyUsageTest(unittest.TestCase):
             "${{ format('tandem-{0}', 'bot') }}",
             "${{ join(fromJSON('[\"a\",\"b\"]'), '-') }}",
             "${{ github.head_ref }}",
+            "${{ github.actor }}",
+            "${{ github.ref && 'x' || github.event_name }}",
+            "${{ github.ref_name == 'x' && 'a' || '' }}",
+            "${{ github.ref == 'x' && 'a' || '' ",
         ):
             body = f"jobs:\n  a:\n    environment: {expression}\n"
-            self.assertEqual(locations(check(workflow(body))), ["jobs > a > environment"], expression)
+            self.assertEqual(set(locations(check(workflow(body)))), {"jobs > a > environment"}, expression)
         mapped = "jobs:\n  a:\n    environment:\n      name: ${{ github.head_ref }}\n      url: ${{ steps.x.outputs.url }}\n"
         self.assertEqual(locations(check(workflow(mapped))), ["jobs > a > environment"])
 
@@ -173,6 +181,33 @@ class BotKeyUsageTest(unittest.TestCase):
         for uses in ("someone/repo/.github/workflows/b.yml@v1", "./.github/workflows/../../x.yml", "./x/../.github/workflows/b.yml"):
             body = f"jobs:\n  a:\n    uses: {uses}\n    secrets: inherit\n"
             self.assertEqual(locations(check(workflow(body))), ["jobs > a > secrets"], uses)
+
+    def test_expressions_end_where_the_runner_ends_them(self):
+        bodies = list(GUARD.expressions("a ${{ 'x}}y' == 'it''s }}' }} b ${{ c }}"))
+        self.assertEqual(bodies, [" 'x}}y' == 'it''s }}' ", " c "])
+        self.assertIs(list(GUARD.expressions("${{ 'x }}"))[-1], GUARD.UNENDED)
+
+    def test_raw_files_use_the_same_expression_ends(self):
+        found = check({".github/notes.txt": "${{ format('}}{0}', toJSON(secrets)) }}\n"})
+        self.assertEqual(len(found), 1)
+
+    def test_upper_case_yaml_suffixes_are_parsed(self):
+        found = check({".github/workflows/x.YML": "jobs:\n  a:\n    environment: ${{ github.head_ref }}\n"})
+        self.assertEqual(locations(found), ["jobs > a > environment"])
+
+    def test_keys_that_are_not_scalars_are_reported(self):
+        for body in ("? [a, b]\n: x\n", "? {a: b}\n: x\n"):
+            self.assertIn("does not parse as strict YAML", check(workflow(body))[0], body)
+
+    def test_other_cases_of_environment_secrets_and_inherit_fail(self):
+        for body, location in (
+            ("jobs:\n  a:\n    Environment: x\n", "jobs > a"),
+            ("jobs:\n  a:\n    uses: o/r/.github/workflows/b.yml@v1\n    Secrets: inherit\n", "jobs > a"),
+            ("jobs:\n  a:\n    uses: o/r/.github/workflows/b.yml@v1\n    secrets: INHERIT\n", "jobs > a"),
+        ):
+            found = check(workflow(body))
+            self.assertTrue(found, body)
+            self.assertIn(location, locations(found), body)
 
     def test_yaml_that_does_not_parse_fails(self):
         self.assertIn("does not parse", check(workflow("jobs: [\n"))[0])
