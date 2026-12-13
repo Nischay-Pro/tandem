@@ -399,10 +399,9 @@ private fun SignInActions(
             )
         }
     }
-    if (serverAddressIsValid(state.serverUrl) &&
-        ((mobileSession.actualLoginMethods == null && mobileSession.signInError != null) ||
-            (mobileSession.actualLoginMethods != null && !passwordActive && !openIdActive))
-    ) {
+    val loginMethodsMissing = mobileSession.actualLoginMethods == null && mobileSession.signInError != null
+    val loginMethodsUnsupported = mobileSession.actualLoginMethods != null && !passwordActive && !openIdActive
+    if (serverAddressIsValid(state.serverUrl) && (loginMethodsMissing || loginMethodsUnsupported)) {
         SignInRecoveryActions(navigation, retrying = mobileSession.isLoadingLoginMethods, onRetryLoginMethods)
     }
 }
