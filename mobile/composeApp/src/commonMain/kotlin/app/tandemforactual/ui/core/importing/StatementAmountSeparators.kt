@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.NumberUnits.THOUSANDS_GROUP_SIZE
 import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_amount_ambiguous
@@ -29,7 +30,7 @@ internal fun decimalSeparatorOf(
             null
         }
 
-        fraction.length == THOUSANDS_GROUP_DIGITS -> {
+        fraction.length == THOUSANDS_GROUP_SIZE -> {
             threeDigitGroupOrDecimal(numeric, mark, currencyFractionDigits, numberFormat, original)
         }
 
@@ -67,7 +68,7 @@ private fun threeDigitGroupOrDecimal(
     numberFormat: String?,
     original: String,
 ): Char? =
-    if (currencyFractionDigits >= THOUSANDS_GROUP_DIGITS) {
+    if (currencyFractionDigits >= THOUSANDS_GROUP_SIZE) {
         threeDecimalMark(numeric, mark, numberFormat, original)
     } else {
         thousandsGroupMark(numeric, mark, numberFormat, original)
@@ -125,8 +126,6 @@ private fun isGroupedInteger(value: String): Boolean {
     val separator = value.firstOrNull { it == '.' || it == ',' } ?: return true
     val groups = value.split(separator)
     return groups.size > 1 &&
-        groups.first().length in 1..THOUSANDS_GROUP_DIGITS &&
-        groups.drop(1).all { it.length == THOUSANDS_GROUP_DIGITS && it.all(Char::isDigit) }
+        groups.first().length in 1..THOUSANDS_GROUP_SIZE &&
+        groups.drop(1).all { it.length == THOUSANDS_GROUP_SIZE && it.all(Char::isDigit) }
 }
-
-private const val THOUSANDS_GROUP_DIGITS = 3

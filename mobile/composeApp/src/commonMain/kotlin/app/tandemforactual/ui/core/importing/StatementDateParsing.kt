@@ -1,9 +1,12 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.ui.core.format.IsoCalendar.DATE_PARTS
+import app.tandemforactual.ui.core.format.IsoCalendar.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.format.IsoCalendar.MAX_YEAR
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.IsoCalendar.YEARS_PER_CENTURY
 import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
+import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_date_invalid
 import app.tandemforactual.ui.generated.resources.accounts_import_date_unreadable
@@ -21,8 +24,8 @@ internal fun parseStatementDate(
         return result.also { validateDate(it, value) }
     }
     if (numericText.length >= COMPACT_DATE_LENGTH && numericText.take(COMPACT_DATE_LENGTH).all(Char::isDigit)) {
-        val year = numericText.take(COMPACT_YEAR_END)
-        val month = numericText.substring(COMPACT_YEAR_END, COMPACT_MONTH_END)
+        val year = numericText.take(YEAR_LENGTH)
+        val month = numericText.substring(YEAR_LENGTH, COMPACT_MONTH_END)
         val day = numericText.substring(COMPACT_MONTH_END, COMPACT_DATE_LENGTH)
         return "$year-$month-$day".also { validateDate(it, value) }
     }
@@ -180,22 +183,15 @@ private fun validateIsoDate(value: String) {
     val year = parts.getOrNull(0)?.toIntOrNull() ?: 0
     val month = parts.getOrNull(1)?.toIntOrNull() ?: 0
     val day = parts.getOrNull(2)?.toIntOrNull() ?: 0
-    val days =
-        when (month) {
-            2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
-            4, 6, 9, 11 -> 30
-            in 1..12 -> 31
-            else -> 0
-        }
+    val days = if (month in MONTH_RANGE) daysInMonth(year, month) else 0
     if (year !in 1..MAX_YEAR || day !in 1..days) throw StatementImportParseException(Res.string.accounts_import_date_invalid)
 }
 
 private const val COMPACT_DATE_LENGTH = 8
-private const val COMPACT_YEAR_END = 4
 private const val COMPACT_MONTH_END = 6
 private const val TWO_DIGIT_YEAR_PIVOT = 50
 private const val CURRENT_CENTURY_START = 2000
 private const val PREVIOUS_CENTURY_START = 1900
 private const val WEEKDAY_PREFIX_LENGTH = 3
-private val MONTH_RANGE = 1..12
-private val DAY_ONLY_RANGE = 13..31
+private val MONTH_RANGE = 1..MONTHS_PER_YEAR
+private val DAY_ONLY_RANGE = MONTHS_PER_YEAR + 1..MAX_DAYS_PER_MONTH

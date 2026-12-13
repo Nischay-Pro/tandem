@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.importing
 import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.ui.core.format.MIN_TRANSACTION_DATE
 import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
+import app.tandemforactual.ui.core.format.NumberUnits.MAX_CURRENCY_FRACTION_DIGITS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -140,7 +141,6 @@ private fun StatementParseResult.withoutPreMinimumRows(): StatementParseResult {
 }
 
 private const val MAX_STATEMENT_IMPORT_ROWS = 1_000
-private const val MAX_CURRENCY_FRACTION_DIGITS = 9
 internal const val PARSE_ERROR_EXCERPT_LENGTH = 48
 private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325UL
 private const val FNV_PRIME = 0x100000001b3UL

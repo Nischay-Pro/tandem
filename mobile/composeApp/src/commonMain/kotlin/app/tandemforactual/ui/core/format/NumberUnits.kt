@@ -7,4 +7,6 @@ internal object NumberUnits {
     const val TENTHS_PER_UNIT = 10
     const val DECIMAL_BASE = 10
     const val HEX_RADIX = 16
+    const val THOUSANDS_GROUP_SIZE = 3
+    const val MAX_CURRENCY_FRACTION_DIGITS = 9
 }
