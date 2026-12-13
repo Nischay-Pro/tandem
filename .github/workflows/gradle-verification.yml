@@ -1,0 +1,475 @@
+name: "Maintenance: Gradle dependency verification"
+
+# Regenerates mobile/gradle/verification-metadata.xml and its keyring on Linux and macOS and commits them to the branch.
+# Runs for Dependabot Gradle pull requests and for same-repository pull requests labelled regenerate-gradle-verification.
+# The Gradle jobs run the branch's code with a read-only token and no secrets; only the commit job can write, and it
+# never runs the branch's code: it checks the two generated files and commits them. There is deliberately no manual
+# trigger: a run started on the default branch would let the branch's code write caches that release builds restore.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  target:
+    name: Choose the branch to regenerate
+    # The metadata commit's own pull_request run waits for approval and, with the bot as actor, skips this job, so
+    # the commit never triggers another regeneration.
+    if:
+      >- # zizmor: ignore[bot-conditions] the PR author and branch checks already gate the job
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification') ||
+      (github.event.action != 'labeled' && github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/gradle/')))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      branch: ${{ steps.branch.outputs.branch }}
+      sha: ${{ steps.branch.outputs.sha }}
+    steps:
+      - name: Resolve the branch head
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BRANCH" || "$BRANCH" == "$DEFAULT_BRANCH" ]]; then
+            echo "::error::Choose a pull request branch, not $DEFAULT_BRANCH."
+            exit 1
+          fi
+          sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha)"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Record Linux dependencies
+    concurrency:
+      group: gradle-verification-linux-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    needs: target
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          setup_node: "true"
+          setup_android: "true"
+
+      # Start from the configuration and keyring only, so entries for dependencies the build no longer uses drop out.
+      - name: Clear the recorded checksums and trusted keys
+        run: |
+          python3 -I - mobile/gradle/verification-metadata.xml <<'PY'
+          import re, sys
+          path = sys.argv[1]
+          text = open(path, encoding="utf-8").read()
+          text = re.sub(r"\s*<(trusted-keys|ignored-keys)>.*?</\1>", "", text, flags=re.S)
+          text = re.sub(r"<components>.*?</components>|<components/>", "<components/>", text, flags=re.S)
+          open(path, "w", encoding="utf-8").write(text)
+          PY
+
+      - name: Record what CI builds, tests, lints and packages on Linux
+        working-directory: mobile
+        run: |
+          set -uo pipefail
+          write=(--write-verification-metadata "sha256,pgp" --export-keys --no-configuration-cache --continue)
+          status=0
+          ./gradlew "${write[@]}" \
+            :api-client:compileAndroidMain :api-client:compileCommonMainKotlinMetadata :api-client:jvmTest \
+            :api-client:testAndroidHostTest :api-client:koverVerify :api-client:koverHtmlReport :api-client:ktlintCheck \
+            :data:compileAndroidMain :data:compileAndroidDeviceTest :data:compileCommonMainKotlinMetadata \
+            :data:compileKotlinJvm :data:jvmTest :data:testAndroidHostTest :data:koverVerify :data:koverHtmlReport \
+            :data:koverXmlReport :data:ktlintCheck || status=1
+          ./gradlew "${write[@]}" \
+            :composeApp:compileAndroidMain :composeApp:testAndroidHostTest :composeApp:ktlintCheck \
+            :androidApp:testDebugUnitTest :androidApp:ktlintCheck :baselineprofile:ktlintCheck \
+            :watch-protocol:jvmTest :watch-protocol:ktlintCheck :wearable-play:ktlintCheck \
+            :wearApp:testDebugUnitTest :wearApp:ktlintCheck || status=1
+          ./gradlew "${write[@]}" :androidApp:lintRelease :wearApp:lintRelease || status=1
+          ./gradlew "${write[@]}" \
+            :androidApp:assembleRelease :androidApp:bundleRelease :androidApp:cyclonedxDirectBom \
+            :androidApp:assembleDebug :androidApp:compileDebugKotlin :androidApp:assembleNonMinifiedRelease \
+            :androidApp:assembleBenchmarkRelease :baselineprofile:assemble \
+            :wearApp:assembleRelease :wearApp:bundleRelease :wearApp:assembleDebug || status=1
+          # Without a device the connected tasks fail, but only after building and resolving everything they test with.
+          ./gradlew "${write[@]}" \
+            :data:connectedAndroidDeviceTest :androidApp:generateBaselineProfile \
+            :baselineprofile:connectedBenchmarkReleaseAndroidTest || true
+          if [[ "$status" -ne 0 ]]; then
+            echo "::warning::Some tasks failed; the metadata still lists every dependency Gradle resolved."
+          fi
+
+      - name: Keep the Linux metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-verification-linux
+          path: |
+            mobile/gradle/verification-metadata.xml
+            mobile/gradle/verification-keyring.keys
+          if-no-files-found: error
+          retention-days: 3
+
+  macos:
+    name: Add macOS and iOS dependencies
+    concurrency:
+      group: gradle-verification-macos-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    needs: [target, linux]
+    runs-on: xcode-27
+    timeout-minutes: 300
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+
+      # No Kotlin/Native cache, so the build downloads and records the compiler distribution itself.
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          setup_node: "true"
+
+      - name: Start from the Linux metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gradle-verification-linux
+          path: mobile/gradle
+
+      # The Xcode build phase calls ./gradlew itself, so a wrapper adds the metadata flags to those builds too.
+      - name: Add the metadata flags to every Gradle run
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          mv gradlew gradlew-real
+          cat > gradlew <<'SH'
+          #!/bin/sh
+          exec "$(dirname "$0")/gradlew-real" "$@" --write-verification-metadata "sha256,pgp" --export-keys \
+            --no-configuration-cache --continue
+          SH
+          chmod +x gradlew
+
+      - name: Record what CI compiles, links and tests for iOS
+        working-directory: mobile
+        run: |
+          set -uo pipefail
+          ./gradlew \
+            :api-client:compileCommonMainKotlinMetadata :data:compileCommonMainKotlinMetadata \
+            :api-client:compileKotlinIosSimulatorArm64 :api-client:iosSimulatorArm64Test :data:iosSimulatorArm64Test \
+            :composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:iosSimulatorArm64Test \
+            :api-client:compileKotlinIosArm64 :data:compileKotlinIosArm64 :watch-protocol:compileKotlinIosArm64 \
+            :composeApp:compileKotlinIosArm64 :composeApp:iosArm64ResolveResourcesFromDependencies \
+            :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies ||
+            echo "::warning::Some tasks failed; the metadata still lists every dependency Gradle resolved."
+
+      - name: Record the simulator app build CI runs
+        working-directory: mobile
+        run: |
+          set -uo pipefail
+          ../scripts/version.sh xcconfig "$(../scripts/version.sh local)" "$GITHUB_RUN_NUMBER"
+          xcodebuild -project iosApp/TandemForActual.xcodeproj -scheme TandemForActual \
+            -derivedDataPath "$RUNNER_TEMP/derived" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO -destination "generic/platform=iOS Simulator" build-for-testing ||
+            echo "::warning::The simulator build failed; the metadata still lists every dependency Gradle resolved."
+          ./gradlew-real --stop
+
+      - name: Record the Release framework and device app the iOS releases build
+        run: |
+          set -uo pipefail
+          {
+            echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=70 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+            echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=15 -XX:MaxMetaspaceSize=1g --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+          } >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+          (cd mobile && ./gradlew --no-daemon :composeApp:linkReleaseFrameworkIosArm64) ||
+            echo "::warning::The Release framework link failed; the metadata still lists every dependency Gradle resolved."
+          bash scripts/build-ios-ipa.sh "$RUNNER_TEMP/Tandem.ipa" "$GITHUB_RUN_NUMBER" ||
+            echo "::warning::The device build failed; the metadata still lists every dependency Gradle resolved."
+
+      # A key the key servers failed to return in one pass but did return in another ends up both ignored and trusted.
+      # Gradle then ignores it, so artifacts verified only by that key fail. Drop such ignores and record those
+      # artifacts again, now with the key from the keyring.
+      - name: Stop ignoring keys that are in the keyring
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          python3 -I - gradle/verification-metadata.xml gradle/verification-keyring.keys <<'PY'
+          import re, sys
+          metadata, keyring = sys.argv[1:]
+          ids = {m.upper() for m in re.findall(r"^(?:pub|sub)\s+([0-9A-Fa-f]{16})\s*$", open(keyring).read(), re.M)}
+          text = open(metadata, encoding="utf-8").read()
+          pattern = re.compile(r'\s*<ignored-key id="([0-9A-Fa-f]+)"[^>]*/>')
+          dropped = [m.group(1) for m in pattern.finditer(text) if m.group(1)[-16:].upper() in ids]
+          text = pattern.sub(lambda m: "" if m.group(1)[-16:].upper() in ids else m.group(0), text)
+          text = re.sub(r"\s*<ignored-keys>\s*</ignored-keys>", "", text)
+          open(metadata, "w", encoding="utf-8").write(text)
+          print("No longer ignored:", ", ".join(dropped) or "none")
+          PY
+          ./gradlew help :composeApp:iosArm64ResolveResourcesFromDependencies --rerun \
+            :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies --rerun
+
+      - name: Check the iOS resource archives verify
+        working-directory: mobile
+        run: >-
+          ./gradlew-real --no-configuration-cache
+          :composeApp:iosArm64ResolveResourcesFromDependencies --rerun
+          :composeApp:iosSimulatorArm64ResolveResourcesFromDependencies --rerun
+
+      - name: Keep the merged metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-verification
+          path: |
+            mobile/gradle/verification-metadata.xml
+            mobile/gradle/verification-keyring.keys
+          if-no-files-found: error
+          retention-days: 7
+
+  commit:
+    name: Commit the metadata to the branch
+    concurrency:
+      group: gradle-verification-commit-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    needs: [target, macos]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Download the merged metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gradle-verification
+          path: ${{ runner.temp }}/verification
+
+      - name: Accept only the two expected files
+        env:
+          DIR: ${{ runner.temp }}/verification
+        run: |
+          set -euo pipefail
+          test "$(cd "$DIR" && find . -mindepth 1 | sort | tr '\n' ' ')" = "./verification-keyring.keys ./verification-metadata.xml "
+          test "$(find "$DIR" -type f -size -32M | wc -l)" -eq 2
+          python3 -I -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])' "$DIR/verification-metadata.xml"
+          grep -q -- '-----BEGIN PGP PUBLIC KEY BLOCK-----' "$DIR/verification-keyring.keys"
+
+      - name: Check out the branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.branch }}
+          persist-credentials: true # zizmor: ignore[artipacked] this job pushes the commit and uploads no artifacts
+
+      # Gradle reads this file with a lenient, namespace-unaware parser, so accept only the exact structure Gradle writes.
+      # The configuration, apart from the recorded keys, must match this branch's and main's byte for byte, and every
+      # trusted key must name a specific group. Anything else could loosen verification.
+      - name: Keep the verification settings unchanged
+        env:
+          NEW: ${{ runner.temp }}/verification/verification-metadata.xml
+          MAIN: ${{ runner.temp }}/main-verification-metadata.xml
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          bases=(mobile/gradle/verification-metadata.xml)
+          git fetch --no-tags --depth=1 origin "$DEFAULT_BRANCH"
+          if git show "FETCH_HEAD:mobile/gradle/verification-metadata.xml" > "$MAIN" 2>/dev/null; then
+            bases+=("$MAIN")
+          fi
+          python3 -I - "$NEW" "${bases[@]}" <<'PY'
+          import re, sys
+
+          HEADER = re.compile(
+              r'<\?xml version="1\.0" encoding="UTF-8"\?>\n'
+              r'<verification-metadata xmlns="https://schema\.gradle\.org/dependency-verification" '
+              r'xmlns:xsi="http://www\.w3\.org/2001/XMLSchema-instance" '
+              r'xsi:schemaLocation="https://schema\.gradle\.org/dependency-verification '
+              r'https://schema\.gradle\.org/dependency-verification/dependency-verification-1\.[0-9]+\.xsd">'
+          )
+          FOOTER = "</verification-metadata>"
+          TAG = re.compile(r'<(/?)([a-z0-9-]+)((?:\s+[a-z-]+="[^"<>&]*")*)\s*(/?)>')
+          ATTRIBUTE = re.compile(r'([a-z-]+)="([^"<>&]*)"')
+          TEXT = {"verify-metadata": {"true", "false"}, "verify-signatures": {"true", "false"}, "keyring-format": {"armored", "binary"}}
+          CHECKSUM = ({"value"}, {"value", "origin", "reason"})
+          # parent: {child: (required attributes, allowed attributes)}
+          SCHEMA = {
+              None: {"verification-metadata": (set(), set())},
+              "verification-metadata": {"configuration": (set(), set()), "components": (set(), set())},
+              "configuration": {
+                  "verify-metadata": (set(), set()),
+                  "verify-signatures": (set(), set()),
+                  "key-servers": ({"enabled"}, {"enabled"}),
+                  "keyring-format": (set(), set()),
+                  "trusted-artifacts": (set(), set()),
+                  "ignored-keys": (set(), set()),
+                  "trusted-keys": (set(), set()),
+              },
+              "trusted-artifacts": {"trust": (set(), {"group", "name", "version", "file", "regex"})},
+              "ignored-keys": {"ignored-key": ({"id"}, {"id", "reason"})},
+              "trusted-keys": {"trusted-key": ({"id"}, {"id", "group", "name", "version", "regex"})},
+              "trusted-key": {"trusting": ({"group"}, {"group", "regex"})},
+              "components": {"component": ({"group", "name", "version"}, {"group", "name", "version"})},
+              "component": {"artifact": ({"name"}, {"name"})},
+              "artifact": {"sha256": CHECKSUM, "sha512": CHECKSUM, "pgp": CHECKSUM, "ignored-keys": (set(), set())},
+          }
+          LITERAL = re.compile(r"[A-Za-z0-9_.+-]+")
+          REGEX_GROUP = re.compile(r"\^[A-Za-z0-9_-]+(\[\.\][A-Za-z0-9_-]+)+\(\$\|\(\[\.\]\.\*\)\)")
+          FINGERPRINT = re.compile(r"[0-9A-F]{40}")
+          KEY_ID = re.compile(r"[0-9A-F]{16}|[0-9A-F]{40}")
+
+
+          def fail(message):
+              sys.exit(f"Refusing to commit the generated metadata: {message}")
+
+
+          def check_group(attributes, where):
+              group = attributes.get("group")
+              if group is None:
+                  fail(f"{where} has no group")
+              if attributes.get("regex") == "true":
+                  if not REGEX_GROUP.fullmatch(group) or "name" in attributes or "version" in attributes:
+                      fail(f"{where} trusts {group!r}, which is not an anchored group prefix")
+              elif not all(LITERAL.fullmatch(attributes[key]) for key in ("group", "name", "version") if key in attributes):
+                  fail(f"{where} is not scoped to a literal group")
+
+
+          def validate(raw):
+              if any(ord(char) > 127 for char in raw):
+                  fail("it contains non-ASCII characters")
+              header = HEADER.match(raw)
+              if not header or raw.rstrip("\n")[-len(FOOTER):] != FOOTER:
+                  fail("the root element is not the one Gradle writes")
+              body = raw[header.end():raw.rstrip("\n").rindex(FOOTER)]
+              if re.search(r"&|xmlns|<!|<\?", body):
+                  fail("it contains an entity, namespace, comment, DOCTYPE or processing instruction")
+              stack = ["verification-metadata"]
+              children = {0: []}
+              key = None
+              position = 0
+              for match in TAG.finditer(body):
+                  text = body[position:match.start()]
+                  position = match.end()
+                  closing, name, attribute_text, empty = match.groups()
+                  parent = stack[-1]
+                  if closing:
+                      if attribute_text or empty or name != parent:
+                          fail(f"unexpected closing tag {name}")
+                      if name in TEXT:
+                          if text not in TEXT[name]:
+                              fail(f"{name} must be exactly one of {sorted(TEXT[name])}")
+                      elif text.strip():
+                          fail(f"text inside {name}")
+                      if name == "trusted-key" and key is not None:
+                          attributes, trusting = key
+                          where = f"trusted key {attributes['id']}"
+                          if trusting:
+                              if set(attributes) != {"id"}:
+                                  fail(f"{where} has trusting entries and its own scope")
+                              for entry in trusting:
+                                  check_group(entry, where)
+                          else:
+                              check_group(attributes, where)
+                          key = None
+                      stack.pop()
+                      continue
+                  if text.strip() or (parent in TEXT):
+                      fail(f"text or an element inside {parent}")
+                  if name not in SCHEMA.get(parent, {}):
+                      fail(f"{name} is not allowed inside {parent}")
+                  required, allowed = SCHEMA[parent][name]
+                  pairs = ATTRIBUTE.findall(attribute_text)
+                  attributes = dict(pairs)
+                  if len(attributes) != len(pairs) or not required <= set(attributes) <= allowed:
+                      fail(f"{name} has unexpected attributes {sorted(attributes)}")
+                  if "regex" in attributes and attributes["regex"] != "true":
+                      fail(f"{name} has regex={attributes['regex']!r}")
+                  if name == "key-servers" and attributes["enabled"] not in ("true", "false"):
+                      fail("key-servers enabled must be true or false")
+                  if name == "ignored-key" and not KEY_ID.fullmatch(attributes["id"].upper()):
+                      fail(f"ignored key {attributes['id']!r} is not a key id")
+                  if name == "trusted-key":
+                      if not FINGERPRINT.fullmatch(attributes["id"].upper()):
+                          fail(f"trusted key {attributes['id']!r} is not a full fingerprint")
+                      key = (attributes, [])
+                      if empty:
+                          check_group(attributes, f"trusted key {attributes['id']}")
+                          key = None
+                  if name == "trusting":
+                      key[1].append(attributes)
+                  if parent == "verification-metadata":
+                      children[0].append(name)
+                  if not empty:
+                      stack.append(name)
+                  elif name in TEXT:
+                      fail(f"{name} must have a value")
+              if body[position:].strip() or stack != ["verification-metadata"]:
+                  fail("the document is not well formed")
+              if children[0] != ["configuration", "components"]:
+                  fail("it needs exactly one configuration followed by components")
+
+
+          def settings(raw):
+              block = re.search(r"<configuration>.*?</configuration>", raw, re.S).group(0)
+              return re.sub(r"[ \t]*<(trusted-keys|ignored-keys)>.*?</\1>\n?", "", block, flags=re.S)
+
+
+          generated, *bases = sys.argv[1:]
+          new = open(generated, encoding="utf-8").read()
+          validate(new)
+          for base in bases:
+              if settings(open(base, encoding="utf-8").read()) != settings(new):
+                  fail(f"it changes the verification settings in {base}")
+          print("The generated metadata keeps the verification settings and scopes every trusted key.")
+          PY
+
+      - name: Commit and push the metadata, then run CI on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIR: ${{ runner.temp }}/verification
+          BRANCH: ${{ needs.target.outputs.branch }}
+          EXPECTED_SHA: ${{ needs.target.outputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::warning::$BRANCH moved while the metadata was generated, so nothing was committed. A Dependabot push starts a new run; otherwise add the label again."
+            exit 0
+          fi
+          cp "$DIR/verification-metadata.xml" "$DIR/verification-keyring.keys" mobile/gradle/
+          if git diff --quiet -- mobile/gradle && [[ -z "$(git status --porcelain -- mobile/gradle)" ]]; then
+            echo "The verification metadata is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/gradle/verification-metadata.xml mobile/gradle/verification-keyring.keys
+          git commit -m "build: update Gradle dependency verification metadata"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # The workflow token's push only gets pull_request runs waiting for approval, so start CI directly.
+          gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
+
+  unlabel:
+    name: Remove the regenerate label
+    needs: [target, linux, macos, commit]
+    if: >-
+      always() && github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Remove the label whether or not the run committed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true

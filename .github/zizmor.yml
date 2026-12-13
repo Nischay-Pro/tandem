@@ -7,6 +7,7 @@ rules:
       - baseline-profile.yml
       - ci.yml
       - codeql.yml
+      - gradle-verification.yml
       - ios-device-build.yml
       - ios-testflight.yml
       - nightly.yml

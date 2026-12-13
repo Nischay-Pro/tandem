@@ -132,6 +132,7 @@ Choose a page by what you need to do.
 | [Feature docs](develop/feature-docs.md)                             | Contributors adding a screen, setting, widget or other app feature.   |
 | [Actual compatibility tests](develop/actual-compatibility-tests.md) | Contributors checking direct sync against the pinned Actual release.  |
 | [Toolchain](develop/toolchain.md)                                   | Developers setting up Gradle, Kotlin, and the handwritten API client. |
+| [Dependency verification](develop/dependency-verification.md)       | Developers adding or updating a Gradle dependency.                    |
 | [UI wording](develop/ui-writing.md)                                 | Developers changing mobile interface text.                            |
 | [Extension sync API](develop/api-reference.md)                      | Developers integrating with the optional extension sync service.      |
 | [App and server versioning](develop/versioning.md)                  | Contributors changing the API or features the app depends on.         |
