@@ -32,3 +32,22 @@ subprojects {
     }
   }
 }
+
+val ktlintCli by configurations.creating {
+  isCanBeConsumed = false
+  isTransitive = false
+}
+
+dependencies {
+  ktlintCli("com.pinterest.ktlint:ktlint-cli:${libs.versions.ktlint.get()}:all")
+}
+
+tasks.register<JavaExec>("ktlint") {
+  group = "verification"
+  description = "Checks all mobile Kotlin with the pinned ktlint, as scripts/ktlint.sh does."
+  classpath = ktlintCli
+  mainClass.set("com.pinterest.ktlint.Main")
+  workingDir = rootDir.parentFile
+  jvmArgs("--sun-misc-unsafe-memory-access=allow")
+  args("--relative", "mobile/**/src/**/*.kt", "mobile/**/*.kts", "!**/build/**", "!mobile/settings.gradle.kts")
+}
