@@ -52,6 +52,7 @@ playServicesWearable = "20.0.1"
 playServicesCronet = "18.1.1"
 cronetOkhttp = "0.1.2"
 concurrentFutures = "1.3.0"
+guava = "33.8.0-android"
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -151,3 +152,4 @@ playServicesCronet = { module = "com.google.android.gms:play-services-cronet", v
 cronetOkhttp = { module = "com.google.net.cronet:cronet-okhttp", version.ref = "cronetOkhttp" }
 coroutinesPlayServices = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 concurrentFuturesKtx = { module = "androidx.concurrent:concurrent-futures-ktx", version.ref = "concurrentFutures" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
