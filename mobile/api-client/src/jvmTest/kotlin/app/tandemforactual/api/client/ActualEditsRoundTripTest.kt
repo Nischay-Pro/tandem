@@ -1,7 +1,9 @@
 package app.tandemforactual.api.client
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.ActualSnapshot
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.closeAccount
 import app.tandemforactual.data.actual.copyBudgetMonth
@@ -83,166 +85,200 @@ class ActualEditsRoundTripTest {
             val groceries = id("category", "Groceries")
             val ids = linkedMapOf<String, String>()
             val tag = UUID.randomUUID().toString().take(6)
+            val scheduleId = snapshot.records.first { it.type == "schedule" }.id
             budget.edit(today) { edits ->
-                val wallet = edits.createAccount("Edit wallet $tag", false, null)
-                edits.renameAccount(wallet, "Edit wallet renamed $tag")
-                edits.moveAccount(wallet, checking)
-                val spare = edits.createAccount("Spare wallet $tag", true, null)
-                edits.closeAccount(spare, null, null)
-                val payee = edits.createPayee("Edit payee $tag")
-                edits.renamePayee(payee, "Edit payee renamed $tag")
-                val merged = edits.createPayee("Merge me $tag")
-                edits.mergePayee(merged, payee)
-                edits.setPayeeDefaultCategory(payee, groceries)
-                val group = edits.createCategoryGroup("Edit group $tag", false)
-                val first = edits.createCategory(group, "Edit first $tag")
-                val second = edits.createCategory(group, "Edit second $tag")
-                edits.renameCategory(first, "Edit first renamed $tag")
-                edits.manageCategory(second, "move", first, null)
-                edits.manageCategoryGroup(group, "rename", "Edit group renamed $tag", null)
-                edits.manageCategoryGroup(group, "move", null, null)
-                edits.setBudgetAmount(second, month, 12_345)
-                edits.setBudgetAmount(first, month, 2_000)
-                edits.setBudgetCarryover(second, month, true)
-                edits.moveMoney(month, second, first, 345)
-                edits.copyBudgetMonth(next)
-                edits.applyBudgetTemplate(next, listOf(second to 5_000L))
-                edits.holdBudgetForNextMonth(month, 1_000)
-                edits.manageCategory(first, "hide", null, null)
-                edits.deleteCategory(first, second)
-                val rule =
-                    edits.createRule(
-                        buildJsonObject {
-                            put("stage", "pre")
-                            put("conditionsOp", "or")
-                            put(
-                                "conditions",
-                                JsonArray(
-                                    listOf(
-                                        buildJsonObject {
-                                            put("field", "notes")
-                                            put("op", "contains")
-                                            put("value", "edit")
-                                        },
-                                    ),
-                                ),
-                            )
-                            put(
-                                "actions",
-                                JsonArray(
-                                    listOf(
-                                        buildJsonObject {
-                                            put("field", "cleared")
-                                            put("op", "set")
-                                            put("value", true)
-                                        },
-                                    ),
-                                ),
-                            )
-                        },
-                    )
-                val scheduleId = snapshot.records.first { it.type == "schedule" }.id
-                edits.schedules.rename(scheduleId, "Rent $tag")
-                edits.schedules.edit(
-                    scheduleId,
-                    buildJsonObject {
-                        put("amountOp", "isbetween")
-                        put(
-                            "amountRangeMinor",
-                            buildJsonObject {
-                                put("num1", -151_000)
-                                put("num2", -149_000)
-                            },
-                        )
-                        put(
-                            "date",
-                            buildJsonObject {
-                                put("frequency", "monthly")
-                                put("start", "2026-08-01")
-                                put("interval", 1)
-                                put(
-                                    "patterns",
-                                    JsonArray(
-                                        listOf(
-                                            buildJsonObject {
-                                                put("type", "day")
-                                                put("value", -1)
-                                            },
-                                        ),
-                                    ),
-                                )
-                                put("skipWeekend", true)
-                                put("weekendSolveMode", "before")
-                                put("endMode", "never")
-                            },
-                        )
-                    },
-                )
-                edits.schedules.skip(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
+                val made = editStructure(edits, tag, checking, groceries, month, next)
+                val rule = edits.createRule(clearEditNotesRule())
                 ids["schedule"] = scheduleId
-                ids["posted"] = edits.schedules.post(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
-                ids +=
-                    mapOf(
-                        "wallet" to wallet,
-                        "spare" to spare,
-                        "payee" to payee,
-                        "merged" to merged,
-                        "group" to group,
-                        "first" to first,
-                        "second" to second,
-                        "rule" to rule,
-                    )
+                ids["posted"] = editSchedule(edits, scheduleId, tag)
+                ids += made + ("rule" to rule)
             }
-            val bistro = id("payee", "Bistro & Bar")
-            val ruled = "tandem:${UUID.randomUUID()}"
-            val created =
-                budget.submit(
-                    UUID.randomUUID().toString(),
-                    ruled,
-                    "create",
-                    buildJsonObject {
-                        put("account", checking)
-                        put("amount", -2_100)
-                        put("date", today)
-                        put("payee", bistro)
-                        put("category", null as String?)
-                        put("notes", "rules applied")
-                        put("cleared", false)
-                    },
-                    null,
-                )
-            check(created.status == app.tandemforactual.data.actual.OperationStatus.COMMITTED)
-            budget.sync()
-            ids["ruled"] = ruled
+            ids["ruled"] = submitRuledTransaction(budget, checking, id("payee", "Bistro & Bar"), today)
             budget.close()
 
             val fresh = download(client, file.fileId, directory.resolve("fresh.sqlite"))
             fresh.refreshProjection(today)
             val reread = fresh.snapshot(today)
             fresh.close()
-            if (out != null) {
-                val records =
-                    JsonArray(
-                        reread.records.map {
-                            JsonObject(
-                                mapOf(
-                                    "type" to JsonPrimitive(it.type),
-                                    "id" to JsonPrimitive(it.id),
-                                    "body" to it.body,
-                                    "revision" to JsonPrimitive(it.revision),
-                                ),
-                            )
-                        },
-                    )
-                File(out).writeText(
-                    JsonObject(
-                        mapOf(
-                            "today" to JsonPrimitive(today),
-                            "ids" to JsonObject(ids.mapValues { JsonPrimitive(it.value) }),
-                            "records" to records,
-                        ),
-                    ).toString(),
-                )
-            }
+            if (out != null) writeEdits(File(out), today, ids, reread)
         }
+}
+
+private fun editStructure(
+    edits: ActualBudgetEdits,
+    tag: String,
+    checking: String,
+    groceries: String,
+    month: String,
+    next: String,
+): Map<String, String> {
+    val wallet = edits.createAccount("Edit wallet $tag", false, null)
+    edits.renameAccount(wallet, "Edit wallet renamed $tag")
+    edits.moveAccount(wallet, checking)
+    val spare = edits.createAccount("Spare wallet $tag", true, null)
+    edits.closeAccount(spare, null, null)
+    val payee = edits.createPayee("Edit payee $tag")
+    edits.renamePayee(payee, "Edit payee renamed $tag")
+    val merged = edits.createPayee("Merge me $tag")
+    edits.mergePayee(merged, payee)
+    edits.setPayeeDefaultCategory(payee, groceries)
+    val group = edits.createCategoryGroup("Edit group $tag", false)
+    val first = edits.createCategory(group, "Edit first $tag")
+    val second = edits.createCategory(group, "Edit second $tag")
+    edits.renameCategory(first, "Edit first renamed $tag")
+    edits.manageCategory(second, "move", first, null)
+    edits.manageCategoryGroup(group, "rename", "Edit group renamed $tag", null)
+    edits.manageCategoryGroup(group, "move", null, null)
+    edits.setBudgetAmount(second, month, 12_345)
+    edits.setBudgetAmount(first, month, 2_000)
+    edits.setBudgetCarryover(second, month, true)
+    edits.moveMoney(month, second, first, 345)
+    edits.copyBudgetMonth(next)
+    edits.applyBudgetTemplate(next, listOf(second to 5_000L))
+    edits.holdBudgetForNextMonth(month, 1_000)
+    edits.manageCategory(first, "hide", null, null)
+    edits.deleteCategory(first, second)
+    return linkedMapOf(
+        "wallet" to wallet,
+        "spare" to spare,
+        "payee" to payee,
+        "merged" to merged,
+        "group" to group,
+        "first" to first,
+        "second" to second,
+    )
+}
+
+private fun clearEditNotesRule(): JsonObject =
+    buildJsonObject {
+        put("stage", "pre")
+        put("conditionsOp", "or")
+        put(
+            "conditions",
+            JsonArray(
+                listOf(
+                    buildJsonObject {
+                        put("field", "notes")
+                        put("op", "contains")
+                        put("value", "edit")
+                    },
+                ),
+            ),
+        )
+        put(
+            "actions",
+            JsonArray(
+                listOf(
+                    buildJsonObject {
+                        put("field", "cleared")
+                        put("op", "set")
+                        put("value", true)
+                    },
+                ),
+            ),
+        )
+    }
+
+/** Renames, reschedules, skips and posts the schedule, returning the posted transaction's id. */
+private fun editSchedule(
+    edits: ActualBudgetEdits,
+    scheduleId: String,
+    tag: String,
+): String {
+    edits.schedules.rename(scheduleId, "Rent $tag")
+    edits.schedules.edit(scheduleId, monthEndRentSchedule())
+    edits.schedules.skip(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
+    return edits.schedules.post(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
+}
+
+private fun monthEndRentSchedule(): JsonObject =
+    buildJsonObject {
+        put("amountOp", "isbetween")
+        put(
+            "amountRangeMinor",
+            buildJsonObject {
+                put("num1", -151_000)
+                put("num2", -149_000)
+            },
+        )
+        put(
+            "date",
+            buildJsonObject {
+                put("frequency", "monthly")
+                put("start", "2026-08-01")
+                put("interval", 1)
+                put(
+                    "patterns",
+                    JsonArray(
+                        listOf(
+                            buildJsonObject {
+                                put("type", "day")
+                                put("value", -1)
+                            },
+                        ),
+                    ),
+                )
+                put("skipWeekend", true)
+                put("weekendSolveMode", "before")
+                put("endMode", "never")
+            },
+        )
+    }
+
+private suspend fun submitRuledTransaction(
+    budget: ActualDirectBudget,
+    checking: String,
+    bistro: String,
+    today: String,
+): String {
+    val ruled = "tandem:${UUID.randomUUID()}"
+    val created =
+        budget.submit(
+            UUID.randomUUID().toString(),
+            ruled,
+            "create",
+            buildJsonObject {
+                put("account", checking)
+                put("amount", -2_100)
+                put("date", today)
+                put("payee", bistro)
+                put("category", null as String?)
+                put("notes", "rules applied")
+                put("cleared", false)
+            },
+            null,
+        )
+    check(created.status == app.tandemforactual.data.actual.OperationStatus.COMMITTED)
+    budget.sync()
+    return ruled
+}
+
+private fun writeEdits(
+    out: File,
+    today: String,
+    ids: Map<String, String>,
+    reread: ActualSnapshot,
+) {
+    val records =
+        JsonArray(
+            reread.records.map {
+                JsonObject(
+                    mapOf(
+                        "type" to JsonPrimitive(it.type),
+                        "id" to JsonPrimitive(it.id),
+                        "body" to it.body,
+                        "revision" to JsonPrimitive(it.revision),
+                    ),
+                )
+            },
+        )
+    out.writeText(
+        JsonObject(
+            mapOf(
+                "today" to JsonPrimitive(today),
+                "ids" to JsonObject(ids.mapValues { JsonPrimitive(it.value) }),
+                "records" to records,
+            ),
+        ).toString(),
+    )
 }

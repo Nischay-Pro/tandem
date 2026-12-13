@@ -10,11 +10,14 @@ plugins {
   alias(libs.plugins.composeCompiler) apply false
   alias(libs.plugins.openapiKmpGen) apply false
   alias(libs.plugins.ktlint) apply false
+  alias(libs.plugins.detekt) apply false
   alias(libs.plugins.kover) apply false
   alias(libs.plugins.ksp) apply false
   alias(libs.plugins.room3) apply false
   alias(libs.plugins.cyclonedx) apply false
 }
+
+val detektPendingModules = setOf("composeApp")
 
 subprojects {
   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
@@ -29,6 +32,14 @@ subprojects {
   plugins.withId("org.jlleitschuh.gradle.ktlint") {
     extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
       version.set(libs.versions.ktlint.get())
+    }
+    if (name !in detektPendingModules) {
+      apply(plugin = "dev.detekt")
+      extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        buildUponDefaultConfig.set(true)
+        source.setFrom("src", "build.gradle.kts")
+      }
+      tasks.named("ktlintCheck") { dependsOn("detekt") }
     }
   }
 }

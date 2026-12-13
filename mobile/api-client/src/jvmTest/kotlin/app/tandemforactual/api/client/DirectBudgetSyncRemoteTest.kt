@@ -64,46 +64,7 @@ class DirectBudgetSyncRemoteTest {
                         .first { it.type == "account" && it.body["name"] == JsonPrimitive("Checking") }
                         .id
                 val id = "tandem:${UUID.randomUUID()}"
-                repository.enqueueWrite(
-                    LocalWriteRequest(
-                        operationId = UUID.randomUUID().toString(),
-                        idempotencyKey = UUID.randomUUID().toString(),
-                        budgetId = "group",
-                        recordType = "transaction",
-                        recordId = id,
-                        action = LocalWriteAction.CREATE,
-                        baseRevision = null,
-                        baseSnapshotJson = null,
-                        patchJson =
-                            buildJsonObject {
-                                put("account", checking)
-                                put("amount", -1234)
-                                put("date", "2026-11-20")
-                                put("payee", null as String?)
-                                put("category", null as String?)
-                                put("notes", "from the outbox")
-                                put("cleared", false)
-                            }.toString(),
-                        optimisticJson =
-                            buildJsonObject {
-                                put("id", id)
-                                put("account", checking)
-                                put("amount", -1234)
-                                put("date", "2026-11-20")
-                                put("notes", "from the outbox")
-                            }.toString(),
-                        createdAtEpochMs = 1L,
-                        optimisticProjection =
-                            app.tandemforactual.data.store.LocalRecordProjection(
-                                recordDate = "2026-11-20",
-                                accountId = checking,
-                                categoryId = null,
-                                payeeId = null,
-                                amountMinor = -1234,
-                                budgetMonth = null,
-                            ),
-                    ),
-                )
+                repository.enqueueWrite(outboxTransaction(id, checking))
                 assertEquals(1, coordinator.synchronize("group").writesCommitted)
                 val record = checkNotNull(remote.readTransaction("group", id, null))
                 assertEquals(-1234L, record.projection.amountMinor)
@@ -181,6 +142,109 @@ class DirectBudgetSyncRemoteTest {
     private fun served(snapshot: app.tandemforactual.data.store.RemoteBudgetSnapshot) =
         snapshot.records.associate { (it.recordType to it.recordId) to it.revision }
 
+    private suspend fun pagedCheckingAccount(remote: DirectBudgetSyncRemote): String {
+        val first = remote.readSnapshotPage("group", null, null, null, null, 5, null)
+        assertTrue(first.hasMore)
+        val second = remote.readSnapshotPage("group", first.generation, first.cursor, first.nextAfterType, first.nextAfterId, 5, null)
+        assertEquals(first.records.size, second.records.size)
+        assertTrue(second.records.none { it in first.records })
+        val moved = remote.readSnapshotPage("group", first.generation, "stale", first.nextAfterType, first.nextAfterId, 5, null)
+        assertTrue(moved.resetRequired)
+        assertTrue(moved.records.isEmpty())
+        val lost = remote.readSnapshotPage("group", first.generation, first.cursor, "transaction", "gone", 5, null)
+        assertTrue(lost.resetRequired)
+        val all = remote.readSnapshotPage("group", null, null, null, null, 100_000, null)
+        assertFalse(all.hasMore)
+        assertNull(all.nextAfterId)
+        val head = all.records.first()
+        val finished = remote.readSnapshotPage("group", all.generation, all.cursor, head.recordType, head.recordId, 5, null)
+        assertTrue(finished.resetRequired)
+
+        return all.records.first { it.recordType == "account" && it.bodyJson.contains("\"Checking\"") }.recordId
+    }
+
+    private suspend fun createsUpdatesAndDeletes(
+        remote: DirectBudgetSyncRemote,
+        checking: String,
+    ): String {
+        val id = "tandem:${UUID.randomUUID()}"
+        val created =
+            remote.submitOperation(
+                op(
+                    "CREATE",
+                    id,
+                    """{"account":"$checking","amount":-500,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
+                ),
+                null,
+            )
+        assertEquals(RemoteOperationStatus.COMMITTED, created.status)
+        val base = remote.readTransaction("group", id, null)!!.bodyJson
+        assertEquals(
+            RemoteOperationStatus.COMMITTED,
+            remote.submitOperation(op("UPDATE", id, """{"amount":-700}""", base), null).status,
+        )
+        val stale = remote.submitOperation(op("UPDATE", id, """{"amount":-900}""", base), null)
+        assertEquals(RemoteOperationStatus.CONFLICT, stale.status)
+        assertEquals("transaction-conflict", stale.errorCode)
+        val invalid =
+            assertFailsWith<BudgetSyncRemoteException> {
+                remote.submitOperation(op("UPDATE", "missing", """{"amount":-1}"""), null)
+            }
+        assertEquals("invalid_request", invalid.errorCode)
+        assertTrue(invalid.isDefinitiveClientError)
+        assertEquals(
+            RemoteOperationStatus.CONFLICT,
+            remote.submitOperation(op("UPDATE", "missing", """{"amount":-1}""", base), null).status,
+        )
+        val rejected =
+            remote.submitOperation(
+                op(
+                    "CREATE",
+                    "tandem:${UUID.randomUUID()}",
+                    """{"account":"missing","amount":-5,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
+                ),
+                null,
+            )
+        assertEquals(RemoteOperationStatus.REJECTED, rejected.status)
+        assertEquals(
+            RemoteOperationStatus.COMMITTED,
+            remote.submitOperation(op("DELETE", id, "{}", remote.readTransaction("group", id, null)!!.bodyJson), null).status,
+        )
+        return id
+    }
+
+    private suspend fun holdsWritesUntilOnline(
+        server: FakeActualServer,
+        remote: DirectBudgetSyncRemote,
+        checking: String,
+    ) {
+        val pendingId = "tandem:${UUID.randomUUID()}"
+        val pending =
+            op(
+                "CREATE",
+                pendingId,
+                """{"account":"$checking","amount":-42,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
+            )
+        server.syncFailure = "token-expired"
+        val awaiting = assertFailsWith<BudgetSyncRemoteException> { remote.submitOperation(pending, null) }
+        assertTrue(awaiting.awaitingUpload)
+        assertTrue(awaiting.isRetryableBeforeSubmission)
+        assertFalse(awaiting.isDefinitiveClientError)
+        val rejectedOffline =
+            remote.submitOperation(
+                op(
+                    "CREATE",
+                    "tandem:${UUID.randomUUID()}",
+                    """{"account":"missing","amount":-5,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
+                ),
+                null,
+            )
+        assertEquals(RemoteOperationStatus.REJECTED, rejectedOffline.status)
+        server.syncFailure = null
+        assertEquals(RemoteOperationStatus.COMMITTED, remote.submitOperation(pending, null).status)
+        assertEquals(-42L, remote.readTransaction("group", pendingId, null)!!.projection.amountMinor)
+    }
+
     private fun op(
         action: String,
         recordId: String,
@@ -221,92 +285,9 @@ class DirectBudgetSyncRemoteTest {
             val client = TandemApiClient(http = server.http, budgetFiles = files, today = { "2026-11-21" })
             client.signInWithPassword("https://budget.example", "test", "Phone")
             val remote = DirectBudgetSyncRemote(client)
-            val first = remote.readSnapshotPage("group", null, null, null, null, 5, null)
-            assertTrue(first.hasMore)
-            val second = remote.readSnapshotPage("group", first.generation, first.cursor, first.nextAfterType, first.nextAfterId, 5, null)
-            assertEquals(first.records.size, second.records.size)
-            assertTrue(second.records.none { it in first.records })
-            val moved = remote.readSnapshotPage("group", first.generation, "stale", first.nextAfterType, first.nextAfterId, 5, null)
-            assertTrue(moved.resetRequired)
-            assertTrue(moved.records.isEmpty())
-            val lost = remote.readSnapshotPage("group", first.generation, first.cursor, "transaction", "gone", 5, null)
-            assertTrue(lost.resetRequired)
-            val all = remote.readSnapshotPage("group", null, null, null, null, 100_000, null)
-            assertFalse(all.hasMore)
-            assertNull(all.nextAfterId)
-            val head = all.records.first()
-            val finished = remote.readSnapshotPage("group", all.generation, all.cursor, head.recordType, head.recordId, 5, null)
-            assertTrue(finished.resetRequired)
-
-            val checking = all.records.first { it.recordType == "account" && it.bodyJson.contains("\"Checking\"") }.recordId
-            val id = "tandem:${UUID.randomUUID()}"
-            val created =
-                remote.submitOperation(
-                    op(
-                        "CREATE",
-                        id,
-                        """{"account":"$checking","amount":-500,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
-                    ),
-                    null,
-                )
-            assertEquals(RemoteOperationStatus.COMMITTED, created.status)
-            val base = remote.readTransaction("group", id, null)!!.bodyJson
-            assertEquals(
-                RemoteOperationStatus.COMMITTED,
-                remote.submitOperation(op("UPDATE", id, """{"amount":-700}""", base), null).status,
-            )
-            val stale = remote.submitOperation(op("UPDATE", id, """{"amount":-900}""", base), null)
-            assertEquals(RemoteOperationStatus.CONFLICT, stale.status)
-            assertEquals("transaction-conflict", stale.errorCode)
-            val invalid =
-                assertFailsWith<BudgetSyncRemoteException> {
-                    remote.submitOperation(op("UPDATE", "missing", """{"amount":-1}"""), null)
-                }
-            assertEquals("invalid_request", invalid.errorCode)
-            assertTrue(invalid.isDefinitiveClientError)
-            assertEquals(
-                RemoteOperationStatus.CONFLICT,
-                remote.submitOperation(op("UPDATE", "missing", """{"amount":-1}""", base), null).status,
-            )
-            val rejected =
-                remote.submitOperation(
-                    op(
-                        "CREATE",
-                        "tandem:${UUID.randomUUID()}",
-                        """{"account":"missing","amount":-5,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
-                    ),
-                    null,
-                )
-            assertEquals(RemoteOperationStatus.REJECTED, rejected.status)
-            assertEquals(
-                RemoteOperationStatus.COMMITTED,
-                remote.submitOperation(op("DELETE", id, "{}", remote.readTransaction("group", id, null)!!.bodyJson), null).status,
-            )
-            val pendingId = "tandem:${UUID.randomUUID()}"
-            val pending =
-                op(
-                    "CREATE",
-                    pendingId,
-                    """{"account":"$checking","amount":-42,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
-                )
-            server.syncFailure = "token-expired"
-            val awaiting = assertFailsWith<BudgetSyncRemoteException> { remote.submitOperation(pending, null) }
-            assertTrue(awaiting.awaitingUpload)
-            assertTrue(awaiting.isRetryableBeforeSubmission)
-            assertFalse(awaiting.isDefinitiveClientError)
-            val rejectedOffline =
-                remote.submitOperation(
-                    op(
-                        "CREATE",
-                        "tandem:${UUID.randomUUID()}",
-                        """{"account":"missing","amount":-5,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
-                    ),
-                    null,
-                )
-            assertEquals(RemoteOperationStatus.REJECTED, rejectedOffline.status)
-            server.syncFailure = null
-            assertEquals(RemoteOperationStatus.COMMITTED, remote.submitOperation(pending, null).status)
-            assertEquals(-42L, remote.readTransaction("group", pendingId, null)!!.projection.amountMinor)
+            val checking = pagedCheckingAccount(remote)
+            val id = createsUpdatesAndDeletes(remote, checking)
+            holdsWritesUntilOnline(server, remote, checking)
             listOf(op("MOVE", id, "{}"), op("CREATE", id, "{}", recordType = "payee"), op("CREATE", id, "[]")).forEach { refused ->
                 val failure = assertFailsWith<BudgetSyncTransportException> { remote.submitOperation(refused, null) }
                 assertIs<TandemApiException>(failure.cause)
@@ -581,7 +562,7 @@ class DirectBudgetSyncRemoteTest {
             opened as app.tandemforactual.data.planning.OpenedBackup.Contents
             assertEquals(emptyList(), opened.planningRecords)
             assertEquals("group" to "Household", opened.budgetId to opened.budgetName)
-            assertTrue(opened.metadataJson!!.contains("\"budgetName\":\"Household\""))
+            assertTrue(opened.metadataJson!!.contains(""""budgetName":"Household""""))
             val copy =
                 kotlin.io.path
                     .createTempFile(suffix = ".sqlite")
@@ -622,3 +603,46 @@ class DirectBudgetSyncRemoteTest {
             )
         }
 }
+
+private fun outboxTransaction(
+    id: String,
+    checking: String,
+): LocalWriteRequest =
+    LocalWriteRequest(
+        operationId = UUID.randomUUID().toString(),
+        idempotencyKey = UUID.randomUUID().toString(),
+        budgetId = "group",
+        recordType = "transaction",
+        recordId = id,
+        action = LocalWriteAction.CREATE,
+        baseRevision = null,
+        baseSnapshotJson = null,
+        patchJson =
+            buildJsonObject {
+                put("account", checking)
+                put("amount", -1234)
+                put("date", "2026-11-20")
+                put("payee", null as String?)
+                put("category", null as String?)
+                put("notes", "from the outbox")
+                put("cleared", false)
+            }.toString(),
+        optimisticJson =
+            buildJsonObject {
+                put("id", id)
+                put("account", checking)
+                put("amount", -1234)
+                put("date", "2026-11-20")
+                put("notes", "from the outbox")
+            }.toString(),
+        createdAtEpochMs = 1L,
+        optimisticProjection =
+            app.tandemforactual.data.store.LocalRecordProjection(
+                recordDate = "2026-11-20",
+                accountId = checking,
+                categoryId = null,
+                payeeId = null,
+                amountMinor = -1234,
+                budgetMonth = null,
+            ),
+    )

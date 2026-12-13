@@ -1,0 +1,58 @@
+package app.tandemforactual.android
+
+import android.content.Context
+import androidx.core.content.edit
+import app.tandemforactual.ui.core.security.PasswordCheckStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
+internal class AndroidPasswordChecks(
+    private val context: Context,
+) : PasswordCheckStore {
+    private val secrets by lazy { context.getSharedPreferences(SECRETS_FILE, Context.MODE_PRIVATE) }
+
+    override fun rememberPasswordCheck(
+        id: String,
+        password: String,
+    ) {
+        val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
+        secrets.edit { putString(checkKey(id), "${encode(salt)}:${encode(derive(password, salt))}") }
+    }
+
+    override fun matchesPasswordCheck(
+        id: String,
+        password: String,
+    ): Boolean? {
+        val parts =
+            secrets
+                .getString(checkKey(id), null)
+                ?.split(":")
+                ?.takeIf { it.size == 2 }
+                ?.map(::decode)
+        return parts?.let { (salt, hash) -> MessageDigest.isEqual(derive(password, salt), hash) }
+    }
+
+    override fun forgetPasswordCheck(id: String) {
+        secrets.edit { remove(checkKey(id)) }
+    }
+}
+
+private fun derive(
+    password: String,
+    salt: ByteArray,
+): ByteArray {
+    val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, HASH_BITS)
+    return try {
+        SecretKeyFactory.getInstance(PBKDF2_ALGORITHM).generateSecret(spec).encoded
+    } finally {
+        spec.clearPassword()
+    }
+}
+
+private fun checkKey(id: String) = "$id$CHECK_SUFFIX"
+
+internal const val SECRETS_FILE = "tandem_biometric_secrets"
+internal const val CHECK_SUFFIX = ".check"
+private const val HASH_BITS = 256

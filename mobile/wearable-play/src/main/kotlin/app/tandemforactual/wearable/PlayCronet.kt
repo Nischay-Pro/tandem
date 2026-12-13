@@ -55,6 +55,8 @@ private fun playServicesEngine(context: Context): CronetEngine? =
 
 private fun isHandshakeFailure(error: IOException): Boolean =
     generateSequence<Throwable>(error) { it.cause }
-        .take(8)
+        .take(MAX_CAUSE_DEPTH)
         .filterIsInstance<NetworkException>()
         .any { it.cronetInternalErrorCode in handshakeErrors }
+
+private const val MAX_CAUSE_DEPTH = 8

@@ -165,20 +165,6 @@ internal object AutomationCalls {
         return result
     }
 
-    private suspend fun <T> withBudget(
-        context: Context,
-        target: AutomationTarget,
-        block: suspend (TandemDatabase) -> T,
-    ): T {
-        val main = TandemProcess.database(context)
-        val database = open(context, target)
-        return try {
-            block(database)
-        } finally {
-            if (database !== main) database.close()
-        }
-    }
-
     /** [target]'s database without asking for anything; the caller closes it unless it's the main one. */
     suspend fun open(
         context: Context,
@@ -201,5 +187,19 @@ internal object AutomationCalls {
                 ExistingWorkPolicy.APPEND_OR_REPLACE,
                 BackgroundBudgetSyncScheduler.afterAutomationRequest(network),
             )
+    }
+}
+
+private suspend fun <T> withBudget(
+    context: Context,
+    target: AutomationTarget,
+    block: suspend (TandemDatabase) -> T,
+): T {
+    val main = TandemProcess.database(context)
+    val database = AutomationCalls.open(context, target)
+    return try {
+        block(database)
+    } finally {
+        if (database !== main) database.close()
     }
 }

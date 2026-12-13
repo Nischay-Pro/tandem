@@ -172,7 +172,7 @@ class BudgetRestoreTest {
     fun tandemTablesWithUnusualNamesAreDroppedSafely() {
         val (db, file) = database(byteArrayOf())
         db.execute("CREATE TABLE keep (id TEXT)")
-        db.execute("CREATE TABLE \"tandem_x\"\"; DROP TABLE keep; --\" (id TEXT)")
+        db.execute("""CREATE TABLE "tandem_x""; DROP TABLE keep; --" (id TEXT)""")
         db.execute("CREATE TABLE \"tandem_odd name\" (id TEXT)")
         clearSyncHistory(db)
         assertEquals(listOf("keep"), db.query("SELECT name FROM sqlite_master WHERE type = 'table'").map { it["name"] })

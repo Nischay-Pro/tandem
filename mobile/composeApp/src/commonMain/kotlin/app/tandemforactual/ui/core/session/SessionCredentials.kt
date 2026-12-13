@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.exportStoredSession
+import app.tandemforactual.api.client.forgetSession
+import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_credential_access_failed

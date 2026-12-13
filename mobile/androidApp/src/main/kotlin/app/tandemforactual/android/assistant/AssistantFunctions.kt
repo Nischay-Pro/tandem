@@ -1,5 +1,6 @@
 package app.tandemforactual.android.assistant
 
+import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionService
@@ -13,7 +14,7 @@ import app.tandemforactual.ui.core.automation.automationPeriodSpending
 import app.tandemforactual.ui.core.automation.automationTopCategories
 
 /** What assistants such as Gemini can do in Tandem on Android 16 and later, under the same Settings › Automation rules as Tasker. */
-@RequiresApi(36)
+@RequiresApi(Build.VERSION_CODES.BAKLAVA)
 @AppFunctionServiceEntryPoint(serviceName = "TandemAppFunctionService", appFunctionXmlFileName = "tandem_app_functions")
 abstract class AssistantFunctions : AppFunctionService() {
     /**

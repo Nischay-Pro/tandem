@@ -18,10 +18,10 @@ internal enum class CategoryWidgetSize(
     val minHeightDp: Float,
     val rows: Int,
 ) {
-    COMPACT(110f, 110f, 1),
-    SHORT(250f, 110f, 2),
-    TALL(180f, 180f, 4),
-    TALLER(180f, 250f, 6),
+    COMPACT(minWidthDp = 110f, minHeightDp = 110f, rows = 1),
+    SHORT(minWidthDp = 250f, minHeightDp = 110f, rows = 2),
+    TALL(minWidthDp = 180f, minHeightDp = 180f, rows = 4),
+    TALLER(minWidthDp = 180f, minHeightDp = 250f, rows = 6),
     ;
 
     companion object {
@@ -37,7 +37,7 @@ internal fun categoryWidgetViews(
     manager: AppWidgetManager,
     id: Int,
     summary: CategoryWidgetSummary?,
-): RemoteViews = sizedWidgetViews(manager, id, SizeF(180f, 180f)) { categoryViews(context, id, summary, it) }
+): RemoteViews = sizedWidgetViews(manager, id, fallbackWidthDp = 180f, fallbackHeightDp = 180f) { categoryViews(context, id, summary, it) }
 
 internal fun categoryViews(
     context: Context,
@@ -52,42 +52,65 @@ internal fun categoryViews(
     views.setViewVisibility(R.id.widget_add, if (compact) View.GONE else View.VISIBLE)
     val categories = summary?.categories.orEmpty()
     val needsSetup = summary != null && !summary.amountsHidden && categories.isEmpty()
-    val message =
-        when {
-            summary == null -> R.string.widget_choose_budget
-            summary.locked -> R.string.widget_locked
-            summary.amountsHidden -> R.string.widget_see_budget
-            needsSetup -> R.string.widget_choose_categories
-            else -> null
-        }
-    val tap =
-        when {
-            needsSetup -> widgetSetup(context, id)
-            compact && message == null -> openApp(context, ACTION_ADD_TRANSACTION, ADD_REQUEST)
-            else -> openApp(context, null, 0)
-        }
-    views.setOnClickPendingIntent(android.R.id.background, tap)
+    val message = categoryMessage(summary, needsSetup)
+    views.setOnClickPendingIntent(android.R.id.background, categoryTap(context, id, needsSetup, compact && message == null))
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     val single = message == null && (size.rows == 1 || categories.size == 1)
     views.setViewVisibility(R.id.widget_single, if (single) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null && !single) View.VISIBLE else View.GONE)
-    val settings = summary?.displaySettings
+    if (message == null) showCategories(context, views, categories, summary?.displaySettings, size, sizeDp, single)
+    return views
+}
+
+private fun categoryTap(
+    context: Context,
+    id: Int,
+    needsSetup: Boolean,
+    addsTransaction: Boolean,
+): PendingIntent =
+    when {
+        needsSetup -> widgetSetup(context, id)
+        addsTransaction -> openApp(context, ACTION_ADD_TRANSACTION, ADD_REQUEST)
+        else -> openApp(context, null, 0)
+    }
+
+private fun categoryMessage(
+    summary: CategoryWidgetSummary?,
+    needsSetup: Boolean,
+): Int? =
+    when {
+        summary == null -> R.string.widget_choose_budget
+        summary.locked -> R.string.widget_locked
+        summary.amountsHidden -> R.string.widget_see_budget
+        needsSetup -> R.string.widget_choose_categories
+        else -> null
+    }
+
+private fun showCategories(
+    context: Context,
+    views: RemoteViews,
+    categories: List<WidgetCategory>,
+    settings: BudgetDisplaySettings?,
+    size: CategoryWidgetSize,
+    sizeDp: SizeF,
+    single: Boolean,
+) {
     val measure = PaintMeasure(context)
+    val compact = size == CategoryWidgetSize.COMPACT
     val header = categoryHeaderDp(measure, context.getString(R.string.widget_category_title), sizeDp.width, compact)
     val items = categories.map { it.name to rowAmount(context, it, settings) }
+    val height = sizeDp.height - WIDGET_ENDS_DP - header
     if (single) {
         val more = moreSpoken(items.drop(1)) { moreLead(context, it) }
-        showSingle(context, views, categories.first(), more, settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - header)
-    } else if (message == null) {
-        val height = sizeDp.height - WIDGET_ENDS_DP - header
+        showSingle(context, views, categories.first(), more, settings, sizeDp.width, height)
+    } else {
         val rows = rowsThatFit(measure, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
         views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
             amountRow(context, row.plan, row.item.balanceMinor < 0, more)
         }
     }
-    return views
 }
 
 /**

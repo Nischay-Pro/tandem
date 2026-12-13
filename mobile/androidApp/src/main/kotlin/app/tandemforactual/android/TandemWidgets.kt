@@ -33,7 +33,6 @@ import kotlinx.coroutines.launch
 
 /** Draws every widget that shows budget amounts from the budget on this device; nothing here uses the network. */
 internal object TandemWidgets {
-    private const val ACTION_MONTH_CHANGED = "app.tandemforactual.android.WIDGET_MONTH_CHANGED"
     private val dateActions =
         setOf(
             ACTION_MONTH_CHANGED,
@@ -172,45 +171,47 @@ internal object TandemWidgets {
         vaultOpen: Boolean,
     ): Map<String, String> = if (vaultOpen) stored - "selectedBudgetEncrypted" else stored
 
-    private suspend fun readableVault(
-        context: Context,
-        preferences: Map<String, String>,
-    ): TandemDatabase? {
-        val (budgetId, password) = widgetVaultKey(preferences) { backgroundBudgetPassword(context, it) } ?: return null
-        return runCatching { AndroidEncryptedBudgetVault(context).open(budgetId, password) }.getOrNull()
-    }
-
     /** The encrypted budget and kept password widgets may open, only once widget amounts are on; otherwise widgets say Locked. */
     internal fun widgetVaultKey(
         preferences: Map<String, String>,
         keptPassword: (budgetId: String) -> String?,
     ): Pair<String, String>? {
-        if (preferences["selectedBudgetEncrypted"] != "true" || preferences["encryptedWidgetAmounts"] != "true") return null
-        val budgetId = sharedBudgetId(preferences) ?: return null
-        return keptPassword(budgetId)?.let { budgetId to it }
+        val allowed = preferences["selectedBudgetEncrypted"] == "true" && preferences["encryptedWidgetAmounts"] == "true"
+        val budgetId = if (allowed) sharedBudgetId(preferences) else null
+        return budgetId?.let { id -> keptPassword(id)?.let { id to it } }
     }
-
-    private fun ids(
-        context: Context,
-        manager: AppWidgetManager,
-        providers: List<Class<*>>,
-        only: IntArray?,
-    ): List<Int> =
-        providers
-            .flatMap { manager.getAppWidgetIds(ComponentName(context, it)).asList() }
-            .filter { only == null || it in only }
 
     private fun scheduleMonthChange(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val at = nextMonthStart(ZonedDateTime.now()).toInstant().toEpochMilli()
         alarms.set(AlarmManager.RTC, at, monthChangeIntent(context))
     }
-
-    private fun monthChangeIntent(context: Context): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, BudgetWidget::class.java).setAction(ACTION_MONTH_CHANGED),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
 }
+
+private const val ACTION_MONTH_CHANGED = "app.tandemforactual.android.WIDGET_MONTH_CHANGED"
+
+private suspend fun readableVault(
+    context: Context,
+    preferences: Map<String, String>,
+): TandemDatabase? {
+    val (budgetId, password) = TandemWidgets.widgetVaultKey(preferences) { backgroundBudgetPassword(context, it) } ?: return null
+    return runCatching { AndroidEncryptedBudgetVault(context).open(budgetId, password) }.getOrNull()
+}
+
+private fun ids(
+    context: Context,
+    manager: AppWidgetManager,
+    providers: List<Class<*>>,
+    only: IntArray?,
+): List<Int> =
+    providers
+        .flatMap { manager.getAppWidgetIds(ComponentName(context, it)).asList() }
+        .filter { only == null || it in only }
+
+private fun monthChangeIntent(context: Context): PendingIntent =
+    PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, BudgetWidget::class.java).setAction(ACTION_MONTH_CHANGED),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )

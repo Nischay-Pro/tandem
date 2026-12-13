@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.SESSION
 import app.tandemforactual.ui.core.security.DeviceAuthResult

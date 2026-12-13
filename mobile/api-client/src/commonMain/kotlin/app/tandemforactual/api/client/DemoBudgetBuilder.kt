@@ -130,7 +130,7 @@ private class DemoFiller(
             accounts[account.text("key")] = id
             val opening =
                 mapOf(
-                    "date" to shiftDate(demo.text("openingDate")),
+                    "date" to shiftDate(demo.text("openingDate"), shift),
                     "amount" to account.getValue("opening").jsonPrimitive.long,
                     "payee_name" to "Starting Balance",
                     "category" to categories.getValue(STARTING_BALANCES).takeUnless { offBudget },
@@ -144,7 +144,7 @@ private class DemoFiller(
         val transferPayees = ids("SELECT transfer_acct AS name, id FROM payees WHERE transfer_acct IS NOT NULL AND tombstone = 0")
         demo
             .list("transactions")
-            .map { it to shiftDate(it.text("date")) }
+            .map { it to shiftDate(it.text("date"), shift) }
             .filter { (_, date) -> date <= today }
             .groupBy({ (it, _) -> it.text("account") }) { (it, date) -> transaction(it, date, transferPayees) }
             .forEach { (account, rows) -> transactions.addTransactions(accounts.getValue(account), rows, runTransfers = true) }
@@ -185,7 +185,7 @@ private class DemoFiller(
             put("payeeId", payees.getValue(item.text("payee")))
             put("amountOp", item.text("amountOp"))
             put("amountMinor", item.amount())
-            put("date", JsonObject(date + ("start" to JsonPrimitive(shiftDate(date.text("start"))))))
+            put("date", JsonObject(date + ("start" to JsonPrimitive(shiftDate(date.text("start"), shift)))))
         }
     }
 
@@ -224,34 +224,29 @@ private class DemoFiller(
 
     private fun category(item: JsonObject) = categories.getValue(item.text("category"))
 
-    private fun month(item: JsonObject) = shiftMonth(item.text("month"))
-
-    private fun shiftMonth(month: String): String {
-        val index = monthIndex(month) + shift
-        return "${index / MONTHS_PER_YEAR}-${(index % MONTHS_PER_YEAR + 1).toString().padStart(2, '0')}"
-    }
-
-    private fun shiftDate(date: String): String {
-        val month = shiftMonth(date.take(7))
-        val day = minOf(date.substring(8).toInt(), daysIn(month))
-        return "$month-${day.toString().padStart(2, '0')}"
-    }
+    private fun month(item: JsonObject) = shiftMonth(item.text("month"), shift)
 }
 
 private const val STARTING_BALANCES = "Starting Balances"
 private const val FEBRUARY = 2
+private const val YEAR_DIGITS = 4
+private val MONTH_DIGITS = 5..6
+private const val LEAP_FEBRUARY_DAYS = 29
+private const val FEBRUARY_DAYS = 28
+private const val SHORT_MONTH_DAYS = 30
+private const val LONG_MONTH_DAYS = 31
 private val THIRTY_DAY_MONTHS = setOf(4, 6, 9, 11)
 
-private fun monthIndex(month: String): Int = month.take(4).toInt() * MONTHS_PER_YEAR + month.substring(5, 7).toInt() - 1
+private fun monthIndex(month: String): Int = month.take(YEAR_DIGITS).toInt() * MONTHS_PER_YEAR + month.substring(MONTH_DIGITS).toInt() - 1
 
 private fun daysIn(month: String): Int {
-    val year = month.take(4).toInt()
-    val number = month.substring(5, 7).toInt()
+    val year = month.take(YEAR_DIGITS).toInt()
+    val number = month.substring(MONTH_DIGITS).toInt()
     val leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
     return when {
-        number == FEBRUARY -> if (leap) 29 else 28
-        number in THIRTY_DAY_MONTHS -> 30
-        else -> 31
+        number == FEBRUARY -> if (leap) LEAP_FEBRUARY_DAYS else FEBRUARY_DAYS
+        number in THIRTY_DAY_MONTHS -> SHORT_MONTH_DAYS
+        else -> LONG_MONTH_DAYS
     }
 }
 
@@ -262,3 +257,20 @@ private fun JsonObject.optionalText(name: String): String? = (get(name) as? Json
 private fun JsonObject.amount(): Long = getValue("amount").jsonPrimitive.long
 
 private fun JsonObject.list(name: String): List<JsonObject> = getValue(name).jsonArray.map { it.jsonObject }
+
+private fun shiftMonth(
+    month: String,
+    shift: Int,
+): String {
+    val index = monthIndex(month) + shift
+    return "${index / MONTHS_PER_YEAR}-${(index % MONTHS_PER_YEAR + 1).toString().padStart(2, '0')}"
+}
+
+private fun shiftDate(
+    date: String,
+    shift: Int,
+): String {
+    val month = shiftMonth(date.take(7), shift)
+    val day = minOf(date.substring(8).toInt(), daysIn(month))
+    return "$month-${day.toString().padStart(2, '0')}"
+}

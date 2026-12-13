@@ -2,15 +2,11 @@ package app.tandemforactual.android
 
 import android.Manifest
 import android.app.UiModeManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -20,13 +16,10 @@ import android.view.Menu
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -35,42 +28,18 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
-import app.tandemforactual.android.capture.AndroidNotificationAccess
-import app.tandemforactual.android.tasker.TaskerApps
 import app.tandemforactual.android.watch.PhoneWatch
 import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.planning.DevicePlanningFolder
-import app.tandemforactual.ui.app.AuthReturnEvents
 import app.tandemforactual.ui.app.KeyboardCommands
-import app.tandemforactual.ui.app.QuickActionEvents
-import app.tandemforactual.ui.app.ScreenshotScript
 import app.tandemforactual.ui.app.TandemApp
 import app.tandemforactual.ui.app.WindowHinge
-import app.tandemforactual.ui.app.receiveSharedFile
 import app.tandemforactual.ui.app.separatingVerticalHinge
-import app.tandemforactual.ui.core.automation.LocalAutomationApps
-import app.tandemforactual.ui.core.automation.LocalNotificationAccess
-import app.tandemforactual.ui.core.platform.LocalWatchLink
-import app.tandemforactual.ui.core.platform.preloadStringTables
-import app.tandemforactual.ui.core.platform.stringTablesProvided
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
-import app.tandemforactual.ui.core.session.BackupSecrets
-import app.tandemforactual.ui.core.session.LocalBackupSecrets
-import app.tandemforactual.ui.core.session.LocalBankIcons
-import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
-import app.tandemforactual.ui.core.session.bankIcons
-import app.tandemforactual.ui.core.session.planning.LocalCryptoMarket
-import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
-import app.tandemforactual.ui.core.session.planning.PlanningFolderKind
-import app.tandemforactual.ui.core.session.planning.PlanningFolders
-import app.tandemforactual.ui.core.session.planning.cryptoMarket
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.design.theme.TabletopFold
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -88,7 +57,7 @@ class MainActivity : FragmentActivity() {
     private var automaticBackupNetwork: SyncNetwork? = null
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            notificationPermissionEnabled = granted && appNotificationsEnabled()
+            notificationPermissionEnabled = granted && BudgetSystemNotifications.notificationsEnabled(this)
             val blocked =
                 !granted &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -145,7 +114,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         TandemProcess.installCrashHandler(crashReports::record)
-        warmUpOffMainThread()
+        warmUpOffMainThread(deviceCredentialStore)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity).collect { info ->
@@ -159,17 +128,6 @@ class MainActivity : FragmentActivity() {
         PhoneWatch.start(applicationContext)
         val database = TandemProcess.database(applicationContext)
         showApp(database)
-    }
-
-    /** Reads what the first screens need (string tables, the stored sign-in) early, and keeps set-up off the main thread. */
-    private fun warmUpOffMainThread() {
-        platformWork.launch { BudgetSystemNotifications.initialize(applicationContext) }
-        lifecycleScope.launch(Dispatchers.IO) { preloadStringTables(applicationContext) }
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { deviceCredentialStore.read() }
-            runCatching { AndroidDeviceCredentialStore(applicationContext, BACKGROUND_KEY_STORE).read() }
-        }
-        lifecycleScope.launch(Dispatchers.IO) { removeStaleSharedFiles() }
     }
 
     private fun updateAutomaticBackup(settings: AutomaticBackupSettings) {
@@ -189,31 +147,7 @@ class MainActivity : FragmentActivity() {
                         platformWork.launch { BackgroundBudgetSyncScheduler.update(applicationContext, enabled, network, budgetId) }
                     }
                 }
-            val backupSecrets =
-                remember {
-                    BackupSecrets(
-                        AndroidDeviceCredentialStore(applicationContext, BACKUP_PASSPHRASE_STORE),
-                        AndroidDeviceCredentialStore(applicationContext, BACKUP_WEBDAV_STORE),
-                    )
-                }
-            val bankIcons =
-                remember { bankIcons(applicationContext.filesDir.resolve("bank-icons").path) { System.currentTimeMillis() } }
-            val planningFolders =
-                remember {
-                    val open = { location: String -> DevicePlanningFolder(PlanningFolderFiles(applicationContext, location.toUri())) }
-                    PlanningFolders(PlanningFolderKind.DEVICE, open)
-                }
-            CompositionLocalProvider(
-                stringTablesProvided(),
-                LocalBackupSecrets provides backupSecrets,
-                LocalPlanningFolders provides planningFolders,
-                LocalBankIcons provides bankIcons,
-                LocalCryptoMarket provides remember { cryptoMarket(applicationContext.cacheDir.resolve("coinlore-coins.json").path) },
-                LocalLanAccess provides lanAccess,
-                LocalWatchLink provides WatchPairing,
-                LocalAutomationApps provides remember { TaskerApps(applicationContext) },
-                LocalNotificationAccess provides remember { AndroidNotificationAccess(applicationContext) },
-            ) {
+            ProvideDeviceServices(applicationContext, lanAccess) {
                 TandemApp(
                     onAutomaticBackupSettingsChanged = ::updateAutomaticBackup,
                     actualBudgetFiles =
@@ -230,10 +164,12 @@ class MainActivity : FragmentActivity() {
                     nowEpochMillis = { System.currentTimeMillis() },
                     allowInsecurePrivateNetwork = true,
                     onBackgroundSyncSettingsChanged = onBackgroundSyncSettingsChanged,
-                    onRequestNotificationPermission = { requestNotificationPermission() },
+                    onRequestNotificationPermission = { askForNotifications(openSettingsIfBlocked = false) },
                     onOpenNotificationSettings = { openNotificationSettings() },
                     notificationPermissionEnabled = notificationPermissionEnabled,
-                    onToggleNotificationPermission = { updateNotificationPermission(it) },
+                    onToggleNotificationPermission = { enabled ->
+                        if (enabled) askForNotifications(openSettingsIfBlocked = true) else openNotificationSettings()
+                    },
                     onStartupComplete = { appStartupComplete = true },
                     appResumeEvents = appResumeEvents,
                     appInForeground = appInForeground,
@@ -242,7 +178,7 @@ class MainActivity : FragmentActivity() {
                     encryptedBudgetVault = encryptedBudgetVault,
                     currentNetwork = currentNetwork,
                     crashReports = crashReports,
-                    onShareText = { text -> shareText(text) },
+                    onShareText = { text -> shareCrashReport(text) },
                     windowHinge = windowHinge,
                     tabletopFold = tabletopFold,
                     screenshotScript = screenshotScript(),
@@ -273,97 +209,22 @@ class MainActivity : FragmentActivity() {
         getSystemService(UiModeManager::class.java)?.setApplicationNightMode(mode)
     }
 
-    /** Exports and receipt photos are shared from the cache; once they're old, nothing still needs to read them. */
-    private fun removeStaleSharedFiles() {
-        val cutoff = System.currentTimeMillis() - STALE_SHARED_FILE_MILLIS
-        listOf("exports", "receipts").forEach { folder ->
-            java.io
-                .File(cacheDir, folder)
-                .listFiles()
-                ?.filter { it.lastModified() < cutoff }
-                ?.forEach { it.delete() }
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleQuickAction(intent)
     }
 
-    private fun screenshotScript(): ScreenshotScript? {
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
-        val extras = intent?.extras ?: return null
-        return ScreenshotScript.from(extras.keySet().associateWith { extras.getString(it) })
-    }
-
-    private fun shareText(text: String) {
-        val send =
-            Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_report_subject))
-                .putExtra(Intent.EXTRA_TEXT, text)
-        val chooser =
-            Intent
-                .createChooser(send, null)
-                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this, MainActivity::class.java)))
-        startActivity(chooser)
-    }
-
-    private fun handleQuickAction(intent: Intent?) {
-        when {
-            intent?.action == Intent.ACTION_VIEW && intent.data?.scheme in FILE_SCHEMES -> {
-                intent.data?.let { receiveSharedFile(this, it, intent.type, lifecycleScope) }
-            }
-
-            intent?.action == Intent.ACTION_VIEW -> {
-                intent.dataString?.let { link -> if (!QuickActionEvents.openLink(link)) AuthReturnEvents.publish(link) }
-            }
-
-            intent?.action == ACTION_ADD_TRANSACTION -> {
-                QuickActionEvents.requestAddTransaction(intent.getStringExtra(EXTRA_WIDGET_ACCOUNT))
-            }
-
-            intent?.action == Intent.ACTION_SEND -> {
-                receiveShare(intent)
-            }
-        }
-    }
-
-    private fun receiveShare(intent: Intent) {
-        val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-        if (stream != null && receiveSharedFile(this, stream, intent.type, lifecycleScope)) return
-        if (intent.type?.startsWith("text/") == true) {
-            listOf(Intent.EXTRA_HTML_TEXT, Intent.EXTRA_TEXT)
-                .firstNotNullOfOrNull { key -> intent.getCharSequenceExtra(key)?.toString()?.takeIf { it.isNotBlank() } }
-                ?.let(QuickActionEvents::shareText)
-        }
-    }
-
-    private fun requestNotificationPermission() = askForNotifications(openSettingsIfBlocked = false)
-
-    private fun updateNotificationPermission(enabled: Boolean) {
-        if (enabled) askForNotifications(openSettingsIfBlocked = true) else openNotificationSettings()
-    }
-
     private fun askForNotifications(openSettingsIfBlocked: Boolean) {
         val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasRuntimeNotificationPermission()
         if (granted) {
-            notificationPermissionEnabled = appNotificationsEnabled()
+            notificationPermissionEnabled = BudgetSystemNotifications.notificationsEnabled(this)
             if (!notificationPermissionEnabled && openSettingsIfBlocked) openNotificationSettings()
             return
         }
         this.openSettingsIfBlocked = openSettingsIfBlocked
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-
-    private fun appNotificationsEnabled(): Boolean = BudgetSystemNotifications.notificationsEnabled(this)
-
-    private fun hasNotificationPermission(): Boolean = appNotificationsEnabled() && hasRuntimeNotificationPermission()
-
-    private fun hasRuntimeNotificationPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     override fun onResume() {
         super.onResume()
@@ -372,14 +233,6 @@ class MainActivity : FragmentActivity() {
             withContext(Dispatchers.Main) { notificationPermissionEnabled = enabled }
         }
         if (syncSignalState.onActivityResumed()) appResumeEvents.tryEmit(Unit)
-    }
-
-    private fun openNotificationSettings() {
-        val intent =
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-            }
-        startActivity(intent)
     }
 
     override fun onStart() {
@@ -420,8 +273,6 @@ class MainActivity : FragmentActivity() {
 
 private const val MAX_SYSTEM_SPLASH_WAIT_MILLIS = 2_500L
 
-private const val STALE_SHARED_FILE_MILLIS = 60L * 60 * 1000
-
 internal const val ACTION_ADD_TRANSACTION = "app.tandemforactual.action.ADD_TRANSACTION"
 internal const val EXTRA_WIDGET_ACCOUNT = "app.tandemforactual.extra.ACCOUNT"
 
@@ -434,9 +285,3 @@ internal fun appNightMode(
         isDark -> UiModeManager.MODE_NIGHT_YES
         else -> UiModeManager.MODE_NIGHT_NO
     }
-
-/** Scheduling, notification channel and permission work handed off the main thread, run one at a time in order. */
-private val platformWork = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-
-/** Schemes of a statement opened with Tandem from a file manager or mail app, rather than a link into the app. */
-private val FILE_SCHEMES = setOf("content", "file")

@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.api.client.StatementLedgerTransaction
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetAccountLedger
+import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD

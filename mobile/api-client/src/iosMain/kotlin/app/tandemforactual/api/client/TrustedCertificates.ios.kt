@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
@@ -58,15 +59,19 @@ private fun trustPinnedCertificate(
 private fun leafFingerprint(trust: SecTrustRef): String? {
     val chain = SecTrustCopyCertificateChain(trust) ?: return null
     try {
-        if (CFArrayGetCount(chain) < 1) return null
-        val data = SecCertificateCopyData(CFArrayGetValueAtIndex(chain, 0)?.reinterpret()) ?: return null
-        try {
-            val bytes = CFDataGetBytePtr(data)?.reinterpret<ByteVar>()?.readBytes(CFDataGetLength(data).toInt()) ?: return null
-            return certificateFingerprint(bytes)
-        } finally {
-            CFRelease(data)
-        }
+        val bytes = if (CFArrayGetCount(chain) < 1) null else certificateBytes(CFArrayGetValueAtIndex(chain, 0))
+        return bytes?.let(::certificateFingerprint)
     } finally {
         CFRelease(chain)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun certificateBytes(leaf: COpaquePointer?): ByteArray? {
+    val data = SecCertificateCopyData(leaf?.reinterpret()) ?: return null
+    try {
+        return CFDataGetBytePtr(data)?.reinterpret<ByteVar>()?.readBytes(CFDataGetLength(data).toInt())
+    } finally {
+        CFRelease(data)
     }
 }

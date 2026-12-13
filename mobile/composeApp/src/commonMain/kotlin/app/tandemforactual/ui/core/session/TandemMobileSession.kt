@@ -10,6 +10,7 @@ import app.tandemforactual.api.client.DirectBudgetSyncRemote
 import app.tandemforactual.api.client.ServerCapabilities
 import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.revokeCurrentDevice
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.OutboxOperationEntity

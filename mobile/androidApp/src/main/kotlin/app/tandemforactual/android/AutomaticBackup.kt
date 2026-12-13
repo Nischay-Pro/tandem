@@ -100,18 +100,25 @@ class AutomaticBackupWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
-        val database = runCatching { TandemProcess.database(applicationContext) }.getOrElse { return Result.retry() }
+        val database = runCatching { TandemProcess.database(applicationContext) }.getOrNull() ?: return Result.retry()
         val progress = BackupProgress(BackgroundWorkProgress(applicationContext, BackgroundWork.BACKUP))
         return try {
-            val settings = AutomaticBackupSettings.from(AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom))
-            val result =
-                runAutomaticBackup(database, AndroidAutomaticBackupPlatform(applicationContext, progress), System.currentTimeMillis())
-                    ?: return Result.success()
-            if (BackupDestination.WEBDAV in result.waiting) AutomaticBackupScheduler.queueUpload(applicationContext, settings.network)
-            if (result.outcome == AutomaticBackupResult.Outcome.FAILED) Result.retry() else Result.success()
+            backUp(database, progress)
         } finally {
             progress.clear()
         }
+    }
+
+    private suspend fun backUp(
+        database: TandemDatabase,
+        progress: BackupProgress,
+    ): Result {
+        val settings = AutomaticBackupSettings.from(AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom))
+        val result = runAutomaticBackup(database, AndroidAutomaticBackupPlatform(applicationContext, progress), System.currentTimeMillis())
+        if (result != null && BackupDestination.WEBDAV in result.waiting) {
+            AutomaticBackupScheduler.queueUpload(applicationContext, settings.network)
+        }
+        return if (result?.outcome == AutomaticBackupResult.Outcome.FAILED) Result.retry() else Result.success()
     }
 }
 
@@ -192,11 +199,12 @@ private class BackupFolder(
         bytes: ByteArray,
     ): Uri {
         val document = checkNotNull(DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name))
+        var written = false
         try {
             checkNotNull(resolver.openOutputStream(document)).use { it.write(bytes) }
-        } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, document) }
-            throw error
+            written = true
+        } finally {
+            if (!written) runCatching { DocumentsContract.deleteDocument(resolver, document) }
         }
         return document
     }

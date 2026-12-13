@@ -1,0 +1,149 @@
+package app.tandemforactual.api.client
+
+import app.tandemforactual.data.actual.ActualBudgetKey
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.database.ActualBudgetFiles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Opens the device's copy of a budget, downloading it from Actual the first time unless [download] is false. */
+internal suspend fun TandemApiClient.budget(
+    budgetId: String,
+    password: String? = null,
+    download: Boolean = true,
+): ActualDirectBudget = withContext(Dispatchers.IO) { openBudget(budgetId, password, download) }
+
+private suspend fun TandemApiClient.openBudget(
+    budgetId: String,
+    password: String?,
+    download: Boolean,
+): ActualDirectBudget =
+    budgetMutex.withLock {
+        password?.let { budgetPasswords[budgetId] = it }
+        openBudgets[budgetId]?.let { return@withLock it }
+        val client = requireServer()
+        val files = budgetFiles ?: throw TandemApiException("not_supported")
+        val budget =
+            reopenStored(client, files, budgetId) ?: run {
+                if (!download) throw TandemApiException("no_device_copy")
+                val file = call { client.budgetFile(budgetId) }
+                call {
+                    ActualDirectBudget.download(
+                        client,
+                        file.fileId,
+                        now,
+                        newId,
+                        expectedGroupId = budgetId,
+                        unlock = { info -> unlock(budgetId, info) },
+                        installSealed =
+                            if (files.canSeal) {
+                                { bytes, key, info ->
+                                    files.installSealed(
+                                        budgetId,
+                                        bytes,
+                                        ActualDirectBudget.copyKey(key, budgetId),
+                                        ActualDirectBudget.encodeKeyInfo(info),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                    ) { files.install(budgetId, it) }
+                }
+            }
+        budget.writeLock = writeLock
+        openBudgets[budgetId] = budget
+        openBudgetsChanged()
+        budget
+    }
+
+/**
+ * Opens the device's copy, or null when there's none to open. An encrypted budget's copy is kept encrypted under a
+ * key derived from its Actual key.
+ */
+private suspend fun TandemApiClient.reopenStored(
+    client: ActualServerClient,
+    files: ActualBudgetFiles,
+    budgetId: String,
+): ActualDirectBudget? {
+    val stored = files.sealedKeyInfo(budgetId)
+    return if (stored != null) reopenSealed(client, files, budgetId, stored) else reopenPlain(client, files, budgetId)
+}
+
+private suspend fun TandemApiClient.reopenSealed(
+    client: ActualServerClient,
+    files: ActualBudgetFiles,
+    budgetId: String,
+    stored: String,
+): ActualDirectBudget? {
+    val info = ActualDirectBudget.decodeKeyInfo(stored) ?: return null
+    val key = unlock(budgetId, info)
+    val sealed = runCatching { files.openSealed(budgetId, ActualDirectBudget.copyKey(key, budgetId)) }.getOrNull()
+    return sealed?.let(::readableOrClosed)?.let { reopen(client, files, it, budgetId, key) }
+}
+
+private suspend fun TandemApiClient.reopenPlain(
+    client: ActualServerClient,
+    files: ActualBudgetFiles,
+    budgetId: String,
+): ActualDirectBudget? {
+    val existing = files.open(budgetId) ?: return null
+    val info = ActualDirectBudget.storedKeyInfo(existing)
+    val key = info?.let { runCatching { unlock(budgetId, it) }.onFailure { existing.close() }.getOrThrow() }
+    return reopen(client, files, existing, budgetId, key)
+}
+
+private suspend fun TandemApiClient.reopen(
+    client: ActualServerClient,
+    files: ActualBudgetFiles,
+    db: ActualDatabase,
+    budgetId: String,
+    key: ActualBudgetKey?,
+): ActualDirectBudget? {
+    val fileId = ActualDirectBudget.storedFileId(db)
+    if (fileId == null) {
+        db.close()
+        files.remove(budgetId)
+        return null
+    }
+    return ActualDirectBudget.reopen(db, client, fileId, budgetId, now, newId, key)
+}
+
+private fun TandemApiClient.unlock(
+    budgetId: String,
+    info: ActualKeyInfo,
+): ActualBudgetKey = unlockBudgetKey(budgetPasswords, budgetId, info)
+
+/** The device copy's database when it can still be read, otherwise closed and null. */
+private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
+    if (runCatching { db.first("SELECT count(*) AS tables FROM sqlite_master") }.isFailure) {
+        runCatching { db.close() }
+        null
+    } else {
+        db
+    }
+
+/** Derives the budget key from its password and checks it against Actual's test message. */
+private fun unlockBudgetKey(
+    budgetPasswords: MutableMap<String, String>,
+    budgetId: String,
+    info: ActualKeyInfo,
+): ActualBudgetKey {
+    val password = budgetPasswords[budgetId] ?: throw TandemApiException("budget_password_required")
+    val (keyId, test) = keyCheck(info)
+    val key = ActualBudgetKey.derive(keyId, password, info.salt.orEmpty())
+    if (!key.opens(test)) {
+        budgetPasswords.remove(budgetId)
+        throw TandemApiException("budget_password_incorrect")
+    }
+    return key
+}
+
+private fun keyCheck(info: ActualKeyInfo): Pair<String, String> {
+    val keyId = info.id
+    val test = info.test
+    if (keyId == null || test == null) throw TandemApiException("encrypted_budget")
+    return keyId to test
+}

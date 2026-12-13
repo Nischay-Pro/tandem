@@ -35,21 +35,22 @@ object WatchComplications {
         val text = shown(res, summary, left)
         val title = category?.name ?: if (headline.perDayFirst) headline.short else res.getString(R.string.watch_left)
         val description = described(res, category?.name ?: headline.label, summary, text)
-        if (type == ComplicationType.RANGED_VALUE && category != null) {
+        return if (type == ComplicationType.RANGED_VALUE && category != null) {
             val budgeted = (category.budgetedMinor ?: 0).coerceAtLeast(1).toFloat()
             val value = if (summary.amountsShown) (left ?: 0).coerceIn(0, budgeted.toLong()).toFloat() else 0f
-            return RangedValueComplicationData
+            RangedValueComplicationData
                 .Builder(value, 0f, budgeted, description)
                 .setText(plain(text))
                 .setTitle(plain(title))
                 .setTapAction(tap)
                 .build()
+        } else {
+            ShortTextComplicationData
+                .Builder(plain(text), description)
+                .setTitle(plain(title))
+                .setTapAction(tap)
+                .build()
         }
-        return ShortTextComplicationData
-            .Builder(plain(text), description)
-            .setTitle(plain(title))
-            .setTapAction(tap)
-            .build()
     }
 
     fun toBudget(
@@ -89,18 +90,19 @@ object WatchComplications {
             } else {
                 plain(res.getString(R.string.watch_next_bill_named, bill.name, WatchText.billDate(bill.date)))
             }
-        if (type == ComplicationType.LONG_TEXT && bill != null) {
+        return if (type == ComplicationType.LONG_TEXT && bill != null) {
             val line = "${bill.name} · ${WatchText.billAmount(summary, bill.amountMinor)} · ${WatchText.billDate(bill.date)}"
-            return LongTextComplicationData
+            LongTextComplicationData
                 .Builder(plain(line), description)
                 .setTapAction(tap)
                 .build()
+        } else {
+            ShortTextComplicationData
+                .Builder(plain(amount), description)
+                .setTitle(plain(name))
+                .setTapAction(tap)
+                .build()
         }
-        return ShortTextComplicationData
-            .Builder(plain(amount), description)
-            .setTitle(plain(name))
-            .setTapAction(tap)
-            .build()
     }
 
     private fun shown(

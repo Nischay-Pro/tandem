@@ -6,7 +6,10 @@ import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
@@ -26,61 +29,10 @@ class ExtensionSyncClientTest {
     @Test
     fun speaksTheExtensionSyncContract(): Unit =
         runBlocking {
-            val seen = mutableListOf<String>()
-            var keyStored = false
-            val sent = mutableListOf<String>()
-            val http =
-                HttpClient(
-                    MockEngine { request ->
-                        seen +=
-                            "${request.method.value} ${request.url.encodedPath}${request.url.encodedQuery.takeIf {
-                                it.isNotEmpty()
-                            }?.let { "?$it" }.orEmpty()} ${request.headers["x-actual-token"]}"
-                        val body = (request.body as? TextContent)?.text.orEmpty()
-                        when {
-                            request.url.encodedPath.endsWith("/key") && request.method == HttpMethod.Get -> {
-                                if (keyStored) {
-                                    respond("""{"keyId":"k","wrappedKey":"AQI=","wrapSalt":"Aw==","keyCheck":"BA=="}""", headers = json)
-                                } else {
-                                    respond("", HttpStatusCode.NotFound)
-                                }
-                            }
-
-                            request.url.encodedPath.endsWith("/key") -> {
-                                if ("\"expectedKeyId\":null" in body && !keyStored) {
-                                    keyStored = true
-                                    respond("""{"status":"stored"}""", headers = json)
-                                } else {
-                                    respond("""{"error":{"code":"key_conflict","message":"x"}}""", HttpStatusCode.Conflict, json)
-                                }
-                            }
-
-                            request.url.encodedPath.endsWith("/messages") && request.method == HttpMethod.Get -> {
-                                respond(
-                                    """{"messages":[{"timestamp":"t1","cell":"c1","iv":"AQ==","ciphertext":"Ag==","seq":7}],"cursor":7,"hasMore":true,"hash":-5}""",
-                                    headers = json,
-                                )
-                            }
-
-                            request.url.encodedPath.endsWith("/messages") && "\"cell\":\"full\"" in body -> {
-                                respond(
-                                    """{"error":{"code":"quota_exceeded","message":"x"}}""",
-                                    HttpStatusCode.PayloadTooLarge,
-                                    json,
-                                )
-                            }
-
-                            request.url.encodedPath.endsWith("/messages") -> {
-                                sent += body
-                                respond("""{"stored":1,"hash":3}""", headers = json)
-                            }
-
-                            else -> {
-                                respond("""{"error":{"code":"budget_forbidden","message":"x"}}""", HttpStatusCode.Forbidden, json)
-                            }
-                        }
-                    },
-                )
+            val server = FakeExtensionServer()
+            val seen = server.seen
+            val sent = server.sent
+            val http = server.http
             var token: String? = "session"
             val client = ExtensionSyncClient({ http }, "https://actual.example/", "b1") { token }
             assertNull(client.key())
@@ -226,4 +178,62 @@ class ExtensionSyncClientTest {
             assertNull(ExtensionSyncClient.capabilities(server(HttpStatusCode.RequestTimeout, ""), "https://a"))
             assertNull(ExtensionSyncClient.capabilities(HttpClient(MockEngine { throw kotlinx.io.IOException("offline") }), "https://a"))
         }
+}
+
+private class FakeExtensionServer {
+    private val json = headersOf("Content-Type", "application/json")
+    private var keyStored = false
+    val seen = mutableListOf<String>()
+    val sent = mutableListOf<String>()
+    val http = HttpClient(MockEngine { request -> reply(request) })
+
+    private fun MockRequestHandleScope.reply(request: HttpRequestData): HttpResponseData {
+        seen +=
+            "${request.method.value} ${request.url.encodedPath}${request.url.encodedQuery.takeIf {
+                it.isNotEmpty()
+            }?.let { "?$it" }.orEmpty()} ${request.headers["x-actual-token"]}"
+        val body = (request.body as? TextContent)?.text.orEmpty()
+        return when {
+            request.url.encodedPath.endsWith("/key") && request.method == HttpMethod.Get -> {
+                if (keyStored) {
+                    respond("""{"keyId":"k","wrappedKey":"AQI=","wrapSalt":"Aw==","keyCheck":"BA=="}""", headers = json)
+                } else {
+                    respond("", HttpStatusCode.NotFound)
+                }
+            }
+
+            request.url.encodedPath.endsWith("/key") -> {
+                if ("\"expectedKeyId\":null" in body && !keyStored) {
+                    keyStored = true
+                    respond("""{"status":"stored"}""", headers = json)
+                } else {
+                    respond("""{"error":{"code":"key_conflict","message":"x"}}""", HttpStatusCode.Conflict, json)
+                }
+            }
+
+            request.url.encodedPath.endsWith("/messages") && request.method == HttpMethod.Get -> {
+                respond(
+                    """{"messages":[{"timestamp":"t1","cell":"c1","iv":"AQ==","ciphertext":"Ag==","seq":7}],"cursor":7,"hasMore":true,"hash":-5}""",
+                    headers = json,
+                )
+            }
+
+            request.url.encodedPath.endsWith("/messages") && "\"cell\":\"full\"" in body -> {
+                respond(
+                    """{"error":{"code":"quota_exceeded","message":"x"}}""",
+                    HttpStatusCode.PayloadTooLarge,
+                    json,
+                )
+            }
+
+            request.url.encodedPath.endsWith("/messages") -> {
+                sent += body
+                respond("""{"stored":1,"hash":3}""", headers = json)
+            }
+
+            else -> {
+                respond("""{"error":{"code":"budget_forbidden","message":"x"}}""", HttpStatusCode.Forbidden, json)
+            }
+        }
+    }
 }
