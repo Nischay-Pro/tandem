@@ -107,7 +107,6 @@ internal suspend fun TransactionController.updateTransaction(
     return saveTransactionEdit(localRepository, budgetId, transactionId, editBase, patch, removeSplit)
 }
 
-/** The transaction an edit starts from, with the writes waiting for it. */
 private class TransactionEditBase(
     val pendingForRecord: List<OutboxOperationEntity>,
     val current: BudgetRecordEntity,
@@ -117,7 +116,6 @@ private class TransactionEditBase(
     val base: JsonObject,
 )
 
-/** Reads what the edit of [transactionId] starts from, or says why it can't be edited now. */
 private suspend fun TransactionController.readTransactionEditBase(
     localRepository: LocalBudgetRepository,
     budgetId: String,
@@ -287,7 +285,7 @@ private suspend fun TransactionController.saveTransactionEdit(
 ): Boolean =
     savingTransaction(
         {
-            try {
+            run {
                 val editingLocalCreate = editBase.editingLocalCreate
                 val optimistic =
                     JsonObject(
@@ -314,14 +312,16 @@ private suspend fun TransactionController.saveTransactionEdit(
                 host.reportTransactionWriteMessage(null)
                 host.loadLocalRecords(budgetId)
                 true
-            } catch (_: LocalOperationConflictException) {
-                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
-                host.loadLocalRecords(budgetId)
-                false
             }
         },
         { error ->
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_transaction_edit_save_failed)))
+            if (error is LocalOperationConflictException) {
+                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+            } else {
+                host.reportTransactionWriteMessage(
+                    localStorageFailureMessage(error, uiText(Res.string.session_transaction_edit_save_failed)),
+                )
+            }
             host.loadLocalRecords(budgetId)
             false
         },

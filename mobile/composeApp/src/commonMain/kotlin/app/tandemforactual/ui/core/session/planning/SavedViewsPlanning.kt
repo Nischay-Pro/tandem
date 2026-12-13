@@ -20,7 +20,6 @@ import app.tandemforactual.data.planning.transactionTemplates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** What the person set up to work faster: custom reports, saved searches, transaction templates and payment formats. */
 internal interface SavedViewsPlanning {
     val customReports: List<CustomReport>
     val savedSearches: List<SavedSearch>

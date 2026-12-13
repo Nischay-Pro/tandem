@@ -103,5 +103,4 @@ internal fun BudgetEditQueue.clearBudgetReorderMessageAfterDelay(
     }
 }
 
-/** How long a failed edit's message stays before it clears on its own. */
 private const val FAILURE_MESSAGE_MILLIS = 6_000L

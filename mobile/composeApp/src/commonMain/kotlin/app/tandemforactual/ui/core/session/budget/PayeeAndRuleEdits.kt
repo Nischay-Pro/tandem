@@ -45,7 +45,6 @@ internal suspend fun BudgetEdits.createBudgetPayee(
     return existingId ?: queueNewPayee(budgetId, cleanName, encryptionPassword, messageOwner)
 }
 
-/** Tells the screen why a payee can't be added; false when it can. */
 private suspend fun BudgetEdits.refusesNewPayee(
     budgetId: String,
     cleanName: String,
@@ -155,7 +154,6 @@ private fun payeeChangeKind(action: String): BudgetReorderKind? =
         else -> null
     }
 
-/** Tells the screen why a payee change can't be queued; false when it can. */
 private fun BudgetEdits.refusesPayeeChange(
     action: String,
     kind: BudgetReorderKind?,

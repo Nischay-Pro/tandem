@@ -153,7 +153,6 @@ private fun BudgetReorderQueueState.clearCompletedGroupOverrides(
     )
 }
 
-/** The screen can stop overriding [move]'s item once a [kinds] change refreshed and no other one is queued for it. */
 private fun overrideSettled(
     move: QueuedBudgetReorder,
     remainingMoves: List<QueuedBudgetReorder>,

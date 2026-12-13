@@ -45,7 +45,6 @@ internal suspend fun replaceLostDeviceKey(
     return replacementBlocker(keyring, transport, budgetId) ?: rotateKeys(keyring, sync, budgetId)
 }
 
-/** Why the key can't be replaced yet, or null when this device holds the current shared key. */
 private suspend fun replacementBlocker(
     keyring: PlanningKeyring,
     transport: PlanningTransport,

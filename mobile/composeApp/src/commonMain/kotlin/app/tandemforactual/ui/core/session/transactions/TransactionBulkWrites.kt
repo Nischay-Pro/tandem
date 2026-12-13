@@ -130,7 +130,6 @@ internal fun BulkSelection.updateWrite(
     }
 }
 
-/** The queued new transaction [create] with [fields] folded in, or null when it gains a field a new transaction can't set. */
 private fun BulkSelection.queuedCreateWrite(
     budgetId: String,
     id: String,

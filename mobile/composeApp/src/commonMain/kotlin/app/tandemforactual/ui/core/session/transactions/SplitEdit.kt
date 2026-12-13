@@ -102,7 +102,7 @@ private suspend fun TransactionController.saveSplitEdit(
     val patch = splitEditPatch(request.base, edit)
     return savingTransaction(
         {
-            try {
+            run {
                 val optimistic = JsonObject(request.base + patch + ("isParent" to JsonPrimitive(edit.lines.isNotEmpty())))
                 val operationId = Uuid.random().toString()
                 localRepository.enqueueWrite(
@@ -123,13 +123,14 @@ private suspend fun TransactionController.saveSplitEdit(
                 )
                 host.loadLocalRecords(budgetId)
                 true
-            } catch (_: LocalOperationConflictException) {
-                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
-                false
             }
         },
         { error ->
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_split_save_failed)))
+            if (error is LocalOperationConflictException) {
+                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+            } else {
+                host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_split_save_failed)))
+            }
             false
         },
     )

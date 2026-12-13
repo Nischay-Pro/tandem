@@ -195,21 +195,23 @@ private suspend fun keepSharedKeyWrapped(
 
 /** What one planning sync attempt means for the person: synced, off, or why it has to wait. */
 internal suspend fun planningSyncOutcome(attempt: suspend () -> Boolean): PlanningSyncStatus =
-    recoverExpected(
-        {
-            try {
-                if (attempt()) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF
-            } catch (mismatch: PlanningKeyMismatchException) {
-                when {
-                    mismatch is OlderBudgetKeyException -> PlanningSyncStatus.NEEDS_KEY_MOVE
-                    mismatch.wrapping == PlanningKeyWrapping.BUDGET_KEY -> PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
-                    else -> PlanningSyncStatus.NEEDS_RECOVERY_KEY
-                }
-            } catch (error: ExtensionSyncException) {
-                extensionFailureStatus(error.status, error.code)
-            }
-        },
-    ) { folderFailureStatus(it) ?: PlanningSyncStatus.WAITING }
+    recoverExpected({ if (attempt()) PlanningSyncStatus.SYNCED else PlanningSyncStatus.OFF }) { error ->
+        when (error) {
+            is OlderBudgetKeyException -> PlanningSyncStatus.NEEDS_KEY_MOVE
+            is PlanningKeyMismatchException -> keyMismatchStatus(error)
+            is ExtensionSyncException -> extensionFailureStatus(error.status, error.code)
+            else -> folderFailureStatus(error) ?: PlanningSyncStatus.WAITING
+        }
+    }
+
+private fun keyMismatchStatus(mismatch: PlanningKeyMismatchException): PlanningSyncStatus =
+    if (mismatch.wrapping ==
+        PlanningKeyWrapping.BUDGET_KEY
+    ) {
+        PlanningSyncStatus.NEEDS_BUDGET_PASSWORD
+    } else {
+        PlanningSyncStatus.NEEDS_RECOVERY_KEY
+    }
 
 /** The last planning sync result for a budget, kept so Sync Center shows what background sync ran into. */
 internal object LastPlanningSync {

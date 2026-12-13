@@ -16,7 +16,6 @@ import app.tandemforactual.data.regions.Region
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** The countries planning covers, when the person lived in each, and the checkup findings they marked as fine. */
 internal interface CoveragePlanning {
     var settings: PlanningSettings
     var jurisdictionPeriods: List<JurisdictionPeriod>

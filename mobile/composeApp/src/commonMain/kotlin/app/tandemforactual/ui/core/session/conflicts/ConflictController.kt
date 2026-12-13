@@ -345,7 +345,6 @@ internal class ConflictController(
     }
 }
 
-/** Takes a write that is still waiting off the queue, unless it has already started syncing. */
 private suspend fun SessionHost.discardWaitingWrite(
     budgetId: String,
     operationId: String,

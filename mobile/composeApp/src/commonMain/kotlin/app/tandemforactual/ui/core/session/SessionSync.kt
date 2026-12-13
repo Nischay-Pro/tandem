@@ -50,16 +50,14 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     // Keep an earlier error visible while retrying; clear it only when the retry succeeds.
     presentSync(background, syncPresentation.begin())
     return try {
-        recoverExpected({ runSync(boundStorage, run, sendQueuedWrites, reconcileUncertainOperationId) }) {
-            reportUnexpectedSyncFailure(background)
+        recoverExpected({ runSync(boundStorage, run, sendQueuedWrites, reconcileUncertainOperationId) }) { error ->
+            reportSyncFailure(background, error)
             null
         }
     } finally {
         if (syncPresentation.isSyncing) syncPresentation = syncPresentation.stopped()
     }
 }
-
-internal fun TandemMobileSession.syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
 
 private class SyncRun(
     val budgetId: String,
@@ -69,7 +67,6 @@ private class SyncRun(
     val background: Boolean,
 )
 
-/** The storage to sync [budgetId] into, or null after telling the person why it can't sync now. */
 private suspend fun TandemMobileSession.syncableStorage(
     budgetId: String,
     encryptionPassword: String?,
@@ -104,27 +101,40 @@ private suspend fun TandemMobileSession.runSync(
     run: SyncRun,
     sendQueuedWrites: Boolean,
     reconcileUncertainOperationId: String?,
-): BudgetSyncSummary? =
-    try {
-        val summary =
-            apiClient.withExclusiveSession {
-                val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)
-                withContext(Dispatchers.Default) {
-                    boundStorage.coordinator.synchronize(run.budgetId, run.encryptionPassword, sendWrites, reconcileUncertainOperationId)
-                }
+): BudgetSyncSummary {
+    val summary =
+        apiClient.withExclusiveSession {
+            val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)
+            withContext(Dispatchers.Default) {
+                boundStorage.coordinator.synchronize(run.budgetId, run.encryptionPassword, sendWrites, reconcileUncertainOperationId)
             }
-        finishSuccessfulSync(run, summary, boundStorage.repository)
-    } catch (error: BudgetSyncRemoteException) {
-        reportRemoteSyncFailure(run.background, error)
-        null
-    } catch (error: TandemApiException) {
-        reportApiSyncFailure(run.background, error)
-        null
-    } catch (_: BudgetSyncProtocolException) {
-        isServerReachable = true
-        presentSync(run.background, syncPresentation.failed(uiText(Res.string.session_sync_read_failed)))
-        null
+        }
+    return finishSuccessfulSync(run, summary, boundStorage.repository)
+}
+
+private fun TandemMobileSession.reportSyncFailure(
+    background: Boolean,
+    error: Exception,
+) {
+    when (error) {
+        is BudgetSyncRemoteException -> {
+            reportRemoteSyncFailure(background, error)
+        }
+
+        is TandemApiException -> {
+            reportApiSyncFailure(background, error)
+        }
+
+        is BudgetSyncProtocolException -> {
+            isServerReachable = true
+            presentSync(background, syncPresentation.failed(uiText(Res.string.session_sync_read_failed)))
+        }
+
+        else -> {
+            reportUnexpectedSyncFailure(background)
+        }
     }
+}
 
 private fun TandemMobileSession.presentSync(
     background: Boolean,

@@ -33,10 +33,6 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     return refusal == null
 }
 
-/**
- * Makes the device's copy belong to [device]'s account, clearing another account's data first; or why it can't: the
- * sign-in isn't confirmed, or the data it would clear still has changes to send.
- */
 private suspend fun TandemMobileSession.claimBudgetCache(
     store: AppPreferencesStore,
     device: AuthenticatedDevice,

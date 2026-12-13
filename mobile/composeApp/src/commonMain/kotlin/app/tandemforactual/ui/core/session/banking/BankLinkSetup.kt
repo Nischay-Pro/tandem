@@ -16,13 +16,13 @@ import app.tandemforactual.data.regions.global.bank.BankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.delay
 
 private const val BANK_LINK_TIMEOUT_MILLIS = 10L * 60 * 1000
 private const val BANK_LINK_POLL_MILLIS = 3_000L
 
-/** Getting to a bank's accounts: SimpleFIN tokens, and the browser sign-in of the other providers. */
 internal interface BankLinkSetup {
     suspend fun loadBankProviderAccounts(
         provider: BankProvider,
@@ -103,13 +103,11 @@ internal class ApiBankLinkSetup(
         provider: BrowserBankProvider,
         handle: String,
     ): BrowserLinkStatus =
-        recoverExpected(
-            {
-                try {
-                    apiClient.bankLinkStatus(provider, handle)
-                } catch (error: TandemApiException) {
-                    if (isRetryableBankLinkStatusFailure(error)) BrowserLinkStatus.Pending else BrowserLinkStatus.Failed(error.errorCode)
-                }
-            },
-        ) { BrowserLinkStatus.Failed("unexpected_error") }
+        expectedResult { apiClient.bankLinkStatus(provider, handle) }.getOrElse { error ->
+            when {
+                error !is TandemApiException -> BrowserLinkStatus.Failed("unexpected_error")
+                isRetryableBankLinkStatusFailure(error) -> BrowserLinkStatus.Pending
+                else -> BrowserLinkStatus.Failed(error.errorCode)
+            }
+        }
 }

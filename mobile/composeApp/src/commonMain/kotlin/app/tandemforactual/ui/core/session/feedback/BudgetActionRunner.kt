@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetActionFeedbackState
 import app.tandemforactual.ui.core.session.SessionHost
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
@@ -249,7 +250,6 @@ internal class BudgetActionRunner(
         val showRejection: Boolean = true,
     )
 
-    /** One run of a budget action, with what it needs to report how it went. */
     private inner class Attempt(
         val budgetId: String,
         val encryptionPassword: String?,
@@ -261,13 +261,9 @@ internal class BudgetActionRunner(
         private var actionApplied = false
 
         suspend fun run(): Boolean =
-            recoverExpected({
-                try {
-                    applyAndRefresh()
-                } catch (error: TandemApiException) {
-                    rejected(error)
-                }
-            }) { notSent() }
+            expectedResult { applyAndRefresh() }.getOrElse { error ->
+                if (error is TandemApiException) rejected(error) else notSent()
+            }
 
         private suspend fun applyAndRefresh(): Boolean {
             host.apiClient.withExclusiveSession {

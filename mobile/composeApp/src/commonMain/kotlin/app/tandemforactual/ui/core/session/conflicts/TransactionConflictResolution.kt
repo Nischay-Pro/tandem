@@ -104,7 +104,7 @@ internal class TransactionConflictResolution(
     ): UiText =
         recoverExpected(
             {
-                try {
+                run {
                     when (val review = reviewConflict(budgetId, operationId, encryptionPassword, reviewedRevision)) {
                         is ConflictReview.Settled -> {
                             review.message
@@ -119,14 +119,13 @@ internal class TransactionConflictResolution(
                             }
                         }
                     }
-                } catch (error: InvalidLocalWriteException) {
-                    invalidWriteMessage(error)
                 }
             },
-            { uiText(Res.string.session_conflict_unconfirmed) },
+            { error ->
+                if (error is InvalidLocalWriteException) invalidWriteMessage(error) else uiText(Res.string.session_conflict_unconfirmed)
+            },
         )
 
-    /** Confirms the conflict with the server and checks the person reviewed Actual's latest version of the record. */
     private suspend fun reviewConflict(
         budgetId: String,
         operationId: String,

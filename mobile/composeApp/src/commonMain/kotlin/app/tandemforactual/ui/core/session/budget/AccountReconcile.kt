@@ -49,7 +49,6 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
     }
 }
 
-/** Says why nothing can be reconciled yet; true when it can. */
 private fun BudgetEdits.canReconcile(
     localRepository: LocalBudgetRepository?,
     budgetId: String,
@@ -76,9 +75,13 @@ private suspend fun BudgetEdits.saveReconcile(
         localRepository
             .findRecordsByIds(budgetId, "transaction", ids)
             .associateBy(BudgetRecordEntity::recordId)
-    val steps = ids.map { reconcileStep(budgetId, accountId, it, recordsById[it], clearedChoices[it]) }
-    val refusal = steps.filterIsInstance<ReconcileStep.Refused>().firstOrNull()
-    val requests = steps.filterIsInstance<ReconcileStep.Write>().map { it.request }
+    val requests = mutableListOf<LocalWriteRequest>()
+    val refusal =
+        ids
+            .asSequence()
+            .map { reconcileStep(budgetId, accountId, it, recordsById[it], clearedChoices[it]) }
+            .onEach { if (it is ReconcileStep.Write) requests += it.request }
+            .firstNotNullOfOrNull { it as? ReconcileStep.Refused }
     return when {
         refusal != null -> {
             host.reportTransactionWriteMessage(uiText(refusal.message))
@@ -99,7 +102,6 @@ private suspend fun BudgetEdits.saveReconcile(
     }
 }
 
-/** One transaction's part of a reconcile: a write, nothing to change, or why it can't be reconciled yet. */
 private sealed interface ReconcileStep {
     class Write(
         val request: LocalWriteRequest,

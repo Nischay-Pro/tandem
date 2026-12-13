@@ -144,7 +144,6 @@ private sealed interface BackupPreparation {
     ) : BackupPreparation
 }
 
-/** The budget, its password and the backup passphrase, or why the backup has to wait. */
 private suspend fun prepare(
     client: TandemApiClient,
     selected: BackupBudget,

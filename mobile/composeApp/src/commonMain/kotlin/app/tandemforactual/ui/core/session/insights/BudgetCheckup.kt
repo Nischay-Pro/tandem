@@ -14,7 +14,6 @@ import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.ui.core.session.expectedResult
 import kotlinx.serialization.json.JsonObject
 
-/** The budget checkup and rule checks, with the last results kept to show at once. */
 internal interface BudgetCheckup {
     /** The last budget checkup, kept so returning to the screen shows it at once while it checks again. */
     val dataHealthCache: Pair<String, List<HealthIssue>>?

@@ -63,7 +63,6 @@ internal interface SessionHost :
     ): BudgetSyncSummary?
 }
 
-/** What the person is told about the changes they make, and the read-only refusal. */
 internal interface SessionFeedbackHost {
     val feedback: BudgetActionRunner
     val isPerformingBudgetAction: Boolean
@@ -93,7 +92,6 @@ internal interface SessionFeedbackHost {
     suspend fun <T> withoutBudgetActionFeedback(action: suspend () -> T): T = feedback.withoutBudgetActionFeedback(action)
 }
 
-/** The device's copy of the open budget as the session shows it, and whose copy it is. */
 internal interface SessionRecordsHost {
     var pendingWrites: List<OutboxOperationEntity>
     val accountRecords: List<BudgetRecordEntity>

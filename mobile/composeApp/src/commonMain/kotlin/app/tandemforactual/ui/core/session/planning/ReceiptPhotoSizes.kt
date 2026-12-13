@@ -3,13 +3,11 @@ package app.tandemforactual.ui.core.session.planning
 import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotos
 
-/** A longest edge in pixels and the JPEG quality to encode it at. */
 private class ReceiptPhotoStep(
     val edge: Int,
     val jpegQuality: Int,
 )
 
-/** The steps a photo goes down through, the size it aims for and the most it may take. */
 private class ReceiptPhotoPreset(
     val steps: List<ReceiptPhotoStep>,
     val targetBytes: Int,

@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session.budget
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 
-/** Category edits: moving, hiding, renaming and deleting. */
 internal suspend fun BudgetEditQueue.sendCategoryEdit(request: QueuedBudgetReorder): Boolean {
     val key = request.operationId
     val password = request.encryptionPassword
@@ -50,7 +49,6 @@ internal suspend fun BudgetEditQueue.sendCategoryEdit(request: QueuedBudgetReord
     }
 }
 
-/** Category group edits: renaming, deleting, moving, hiding and showing. */
 internal suspend fun BudgetEditQueue.sendCategoryGroupEdit(request: QueuedBudgetReorder): Boolean {
     suspend fun group(
         action: String,
@@ -75,7 +73,6 @@ internal suspend fun BudgetEditQueue.sendCategoryGroupEdit(request: QueuedBudget
     }
 }
 
-/** Creating a group, category, payee or account; records the id Actual gave it. */
 internal suspend fun BudgetEditQueue.sendCreate(request: QueuedBudgetReorder): Dispatched {
     val key = request.operationId
     val password = request.encryptionPassword

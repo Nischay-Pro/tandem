@@ -10,7 +10,6 @@ import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import kotlinx.serialization.json.JsonObject
 
-/** The open budget's planning records, sealed with its key from the keyring. */
 internal interface PlanningStoreAccess {
     var keyring: PlanningKeyring
 

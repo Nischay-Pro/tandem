@@ -214,7 +214,6 @@ internal class PlanningController private constructor(
         launch { store.pendingChanges().collect { pendingChanges = it } }
     }
 
-    /** The planning record groups, each keeping its records in step with the open budget. */
     private class PlanningParts(
         stores: PlanningStoreAccess,
     ) {
@@ -242,7 +241,6 @@ internal class PlanningController private constructor(
     }
 }
 
-/** Whether [next] syncs somewhere other than [current], so the old sync status no longer applies. */
 private fun destinationChanged(
     current: PlanningSyncAccess?,
     next: PlanningSyncAccess,

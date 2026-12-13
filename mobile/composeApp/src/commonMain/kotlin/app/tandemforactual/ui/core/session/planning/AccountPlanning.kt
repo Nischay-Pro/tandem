@@ -29,7 +29,6 @@ import kotlinx.coroutines.launch
 
 private const val MAX_DEVICE_NAME_LENGTH = 40
 
-/** What Tandem keeps about accounts and devices that Actual doesn't: currencies, kinds, icons, rates and device names. */
 internal interface AccountPlanning {
     val accountCurrencies: Map<String, String>
     val accountKinds: Map<String, AccountKind>

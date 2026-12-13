@@ -63,7 +63,6 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
     }
 }
 
-/** Waits until the head's budget is unlocked or another budget can go first; returns the retry signal it saw. */
 private suspend fun BudgetEditQueue.awaitSendableBudget(
     request: QueuedBudgetReorder,
     observedRetrySignal: Int,
@@ -78,10 +77,6 @@ private suspend fun BudgetEditQueue.awaitSendableBudget(
     return observed
 }
 
-/**
- * Sends the head once the budget is writable, the server reachable and new enough; otherwise shows why it waits and
- * waits. Returns the retry signal it saw.
- */
 private suspend fun BudgetEditQueue.sendWhenReady(
     request: QueuedBudgetReorder,
     observedRetrySignal: Int,

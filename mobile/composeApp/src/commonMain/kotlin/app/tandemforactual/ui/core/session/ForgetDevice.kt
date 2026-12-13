@@ -36,7 +36,6 @@ internal suspend fun TandemMobileSession.forgetDeviceLocally() {
     clearDeviceSession()
 }
 
-/** The server no longer knows this device, so there's nothing left to revoke. */
 internal fun TandemApiException.deviceAlreadyForgotten(): Boolean =
     httpStatus == HttpStatus.UNAUTHORIZED || httpStatus == HttpStatus.NOT_FOUND
 

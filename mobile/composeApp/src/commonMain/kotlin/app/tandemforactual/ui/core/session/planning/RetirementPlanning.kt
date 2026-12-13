@@ -26,7 +26,6 @@ import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Retirement plans and what feeds the simulation: pensions, the spouse's benefit, UK relief and the outlook. */
 internal interface RetirementPlanning {
     var retirementProfiles: List<RetirementProfile>
     val pensionEstimates: List<PensionEstimate>

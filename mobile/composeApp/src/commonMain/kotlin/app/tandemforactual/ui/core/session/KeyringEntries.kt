@@ -20,7 +20,6 @@ private inline fun <T> locked(block: () -> T): T {
     }
 }
 
-/** The keyring's named values, kept in the Keystore or Keychain-backed [store], or in memory without one. */
 internal class KeyringEntries(
     private val store: DeviceCredentialStore?,
 ) {
@@ -57,7 +56,6 @@ internal class KeyringEntries(
             values[name] ?: created().also { write(values + (name to it)) }
         }
 
-    /** Stores [value] under [name] unless it's already there; true when it wasn't. */
     fun putIfChanged(
         name: String,
         value: String,
@@ -80,7 +78,6 @@ internal class KeyringEntries(
     }
 }
 
-/** Bumped whenever any keyring in this process writes a budget's entry, so a screen reads it again. */
 internal class KeyringWrites {
     private val writes = mutableStateMapOf<String, Int>()
 

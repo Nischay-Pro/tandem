@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.UiText
 
-/** What the last check, retry or discard of an uncertain write found, and the problem it ran into. */
 internal class UncertainWriteCheck {
     var operation by mutableStateOf<OutboxOperationEntity?>(null)
     var operationId by mutableStateOf<String?>(null)

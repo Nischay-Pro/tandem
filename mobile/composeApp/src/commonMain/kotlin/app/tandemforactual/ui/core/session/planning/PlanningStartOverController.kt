@@ -117,20 +117,16 @@ internal class PlanningStartOverController(
     ): PlanningStartOver =
         recoverExpected(
             {
-                try {
-                    var outcome = PlanningStartOver.FAILED
-                    planning.route.run(budgetId) { transport ->
-                        outcome =
-                            withContext(Dispatchers.Default) {
-                                replaceKeysToStartOver(planning.keyring, planning.planningSync(budgetId, transport), budgetId, stuckOn)
-                            }
-                    }
-                    outcome
-                } catch (_: PlanningResetUnsupportedException) {
-                    PlanningStartOver.UPDATE_SERVER
+                var outcome = PlanningStartOver.FAILED
+                planning.route.run(budgetId) { transport ->
+                    outcome =
+                        withContext(Dispatchers.Default) {
+                            replaceKeysToStartOver(planning.keyring, planning.planningSync(budgetId, transport), budgetId, stuckOn)
+                        }
                 }
+                outcome
             },
-        ) { PlanningStartOver.FAILED }
+        ) { error -> if (error is PlanningResetUnsupportedException) PlanningStartOver.UPDATE_SERVER else PlanningStartOver.FAILED }
 }
 
 /**

@@ -39,6 +39,8 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
     }
 }
 
+internal fun TandemMobileSession.syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
+
 /** Sends unconfirmed edits again, then retries bank links that failed and planning sync that's waiting. */
 internal suspend fun TandemMobileSession.retryFailedWork(
     budgetId: String,
@@ -59,30 +61,23 @@ internal suspend fun TandemMobileSession.loadBudgets() {
     budgetError = null
     isLoadingBudgets = true
     try {
-        recoverExpected({ loadBudgetCatalog() }) {
-            isServerReachable = false
-            budgetError =
-                apiFailureMessage(
-                    "network-error",
-                    null,
-                    ApiFailureContext.SIGN_IN,
-                    uiText(Res.string.session_budgets_load_failed_address),
-                )
-        }
+        recoverExpected({ loadBudgetCatalog() }) { error -> reportBudgetCatalogFailure(error) }
     } finally {
         isLoadingBudgets = false
     }
 }
 
 private suspend fun TandemMobileSession.loadBudgetCatalog() {
-    try {
-        budgets = apiClient.listBudgets()
-        budgetCatalogLoaded = true
-        budgetCatalogVersion += 1
-        isServerReachable = true
-        budgetQueue.retryQueuedBudgetReorders()
-        schedules.retryQueuedScheduleActions()
-    } catch (error: TandemApiException) {
+    budgets = apiClient.listBudgets()
+    budgetCatalogLoaded = true
+    budgetCatalogVersion += 1
+    isServerReachable = true
+    budgetQueue.retryQueuedBudgetReorders()
+    schedules.retryQueuedScheduleActions()
+}
+
+private suspend fun TandemMobileSession.reportBudgetCatalogFailure(error: Exception) {
+    if (error is TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
         isUsingLocalServer = apiClient.isUsingLocalServer
         budgetError = error.userFacingMessage(uiText(Res.string.session_budgets_load_failed))
@@ -93,6 +88,15 @@ private suspend fun TandemMobileSession.loadBudgetCatalog() {
             credentialStorageError = uiText(Res.string.session_credential_expired)
             clearStoredCredential()
         }
+    } else {
+        isServerReachable = false
+        budgetError =
+            apiFailureMessage(
+                "network-error",
+                null,
+                ApiFailureContext.SIGN_IN,
+                uiText(Res.string.session_budgets_load_failed_address),
+            )
     }
 }
 

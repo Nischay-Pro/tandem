@@ -15,6 +15,7 @@ import app.tandemforactual.data.store.markScheduleActionConflict
 import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.markScheduleActionUncertain
 import app.tandemforactual.data.store.returnScheduleActionToQueue
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
@@ -31,7 +32,6 @@ import kotlinx.serialization.json.jsonPrimitive
 private const val QUEUE_RESTORE_RETRY_MILLIS = 1_000L
 private const val SCHEDULE_ACTION_RETRY_INTERVAL_MILLIS = 30_000L
 
-/** Sends queued schedule actions to Actual one at a time, in order, and records each outcome. */
 internal class ScheduleActionSender(
     private val controller: ScheduleActionController,
 ) {
@@ -153,20 +153,15 @@ internal class ScheduleActionSender(
         val localRepository = ready.repository
         isRetryingScheduleAction = true
         return try {
-            recoverExpected(
-                {
-                    try {
-                        sendNow(request, ready)
-                        false
-                    } catch (error: TandemApiException) {
-                        recordFailure(localRepository, request, error)
-                    }
-                },
-            ) {
-                localRepository.returnScheduleActionToQueue(request.operationId, "network-error")
-                host.markServerReachable(false)
-                controller.refreshScheduleActionQueue(request.budgetId)
-                true
+            expectedResult { sendNow(request, ready) }.fold({ false }) { error ->
+                if (error is TandemApiException) {
+                    recordFailure(localRepository, request, error)
+                } else {
+                    localRepository.returnScheduleActionToQueue(request.operationId, "network-error")
+                    host.markServerReachable(false)
+                    controller.refreshScheduleActionQueue(request.budgetId)
+                    true
+                }
             }
         } finally {
             isRetryingScheduleAction = false

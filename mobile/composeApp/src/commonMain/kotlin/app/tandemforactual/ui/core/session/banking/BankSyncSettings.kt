@@ -15,7 +15,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bank_review_save_failed
 import app.tandemforactual.ui.generated.resources.session_bank_schedule_save_failed
 
-/** Actual's bank sync settings for the open budget: how often it syncs and whether new transactions need review. */
 internal interface BankSyncSettings {
     fun syncIntervalMinutesForBudget(budgetId: String): Int?
 

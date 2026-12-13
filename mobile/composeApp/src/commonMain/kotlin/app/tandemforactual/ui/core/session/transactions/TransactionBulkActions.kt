@@ -114,7 +114,6 @@ internal suspend fun TransactionController.mergeTransactions(
     return enqueueBulk(budgetId, writes, uiText(Res.string.session_bulk_merged))
 }
 
-/** The edit of the kept transaction and the delete of the other, or null while either has changes waiting to sync. */
 private fun TransactionController.mergeWrites(
     selection: BulkSelection,
     budgetId: String,

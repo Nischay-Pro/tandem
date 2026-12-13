@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.CryptoPriceSource
 import app.tandemforactual.api.client.CryptoPrices
 import app.tandemforactual.api.client.PriceException
 import app.tandemforactual.data.planning.CryptoHolding
+import app.tandemforactual.ui.core.session.recoverExpected
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 
@@ -104,13 +105,17 @@ internal suspend fun fetchCryptoPrices(
     return CryptoPriceResult(updated, if (problem == null) unknown.distinct() else unknown, problem)
 }
 
-/** One request's prices, null when CoinLore knows none of the coins, or the problem that stops the lookup. */
 private class PriceLookup(
     val prices: CryptoPrices?,
     val problem: CryptoPriceProblem?,
 )
 
 private suspend fun lookUpPrices(
+    source: CryptoPriceSource,
+    ids: Set<String>,
+): PriceLookup = recoverExpected({ lookUpOrExplain(source, ids) }) { PriceLookup(null, CryptoPriceProblem.UNREACHABLE) }
+
+private suspend fun lookUpOrExplain(
     source: CryptoPriceSource,
     ids: Set<String>,
 ): PriceLookup =

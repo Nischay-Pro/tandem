@@ -18,7 +18,6 @@ import app.tandemforactual.data.planning.savingsGoals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Savings goals and the terms and holdings behind accounts: debts, deposits and investments. */
 internal interface SavingsPlanning {
     val savingsGoals: List<SavingsGoal>
     val debtTerms: List<DebtTerms>

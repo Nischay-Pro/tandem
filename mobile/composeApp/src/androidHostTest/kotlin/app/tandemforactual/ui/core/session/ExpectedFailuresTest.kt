@@ -1,6 +1,10 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.ActualServerException
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.store.BudgetSyncProtocolException
+import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.data.store.BudgetSyncTransportException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -24,6 +28,10 @@ class ExpectedFailuresTest {
             val expected =
                 listOf(
                     TandemApiException("address_unreachable"),
+                    ActualServerException("unreachable"),
+                    BudgetSyncRemoteException("server_error"),
+                    BudgetSyncTransportException(IOException("reset")),
+                    BudgetSyncProtocolException("mismatch"),
                     IOException("offline"),
                     IllegalStateException("closed"),
                     IllegalArgumentException("bad row"),

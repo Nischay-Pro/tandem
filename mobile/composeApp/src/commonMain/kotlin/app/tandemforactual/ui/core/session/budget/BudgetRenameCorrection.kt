@@ -50,7 +50,6 @@ internal suspend fun BudgetEditQueue.correctRejectedCategoryRename(
     }
 }
 
-/** The rejected rename a correction replaces, or why it can't be corrected now. */
 private sealed interface RenameTarget {
     class Found(
         val localRepository: LocalBudgetRepository,
@@ -58,7 +57,6 @@ private sealed interface RenameTarget {
     ) : RenameTarget
 }
 
-/** The corrected rename ready to queue, or why the new name can't be used. */
 private sealed interface RenameCorrection {
     class Ready(
         val localRepository: LocalBudgetRepository,

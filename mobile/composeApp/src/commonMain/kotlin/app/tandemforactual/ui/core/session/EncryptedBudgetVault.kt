@@ -69,7 +69,6 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     return EncryptedBudgetUnlockResult.UNLOCKED
 }
 
-/** Downloads the budget into a new vault, kept only once the password opened it. */
 private suspend fun TandemMobileSession.unlockIntoNewVault(
     vault: EncryptedBudgetVault,
     budgetId: String,

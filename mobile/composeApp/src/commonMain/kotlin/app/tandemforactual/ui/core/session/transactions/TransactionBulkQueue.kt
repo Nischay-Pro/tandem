@@ -41,19 +41,20 @@ internal suspend fun TransactionController.enqueueBulk(
     val enqueued =
         savingTransaction(
             {
-                try {
+                run {
                     val queued = repository.enqueueWrites(writes.map(BulkWrite::request))
                     val steps = queued.zip(writes) { write, bulk -> BulkUndoStep(write.operation.operationId, bulk.previous) }
                     host.loadLocalRecords(budgetId)
                     showUndoNotice(message, budgetId) { undoBulk(budgetId, steps) }
                     true
-                } catch (_: LocalOperationConflictException) {
-                    host.reportTransactionWriteMessage(pendingTransactionEditMessage())
-                    false
                 }
             },
             { error ->
-                host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_bulk_change_failed)))
+                if (error is LocalOperationConflictException) {
+                    host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+                } else {
+                    host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_bulk_change_failed)))
+                }
                 false
             },
         )

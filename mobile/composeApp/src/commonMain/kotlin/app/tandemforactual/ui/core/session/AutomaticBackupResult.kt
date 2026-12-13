@@ -151,6 +151,8 @@ data class AutomaticBackupResult(
                 }) { BackupProblem.valueOf(destination.name) }
             } catch (error: BackupProblemException) {
                 error.problem
+            } catch (_: PlatformAccessException) {
+                BackupProblem.valueOf(destination.name)
             }
 
         private fun destinations(value: String): Set<BackupDestination> =

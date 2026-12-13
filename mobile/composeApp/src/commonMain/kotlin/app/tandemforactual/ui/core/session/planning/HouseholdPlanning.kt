@@ -20,7 +20,6 @@ import app.tandemforactual.data.planning.sharedBills
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Money shared with others and when pay arrives: shared bills, reimbursements, the household and the pay schedule. */
 internal interface HouseholdPlanning {
     var reimbursements: List<Reimbursement>
     var sharedBills: List<SharedBill>
