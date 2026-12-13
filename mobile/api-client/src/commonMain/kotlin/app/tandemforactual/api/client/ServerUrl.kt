@@ -43,17 +43,12 @@ internal fun parseServerUrl(
     return url
 }
 
-private fun urlOrInvalid(address: String): Url {
-    val failure =
-        try {
-            return Url(address)
-        } catch (error: URLParserException) {
-            error
-        } catch (error: IllegalArgumentException) {
-            error
-        }
-    throw TandemApiException("invalid-server-url", cause = failure)
-}
+private fun urlOrInvalid(address: String): Url =
+    try {
+        Url(address)
+    } catch (error: URLParserException) {
+        throw TandemApiException("invalid-server-url", cause = error)
+    }
 
 fun isLocalHttpHost(value: String): Boolean {
     val host =
