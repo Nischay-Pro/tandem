@@ -38,6 +38,27 @@ class PlatformFailureOutcomesTest {
         }
 
     @Test
+    fun aRevokedBackupFolderIsTheFolderProblemAndWebDavStillQueues() =
+        runBlocking {
+            val result =
+                AutomaticBackupResult.deliver(
+                    toFolder = { throw SecurityException("folder access revoked") },
+                    queueWebDav = {},
+                )
+
+            assertEquals(AutomaticBackupResult.Outcome.SAVED, result.outcome)
+            assertEquals(BackupProblem.FOLDER, result.problem)
+            assertEquals(emptySet<BackupDestination>(), result.savedTo)
+            assertEquals(setOf(BackupDestination.WEBDAV), result.waiting)
+        }
+
+    @Test
+    fun securityErrorsAfterTheFolderCheckLeavePlanningSyncWaiting() =
+        runBlocking {
+            assertEquals(PlanningSyncStatus.WAITING, planningSyncOutcome { throw SecurityException("folder access revoked") })
+        }
+
+    @Test
     fun sqlCipherErrorsOutsideAndroidxLeavePlanningSyncWaiting() =
         runBlocking {
             assertEquals(PlanningSyncStatus.WAITING, planningSyncOutcome { throw SQLiteFullException("database or disk is full") })

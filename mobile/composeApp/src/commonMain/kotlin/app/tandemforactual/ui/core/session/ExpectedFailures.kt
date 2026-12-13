@@ -39,6 +39,8 @@ internal inline fun <T> expectedResult(work: () -> T): Result<T> =
         Result.failure(error)
     } catch (error: PlatformProviderException) {
         Result.failure(error)
+    } catch (error: PlatformAccessException) {
+        Result.failure(error)
     } catch (error: IllegalStateException) {
         Result.failure(error)
     } catch (error: IllegalArgumentException) {
