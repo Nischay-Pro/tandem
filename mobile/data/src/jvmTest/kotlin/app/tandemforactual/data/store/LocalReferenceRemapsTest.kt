@@ -1,0 +1,183 @@
+package app.tandemforactual.data.store
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlinx.coroutines.runBlocking
+
+class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
+    @Test
+    fun remapPendingCategoryReferencesRewritesMatchingQueuedTransactionsOnly() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        transaction(recordId = "txn-remap", categoryId = "temporary-category"),
+                        transaction(recordId = "txn-keep", categoryId = "other-category"),
+                    ),
+                )
+                repository.queueReference(
+                    "remap",
+                    "txn-remap",
+                    "category",
+                    "temporary-category",
+                    PROJECTION.copy(categoryId = "temporary-category"),
+                )
+                repository.queueReference("keep", "txn-keep", "category", "other-category", PROJECTION.copy(categoryId = "other-category"))
+
+                assertEquals(
+                    1,
+                    repository.remapPendingCategoryReferences(
+                        BUDGET,
+                        "temporary-category",
+                        "actual-category",
+                    ),
+                )
+                val remapped = repository.findWrite("op-remap")
+                assertNotNull(remapped)
+                assertEquals("""{"category":"actual-category"}""", remapped.patchJson)
+                assertEquals(
+                    """{"id":"txn-remap","amount":1200,"category":"actual-category"}""",
+                    remapped.optimisticJson,
+                )
+                assertEquals("actual-category", remapped.optimisticCategoryId)
+                assertEquals(
+                    "actual-category",
+                    repository.findRecord(BUDGET, "transaction", "txn-remap")?.categoryId,
+                )
+                val unchanged = repository.findWrite("op-keep")
+                assertNotNull(unchanged)
+                assertEquals("""{"category":"other-category"}""", unchanged.patchJson)
+                assertEquals("other-category", unchanged.optimisticCategoryId)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun remapPendingPayeeReferencesRewritesQueuedTransactionsAfterOfflinePayeeCreate() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        transaction(recordId = "txn-payee", payeeId = "temporary-payee"),
+                        transaction(recordId = "txn-other-payee", payeeId = "other-payee"),
+                    ),
+                )
+                repository.queueReference(
+                    "payee-remap",
+                    "txn-payee",
+                    "payee",
+                    "temporary-payee",
+                    PROJECTION.copy(payeeId = "temporary-payee"),
+                )
+                repository.queueReference(
+                    "other-payee",
+                    "txn-other-payee",
+                    "payee",
+                    "other-payee",
+                    PROJECTION.copy(payeeId = "other-payee"),
+                )
+
+                assertEquals(1, repository.remapPendingPayeeReferences(BUDGET, "temporary-payee", "actual-payee"))
+
+                val remapped = repository.findWrite("op-payee-remap")
+                assertNotNull(remapped)
+                assertEquals("""{"payee":"actual-payee"}""", remapped.patchJson)
+                assertEquals("""{"id":"txn-payee","amount":1200,"payee":"actual-payee"}""", remapped.optimisticJson)
+                assertEquals("actual-payee", remapped.optimisticPayeeId)
+                assertEquals("actual-payee", repository.findRecord(BUDGET, "transaction", "txn-payee")?.payeeId)
+                assertEquals("other-payee", repository.findWrite("op-other-payee")?.optimisticPayeeId)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun saveLocalPayeeCreatesAndUpdatesTheLocalPayeeRecord() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+
+                repository.saveLocalPayee(BUDGET, "temporary-payee", "Corner Market")
+                val created = assertNotNull(repository.findRecord(BUDGET, "payee", "temporary-payee"))
+                assertEquals("""{"id":"temporary-payee","name":"Corner Market"}""", created.localJson)
+                assertEquals("Corner Market", created.displayName)
+                assertFalse(created.localDeleted)
+                assertFalse(created.remoteDeleted)
+
+                repository.saveLocalPayee(BUDGET, "temporary-payee", "Corner Market Grocery")
+                val updated = assertNotNull(repository.findRecord(BUDGET, "payee", "temporary-payee"))
+                assertEquals("""{"id":"temporary-payee","name":"Corner Market Grocery"}""", updated.localJson)
+                assertEquals("Corner Market Grocery", updated.displayName)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun remapPendingAccountReferencesRewritesQueuedTransactionsAfterOfflineAccountCreate() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(transaction(recordId = "txn-account", accountId = "temporary-account")),
+                )
+                repository.queueReference(
+                    "account-remap",
+                    "txn-account",
+                    "account",
+                    "temporary-account",
+                    PROJECTION.copy(accountId = "temporary-account", payeeId = null),
+                )
+
+                assertEquals(1, repository.remapPendingAccountReferences(BUDGET, "temporary-account", "actual-account"))
+
+                val remapped = repository.findWrite("op-account-remap")
+                assertNotNull(remapped)
+                assertEquals("""{"account":"actual-account"}""", remapped.patchJson)
+                assertEquals("""{"id":"txn-account","amount":1200,"account":"actual-account"}""", remapped.optimisticJson)
+                assertEquals("actual-account", remapped.optimisticAccountId)
+                assertEquals("actual-account", repository.findRecord(BUDGET, "transaction", "txn-account")?.accountId)
+            } finally {
+                database.close()
+            }
+        }
+
+    private suspend fun LocalBudgetRepository.queueReference(
+        name: String,
+        recordId: String,
+        field: String,
+        value: String,
+        projection: LocalRecordProjection,
+    ) {
+        enqueueWrite(
+            updateRequest(
+                operationId = "op-$name",
+                idempotencyKey = "key-$name",
+                recordId = recordId,
+                patch = """{"$field":"$value"}""",
+                optimistic = """{"id":"$recordId","amount":1200,"$field":"$value"}""",
+                projection = projection,
+            ),
+        )
+    }
+}
+
+private val PROJECTION = LocalRecordProjection("2026-10-01", "checking", "food", "market", 1200L, null)

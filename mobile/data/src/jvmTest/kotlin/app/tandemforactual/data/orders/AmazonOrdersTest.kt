@@ -107,7 +107,12 @@ class AmazonOrdersTest {
     fun readsTheUnitPriceWhenThereIsNoTotal() {
         val rows =
             readOrderCsv(
-                "Order ID,Order Date,Unit Price,Quantity,Product Name\n9,2026-11-01,2.50,2,Pen\n10,2026-11-01,1.00,x,Ink\n11,2026-11-01,,1,Nib",
+                listOf(
+                    "Order ID,Order Date,Unit Price,Quantity,Product Name",
+                    "9,2026-11-01,2.50,2,Pen",
+                    "10,2026-11-01,1.00,x,Ink",
+                    "11,2026-11-01,,1,Nib",
+                ).joinToString("\n"),
             )
         assertTrue(isAmazonOrderHistory(rows.first()))
         val read = parseAmazonOrders(rows)

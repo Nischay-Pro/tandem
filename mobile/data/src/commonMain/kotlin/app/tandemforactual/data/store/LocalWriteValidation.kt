@@ -2,105 +2,33 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.put
-
-internal fun JsonObject.toProjection(): LocalRecordProjection =
-    LocalRecordProjection(
-        recordDate = firstString("date", "recordDate"),
-        accountId = firstString("account", "accountId"),
-        categoryId = firstString("category", "categoryId"),
-        payeeId = firstString("payee", "payeeId"),
-        amountMinor = firstLong("amount", "amountMinor"),
-        budgetMonth = firstString("month", "budgetMonth"),
-    )
-
-private fun JsonObject.firstString(vararg names: String): String? =
-    names.firstNotNullOfOrNull { name ->
-        (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
-    }
-
-private fun JsonObject.firstLong(vararg names: String): Long? =
-    names.firstNotNullOfOrNull { name ->
-        (this[name] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull
-    }
 
 internal suspend fun LocalBudgetRepository.validateWriteBase(
     request: LocalWriteRequest,
     current: BudgetRecordEntity?,
 ) {
-    if (request.action == LocalWriteAction.CREATE) {
-        if (current != null && !current.remoteDeleted && current.remoteJson != null) {
-            throw InvalidLocalWriteException("A record with this ID already exists")
-        }
-        return
-    }
-    if (current == null || current.remoteDeleted || current.remoteJson == null) {
-        throw InvalidLocalWriteException("A remote base record is required for this write")
-    }
-    if (current.remoteRevision != request.baseRevision) {
-        throw InvalidLocalWriteException("The cached transaction has changed")
-    }
-}
+    val problem =
+        when {
+            request.action == LocalWriteAction.CREATE -> {
+                "A record with this ID already exists".takeIf { current != null && !current.remoteDeleted && current.remoteJson != null }
+            }
 
-internal suspend fun LocalBudgetRepository.applyLocalOverlay(
-    dao: app.tandemforactual.data.database.BudgetRecordDao,
-    current: BudgetRecordEntity?,
-    request: LocalWriteRequest,
-) {
-    val localDeleted = request.action == LocalWriteAction.DELETE
-    val projection = request.optimisticProjection
-    val metadata = request.optimisticJson?.let(::parseDisplayMetadata)
-    val searchMetadata = request.optimisticJson?.takeIf { request.recordType == "transaction" }?.let(::parseTransactionSearchMetadata)
-    val entity =
-        current?.copy(
-            localJson = request.optimisticJson,
-            localDeleted = localDeleted,
-            recordDate = if (projection == null) current.recordDate else projection.recordDate,
-            accountId = if (projection == null) current.accountId else projection.accountId,
-            categoryId = if (projection == null) current.categoryId else projection.categoryId,
-            payeeId = if (projection == null) current.payeeId else projection.payeeId,
-            amountMinor = if (projection == null) current.amountMinor else projection.amountMinor,
-            budgetMonth = if (projection == null) current.budgetMonth else projection.budgetMonth,
-            displayName = if (request.optimisticJson == null) current.displayName else metadata?.displayName,
-            notes = if (request.optimisticJson == null) current.notes else metadata?.notes,
-            cleared = if (request.optimisticJson == null) current.cleared else searchMetadata?.cleared,
-            reconciled = if (request.optimisticJson == null) current.reconciled else searchMetadata?.reconciled,
-            approved = if (request.optimisticJson == null) current.approved else searchMetadata?.approved,
-            matched = if (request.optimisticJson == null) current.matched else searchMetadata?.matched,
-            transfer = if (request.optimisticJson == null) current.transfer else searchMetadata?.transfer,
-            isParent = if (request.optimisticJson == null) current.isParent else searchMetadata?.isParent ?: false,
-        ) ?: BudgetRecordEntity(
-            budgetId = request.budgetId,
-            recordType = request.recordType,
-            recordId = request.recordId,
-            remoteJson = null,
-            remoteRevision = null,
-            localJson = request.optimisticJson,
-            localDeleted = localDeleted,
-            remoteDeleted = false,
-            syncGeneration = "",
-            recordDate = projection?.recordDate,
-            accountId = projection?.accountId,
-            categoryId = projection?.categoryId,
-            payeeId = projection?.payeeId,
-            amountMinor = projection?.amountMinor,
-            budgetMonth = projection?.budgetMonth,
-            displayName = metadata?.displayName,
-            notes = metadata?.notes,
-            cleared = searchMetadata?.cleared,
-            reconciled = searchMetadata?.reconciled,
-            approved = searchMetadata?.approved,
-            matched = searchMetadata?.matched,
-            transfer = searchMetadata?.transfer,
-            isParent = searchMetadata?.isParent ?: false,
-        )
-    dao.put(entity)
+            current == null || current.remoteDeleted || current.remoteJson == null -> {
+                "A remote base record is required for this write"
+            }
+
+            current.remoteRevision != request.baseRevision -> {
+                "The cached transaction has changed"
+            }
+
+            else -> {
+                null
+            }
+        }
+    if (problem != null) throw InvalidLocalWriteException(problem)
 }
 
 internal fun LocalBudgetRepository.validateWriteRequest(request: LocalWriteRequest) {
@@ -111,31 +39,35 @@ internal fun LocalBudgetRepository.validateWriteRequest(request: LocalWriteReque
     requireIdentifier(request.recordId, "recordId")
     validateJsonObject(request.patchJson, "patchJson")
     when (request.action) {
-        LocalWriteAction.CREATE -> {
-            if (request.baseRevision != null || request.baseSnapshotJson != null) {
-                throw InvalidLocalWriteException("Creates cannot include a remote base")
-            }
-            validateJsonObject(request.optimisticJson, "optimisticJson")
-            requireOptimisticProjection(request)
-        }
+        LocalWriteAction.CREATE -> validateCreate(request)
+        LocalWriteAction.UPDATE -> validateUpdate(request)
+        LocalWriteAction.DELETE -> validateDelete(request)
+    }
+}
 
-        LocalWriteAction.UPDATE -> {
-            requireIdentifier(request.baseRevision, "baseRevision")
-            validateJsonObject(request.baseSnapshotJson, "baseSnapshotJson")
-            validateJsonObject(request.optimisticJson, "optimisticJson")
-            requireOptimisticProjection(request)
-        }
+private fun LocalBudgetRepository.validateCreate(request: LocalWriteRequest) {
+    if (request.baseRevision != null || request.baseSnapshotJson != null) {
+        throw InvalidLocalWriteException("Creates cannot include a remote base")
+    }
+    validateJsonObject(request.optimisticJson, "optimisticJson")
+    requireOptimisticProjection(request)
+}
 
-        LocalWriteAction.DELETE -> {
-            requireIdentifier(request.baseRevision, "baseRevision")
-            validateJsonObject(request.baseSnapshotJson, "baseSnapshotJson")
-            if (request.optimisticJson != null) {
-                throw InvalidLocalWriteException("Deletes cannot include an optimistic record")
-            }
-            if (request.optimisticProjection != null) {
-                throw InvalidLocalWriteException("Deletes cannot include an optimistic projection")
-            }
-        }
+private fun LocalBudgetRepository.validateUpdate(request: LocalWriteRequest) {
+    requireIdentifier(request.baseRevision, "baseRevision")
+    validateJsonObject(request.baseSnapshotJson, "baseSnapshotJson")
+    validateJsonObject(request.optimisticJson, "optimisticJson")
+    requireOptimisticProjection(request)
+}
+
+private fun LocalBudgetRepository.validateDelete(request: LocalWriteRequest) {
+    requireIdentifier(request.baseRevision, "baseRevision")
+    validateJsonObject(request.baseSnapshotJson, "baseSnapshotJson")
+    if (request.optimisticJson != null) {
+        throw InvalidLocalWriteException("Deletes cannot include an optimistic record")
+    }
+    if (request.optimisticProjection != null) {
+        throw InvalidLocalWriteException("Deletes cannot include an optimistic projection")
     }
 }
 
@@ -154,8 +86,6 @@ internal fun LocalBudgetRepository.validateJsonObject(
     }
     return try {
         Json.parseToJsonElement(value).jsonObject
-    } catch (error: SerializationException) {
-        throw InvalidLocalWriteException("$name must contain a JSON object", error)
     } catch (error: IllegalArgumentException) {
         throw InvalidLocalWriteException("$name must contain a JSON object", error)
     }
@@ -173,22 +103,26 @@ internal fun LocalBudgetRepository.requireIdentifier(
 internal fun LocalBudgetRepository.matchesRequest(
     operation: OutboxOperationEntity,
     request: LocalWriteRequest,
-): Boolean =
-    operation.operationId == request.operationId &&
-        operation.budgetId == request.budgetId &&
-        operation.recordType == request.recordType &&
-        operation.recordId == request.recordId &&
-        operation.action == request.action.name &&
-        operation.baseRevision == request.baseRevision &&
-        operation.baseSnapshotJson == request.baseSnapshotJson &&
-        operation.patchJson == request.patchJson &&
-        operation.optimisticJson == request.optimisticJson &&
-        operation.optimisticRecordDate == request.optimisticProjection?.recordDate &&
-        operation.optimisticAccountId == request.optimisticProjection?.accountId &&
-        operation.optimisticCategoryId == request.optimisticProjection?.categoryId &&
-        operation.optimisticPayeeId == request.optimisticProjection?.payeeId &&
-        operation.optimisticAmountMinor == request.optimisticProjection?.amountMinor &&
-        operation.optimisticBudgetMonth == request.optimisticProjection?.budgetMonth
+): Boolean {
+    val projection = request.optimisticProjection
+    return listOf(
+        operation.operationId to request.operationId,
+        operation.budgetId to request.budgetId,
+        operation.recordType to request.recordType,
+        operation.recordId to request.recordId,
+        operation.action to request.action.name,
+        operation.baseRevision to request.baseRevision,
+        operation.baseSnapshotJson to request.baseSnapshotJson,
+        operation.patchJson to request.patchJson,
+        operation.optimisticJson to request.optimisticJson,
+        operation.optimisticRecordDate to projection?.recordDate,
+        operation.optimisticAccountId to projection?.accountId,
+        operation.optimisticCategoryId to projection?.categoryId,
+        operation.optimisticPayeeId to projection?.payeeId,
+        operation.optimisticAmountMinor to projection?.amountMinor,
+        operation.optimisticBudgetMonth to projection?.budgetMonth,
+    ).all { (stored, requested) -> stored == requested }
+}
 
 internal fun LocalWriteRequest.toEntity(): OutboxOperationEntity =
     OutboxOperationEntity(

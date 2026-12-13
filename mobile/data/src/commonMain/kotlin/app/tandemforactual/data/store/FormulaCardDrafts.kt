@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.calendar.CivilCalendar
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -147,7 +148,7 @@ val FORMULA_HELP_FUNCTIONS =
         "CONCATENATE",
     )
 
-private fun firstOfMonth(today: String) = today.take(7) + "-01"
+private fun firstOfMonth(today: String) = today.take(CivilCalendar.MONTH_TEXT_LENGTH) + "-01"
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)
 

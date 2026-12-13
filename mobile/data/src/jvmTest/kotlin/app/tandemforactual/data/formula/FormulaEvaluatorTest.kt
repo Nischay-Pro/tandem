@@ -102,23 +102,23 @@ class FormulaEvaluatorTest {
 
     @Test
     fun textAndOtherValuesTurnIntoNumbersAsTheEngineTurnsThem() {
-        assertEquals(12.0, number("=\"3\"*\"4\""))
+        assertEquals(12.0, number("""="3"*"4""""))
         assertEquals(1.0, number("=\"50%\"*2"))
         assertEquals(6.0, number("=\"$5\"+1"))
         assertEquals(6.0, number("=\"5$\"+1"))
         assertEquals(1.0, number("=\" \"+1"))
         assertEquals(2.0, number("=TRUE()+1"))
-        assertEquals(1.0, number("=\"2024-01-02\"-\"2024-01-01\""))
+        assertEquals(1.0, number("""="2024-01-02"-"2024-01-01""""))
         assertEquals(45658.0, number("=\"01/01/2025\"+0"))
-        assertEquals(1.0, number("=\"2024-02-29\"-\"2024-02-28\""))
+        assertEquals(1.0, number("""="2024-02-29"-"2024-02-28""""))
         assertEquals(0.03, number("=\"3\"%"))
         assertEquals(1.0, number("=A1+1"))
         listOf("=1+\"x\"", "=\"abc%\"+1", "=\"2023-02-29\"+0", "=\"2024-04-31\"+0", "=\"2024-13-01\"+0", "=-\"x\"").forEach {
             assertEquals(FormulaErrorType.VALUE, error(it), it)
         }
-        assertEquals(FormulaErrorType.VALUE, error("=QUERY_EXTRACT_CATEGORIES(\"q\")&\"\""))
+        assertEquals(FormulaErrorType.VALUE, error("""=QUERY_EXTRACT_CATEGORIES("q")&"""""))
         assertEquals(FormulaErrorType.VALUE, error("=QUERY_EXTRACT_CATEGORIES(\"one\")+1"))
-        assertEquals("c1", text("=QUERY_EXTRACT_CATEGORIES(\"one\")&\"\""))
+        assertEquals("c1", text("""=QUERY_EXTRACT_CATEGORIES("one")&"""""))
     }
 
     @Test
@@ -127,11 +127,11 @@ class FormulaEvaluatorTest {
         assertEquals("xFALSE", text("=A1&\"x\"&FALSE()"))
         assertEquals("x", text("=+\"x\""))
         assertEquals("", text("=\"\""))
-        assertEquals(true, bool("=\"A\"=\"a\""))
-        assertEquals(true, bool("=\"é\"=\"E\""))
-        assertEquals(true, bool("=\"b\">\"A\""))
-        assertEquals(true, bool("=\"abc\"<\"abd\""))
-        assertEquals(true, bool("=\"02/01/2024\"=\"2024-01-02\""))
+        assertEquals(true, bool("""="A"="a""""))
+        assertEquals(true, bool("""="é"="E""""))
+        assertEquals(true, bool("""="b">"A""""))
+        assertEquals(true, bool("""="abc"<"abd""""))
+        assertEquals(true, bool("""="02/01/2024"="2024-01-02""""))
         assertEquals(true, bool("=1<\"a\""))
         assertEquals(true, bool("=TRUE()>\"z\""))
         assertEquals(true, bool("=TRUE()>FALSE()"))

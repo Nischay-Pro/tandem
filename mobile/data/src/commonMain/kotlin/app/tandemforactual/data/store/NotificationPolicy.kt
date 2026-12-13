@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -79,6 +80,7 @@ data class NotificationPolicy(
         const val TIME_SENSITIVE_BILLS = "timeSensitiveBillAlerts"
         const val DEFAULT_LARGE_TRANSACTION_MINOR = 50_000L
         const val DEFAULT_BILL_LEAD_DAYS = 3
+        const val MAX_BILL_LEAD_DAYS = 14
 
         fun read(preferences: Map<String, String>): NotificationPolicy =
             NotificationPolicy(
@@ -88,7 +90,7 @@ data class NotificationPolicy(
                 quietHours = QuietHours.parse(preferences[QUIET_HOURS]),
                 largeTransactionMinor =
                     preferences[LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: DEFAULT_LARGE_TRANSACTION_MINOR,
-                billLeadDays = preferences[BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, 14) ?: DEFAULT_BILL_LEAD_DAYS,
+                billLeadDays = preferences[BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, MAX_BILL_LEAD_DAYS) ?: DEFAULT_BILL_LEAD_DAYS,
                 hideAmounts = preferences["privacyModeEnabled"] == "true",
                 encryptedDetails = preferences[ENCRYPTED_DETAILS] == "true",
                 timeSensitiveBills = preferences[TIME_SENSITIVE_BILLS] == "true",
@@ -164,13 +166,7 @@ suspend fun unannouncedSchedules(
     key: String,
     due: List<DueSchedule>,
 ): List<DueSchedule> {
-    val announced =
-        preferences
-            .read()[key]
-            .orEmpty()
-            .split(',')
-            .filter(String::isNotEmpty)
-            .toSet()
+    val announced = preferences.announcedIds(key).orEmpty()
     preferences.putValue(key, due.joinToString(",") { it.key })
     return due.filterNot { it.key in announced }
 }
@@ -211,91 +207,12 @@ suspend fun upcomingBillsAlert(
     )
 }
 
-/**
- * Spending of at least [NotificationPolicy.largeTransactionMinor] in the last few days, announced once each. A split
- * counts by its total, transfers between accounts never count, and the first check only notes what is already there.
- */
-suspend fun largeTransactionAlert(
-    repository: LocalBudgetRepository,
-    preferences: AppPreferencesStore,
-    budgetId: String,
-    today: String,
-    policy: NotificationPolicy,
-    formatAmount: (Long) -> String,
-): LocalAlert? {
-    val large =
-        repository
-            .findRecords(budgetId, "transaction", fromDate = ActualDates.addDays(today, -LARGE_TRANSACTION_WINDOW_DAYS))
-            .filter { (it.amountMinor ?: 0) <= -policy.largeTransactionMinor && it.transfer != true && !it.isSplitLine() }
-    val key = "internal:announced-large:$budgetId"
-    val announced =
-        preferences
-            .read()[key]
-            ?.split(',')
-            ?.filter(String::isNotEmpty)
-            ?.toSet()
-    preferences.putValue(key, large.joinToString(",") { it.recordId })
-    if (announced == null) return null
-    val fresh = large.filterNot { it.recordId in announced }
-    if (fresh.isEmpty()) return null
-    val first = fresh.first()
-    val payee = first.payeeId?.let { repository.findRecord(budgetId, "payee", it)?.displayName }
-    val message =
-        when {
-            fresh.size > 1 -> "${fresh.size} large transactions came in. Open Tandem to check them."
-            policy.hideAmounts -> "A large transaction${payee?.let { " at $it" }.orEmpty()} came in."
-            else -> "${formatAmount(-(first.amountMinor ?: 0))}${payee?.let { " at $it" }.orEmpty()} came in."
-        }
-    return LocalAlert(AlertKind.LARGE_TRANSACTION, "Large transaction", message)
-}
-
-/**
- * New transactions in on-budget accounts from the last couple of weeks that still need a category, announced once each.
- * The first check only notes what is already waiting, so turning this on doesn't announce an old backlog.
- */
-suspend fun uncategorizedAlert(
-    repository: LocalBudgetRepository,
-    preferences: AppPreferencesStore,
-    budgetId: String,
-    today: String,
-    policy: NotificationPolicy,
-    minuteOfDay: Int,
-    formatAmount: (Long) -> String,
-): LocalAlert? {
-    val offBudget =
-        repository
-            .findRecords(budgetId, "account")
-            .filter { account -> account.body()?.get("offbudget")?.let { (it as? JsonPrimitive)?.booleanOrNull } == true }
-            .map { it.recordId }
-            .toSet()
-    val waiting =
-        repository
-            .findRecords(budgetId, "transaction", fromDate = ActualDates.addDays(today, -UNCATEGORIZED_WINDOW_DAYS))
-            .filter { it.categoryId == null && !it.isParent && it.transfer != true && it.accountId !in offBudget && !it.localDeleted }
-    val key = "internal:announced-uncategorized:$budgetId"
-    val announced =
-        preferences
-            .read()[key]
-            ?.split(',')
-            ?.filter(String::isNotEmpty)
-            ?.toSet()
-    val held = announced != null && policy.holds(AlertKind.UNCATEGORIZED, minuteOfDay)
-    preferences.putValue(key, waiting.filter { !held || it.recordId in announced }.joinToString(",") { it.recordId })
-    if (announced == null || !policy.allows(AlertKind.UNCATEGORIZED, minuteOfDay)) return null
-    val fresh = waiting.filterNot { it.recordId in announced }
-    if (fresh.isEmpty()) return null
-    if (fresh.size >
-        1
-    ) {
-        return LocalAlert(AlertKind.UNCATEGORIZED, "New transactions to categorize", "${fresh.size} new transactions need a category.")
-    }
-    val only = fresh.single()
-    val payee = only.payeeId?.let { repository.findRecord(budgetId, "payee", it)?.displayName }
-    val at = payee?.let { " at $it" }.orEmpty()
-    val message =
-        if (policy.hideAmounts) "A transaction$at needs a category." else "${formatAmount(-(only.amountMinor ?: 0))}$at needs a category."
-    return LocalAlert(AlertKind.UNCATEGORIZED, "New transaction to categorize", message)
-}
+/** The ids already announced under [key], or null before the first check. */
+internal suspend fun AppPreferencesStore.announcedIds(key: String): Set<String>? =
+    read()[key]
+        ?.split(',')
+        ?.filter(String::isNotEmpty)
+        ?.toSet()
 
 /** Bank links whose last sync failed and that haven't been announced since they started failing. */
 suspend fun bankSyncFailureAlert(
@@ -315,8 +232,7 @@ suspend fun bankSyncFailureAlert(
             .toSet()
     val held = policy.holds(AlertKind.BANK_SYNC_FAILURE, minuteOfDay)
     preferences.putValue(key, failingAccounts.filter { !held || it in announced }.joinToString("\n"))
-    if (!policy.allows(AlertKind.BANK_SYNC_FAILURE, minuteOfDay)) return null
-    val fresh = failingAccounts.filterNot { it in announced }
+    val fresh = if (policy.allows(AlertKind.BANK_SYNC_FAILURE, minuteOfDay)) failingAccounts.filterNot { it in announced } else emptyList()
     if (fresh.isEmpty()) return null
     val message =
         if (fresh.size == 1) {
@@ -327,14 +243,5 @@ suspend fun bankSyncFailureAlert(
     return LocalAlert(AlertKind.BANK_SYNC_FAILURE, "Bank sync failed", message)
 }
 
-private const val LARGE_TRANSACTION_WINDOW_DAYS = 3
-private const val UNCATEGORIZED_WINDOW_DAYS = 14
-
-internal fun app.tandemforactual.data.database.BudgetRecordEntity.body(): JsonObject? =
+internal fun BudgetRecordEntity.body(): JsonObject? =
     runCatching { Json.parseToJsonElement(localJson ?: remoteJson ?: "") as? JsonObject }.getOrNull()
-
-private fun app.tandemforactual.data.database.BudgetRecordEntity.isSplitLine(): Boolean {
-    val body = body() ?: return false
-    return listOf("isChild", "is_child").any { (body[it] as? JsonPrimitive)?.booleanOrNull == true } ||
-        listOf("parentId", "parent_id").any { (body[it] as? JsonPrimitive)?.contentOrNull != null }
-}
