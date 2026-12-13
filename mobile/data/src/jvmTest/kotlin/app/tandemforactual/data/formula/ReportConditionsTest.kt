@@ -70,6 +70,8 @@ class ReportConditionsTest {
         assertFalse(one("category", "is", "null", blank.copy(transfer = true)))
         assertTrue(one("category", "isNot", "null"))
         assertFalse(one("category", "isNot", "null", lunch.copy(parent = true)))
+        assertTrue(one("category", "contains", "null"))
+        assertFalse(one("category", "doesNotContain", "null"))
         assertTrue(one("payee", "is", "\"p1\""))
         assertTrue(one("payee", "is", "null", blank))
         assertTrue(one("payee", "isNot", "\"p2\""))

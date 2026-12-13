@@ -182,8 +182,8 @@ internal object TransactionSchema {
         if (row["sort_order"] == null) row["sort_order"] = now
         if (row["cleared"] == null) row["cleared"] = true
         if (row["reconciled"] == null) row["reconciled"] = false
-        require(row["account"] != null) { requiredField("account") }
-        require(row["date"] != null) { requiredField("date") }
+        require(row["account"] != null) { """"account" is required for table "transactions"""" }
+        require(row["date"] != null) { """"date" is required for table "transactions"""" }
         return conform(row, skipNull = true)
     }
 
@@ -220,6 +220,4 @@ internal object TransactionSchema {
                 value
             }
         }
-
-    private fun requiredField(field: String): String = """"$field" is required for table "transactions""""
 }
