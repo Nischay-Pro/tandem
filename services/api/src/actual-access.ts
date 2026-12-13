@@ -65,7 +65,6 @@ export class ActualBudgetAccess implements BudgetAccess {
     if (!budgets) {
       budgets = this.fetchBudgets(token, cacheKey);
       this.pending.set(cacheKey, budgets);
-      void budgets.finally(() => this.pending.delete(cacheKey));
     }
     return budgets.then((lookup) =>
       lookup.access !== "allowed"
@@ -77,41 +76,55 @@ export class ActualBudgetAccess implements BudgetAccess {
   }
 
   private async fetchBudgets(token: string, cacheKey: string): Promise<Lookup> {
-    let response: Awaited<ReturnType<Fetch>>;
     try {
-      response = await this.fetcher(
-        `${this.actualServerUrl}/sync/list-user-files`,
-        {
-          headers: { "x-actual-token": token },
-          signal: AbortSignal.timeout(5_000),
-          redirect: "error",
-        },
+      let response: Awaited<ReturnType<Fetch>>;
+      try {
+        response = await this.fetcher(
+          `${this.actualServerUrl}/sync/list-user-files`,
+          {
+            headers: { "x-actual-token": token },
+            signal: AbortSignal.timeout(5_000),
+            redirect: "error",
+          },
+        );
+      } catch {
+        return { access: "unavailable" };
+      }
+      if (response.status === 401 || response.status === 403) {
+        await response.body?.cancel();
+        this.cache.delete(cacheKey);
+        remember(this.rejected, MAX_REJECTED, cacheKey, this.now() + DENIED_MS);
+        return { access: "unauthenticated" };
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        return { access: "unavailable" };
+      }
+      const body = (await readJson(response.body).catch(() => undefined)) as
+        { data?: Array<{ groupId?: unknown; deleted?: unknown }> } | undefined;
+      if (!Array.isArray(body?.data)) return { access: "unavailable" };
+      const budgets = new Set(
+        body.data
+          .filter(
+            (file) =>
+              file !== null &&
+              typeof file === "object" &&
+              !file.deleted &&
+              typeof file.groupId === "string",
+          )
+          .map((file) => file.groupId as string),
       );
-    } catch {
-      return { access: "unavailable" };
+      const now = this.now();
+      this.rejected.delete(cacheKey);
+      remember(this.cache, MAX_CACHED, cacheKey, {
+        budgets,
+        fetchedAt: now,
+        until: now + CACHE_MS,
+      });
+      return { access: "allowed", budgets };
+    } finally {
+      this.pending.delete(cacheKey);
     }
-    if (response.status === 401 || response.status === 403) {
-      this.cache.delete(cacheKey);
-      remember(this.rejected, MAX_REJECTED, cacheKey, this.now() + DENIED_MS);
-      return { access: "unauthenticated" };
-    }
-    if (!response.ok) return { access: "unavailable" };
-    const body = (await readJson(response.body).catch(() => undefined)) as
-      { data?: Array<{ groupId?: unknown; deleted?: unknown }> } | undefined;
-    if (!Array.isArray(body?.data)) return { access: "unavailable" };
-    const budgets = new Set(
-      body.data
-        .filter((file) => !file.deleted && typeof file.groupId === "string")
-        .map((file) => file.groupId as string),
-    );
-    const now = this.now();
-    this.rejected.delete(cacheKey);
-    remember(this.cache, MAX_CACHED, cacheKey, {
-      budgets,
-      fetchedAt: now,
-      until: now + CACHE_MS,
-    });
-    return { access: "allowed", budgets };
   }
 
   isKnown(token: string): boolean {

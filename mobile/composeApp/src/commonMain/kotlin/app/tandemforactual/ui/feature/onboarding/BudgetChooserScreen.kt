@@ -216,6 +216,7 @@ private fun BudgetChoices(
                     stringResource(Res.string.setup_ask_the_budget_owner_to),
                 )
             SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRefreshBudgets)
+            SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
         }
 
         mobileSession.budgets.isEmpty() -> {

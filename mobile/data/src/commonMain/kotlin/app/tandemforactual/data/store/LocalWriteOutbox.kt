@@ -83,9 +83,8 @@ suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOpera
                 updatedAtEpochMs = now(),
             )
         outbox.put(discarded)
-        if (outbox.findBlockingForRecord(operation.budgetId, operation.recordType, operation.recordId) == null) {
-            restoreRemoteOverlay(operation)
-        }
+        restoreRemoteOverlay(operation)
+        reapplyNewestUnresolvedWrite(operation)
         discarded
     }
 

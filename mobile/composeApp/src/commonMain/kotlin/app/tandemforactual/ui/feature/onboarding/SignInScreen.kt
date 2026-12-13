@@ -111,9 +111,10 @@ internal fun SignInScreen(
         }
     }
     val loginMethods = mobileSession.actualLoginMethods
-    val passwordActive = loginMethods.active("password")
-    val openIdActive = loginMethods.active("openid")
-    val usingKey = loginMethods?.apiKeys == true && state.signInWithApiKey
+    val bootstrapped = loginMethods?.bootstrapped != false
+    val passwordActive = bootstrapped && loginMethods.active("password")
+    val openIdActive = bootstrapped && loginMethods.active("openid")
+    val usingKey = bootstrapped && loginMethods?.apiKeys == true && state.signInWithApiKey
     OnboardingLayout(
         verticalSpacing = TandemSpacing.medium,
         content = {
@@ -398,10 +399,9 @@ private fun SignInActions(
             )
         }
     }
-    if (serverAddressIsValid(state.serverUrl) &&
-        mobileSession.actualLoginMethods == null &&
-        mobileSession.signInError != null
-    ) {
+    val loginMethodsMissing = mobileSession.actualLoginMethods == null && mobileSession.signInError != null
+    val loginMethodsUnsupported = mobileSession.actualLoginMethods != null && !passwordActive && !openIdActive
+    if (serverAddressIsValid(state.serverUrl) && (loginMethodsMissing || loginMethodsUnsupported)) {
         SignInRecoveryActions(navigation, retrying = mobileSession.isLoadingLoginMethods, onRetryLoginMethods)
     }
 }
