@@ -7,6 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -31,10 +35,10 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
     navigation: AppNavigation,
     pendingWrites: List<OutboxOperationEntity>,
 ) {
-    val reviewableWrites = pendingWrites.filter { it.recordType in setOf("transaction", "budget-mutation") }
-    val conflictCount = reviewableWrites.count { it.status == "conflict" }
-    val rejectedWrites = reviewableWrites.filter { it.status == "rejected" }
-    val uncertainWrites = reviewableWrites.filter { it.status == "uncertain" }
+    val reviewableWrites = pendingWrites.filter { it.recordType in setOf("transaction", BUDGET_MUTATION_RECORD) }
+    val conflictCount = reviewableWrites.count { it.status == CONFLICT_STATUS }
+    val rejectedWrites = reviewableWrites.filter { it.status == REJECTED_STATUS }
+    val uncertainWrites = reviewableWrites.filter { it.status == UNCERTAIN_STATUS }
 
     if (conflictCount > 0) {
         item(key = "budget-conflict-alert") {

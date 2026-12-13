@@ -2,7 +2,7 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.APP_LANGUAGE_LOCALE_KEY
+import app.tandemforactual.ui.core.APP_LANGUAGE_LOCALE_KEY
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.appFormattingLocale
 import app.tandemforactual.ui.core.format.displayTransactionDate

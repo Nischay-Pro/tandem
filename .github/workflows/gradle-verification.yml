@@ -72,11 +72,6 @@ jobs:
             exit 1
           fi
           sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha)"
-          if [[ ! -f scripts/gradle-dependency-proof.py ]]; then
-            echo "::notice::The base branch has no dependency proof script yet, so this run uses the pull request's."
-            gh api "repos/$REPO/contents/scripts/gradle-dependency-proof.py?ref=$sha" --jq .content | base64 -d \
-              > scripts/gradle-dependency-proof.py
-          fi
           files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
           changed="$(python3 -I scripts/gradle-dependency-proof.py changed <<<"$files")"
           needed="$(python3 -I scripts/gradle-dependency-proof.py needed --repo "$REPO" --sha "$sha" <<<"$files")"
@@ -179,7 +174,7 @@ jobs:
           set -uo pipefail
           write=(--write-verification-metadata "sha256,pgp" --export-keys --no-configuration-cache --continue)
           status=0
-          ./gradlew "${write[@]}" \
+          ./gradlew "${write[@]}" :ktlint \
             :api-client:compileAndroidMain :api-client:compileCommonMainKotlinMetadata :api-client:jvmTest \
             :api-client:testAndroidHostTest :api-client:koverVerify :api-client:koverHtmlReport :api-client:ktlintCheck \
             :data:compileAndroidMain :data:compileAndroidDeviceTest :data:compileCommonMainKotlinMetadata \
@@ -469,12 +464,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$OUT"
           script="$RUNNER_TEMP/gradle-verification-metadata.py"
-          if [[ -f "$BASE_SCRIPT" ]]; then
-            cp "$BASE_SCRIPT" "$script"
-          else
-            echo "::notice::The base branch has no metadata script yet, so this run uses the pull request's."
-            cp scripts/gradle-verification-metadata.py "$script"
-          fi
+          cp "$BASE_SCRIPT" "$script"
           git fetch --no-tags --depth=1 origin "$BASE_REF" "$DEFAULT_BRANCH"
           git show "origin/$BASE_REF:mobile/gradle/verification-metadata.xml" > "$OUT/base.xml"
           git show "origin/$BASE_REF:mobile/gradle/verification-keyring.keys" > "$OUT/base.keys"
@@ -656,14 +646,8 @@ jobs:
         run: |
           set -euo pipefail
           sha="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)"
-          if [[ -f scripts/gradle-dependency-proof.py ]]; then
-            files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
-            needed="$(python3 -I scripts/gradle-dependency-proof.py needed --repo "$REPO" --sha "$sha" <<<"$files")"
-          else
-            latest="$(gh api "repos/$REPO/commits/$sha/statuses?per_page=100" \
-              --jq '[.[] | select(.context == "Gradle dependency checksums")][0] | "\(.state) \(.creator.login)"')"
-            needed="$([[ "$latest" == "success in-tandem-we-trust[bot]" ]] && echo false || echo true)"
-          fi
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          needed="$(python3 -I scripts/gradle-dependency-proof.py needed --repo "$REPO" --sha "$sha" <<<"$files")"
           if [[ "$needed" != true ]]; then
             echo "$sha needs no regeneration, so the label stays off."
             exit 0

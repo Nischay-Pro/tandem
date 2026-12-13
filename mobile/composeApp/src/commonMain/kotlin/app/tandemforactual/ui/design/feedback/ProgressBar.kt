@@ -20,18 +20,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
-/** The track and thickness of a [ProgressBar]. */
-internal class ProgressBarStyle(
-    val track: Color,
-    val thickness: Dp = 6.dp,
-)
+private const val MIN_MARKER_FRACTION = 0.01f
 
 /** A thin rounded bar filled to [fraction], animating when the value changes; screen readers hear how full it is. */
 @Composable
@@ -72,7 +67,7 @@ internal fun ProgressBar(
         marker?.let { point ->
             Box(
                 Modifier
-                    .fillMaxWidth(point.coerceIn(0.01f, 1f))
+                    .fillMaxWidth(point.coerceIn(MIN_MARKER_FRACTION, 1f))
                     .fillMaxHeight(),
                 contentAlignment = Alignment.CenterEnd,
             ) {

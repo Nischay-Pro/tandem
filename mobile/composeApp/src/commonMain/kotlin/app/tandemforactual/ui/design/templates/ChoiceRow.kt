@@ -67,24 +67,7 @@ internal fun ChoiceRow(
             subtitleIsAmount = subtitleIsAmount,
         ) {
             trailing?.invoke()
-            Box(
-                Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .border(1.5.dp, selectionColor, CircleShape)
-                    .padding(TandemSpacing.extraSmall),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            alpha = selectionProgress
-                            scaleX = 0.75f + 0.25f * selectionProgress
-                            scaleY = 0.75f + 0.25f * selectionProgress
-                        }.clip(CircleShape)
-                        .background(palette.accent),
-                )
-            }
+            ChoiceRadio(selectionColor) { selectionProgress }
         }
     }
     if (embedded) {
@@ -111,5 +94,34 @@ internal fun ChoiceRow(
         ) {
             rowContent()
         }
+    }
+}
+
+private const val DOT_RESTING_SCALE = 0.75f
+private const val DOT_SCALE_GROWTH = 0.25f
+
+@Composable
+private fun ChoiceRadio(
+    ringColor: Color,
+    progress: () -> Float,
+) {
+    Box(
+        Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .border(1.5.dp, ringColor, CircleShape)
+            .padding(TandemSpacing.extraSmall),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val shown = progress()
+                    alpha = shown
+                    scaleX = DOT_RESTING_SCALE + DOT_SCALE_GROWTH * shown
+                    scaleY = DOT_RESTING_SCALE + DOT_SCALE_GROWTH * shown
+                }.clip(CircleShape)
+                .background(tandemPalette.accent),
+        )
     }
 }

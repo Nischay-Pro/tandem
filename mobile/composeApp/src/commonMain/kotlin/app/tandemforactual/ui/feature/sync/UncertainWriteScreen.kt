@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -33,7 +34,7 @@ internal fun UncertainWriteScreen(
             if (state.selectedConflictOperationId.isNotBlank()) {
                 mobileSession.pendingWrites.firstOrNull { it.operationId == state.selectedConflictOperationId }
             } else {
-                mobileSession.pendingWrites.firstOrNull { it.status == "uncertain" }
+                mobileSession.pendingWrites.firstOrNull { it.status == UNCERTAIN_STATUS }
             }
         val checkedOperation =
             mobileSession.conflicts.checkedWriteOperation?.takeIf {
@@ -46,7 +47,7 @@ internal fun UncertainWriteScreen(
         val isNotFound =
             operation != null &&
                 isChecked &&
-                operation.status == "uncertain" &&
+                operation.status == UNCERTAIN_STATUS &&
                 isUncertainWriteOperationNotFound(operation.lastErrorCode)
         val checkError =
             operation?.let { checked ->

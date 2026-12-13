@@ -36,6 +36,16 @@ import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.NOTE_FIELD
+import app.tandemforactual.ui.core.PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_status_married
 import app.tandemforactual.ui.generated.resources.retirement_status_single
@@ -144,19 +154,19 @@ internal fun extensionNoun(recordType: String): PluralStringResource =
 /** The label of a field shared by several kinds of record; null for one to name from its key. */
 internal fun extensionFieldLabel(field: String): StringResource? =
     when (field) {
-        "name" -> Res.string.sync_history_field_name
+        NAME_FIELD -> Res.string.sync_history_field_name
         "targetMinor" -> Res.string.sync_history_field_target
         "targetDate" -> Res.string.sync_history_field_target_date
         "currency" -> Res.string.sync_history_field_currency
-        "amountMinor" -> Res.string.sync_field_amount
+        AMOUNT_MINOR_FIELD -> Res.string.sync_field_amount
         "aprBasisPoints" -> Res.string.sync_history_field_interest_rate
         "minimumPaymentMinor" -> Res.string.sync_history_field_minimum_payment
         "dueDay" -> Res.string.sync_history_field_due_day
-        "accountId", "accountIds" -> Res.string.sync_field_account
-        "categoryId" -> Res.string.sync_field_category
-        "payeeName", "payeeId" -> Res.string.sync_field_payee
-        "note", "notes" -> Res.string.sync_field_notes
-        "date" -> Res.string.sync_field_date
+        ACCOUNT_ID_FIELD, "accountIds" -> Res.string.sync_field_account
+        CATEGORY_ID_FIELD -> Res.string.sync_field_category
+        PAYEE_NAME_FIELD, PAYEE_ID_FIELD -> Res.string.sync_field_payee
+        NOTE_FIELD, NOTES_FIELD -> Res.string.sync_field_notes
+        DATE_FIELD -> Res.string.sync_field_date
         "percentBasisPoints" -> Res.string.sync_history_field_percent
         "flatMinor" -> Res.string.sync_history_field_flat_fee
         "split" -> Res.string.sync_history_field_fee_split
@@ -164,7 +174,7 @@ internal fun extensionFieldLabel(field: String): StringResource? =
         SpouseBenefit.MONTHLY -> Res.string.sync_history_field_spouse_benefit
         SpouseBenefit.BIRTH_YEAR -> Res.string.sync_history_field_spouse_birth_year
         "codes" -> Res.string.sync_history_field_recent_currencies
-        "month" -> Res.string.sync_history_field_month
+        MONTH_FIELD -> Res.string.sync_history_field_month
         else -> null
     }
 

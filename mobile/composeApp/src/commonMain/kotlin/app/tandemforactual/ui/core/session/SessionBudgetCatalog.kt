@@ -14,6 +14,15 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.generated.resources.Res
@@ -39,8 +48,8 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
             locked = budget.isEncrypted && !open,
             lastSyncedAtEpochMs = sync?.lastSyncedAtEpochMs,
             failed = sync?.lastErrorCode != null,
-            waiting = writes.count { it.status == "queued" || it.status == "sending" },
-            needsReview = writes.count { it.status == "uncertain" || it.status == "conflict" || it.status == "rejected" },
+            waiting = writes.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS },
+            needsReview = writes.count { it.status == UNCERTAIN_STATUS || it.status == CONFLICT_STATUS || it.status == REJECTED_STATUS },
         )
     }
 }
@@ -55,7 +64,7 @@ internal suspend fun TandemMobileSession.retryFailedWork(
     if (refuseWriteInReadOnlyMode()) return
     val localRepository = repository ?: return
     pendingWrites
-        .filter { it.budgetId == budgetId && it.status == "uncertain" && it.recordType == "transaction" }
+        .filter { it.budgetId == budgetId && it.status == UNCERTAIN_STATUS && it.recordType == TRANSACTION_RECORD }
         .forEach { expectedResult { localRepository.retryUncertainWrite(it.operationId) } }
     synchronize(budgetId, encryptionPassword)
     loadLocalRecords(budgetId)
@@ -87,7 +96,7 @@ private suspend fun TandemMobileSession.reportBudgetCatalogFailure(error: Except
         isServerReachable = error.indicatesTandemReachable()
         isUsingLocalServer = apiClient.isUsingLocalServer
         budgetError = error.userFacingMessage(uiText(Res.string.session_budgets_load_failed))
-        if (error.errorCode == "invalid_device_credential") {
+        if (error.errorCode == INVALID_DEVICE_CREDENTIAL_ERROR_CODE) {
             apiClient.forgetSession()
             authenticatedDevice = null
             budgets = emptyList()
@@ -98,7 +107,7 @@ private suspend fun TandemMobileSession.reportBudgetCatalogFailure(error: Except
         isServerReachable = false
         budgetError =
             apiFailureMessage(
-                "network-error",
+                NETWORK_ERROR_CODE,
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_budgets_load_failed_address),
@@ -158,3 +167,5 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
     if (apiClient.exportStoredSession() != stored) persistCurrentSession()
     return isUsingLocalServer
 }
+
+private const val CAPABILITIES_REFRESH_MILLIS = 10 * MILLIS_PER_MINUTE

@@ -21,6 +21,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
@@ -108,14 +125,14 @@ internal fun SyncNeedsReviewSection(
                 title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                 summary = transactionChangeSummary(operation, transaction, state, mobileSession),
                 status = stringResource(writeStatusLabel(operation.status)),
-                isRejected = operation.status == "rejected",
+                isRejected = operation.status == REJECTED_STATUS,
                 attention = true,
                 showDivider = index > 0,
                 onClick = {
                     mobileSession.clearTransactionWriteMessage()
                     state.selectedConflictOperationId = operation.operationId
                     navigation.open(
-                        if (operation.status == "conflict") AppRoute.CONFLICT_REVIEW else AppRoute.UNCERTAIN_WRITE,
+                        if (operation.status == CONFLICT_STATUS) AppRoute.CONFLICT_REVIEW else AppRoute.UNCERTAIN_WRITE,
                     )
                 },
             )
@@ -126,7 +143,7 @@ internal fun SyncNeedsReviewSection(
                 title = scheduleActionTitle(operation.action, schedule?.name),
                 summary = scheduleActionSummary(operation.action, schedule, state),
                 status = stringResource(writeStatusLabel(operation.status)),
-                isRejected = operation.status == "rejected",
+                isRejected = operation.status == REJECTED_STATUS,
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,
                 onClick = {
@@ -144,7 +161,7 @@ internal fun SyncNeedsReviewSection(
                     mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
                         ?: budgetMutationTitle(operation.action, itemName),
                 status = stringResource(budgetMutationStatusLabel(operation.status)),
-                isRejected = operation.status == "rejected",
+                isRejected = operation.status == REJECTED_STATUS,
                 attention = true,
                 showDivider =
                     transactionsNeedingReview.isNotEmpty() ||
@@ -231,32 +248,38 @@ private fun transactionChangeSummary(
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
     val changes =
         buildList {
-            patch?.longValue("amount")?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
-            val payeeId = patch?.stringValue("payee") ?: patch?.stringValue("payeeId")
+            patch?.longValue(AMOUNT_FIELD)?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
+            val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
             payeeId?.let { id ->
                 val value = mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
                 add(stringResource(Res.string.sync_change_payee, value))
             }
-            val categoryId = patch?.stringValue("category") ?: patch?.stringValue("categoryId")
+            val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)
             categoryId?.let { id ->
                 val value =
                     mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
                         ?: stringResource(Res.string.sync_value_uncategorized)
                 add(stringResource(Res.string.sync_change_category, value))
             }
-            patch?.stringValue("date")?.let { add(stringResource(Res.string.sync_change_date, formatLiveDate(it))) }
-            if (patch?.containsKey("notes") == true) add(stringResource(Res.string.sync_change_notes_updated))
-            patch?.booleanValue("cleared")?.let {
+            patch?.stringValue(DATE_FIELD)?.let { add(stringResource(Res.string.sync_change_date, formatLiveDate(it))) }
+            if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_notes_updated))
+            patch?.booleanValue(CLEARED_FIELD)?.let {
                 add(stringResource(if (it) Res.string.sync_change_marked_cleared else Res.string.sync_change_marked_uncleared))
             }
-            patch?.booleanValue("reconciled")?.let {
+            patch?.booleanValue(RECONCILED_FIELD)?.let {
                 add(stringResource(if (it) Res.string.sync_change_marked_reconciled else Res.string.sync_change_marked_unreconciled))
             }
         }
     val change =
         changes.take(2).joinToString(" · ").ifBlank {
             stringResource(
-                if (operation.action == "DELETE") Res.string.sync_change_delete_transaction else Res.string.sync_change_transaction_edit,
+                if (operation.action ==
+                    LocalWriteAction.DELETE.name
+                ) {
+                    Res.string.sync_change_delete_transaction
+                } else {
+                    Res.string.sync_change_transaction_edit
+                },
             )
         }
     return listOfNotNull(change, transactionIdentity(operation, transaction, state, mobileSession)).joinToString(" · ")
@@ -269,11 +292,11 @@ private fun scheduleActionTitle(
 ): String {
     val name = scheduleName ?: stringResource(Res.string.sync_schedule_fallback_name)
     return when (action) {
-        "skip" -> stringResource(Res.string.sync_schedule_title_skip, name)
-        "post" -> stringResource(Res.string.sync_schedule_title_post, name)
-        "edit" -> stringResource(Res.string.sync_schedule_title_edit, name)
-        "create" -> stringResource(Res.string.sync_schedule_title_create, name)
-        "delete" -> stringResource(Res.string.sync_schedule_title_delete, name)
+        SKIP_ACTION -> stringResource(Res.string.sync_schedule_title_skip, name)
+        POST_ACTION -> stringResource(Res.string.sync_schedule_title_post, name)
+        EDIT_ACTION -> stringResource(Res.string.sync_schedule_title_edit, name)
+        CREATE_ACTION -> stringResource(Res.string.sync_schedule_title_create, name)
+        DELETE_ACTION -> stringResource(Res.string.sync_schedule_title_delete, name)
         else -> stringResource(Res.string.sync_schedule_fallback_title)
     }
 }
@@ -288,11 +311,11 @@ private fun scheduleActionSummary(
     val date = schedule?.nextDate?.let(::formatLiveDate)
     return listOfNotNull(
         when (action) {
-            "skip" -> stringResource(Res.string.sync_schedule_summary_skip)
-            "post" -> stringResource(Res.string.sync_schedule_summary_post)
-            "delete" -> stringResource(Res.string.sync_schedule_summary_delete)
-            "edit" -> stringResource(Res.string.sync_schedule_summary_edit)
-            "create" -> stringResource(Res.string.sync_schedule_summary_create)
+            SKIP_ACTION -> stringResource(Res.string.sync_schedule_summary_skip)
+            POST_ACTION -> stringResource(Res.string.sync_schedule_summary_post)
+            DELETE_ACTION -> stringResource(Res.string.sync_schedule_summary_delete)
+            EDIT_ACTION -> stringResource(Res.string.sync_schedule_summary_edit)
+            CREATE_ACTION -> stringResource(Res.string.sync_schedule_summary_create)
             else -> null
         },
         amount,

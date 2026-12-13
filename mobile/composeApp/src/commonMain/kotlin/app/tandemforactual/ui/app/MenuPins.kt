@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.app
 
-import app.tandemforactual.ui.core.state.MENU_PINS_UNSET
+import app.tandemforactual.ui.core.MENU_PINS_UNSET
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_add_transaction
 import app.tandemforactual.ui.generated.resources.menu_bill_calendar

@@ -90,9 +90,7 @@ internal fun DebtTermsSheet(
     var error by remember(account) { mutableStateOf<StringResource?>(null) }
     TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
-            header = {
-                TandemModalHeader(account?.name.orEmpty(), onClose = onDismiss)
-            },
+            header = { TandemModalHeader(account?.name.orEmpty(), onClose = onDismiss) },
             actions = {
                 TandemActionButton(stringResource(Res.string.debt_terms_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                     if (account == null) return@TandemActionButton
@@ -109,19 +107,12 @@ internal fun DebtTermsSheet(
                 fontSize = TandemTypography.compactBody,
             )
             DebtKindPills(kind, paysInFull, { kind = it }, { paysInFull = it })
-            TextFieldCard(
-                stringResource(Res.string.debt_terms_apr),
-                apr,
-                { apr = it.take(6) },
-                TextFieldOptions(placeholder = "19.99", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
-            )
-            TextFieldCard(stringResource(Res.string.debt_terms_minimum_payment), minimum, { minimum = it }, settings.amountOptions())
-            TextFieldCard(
-                stringResource(Res.string.debt_terms_due_day),
-                dueDay,
-                { dueDay = it.filter(Char::isDigit).take(2) },
-                TextFieldOptions(placeholder = "12", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
-            )
+            PaymentTermsFields(
+                PaymentTermsValues(apr, minimum, dueDay),
+                settings,
+                { apr = it.take(MAX_APR_INPUT_LENGTH) },
+                { minimum = it },
+            ) { dueDay = it.filter(Char::isDigit).take(2) }
             if (kind == DebtKind.CARD) {
                 CardTermsFields(
                     CardTermsValues(closeDay, limit, categories.firstOrNull { it.id == debtCategoryId }?.name),
@@ -142,6 +133,35 @@ internal fun DebtTermsSheet(
         debtCategoryId = it
         choosingCategory = false
     }
+}
+
+private class PaymentTermsValues(
+    val apr: String,
+    val minimum: String,
+    val dueDay: String,
+)
+
+@Composable
+private fun PaymentTermsFields(
+    values: PaymentTermsValues,
+    settings: BudgetDisplaySettings?,
+    onAprChange: (String) -> Unit,
+    onMinimumChange: (String) -> Unit,
+    onDueDayChange: (String) -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.debt_terms_apr),
+        values.apr,
+        onAprChange,
+        TextFieldOptions(placeholder = "19.99", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+    )
+    TextFieldCard(stringResource(Res.string.debt_terms_minimum_payment), values.minimum, onMinimumChange, settings.amountOptions())
+    TextFieldCard(
+        stringResource(Res.string.debt_terms_due_day),
+        values.dueDay,
+        onDueDayChange,
+        TextFieldOptions(placeholder = "12", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+    )
 }
 
 /** A card's closing day, credit limit and debt category as typed or picked. */
@@ -233,3 +253,5 @@ private fun DebtKindPills(
         )
     }
 }
+
+private const val MAX_APR_INPUT_LENGTH = 6

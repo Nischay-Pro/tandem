@@ -18,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.PlanningMath
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.OFFBUDGET_FIELD
+import app.tandemforactual.ui.core.OFF_BUDGET_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -94,7 +98,7 @@ internal fun loanPayment(
 internal fun transferPayeeFor(
     payees: List<BudgetRecordEntity>,
     accountId: String,
-): String? = payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue("transfer_acct") == accountId }?.recordId
+): String? = payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == accountId }?.recordId
 
 /** Open on-budget accounts a loan payment can come from, as (id, name). */
 internal fun paymentSources(
@@ -103,8 +107,8 @@ internal fun paymentSources(
 ): List<Pair<String, String>> =
     accounts.mapNotNull { record ->
         val body = record.recordBody() ?: return@mapNotNull null
-        val usable = record.recordId != loanId && !record.localDeleted && body.booleanValue("closed") != true
-        val onBudget = body.booleanValue("offbudget") != true && body.booleanValue("offBudget") != true
+        val usable = record.recordId != loanId && !record.localDeleted && body.booleanValue(CLOSED_FIELD) != true
+        val onBudget = body.booleanValue(OFFBUDGET_FIELD) != true && body.booleanValue(OFF_BUDGET_FIELD) != true
         record.recordName()?.takeIf { usable && onBudget }?.let { record.recordId to it }
     }
 

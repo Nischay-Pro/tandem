@@ -9,6 +9,32 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.RowChange
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.BUDGETED_FIELD
+import app.tandemforactual.ui.core.CARRYOVER_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.DESCRIPTION_FIELD
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.IS_CHILD_COLUMN
+import app.tandemforactual.ui.core.IS_CHILD_FIELD
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.IS_PARENT_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.NOTE_FIELD
+import app.tandemforactual.ui.core.OFFBUDGET_FIELD
+import app.tandemforactual.ui.core.PARENT_ID_COLUMN
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.SORT_ORDER_COLUMN
+import app.tandemforactual.ui.core.TOMBSTONE_FIELD
+import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -121,19 +147,19 @@ internal class ChangeDescriber(
         )
 
     private fun subject(row: RowChange): String? {
-        if (row.dataset == "transactions") {
-            val payee = row.current["description"]?.let { names[it] }
+        if (row.dataset == TRANSACTIONS_FIELD) {
+            val payee = row.current[DESCRIPTION_FIELD]?.let { names[it] }
             val amount =
-                row.current["amount"]
+                row.current[AMOUNT_FIELD]
                     ?.toDoubleOrNull()
                     ?.toLong()
                     ?.let(state::maskedCurrency)
             return listOfNotNull(payee, amount).joinToString(" · ").ifBlank { null }
         }
         return row.fields
-            .firstOrNull { it.column == "name" }
+            .firstOrNull { it.column == NAME_FIELD }
             ?.after
-            ?.text() ?: row.current["name"] ?: names[row.row]
+            ?.text() ?: row.current[NAME_FIELD] ?: names[row.row]
     }
 
     @Composable
@@ -143,16 +169,16 @@ internal class ChangeDescriber(
     ): String {
         val word =
             when (dataset) {
-                "transactions" -> Res.plurals.sync_history_noun_transaction
+                TRANSACTIONS_FIELD -> Res.plurals.sync_history_noun_transaction
                 "payees" -> Res.plurals.sync_history_noun_payee
-                "categories" -> Res.plurals.sync_history_noun_category
+                CATEGORIES_FIELD -> Res.plurals.sync_history_noun_category
                 "category_groups" -> Res.plurals.sync_history_noun_category_group
-                "accounts" -> Res.plurals.sync_history_noun_account
+                ACCOUNTS_SCOPE -> Res.plurals.sync_history_noun_account
                 "rules" -> Res.plurals.sync_history_noun_rule
                 "schedules" -> Res.plurals.sync_history_noun_schedule
                 "dashboard" -> Res.plurals.sync_history_noun_dashboard_card
                 "zero_budgets", "reflect_budgets" -> Res.plurals.sync_history_noun_budget_amount
-                "notes" -> Res.plurals.sync_history_noun_note
+                NOTES_FIELD -> Res.plurals.sync_history_noun_note
                 else -> Res.plurals.sync_history_noun_item
             }
         return pluralStringResource(word, count)
@@ -161,25 +187,25 @@ internal class ChangeDescriber(
     @Composable
     private fun label(column: String) =
         when (column) {
-            "amount" -> stringResource(Res.string.sync_field_amount)
-            "budgeted" -> stringResource(Res.string.sync_history_field_budgeted)
-            "category" -> stringResource(Res.string.sync_field_category)
-            "description" -> stringResource(Res.string.sync_field_payee)
+            AMOUNT_FIELD -> stringResource(Res.string.sync_field_amount)
+            BUDGETED_FIELD -> stringResource(Res.string.sync_history_field_budgeted)
+            CATEGORY_FIELD -> stringResource(Res.string.sync_field_category)
+            DESCRIPTION_FIELD -> stringResource(Res.string.sync_field_payee)
             "acct" -> stringResource(Res.string.sync_field_account)
-            "notes", "note" -> stringResource(Res.string.sync_field_notes)
-            "date" -> stringResource(Res.string.sync_field_date)
-            "cleared" -> stringResource(Res.string.sync_field_cleared)
-            "reconciled" -> stringResource(Res.string.sync_history_field_reconciled)
-            "tombstone" -> stringResource(Res.string.sync_history_field_tombstone)
-            "hidden" -> stringResource(Res.string.sync_history_field_hidden)
-            "name" -> stringResource(Res.string.sync_history_field_name)
-            "carryover" -> stringResource(Res.string.sync_history_field_carryover)
+            NOTES_FIELD, NOTE_FIELD -> stringResource(Res.string.sync_field_notes)
+            DATE_FIELD -> stringResource(Res.string.sync_field_date)
+            CLEARED_FIELD -> stringResource(Res.string.sync_field_cleared)
+            RECONCILED_FIELD -> stringResource(Res.string.sync_history_field_reconciled)
+            TOMBSTONE_FIELD -> stringResource(Res.string.sync_history_field_tombstone)
+            HIDDEN_FIELD -> stringResource(Res.string.sync_history_field_hidden)
+            NAME_FIELD -> stringResource(Res.string.sync_history_field_name)
+            CARRYOVER_FIELD -> stringResource(Res.string.sync_history_field_carryover)
             "goal" -> stringResource(Res.string.sync_history_field_goal)
-            "cat_group" -> stringResource(Res.string.sync_history_field_cat_group)
-            "is_income" -> stringResource(Res.string.sync_history_field_is_income)
-            "offbudget" -> stringResource(Res.string.sync_history_field_offbudget)
-            "closed" -> stringResource(Res.string.sync_history_field_closed)
-            "transfer_acct" -> stringResource(Res.string.sync_history_field_transfer_acct)
+            CAT_GROUP_COLUMN -> stringResource(Res.string.sync_history_field_cat_group)
+            IS_INCOME_COLUMN -> stringResource(Res.string.sync_history_field_is_income)
+            OFFBUDGET_FIELD -> stringResource(Res.string.sync_history_field_offbudget)
+            CLOSED_FIELD -> stringResource(Res.string.sync_history_field_closed)
+            TRANSFER_ACCT_COLUMN -> stringResource(Res.string.sync_history_field_transfer_acct)
             "imported_description" -> stringResource(Res.string.sync_history_field_imported_description)
             else -> column.replace('_', ' ').replaceFirstChar(Char::uppercaseChar)
         }
@@ -198,7 +224,7 @@ internal class ChangeDescriber(
                 (value as? CrdtValue.Number)?.let { state.maskedCurrency(it.value.toLong()) } ?: value.display()
             }
 
-            column == "date" -> {
+            column == DATE_FIELD -> {
                 (value as? CrdtValue.Number)?.value?.toLong()?.toString()?.let {
                     if (it.length ==
                         8
@@ -232,9 +258,19 @@ internal class ChangeDescriber(
     private fun formatNumberText(value: Double) = if (value == kotlin.math.floor(value)) value.toLong().toString() else value.toString()
 
     private companion object {
-        val MONEY_COLUMNS = setOf("amount", "budgeted", "goal", "long_goal")
+        val MONEY_COLUMNS = setOf(AMOUNT_FIELD, BUDGETED_FIELD, "goal", "long_goal")
         val FLAG_COLUMNS =
-            setOf("cleared", "reconciled", "tombstone", "hidden", "is_income", "offbudget", "closed", "carryover", "starting_balance_flag")
-        val HIDDEN_COLUMNS = setOf("sort_order", "parent_id", "isChild", "isParent", "is_parent", "is_child")
+            setOf(
+                CLEARED_FIELD,
+                RECONCILED_FIELD,
+                TOMBSTONE_FIELD,
+                HIDDEN_FIELD,
+                IS_INCOME_COLUMN,
+                OFFBUDGET_FIELD,
+                CLOSED_FIELD,
+                CARRYOVER_FIELD,
+                "starting_balance_flag",
+            )
+        val HIDDEN_COLUMNS = setOf(SORT_ORDER_COLUMN, PARENT_ID_COLUMN, IS_CHILD_FIELD, IS_PARENT_FIELD, "is_parent", IS_CHILD_COLUMN)
     }
 }

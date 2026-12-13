@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.design.inputs
 
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

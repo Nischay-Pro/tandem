@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
@@ -81,9 +83,9 @@ internal fun SyncCenterScreen(
     val scope = rememberCoroutineScope()
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     val retryable =
-        work.transactionsNeedingReview.count { it.status == "uncertain" } + bankLinks.count { it.failure != null } +
+        work.transactionsNeedingReview.count { it.status == UNCERTAIN_STATUS } + bankLinks.count { it.failure != null } +
             (if (mobileSession.planning.syncStatus.retryable) 1 else 0)
-    val conflictCount = work.transactionsNeedingReview.count { it.status == "conflict" }
+    val conflictCount = work.transactionsNeedingReview.count { it.status == CONFLICT_STATUS }
     var retrying by remember { mutableStateOf(false) }
     var confirmingDownload by remember { mutableStateOf(false) }
     val budgetOverview by rememberBudgetSyncOverview(state, mobileSession)

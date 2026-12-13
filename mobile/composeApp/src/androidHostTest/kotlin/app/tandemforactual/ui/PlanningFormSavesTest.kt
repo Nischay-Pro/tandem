@@ -130,8 +130,4 @@ class PlanningFormSavesTest {
         composeTestRule.waitUntil(5_000) { backs == 1 }
         composeTestRule.waitUntil(5_000) { session.planning.household == household("Alexandra", "Sam") }
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

@@ -8,7 +8,7 @@ import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.android.tasker.AutomationNotifications
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.ui.core.watch.WATCH_SOURCE
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.core.watch.addFromWatch
 import app.tandemforactual.ui.core.watch.publishToWatch

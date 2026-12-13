@@ -41,9 +41,7 @@ internal fun ShellContext.runMenuCommand(shortcut: Shortcut): Boolean {
         ShortcutAction.IMPORT_STATEMENT -> shell.statementPickRequested = true
         ShortcutAction.SCAN_RECEIPT -> scanReceipt()
         ShortcutAction.MOVE_MONEY -> state.categoryMoveMoneyRequest = MoveMoneyRequest(0L)
-        ShortcutAction.PREVIOUS_MONTH -> showMonth { state.shiftBudgetMonth(-1) }
-        ShortcutAction.NEXT_MONTH -> showMonth { state.shiftBudgetMonth(1) }
-        ShortcutAction.THIS_MONTH -> showMonth { state.showBudgetMonth(currentMonthId()) }
+        ShortcutAction.PREVIOUS_MONTH, ShortcutAction.NEXT_MONTH, ShortcutAction.THIS_MONTH -> showMonth { changeMonth(shortcut.action) }
         ShortcutAction.AUTO_ASSIGN -> openBudgetSheet(BudgetSheetRequest.AUTO_ASSIGN)
         ShortcutAction.COPY_LAST_MONTH -> openBudgetSheet(BudgetSheetRequest.COPY_LAST_MONTH)
         ShortcutAction.HOLD -> openBudgetSheet(BudgetSheetRequest.HOLD)
@@ -65,6 +63,14 @@ private fun ShellContext.scanReceipt() {
 private fun ShellContext.showMonth(change: () -> Unit) {
     change()
     if (route !in MONTH_ROUTES) navigation.selectTab(AppRoute.BUDGET)
+}
+
+private fun ShellContext.changeMonth(action: ShortcutAction) {
+    when (action) {
+        ShortcutAction.PREVIOUS_MONTH -> state.shiftBudgetMonth(-1)
+        ShortcutAction.NEXT_MONTH -> state.shiftBudgetMonth(1)
+        else -> state.showBudgetMonth(currentMonthId())
+    }
 }
 
 private fun ShellContext.openBudgetSheet(request: BudgetSheetRequest) {

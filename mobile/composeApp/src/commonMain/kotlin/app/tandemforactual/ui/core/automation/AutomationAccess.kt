@@ -7,6 +7,10 @@ import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.readOnlyReason
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ID_KEY
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.load
@@ -29,19 +33,20 @@ object AutomationAccess {
     const val READS = "automationReadsEnabled"
     const val REVIEW = "automationReviewFirst"
 
-    fun writesAllowed(preferences: Map<String, String>): Boolean = preferences[WRITES] == "true"
+    fun writesAllowed(preferences: Map<String, String>): Boolean = preferences[WRITES]?.toBooleanStrictOrNull() == true
 
     /** Whether added transactions wait under To approve on their account instead of going straight into the register. */
-    fun reviewFirst(preferences: Map<String, String>): Boolean = preferences[REVIEW] == "true"
+    fun reviewFirst(preferences: Map<String, String>): Boolean = preferences[REVIEW]?.toBooleanStrictOrNull() == true
 
-    fun readsAllowed(preferences: Map<String, String>): Boolean = preferences[READS] == "true"
+    fun readsAllowed(preferences: Map<String, String>): Boolean = preferences[READS]?.toBooleanStrictOrNull() == true
 }
 
 /** A failed automation call; [code] and the message reach the caller, such as Tasker's %err and %errmsg. */
 class AutomationException internal constructor(
     val code: Int,
     internal val text: UiText,
-) : Exception((text as? UiText.Plain)?.text) {
+    cause: Throwable? = null,
+) : Exception((text as? UiText.Plain)?.text, cause) {
     constructor(code: Int, message: String) : this(code, message.asUiText())
 
     /** The message in the device language. */
@@ -106,6 +111,19 @@ fun automationTarget(
     kind: AutomationKind,
     budgetId: String? = null,
 ): AutomationTarget {
+    requireKindAllowed(preferences, kind)
+    val selected = selectedRealBudgetId(preferences)
+    val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
+    if (kind == AutomationKind.WRITE) readOnlyReason(preferences)?.let { throw readOnlyAutomationError(it) }
+    if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
+    return chosen?.let { AutomationTarget(it.id, it.encrypted) }
+        ?: AutomationTarget(selected, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
+}
+
+private fun requireKindAllowed(
+    preferences: Map<String, String>,
+    kind: AutomationKind,
+) {
     when (kind) {
         AutomationKind.WRITE -> {
             if (!AutomationAccess.writesAllowed(preferences)) {
@@ -119,17 +137,16 @@ fun automationTarget(
             }
         }
     }
+}
+
+private fun selectedRealBudgetId(preferences: Map<String, String>): String {
     val selected =
-        preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
+        preferences[SELECTED_BUDGET_ID_KEY]?.takeIf(String::isNotBlank)
             ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_no_budget))
     if (isDemoBudgetId(selected)) {
         throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_sample_budget))
     }
-    val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
-    if (kind == AutomationKind.WRITE) readOnlyReason(preferences)?.let { throw readOnlyAutomationError(it) }
-    if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
-    return chosen?.let { AutomationTarget(it.id, it.encrypted) }
-        ?: AutomationTarget(selected, preferences["selectedBudgetEncrypted"] == "true")
+    return selected
 }
 
 /**
@@ -143,7 +160,11 @@ fun automationNamesTarget(
     budgetId: String? = null,
 ): AutomationTarget? {
     if (!AutomationAccess.writesAllowed(preferences) && !AutomationAccess.readsAllowed(preferences)) return null
-    if (preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true") return null
+    if (preferences[BIOMETRIC_LOCK_ENABLED_KEY]?.toBooleanStrictOrNull() == true ||
+        preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true
+    ) {
+        return null
+    }
     val selected = sharedBudgetId(preferences)
     val chosen =
         budgetId
@@ -151,16 +172,16 @@ fun automationNamesTarget(
             ?.let { id -> AutomationBudgets.decode(preferences).firstOrNull { it.id == id } }
     val target =
         chosen?.let { AutomationTarget(it.id, it.encrypted) }
-            ?: AutomationTarget(selected ?: return null, preferences["selectedBudgetEncrypted"] == "true")
+            ?: AutomationTarget(selected ?: return null, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
     return target.takeUnless { it.encrypted && !encryptedReadable }
 }
 
 /** Reads stay closed whenever the home-screen widget would hide amounts too. */
 private fun requireAmountsVisible(preferences: Map<String, String>) {
-    if (preferences["biometricLockEnabled"] == "true") {
+    if (preferences[BIOMETRIC_LOCK_ENABLED_KEY]?.toBooleanStrictOrNull() == true) {
         throw AutomationException(AutomationErrorCode.APP_LOCKED, uiText(Res.string.automation_error_app_locked))
     }
-    if (preferences["privacyModeEnabled"] == "true") {
+    if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true) {
         throw AutomationException(AutomationErrorCode.AMOUNTS_HIDDEN, uiText(Res.string.automation_error_amounts_hidden))
     }
 }

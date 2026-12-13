@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.core.IMAGE_TYPE
 import app.tandemforactual.ui.core.platform.topViewController
 import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import kotlinx.cinterop.addressOf
@@ -144,8 +145,6 @@ private class ReceiptPickerDelegate(
         }
     }
 }
-
-private const val IMAGE_TYPE = "public.image"
 
 private val CAMERA = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
 

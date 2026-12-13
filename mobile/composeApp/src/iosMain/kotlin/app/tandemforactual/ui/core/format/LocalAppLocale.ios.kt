@@ -3,6 +3,8 @@ package app.tandemforactual.ui.core.format
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import app.tandemforactual.ui.core.APP_LANGUAGE_LOCALE_KEY
+import app.tandemforactual.ui.core.ENGLISH_LANGUAGE_CODE
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import platform.Foundation.NSCurrentLocaleDidChangeNotification
@@ -14,11 +16,9 @@ import platform.Foundation.currentLocale
 import platform.Foundation.localeIdentifier
 import platform.Foundation.preferredLanguages
 
-internal const val APP_LANGUAGE_LOCALE_KEY = "app.tandemforactual.selectedLanguage"
-
 actual object LocalAppLocale {
     private const val LANGUAGES_KEY = "AppleLanguages"
-    private val deviceLanguage = NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"
+    private val deviceLanguage = NSLocale.preferredLanguages.firstOrNull() as? String ?: ENGLISH_LANGUAGE_CODE
     private val localLanguage = staticCompositionLocalOf { deviceLanguage }
 
     actual val current: String

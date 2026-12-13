@@ -17,7 +17,7 @@ import androidx.fragment.app.FragmentActivity
 import app.tandemforactual.ui.core.security.BiometricKind
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
-import app.tandemforactual.ui.core.security.DevicePasswordChecks
+import app.tandemforactual.ui.core.security.PasswordCheckStore
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -27,7 +27,7 @@ import javax.crypto.spec.GCMParameterSpec
 class AndroidDeviceAuthenticator(
     private val activity: FragmentActivity,
 ) : DeviceAuthenticator,
-    DevicePasswordChecks by AndroidPasswordChecks(activity) {
+    PasswordCheckStore by AndroidPasswordChecks(activity) {
     private val secrets by lazy { activity.getSharedPreferences(SECRETS_FILE, Context.MODE_PRIVATE) }
 
     override fun isAvailable(): Boolean =

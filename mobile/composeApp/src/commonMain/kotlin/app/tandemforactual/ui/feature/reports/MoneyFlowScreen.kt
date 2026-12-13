@@ -39,6 +39,7 @@ import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.cashFlowSankey
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -171,7 +172,7 @@ private fun rememberCashFlow(
     produceState<LoadState<MoneyFlow>>(LoadState.Loading, budgetId, mobileSession.repository, window, source, maxNodes, attempt) {
         val repository = mobileSession.repository ?: return@produceState
         repository
-            .observeRecords(budgetId, "transaction")
+            .observeRecords(budgetId, TRANSACTION_RECORD)
             .map {
                 val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
                 val flow =

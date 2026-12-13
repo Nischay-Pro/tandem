@@ -105,23 +105,7 @@ internal fun BudgetSwitchSplash(
                 )
                 val target = shownMode
                 if (target != null) {
-                    val alloFamily = tandemAlloFamily()
-                    val modeResource = if (target == InterfaceMode.ADVANCED) Res.string.mode_advanced else Res.string.mode_minimal
-                    val modeName = stringResource(modeResource).uppercase()
-                    Text(
-                        buildAnnotatedString {
-                            append("TANDEM ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append(modeName)
-                            }
-                        },
-                        color = palette.text,
-                        fontFamily = alloFamily,
-                        fontSize = TandemTypography.cardTitle,
-                        fontWeight = FontWeight.Normal,
-                        letterSpacing = TandemTypography.splashLetterSpacing,
-                        textAlign = TextAlign.Center,
-                    )
+                    SplashModeTitle(target)
                     return@Column
                 }
                 Text(
@@ -135,6 +119,27 @@ internal fun BudgetSwitchSplash(
             }
         }
     }
+}
+
+@Composable
+private fun SplashModeTitle(target: InterfaceMode) {
+    val alloFamily = tandemAlloFamily()
+    val modeResource = if (target == InterfaceMode.ADVANCED) Res.string.mode_advanced else Res.string.mode_minimal
+    val modeName = stringResource(modeResource).uppercase()
+    Text(
+        buildAnnotatedString {
+            append("TANDEM ")
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                append(modeName)
+            }
+        },
+        color = tandemPalette.text,
+        fontFamily = alloFamily,
+        fontSize = TandemTypography.cardTitle,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = TandemTypography.splashLetterSpacing,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** Coinbase-style pill that turns Advanced mode on or off; the change happens behind the splash. */

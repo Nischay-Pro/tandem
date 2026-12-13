@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.LIST_TAG
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.WorkspaceLayout
@@ -141,9 +142,5 @@ class WindowSizeLayoutTest {
     private fun assertTwoPanes(listWidth: Dp) {
         composeTestRule.onNodeWithText("Detail").assertExists()
         composeTestRule.onNodeWithTag(LIST_TAG).assertWidthIsEqualTo(listWidth)
-    }
-
-    private companion object {
-        const val LIST_TAG = "list"
     }
 }

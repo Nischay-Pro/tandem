@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
@@ -24,7 +25,7 @@ internal fun DiscardBudgetMutationDialog(
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_mutation_discard_title),
         message =
-            if (operation.status == "uncertain") {
+            if (operation.status == UNCERTAIN_STATUS) {
                 stringResource(Res.string.sync_mutation_discard_uncertain, itemName)
             } else {
                 stringResource(Res.string.sync_mutation_discard_message)

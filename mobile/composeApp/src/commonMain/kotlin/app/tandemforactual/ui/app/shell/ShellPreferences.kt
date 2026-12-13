@@ -7,6 +7,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
+import app.tandemforactual.ui.core.PINNED_CATEGORY_IDS_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.READ_ONLY_MODE_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_ID_KEY
+import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
@@ -113,13 +120,13 @@ private suspend fun CoroutineScope.persistAppSettings(
 /** Settings that change what a paired watch may show, so a change sends it a fresh summary or clears it. */
 private val WATCH_KEYS =
     listOf(
-        "selectedBudgetId",
-        "selectedBudget",
-        "selectedBudgetEncrypted",
-        "privacyModeEnabled",
-        "readOnlyMode",
-        "actualUnsupported",
-        "pinnedCategoryIds",
+        SELECTED_BUDGET_ID_KEY,
+        SELECTED_BUDGET_KEY,
+        SELECTED_BUDGET_ENCRYPTED_KEY,
+        PRIVACY_MODE_ENABLED_KEY,
+        READ_ONLY_MODE_KEY,
+        ACTUAL_UNSUPPORTED_KEY,
+        PINNED_CATEGORY_IDS_KEY,
         AutomationAccess.READS,
     ) + WatchSettings().toPreferences().keys
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.BudgetTag
 import app.tandemforactual.data.store.observeSearchableTransactions
 import app.tandemforactual.data.store.tagUsage
+import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
@@ -96,7 +97,7 @@ internal fun TagsScreen(
     val canEdit = !state.readOnlyMode
     val scope = rememberCoroutineScope()
     PageLazyColumn {
-        if (tags.size > SEARCH_THRESHOLD) {
+        if (tags.size > PICKER_SEARCH_THRESHOLD) {
             item(key = "tags-search") { ActivitySearchInput(query, { query = it }, placeholder = stringResource(Res.string.tags_find)) }
         }
         item(key = "tags-summary") {
@@ -232,5 +233,4 @@ internal fun openActivityForTag(
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }
 
-private const val SEARCH_THRESHOLD = 8
 private const val MAX_FOUND_SHOWN = 24

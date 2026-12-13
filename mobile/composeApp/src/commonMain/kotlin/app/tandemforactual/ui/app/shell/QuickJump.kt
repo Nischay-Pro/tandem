@@ -60,7 +60,8 @@ internal fun quickJumpScore(
     val at = haystack.indexOf(needle)
     if (at >= 0) {
         val boundary = at == 0 || !haystack[at - 1].isLetterOrDigit()
-        return CONTAINS_SCORE + (if (boundary) BOUNDARY_SCORE else 0) - at - (haystack.length - needle.length) / 4
+        return CONTAINS_SCORE + (if (boundary) BOUNDARY_SCORE else 0) - at -
+            (haystack.length - needle.length) / EXTRA_LENGTH_PENALTY_DIVISOR
     }
     var score = 0
     var from = 0
@@ -106,4 +107,5 @@ private const val CONTAINS_SCORE = 1_000
 private const val BOUNDARY_SCORE = 500
 private const val ADJACENT_SCORE = 8
 private const val WORD_START_SCORE = 6
+private const val EXTRA_LENGTH_PENALTY_DIVISOR = 4
 private const val QUICK_JUMP_LIMIT = 60

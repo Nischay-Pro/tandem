@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
@@ -145,9 +146,5 @@ class BackgroundPlanningSyncTest {
         val webDav = mapOf(PlanningSyncBackend.KEY to "WEBDAV", AutomaticBackupSettings.WEBDAV_URL to "https://cloud.example/dav")
 
         assertNull(run(phone, preferences = webDav, sync = background(webDavPassword = { error("Locked") })))
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

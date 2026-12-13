@@ -7,6 +7,10 @@ import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.TargetSnooze
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
+import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.state.AppState
@@ -88,7 +92,14 @@ internal class ExtensionChangeDescriber(
     private fun snoozeTitle(row: RowChange): String? {
         if (row.dataset != TargetSnooze.TYPE) return null
         val category = names[TargetSnooze.categoryOf(row.row)] ?: return null
-        val month = (row.fields.firstOrNull { it.column == "month" }?.let { text(it.after) } ?: row.current["month"])?.let(::monthWords)
+        val month =
+            (
+                row.fields.firstOrNull { it.column == MONTH_FIELD }?.let {
+                    text(
+                        it.after,
+                    )
+                } ?: row.current[MONTH_FIELD]
+            )?.let(::monthWords)
         return if (row.deleted || month == null) {
             stringResource(Res.string.sync_history_target_unsnoozed, category)
         } else {
@@ -229,19 +240,19 @@ internal class ExtensionChangeDescriber(
     private fun visible(row: RowChange) = row.fields.filter { it.column !in HIDDEN_FIELDS }
 
     private companion object {
-        val NAME_FIELDS = listOf("name", "payeeName", "label", "title", "retailer")
-        val HIDDEN_FIELDS = setOf("tombstone", PRIVATE)
+        val NAME_FIELDS = listOf(NAME_FIELD, PAYEE_NAME_FIELD, "label", "title", "retailer")
+        val HIDDEN_FIELDS = setOf(TOMBSTONE_FIELD, PRIVATE)
         val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
     }
 }
 
 /** A record the change set brought into being: its deletion flag went from unset to live. */
 internal fun RowChange.isCreated(): Boolean =
-    fields.any { it.column == "tombstone" && it.before == CrdtValue.Null && it.after == CrdtValue.Number(0.0) } ||
-        (fields.none { it.column == "tombstone" } && fields.all { it.before == CrdtValue.Null })
+    fields.any { it.column == TOMBSTONE_FIELD && it.before == CrdtValue.Null && it.after == CrdtValue.Number(0.0) } ||
+        (fields.none { it.column == TOMBSTONE_FIELD } && fields.all { it.before == CrdtValue.Null })
 
 private fun RowChange.isRestored(): Boolean =
-    fields.any { it.column == "tombstone" && it.before == CrdtValue.Number(1.0) && it.after == CrdtValue.Number(0.0) }
+    fields.any { it.column == TOMBSTONE_FIELD && it.before == CrdtValue.Number(1.0) && it.after == CrdtValue.Number(0.0) }
 
 /** A "yyyy-MM" month written out, such as “December 2026”. */
 private fun monthWords(month: String): String? {

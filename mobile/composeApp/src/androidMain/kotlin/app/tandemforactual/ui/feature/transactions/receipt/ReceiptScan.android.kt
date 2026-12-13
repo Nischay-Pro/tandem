@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.core.RECEIPTS_CACHE_FOLDER
 import app.tandemforactual.ui.core.platform.ReceiptReader
 import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import java.io.ByteArrayOutputStream
@@ -85,7 +86,7 @@ internal actual fun rememberReceiptScanner(
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(read) }
     val canTakePhoto = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val launchCamera = {
-        val folder = File(context.cacheDir, "receipts").apply { mkdirs() }
+        val folder = File(context.cacheDir, RECEIPTS_CACHE_FOLDER).apply { mkdirs() }
         folder.listFiles()?.forEach(File::delete)
         val file = File(folder, "receipt-${System.currentTimeMillis()}.jpg")
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.receipts", file)

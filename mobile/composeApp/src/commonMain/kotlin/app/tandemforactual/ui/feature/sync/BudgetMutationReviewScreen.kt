@@ -9,6 +9,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -59,7 +66,7 @@ internal fun BudgetMutationReviewScreen(
     val operation =
         mobileSession.pendingWrites.firstOrNull {
             it.operationId == state.selectedConflictOperationId &&
-                it.recordType == "budget-mutation" &&
+                it.recordType == BUDGET_MUTATION_RECORD &&
                 isBudgetMutationReviewable(it.status)
         }
     val mutation = operation?.let { decodeBudgetReorderQueue(it.patchJson).moves.singleOrNull() }
@@ -121,7 +128,7 @@ private fun BudgetMutationReviewContent(
     ReviewOutcomeCard(
         budgetMutationOutcome(operation, statusLabel),
         budgetMutationOutcomeExplanation(operation, mutation),
-        isRejected = operation.status == "rejected",
+        isRejected = operation.status == REJECTED_STATUS,
     )
     BudgetMutationChangeDetails(
         changeTitle,
@@ -132,7 +139,7 @@ private fun BudgetMutationReviewContent(
         title =
             stringResource(
                 if (operation.status ==
-                    "rejected"
+                    REJECTED_STATUS
                 ) {
                     Res.string.sync_rejected_why
                 } else {
@@ -141,8 +148,8 @@ private fun BudgetMutationReviewContent(
             ),
         explanation = budgetMutationReason(operation, mutation, itemName),
     )
-    if (operation.status == "rejected" &&
-        operation.lastErrorCode == "invalid_request" &&
+    if (operation.status == REJECTED_STATUS &&
+        operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE &&
         mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT
     ) {
         BudgetMutationReasonCard(
@@ -150,7 +157,7 @@ private fun BudgetMutationReviewContent(
             explanation = stringResource(Res.string.sync_mutation_next_assign_again),
         )
     }
-    if (operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind)) {
+    if (operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind)) {
         BudgetMutationReasonCard(
             title = stringResource(Res.string.sync_mutation_what_next),
             explanation = stringResource(Res.string.sync_mutation_next_reorder_again),
@@ -171,11 +178,11 @@ private fun budgetMutationOutcome(
     statusLabel: String,
 ): String =
     when (operation.status) {
-        "rejected" -> stringResource(Res.string.sync_rejected_title)
-        "uncertain" -> stringResource(Res.string.sync_uncertain_heading_unknown)
-        "conflict" -> stringResource(Res.string.sync_needs_review)
-        "queued" -> stringResource(Res.string.sync_uncertain_heading_queued)
-        "sending" -> stringResource(Res.string.sync_uncertain_heading_sending)
+        REJECTED_STATUS -> stringResource(Res.string.sync_rejected_title)
+        UNCERTAIN_STATUS -> stringResource(Res.string.sync_uncertain_heading_unknown)
+        CONFLICT_STATUS -> stringResource(Res.string.sync_needs_review)
+        QUEUED_STATUS -> stringResource(Res.string.sync_uncertain_heading_queued)
+        SENDING_STATUS -> stringResource(Res.string.sync_uncertain_heading_sending)
         else -> statusLabel
     }
 
@@ -185,33 +192,33 @@ private fun budgetMutationOutcomeExplanation(
     mutation: QueuedBudgetReorder?,
 ): String =
     when {
-        operation.status == "rejected" &&
-            operation.lastErrorCode == "invalid_request" &&
+        operation.status == REJECTED_STATUS &&
+            operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE &&
             mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
             stringResource(Res.string.sync_mutation_outcome_not_received)
         }
 
-        operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
+        operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
             stringResource(Res.string.sync_mutation_outcome_reorder_rejected)
         }
 
-        operation.status == "rejected" -> {
+        operation.status == REJECTED_STATUS -> {
             stringResource(Res.string.sync_mutation_outcome_rejected)
         }
 
-        operation.status == "uncertain" -> {
+        operation.status == UNCERTAIN_STATUS -> {
             stringResource(Res.string.sync_mutation_outcome_uncertain)
         }
 
-        operation.status == "conflict" -> {
+        operation.status == CONFLICT_STATUS -> {
             stringResource(Res.string.sync_mutation_outcome_conflict)
         }
 
-        operation.status == "queued" -> {
+        operation.status == QUEUED_STATUS -> {
             stringResource(Res.string.sync_uncertain_message_queued)
         }
 
-        operation.status == "sending" -> {
+        operation.status == SENDING_STATUS -> {
             stringResource(Res.string.sync_mutation_outcome_sending)
         }
 

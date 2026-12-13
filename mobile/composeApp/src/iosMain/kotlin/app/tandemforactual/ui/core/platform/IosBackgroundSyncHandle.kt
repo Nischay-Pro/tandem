@@ -29,8 +29,13 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
+import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
+import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
 import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.CardDueReminders
@@ -102,28 +107,54 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         try {
             iosTandemDatabase
         } catch (_: Exception) {
-            return IosBackgroundSyncAlerts(taskSucceeded = false)
-        }
+            null
+        } ?: return IosBackgroundSyncAlerts(taskSucceeded = false)
     val credentialStore = IosDeviceCredentialStore()
-    var apiClient: TandemApiClient? = null
-    var syncRemindersEnabled = false
-    var conflictAlertsEnabled = false
-    var rejectedAlertsEnabled = false
-    var overspendingAlertsEnabled = false
+    val run = BackgroundSyncRun(database, credentialStore)
     return try {
-        val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
-        if (preferences["backgroundSyncEnabled"] != "true" && !afterAutomation) {
-            return IosBackgroundSyncAlerts(taskSucceeded = true)
+        run.sync(afterAutomation)
+    } catch (_: CancellationException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (_: IosCredentialUnavailableBeforeFirstUnlockException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (_: EncryptedDatabaseUnavailableException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (error: TandemApiException) {
+        if (error.errorCode == INVALID_DEVICE_CREDENTIAL_ERROR_CODE) {
+            run.apiClient?.let { client -> runCatching { client.forgetSession() } }
+            runCatching { credentialStore.clear() }
         }
+        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = run.syncRemindersEnabled)
+    } catch (_: Exception) {
+        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = run.syncRemindersEnabled)
+    } finally {
+        run.apiClient?.close()
+    }
+}
+
+private class BackgroundSyncRun(
+    private val database: TandemDatabase,
+    private val credentialStore: IosDeviceCredentialStore,
+) {
+    var apiClient: TandemApiClient? = null
+        private set
+    var syncRemindersEnabled = false
+        private set
+
+    suspend fun sync(afterAutomation: Boolean): IosBackgroundSyncAlerts {
+        val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
+        if (preferences[BACKGROUND_SYNC_ENABLED_KEY]?.toBooleanStrictOrNull() != true && !afterAutomation) return skipped()
         val policy = NotificationPolicy.read(preferences)
         syncRemindersEnabled = policy.allows(AlertKind.SYNC_FAILURE, platformMinuteOfDay())
-        conflictAlertsEnabled = AlertKind.NEEDS_REVIEW in policy.enabled
-        rejectedAlertsEnabled = AlertKind.REJECTED_EDIT in policy.enabled
-        overspendingAlertsEnabled = AlertKind.OVERSPENDING in policy.enabled
-        val budgetId =
-            sharedBudgetId(preferences)
-                ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
-        val storedSession = credentialStore.read() ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
+        return syncSharedBudget(preferences, policy)
+    }
+
+    private suspend fun syncSharedBudget(
+        preferences: Map<String, String>,
+        policy: NotificationPolicy,
+    ): IosBackgroundSyncAlerts {
+        val budgetId = sharedBudgetId(preferences) ?: return skipped()
+        val storedSession = credentialStore.read() ?: return skipped()
         val sessionClient =
             TandemApiClient(
                 allowInsecurePrivateNetwork = true,
@@ -135,28 +166,21 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
             )
         apiClient = sessionClient
         val authenticatedDevice = sessionClient.restoreStoredSession(storedSession)
-        if (budgetId !in authenticatedDevice.budgetIds) return IosBackgroundSyncAlerts(taskSucceeded = true)
         val budget =
-            sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId }
-                ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
-        val choices = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, budget.isEncrypted)
-        syncSelectedBudget(sessionClient, database, preferences, budgetId, choices)
-    } catch (error: CancellationException) {
-        IosBackgroundSyncAlerts(taskSucceeded = false)
-    } catch (_: IosCredentialUnavailableBeforeFirstUnlockException) {
-        IosBackgroundSyncAlerts(taskSucceeded = false)
-    } catch (_: EncryptedDatabaseUnavailableException) {
-        IosBackgroundSyncAlerts(taskSucceeded = false)
-    } catch (error: TandemApiException) {
-        if (error.errorCode == "invalid_device_credential") {
-            apiClient?.let { client -> runCatching { client.forgetSession() } }
-            runCatching { credentialStore.clear() }
-        }
-        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = syncRemindersEnabled)
-    } catch (_: Exception) {
-        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = syncRemindersEnabled)
-    } finally {
-        apiClient?.close()
+            if (budgetId in authenticatedDevice.budgetIds) {
+                sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId }
+            } else {
+                null
+            }
+        if (budget == null) return skipped()
+        val choices =
+            SyncAlertChoices(
+                AlertKind.OVERSPENDING in policy.enabled,
+                AlertKind.NEEDS_REVIEW in policy.enabled,
+                AlertKind.REJECTED_EDIT in policy.enabled,
+                budget.isEncrypted,
+            )
+        return syncSelectedBudget(sessionClient, database, preferences, budgetId, choices)
     }
 }
 
@@ -206,7 +230,7 @@ private suspend fun applySealedInbox(
 /** A share of the roughly 30 seconds an app refresh task gets, after budget and bank sync. */
 private fun iosBackgroundPlanningSync() =
     BackgroundPlanningSync(
-        IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")),
+        IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN)),
         webDavPassword = { IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)).read() },
         openFolder = iosPlanningFolders.open,
         timeLimit = 10.toDuration(DurationUnit.SECONDS),
@@ -235,7 +259,7 @@ private suspend fun syncWithBanks(
         return summary
     }
     try {
-        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
         client.runBudgetBankSync(budgetId, password, BankSyncSignFlips.read(budgetDatabase, keys, budgetId))
     } catch (_: TandemApiException) {
     }
@@ -252,7 +276,7 @@ private suspend fun postOtherDeviceChanges(
 ) {
     val policy = NotificationPolicy.read(preferences)
     if (!policy.allows(AlertKind.OTHER_DEVICE_CHANGES, platformMinuteOfDay())) return
-    val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    val keys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
     OtherDeviceChangeNotices.alert(database, budgetDatabase, keys, client, budgetId, password)?.let {
         postIosLocalAlert(policy.forBudget(it, password != null))
     }
@@ -277,7 +301,7 @@ private suspend fun postSyncAlerts(
     val policy = NotificationPolicy.read(preferences)
     val overspending =
         if (choices.overspending) {
-            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, platformTodayIsoDate().take(7))
+            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, monthIdOf(platformTodayIsoDate()))
             policy.overspendingForBudget(message, choices.encrypted)
         } else {
             null
@@ -293,10 +317,10 @@ private suspend fun postSyncAlerts(
         upcomingBillsAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }
     if (policy.allows(AlertKind.CARD_DUE, minute)) {
-        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+        val keys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
         CardDueReminders.alert(database, budgetDatabase, keys, repository, budgetId, today, policy, format)?.let(post)
     }
-    val planningKeys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    val planningKeys = IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN))
     ReceiptPhotoReminders
         .alert(database, budgetDatabase, planningKeys, budgetId, Clock.System.now().toEpochMilliseconds())
         ?.takeIf { policy.allows(AlertKind.RECEIPT_PHOTOS, minute) }

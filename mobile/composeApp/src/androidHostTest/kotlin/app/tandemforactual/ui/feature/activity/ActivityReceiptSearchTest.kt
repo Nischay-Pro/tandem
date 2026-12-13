@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -33,7 +34,7 @@ class ActivityReceiptSearchTest {
 
     @Test
     fun warnsOnceReceiptPhotosFillNineTenthsOfTheLimit() {
-        val megabyte = 1024L * 1024
+        val megabyte = BYTES_PER_MEGABYTE
         val settings = ReceiptPhotoSettings(limitMegabytes = 100)
         assertNull(receiptPhotosAlmostFull(settings, ReceiptPhotoUsage(10, 89 * megabyte)))
         assertEquals(100 * megabyte, receiptPhotosAlmostFull(settings, ReceiptPhotoUsage(10, 90 * megabyte)))

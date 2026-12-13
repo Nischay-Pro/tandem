@@ -11,7 +11,7 @@ import app.tandemforactual.data.planning.PayPeriod
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PaycheckShare
 import app.tandemforactual.data.planning.PlannedSchedule
-import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme

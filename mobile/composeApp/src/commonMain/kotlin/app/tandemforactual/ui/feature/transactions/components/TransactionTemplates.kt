@@ -21,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
@@ -58,7 +62,7 @@ internal fun templateFromForm(
     state: AppState,
     id: String,
 ): TransactionTemplate? {
-    if (state.transactionType == "Transfer" || state.transactionSplit != null) return null
+    if (state.transactionType == TRANSFER || state.transactionSplit != null) return null
     val amount = state.parseAmountMinorUnits(state.transactionAmount)?.let { abs(it) }?.takeIf { it > 0 } ?: return null
     val payee = state.transactionPayee.trim().takeIf { it.isNotEmpty() } ?: return null
     val categoryId = state.newTransactionCategoryId.ifBlank { null }
@@ -67,7 +71,7 @@ internal fun templateFromForm(
         state.newTransactionPayeeId.ifBlank { null },
         payee,
         amount,
-        state.transactionType == "Income",
+        state.transactionType == INCOME,
         categoryId,
         state.transactionCategory.takeIf { categoryId != null },
         state.newTransactionAccountId.ifBlank { null },
@@ -79,7 +83,7 @@ internal fun AppState.applyTemplate(
     template: TransactionTemplate,
     accounts: List<BudgetRecordEntity>,
 ) {
-    transactionType = if (template.income) "Income" else "Spending"
+    transactionType = if (template.income) INCOME else SPENDING
     transactionAmount = formatAmount(template.amountMinor)
     transactionPayee = template.payeeName
     newTransactionPayeeId = template.payeeId.orEmpty()
@@ -87,7 +91,7 @@ internal fun AppState.applyTemplate(
     transactionCategory = template.categoryName.orEmpty()
     val account =
         accounts.firstOrNull { record ->
-            record.recordId == template.accountId && !record.localDeleted && record.recordBody()?.booleanValue("closed") != true
+            record.recordId == template.accountId && !record.localDeleted && record.recordBody()?.booleanValue(CLOSED_FIELD) != true
         }
     account?.recordName()?.let { name ->
         newTransactionAccountId = account.recordId

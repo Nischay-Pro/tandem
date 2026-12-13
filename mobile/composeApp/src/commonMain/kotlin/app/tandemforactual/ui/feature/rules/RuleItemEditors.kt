@@ -15,6 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
+import app.tandemforactual.ui.core.MATCHES_OPERATOR
+import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleOperatorLabel
 import app.tandemforactual.ui.core.ui.DateField
@@ -104,7 +110,7 @@ internal fun RuleConditionEditor(
         val field = condition.field
         if (field.usesIds) {
             DividerLine()
-            val multiple = condition.op in setOf("oneOf", "notOneOf")
+            val multiple = condition.op in setOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)
             val choose = stringResource(Res.string.rules_choose)
             val label =
                 condition.ids
@@ -141,7 +147,7 @@ private fun RuleConditionValueFields(
             RuleDateFields(condition, onChange)
         } else {
             TextFieldCard(
-                stringResource(if (condition.op == "matches") Res.string.rules_pattern else Res.string.rules_text),
+                stringResource(if (condition.op == MATCHES_OPERATOR) Res.string.rules_pattern else Res.string.rules_text),
                 condition.text,
                 { onChange(condition.copy(text = it)) },
             )
@@ -156,7 +162,7 @@ private fun RuleDateFields(
     onChange: (RuleConditionDraft) -> Unit,
 ) {
     val choose = stringResource(Res.string.rules_choose)
-    if (condition.op == "isbetween") {
+    if (condition.op == IS_BETWEEN_OPERATOR) {
         DateField(stringResource(Res.string.rules_from), condition.date.ifEmpty { null }, choose) {
             onChange(condition.copy(date = it.orEmpty()))
         }
@@ -177,7 +183,7 @@ private fun RuleAmountFields(
     onChange: (RuleConditionDraft) -> Unit,
 ) {
     val amountOptions = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-    if (condition.op == "isbetween") {
+    if (condition.op == IS_BETWEEN_OPERATOR) {
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 TextFieldCard(
@@ -280,7 +286,7 @@ internal fun RuleActionEditor(
 
 private fun ruleActionFieldLabel(field: String): StringResource =
     when (field) {
-        "payee" -> Res.string.sync_field_payee
-        "account" -> Res.string.sync_field_account
+        PAYEE_FIELD -> Res.string.sync_field_payee
+        ACCOUNT_FIELD -> Res.string.sync_field_account
         else -> Res.string.sync_field_category
     }

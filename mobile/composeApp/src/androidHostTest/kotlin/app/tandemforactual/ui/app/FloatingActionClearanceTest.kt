@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.LIST_TAG
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -61,7 +62,7 @@ class FloatingActionClearanceTest {
         }
     }
 
-    private fun scrollToEnd() = repeat(12) { composeTestRule.onNodeWithTag(LIST).performTouchInput { swipeUp() } }
+    private fun scrollToEnd() = repeat(12) { composeTestRule.onNodeWithTag(LIST_TAG).performTouchInput { swipeUp() } }
 
     private fun lastRowClearsTheButton(): Boolean {
         val row = composeTestRule.onNodeWithTag(LAST_ROW).getBoundsInRoot()
@@ -70,7 +71,7 @@ class FloatingActionClearanceTest {
     }
 
     private val lazyPage: @Composable () -> Unit = {
-        PageLazyColumn(modifier = Modifier.testTag(LIST)) {
+        PageLazyColumn(modifier = Modifier.testTag(LIST_TAG)) {
             items((0 until ROWS).toList()) { row ->
                 Box(Modifier.fillMaxWidth().height(64.dp).then(if (row == ROWS - 1) Modifier.testTag(LAST_ROW) else Modifier))
             }
@@ -78,7 +79,7 @@ class FloatingActionClearanceTest {
     }
 
     private val columnPage: @Composable () -> Unit = {
-        PageColumn(modifier = Modifier.testTag(LIST)) {
+        PageColumn(modifier = Modifier.testTag(LIST_TAG)) {
             repeat(ROWS) { row ->
                 Box(Modifier.fillMaxWidth().height(64.dp).then(if (row == ROWS - 1) Modifier.testTag(LAST_ROW) else Modifier))
             }
@@ -111,7 +112,6 @@ class FloatingActionClearanceTest {
 
     private companion object {
         const val FAB = "fab"
-        const val LIST = "list"
         const val LAST_ROW = "last-row"
         const val ROWS = 30
     }

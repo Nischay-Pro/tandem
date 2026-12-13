@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.api.client.ServerVersions
+import app.tandemforactual.ui.SERVER
 import app.tandemforactual.ui.core.session.mergeServerVersions
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -121,9 +122,5 @@ class ExtensionSyncOfferTest {
         val absent = ServerVersions("26.1.0", null, gatewayAbsent = true)
         assertEquals(absent, mergeServerVersions(known, absent))
         assertEquals(absent, mergeServerVersions(known, ServerVersions(null, null, gatewayAbsent = true)))
-    }
-
-    private companion object {
-        const val SERVER = "https://budget.example"
     }
 }

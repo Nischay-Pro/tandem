@@ -10,6 +10,11 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.PaymentTextFormat
 import app.tandemforactual.ui.core.format.SharedTransactionText
@@ -38,7 +43,7 @@ object NotificationCapture {
     const val SEEN = "internal:notification-capture-seen"
     const val SOURCE = "Notification"
 
-    fun enabled(preferences: Map<String, String>): Boolean = preferences[ENABLED] == "true"
+    fun enabled(preferences: Map<String, String>): Boolean = preferences[ENABLED]?.toBooleanStrictOrNull() == true
 
     fun decodeApps(text: String?): Set<String> =
         text
@@ -126,7 +131,7 @@ internal fun notificationPaymentInput(
     accounts: List<Pair<String, String>>,
 ): AutomationTransactionInput {
     val amount = payment.amountMinor ?: 0L
-    val plain = "${amount / 100}.${(amount % 100).toString().padStart(2, '0')}"
+    val plain = "${amount / HUNDREDTHS_PER_UNIT}.${(amount % HUNDREDTHS_PER_UNIT).toString().padStart(2, '0')}"
     return AutomationTransactionInput(
         amount = if (payment.isIncome) "+$plain" else "-$plain",
         payee = payment.payeeHint,
@@ -163,8 +168,8 @@ suspend fun captureNotificationPayment(
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { nowEpochMs }
     val accounts =
         repository
-            .findRecords(budgetId, "account")
-            .filterNot { it.recordBody()?.booleanValue("closed") == true }
+            .findRecords(budgetId, ACCOUNT_RECORD)
+            .filterNot { it.recordBody()?.booleanValue(CLOSED_FIELD) == true }
             .mapNotNull { account -> account.recordName()?.let { account.recordId to it } }
     val input = notificationPaymentInput(payment, accounts)
     val filled = if (input.account == null) input.copy(account = watchAccount(repository, budgetId, preferences)?.first) else input
@@ -244,6 +249,6 @@ private suspend fun customFormats(
     }
 }
 
-private const val AMOUNT_WINDOW_MS = 15 * 60 * 1000L
-private const val REFERENCE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000L
+private const val AMOUNT_WINDOW_MS = 15 * MILLIS_PER_MINUTE
+private const val REFERENCE_WINDOW_MS = 3 * MILLIS_PER_DAY
 private const val MAX_KEPT = 200

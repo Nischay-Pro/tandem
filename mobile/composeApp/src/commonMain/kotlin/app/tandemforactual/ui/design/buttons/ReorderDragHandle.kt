@@ -112,10 +112,7 @@ internal fun ReorderDragHandle(
                     latestOnDragStopped?.invoke()
                 },
             )
-    Box(
-        modifier = handleModifier,
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier = handleModifier, contentAlignment = Alignment.Center) {
         Icon(Lucide.GripVertical, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
 }
@@ -149,12 +146,18 @@ private fun rememberReorderDragState(
                 latestMoveUp()
                 dragDistance.floatValue += stepPixels
             }
-            if ((!latestCanMoveDown && dragDistance.floatValue > 0f) || (!latestCanMoveUp && dragDistance.floatValue < 0f)) {
+            if (isPastLastStep(dragDistance.floatValue, latestCanMoveUp, latestCanMoveDown)) {
                 dragDistance.floatValue = 0f
             }
         }
     }
 }
+
+private fun isPastLastStep(
+    distance: Float,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+): Boolean = (!canMoveDown && distance > 0f) || (!canMoveUp && distance < 0f)
 
 private fun Modifier.reorderKeyboardActions(
     enabled: Boolean,

@@ -11,6 +11,8 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readScheduleActionQueue
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.OVERDUE_DATE
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -52,23 +54,23 @@ class ScheduledOccurrencesCardTest {
 
     private val repository = LocalBudgetRepository(database) { 1_000L }
 
-    private val state = AppState().apply { selectedBudgetId = BUDGET_ID }
+    private val state = AppState().apply { selectedBudgetId = BUDGET }
 
     private val rent =
-        LiveScheduleSummary("rent", "Rent", MISSED_DATE, "\"$MISSED_DATE\"", "checking", "Checking", null, -1_000, null, "is", true)
+        LiveScheduleSummary("rent", "Rent", OVERDUE_DATE, "\"$OVERDUE_DATE\"", "checking", "Checking", null, -1_000, null, "is", true)
 
-    private val missedRent = ScheduledOccurrence(rent, MISSED_DATE, OccurrenceStatus.MISSED)
+    private val missedRent = ScheduledOccurrence(rent, OVERDUE_DATE, OccurrenceStatus.MISSED)
 
     private fun showMissedRent() {
         runBlocking {
             repository.applyFullSnapshot(
-                budgetId = BUDGET_ID,
+                budgetId = BUDGET,
                 generation = "generation-1",
                 cursor = "cursor-1",
                 expectedCheckpoint = null,
                 records =
                     listOf(
-                        RemoteBudgetRecord(BUDGET_ID, "transaction", "txn-1", "revision-1", """{"id":"txn-1"}""", "generation-1"),
+                        RemoteBudgetRecord(BUDGET, "transaction", "txn-1", "revision-1", """{"id":"txn-1"}""", "generation-1"),
                     ),
             )
             AppPreferencesStore(database).putValue(
@@ -128,7 +130,7 @@ class ScheduledOccurrencesCardTest {
                 .jsonObject["expectedNextDate"]
                 ?.jsonPrimitive
                 ?.content
-        assertEquals(MISSED_DATE, expected)
+        assertEquals(OVERDUE_DATE, expected)
         awaitSheetClosed()
         assertTrue(opened.isEmpty())
     }
@@ -142,10 +144,5 @@ class ScheduledOccurrencesCardTest {
         assertEquals(listOf("rent"), opened)
         assertEquals("rent", state.pendingScheduleEditId)
         awaitSheetClosed()
-    }
-
-    private companion object {
-        const val BUDGET_ID = "budget-1"
-        const val MISSED_DATE = "2000-01-15"
     }
 }

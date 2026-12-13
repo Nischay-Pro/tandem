@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -122,7 +123,7 @@ private fun savingsGoalDetail(
         }
 
         privacy -> {
-            stringResource(Res.string.savings_goals_percent_saved, (fraction * 100).toInt())
+            stringResource(Res.string.savings_goals_percent_saved, (fraction * PERCENT).toInt())
         }
 
         goal.targetDate != null && saved < goal.targetMinor -> {

@@ -14,6 +14,14 @@ import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.BackupFileProblem
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.BINARY_MIME_TYPE
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
+import app.tandemforactual.ui.core.BUDGET_PASSWORD_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
+import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.load
@@ -137,7 +145,7 @@ internal class BackupFlow(
                 val today = platformTodayIsoDate()
                 share(
                     AutomaticBackups.fileName(state.selectedBudget, state.selectedBudgetId, today, sealed),
-                    if (sealed) "application/octet-stream" else "application/zip",
+                    if (sealed) BINARY_MIME_TYPE else "application/zip",
                     bytes,
                 )
                 state.updateBackupLog { it.copy(sharedOn = today) }
@@ -355,15 +363,15 @@ internal class BackupFlow(
 
     private fun restoreFailure(code: String?): UiText =
         when (code) {
-            "budget_password_required" -> uiText(Res.string.backup_restore_password_required)
-            "budget_password_incorrect" -> uiText(Res.string.backup_restore_password_incorrect)
+            BUDGET_PASSWORD_REQUIRED_ERROR_CODE -> uiText(Res.string.backup_restore_password_required)
+            BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.backup_restore_password_incorrect)
             "backup_unreadable" -> uiText(Res.string.backup_restore_unreadable)
-            "sign_in_required", "sign_in_expired" -> uiText(Res.string.backup_restore_sign_in)
+            SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE -> uiText(Res.string.backup_restore_sign_in)
             else -> uiText(Res.string.backup_restore_failed)
         }
 
     private companion object {
-        val PASSWORD_ERRORS = setOf("budget_password_required", "budget_password_incorrect")
+        val PASSWORD_ERRORS = setOf(BUDGET_PASSWORD_REQUIRED_ERROR_CODE, BUDGET_PASSWORD_INCORRECT_ERROR_CODE)
     }
 }
 
@@ -378,15 +386,15 @@ internal fun backupFailure(
             uiText(Res.string.backup_needs_passphrase)
         }
 
-        code == "budget_password_required" || code == "budget_password_incorrect" -> {
+        code == BUDGET_PASSWORD_REQUIRED_ERROR_CODE || code == BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> {
             uiText(Res.string.backup_budget_locked)
         }
 
-        code == "network-error" || code == "address_unreachable" -> {
+        code == NETWORK_ERROR_CODE || code == ADDRESS_UNREACHABLE_ERROR_CODE -> {
             uiText(Res.string.backup_server_unreachable)
         }
 
-        code == "sign_in_required" || code == "sign_in_expired" || code == "invalid_device_credential" -> {
+        code == SIGN_IN_REQUIRED_ERROR_CODE || code == SIGN_IN_EXPIRED_ERROR_CODE || code == INVALID_DEVICE_CREDENTIAL_ERROR_CODE -> {
             uiText(Res.string.backup_signed_out)
         }
 

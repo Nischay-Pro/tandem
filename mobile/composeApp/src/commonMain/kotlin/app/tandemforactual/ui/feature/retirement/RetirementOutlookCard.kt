@@ -25,6 +25,7 @@ import app.tandemforactual.data.planning.RetirementSimulations
 import app.tandemforactual.data.planning.convertMinor
 import app.tandemforactual.data.planning.rateBetween
 import app.tandemforactual.data.regions.global.pension.PublicPensions
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -144,7 +145,7 @@ internal fun rememberOutlookMoney(
                         rateBetween(currency, converter.budgetCurrency, converter.rates)?.let { convertMinor(estimate.monthlyMinor, it) }
                     }
                 if (monthly == null) missing += currency
-                monthly?.let { RetirementIncome(estimate.startAge, it * 12) }
+                monthly?.let { RetirementIncome(estimate.startAge, it * MONTHS_PER_YEAR) }
             }
         OutlookMoney(converter.inBudgetCurrency(linked).sumOf { it.balanceMinor ?: 0 }, incomes, missing.sorted())
     }

@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -29,7 +30,7 @@ internal suspend fun TandemMobileSession.retagPayment(
             amountText = formatAmount(amountMinor, state.budgetDisplaySettings),
             notes = notes,
             originalAmountMinor = amountMinor,
-            transactionType = "Income",
+            transactionType = INCOME,
             displaySettings = state.budgetDisplaySettings,
         )
     if (saved) onSaved()

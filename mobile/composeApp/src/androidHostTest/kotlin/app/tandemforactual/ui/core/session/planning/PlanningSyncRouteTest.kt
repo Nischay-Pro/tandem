@@ -5,6 +5,7 @@ import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.planning.FolderPlanningTransport
 import app.tandemforactual.data.planning.PlanningFolder
 import app.tandemforactual.data.planning.PlanningTransport
+import app.tandemforactual.ui.URL
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.newPlanningTestDatabase
 import io.ktor.client.HttpClient
@@ -97,9 +98,5 @@ class PlanningSyncRouteTest {
     @Test
     fun withoutASavedChoiceTheExtensionServiceIsTheDefault() {
         assertEquals(PlanningSyncBackend.GATEWAY, planningSyncAccess(emptyMap(), { null }, null).backend)
-    }
-
-    private companion object {
-        const val URL = "https://cloud.example/dav"
     }
 }

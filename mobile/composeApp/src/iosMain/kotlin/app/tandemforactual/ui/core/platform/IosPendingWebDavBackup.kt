@@ -3,6 +3,8 @@
 package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.PendingWebDavBackup
 import app.tandemforactual.ui.core.session.QueuedWebDavBackup
@@ -36,8 +38,6 @@ import platform.Network.nw_path_monitor_start
 import platform.Network.nw_path_status_satisfied
 import platform.darwin.dispatch_queue_create
 import platform.posix.memcpy
-
-internal const val BACKUP_WEBDAV_KEYCHAIN = "backup-webdav"
 
 /**
  * The newest automatic backup waiting to go to WebDAV, in Application Support, which iOS leaves out of device
@@ -83,8 +83,8 @@ internal class IosPendingWebDavBackup : PendingWebDavBackup {
                     .dataWithContentsOfFile(about)
                     ?.toByteArray()
                     ?.decodeToString()
-                    ?.split("\n", limit = 3)
-            if (lines == null || lines.size != 3 || !files.fileExistsAtPath(bytes)) return@locked null
+                    ?.split("\n", limit = QUEUED_BACKUP_LINES)
+            if (lines == null || lines.size != QUEUED_BACKUP_LINES || !files.fileExistsAtPath(bytes)) return@locked null
             QueuedWebDavBackup(lines[0], lines[1], lines[2])
         }
 
@@ -170,4 +170,5 @@ private fun NSData.toByteArray(): ByteArray {
     return out
 }
 
-private const val NETWORK_CHECK_MILLIS = 5_000L
+private const val NETWORK_CHECK_MILLIS = 5 * MILLIS_PER_SECOND
+private const val QUEUED_BACKUP_LINES = 3

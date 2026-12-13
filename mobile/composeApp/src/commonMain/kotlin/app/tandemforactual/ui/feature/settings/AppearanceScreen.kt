@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.homeLayout
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -226,7 +227,7 @@ private val backgroundStyles =
 
 private val homeLayouts =
     listOf(
-        "Comfortable" to Res.string.appearance_layout_comfortable,
+        COMFORTABLE_HOME_LAYOUT to Res.string.appearance_layout_comfortable,
         "Compact" to Res.string.appearance_layout_compact,
     )
 

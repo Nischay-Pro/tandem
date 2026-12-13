@@ -17,7 +17,9 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
-import app.tandemforactual.ui.core.platform.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.BACKUP_PASSPHRASE_KEYCHAIN
+import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
 import app.tandemforactual.ui.core.platform.IosCrashReports
 import app.tandemforactual.ui.core.platform.IosDeviceAuthenticator
 import app.tandemforactual.ui.core.platform.IosDeviceCredentialStore
@@ -55,8 +57,7 @@ import platform.UIKit.UIView
 import platform.UIKit.UIViewController
 import platform.UserNotifications.UNUserNotificationCenter
 
-@Suppress("ktlint:standard:function-naming")
-fun MainViewController(
+fun mainViewController(
     onBackgroundSyncSettingsChanged: ((Boolean, Boolean, String) -> Unit)? = null,
     onSystemAppearanceChanged: ((Boolean, Boolean) -> Unit)? = null,
     onRequestNotificationPermission: (() -> Unit)? = null,
@@ -91,23 +92,7 @@ private fun createTandemViewController(
                 }
             }
             val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
-            val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
-            val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
-            val backupSecrets =
-                remember {
-                    BackupSecrets(
-                        IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")),
-                        IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)),
-                    )
-                }
-            CompositionLocalProvider(
-                LocalBackupSecrets provides backupSecrets,
-                LocalPlanningFolders provides iosPlanningFolders,
-                LocalBankIcons provides bankIcons,
-                LocalCryptoMarket provides coinMarket,
-                LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
-                LocalWatchLink provides IosWatch,
-            ) {
+            IosPlatformLocals(windowControlsInset) {
                 Box(Modifier.fillMaxSize().ignoringFloatingKeyboard(), propagateMinConstraints = true) {
                     TandemApp(
                         actualBudgetFiles =
@@ -115,7 +100,7 @@ private fun createTandemViewController(
                                 app.tandemforactual.data.database
                                     .IosActualBudgetFiles()
                             },
-                        planningKeyStore = remember { IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys")) },
+                        planningKeyStore = remember { IosDeviceCredentialStore(SecurityIosKeychainClient(PLANNING_KEYS_KEYCHAIN)) },
                         backgroundBudgetKeyStore = remember { iosBackgroundBudgetKeyStore() },
                         deviceName = UIDevice.currentDevice.name.ifBlank { UIDevice.currentDevice.model },
                         database = database,
@@ -147,6 +132,31 @@ private fun createTandemViewController(
         }
     privacyCover = IosPrivacyCover(controller)
     return controller
+}
+
+@Composable
+private fun IosPlatformLocals(
+    windowControlsInset: ((UIView) -> Double)?,
+    content: @Composable () -> Unit,
+) {
+    val bankIcons = remember { supportFile("bank-icons")?.let { bankIcons(it) { Clock.System.now().toEpochMilliseconds() } } }
+    val coinMarket = remember { cryptoMarket(supportFile("coinlore-coins.json")) }
+    val backupSecrets =
+        remember {
+            BackupSecrets(
+                IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_PASSPHRASE_KEYCHAIN)),
+                IosDeviceCredentialStore(SecurityIosKeychainClient(BACKUP_WEBDAV_KEYCHAIN)),
+            )
+        }
+    CompositionLocalProvider(
+        LocalBackupSecrets provides backupSecrets,
+        LocalPlanningFolders provides iosPlanningFolders,
+        LocalBankIcons provides bankIcons,
+        LocalCryptoMarket provides coinMarket,
+        LocalWindowControlsInset provides rememberWindowControlsInset(windowControlsInset),
+        LocalWatchLink provides IosWatch,
+        content = content,
+    )
 }
 
 /** [name] inside the app's Application Support folder, or null when iOS doesn't give one. */

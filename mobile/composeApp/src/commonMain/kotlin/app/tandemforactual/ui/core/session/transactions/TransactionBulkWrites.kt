@@ -12,6 +12,24 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IS_CHILD_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PARENT_ID_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.stringValue
@@ -43,8 +61,9 @@ internal class BulkWrite(
     val previous: OutboxOperationEntity? = null,
 )
 
-private val BLOCKING_STATUSES = setOf("sending", "uncertain", "conflict")
-private val CREATE_FIELDS = setOf("account", "amount", "date", "payee", "category", "notes", "cleared", "subtransactions")
+private val BLOCKING_STATUSES = setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS)
+private val CREATE_FIELDS =
+    setOf(ACCOUNT_FIELD, AMOUNT_FIELD, DATE_FIELD, PAYEE_FIELD, CATEGORY_FIELD, NOTES_FIELD, CLEARED_FIELD, SUBTRANSACTIONS_FIELD)
 
 /** Refuses a bulk action in read-only mode or for a budget this sign-in doesn't own. */
 internal suspend fun TransactionController.canWriteBulk(): Boolean =
@@ -61,7 +80,7 @@ internal suspend fun TransactionController.readBulkSelection(
         return null
     }
     val order = ids.withIndex().associate { it.value to it.index }
-    val selected = repository.findRecordsByIds(budgetId, "transaction", ids).sortedBy { order[it.recordId] }
+    val selected = repository.findRecordsByIds(budgetId, TRANSACTION_RECORD, ids).sortedBy { order[it.recordId] }
     val records = selected.associateByTo(LinkedHashMap<String, BudgetRecordEntity>()) { it.recordId }
     val targets =
         selected.mapNotNull { record ->
@@ -76,7 +95,7 @@ internal suspend fun TransactionController.readBulkSelection(
     val pending =
         repository
             .readPendingWrites(budgetId)
-            .filter { it.recordType == "transaction" && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+            .filter { it.recordType == TRANSACTION_RECORD && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
             .groupBy { it.recordId }
     return BulkSelection(targets, records, pending)
 }
@@ -87,15 +106,20 @@ private suspend fun LocalBudgetRepository.splitParentOf(
     record: BudgetRecordEntity,
     body: JsonObject,
 ): BudgetRecordEntity? {
-    if ((body["isChild"] as? JsonPrimitive)?.content != "true") return null
-    val parentId = body.stringValue("parentId") ?: return null
-    findRecord(budgetId, "transaction", parentId)?.takeUnless { it.remoteDeleted || it.localDeleted }?.let { return it }
-    return findRecords(budgetId, "transaction", accountId = record.accountId, fromDate = record.recordDate, throughDate = record.recordDate)
-        .firstOrNull { candidate ->
-            candidate.isParent &&
-                (candidate.recordBody()?.get("subtransactions") as? JsonArray)
-                    ?.any { (it as? JsonObject)?.stringValue("id") == record.recordId } == true
-        }
+    if ((body[IS_CHILD_FIELD] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() != true) return null
+    val parentId = body.stringValue(PARENT_ID_FIELD) ?: return null
+    findRecord(budgetId, TRANSACTION_RECORD, parentId)?.takeUnless { it.remoteDeleted || it.localDeleted }?.let { return it }
+    return findRecords(
+        budgetId,
+        TRANSACTION_RECORD,
+        accountId = record.accountId,
+        fromDate = record.recordDate,
+        throughDate = record.recordDate,
+    ).firstOrNull { candidate ->
+        candidate.isParent &&
+            (candidate.recordBody()?.get(SUBTRANSACTIONS_FIELD) as? JsonArray)
+                ?.any { (it as? JsonObject)?.stringValue(ID_FIELD) == record.recordId } == true
+    }
 }
 
 internal fun BudgetRecordEntity.currentBody(): JsonObject? =
@@ -107,7 +131,7 @@ internal fun TransactionController.bulkEditContext(): BulkEditContext =
         offBudgetAccounts = host.accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId },
         transferAccountByPayee =
             host.payeeRecords
-                .mapNotNull { payee -> payee.recordBody()?.stringValue("transfer_acct")?.let { payee.recordId to it } }
+                .mapNotNull { payee -> payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)?.let { payee.recordId to it } }
                 .toMap(),
     )
 
@@ -138,7 +162,7 @@ private fun BulkSelection.queuedCreateWrite(
     fields: JsonObject,
     now: Long,
 ): BulkWrite? {
-    val createFields = JsonObject(fields - "reconciled")
+    val createFields = JsonObject(fields - RECONCILED_FIELD)
     if (!CREATE_FIELDS.containsAll(createFields.keys)) return null
     val patch = JsonObject(Json.parseToJsonElement(create.patchJson).jsonObject + createFields)
     val optimistic = JsonObject(current + createFields)
@@ -157,7 +181,7 @@ private fun BulkSelection.syncedUpdateWrite(
     val revision = record.remoteRevision
     if (record.remoteDeleted || baseJson == null || revision.isNullOrBlank()) return null
     val queued =
-        waiting.firstOrNull { it.status == "queued" && it.serverOperationId == null && it.action == LocalWriteAction.UPDATE.name }
+        waiting.firstOrNull { it.status == QUEUED_STATUS && it.serverOperationId == null && it.action == LocalWriteAction.UPDATE.name }
     val patch = JsonObject(queued?.let { Json.parseToJsonElement(it.patchJson).jsonObject }.orEmpty() + fields)
     val optimistic = JsonObject(current + fields)
     return BulkWrite(bulkRequest(budgetId, record.recordId, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now), queued)
@@ -191,7 +215,7 @@ internal fun BulkSelection.bulkRequest(
         operationId = operationId,
         idempotencyKey = bulkIdempotencyKey(group, operationId),
         budgetId = budgetId,
-        recordType = "transaction",
+        recordType = TRANSACTION_RECORD,
         recordId = id,
         action = action,
         baseRevision = revision,

@@ -7,6 +7,8 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
 import app.tandemforactual.ui.core.session.BudgetMutationQueuePersistence
@@ -96,7 +98,7 @@ private fun LocalBudgetMutationQueueSnapshot.toQueueState(): BudgetReorderQueueS
             moves.isNotEmpty() &&
                 (
                     metadata.waitingForConnection ||
-                        items.any { it.status in setOf("uncertain", "conflict") }
+                        items.any { it.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS) }
                 ),
     )
 }

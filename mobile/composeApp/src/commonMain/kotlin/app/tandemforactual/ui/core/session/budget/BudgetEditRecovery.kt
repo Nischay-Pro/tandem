@@ -2,6 +2,9 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -65,7 +68,8 @@ internal fun BudgetEditQueue.completeAppliedBudgetMutationAfterRefresh(
                 .firstOrNull { record ->
                     record.displayName == request.name &&
                         record.recordBody()?.let { body ->
-                            body.stringValue("group") == request.parentGroupId || body.stringValue("group_id") == request.parentGroupId
+                            body.stringValue(GROUP_FIELD) == request.parentGroupId ||
+                                body.stringValue(GROUP_ID_COLUMN) == request.parentGroupId
                         } == true
                 }?.recordId
         } else {
@@ -103,4 +107,4 @@ internal fun BudgetEditQueue.clearBudgetReorderMessageAfterDelay(
     }
 }
 
-private const val FAILURE_MESSAGE_MILLIS = 6_000L
+private const val FAILURE_MESSAGE_MILLIS = 6 * MILLIS_PER_SECOND

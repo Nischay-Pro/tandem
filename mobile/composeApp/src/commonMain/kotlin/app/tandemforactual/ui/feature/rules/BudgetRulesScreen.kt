@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.format.RulePrivacy
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
@@ -157,7 +158,7 @@ private fun activeRules(
     referenceFilter: RulesReferenceFilter?,
 ): List<BudgetRecordEntity> =
     rules.filter { rule ->
-        rule.recordBody()?.booleanValue("tombstone") != true && referenceFilter?.matches(rule) != false
+        rule.recordBody()?.booleanValue(TOMBSTONE_FIELD) != true && referenceFilter?.matches(rule) != false
     }
 
 /** The filter the rules list was opened with from an item's where-used sheet, and the button that clears it. */

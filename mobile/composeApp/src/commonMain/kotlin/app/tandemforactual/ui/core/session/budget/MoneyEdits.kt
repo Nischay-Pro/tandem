@@ -2,6 +2,14 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
+import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.ENABLED_FIELD
+import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -31,8 +39,8 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
         categoryId,
         "budget-$month",
         buildJsonObject {
-            put("month", month)
-            put("amountMinor", amountMinor)
+            put(MONTH_FIELD, month)
+            put(AMOUNT_MINOR_FIELD, amountMinor)
         },
         encryptionPassword,
     )
@@ -51,8 +59,8 @@ internal suspend fun BudgetEdits.setBudgetCategoryCarryover(
         categoryId,
         "budget-$month",
         buildJsonObject {
-            put("month", month)
-            put("enabled", enabled)
+            put(MONTH_FIELD, month)
+            put(ENABLED_FIELD, enabled)
         },
         encryptionPassword,
     )
@@ -67,7 +75,7 @@ internal suspend fun BudgetEdits.copyBudgetMonth(
         BudgetReorderKind.COPY_BUDGET_MONTH,
         month,
         "budget-$month",
-        buildJsonObject { put("month", month) },
+        buildJsonObject { put(MONTH_FIELD, month) },
         encryptionPassword,
     )
 
@@ -87,14 +95,14 @@ internal suspend fun BudgetEdits.applyBudgetTemplate(
         month,
         "budget-$month",
         buildJsonObject {
-            put("month", month)
+            put(MONTH_FIELD, month)
             put(
-                "assignments",
+                ASSIGNMENTS_FIELD,
                 JsonArray(
                     assignments.map { (categoryId, amountMinor) ->
                         buildJsonObject {
-                            put("categoryId", categoryId)
-                            put("amountMinor", amountMinor)
+                            put(CATEGORY_ID_FIELD, categoryId)
+                            put(AMOUNT_MINOR_FIELD, amountMinor)
                         }
                     },
                 ),
@@ -116,8 +124,8 @@ internal suspend fun BudgetEdits.holdBudgetForNextMonth(
         month,
         "budget-$month",
         buildJsonObject {
-            put("month", month)
-            put("amountMinor", amountMinor)
+            put(MONTH_FIELD, month)
+            put(AMOUNT_MINOR_FIELD, amountMinor)
         },
         encryptionPassword,
     )
@@ -132,7 +140,7 @@ internal suspend fun BudgetEdits.resetBudgetHold(
         BudgetReorderKind.RESET_BUDGET_HOLD,
         month,
         "budget-$month",
-        buildJsonObject { put("month", month) },
+        buildJsonObject { put(MONTH_FIELD, month) },
         encryptionPassword,
     )
 
@@ -154,10 +162,10 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
         "$fromCategoryId:$toCategoryId",
         "budget-$month",
         buildJsonObject {
-            put("month", month)
-            put("fromCategoryId", fromCategoryId)
-            put("toCategoryId", toCategoryId)
-            put("amountMinor", amountMinor)
+            put(MONTH_FIELD, month)
+            put(FROM_CATEGORY_ID_FIELD, fromCategoryId)
+            put(TO_CATEGORY_ID_FIELD, toCategoryId)
+            put(AMOUNT_MINOR_FIELD, amountMinor)
         },
         encryptionPassword,
     )
@@ -173,7 +181,7 @@ internal suspend fun BudgetEdits.setBudgetType(
         BudgetReorderKind.SET_BUDGET_TYPE,
         "budget-type",
         "budget-type",
-        buildJsonObject { put("type", type) },
+        buildJsonObject { put(TYPE_FIELD, type) },
         encryptionPassword,
     )
 

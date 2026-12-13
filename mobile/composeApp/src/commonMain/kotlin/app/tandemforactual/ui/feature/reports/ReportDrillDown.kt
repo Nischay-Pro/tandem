@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.state.ReportKind
 
 /** The report's period and how to open Activity for a category and period, given to charts that drill down. */

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.BulkTransactionEdit
+import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
@@ -50,7 +51,7 @@ internal fun OriginalPayeeText(
 ) {
     val transactionId = state.selectedTransactionRecordId
     val record = mobileSession.transactionRecords.firstOrNull { it.recordId == transactionId } ?: return
-    val original = originalPayeeText(record.recordBody()?.stringValue("importedPayee"), state.selectedTransactionPayeeName) ?: return
+    val original = originalPayeeText(record.recordBody()?.stringValue(IMPORTED_PAYEE_FIELD), state.selectedTransactionPayeeName) ?: return
     SectionCard(
         stringResource(Res.string.transactions_payee_text),
         detail = stringResource(Res.string.transactions_payee_came_in_as, original),

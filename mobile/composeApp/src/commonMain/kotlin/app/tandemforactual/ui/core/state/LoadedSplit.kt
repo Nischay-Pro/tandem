@@ -1,6 +1,12 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,7 +31,7 @@ internal fun findSplit(
     formatAmount: (Long) -> String,
 ): LoadedSplit? {
     fun parts(record: BudgetRecordEntity): List<JsonObject> =
-        (record.recordBody()?.get("subtransactions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        (record.recordBody()?.get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val parent =
         records.firstOrNull { it.recordId == recordId && (it.isParent || it.localJson.hasSplitLines()) }
             ?: records.firstOrNull { record -> record.isParent && parts(record).any { it.id() == recordId } }
@@ -33,8 +39,8 @@ internal fun findSplit(
     val spending = (parent.amountMinor ?: 0L) < 0
     val lines =
         parts(parent).mapIndexed { index, part ->
-            val category = (part["category"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-            val amount = (part["amount"] as? JsonPrimitive)?.longOrNull ?: 0L
+            val category = (part[CATEGORY_FIELD] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val amount = (part[AMOUNT_FIELD] as? JsonPrimitive)?.longOrNull ?: 0L
             SplitLine(
                 key = index + 1,
                 amountText = formatAmount(if (spending) -amount else amount),
@@ -46,7 +52,7 @@ internal fun findSplit(
     return LoadedSplit(parent, lines).takeIf { lines.isNotEmpty() }
 }
 
-private fun JsonObject.id(): String? = (this["id"] as? JsonPrimitive)?.contentOrNull
+private fun JsonObject.id(): String? = (this[ID_FIELD] as? JsonPrimitive)?.contentOrNull
 
 /** Points the edit form at the split's parent, with its amount, payee and notes and a line for each part. */
 internal fun loadSplitForEdit(
@@ -62,7 +68,7 @@ internal fun loadSplitForEdit(
     state.selectedTransactionRecordId = parent.recordId
     state.selectedTransactionAmountMinor = amount
     state.transactionAmount = formatAmount(kotlin.math.abs(amount))
-    state.transactionType = if (amount < 0) "Spending" else "Income"
+    state.transactionType = if (amount < 0) SPENDING else INCOME
     state.transactionNotes = notes
     state.selectedTransactionNotes = notes
     state.newTransactionPayeeId = parent.payeeId.orEmpty()

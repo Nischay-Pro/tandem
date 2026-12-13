@@ -7,10 +7,10 @@ import app.tandemforactual.ui.app.defaultMenuPins
 import app.tandemforactual.ui.app.menuSections
 import app.tandemforactual.ui.app.searchMenu
 import app.tandemforactual.ui.app.toggleMenuPin
+import app.tandemforactual.ui.core.MENU_PINS_UNSET
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.state.AppRoute
-import app.tandemforactual.ui.core.state.MENU_PINS_UNSET
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_add_transaction
 import app.tandemforactual.ui.generated.resources.menu_bill_calendar

@@ -12,13 +12,14 @@ import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.rows.ShortenedOnPurpose
 import kotlin.math.abs
 
 private const val EDGE_DP = 0.5f
 
-private const val WEEK_LENGTH = 7
+private const val WEEK_LENGTH = DAYS_PER_WEEK
 
 /** Text narrower than this share of the window that breaks a word apart was squeezed; wider, the word is just longer than a line. */
 private const val SQUEEZED_SHARE = 0.65f
@@ -127,16 +128,11 @@ private fun SemanticsNode.textProblems(
     if (SemanticsProperties.EditableText in config || insideHorizontalScroll()) return emptyList()
     val layouts = mutableListOf<TextLayoutResult>()
     getLayout(layouts)
-    val widest = layouts.maxOfOrNull { layout -> (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) } }
-    val fits = widest == null || widest <= size.width + EDGE_DP * density()
+    val fits = linesFit(layouts)
     val cut = layouts.any { it.multiParagraph.didExceedMaxLines && it.layoutInput.overflow == TextOverflow.Clip }
     val ellipsized = ShortenedOnPurpose !in config && layouts.any { it.ellipsized() }
     val tall = layouts.any { it.multiParagraph.height > size.height + EDGE_DP * density() }
-    val squeezed =
-        strictText &&
-            ShortenedOnPurpose !in config &&
-            size.width < rootNode().size.width * SQUEEZED_SHARE &&
-            layouts.any { it.breaksMidWord() }
+    val squeezed = strictText && squeezedApart(layouts)
     return when {
         !fits -> listOf("$where: text '${label()}' doesn't fit its line and is clipped")
         cut -> listOf("$where: text '${label()}' runs out of lines and is cut off without an ellipsis")
@@ -146,6 +142,16 @@ private fun SemanticsNode.textProblems(
         else -> emptyList()
     }
 }
+
+private fun SemanticsNode.linesFit(layouts: List<TextLayoutResult>): Boolean {
+    val widest = layouts.maxOfOrNull { layout -> (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) } }
+    return widest == null || widest <= size.width + EDGE_DP * density()
+}
+
+private fun SemanticsNode.squeezedApart(layouts: List<TextLayoutResult>): Boolean =
+    ShortenedOnPurpose !in config &&
+        size.width < rootNode().size.width * SQUEEZED_SHARE &&
+        layouts.any { it.breaksMidWord() }
 
 /**
  * Every word a text node shows is in what a screen reader says for the row it belongs to: the row's own description,

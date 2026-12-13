@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -24,14 +26,14 @@ internal fun formatCompactReportCurrency(
         )
     }
     val (size, suffix) = unit
-    val hundredths = (major / size * 100.0).roundToLong()
+    val hundredths = (major / size * HUNDREDTHS_PER_UNIT).roundToLong()
     val digits =
         when {
-            hundredths % 100L == 0L -> 0
+            hundredths % HUNDREDTHS_PER_UNIT == 0L -> 0
             hundredths % 10L == 0L -> 1
             else -> 2
         }
-    val scaledMinor = (hundredths * minorPerMajor / 100.0).roundToLong()
+    val scaledMinor = (hundredths * minorPerMajor / HUNDREDTHS_PER_UNIT).roundToLong()
     val formatted = platformFormatReportCurrency(scaledMinor, displaySettings?.currencyCode, digits)
     val lastDigit = formatted.indexOfLast(Char::isDigit)
     return formatted.substring(0, lastDigit + 1) + suffix + formatted.substring(lastDigit + 1)

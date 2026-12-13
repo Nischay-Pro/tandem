@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -43,13 +42,6 @@ import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
-
-/** A shaded range around a [BandChart]'s line, from [low] to [high] at each point; [outlined] edges get a thin line each. */
-internal class ChartBand(
-    val low: List<Long>,
-    val high: List<Long>,
-    val outlined: Boolean = false,
-)
 
 /**
  * A line with shaded ranges around it, such as a projection with its likely spread, drawn left to right when it appears.
@@ -138,7 +130,10 @@ private fun LegendItem(
     }
 }
 
-private fun bandAlpha(index: Int): Float = 0.16f + 0.12f * index
+private const val OUTER_BAND_ALPHA = 0.16f
+private const val BAND_ALPHA_STEP = 0.12f
+
+private fun bandAlpha(index: Int): Float = OUTER_BAND_ALPHA + BAND_ALPHA_STEP * index
 
 private fun DrawScope.drawBandChart(
     line: List<Long>,
@@ -161,10 +156,7 @@ private fun DrawScope.drawBandChart(
     fun path(values: List<Long>) =
         Path().apply { values.indices.forEach { i -> point(values, i).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
 
-    fun inZones(draw: DrawScope.(Color) -> Unit) {
-        clipRect(bottom = if (hasNegatives) zeroY else size.height) { draw(palette.accent) }
-        if (hasNegatives) clipRect(top = zeroY) { draw(palette.negative) }
-    }
+    fun inZones(draw: DrawScope.(Color) -> Unit) = drawInZones(zeroY, hasNegatives, palette, draw)
     if (hasNegatives) drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
     val edge = Stroke(1.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     clipRect(right = size.width * revealFraction) {
@@ -188,15 +180,26 @@ private fun DrawScope.drawBandChart(
         inZones { color -> drawPath(path(line), color, style = stroke) }
     }
     selected?.takeIf { it in line.indices }?.let { i ->
-        val p = point(line, i)
-        drawLine(
-            palette.muted,
-            Offset(p.x, 0f),
-            Offset(p.x, size.height),
-            1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
-        )
-        drawCircle(palette.background, 6.dp.toPx(), p)
-        drawCircle(if (line[i] < 0L) palette.negative else palette.accent, 4.dp.toPx(), p)
+        drawBandChartSelection(point(line, i), line[i], palette)
     }
+}
+
+private fun DrawScope.drawInZones(
+    zeroY: Float,
+    hasNegatives: Boolean,
+    palette: TandemPalette,
+    draw: DrawScope.(Color) -> Unit,
+) {
+    clipRect(bottom = if (hasNegatives) zeroY else size.height) { draw(palette.accent) }
+    if (hasNegatives) clipRect(top = zeroY) { draw(palette.negative) }
+}
+
+private fun DrawScope.drawBandChartSelection(
+    p: Offset,
+    value: Long,
+    palette: TandemPalette,
+) {
+    drawScrubLine(p.x, palette.muted)
+    drawCircle(palette.background, 6.dp.toPx(), p)
+    drawCircle(if (value < 0L) palette.negative else palette.accent, 4.dp.toPx(), p)
 }

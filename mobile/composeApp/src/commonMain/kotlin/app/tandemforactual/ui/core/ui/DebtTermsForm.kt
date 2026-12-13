@@ -3,6 +3,8 @@ package app.tandemforactual.ui.core.ui
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_error_apr
@@ -42,15 +44,7 @@ internal fun DebtTermsForm.toTerms(
     val due = dueDay.toIntOrNull()
     val close = closeDay.takeIf { card }?.toIntOrNull()
     val creditLimit = limit.takeIf { card && it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) }
-    val problem =
-        when {
-            apr.isNotBlank() && rate == null -> Res.string.debt_terms_error_apr
-            minimum.isNotBlank() && (payment == null || payment < 0) -> Res.string.debt_terms_error_minimum
-            dueDay.isNotBlank() && (due == null || due !in 1..31) -> Res.string.debt_terms_error_due_day
-            card && closeDay.isNotBlank() && (close == null || close !in 1..31) -> Res.string.debt_terms_error_close_day
-            card && limit.isNotBlank() && (creditLimit == null || creditLimit <= 0) -> Res.string.debt_terms_error_limit
-            else -> null
-        }
+    val problem = paymentProblem(rate, payment, due) ?: cardProblem(card, close, creditLimit)
     if (problem != null) return Result.failure(DebtTermsProblem(problem))
     return Result.success(
         DebtTerms(
@@ -69,6 +63,29 @@ internal fun DebtTermsForm.toTerms(
     )
 }
 
+private fun DebtTermsForm.paymentProblem(
+    rate: Int?,
+    payment: Long?,
+    due: Int?,
+): StringResource? =
+    when {
+        apr.isNotBlank() && rate == null -> Res.string.debt_terms_error_apr
+        minimum.isNotBlank() && (payment == null || payment < 0) -> Res.string.debt_terms_error_minimum
+        dueDay.isNotBlank() && (due == null || due !in DAYS_OF_MONTH) -> Res.string.debt_terms_error_due_day
+        else -> null
+    }
+
+private fun DebtTermsForm.cardProblem(
+    card: Boolean,
+    close: Int?,
+    creditLimit: Long?,
+): StringResource? =
+    when {
+        card && closeDay.isNotBlank() && (close == null || close !in DAYS_OF_MONTH) -> Res.string.debt_terms_error_close_day
+        card && limit.isNotBlank() && (creditLimit == null || creditLimit <= 0) -> Res.string.debt_terms_error_limit
+        else -> null
+    }
+
 /** What's left to spend on a card with [limitMinor] while [owedMinor] is owed, and the share of the limit in use; null without a limit. */
 internal fun creditUse(
     owedMinor: Long,
@@ -76,5 +93,7 @@ internal fun creditUse(
 ): Pair<Long, Int>? {
     if (limitMinor <= 0) return null
     val owed = owedMinor.coerceAtLeast(0)
-    return (limitMinor - owed).coerceAtLeast(0) to (owed * 100 / limitMinor).toInt()
+    return (limitMinor - owed).coerceAtLeast(0) to (owed * PERCENT / limitMinor).toInt()
 }
+
+private val DAYS_OF_MONTH = 1..MAX_DAYS_PER_MONTH

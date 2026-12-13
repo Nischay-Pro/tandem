@@ -3,6 +3,8 @@
 package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import app.tandemforactual.ui.core.ADD_ACCOUNTS_ACTION
+import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -28,8 +30,8 @@ internal fun AccountsScreenEffects(
     }
     LaunchedEffect(state.accountsRequestedAction) {
         when (state.accountsRequestedAction) {
-            "add" -> addAccountSheet.open(mobileSession)
-            "banks" -> navigation.open(AppRoute.BANK_CONNECTIONS)
+            ADD_ACCOUNTS_ACTION -> addAccountSheet.open(mobileSession)
+            LINKED_BANKS_ACCOUNTS_ACTION -> navigation.open(AppRoute.BANK_CONNECTIONS)
             else -> return@LaunchedEffect
         }
         state.accountsRequestedAction = null

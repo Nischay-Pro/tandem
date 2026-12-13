@@ -3,6 +3,10 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -38,8 +42,8 @@ internal fun BudgetEditQueue.pendingBudgetMutationsFor(budgetId: String): List<Q
 internal fun BudgetEditQueue.budgetMutationReviewsFor(budgetId: String): List<OutboxOperationEntity> =
     host.pendingWrites.filter {
         it.budgetId == budgetId &&
-            it.recordType == "budget-mutation" &&
-            it.status in setOf("uncertain", "conflict", "rejected")
+            it.recordType == BUDGET_MUTATION_RECORD &&
+            it.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
     }
 
 internal fun BudgetEditQueue.budgetMutationWaitingForConnection(move: QueuedBudgetReorder): Boolean =

@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.ENCRYPTED_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_error_unknown_budget
@@ -31,9 +34,9 @@ object AutomationBudgets {
         JsonArray(
             budgets.map {
                 buildJsonObject {
-                    put("id", it.budgetId)
-                    put("name", it.name)
-                    put("encrypted", it.isEncrypted)
+                    put(ID_FIELD, it.budgetId)
+                    put(NAME_FIELD, it.name)
+                    put(ENCRYPTED_FIELD, it.isEncrypted)
                 }
             },
         ).toString()
@@ -42,11 +45,11 @@ object AutomationBudgets {
         val array = preferences[PREFERENCE]?.let { runCatching { Json.parseToJsonElement(it) as? JsonArray }.getOrNull() }
         return array.orEmpty().mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
-            val id = (item["id"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val id = (item[ID_FIELD] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             AutomationBudget(
                 id = id,
-                name = (item["name"] as? JsonPrimitive)?.contentOrNull ?: id,
-                encrypted = (item["encrypted"] as? JsonPrimitive)?.booleanOrNull == true,
+                name = (item[NAME_FIELD] as? JsonPrimitive)?.contentOrNull ?: id,
+                encrypted = (item[ENCRYPTED_FIELD] as? JsonPrimitive)?.booleanOrNull == true,
             )
         }
     }

@@ -3,6 +3,12 @@ package app.tandemforactual.ui.core.session
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.LocalRecordProjection
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -36,10 +42,10 @@ internal fun JsonObject.longValue(name: String): Long? =
 
 internal fun JsonObject.toProjection(): LocalRecordProjection =
     LocalRecordProjection(
-        recordDate = stringValue("date"),
-        accountId = stringValue("account"),
-        categoryId = stringValue("category"),
-        payeeId = stringValue("payee"),
-        amountMinor = longValue("amount"),
-        budgetMonth = stringValue("month"),
+        recordDate = stringValue(DATE_FIELD),
+        accountId = stringValue(ACCOUNT_FIELD),
+        categoryId = stringValue(CATEGORY_FIELD),
+        payeeId = stringValue(PAYEE_FIELD),
+        amountMinor = longValue(AMOUNT_FIELD),
+        budgetMonth = stringValue(MONTH_FIELD),
     )

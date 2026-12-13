@@ -24,6 +24,7 @@ private const val REFRESH_UNITS = 32f
 private const val SOURCE_SCALE = REFRESH_UNITS / 1_248f
 private const val REFRESH_STROKE = 2.56f
 private const val SEGMENTS = 4
+private const val POINTS_PER_CUBIC = 3
 
 private val logoStrokes =
     listOf(
@@ -54,8 +55,8 @@ internal fun TandemRefreshMark(
             refreshMarkStrokes(morph).forEach { points ->
                 val path = Path()
                 path.moveTo(points[0].x * scale, points[0].y * scale)
-                for (index in 1 until points.size step 3) {
-                    val (first, second, end) = points.subList(index, index + 3).map { it * scale }
+                for (index in 1 until points.size step POINTS_PER_CUBIC) {
+                    val (first, second, end) = points.subList(index, index + POINTS_PER_CUBIC).map { it * scale }
                     path.cubicTo(first.x, first.y, second.x, second.y, end.x, end.y)
                 }
                 drawPath(path, color, style = stroke)
@@ -71,7 +72,7 @@ internal fun refreshMarkStrokes(morph: Float): List<List<Offset>> =
 private fun straightStroke(
     start: Offset,
     end: Offset,
-): List<Offset> = List(3 * SEGMENTS + 1) { lerp(start, end, it / (3f * SEGMENTS)) }
+): List<Offset> = List(POINTS_PER_CUBIC * SEGMENTS + 1) { lerp(start, end, it / (POINTS_PER_CUBIC * SEGMENTS).toFloat()) }
 
 private fun arcStroke(
     radius: Float,

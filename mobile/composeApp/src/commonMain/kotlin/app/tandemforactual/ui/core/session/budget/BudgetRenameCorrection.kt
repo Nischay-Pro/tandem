@@ -3,11 +3,12 @@ package app.tandemforactual.ui.core.session.budget
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
 import app.tandemforactual.ui.core.session.BudgetReorderKind
-import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
@@ -90,7 +91,7 @@ private suspend fun rejectedRename(
 ): RenameTarget {
     val operation =
         localRepository.findWrite(operationId)?.takeIf {
-            it.budgetId == budgetId && it.status == "rejected" && it.action == "RENAME_CATEGORY"
+            it.budgetId == budgetId && it.status == REJECTED_STATUS && it.action == BudgetReorderKind.RENAME_CATEGORY.name
         }
     val request =
         operation?.let { rejected ->

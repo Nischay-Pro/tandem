@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.readActualLoginMethods
 import app.tandemforactual.api.client.signInWithPassword
 import app.tandemforactual.api.client.signInWithToken
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
@@ -41,7 +42,7 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
         isServerReachable = false
         signInError =
             apiFailureMessage(
-                "network-error",
+                NETWORK_ERROR_CODE,
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_options_failed),
@@ -107,7 +108,7 @@ private suspend fun TandemMobileSession.signIn(
         isServerReachable = false
         signInError =
             apiFailureMessage(
-                "network-error",
+                NETWORK_ERROR_CODE,
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_failed),
@@ -169,7 +170,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
         isServerReachable = false
         signInError =
             apiFailureMessage(
-                "network-error",
+                NETWORK_ERROR_CODE,
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_finish_failed),

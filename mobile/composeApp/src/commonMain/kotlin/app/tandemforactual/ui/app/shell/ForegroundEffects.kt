@@ -5,7 +5,8 @@ package app.tandemforactual.ui.app.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import app.tandemforactual.ui.app.BUDGET_PERIODIC_SYNC_INTERVAL_MS
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.platform.runDueAutomaticBackup
 import app.tandemforactual.ui.core.session.expectedResult
@@ -78,13 +79,7 @@ internal fun PeriodicSyncEffects(
         state.selectedBudgetEncrypted,
         state.encryptedPassword,
     ) {
-        if (
-            !isAppInForeground ||
-            !state.syncOnOpen ||
-            !mobileSession.isAuthenticated ||
-            state.selectedBudgetId.isBlank() ||
-            (state.selectedBudgetEncrypted && state.encryptedPassword.isBlank())
-        ) {
+        if (!isAppInForeground || !canSyncSelectedBudgetOnOpen(state, mobileSession)) {
             return@LaunchedEffect
         }
         // Pick up changes from Actual and other devices while the budget is open.
@@ -103,6 +98,9 @@ internal fun PeriodicSyncEffects(
 }
 
 private const val BUDGET_SWITCH_SPLASH_MIN_MS = 700L
-private const val BUDGET_SWITCH_SPLASH_MAX_MS = 5_000L
+private const val BUDGET_SWITCH_SPLASH_MAX_MS = 5 * MILLIS_PER_SECOND
 private const val BUDGET_SWITCH_SETTLE_MS = 250L
 private const val MODE_SWITCH_COVER_MS = 220L
+
+/** How often an open budget pulls changes from the server while the app is on screen. */
+private const val BUDGET_PERIODIC_SYNC_INTERVAL_MS = MILLIS_PER_MINUTE

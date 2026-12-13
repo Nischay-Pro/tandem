@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.planning.CustomPaymentFormat
+import app.tandemforactual.ui.core.MAX_SHARED_TEXT
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.payment_problem_empty
 import app.tandemforactual.ui.generated.resources.payment_problem_invalid
@@ -123,14 +124,14 @@ internal fun readPaymentText(
 
         fun group(name: String): String? = runCatching { match.groups[name]?.value?.trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
 
-        val amount = group("amount")?.let(::sharedAmountHundredths) ?: return@firstNotNullOfOrNull null
+        val amount = group(PaymentPart.AMOUNT.group)?.let(::sharedAmountHundredths) ?: return@firstNotNullOfOrNull null
         ReadPayment(
             amountMinor = amount,
-            isIncome = group("type")?.let(INCOME_TYPE::containsMatchIn) ?: format.income ?: false,
-            payee = group("payee")?.trimEnd('.', ',', '-', '*'),
-            accountDigits = group("account"),
-            dateText = group("date"),
-            reference = group("ref"),
+            isIncome = group(PaymentPart.DIRECTION.group)?.let(INCOME_TYPE::containsMatchIn) ?: format.income ?: false,
+            payee = group(PaymentPart.PAYEE.group)?.trimEnd('.', ',', '-', '*'),
+            accountDigits = group(PaymentPart.ACCOUNT.group),
+            dateText = group(PaymentPart.DATE.group),
+            reference = group(PaymentPart.REFERENCE.group),
         )
     }
 
@@ -138,63 +139,92 @@ private const val MAX_CUSTOM_PATTERN = 500
 private val BRACE_QUANTIFIER = Regex("""\{(\d+)(?:,(\d*))?\}""")
 
 private fun hasNestedQuantifier(pattern: String): Boolean {
-    val groupHasRepeat = mutableListOf<Boolean>()
-    var inCharClass = false
-    var charClassStart = -1
+    val scan = NestedQuantifierScan(pattern)
     var index = 0
-    while (index < pattern.length) {
+    while (index < pattern.length && !scan.found) {
+        index = scan.step(index)
+    }
+    return scan.found
+}
+
+private class NestedQuantifierScan(
+    private val pattern: String,
+) {
+    private val groupHasRepeat = mutableListOf<Boolean>()
+    private var inCharClass = false
+    private var charClassStart = -1
+
+    var found = false
+        private set
+
+    fun step(index: Int): Int {
         val ch = pattern[index]
-        if (ch == '\\') {
-            index += 2
-            continue
+        return when {
+            ch == '\\' -> index + 2
+            inCharClass -> stepInCharClass(ch, index)
+            else -> stepOutsideCharClass(ch, index)
         }
-        if (inCharClass) {
-            val isLeadingClose = index == charClassStart + 1 || (index == charClassStart + 2 && pattern[charClassStart + 1] == '^')
-            if (ch == ']' && !isLeadingClose) inCharClass = false
-            index++
-            continue
-        }
+    }
+
+    private fun stepInCharClass(
+        ch: Char,
+        index: Int,
+    ): Int {
+        val isLeadingClose = index == charClassStart + 1 || (index == charClassStart + 2 && pattern[charClassStart + 1] == '^')
+        if (ch == ']' && !isLeadingClose) inCharClass = false
+        return index + 1
+    }
+
+    private fun stepOutsideCharClass(
+        ch: Char,
+        index: Int,
+    ): Int =
         when (ch) {
             '[' -> {
                 inCharClass = true
                 charClassStart = index
-                index++
+                index + 1
             }
 
             '(' -> {
                 groupHasRepeat.add(false)
-                index++
+                index + 1
             }
 
             ')' -> {
-                val innerHasRepeat = groupHasRepeat.removeLastOrNull() ?: false
-                val (hasRepeat, nextIndex) = parseRepeatingQuantifier(pattern, index + 1)
-                if (innerHasRepeat && hasRepeat) return true
-                if (groupHasRepeat.isNotEmpty() && (innerHasRepeat || hasRepeat)) {
-                    groupHasRepeat[groupHasRepeat.lastIndex] = true
-                }
-                index = nextIndex
+                closeGroup(index)
             }
 
             '*', '+' -> {
-                if (groupHasRepeat.isNotEmpty()) groupHasRepeat[groupHasRepeat.lastIndex] = true
-                index = skipQuantifierModifier(pattern, index + 1)
+                markGroupRepeats()
+                skipQuantifierModifier(pattern, index + 1)
             }
 
             '{' -> {
                 val (hasRepeat, nextIndex) = parseBraceQuantifier(pattern, index, onGroup = false)
-                if (hasRepeat && groupHasRepeat.isNotEmpty()) {
-                    groupHasRepeat[groupHasRepeat.lastIndex] = true
-                }
-                index = nextIndex
+                if (hasRepeat) markGroupRepeats()
+                nextIndex
             }
 
             else -> {
-                index++
+                index + 1
             }
         }
+
+    private fun closeGroup(index: Int): Int {
+        val innerHasRepeat = groupHasRepeat.removeLastOrNull() ?: false
+        val (hasRepeat, nextIndex) = parseRepeatingQuantifier(pattern, index + 1)
+        if (innerHasRepeat && hasRepeat) {
+            found = true
+        } else if (innerHasRepeat || hasRepeat) {
+            markGroupRepeats()
+        }
+        return nextIndex
     }
-    return false
+
+    private fun markGroupRepeats() {
+        if (groupHasRepeat.isNotEmpty()) groupHasRepeat[groupHasRepeat.lastIndex] = true
+    }
 }
 
 private fun parseRepeatingQuantifier(

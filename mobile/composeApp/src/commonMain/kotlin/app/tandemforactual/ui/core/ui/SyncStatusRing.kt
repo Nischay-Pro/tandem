@@ -49,8 +49,8 @@ internal fun SyncStatusRing(
             Modifier
                 .size(104.dp)
                 .graphicsLayer {
-                    scaleX = 0.94f + 0.06f * emphasis
-                    scaleY = 0.94f + 0.06f * emphasis
+                    scaleX = RING_RESTING_SCALE + RING_BREATH_SCALE * emphasis
+                    scaleY = RING_RESTING_SCALE + RING_BREATH_SCALE * emphasis
                 }.clip(CircleShape)
                 .background(ringColor.copy(alpha = 0.08f + 0.06f * (1f - emphasis)))
                 .border(2.dp, ringColor.copy(alpha = 0.35f + 0.4f * (1f - emphasis)), CircleShape),
@@ -61,3 +61,6 @@ internal fun SyncStatusRing(
         caption?.let { Text(it, color = palette.muted, fontSize = TandemTypography.compactBody) }
     }
 }
+
+private const val RING_RESTING_SCALE = 0.94f
+private const val RING_BREATH_SCALE = 0.06f

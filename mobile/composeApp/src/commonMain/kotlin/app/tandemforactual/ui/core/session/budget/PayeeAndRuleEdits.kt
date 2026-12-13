@@ -6,9 +6,18 @@ import app.tandemforactual.api.client.createBudgetPayee
 import app.tandemforactual.api.client.createBudgetRule
 import app.tandemforactual.api.client.manageBudgetRule
 import app.tandemforactual.data.store.latestCategoryForPayee
+import app.tandemforactual.ui.core.ACTION_FIELD
+import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.MERGE_ACTION
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
-import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
@@ -136,10 +145,10 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
         scopeId = "payees",
         payload =
             buildJsonObject {
-                put("action", action)
-                cleanName?.let { put("name", it) }
-                targetPayeeId?.let { put("targetPayeeId", it) }
-                categoryId?.let { put("categoryId", it) }
+                put(ACTION_FIELD, action)
+                cleanName?.let { put(NAME_FIELD, it) }
+                targetPayeeId?.let { put(TARGET_PAYEE_ID_FIELD, it) }
+                categoryId?.let { put(CATEGORY_ID_FIELD, it) }
             },
         encryptionPassword = encryptionPassword,
         name = cleanName,
@@ -148,10 +157,10 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
 
 private fun payeeChangeKind(action: String): BudgetReorderKind? =
     when (action) {
-        "rename" -> BudgetReorderKind.RENAME_PAYEE
-        "merge" -> BudgetReorderKind.MERGE_PAYEE
-        "delete" -> BudgetReorderKind.DELETE_PAYEE
-        "default-category" -> BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY
+        RENAME_ACTION -> BudgetReorderKind.RENAME_PAYEE
+        MERGE_ACTION -> BudgetReorderKind.MERGE_PAYEE
+        DELETE_ACTION -> BudgetReorderKind.DELETE_PAYEE
+        DEFAULT_CATEGORY_ACTION -> BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY
         else -> null
     }
 
@@ -164,7 +173,7 @@ private fun BudgetEdits.refusesPayeeChange(
 ): Boolean {
     val refusal =
         when {
-            action == "rename" && cleanName.isNullOrBlank() -> {
+            action == RENAME_ACTION && cleanName.isNullOrBlank() -> {
                 Res.string.session_payee_name_required
             }
 
@@ -172,7 +181,7 @@ private fun BudgetEdits.refusesPayeeChange(
                 Res.string.session_payee_name_too_long
             }
 
-            action == "merge" && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId) -> {
+            action == MERGE_ACTION && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId) -> {
                 Res.string.session_payee_merge_target_required
             }
 
@@ -235,7 +244,7 @@ internal suspend fun BudgetEdits.editBudgetRule(
     encryptionPassword: String?,
 ): Boolean =
     host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_save_failed)) {
-        host.apiClient.manageBudgetRule(budgetId, ruleId, "edit", rule, encryptionPassword)
+        host.apiClient.manageBudgetRule(budgetId, ruleId, EDIT_ACTION, rule, encryptionPassword)
     }
 
 internal suspend fun BudgetEdits.deleteBudgetRule(
@@ -244,5 +253,5 @@ internal suspend fun BudgetEdits.deleteBudgetRule(
     encryptionPassword: String?,
 ): Boolean =
     host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_delete_failed)) {
-        host.apiClient.manageBudgetRule(budgetId, ruleId, "delete", null, encryptionPassword)
+        host.apiClient.manageBudgetRule(budgetId, ruleId, DELETE_ACTION, null, encryptionPassword)
     }

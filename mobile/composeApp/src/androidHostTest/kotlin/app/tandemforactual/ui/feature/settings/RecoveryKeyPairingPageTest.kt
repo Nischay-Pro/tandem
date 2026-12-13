@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.SESSION
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
@@ -246,9 +248,6 @@ class RecoveryKeyPairingPageTest {
     }
 
     private companion object {
-        const val BUDGET = "budget-1"
-        const val SESSION =
-            """{"serverUrl":"https://actual.example","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
         const val QR_DESCRIPTION = "QR code of your planning recovery key"
     }
 }

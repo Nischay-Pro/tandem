@@ -1,5 +1,12 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
+import app.tandemforactual.ui.core.BASE_ORDER_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
+import app.tandemforactual.ui.core.ORDER_FIELD
+import app.tandemforactual.ui.core.SCOPES_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonObject
@@ -83,8 +90,8 @@ internal fun BudgetReorderQueueState.foldOrderDrafts(batchOperationId: String = 
             requiresEncryptionPassword = drafts.any { it.requiresEncryptionPassword },
             payloadJson =
                 buildJsonObject {
-                    put("order", order)
-                    put("scopes", buildJsonArray { drafts.map { it.scopeId }.distinct().forEach { add(JsonPrimitive(it)) } })
+                    put(ORDER_FIELD, order)
+                    put(SCOPES_FIELD, buildJsonArray { drafts.map { it.scopeId }.distinct().forEach { add(JsonPrimitive(it)) } })
                 }.toString(),
             operationId = batchOperationId,
         )
@@ -133,12 +140,12 @@ internal fun BudgetReorderQueueState.settleOrderBatch(
 private fun orderChangesJson(changes: Map<Pair<BudgetReorderKind, String>, Pair<List<String>, List<String>>>): JsonObject =
     buildJsonObject {
         changes.entries.firstOrNull { it.key.first == BudgetReorderKind.CATEGORY_GROUP }?.let { (_, lists) ->
-            put("categoryGroups", orderChangeJson(lists.first, lists.second))
+            put(CATEGORY_GROUPS_FIELD, orderChangeJson(lists.first, lists.second))
         }
         val categoryChanges = changes.entries.filter { it.key.first == BudgetReorderKind.CATEGORY }
         if (categoryChanges.isNotEmpty()) {
             put(
-                "categories",
+                CATEGORIES_FIELD,
                 buildJsonArray {
                     categoryChanges.forEach { (key, lists) ->
                         add(
@@ -153,7 +160,7 @@ private fun orderChangesJson(changes: Map<Pair<BudgetReorderKind, String>, Pair<
             )
         }
         changes.entries.firstOrNull { it.key.first == BudgetReorderKind.MOVE_ACCOUNT }?.let { (_, lists) ->
-            put("accounts", orderChangeJson(lists.first, lists.second))
+            put(ACCOUNTS_SCOPE, orderChangeJson(lists.first, lists.second))
         }
     }
 
@@ -163,6 +170,9 @@ private fun orderChangeJson(
 ): JsonObject =
     buildJsonObject {
         val (normalizedBase, normalizedOrder) = normalizeOrderChange(base, order)
-        put("baseOrder", buildJsonArray { normalizedBase.forEach { add(JsonPrimitive(it)) } })
-        put("order", buildJsonArray { normalizedOrder.forEach { add(JsonPrimitive(it)) } })
+        put(BASE_ORDER_FIELD, buildJsonArray { normalizedBase.forEach { add(JsonPrimitive(it)) } })
+        put(ORDER_FIELD, buildJsonArray { normalizedOrder.forEach { add(JsonPrimitive(it)) } })
     }
+
+/** Status scope for a batched reorder; the lists it covers are named in its payload. */
+private const val ORDER_BATCH_SCOPE = "order-batch"

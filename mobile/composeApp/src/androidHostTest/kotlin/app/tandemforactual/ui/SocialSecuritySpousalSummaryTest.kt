@@ -103,8 +103,4 @@ class SocialSecuritySpousalSummaryTest {
         composeTestRule.onNodeWithText("${planMoney(150_000, "USD")} a month").assertExists()
         composeTestRule.onNodeWithText("with the spousal part", substring = true).assertDoesNotExist()
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

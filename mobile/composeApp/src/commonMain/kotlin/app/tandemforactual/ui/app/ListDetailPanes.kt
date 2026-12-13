@@ -32,12 +32,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.MIN_PANE_WIDTH_DP
 import app.tandemforactual.ui.core.state.AppRoute
-import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
-import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.templates.LocalBottomBarSpace
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -61,8 +59,6 @@ data class WindowHinge(
 )
 
 internal val LocalWindowHinge = staticCompositionLocalOf<WindowHinge?> { null }
-
-internal const val MIN_PANE_WIDTH_DP = 280f
 
 /**
  * The list pane's width and the gap to leave, in dp, so the panes meet at the hinge; null when the hinge isn't usable.
@@ -90,27 +86,6 @@ internal fun showsListDetailPanes(
 ): Boolean =
     hingeSplit(hinge, containerLeftPx, containerWidthPx, density) != null ||
         (density > 0f && usesListDetailPanes(containerWidthPx / density))
-
-/** The page a list route pushes for its open item when only the list fits. */
-internal fun AppRoute.listDetailPage(): AppRoute? =
-    when (this) {
-        AppRoute.ACCOUNTS -> AppRoute.ACCOUNT_DETAIL
-        AppRoute.ACTIVITY -> AppRoute.TRANSACTION_DETAIL
-        else -> null
-    }
-
-internal fun accountDetailKey(
-    state: AppState,
-    liveAccounts: List<LiveAccountSummary>,
-): String? = state.selectedAccountId.takeIf { selected -> liveAccounts.any { it.id == selected } }
-
-internal fun activityDetailKey(
-    state: AppState,
-    liveActivityTransactions: List<TransactionItem>,
-): String? =
-    state.selectedTransactionRecordId.takeIf { selected ->
-        selected.isNotBlank() && liveActivityTransactions.any { it.recordId == selected }
-    }
 
 internal enum class ListDetailChange { SHOW_PAGE, SHOW_PANE }
 

@@ -21,7 +21,7 @@ class IosSpotlightRecordsTest {
             ).forEach { saved ->
                 store.save(saved)
                 val records = CompletableDeferred<AutomationRecords>()
-                IosAutomation.spotlightRecords { records.complete(it) }
+                IosAutomationReads.spotlightRecords { records.complete(it) }
                 assertTrue(records.await().accounts.isEmpty() && records.await().categories.isEmpty(), "for $saved")
             }
             store.save(emptyMap())

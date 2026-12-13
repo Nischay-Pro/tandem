@@ -10,6 +10,13 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.recoverInterruptedScheduleActions
 import app.tandemforactual.data.store.retryScheduleActionCheck
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SessionHost
@@ -31,13 +38,13 @@ internal fun nextQueuedScheduleAction(
     isWaiting: (OutboxOperationEntity) -> Boolean = { false },
 ): OutboxOperationEntity? =
     actions.firstOrNull { candidate ->
-        candidate.status == "queued" &&
+        candidate.status == QUEUED_STATUS &&
             !isWaiting(candidate) &&
             actions.none { earlier ->
                 earlier.operationId != candidate.operationId &&
                     earlier.budgetId == candidate.budgetId &&
                     earlier.recordId == candidate.recordId &&
-                    earlier.status in setOf("queued", "sending", "uncertain", "conflict") &&
+                    earlier.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) &&
                     earlier.createdAtEpochMs <= candidate.createdAtEpochMs &&
                     (earlier.createdAtEpochMs < candidate.createdAtEpochMs || earlier.operationId < candidate.operationId)
             }
@@ -96,12 +103,12 @@ internal class ScheduleActionController(
         operation: OutboxOperationEntity,
         currentNextDate: String,
     ): Boolean {
-        if (operation.status != "conflict" || operation.lastErrorCode != "schedule_changed") return false
+        if (operation.status != CONFLICT_STATUS || operation.lastErrorCode != SCHEDULE_CHANGED_ERROR_CODE) return false
         val pendingDate =
             runCatching {
                 Json
                     .parseToJsonElement(operation.patchJson)
-                    .jsonObject["expectedNextDate"]
+                    .jsonObject[EXPECTED_NEXT_DATE_FIELD]
                     ?.jsonPrimitive
                     ?.contentOrNull
             }.getOrNull()
@@ -112,7 +119,7 @@ internal class ScheduleActionController(
         host.sessionScope.launch {
             val localRepository = host.repository ?: return@launch
             val operation = localRepository.findWrite(operationId) ?: return@launch
-            if (operation.recordType != "schedule-action" || operation.status != "uncertain") return@launch
+            if (operation.recordType != SCHEDULE_ACTION_RECORD || operation.status != UNCERTAIN_STATUS) return@launch
             runCatching { localRepository.retryScheduleActionCheck(operationId) }
             refreshScheduleActionQueue(operation.budgetId)
             scheduleActionRetrySignal += 1

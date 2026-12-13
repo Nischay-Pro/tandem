@@ -12,18 +12,19 @@ import app.tandemforactual.data.store.actualTransactionIds
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.knownTransactionKeys
+import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.SessionHost
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 
 /** How long a photo added with a Tandem id waits for its transaction to reach Actual before it counts as left behind. */
-internal const val RECEIPT_PHOTO_GRACE_MILLIS = 14L * 24 * 60 * 60 * 1000
+internal const val RECEIPT_PHOTO_GRACE_MILLIS = 14 * MILLIS_PER_DAY
 
 /** An average month, for keeping photos a number of months. */
 private const val MONTH_MILLIS = 2_629_800_000L
-
-private const val MEGABYTE = 1024L * 1024
 
 /** The budget's receipt photo settings, off until turned on. */
 internal fun SessionHost.receiptPhotoSettings(budgetId: String): Flow<ReceiptPhotoSettings> =
@@ -68,7 +69,7 @@ internal suspend fun ReceiptPhotos.removePast(
 ): ReceiptPhotoRemoval =
     ReceiptPhotoRemoval(
         byAge = if (settings.keepMonths > 0) removeAddedBefore(now - settings.keepMonths * MONTH_MILLIS) else 0,
-        bySize = if (settings.limitMegabytes > 0) removeOldestBeyond(settings.limitMegabytes * MEGABYTE) else 0,
+        bySize = if (settings.limitMegabytes > 0) removeOldestBeyond(settings.limitMegabytes * BYTES_PER_MEGABYTE) else 0,
     )
 
 /**
@@ -87,7 +88,7 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
     return receiptPhotoAction(none) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
         val expired = removeExpired(photos, photos.settings().first())
-        if (repository.countVisibleRecords(budgetId, "transaction") == 0L) return@receiptPhotoAction expired
+        if (repository.countVisibleRecords(budgetId, TRANSACTION_RECORD) == 0L) return@receiptPhotoAction expired
         photos.adoptActualIds { repository.actualTransactionIds(budgetId, it) }
         photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) }
         expired

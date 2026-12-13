@@ -21,13 +21,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
+import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.startAnotherTransaction
 import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
-import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode

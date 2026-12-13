@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.HouseholdPerson
+import app.tandemforactual.ui.core.MAX_PEOPLE
 
 internal class PersonDraft(
     val id: String,
@@ -86,5 +87,3 @@ internal class HouseholdDraft private constructor(
             } ?: HouseholdDraft(listOf(PersonDraft("p1", "", ""), PersonDraft("p2", "", "")), emptyMap(), emptySet())
     }
 }
-
-internal const val MAX_PEOPLE = 6

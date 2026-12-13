@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -57,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Open accounts a new transaction can start in, as (id, name). */
 internal fun defaultAccountChoices(accounts: List<BudgetRecordEntity>): List<Pair<String, String>> =
     accounts.mapNotNull { record ->
-        val open = !record.localDeleted && record.recordBody()?.booleanValue("closed") != true
+        val open = !record.localDeleted && record.recordBody()?.booleanValue(CLOSED_FIELD) != true
         record.recordName()?.takeIf { open }?.let { record.recordId to it }
     }
 

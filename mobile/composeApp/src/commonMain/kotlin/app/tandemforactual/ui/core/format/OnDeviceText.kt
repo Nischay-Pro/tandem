@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.MAX_SHARED_TEXT
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -64,5 +66,5 @@ internal fun trustedReading(
     )
 }
 
-private const val MODEL_TIMEOUT_MS = 8_000L
+private const val MODEL_TIMEOUT_MS = 8 * MILLIS_PER_SECOND
 private const val MAX_PAYEE = 100

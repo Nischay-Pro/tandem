@@ -15,7 +15,8 @@ import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.data.planning.notesWithForeignAmount
 import app.tandemforactual.data.planning.parseForeignAmountNote
 import app.tandemforactual.data.planning.rateFromCharged
-import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.storedHundredths
@@ -25,7 +26,6 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount

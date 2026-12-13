@@ -5,9 +5,16 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.createBudgetAccount
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.deleteAccountKind
+import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
+import app.tandemforactual.ui.core.ACCOUNT_GROUP_ID_FIELD
+import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.OFFBUDGET_FIELD
+import app.tandemforactual.ui.core.TARGET_ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCOUNT_ID_FIELD
+import app.tandemforactual.ui.core.TRANSFER_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
-import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
@@ -56,12 +63,12 @@ internal suspend fun BudgetEdits.createBudgetAccount(
             budgetId = budgetId,
             kind = BudgetReorderKind.CREATE_ACCOUNT,
             itemId = localAccountId,
-            scopeId = "accounts",
+            scopeId = ACCOUNTS_SCOPE,
             payload =
                 buildJsonObject {
-                    put("name", cleanName)
-                    put("offbudget", offbudget)
-                    put("accountGroupId", accountGroupId?.let(::JsonPrimitive) ?: JsonNull)
+                    put(NAME_FIELD, cleanName)
+                    put(OFFBUDGET_FIELD, offbudget)
+                    put(ACCOUNT_GROUP_ID_FIELD, accountGroupId?.let(::JsonPrimitive) ?: JsonNull)
                 },
             encryptionPassword = encryptionPassword,
             name = cleanName,
@@ -81,10 +88,10 @@ internal suspend fun BudgetEdits.closeBudgetAccount(
         budgetId,
         BudgetReorderKind.CLOSE_ACCOUNT,
         accountId,
-        "accounts",
+        ACCOUNTS_SCOPE,
         buildJsonObject {
-            put("transferAccountId", transferAccountId?.let(::JsonPrimitive) ?: JsonNull)
-            put("transferCategoryId", transferCategoryId?.let(::JsonPrimitive) ?: JsonNull)
+            put(TRANSFER_ACCOUNT_ID_FIELD, transferAccountId?.let(::JsonPrimitive) ?: JsonNull)
+            put(TRANSFER_CATEGORY_ID_FIELD, transferCategoryId?.let(::JsonPrimitive) ?: JsonNull)
         },
         encryptionPassword,
     )
@@ -108,8 +115,8 @@ internal suspend fun BudgetEdits.renameBudgetAccount(
         budgetId,
         BudgetReorderKind.RENAME_ACCOUNT,
         accountId,
-        "accounts",
-        buildJsonObject { put("name", cleanName) },
+        ACCOUNTS_SCOPE,
+        buildJsonObject { put(NAME_FIELD, cleanName) },
         encryptionPassword,
         cleanName,
     )
@@ -124,7 +131,7 @@ internal suspend fun BudgetEdits.reopenBudgetAccount(
         budgetId,
         BudgetReorderKind.REOPEN_ACCOUNT,
         accountId,
-        "accounts",
+        ACCOUNTS_SCOPE,
         buildJsonObject {},
         encryptionPassword,
     )
@@ -137,7 +144,7 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
     desiredOrder: List<String>,
     baseOrder: List<String>,
 ): Boolean {
-    val payload = buildJsonObject { put("targetAccountId", targetAccountId?.let(::JsonPrimitive) ?: JsonNull) }
+    val payload = buildJsonObject { put(TARGET_ACCOUNT_ID_FIELD, targetAccountId?.let(::JsonPrimitive) ?: JsonNull) }
     if (budgetId.isBlank() || accountId.isBlank() || host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_budget_action_wrong_account)
@@ -148,7 +155,7 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
             val move =
                 QueuedBudgetReorder(
                     budgetId = budgetId,
-                    scopeId = "accounts",
+                    scopeId = ACCOUNTS_SCOPE,
                     kind = BudgetReorderKind.MOVE_ACCOUNT,
                     itemId = accountId,
                     targetId = targetAccountId,
@@ -163,7 +170,7 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
 
 internal suspend fun BudgetEdits.createQueuedBudgetAccount(request: QueuedBudgetReorder): String? {
     val payload = request.requirePayload()
-    val name = payload.stringValue("name") ?: request.name ?: return null
+    val name = payload.stringValue(NAME_FIELD) ?: request.name ?: return null
     var createdId: String? = null
     val saved =
         host.feedback.performBudgetAction(
@@ -176,8 +183,8 @@ internal suspend fun BudgetEdits.createQueuedBudgetAccount(request: QueuedBudget
                 host.apiClient.createBudgetAccount(
                     budgetId = request.budgetId,
                     name = name,
-                    offbudget = payload.booleanValue("offbudget") ?: false,
-                    accountGroupId = payload.optionalString("accountGroupId"),
+                    offbudget = payload.booleanValue(OFFBUDGET_FIELD) ?: false,
+                    accountGroupId = payload.optionalString(ACCOUNT_GROUP_ID_FIELD),
                     encryptionPassword = request.encryptionPassword,
                     idempotencyKeyOverride = request.operationId,
                 )

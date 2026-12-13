@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -51,25 +53,9 @@ internal fun TandemActionButton(
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.medium)
     if (tone == TandemActionButtonTone.PRIMARY) RegisterFormSubmit(enabled && !loading, onClick)
-    val containerColor =
-        when (tone) {
-            TandemActionButtonTone.PRIMARY -> if (enabled) palette.accent else palette.raised
-            TandemActionButtonTone.NEUTRAL -> if (enabled) palette.surface else palette.raised
-            TandemActionButtonTone.DESTRUCTIVE -> if (enabled) palette.negative.copy(alpha = 0.12f) else palette.raised
-        }
-    val contentColor =
-        when {
-            !enabled -> palette.muted
-            tone == TandemActionButtonTone.PRIMARY -> palette.accentContent
-            tone == TandemActionButtonTone.DESTRUCTIVE -> palette.negative
-            else -> palette.text
-        }
-    val outlineColor =
-        when (tone) {
-            TandemActionButtonTone.PRIMARY -> containerColor
-            TandemActionButtonTone.NEUTRAL -> if (enabled) palette.outline else palette.border
-            TandemActionButtonTone.DESTRUCTIVE -> if (enabled) palette.negative.copy(alpha = 0.32f) else palette.border
-        }
+    val containerColor = actionButtonContainerColor(tone, enabled, palette)
+    val contentColor = actionButtonContentColor(tone, enabled, palette)
+    val outlineColor = actionButtonOutlineColor(tone, enabled, containerColor, palette)
     val interactions = remember { MutableInteractionSource() }
     Row(
         modifier =
@@ -106,3 +92,38 @@ internal fun TandemActionButton(
         )
     }
 }
+
+private fun actionButtonContainerColor(
+    tone: TandemActionButtonTone,
+    enabled: Boolean,
+    palette: TandemPalette,
+): Color =
+    when (tone) {
+        TandemActionButtonTone.PRIMARY -> if (enabled) palette.accent else palette.raised
+        TandemActionButtonTone.NEUTRAL -> if (enabled) palette.surface else palette.raised
+        TandemActionButtonTone.DESTRUCTIVE -> if (enabled) palette.negative.copy(alpha = 0.12f) else palette.raised
+    }
+
+private fun actionButtonContentColor(
+    tone: TandemActionButtonTone,
+    enabled: Boolean,
+    palette: TandemPalette,
+): Color =
+    when {
+        !enabled -> palette.muted
+        tone == TandemActionButtonTone.PRIMARY -> palette.accentContent
+        tone == TandemActionButtonTone.DESTRUCTIVE -> palette.negative
+        else -> palette.text
+    }
+
+private fun actionButtonOutlineColor(
+    tone: TandemActionButtonTone,
+    enabled: Boolean,
+    containerColor: Color,
+    palette: TandemPalette,
+): Color =
+    when (tone) {
+        TandemActionButtonTone.PRIMARY -> containerColor
+        TandemActionButtonTone.NEUTRAL -> if (enabled) palette.outline else palette.border
+        TandemActionButtonTone.DESTRUCTIVE -> if (enabled) palette.negative.copy(alpha = 0.32f) else palette.border
+    }

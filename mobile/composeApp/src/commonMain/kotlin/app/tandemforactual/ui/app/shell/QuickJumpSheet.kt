@@ -52,6 +52,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.navigationTabs
+import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
+import app.tandemforactual.ui.core.GROUP_FIELD
+import app.tandemforactual.ui.core.GROUP_ID_COLUMN
+import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.ShortcutAction
 import app.tandemforactual.ui.core.keyboard.shortcutTable
@@ -134,9 +139,9 @@ private fun quickJumpItems(
     val categories =
         ctx.mobileSession.categoryRecords.mapNotNull { record ->
             val body = record.recordBody()
-            val hidden = body?.booleanValue("hidden") == true || body?.booleanValue("tombstone") == true
+            val hidden = body?.booleanValue(HIDDEN_FIELD) == true || body?.booleanValue(TOMBSTONE_FIELD) == true
             if (record.localDeleted || record.remoteDeleted || hidden) return@mapNotNull null
-            val group = body?.stringValue("group") ?: body?.stringValue("cat_group") ?: body?.stringValue("group_id")
+            val group = body?.stringValue(GROUP_FIELD) ?: body?.stringValue(CAT_GROUP_COLUMN) ?: body?.stringValue(GROUP_ID_COLUMN)
             record.recordName()?.let {
                 QuickJumpItem(it, QuickJumpKind.CATEGORY, QuickJumpTarget.Category(record.recordId, group.orEmpty()))
             }

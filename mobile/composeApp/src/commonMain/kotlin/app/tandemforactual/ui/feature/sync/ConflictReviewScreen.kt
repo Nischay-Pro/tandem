@@ -4,7 +4,9 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.parseLocalWriteConflictDetails
+import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -131,7 +133,7 @@ private fun ConflictReviewContent(
         canResolveReviewedVersion &&
             !state.readOnlyMode &&
             !mobileSession.isSavingTransaction &&
-            (operation.action == "DELETE" || record?.remoteDeleted != true)
+            (operation.action == LocalWriteAction.DELETE.name || record?.remoteDeleted != true)
     val keepActualEnabled = canResolveReviewedVersion && !state.readOnlyMode && !mobileSession.isSavingTransaction
     val actualLabel = stringResource(if (serverConfirmed) Res.string.sync_conflict_actual else Res.string.sync_conflict_last_synced_actual)
     ConflictVersionChoice(
@@ -187,7 +189,7 @@ private fun conflictCategoryName(
     mobileSession: TandemMobileSession,
 ): String {
     val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
-    val categoryId = deviceVersion?.stringValue("category")
+    val categoryId = deviceVersion?.stringValue(CATEGORY_FIELD)
     return transaction?.category
         ?: categoryId?.let { id -> mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName() }
         ?: stringResource(

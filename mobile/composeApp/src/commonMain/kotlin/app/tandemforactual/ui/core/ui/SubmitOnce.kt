@@ -25,11 +25,12 @@ internal class SubmitOnce(
         if (running) return
         running = true
         scope.launch {
+            var succeeded = false
             try {
                 block()
-            } catch (failure: Throwable) {
-                running = false
-                throw failure
+                succeeded = true
+            } finally {
+                if (!succeeded) running = false
             }
         }
     }

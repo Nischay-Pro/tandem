@@ -51,7 +51,7 @@ internal fun SuperNotes(
     onOpenLimits: () -> Unit,
 ) {
     val rate = AuSuper.guaranteeRate(year)
-    val percent = if (rate % 100 == 0) "${rate / 100}%" else "${rate / 100}.${rate % 100 / 10}%"
+    val percent = percentText(rate)
     PlanNote(stringResource(Res.string.retirement_au_guarantee, percent, label))
     val figures = card?.year
     val balance = figures?.balance

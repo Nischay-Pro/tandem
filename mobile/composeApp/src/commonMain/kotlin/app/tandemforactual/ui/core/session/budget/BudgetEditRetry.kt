@@ -6,6 +6,11 @@ import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryBudgetMutationAfterReview
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.ENABLED_FIELD
+import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
@@ -109,10 +114,10 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     if (refreshed != null) {
         if (request.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER) {
             val payload = request.payloadJson?.let(::parseQueuePayload)
-            val monthId = payload?.stringValue("month")
-            val desiredCarryover = payload?.booleanValue("enabled")
+            val monthId = payload?.stringValue(MONTH_FIELD)
+            val desiredCarryover = payload?.booleanValue(ENABLED_FIELD)
             val refreshedMonth =
-                monthId?.let { localRepository.findRecord(operation.budgetId, "budget-month", it) }
+                monthId?.let { localRepository.findRecord(operation.budgetId, BUDGET_MONTH_RECORD, it) }
             val actualCarryover = budgetMonthCategoryCarryover(refreshedMonth?.remoteJson, request.itemId)
             if (desiredCarryover != null && actualCarryover == desiredCarryover) {
                 val confirmedRequest = request.copy(operationId = operation.operationId)
@@ -137,7 +142,7 @@ private suspend fun BudgetEditQueue.requeueWithNewKey(
     operation: OutboxOperationEntity,
     request: QueuedBudgetReorder,
 ): Boolean {
-    if (operation.status !in setOf("conflict", "rejected")) return false
+    if (operation.status !in setOf(CONFLICT_STATUS, REJECTED_STATUS)) return false
     val refreshed =
         host.synchronize(
             operation.budgetId,

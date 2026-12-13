@@ -2,8 +2,8 @@ package app.tandemforactual.ui.design.feedback
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import app.tandemforactual.ui.core.TANDEM_BADGE_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.AccentChoice
-import app.tandemforactual.ui.design.theme.TANDEM_BADGE_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor

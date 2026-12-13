@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.withExclusiveSession
+import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetActionFeedbackState
@@ -303,7 +304,7 @@ internal class BudgetActionRunner(
 
         private fun notSent(): Boolean {
             host.markServerReachable(false)
-            record(NOT_SENT.copy(appliedButRefreshFailed = actionApplied, errorCode = "network-error"))
+            record(NOT_SENT.copy(appliedButRefreshFailed = actionApplied, errorCode = NETWORK_ERROR_CODE))
             reportFailure(Failure(failureMessage, canRetry = true))
             return false
         }

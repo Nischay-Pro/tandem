@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatMonth
@@ -86,9 +88,9 @@ internal fun DatePickerDialog(
     var visibleMonth by rememberSaveable(initialDate) { mutableStateOf(selected.second) }
     val month =
         DatePickerMonth(visibleYear, visibleMonth) { step ->
-            val index = visibleYear * 12 + visibleMonth - 1 + step
-            visibleYear = index / 12
-            visibleMonth = index % 12 + 1
+            val index = visibleYear * MONTHS_PER_YEAR + visibleMonth - 1 + step
+            visibleYear = index / MONTHS_PER_YEAR
+            visibleMonth = index % MONTHS_PER_YEAR + 1
         }
     val wideWindow = currentWindowSizeInfo().widthClass >= WindowWidthClass.MEDIUM
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
@@ -96,12 +98,15 @@ internal fun DatePickerDialog(
             if (wideWindow && maxHeight < DATE_PICKER_STACKED_MIN_HEIGHT) {
                 SheetCard(maxWidth = 640.dp, spacing = TandemSpacing.small) {
                     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
-                        Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                        Column(Modifier.weight(WIDE_CONTROLS_WEIGHT), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                             DatePickerHeader(onDismiss)
                             DatePickerStepper(month)
                             DatePresets(onSelect)
                         }
-                        Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                        Column(
+                            Modifier.weight(WIDE_MONTH_GRID_WEIGHT),
+                            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+                        ) {
                             DatePickerMonthGrid(month, initialDate, onSelect)
                         }
                     }
@@ -121,6 +126,8 @@ internal fun DatePickerDialog(
 }
 
 private val DATE_PICKER_STACKED_MIN_HEIGHT = 560.dp
+private const val WIDE_CONTROLS_WEIGHT = 0.42f
+private const val WIDE_MONTH_GRID_WEIGHT = 0.58f
 
 /** The quick picks under the calendar: today and the day before. */
 @Composable
@@ -198,9 +205,9 @@ private fun DatePickerMonthGrid(
     onSelect: (String) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth()) {
-        (0..6).forEach { column ->
+        for (column in 0 until DAYS_PER_WEEK) {
             Text(
-                formatWeekday(month.year, month.month, 1 + ((column - month.firstDayOffset + 7) % 7)),
+                formatWeekday(month.year, month.month, 1 + ((column - month.firstDayOffset + DAYS_PER_WEEK) % DAYS_PER_WEEK)),
                 Modifier.weight(1f),
                 color = tandemPalette.muted,
                 textAlign = TextAlign.Center,
@@ -208,7 +215,7 @@ private fun DatePickerMonthGrid(
             )
         }
     }
-    month.cells.chunked(7).forEach { week ->
+    month.cells.chunked(DAYS_PER_WEEK).forEach { week ->
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             week.forEach { day ->
                 if (day == null) {
@@ -217,7 +224,7 @@ private fun DatePickerMonthGrid(
                     DatePickerDayCell(transactionIsoDate(month.year, month.month, day), day, selectedDate, onSelect)
                 }
             }
-            repeat(7 - week.size) { Spacer(Modifier.weight(1f).height(MIN_TOUCH_TARGET)) }
+            repeat(DAYS_PER_WEEK - week.size) { Spacer(Modifier.weight(1f).height(MIN_TOUCH_TARGET)) }
         }
     }
 }

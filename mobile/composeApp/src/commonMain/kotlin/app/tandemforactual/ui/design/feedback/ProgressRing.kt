@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -65,9 +67,17 @@ internal fun ProgressRing(
             val stroke = RING_STROKE.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(track, RING_START_DEGREES, FULL_TURN_DEGREES, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             if (shown.value > 0f) {
-                drawArc(fill, -90f, 360f * shown.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(
+                    fill,
+                    RING_START_DEGREES,
+                    FULL_TURN_DEGREES * shown.value,
+                    false,
+                    Offset(inset, inset),
+                    arcSize,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                )
             }
         }
         content()

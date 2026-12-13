@@ -92,6 +92,13 @@ internal data class ListRowAction(
     val onClick: () -> Unit,
 )
 
+private const val BADGE_GLYPH_FRACTION = 0.7f
+private const val EXCLAMATION_STROKE_FRACTION = 0.18f
+private const val EXCLAMATION_BAR_TOP = 0.12f
+private const val EXCLAMATION_BAR_BOTTOM = 0.58f
+private const val EXCLAMATION_DOT_TO_STROKE = 0.6f
+private const val EXCLAMATION_DOT_CENTER = 0.86f
+
 @Composable
 internal fun BoxScope.RowBadgeMark(badge: RowBadge) {
     val palette = tandemPalette
@@ -109,7 +116,7 @@ internal fun BoxScope.RowBadgeMark(badge: RowBadge) {
         contentAlignment = Alignment.Center,
     ) {
         if (badge.icon != null) {
-            Icon(badge.icon, contentDescription = null, Modifier.fillMaxSize(0.7f), tint = palette.surface)
+            Icon(badge.icon, contentDescription = null, Modifier.fillMaxSize(BADGE_GLYPH_FRACTION), tint = palette.surface)
         } else {
             ExclamationMark(palette.surface)
         }
@@ -119,11 +126,17 @@ internal fun BoxScope.RowBadgeMark(badge: RowBadge) {
 /** An exclamation mark drawn to the badge's size, so larger text can't push it out of the badge. */
 @Composable
 private fun ExclamationMark(color: Color) {
-    Canvas(Modifier.fillMaxSize(0.7f)) {
-        val stroke = size.minDimension * 0.18f
+    Canvas(Modifier.fillMaxSize(BADGE_GLYPH_FRACTION)) {
+        val stroke = size.minDimension * EXCLAMATION_STROKE_FRACTION
         val x = size.width / 2
-        drawLine(color, Offset(x, size.height * 0.12f), Offset(x, size.height * 0.58f), stroke, StrokeCap.Round)
-        drawCircle(color, stroke * 0.6f, Offset(x, size.height * 0.86f))
+        drawLine(
+            color,
+            Offset(x, size.height * EXCLAMATION_BAR_TOP),
+            Offset(x, size.height * EXCLAMATION_BAR_BOTTOM),
+            stroke,
+            StrokeCap.Round,
+        )
+        drawCircle(color, stroke * EXCLAMATION_DOT_TO_STROKE, Offset(x, size.height * EXCLAMATION_DOT_CENTER))
     }
 }
 

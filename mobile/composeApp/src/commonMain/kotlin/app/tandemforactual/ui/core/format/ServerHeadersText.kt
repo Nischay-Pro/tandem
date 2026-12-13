@@ -25,26 +25,29 @@ internal fun parseServerHeaders(text: String): Result<Map<String, String>> {
     val lines = text.lines().map { it.trim { ch -> ch == ' ' } }.filter(String::isNotEmpty)
     for (line in lines) {
         val name = line.substringBefore(':', "").trim { it == ' ' }
-        if (!HEADER_NAME.matches(name)) {
-            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_invalid_line, line)))
-        }
-        val normalizedName = name.lowercase()
-        if (normalizedName in RESERVED_HEADERS) {
-            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_reserved, name)))
-        }
-        if (!seenNames.add(normalizedName)) {
-            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_duplicate, name)))
-        }
         val value = line.substringAfter(':').trim { it == ' ' }
-        if (value.isEmpty()) {
-            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_missing_value, name)))
-        }
-        if (value.any { it < '\u0020' || it > '\u007E' }) {
-            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_invalid_characters, name)))
-        }
+        val problem = headerLineProblem(line, name, value, seenNames)
+        if (problem != null) return Result.failure(ServerHeadersProblem(problem))
         headers[name] = value
     }
     return Result.success(headers)
+}
+
+private fun headerLineProblem(
+    line: String,
+    name: String,
+    value: String,
+    seenNames: MutableSet<String>,
+): UiText? {
+    val normalizedName = name.lowercase()
+    return when {
+        !HEADER_NAME.matches(name) -> uiText(Res.string.headers_invalid_line, line)
+        normalizedName in RESERVED_HEADERS -> uiText(Res.string.headers_reserved, name)
+        !seenNames.add(normalizedName) -> uiText(Res.string.headers_duplicate, name)
+        value.isEmpty() -> uiText(Res.string.headers_missing_value, name)
+        value.any { it < '\u0020' || it > '\u007E' } -> uiText(Res.string.headers_invalid_characters, name)
+        else -> null
+    }
 }
 
 /** The host of a server address, with any port; custom headers typed for one host never go to another. */

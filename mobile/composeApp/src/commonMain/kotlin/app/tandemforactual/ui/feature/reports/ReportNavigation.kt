@@ -2,9 +2,9 @@ package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.search.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation

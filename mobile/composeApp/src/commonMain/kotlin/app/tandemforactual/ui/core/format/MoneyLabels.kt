@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.format
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.convertMinor
 import app.tandemforactual.data.planning.rateBetween
+import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -61,4 +62,7 @@ internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
 private fun AppState.formatCurrencyRange(range: Pair<Long, Long>): String = "${formatCurrency(range.first)}–${formatCurrency(range.second)}"
 
 /** A whole percentage from basis points, such as 1,250 as “13%”. */
-internal fun wholePercent(basisPoints: Int): String = platformFormatWholePercentage((kotlin.math.abs(basisPoints.toLong()) + 50) / 100)
+internal fun wholePercent(basisPoints: Int): String =
+    platformFormatWholePercentage((kotlin.math.abs(basisPoints.toLong()) + HALF_PERCENT_IN_BASIS_POINTS) / BASIS_POINTS_PER_PERCENT)
+
+private const val HALF_PERCENT_IN_BASIS_POINTS = BASIS_POINTS_PER_PERCENT / 2

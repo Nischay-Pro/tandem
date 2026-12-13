@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotos
+import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
 
 private class ReceiptPhotoStep(
     val edge: Int,
@@ -14,8 +15,6 @@ private class ReceiptPhotoPreset(
     val maxBytes: Int,
 )
 
-private const val BYTES_PER_KIB = 1024
-
 private fun preset(quality: ReceiptPhotoQuality) =
     when (quality) {
         ReceiptPhotoQuality.SMALL -> {
@@ -26,8 +25,8 @@ private fun preset(quality: ReceiptPhotoQuality) =
                         ReceiptPhotoStep(edge = 880, jpegQuality = 45),
                         ReceiptPhotoStep(edge = 720, jpegQuality = 40),
                     ),
-                targetBytes = 60 * BYTES_PER_KIB,
-                maxBytes = 120 * BYTES_PER_KIB,
+                targetBytes = 60 * BYTES_PER_KILOBYTE,
+                maxBytes = 120 * BYTES_PER_KILOBYTE,
             )
         }
 
@@ -40,8 +39,8 @@ private fun preset(quality: ReceiptPhotoQuality) =
                         ReceiptPhotoStep(edge = 880, jpegQuality = 45),
                         ReceiptPhotoStep(edge = 720, jpegQuality = 40),
                     ),
-                targetBytes = 100 * BYTES_PER_KIB,
-                maxBytes = 200 * BYTES_PER_KIB,
+                targetBytes = 100 * BYTES_PER_KILOBYTE,
+                maxBytes = 200 * BYTES_PER_KILOBYTE,
             )
         }
 
@@ -54,7 +53,7 @@ private fun preset(quality: ReceiptPhotoQuality) =
                         ReceiptPhotoStep(edge = 1_200, jpegQuality = 55),
                         ReceiptPhotoStep(edge = 1_024, jpegQuality = 50),
                     ),
-                targetBytes = 250 * BYTES_PER_KIB,
+                targetBytes = 250 * BYTES_PER_KILOBYTE,
                 maxBytes = ReceiptPhotos.MAX_PHOTO_BYTES,
             )
         }

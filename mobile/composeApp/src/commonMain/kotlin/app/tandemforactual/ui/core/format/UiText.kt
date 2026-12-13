@@ -107,7 +107,7 @@ private fun restoreUiText(saved: Any?): UiText? {
     return when (parts.first()) {
         PLAIN -> name.asUiText()
         RESOURCE -> Res.allStringResources[name]?.let { UiText.Resource(it, args) }
-        PLURAL -> Res.allPluralStringResources[name]?.let { UiText.Plural(it, parts.getOrNull(3) as? Int ?: 0, args) }
+        PLURAL -> Res.allPluralStringResources[name]?.let { UiText.Plural(it, parts.getOrNull(PLURAL_QUANTITY_INDEX) as? Int ?: 0, args) }
         else -> null
     }
 }
@@ -117,3 +117,4 @@ private fun restoreArg(arg: Any?): Any? = if (arg is List<*>) restoreUiText(arg)
 private const val PLAIN = "plain"
 private const val RESOURCE = "string"
 private const val PLURAL = "plural"
+private const val PLURAL_QUANTITY_INDEX = 3

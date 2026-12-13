@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
@@ -274,14 +275,7 @@ private fun ReceiptPhotoChoices(
     ChoiceRow(
         stringResource(Res.string.settings_receipts_limit),
         Lucide.Archive,
-        RECEIPT_PHOTO_LIMITS_MB.map { megabytes ->
-            megabytes.toString() to
-                when {
-                    megabytes == 0 -> stringResource(Res.string.settings_receipts_limit_none)
-                    megabytes % 1_024 == 0 -> stringResource(Res.string.settings_receipts_limit_gb, megabytes / 1_024)
-                    else -> stringResource(Res.string.settings_receipts_limit_mb, megabytes)
-                }
-        },
+        RECEIPT_PHOTO_LIMITS_MB.map { megabytes -> megabytes.toString() to receiptPhotoLimitLabel(megabytes) },
         settings.limitMegabytes.toString(),
         enabled = editable,
     ) { onChange(settings.copy(limitMegabytes = it.toInt())) }
@@ -302,3 +296,11 @@ private fun ReceiptPhotoChoices(
         leadingIcon = Lucide.Archive,
     ) { onChange(settings.copy(includeInBackups = it)) }
 }
+
+@Composable
+private fun receiptPhotoLimitLabel(megabytes: Int): String =
+    when {
+        megabytes == 0 -> stringResource(Res.string.settings_receipts_limit_none)
+        megabytes % BYTES_PER_KILOBYTE == 0 -> stringResource(Res.string.settings_receipts_limit_gb, megabytes / BYTES_PER_KILOBYTE)
+        else -> stringResource(Res.string.settings_receipts_limit_mb, megabytes)
+    }

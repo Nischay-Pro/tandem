@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreMotion.CMMotionManager
@@ -33,4 +34,3 @@ internal actual fun ShakeListener(
 }
 
 private const val UPDATE_SECONDS = 0.02
-private const val MILLIS_PER_SECOND = 1_000.0

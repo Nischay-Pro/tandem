@@ -3,13 +3,6 @@ package app.tandemforactual.ui.core.tags
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
-/** The `#word` the cursor is in, from its `#` to the end of the word. */
-internal data class NoteTagWord(
-    val start: Int,
-    val end: Int,
-    val query: String,
-)
-
 /** The tag being typed at the cursor, as Actual completes it: one `#`, since `##` writes a literal `#`. */
 internal fun noteTagWordAt(value: TextFieldValue): NoteTagWord? {
     if (!value.selection.collapsed) return null
@@ -20,10 +13,8 @@ internal fun noteTagWordAt(value: TextFieldValue): NoteTagWord? {
     var end = cursor
     while (end < text.length && !text[end].isWhitespace()) end++
     val word = text.substring(start, end)
-    if (!word.startsWith("#") || word.startsWith("##")) return null
     val query = word.drop(1)
-    if (query.contains('#')) return null
-    return NoteTagWord(start, end, query)
+    return if (word.startsWith("#") && !word.startsWith("##") && !query.contains('#')) NoteTagWord(start, end, query) else null
 }
 
 /** [value] with [word] replaced by `#tag ` and the cursor after the space. */

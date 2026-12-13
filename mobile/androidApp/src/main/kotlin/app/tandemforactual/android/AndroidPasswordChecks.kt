@@ -2,7 +2,7 @@ package app.tandemforactual.android
 
 import android.content.Context
 import androidx.core.content.edit
-import app.tandemforactual.ui.core.security.DevicePasswordChecks
+import app.tandemforactual.ui.core.security.PasswordCheckStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -10,7 +10,7 @@ import javax.crypto.spec.PBEKeySpec
 
 internal class AndroidPasswordChecks(
     private val context: Context,
-) : DevicePasswordChecks {
+) : PasswordCheckStore {
     private val secrets by lazy { context.getSharedPreferences(SECRETS_FILE, Context.MODE_PRIVATE) }
 
     override fun rememberPasswordCheck(

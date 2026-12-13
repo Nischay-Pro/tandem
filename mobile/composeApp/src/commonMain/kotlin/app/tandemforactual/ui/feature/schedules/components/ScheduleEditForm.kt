@@ -7,6 +7,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
+import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
+import app.tandemforactual.ui.core.IS_OPERATOR
+import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -70,11 +77,11 @@ internal fun ScheduleEditForm(
         draft.nameDraft,
         {
             draft.nameDraft = it
-            draft.clearEditError("name")
+            draft.clearEditError(NAME_FIELD)
         },
         TextFieldOptions(placeholder = stringResource(Res.string.schedules_name_placeholder)),
     )
-    ScheduleFieldError(draft, "name")
+    ScheduleFieldError(draft, NAME_FIELD)
     SegmentedSelector(
         listOf(
             stringResource(Res.string.schedules_money_out) to draft.outflowDraft,
@@ -130,18 +137,18 @@ private fun SchedulePartyFields(
         options.accounts,
     ) {
         draft.accountIdDraft = it
-        draft.clearEditError("account")
+        draft.clearEditError(ACCOUNT_FIELD)
     }
-    ScheduleFieldError(draft, "account")
+    ScheduleFieldError(draft, ACCOUNT_FIELD)
     ScheduleChoiceField(
         stringResource(Res.string.sync_field_payee),
         options.payees.firstOrNull { it.first == draft.payeeIdDraft }?.second ?: stringResource(Res.string.route_choose_payee),
         options.payees,
     ) {
         draft.payeeIdDraft = it
-        draft.clearEditError("payee")
+        draft.clearEditError(PAYEE_FIELD)
     }
-    ScheduleFieldError(draft, "payee")
+    ScheduleFieldError(draft, PAYEE_FIELD)
     val noCategory = stringResource(Res.string.schedules_no_category)
     ScheduleChoiceField(
         stringResource(Res.string.header_category),
@@ -161,31 +168,31 @@ private fun ScheduleAmountFields(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     TextFieldCard(
-        stringResource(if (draft.amountRuleDraft == "isbetween") Res.string.schedules_minimum_amount else Res.string.budget_amount),
+        stringResource(if (draft.amountRuleDraft == IS_BETWEEN_OPERATOR) Res.string.schedules_minimum_amount else Res.string.budget_amount),
         draft.amountDraft,
         {
             draft.amountDraft = it
-            draft.clearEditError("amount")
+            draft.clearEditError(AMOUNT_FIELD)
         },
         amountOptions,
     )
-    ScheduleFieldError(draft, "amount")
+    ScheduleFieldError(draft, AMOUNT_FIELD)
     val exact = stringResource(Res.string.schedules_amount_exact)
     val approx = stringResource(Res.string.schedules_amount_approx)
     val between = stringResource(Res.string.schedules_amount_between)
     ScheduleChoiceField(
         stringResource(Res.string.schedules_amount_rule),
         when (draft.amountRuleDraft) {
-            "isapprox" -> approx
-            "isbetween" -> between
+            ISAPPROX_OPERATOR -> approx
+            IS_BETWEEN_OPERATOR -> between
             else -> exact
         },
-        listOf("is" to exact, "isapprox" to approx, "isbetween" to between),
+        listOf(IS_OPERATOR to exact, ISAPPROX_OPERATOR to approx, IS_BETWEEN_OPERATOR to between),
     ) {
         draft.amountRuleDraft = it
         draft.clearEditError("maximum")
     }
-    if (draft.amountRuleDraft == "isbetween") {
+    if (draft.amountRuleDraft == IS_BETWEEN_OPERATOR) {
         TextFieldCard(
             stringResource(Res.string.schedules_maximum_amount),
             draft.amountMaxDraft,

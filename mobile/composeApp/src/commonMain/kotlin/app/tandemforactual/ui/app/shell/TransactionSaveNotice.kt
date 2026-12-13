@@ -1,10 +1,17 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.CategoryEntry
 import app.tandemforactual.ui.core.session.transactions.balanceAfterSave
@@ -27,27 +34,51 @@ import kotlinx.coroutines.CancellationException
 
 /** What the form will save into categories; transfers and off-budget accounts touch none. */
 internal fun AppState.formCategoryEntries(mobileSession: TandemMobileSession): List<CategoryEntry> {
-    if (transactionType == "Transfer" || mobileSession.isOffBudget(newTransactionAccountId)) return emptyList()
-    val month = transactionDate.take(7)
-    val income = transactionType == "Income"
-    transactionSplit?.let { split ->
-        return split.signedLines({ parseAmountMinorUnits(it) }, income).map { (amount, category) -> CategoryEntry(category, month, amount) }
+    if (transactionType == TRANSFER || mobileSession.isOffBudget(newTransactionAccountId)) return emptyList()
+    val month = monthIdOf(transactionDate)
+    val income = transactionType == INCOME
+    val split = transactionSplit
+    val amount = parseAmountMinorUnits(transactionAmount)?.let { kotlin.math.abs(it) }
+    val category = newTransactionCategoryId.takeIf(String::isNotBlank)
+    return when {
+        split != null -> {
+            split.signedLines({ parseAmountMinorUnits(it) }, income).map { (line, lineCategory) ->
+                CategoryEntry(lineCategory, month, line)
+            }
+        }
+
+        amount != null && category != null -> {
+            listOf(CategoryEntry(category, month, if (income) amount else -amount))
+        }
+
+        else -> {
+            emptyList()
+        }
     }
-    val amount = parseAmountMinorUnits(transactionAmount)?.let { kotlin.math.abs(it) } ?: return emptyList()
-    val category = newTransactionCategoryId.takeIf(String::isNotBlank) ?: return emptyList()
-    return listOf(CategoryEntry(category, month, if (income) amount else -amount))
 }
 
 /** What the transaction being edited had in categories when it was opened. */
 internal fun AppState.savedCategoryEntries(mobileSession: TandemMobileSession): List<CategoryEntry> {
     val amount = selectedTransactionAmountMinor ?: return emptyList()
     if (selectedTransactionIsTransfer || mobileSession.isOffBudget(selectedTransactionAccountId)) return emptyList()
-    val month = selectedTransactionDate.take(7)
-    selectedTransactionSplit?.let { split ->
-        return split.signedLines({ parseAmountMinorUnits(it) }, amount > 0).map { (line, category) -> CategoryEntry(category, month, line) }
+    val month = monthIdOf(selectedTransactionDate)
+    val split = selectedTransactionSplit
+    val category = selectedTransactionCategoryId.takeIf(String::isNotBlank)
+    return when {
+        split != null -> {
+            split.signedLines({ parseAmountMinorUnits(it) }, amount > 0).map { (line, lineCategory) ->
+                CategoryEntry(lineCategory, month, line)
+            }
+        }
+
+        category != null -> {
+            listOf(CategoryEntry(category, month, amount))
+        }
+
+        else -> {
+            emptyList()
+        }
     }
-    val category = selectedTransactionCategoryId.takeIf(String::isNotBlank) ?: return emptyList()
-    return listOf(CategoryEntry(category, month, amount))
 }
 
 private fun TandemMobileSession.isOffBudget(accountId: String): Boolean =
@@ -102,12 +133,12 @@ internal class CategorySaveNotice(
         ): CategorySaveNotice? {
             val (main, others) = mainCategory(after) ?: return null
             val record = mobileSession.categoryRecords.firstOrNull { it.recordId == main.categoryId } ?: return null
-            if (record.recordBody()?.booleanValue("is_income") == true) return null
+            if (record.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true) return null
             val change = categoryChange(main.categoryId, main.month, before, after)
             val account =
                 accountChange?.let { (accountId, amount) ->
                     val record = mobileSession.accountRecords.firstOrNull { it.recordId == accountId }
-                    val balance = record?.recordBody()?.longValue("balance_current") ?: return@let null
+                    val balance = record?.recordBody()?.longValue(BALANCE_CURRENT_COLUMN) ?: return@let null
                     (record.recordName() ?: return@let null) to balance + amount
                 }
             return CategorySaveNotice(budgetId, main, others, change, mobileSession.budgetMonthJson(budgetId, main.month), account)
@@ -120,7 +151,7 @@ private suspend fun TandemMobileSession.budgetMonthJson(
     month: String,
 ): String? =
     try {
-        repository?.findRecord(budgetId, "budget-month", month)?.let { it.localJson ?: it.remoteJson }
+        repository?.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.let { it.localJson ?: it.remoteJson }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
@@ -129,8 +160,8 @@ private suspend fun TandemMobileSession.budgetMonthJson(
 
 private fun monthPhrase(month: String): UiText {
     val thisMonth = uiText(Res.string.session_save_this_month)
-    if (month == platformTodayIsoDate().take(7)) return thisMonth
-    val year = month.take(4).toIntOrNull() ?: return thisMonth
+    if (month == monthIdOf(platformTodayIsoDate())) return thisMonth
+    val year = yearOf(month).toIntOrNull() ?: return thisMonth
     val number = month.drop(5).toIntOrNull() ?: return thisMonth
     return uiText(Res.string.session_save_in_month, formatMonth(year, number))
 }

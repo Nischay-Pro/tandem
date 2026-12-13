@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.CURRENCY_CODES
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_SHARED_TEXT
+
 /** What Tandem could read from bank text shared into the app, such as a card alert or a receipt line. */
 internal data class SharedTransactionText(
     val amountMinor: Long?,
@@ -11,7 +15,7 @@ internal data class SharedTransactionText(
     val reference: String? = null,
 )
 
-private const val CURRENCY_CODES = "USD|EUR|GBP|INR|CAD|AUD|NZD|JPY|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ZAR|SGD|HKD|CNY|KRW"
+private const val MIN_PARTIAL_PAYEE_LENGTH = 3
 private const val SHARED_NUMBER = """\d{1,3}(?:[,.'’\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"""
 private val amountPattern =
     Regex("""(?:R\$|CHF|[$€£₹¥₩]|\b(?:$CURRENCY_CODES))\s?($SHARED_NUMBER)""", RegexOption.IGNORE_CASE)
@@ -62,8 +66,8 @@ internal fun sharedAmountHundredths(text: String): Long? {
     val wholeText = if (fraction != null) text.substring(0, fraction.range.first) else text
     val whole = wholeText.filter(Char::isDigit).toLongOrNull() ?: return null
     val cents = fraction?.let { it.groupValues[1].padEnd(2, '0').toLong() } ?: 0L
-    if (whole > (Long.MAX_VALUE - cents) / 100) return null
-    return whole * 100 + cents
+    if (whole > (Long.MAX_VALUE - cents) / HUNDREDTHS_PER_UNIT) return null
+    return whole * HUNDREDTHS_PER_UNIT + cents
 }
 
 /** Picks the existing payee whose name best matches the hint, ignoring case and punctuation. */
@@ -74,8 +78,12 @@ internal fun matchSharedPayee(
     val needle = hint?.normalizedPayee()?.takeIf { it.length >= 2 } ?: return null
     return payees.firstOrNull { it.second.normalizedPayee() == needle }
         ?: payees
-            .filter { (_, name) -> name.normalizedPayee().let { it.length >= 3 && (needle.startsWith(it) || it.startsWith(needle)) } }
-            .maxByOrNull { it.second.length }
+            .filter { (_, name) ->
+                name.normalizedPayee().let {
+                    it.length >= MIN_PARTIAL_PAYEE_LENGTH &&
+                        (needle.startsWith(it) || it.startsWith(needle))
+                }
+            }.maxByOrNull { it.second.length }
 }
 
 /** The one account whose name carries [digits], such as "Visa 1234" for a message about the card ending 1234. */
@@ -88,5 +96,3 @@ internal fun matchAccountByDigits(
 }
 
 private fun String.normalizedPayee(): String = lowercase().filter(Char::isLetterOrDigit)
-
-internal const val MAX_SHARED_TEXT = 1_000

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.EDIT_ACTION
 
 /** Which schedule's action sheet is open, or the new schedule being made and the transaction it came from. */
 internal class ScheduleSelectionState {
@@ -30,7 +31,7 @@ internal class ScheduleSelectionState {
     /** Opens the edit form afresh from the schedule as it is now, dropping whatever an earlier edit left in it. */
     fun startEditing(dialog: ScheduleDialogState) {
         editKey += 1
-        dialog.dialogMode = "edit"
+        dialog.dialogMode = EDIT_ACTION
     }
 }
 

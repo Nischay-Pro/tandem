@@ -11,6 +11,15 @@ import app.tandemforactual.data.store.hasCachedSnapshot
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
+import app.tandemforactual.ui.core.ACCOUNT_GROUP_RECORD
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CATEGORY_GROUP_RECORD
+import app.tandemforactual.ui.core.CATEGORY_RECORD
+import app.tandemforactual.ui.core.PAYEE_RECORD
+import app.tandemforactual.ui.core.RULE_RECORD
+import app.tandemforactual.ui.core.SCHEDULE_RECORD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.budget.payeeRecordsWithPendingCreates
 
 internal fun TandemMobileSession.isObservedBudget(budgetId: String): Boolean = observedBudgetId.isEmpty() || observedBudgetId == budgetId
@@ -27,18 +36,18 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
     budgetDisplaySettingsBudgetId = budgetId
     budgetDisplaySettings = localRepository.readBudgetDisplaySettings(budgetId)
     localSyncState = localRepository.readSyncState(budgetId)
-    transactionRecords = localRepository.findRecentRecords(budgetId, "transaction", limit = 50)
+    transactionRecords = localRepository.findRecentRecords(budgetId, TRANSACTION_RECORD, limit = 50)
     uncategorizedTransactionRecords = localRepository.findUncategorizedTransactions(budgetId)
     cachedTransactionCount =
-        localRepository.countVisibleRecords(budgetId, "transaction").coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-    accountRecords = localRepository.findRecords(budgetId, "account")
-    accountGroupRecords = localRepository.findRecords(budgetId, "account-group")
-    scheduleRecords = localRepository.findRecords(budgetId, "schedule")
-    ruleRecords = localRepository.findRecords(budgetId, "rule")
-    payeeRecords = budgetQueue.payeeRecordsWithPendingCreates(budgetId, localRepository.findRecords(budgetId, "payee"))
-    categoryRecords = localRepository.findRecords(budgetId, "category")
-    categoryGroupRecords = localRepository.findRecords(budgetId, "category-group")
-    budgetMonthIds = localRepository.findRecordIds(budgetId, "budget-month")
+        localRepository.countVisibleRecords(budgetId, TRANSACTION_RECORD).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    accountRecords = localRepository.findRecords(budgetId, ACCOUNT_RECORD)
+    accountGroupRecords = localRepository.findRecords(budgetId, ACCOUNT_GROUP_RECORD)
+    scheduleRecords = localRepository.findRecords(budgetId, SCHEDULE_RECORD)
+    ruleRecords = localRepository.findRecords(budgetId, RULE_RECORD)
+    payeeRecords = budgetQueue.payeeRecordsWithPendingCreates(budgetId, localRepository.findRecords(budgetId, PAYEE_RECORD))
+    categoryRecords = localRepository.findRecords(budgetId, CATEGORY_RECORD)
+    categoryGroupRecords = localRepository.findRecords(budgetId, CATEGORY_GROUP_RECORD)
+    budgetMonthIds = localRepository.findRecordIds(budgetId, BUDGET_MONTH_RECORD)
     pendingWrites = localRepository.readPendingWrites(budgetId)
     conflictRecordsByRecordId = findConflictRecords(budgetId, pendingWrites)
     activity.refreshActivityTransactionPages(budgetId)

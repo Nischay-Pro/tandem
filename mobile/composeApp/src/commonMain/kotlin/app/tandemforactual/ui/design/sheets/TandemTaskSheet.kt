@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.tandemforactual.ui.core.SHEET_SCRIM_ALPHA
 import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -76,21 +77,7 @@ internal fun TandemTaskSheet(
     drag: SheetDragState = remember { SheetDragState() },
     content: @Composable () -> Unit,
 ) {
-    val visibleState = remember { MutableTransitionState(false) }
-    val currentOnDismissed = rememberUpdatedState(onDismissed)
-    var hasBeenPresented by remember { mutableStateOf(false) }
-    SideEffect {
-        if (visible) hasBeenPresented = true
-        visibleState.targetState = visible
-    }
-    LaunchedEffect(visible, visibleState) {
-        if (!visible && hasBeenPresented) {
-            snapshotFlow { visibleState.isIdle && !visibleState.currentState && !visibleState.targetState }
-                .first { it }
-            hasBeenPresented = false
-            currentOnDismissed.value()
-        }
-    }
+    val visibleState = rememberSheetVisibility(visible, onDismissed)
     val floats = fullScreen && currentWindowSizeInfo().floatsEditors
     if (!visibleState.currentState && !visibleState.targetState) return
     LaunchedEffect(visible) { if (visible) drag.reset() }
@@ -125,6 +112,29 @@ internal fun TandemTaskSheet(
             Box(Modifier.fillMaxSize().drawBehind { drawRect(scrimColor, alpha = scrimAlpha()) }) { sheet() }
         }
     }
+}
+
+@Composable
+private fun rememberSheetVisibility(
+    visible: Boolean,
+    onDismissed: () -> Unit,
+): MutableTransitionState<Boolean> {
+    val visibleState = remember { MutableTransitionState(false) }
+    val currentOnDismissed = rememberUpdatedState(onDismissed)
+    var hasBeenPresented by remember { mutableStateOf(false) }
+    SideEffect {
+        if (visible) hasBeenPresented = true
+        visibleState.targetState = visible
+    }
+    LaunchedEffect(visible, visibleState) {
+        if (!visible && hasBeenPresented) {
+            snapshotFlow { visibleState.isIdle && !visibleState.currentState && !visibleState.targetState }
+                .first { it }
+            hasBeenPresented = false
+            currentOnDismissed.value()
+        }
+    }
+    return visibleState
 }
 
 /** The backdrop's fade in and out with the sheet, drawn by the app so it can also follow a drag. */
@@ -172,8 +182,6 @@ internal fun Modifier.coveredBySheet(covered: Boolean): Modifier {
         .focusProperties { if (hidden) onEnter = { cancelFocusChange() } }
         .focusGroup()
 }
-
-internal const val SHEET_SCRIM_ALPHA = 0.6f
 
 @Composable
 private fun TaskSheetFrame(

@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.platform
 
 import android.content.Context
 import androidx.compose.runtime.ProvidedValue
+import app.tandemforactual.ui.core.VALUES_FIELD
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import org.jetbrains.compose.resources.ExperimentalResourceApi
@@ -56,7 +57,7 @@ internal fun tableFolders(locale: Locale): List<String> =
     listOfNotNull(
         locale.country.takeIf { it.isNotEmpty() }?.let { "values-${locale.language}-r$it" },
         "values-${locale.language}",
-        "values",
+        VALUES_FIELD,
     )
 
 /** Reads the start-up language's string tables; call it off the main thread, before the first frame. */

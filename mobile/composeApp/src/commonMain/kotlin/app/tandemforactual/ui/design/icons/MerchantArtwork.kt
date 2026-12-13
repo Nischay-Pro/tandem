@@ -12,30 +12,6 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.getDrawableResourceBytes
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 
-/** Keeps the [limit] most recently used values, dropping the least recently used beyond that. Used from one thread. */
-internal class RecentCache<K, V>(
-    private val limit: Int,
-) {
-    private val values = LinkedHashMap<K, V>()
-
-    fun get(key: K): V? {
-        val value = values.remove(key) ?: return null
-        values[key] = value
-        return value
-    }
-
-    fun put(
-        key: K,
-        value: V,
-    ) {
-        values.remove(key)
-        values[key] = value
-        if (values.size > limit) values.remove(values.keys.first())
-    }
-
-    val size: Int get() = values.size
-}
-
 /** The most recently drawn merchant and bank logos, so scrolling back doesn't decode them again. Main thread only. */
 internal val MerchantArtworkCache = RecentCache<DrawableResource, LogoArtwork>(256)
 

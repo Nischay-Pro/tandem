@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositMath
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
@@ -53,8 +54,8 @@ internal fun monthsUntil(
     today: String,
     date: String,
 ): Int {
-    val start = today.take(4).toInt() * MONTHS_IN_YEAR + today.substring(5, 7).toInt()
-    val end = date.take(4).toInt() * MONTHS_IN_YEAR + date.substring(5, 7).toInt()
+    val start = today.take(4).toInt() * MONTHS_PER_YEAR + today.substring(5, 7).toInt()
+    val end = date.take(4).toInt() * MONTHS_PER_YEAR + date.substring(5, 7).toInt()
     return (end - start).coerceAtLeast(1)
 }
 
@@ -108,7 +109,7 @@ private fun DepositGrowth(
     onEdit: () -> Unit,
 ) {
     val today = platformTodayIsoDate()
-    val months = terms.maturesOn?.let { monthsUntil(today, it) } ?: MONTHS_IN_YEAR
+    val months = terms.maturesOn?.let { monthsUntil(today, it) } ?: MONTHS_PER_YEAR
     val balance = account.balanceMinor ?: 0L
     val growth = remember(balance, terms, months) { DepositMath.growth(balance, terms, months) }
     val money = { minor: Long -> state.maskedCurrency(minor) }
@@ -136,7 +137,7 @@ private fun DepositGrowth(
             leading = RowLeading.Icon(Lucide.CalendarCheck),
             options = ListRowOptions(showChevron = false),
         )
-        val every = if (months > MONTHS_IN_YEAR * 2) MONTHS_IN_YEAR else QUARTER
+        val every = if (months > MONTHS_PER_YEAR * 2) MONTHS_PER_YEAR else QUARTER
         growthCheckpoints(growth, every).takeLast(CHECKPOINTS).forEach { (ahead, value) ->
             DividerLine()
             ListRow(
@@ -155,7 +156,6 @@ private fun DepositGrowth(
     }
 }
 
-internal const val MONTHS_IN_YEAR = 12
 private const val QUARTER = 3
 private const val CHECKPOINTS = 8
 

@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.UkAllowanceInputs
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -46,9 +47,9 @@ import app.tandemforactual.ui.generated.resources.retirement_limits_uk_threshold
 import app.tandemforactual.ui.generated.resources.retirement_optional
 import org.jetbrains.compose.resources.stringResource
 
-private fun Long?.wholeUnits(): String = this?.let { (it / 100).toString() }.orEmpty()
+private fun Long?.wholeUnits(): String = this?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty()
 
-private fun String.minorUnits(): Long? = toLongOrNull()?.times(100)
+private fun String.minorUnits(): Long? = toLongOrNull()?.times(HUNDREDTHS_PER_UNIT)
 
 /**
  * What's typed for a UK annual allowance, and an Australian carried-forward concessional cap, total super balance and

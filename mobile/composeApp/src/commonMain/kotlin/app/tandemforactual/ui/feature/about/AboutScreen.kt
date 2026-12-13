@@ -24,7 +24,6 @@ import app.tandemforactual.ui.core.session.LocalCrashReports
 import app.tandemforactual.ui.core.session.LocalShareText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
-import app.tandemforactual.ui.core.state.SUPPORTED_ACTUAL_SERVER_VERSION
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -161,3 +160,5 @@ private fun CrashReportsSection() {
         }
     }
 }
+
+private const val SUPPORTED_ACTUAL_SERVER_VERSION = "26.12.0"

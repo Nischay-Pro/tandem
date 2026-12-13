@@ -3,6 +3,11 @@ package app.tandemforactual.ui.core.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
+import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
+import app.tandemforactual.ui.core.HAS_COMPLETED_SYNC_ONBOARDING_KEY
+import app.tandemforactual.ui.core.SYNC_NETWORK_KEY
+import app.tandemforactual.ui.core.SYNC_ON_OPEN_KEY
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
@@ -72,12 +77,12 @@ internal class SyncSettingsState : SyncSettings {
 
 internal fun SyncSettings.syncPreferences(): Map<String, String> =
     mapOf(
-        "syncOnOpen" to syncOnOpen.toString(),
-        "backgroundSyncEnabled" to backgroundSyncEnabled.toString(),
+        SYNC_ON_OPEN_KEY to syncOnOpen.toString(),
+        BACKGROUND_SYNC_ENABLED_KEY to backgroundSyncEnabled.toString(),
         "backgroundSyncStopped" to backgroundSyncStopped.toString(),
-        "encryptedWidgetAmounts" to encryptedWidgetAmounts.toString(),
-        "syncNetwork" to syncNetwork.name,
-        "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
+        ENCRYPTED_WIDGET_AMOUNTS_KEY to encryptedWidgetAmounts.toString(),
+        SYNC_NETWORK_KEY to syncNetwork.name,
+        HAS_COMPLETED_SYNC_ONBOARDING_KEY to hasCompletedSyncOnboarding.toString(),
         PlanningSyncBackend.KEY to planningSyncBackend.name,
         PlanningSyncBackend.FOLDER_KEY to planningSyncFolder.orEmpty(),
         PlanningSyncBackend.FOLDER_LABEL_KEY to planningSyncFolderLabel.orEmpty(),
@@ -85,14 +90,14 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
     ) + automaticBackup.toPreferences()
 
 internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
-    syncOnOpen = saved["syncOnOpen"]?.toBooleanStrictOrNull() ?: syncOnOpen
-    backgroundSyncEnabled = saved["backgroundSyncEnabled"]?.toBooleanStrictOrNull() ?: backgroundSyncEnabled
+    syncOnOpen = saved[SYNC_ON_OPEN_KEY]?.toBooleanStrictOrNull() ?: syncOnOpen
+    backgroundSyncEnabled = saved[BACKGROUND_SYNC_ENABLED_KEY]?.toBooleanStrictOrNull() ?: backgroundSyncEnabled
     backgroundSyncStopped = saved["backgroundSyncStopped"]?.toBooleanStrictOrNull() ?: backgroundSyncStopped
-    encryptedWidgetAmounts = saved["encryptedWidgetAmounts"]?.toBooleanStrictOrNull() ?: encryptedWidgetAmounts
+    encryptedWidgetAmounts = saved[ENCRYPTED_WIDGET_AMOUNTS_KEY]?.toBooleanStrictOrNull() ?: encryptedWidgetAmounts
     automaticBackup = AutomaticBackupSettings.from(saved)
     restoreAutomaticBackupStatus(saved)
-    syncNetwork = SyncNetwork.restore(saved["syncNetwork"]) ?: syncNetwork
-    hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
+    syncNetwork = SyncNetwork.restore(saved[SYNC_NETWORK_KEY]) ?: syncNetwork
+    hasCompletedSyncOnboarding = saved[HAS_COMPLETED_SYNC_ONBOARDING_KEY]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
     planningSyncBackend = PlanningSyncBackend.restore(saved[PlanningSyncBackend.KEY]) ?: planningSyncBackend
     planningSyncFolder = saved[PlanningSyncBackend.FOLDER_KEY]?.takeIf(String::isNotBlank)
     planningSyncFolderLabel = saved[PlanningSyncBackend.FOLDER_LABEL_KEY]?.takeIf(String::isNotBlank)

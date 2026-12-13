@@ -13,6 +13,17 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.IS_PARENT_FIELD
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
@@ -34,7 +45,6 @@ import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_amount_largest
 import app.tandemforactual.ui.generated.resources.session_amount_positive
@@ -97,9 +107,9 @@ internal suspend fun TransactionController.updateTransaction(
     val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
     if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
     if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
-    val requestedCategoryId = categoryId.takeUnless { transactionType == "Transfer" || isOffBudget(requestedAccountId) }
+    val requestedCategoryId = categoryId.takeUnless { transactionType == TRANSFER || isOffBudget(requestedAccountId) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
-    val wasTransfer = (editBase.base["transferId"] as? JsonPrimitive)?.contentOrNull != null
+    val wasTransfer = (editBase.base[TRANSFER_ID_FIELD] as? JsonPrimitive)?.contentOrNull != null
     val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
     val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, dateValidation?.date)
     val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
@@ -124,13 +134,13 @@ private suspend fun TransactionController.readTransactionEditBase(
     val pendingForRecord =
         localRepository
             .readPendingWrites(budgetId)
-            .filter { it.recordType == "transaction" && it.recordId == transactionId }
-    val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf("sending", "uncertain", "conflict") }
+            .filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
+    val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) }
     if (blockingWrite != null) {
         host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
         return null
     }
-    val current = localRepository.findRecord(budgetId, "transaction", transactionId)
+    val current = localRepository.findRecord(budgetId, TRANSACTION_RECORD, transactionId)
     val editingLocalCreate = queuedTransactionCreateToEdit(pendingForRecord) != null
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
@@ -185,7 +195,7 @@ private fun TransactionController.validateEditedTransactionAccount(
     if (requestedAccountId != null) {
         val account = host.accountRecords.firstOrNull { it.recordId == requestedAccountId }
         val accountBody = account?.recordBody()
-        if (account == null || accountBody?.booleanValue("closed") == true) {
+        if (account == null || accountBody?.booleanValue(CLOSED_FIELD) == true) {
             host.reportTransactionWriteMessage(uiText(Res.string.session_choose_open_account))
             return false
         }
@@ -207,16 +217,16 @@ private fun TransactionController.validateEditedTransactionPayee(
         payeeId
             ?.let { id -> host.payeeRecords.firstOrNull { it.recordId == id } }
             ?.recordBody()
-            ?.stringValue("transfer_acct")
-    if (updateDetails && transactionType == "Transfer" && transferDestinationId.isNullOrBlank()) {
+            ?.stringValue(TRANSFER_ACCT_COLUMN)
+    if (updateDetails && transactionType == TRANSFER && transferDestinationId.isNullOrBlank()) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_choose_transfer_destination))
         return false
     }
-    if (updateDetails && transactionType == "Transfer" && transferDestinationId == requestedAccountId) {
+    if (updateDetails && transactionType == TRANSFER && transferDestinationId == requestedAccountId) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_choose_different_destination))
         return false
     }
-    if (updateDetails && transactionType != "Transfer" && !transferDestinationId.isNullOrBlank()) {
+    if (updateDetails && transactionType != TRANSFER && !transferDestinationId.isNullOrBlank()) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_choose_transfer_type))
         return false
     }
@@ -245,8 +255,8 @@ internal fun signedEditAmount(
     wasTransfer: Boolean,
 ): Long =
     when (transactionType) {
-        "Income" -> enteredAmount
-        "Transfer" -> if (wasTransfer && originalAmountMinor >= 0L) enteredAmount else -enteredAmount
+        INCOME -> enteredAmount
+        TRANSFER -> if (wasTransfer && originalAmountMinor >= 0L) enteredAmount else -enteredAmount
         else -> -enteredAmount
     }
 
@@ -290,7 +300,7 @@ private suspend fun TransactionController.saveTransactionEdit(
                 val optimistic =
                     JsonObject(
                         editBase.base + patch +
-                            if (removeSplit) mapOf("isParent" to JsonPrimitive(false)) else emptyMap(),
+                            if (removeSplit) mapOf(IS_PARENT_FIELD to JsonPrimitive(false)) else emptyMap(),
                     )
                 val operationId = Uuid.random().toString()
                 localRepository.enqueueWrite(
@@ -298,7 +308,7 @@ private suspend fun TransactionController.saveTransactionEdit(
                         operationId = operationId,
                         idempotencyKey = operationId,
                         budgetId = budgetId,
-                        recordType = "transaction",
+                        recordType = TRANSACTION_RECORD,
                         recordId = transactionId,
                         action = if (editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
                         baseRevision = editBase.revision,

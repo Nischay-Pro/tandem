@@ -10,6 +10,11 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.observeUnreviewedTransactionIds
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.PASSWORD
+import app.tandemforactual.ui.TODAY
+import app.tandemforactual.ui.UPI_SENT
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -146,13 +151,5 @@ class NotificationCaptureBudgetTest {
         override suspend fun clear() {
             lines.clear()
         }
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
-        const val PASSWORD = "correct horse"
-        const val UPI_SENT = "Sent Rs.250.00 From HDFC Bank A/C *1234 To SWIGGY On 28/11/26 Ref 433212345678 Not You? Call 18002586161"
     }
 }

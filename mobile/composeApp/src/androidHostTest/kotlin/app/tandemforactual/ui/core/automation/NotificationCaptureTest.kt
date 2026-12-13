@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.core.automation
 
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.UPI_SENT
+import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,7 +90,7 @@ class NotificationCaptureTest {
         val later = NOW + 16 * MINUTE
         assertFalse(seen.repeats(listOf("pay:1000:out"), later))
         assertTrue(seen.repeats(listOf("ref:A1"), later))
-        assertFalse(seen.repeats(listOf("ref:A1"), NOW + 4 * DAY))
+        assertFalse(seen.repeats(listOf("ref:A1"), NOW + 4 * MILLIS_PER_DAY))
         assertFalse(seen.repeats(listOf("pay:2000:out", "pay:1000:in"), NOW))
 
         val pruned = seen.plus(listOf("pay:2000:out"), later)
@@ -105,9 +109,6 @@ class NotificationCaptureTest {
     }
 
     private companion object {
-        const val UPI_SENT = "Sent Rs.250.00 From HDFC Bank A/C *1234 To SWIGGY On 28/11/26 Ref 433212345678 Not You? Call 18002586161"
-        const val NOW = 1_795_000_000_000L
-        const val MINUTE = 60_000L
-        const val DAY = 24 * 60 * MINUTE
+        const val MINUTE = MILLIS_PER_MINUTE
     }
 }

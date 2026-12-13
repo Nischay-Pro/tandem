@@ -27,8 +27,11 @@ import app.tandemforactual.data.regions.ca.retirement.grouprrsp.GroupRrsp
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.ca.retirement.tfsa.Tfsa
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -81,7 +84,7 @@ internal fun RrspRoomScreen(
 ) {
     val submit = rememberSubmitOnce()
     val profiles = mobileSession.planning.retirementProfiles
-    val year = platformTodayIsoDate().take(4).toInt()
+    val year = yearOf(platformTodayIsoDate()).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id } ?: profiles.firstOrNull { it.planId == GroupRrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspYears = listOf(year, year - 1)
@@ -112,7 +115,7 @@ internal fun RrspRoomScreen(
                 TextFieldCard(
                     stringResource(Res.string.retirement_rrsp_fhsa_opened),
                     fhsaOpened.value,
-                    { fhsaOpened.value = it.filter(Char::isDigit).take(4) },
+                    { fhsaOpened.value = it.filter(Char::isDigit).take(YEAR_LENGTH) },
                     yearDigits,
                 )
                 TextFieldCard(
@@ -216,7 +219,8 @@ private fun withCraFigures(
     room: String,
     fhsa: FhsaTyped,
 ): RetirementProfile {
-    fun RoomStart?.updated(typed: String) = typed.toLongOrNull()?.let { RoomStart(year, it * 100) } ?: this?.takeIf { it.year != year }
+    fun RoomStart?.updated(typed: String) =
+        typed.toLongOrNull()?.let { RoomStart(year, it * HUNDREDTHS_PER_UNIT) } ?: this?.takeIf { it.year != year }
     val isFhsa = profile.planId == Fhsa.id
     return profile.copy(
         roomStart = profile.roomStart.updated(room),
@@ -229,7 +233,7 @@ private fun RoomStart?.dollarsIn(year: Int): String =
     this
         ?.takeIf { it.year == year }
         ?.amountMinor
-        ?.let { (it / 100).toString() }
+        ?.let { (it / HUNDREDTHS_PER_UNIT).toString() }
         .orEmpty()
 
 @Composable
@@ -266,26 +270,32 @@ private fun rememberRoomStarts(
 private class RrspDraft(
     inputs: RrspInputs?,
 ) {
-    var income by mutableStateOf(inputs?.earnedIncomeMinor?.let { (it / 100).toString() }.orEmpty())
+    var income by mutableStateOf(inputs?.earnedIncomeMinor?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty())
     var adjustment by mutableStateOf(
         inputs
             ?.pensionAdjustmentMinor
             ?.takeIf { it > 0 }
-            ?.let { (it / 100).toString() }
+            ?.let { (it / HUNDREDTHS_PER_UNIT).toString() }
             .orEmpty(),
     )
     var carried by mutableStateOf(
         inputs
             ?.carryForwardMinor
             ?.takeIf { it > 0 }
-            ?.let { (it / 100).toString() }
+            ?.let { (it / HUNDREDTHS_PER_UNIT).toString() }
             .orEmpty(),
     )
 
     private val typedAtStart = inputs()
 
     fun inputs(): RrspInputs? =
-        income.toLongOrNull()?.let { RrspInputs(it * 100, (adjustment.toLongOrNull() ?: 0) * 100, (carried.toLongOrNull() ?: 0) * 100) }
+        income.toLongOrNull()?.let {
+            RrspInputs(
+                it * HUNDREDTHS_PER_UNIT,
+                (adjustment.toLongOrNull() ?: 0) * HUNDREDTHS_PER_UNIT,
+                (carried.toLongOrNull() ?: 0) * HUNDREDTHS_PER_UNIT,
+            )
+        }
 
     fun changed() = inputs() != typedAtStart
 }

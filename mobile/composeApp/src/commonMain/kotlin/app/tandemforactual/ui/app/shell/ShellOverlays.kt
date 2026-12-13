@@ -18,8 +18,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.BudgetSwitchSplash
-import app.tandemforactual.ui.app.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.app.navigationTabs
+import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
+import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.session.ForgetBankIconsWhenOff
@@ -188,8 +189,6 @@ private fun UndoNoticeCard(
 /** How long a notice stays before timing out: longer when it can undo, so there's time to read it and reach the button. */
 internal fun undoNoticeBaseMillis(notice: UndoNotice): Long =
     if (notice.transactionIds.isNotEmpty() || notice.undo != null) UNDO_ACTION_NOTICE_MILLIS else UNDO_NOTICE_MILLIS
-
-internal const val UNDO_ACTION_NOTICE_MILLIS = 10_000L
 
 @Composable
 private fun DiscardTransactionDialog(ctx: ShellContext) {

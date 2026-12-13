@@ -63,66 +63,67 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The translated name of a built-in symbol, found by the key it is saved under; null for keys Tandem does not ship. */
-internal fun iconChoiceLabel(key: String): StringResource? =
-    when (key.lowercase()) {
-        "bank" -> Res.string.icon_choice_bank
-        "bike" -> Res.string.icon_choice_bike
-        "books" -> Res.string.icon_choice_books
-        "business" -> Res.string.icon_choice_business
-        "car" -> Res.string.icon_choice_car
-        "cash" -> Res.string.icon_choice_cash
-        "cat" -> Res.string.icon_choice_cat
-        "charity" -> Res.string.icon_choice_charity
-        "clothing" -> Res.string.icon_choice_clothing
-        "coffee" -> Res.string.icon_choice_coffee
-        "coins" -> Res.string.icon_choice_coins
-        "credit-card" -> Res.string.icon_choice_credit_card
-        "dental" -> Res.string.icon_choice_dental
-        "dining" -> Res.string.icon_choice_dining
-        "dog" -> Res.string.icon_choice_dog
-        "education" -> Res.string.icon_choice_education
-        "electricity" -> Res.string.icon_choice_electricity
-        "entertainment" -> Res.string.icon_choice_entertainment
-        "family" -> Res.string.icon_choice_family
-        "fitness" -> Res.string.icon_choice_fitness
-        "food" -> Res.string.icon_choice_food
-        "fuel" -> Res.string.icon_choice_fuel
-        "furniture" -> Res.string.icon_choice_furniture
-        "games" -> Res.string.icon_choice_games
-        "garden" -> Res.string.icon_choice_garden
-        "gift" -> Res.string.icon_choice_gift
-        "gifts" -> Res.string.icon_choice_gifts
-        "groceries" -> Res.string.icon_choice_groceries
-        "health" -> Res.string.icon_choice_health
-        "home" -> Res.string.icon_choice_home
-        "income" -> Res.string.icon_choice_income
-        "insurance" -> Res.string.icon_choice_insurance
-        "internet" -> Res.string.icon_choice_internet
-        "maintenance" -> Res.string.icon_choice_maintenance
-        "medicine" -> Res.string.icon_choice_medicine
-        "money" -> Res.string.icon_choice_money
-        "music" -> Res.string.icon_choice_music
-        "other" -> Res.string.icon_choice_other
-        "paycheck" -> Res.string.icon_choice_paycheck
-        "pet" -> Res.string.icon_choice_pet
-        "phone" -> Res.string.icon_choice_phone
-        "piggy-bank" -> Res.string.icon_choice_piggy_bank
-        "plants" -> Res.string.icon_choice_plants
-        "rent" -> Res.string.icon_choice_rent
-        "savings" -> Res.string.icon_choice_savings
-        "shopping" -> Res.string.icon_choice_shopping
-        "study" -> Res.string.icon_choice_study
-        "taxes" -> Res.string.icon_choice_taxes
-        "train" -> Res.string.icon_choice_train
-        "transit" -> Res.string.icon_choice_transit
-        "transport" -> Res.string.icon_choice_transport
-        "travel" -> Res.string.icon_choice_travel
-        "utilities" -> Res.string.icon_choice_utilities
-        "wallet" -> Res.string.icon_choice_wallet
-        "water" -> Res.string.icon_choice_water
-        "work" -> Res.string.icon_choice_work
-        else -> null
-    }
+internal fun iconChoiceLabel(key: String): StringResource? = iconChoiceLabels[key.lowercase()]
+
+private val iconChoiceLabels =
+    mapOf(
+        "bank" to Res.string.icon_choice_bank,
+        "bike" to Res.string.icon_choice_bike,
+        "books" to Res.string.icon_choice_books,
+        "business" to Res.string.icon_choice_business,
+        "car" to Res.string.icon_choice_car,
+        "cash" to Res.string.icon_choice_cash,
+        "cat" to Res.string.icon_choice_cat,
+        "charity" to Res.string.icon_choice_charity,
+        "clothing" to Res.string.icon_choice_clothing,
+        "coffee" to Res.string.icon_choice_coffee,
+        "coins" to Res.string.icon_choice_coins,
+        "credit-card" to Res.string.icon_choice_credit_card,
+        "dental" to Res.string.icon_choice_dental,
+        "dining" to Res.string.icon_choice_dining,
+        "dog" to Res.string.icon_choice_dog,
+        "education" to Res.string.icon_choice_education,
+        "electricity" to Res.string.icon_choice_electricity,
+        "entertainment" to Res.string.icon_choice_entertainment,
+        "family" to Res.string.icon_choice_family,
+        "fitness" to Res.string.icon_choice_fitness,
+        "food" to Res.string.icon_choice_food,
+        "fuel" to Res.string.icon_choice_fuel,
+        "furniture" to Res.string.icon_choice_furniture,
+        "games" to Res.string.icon_choice_games,
+        "garden" to Res.string.icon_choice_garden,
+        "gift" to Res.string.icon_choice_gift,
+        "gifts" to Res.string.icon_choice_gifts,
+        "groceries" to Res.string.icon_choice_groceries,
+        "health" to Res.string.icon_choice_health,
+        "home" to Res.string.icon_choice_home,
+        "income" to Res.string.icon_choice_income,
+        "insurance" to Res.string.icon_choice_insurance,
+        "internet" to Res.string.icon_choice_internet,
+        "maintenance" to Res.string.icon_choice_maintenance,
+        "medicine" to Res.string.icon_choice_medicine,
+        "money" to Res.string.icon_choice_money,
+        "music" to Res.string.icon_choice_music,
+        "other" to Res.string.icon_choice_other,
+        "paycheck" to Res.string.icon_choice_paycheck,
+        "pet" to Res.string.icon_choice_pet,
+        "phone" to Res.string.icon_choice_phone,
+        "piggy-bank" to Res.string.icon_choice_piggy_bank,
+        "plants" to Res.string.icon_choice_plants,
+        "rent" to Res.string.icon_choice_rent,
+        "savings" to Res.string.icon_choice_savings,
+        "shopping" to Res.string.icon_choice_shopping,
+        "study" to Res.string.icon_choice_study,
+        "taxes" to Res.string.icon_choice_taxes,
+        "train" to Res.string.icon_choice_train,
+        "transit" to Res.string.icon_choice_transit,
+        "transport" to Res.string.icon_choice_transport,
+        "travel" to Res.string.icon_choice_travel,
+        "utilities" to Res.string.icon_choice_utilities,
+        "wallet" to Res.string.icon_choice_wallet,
+        "water" to Res.string.icon_choice_water,
+        "work" to Res.string.icon_choice_work,
+    )
 
 /** What to call a saved symbol on screen: its translated name, or a brand logo, or the saved key itself. */
 @Composable

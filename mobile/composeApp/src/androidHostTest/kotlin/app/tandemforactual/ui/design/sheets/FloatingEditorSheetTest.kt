@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import app.tandemforactual.ui.PAGE_TAG
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -151,6 +152,5 @@ class FloatingEditorSheetTest {
 
     private companion object {
         const val EDITOR_TAG = "editor"
-        const val PAGE_TAG = "page"
     }
 }

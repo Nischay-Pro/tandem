@@ -16,12 +16,15 @@ import app.tandemforactual.data.regions.global.bank.BankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+import app.tandemforactual.ui.core.TIMEOUT_LINK_FAILURE
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.delay
 
-private const val BANK_LINK_TIMEOUT_MILLIS = 10L * 60 * 1000
-private const val BANK_LINK_POLL_MILLIS = 3_000L
+private const val BANK_LINK_TIMEOUT_MILLIS = 10 * MILLIS_PER_MINUTE
+private const val BANK_LINK_POLL_MILLIS = 3 * MILLIS_PER_SECOND
 
 internal interface BankLinkSetup {
     suspend fun loadBankProviderAccounts(
@@ -96,7 +99,7 @@ internal class ApiBankLinkSetup(
             status = checkBankLink(provider, handle)
             if (status == BrowserLinkStatus.Pending) delay(BANK_LINK_POLL_MILLIS)
         }
-        return if (status == BrowserLinkStatus.Pending) BrowserLinkStatus.Failed("timeout") else status
+        return if (status == BrowserLinkStatus.Pending) BrowserLinkStatus.Failed(TIMEOUT_LINK_FAILURE) else status
     }
 
     private suspend fun checkBankLink(

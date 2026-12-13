@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session.budget
 
+import app.tandemforactual.ui.core.DELETE_ACTION
+import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 
@@ -64,8 +66,8 @@ internal suspend fun BudgetEditQueue.sendCategoryGroupEdit(request: QueuedBudget
         request.operationId,
     )
     return when (request.kind) {
-        BudgetReorderKind.RENAME_CATEGORY_GROUP -> group("rename", request.name, null)
-        BudgetReorderKind.DELETE_CATEGORY_GROUP -> group("delete", null, request.targetId)
+        BudgetReorderKind.RENAME_CATEGORY_GROUP -> group(RENAME_ACTION, request.name, null)
+        BudgetReorderKind.DELETE_CATEGORY_GROUP -> group(DELETE_ACTION, null, request.targetId)
         BudgetReorderKind.CATEGORY_GROUP -> group("move", null, request.targetId)
         BudgetReorderKind.HIDE_CATEGORY_GROUP -> group("hide", null, null)
         BudgetReorderKind.SHOW_CATEGORY_GROUP -> group("show", null, null)

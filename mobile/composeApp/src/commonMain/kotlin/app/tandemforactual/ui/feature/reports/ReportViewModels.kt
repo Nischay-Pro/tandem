@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.observeAccountDailyActivity
 import app.tandemforactual.data.store.observeCategoryMonthAggregates
 import app.tandemforactual.data.store.observeMonthlyIncomeAndSpending
 import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +73,7 @@ internal class BudgetedAndSpentReportViewModel(
         categoryNames: Map<String, String>,
     ): Flow<List<BudgetedSpentPoint>> =
         combine(
-            repository.observeRecords(budgetId, "budget-month"),
+            repository.observeRecords(budgetId, BUDGET_MONTH_RECORD),
             repository.observeCategoryMonthAggregates(budgetId, window.startDate, window.throughDate),
         ) { monthRecords, categoryMonthAmounts ->
             budgetedSpentPoints(monthRecords, categoryMonthAmounts, window, categoryNames)

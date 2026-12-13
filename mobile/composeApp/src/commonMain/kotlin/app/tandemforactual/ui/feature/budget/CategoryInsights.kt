@@ -1,6 +1,13 @@
 package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.data.planning.CashFlow
+import app.tandemforactual.ui.core.ACTIVITY_FIELD
+import app.tandemforactual.ui.core.ASSIGNED_FIELD
+import app.tandemforactual.ui.core.BUDGETED_FIELD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.SPENT_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.uiText
@@ -107,7 +114,8 @@ internal fun categorySpendingInMonth(
     categoryId: String,
 ): Long? {
     val category = monthCategory(budgetMonthJson, categoryId) ?: return null
-    val activity = (category["spent"] as? JsonPrimitive)?.longOrNull ?: (category["activity"] as? JsonPrimitive)?.longOrNull ?: return null
+    val activity =
+        (category[SPENT_FIELD] as? JsonPrimitive)?.longOrNull ?: (category[ACTIVITY_FIELD] as? JsonPrimitive)?.longOrNull ?: return null
     return (-activity).coerceAtLeast(0)
 }
 
@@ -117,7 +125,7 @@ internal fun categoryAssignedInMonth(
     categoryId: String,
 ): Long? {
     val category = monthCategory(budgetMonthJson, categoryId) ?: return null
-    return (category["budgeted"] as? JsonPrimitive)?.longOrNull ?: (category["assigned"] as? JsonPrimitive)?.longOrNull
+    return (category[BUDGETED_FIELD] as? JsonPrimitive)?.longOrNull ?: (category[ASSIGNED_FIELD] as? JsonPrimitive)?.longOrNull
 }
 
 private fun monthCategory(
@@ -125,11 +133,11 @@ private fun monthCategory(
     categoryId: String,
 ): JsonObject? {
     val month = budgetMonthJson?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
-    return (month["categoryGroups"] as? JsonArray)
+    return (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
         .orEmpty()
         .mapNotNull { it as? JsonObject }
-        .flatMap { (it["categories"] as? JsonArray).orEmpty().mapNotNull { category -> category as? JsonObject } }
-        .firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == categoryId }
+        .flatMap { (it[CATEGORIES_FIELD] as? JsonArray).orEmpty().mapNotNull { category -> category as? JsonObject } }
+        .firstOrNull { (it[ID_FIELD] as? JsonPrimitive)?.contentOrNull == categoryId }
 }
 
 internal fun previousMonthId(monthId: String): String? {

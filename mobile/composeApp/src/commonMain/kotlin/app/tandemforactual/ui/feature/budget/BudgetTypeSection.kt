@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.ENVELOPE_BUDGET_TYPE
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetType
 import app.tandemforactual.ui.core.state.AppState
@@ -49,7 +51,7 @@ internal fun BudgetTypeSection(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    val tracking = state.budgetDisplaySettings?.budgetType == "tracking"
+    val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
     var confirming by remember(state.selectedBudgetId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     SectionCard(stringResource(Res.string.budget_type), stringResource(budgetTypeDescription(tracking))) {
@@ -90,7 +92,7 @@ internal fun BudgetTypeSection(
                         loading = mobileSession.isPerformingBudgetAction,
                     ) {
                         scope.launch {
-                            val type = if (tracking) "envelope" else "tracking"
+                            val type = if (tracking) ENVELOPE_BUDGET_TYPE else TRACKING_BUDGET_TYPE
                             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
                             if (mobileSession.budgetEdits.setBudgetType(state.selectedBudgetId, type, password)) confirming = false
                         }

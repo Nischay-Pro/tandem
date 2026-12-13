@@ -5,6 +5,13 @@ import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.DISCARDED_STATUS
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -208,13 +215,13 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
         val stored = host.repository?.readPendingWrites(request.budgetId)?.firstOrNull { it.operationId == request.operationId }
         val stateMessage =
             when (stored?.status) {
-                "uncertain", "conflict", "rejected" -> budgetMutationFailureMessage(stored.lastErrorCode)
-                "discarded", "committed" -> uiText(Res.string.session_change_no_longer_pending)
+                UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS -> budgetMutationFailureMessage(stored.lastErrorCode)
+                DISCARDED_STATUS, COMMITTED_STATUS -> uiText(Res.string.session_change_no_longer_pending)
                 else -> null
             }
         if (stateMessage != null) {
             updateBudgetReorderQueue { queue ->
-                if (stored?.status in setOf("uncertain", "conflict")) {
+                if (stored?.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS)) {
                     queue.holdForReview(request, stateMessage)
                 } else {
                     queue.failHead(request, stateMessage)
@@ -273,10 +280,8 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
     persistCurrentBudgetReorderQueue()
 }
 
-private const val READ_ONLY_RECHECK_MILLIS = 1_000L
+private const val READ_ONLY_RECHECK_MILLIS = MILLIS_PER_SECOND
 
-private const val QUEUE_RESTORE_RETRY_MILLIS = 1_000L
-
-private const val ORDER_FOLD_RETRY_MILLIS = 1_000L
+private const val ORDER_FOLD_RETRY_MILLIS = MILLIS_PER_SECOND
 
 private const val BEGIN_MUTATION_RETRY_MILLIS = 100L

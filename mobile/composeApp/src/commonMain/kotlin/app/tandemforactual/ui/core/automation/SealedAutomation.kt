@@ -14,8 +14,20 @@ import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_SIGN_CHARACTERS
+import app.tandemforactual.ui.core.AT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.EXTERNAL_FIELD
+import app.tandemforactual.ui.core.FORMAT_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.SOURCE_FIELD
+import app.tandemforactual.ui.core.TANDEM_ID_PREFIX
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.watch.watchAccount
 import app.tandemforactual.ui.generated.resources.Res
@@ -23,9 +35,7 @@ import app.tandemforactual.ui.generated.resources.automation_account_missing
 import app.tandemforactual.ui.generated.resources.automation_amount_missing
 import app.tandemforactual.ui.generated.resources.automation_amount_sign
 import app.tandemforactual.ui.generated.resources.automation_save_failed
-import app.tandemforactual.ui.generated.resources.automation_sealed_add_failed
 import app.tandemforactual.ui.generated.resources.automation_sealed_locked
-import app.tandemforactual.ui.generated.resources.automation_sealed_unreadable
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -37,30 +47,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-
-/** What opening a budget's inbox did; [failures] are the reasons entries couldn't be added. */
-data class SealedInboxResult(
-    val added: Int,
-    val failures: List<AutomationException>,
-    val unreadable: Int,
-) {
-    /** One line for the person who just unlocked, or null when everything went in. */
-    internal val message: UiText?
-        get() =
-            when {
-                failures.isNotEmpty() -> {
-                    pluralUiText(Res.plurals.automation_sealed_add_failed, failures.size, failures.size, failures.first().text)
-                }
-
-                unreadable > 0 -> {
-                    pluralUiText(Res.plurals.automation_sealed_unreadable, unreadable, unreadable)
-                }
-
-                else -> {
-                    null
-                }
-            }
-}
 
 /**
  * Seals a transaction for a locked encrypted budget instead of adding it, using only what the device keeps in the
@@ -77,9 +63,7 @@ suspend fun sealAutomatedTransaction(
     accountRequired: Boolean = true,
     holdForReview: Boolean = false,
 ): AutomatedTransaction {
-    val publicKey =
-        InboxPublicKeys.read(mainDatabase, budgetId)
-            ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
+    val publicKey = inboxPublicKey(mainDatabase, budgetId)
     val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso, accountRequired), source, nowEpochMs, holdForReview)
     val entryId =
         try {
@@ -101,6 +85,13 @@ suspend fun sealAutomatedTransaction(
         held = holdForReview,
     )
 }
+
+private suspend fun inboxPublicKey(
+    mainDatabase: TandemDatabase,
+    budgetId: String,
+): ByteArray =
+    InboxPublicKeys.read(mainDatabase, budgetId)
+        ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
 
 /** Takes back a sealed transaction before it's added; false when it's no longer waiting. */
 suspend fun withdrawSealedTransaction(
@@ -165,7 +156,7 @@ private suspend fun applySealedEntry(
     val transactionId = sealedTransactionId(entry.entryId)
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     val exists =
-        repository.findRecord(budgetId, "transaction", transactionId) != null ||
+        repository.findRecord(budgetId, TRANSACTION_RECORD, transactionId) != null ||
             repository.readPendingWrites(budgetId).any { it.recordId == transactionId }
     if (exists) return false
     val payload = runCatching { Json.parseToJsonElement(entry.payload.decodeToString()) as? JsonObject }.getOrNull() ?: return false
@@ -173,19 +164,19 @@ private suspend fun applySealedEntry(
     fun text(name: String) = (payload[name] as? JsonPrimitive)?.contentOrNull
     val input =
         AutomationTransactionInput(
-            amount = text("amount"),
-            payee = text("payee"),
-            category = text("category"),
-            account = text("account") ?: watchAccount(repository, budgetId, preferences)?.first,
-            date = text("date"),
-            notes = text("notes"),
-            cleared = text("cleared"),
-            externalId = text("external"),
-            amountFormat = AutomationAmountFormat.entries.firstOrNull { it.name == text("format") } ?: AutomationAmountFormat.BUDGET,
+            amount = text(AMOUNT_FIELD),
+            payee = text(PAYEE_FIELD),
+            category = text(CATEGORY_FIELD),
+            account = text(ACCOUNT_FIELD) ?: watchAccount(repository, budgetId, preferences)?.first,
+            date = text(DATE_FIELD),
+            notes = text(NOTES_FIELD),
+            cleared = text(CLEARED_FIELD),
+            externalId = text(EXTERNAL_FIELD),
+            amountFormat = AutomationAmountFormat.entries.firstOrNull { it.name == text(FORMAT_FIELD) } ?: AutomationAmountFormat.BUDGET,
             transferTo = text("transfer"),
         )
-    val at = (payload["at"] as? JsonPrimitive)?.longOrNull ?: 0L
-    val source = text("source") ?: "Automation"
+    val at = (payload[AT_FIELD] as? JsonPrimitive)?.longOrNull ?: 0L
+    val source = text(SOURCE_FIELD) ?: "Automation"
     return !addAutomatedTransaction(
         database,
         budgetId,
@@ -205,6 +196,15 @@ internal fun checkedForSealing(
     todayIso: String,
     accountRequired: Boolean = true,
 ): AutomationTransactionInput {
+    checkSealableAmount(input)
+    if (accountRequired && automationInput(input.account) == null) {
+        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
+    }
+    automationCleared(input.cleared)
+    return input.copy(date = automationDate(input.date, todayIso))
+}
+
+private fun checkSealableAmount(input: AutomationTransactionInput) {
     val amount =
         automationInput(input.amount) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
     when (input.amountFormat) {
@@ -213,16 +213,11 @@ internal fun checkedForSealing(
         }
 
         AutomationAmountFormat.BUDGET -> {
-            if (amount.first() !in "+-−") {
+            if (amount.first() !in AMOUNT_SIGN_CHARACTERS) {
                 throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
             }
         }
     }
-    if (accountRequired && automationInput(input.account) == null) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
-    }
-    automationCleared(input.cleared)
-    return input.copy(date = automationDate(input.date, todayIso))
 }
 
 private fun sealedPayload(
@@ -233,18 +228,18 @@ private fun sealedPayload(
 ): JsonObject =
     buildJsonObject {
         put("v", 1)
-        automationInput(input.amount)?.let { put("amount", it) }
-        automationInput(input.payee)?.let { put("payee", it) }
-        automationInput(input.category)?.let { put("category", it) }
-        automationInput(input.account)?.let { put("account", it) }
-        input.date?.let { put("date", it) }
-        automationInput(input.notes)?.let { put("notes", it) }
-        automationInput(input.cleared)?.let { put("cleared", it) }
-        automationInput(input.externalId)?.let { put("external", it) }
+        automationInput(input.amount)?.let { put(AMOUNT_FIELD, it) }
+        automationInput(input.payee)?.let { put(PAYEE_FIELD, it) }
+        automationInput(input.category)?.let { put(CATEGORY_FIELD, it) }
+        automationInput(input.account)?.let { put(ACCOUNT_FIELD, it) }
+        input.date?.let { put(DATE_FIELD, it) }
+        automationInput(input.notes)?.let { put(NOTES_FIELD, it) }
+        automationInput(input.cleared)?.let { put(CLEARED_FIELD, it) }
+        automationInput(input.externalId)?.let { put(EXTERNAL_FIELD, it) }
         automationInput(input.transferTo)?.let { put("transfer", it) }
-        put("format", input.amountFormat.name)
-        put("source", source)
-        put("at", nowEpochMs)
+        put(FORMAT_FIELD, input.amountFormat.name)
+        put(SOURCE_FIELD, source)
+        put(AT_FIELD, nowEpochMs)
         if (holdForReview) put("review", true)
     }
 
@@ -253,4 +248,4 @@ internal fun sealedTransactionId(entryId: String): String = "tandem:${Uuid.parse
 
 @OptIn(ExperimentalUuidApi::class)
 private fun entryIdOf(transactionId: String): String? =
-    runCatching { Uuid.parse(transactionId.removePrefix("tandem:")).toHexString() }.getOrNull()
+    runCatching { Uuid.parse(transactionId.removePrefix(TANDEM_ID_PREFIX)).toHexString() }.getOrNull()

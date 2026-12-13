@@ -16,6 +16,7 @@ import app.tandemforactual.data.regions.au.pension.AuAgePension
 import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -43,7 +44,7 @@ internal fun defaultStartAge(
 internal fun planMoneyExact(
     minor: Long,
     currency: String,
-): String = planMoney(minor, currency) + "." + (kotlin.math.abs(minor) % 100).toString().padStart(2, '0')
+): String = planMoney(minor, currency) + "." + (kotlin.math.abs(minor) % HUNDREDTHS_PER_UNIT).toString().padStart(2, '0')
 
 /** Published full rates that fill in the monthly estimate, for the pensions that have them. */
 @Composable
@@ -90,7 +91,11 @@ private fun UkStatePensionHelp(
         years,
         { typed ->
             years = typed.filter(Char::isDigit).take(2)
-            years.toIntOrNull()?.let { onAmountChange((UkStatePension.monthly(UkStatePension.weekly(year, it)) / 100).toString()) }
+            years.toIntOrNull()?.let {
+                onAmountChange(
+                    (UkStatePension.monthly(UkStatePension.weekly(year, it)) / HUNDREDTHS_PER_UNIT).toString(),
+                )
+            }
         },
         TextFieldOptions(
             placeholder = stringResource(Res.string.retirement_optional),
@@ -118,9 +123,9 @@ private fun AgePensionHelp(
         style = tabularTextStyle,
     )
     SecondaryButton(stringResource(Res.string.retirement_pensions_au_use_single), Modifier.fillMaxWidth()) {
-        onAmountChange((AuAgePension.monthly(rate.singleMinor) / 100).toString())
+        onAmountChange((AuAgePension.monthly(rate.singleMinor) / HUNDREDTHS_PER_UNIT).toString())
     }
     SecondaryButton(stringResource(Res.string.retirement_pensions_au_use_couple), Modifier.fillMaxWidth()) {
-        onAmountChange((AuAgePension.monthly(rate.coupleEachMinor) / 100).toString())
+        onAmountChange((AuAgePension.monthly(rate.coupleEachMinor) / HUNDREDTHS_PER_UNIT).toString())
     }
 }

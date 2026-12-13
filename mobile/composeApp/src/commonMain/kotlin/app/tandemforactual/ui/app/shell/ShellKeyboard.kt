@@ -49,18 +49,40 @@ internal fun ShellContext.runShortcut(
 ): Boolean {
     if (shortcut.action == ShortcutAction.ESCAPE_BACK) return dispatchEscapeAsBack()
     state.menuOpen = false
-    when (shortcut.action) {
-        ShortcutAction.NEW_TRANSACTION -> if (canAddTransaction) navigation.newTransaction(null) else return false
+    return when (shortcut.action) {
+        ShortcutAction.NEW_TRANSACTION -> {
+            canAddTransaction.also { allowed -> if (allowed) navigation.newTransaction(null) }
+        }
+
+        ShortcutAction.TAB -> {
+            val tab = shortcut.tab?.let { tabs.getOrNull(it) }
+            tab?.let { navigation.selectTab(it) }
+            tab != null
+        }
+
+        ShortcutAction.SEARCH, ShortcutAction.SYNC, ShortcutAction.BACK, ShortcutAction.SETTINGS, ShortcutAction.SHORTCUTS,
+        ShortcutAction.QUICK_JUMP,
+        -> {
+            runShellCommand(shortcut.action)
+            true
+        }
+
+        else -> {
+            runMenuCommand(shortcut)
+        }
+    }
+}
+
+private fun ShellContext.runShellCommand(action: ShortcutAction) {
+    when (action) {
         ShortcutAction.SEARCH -> navigation.open(AppRoute.ACTIVITY_SEARCH)
         ShortcutAction.SYNC -> budgetActions.syncNow()
         ShortcutAction.BACK -> navigation.back()
         ShortcutAction.SETTINGS -> navigation.selectTab(AppRoute.SETTINGS)
-        ShortcutAction.TAB -> navigation.selectTab(shortcut.tab?.let { tabs.getOrNull(it) } ?: return false)
         ShortcutAction.SHORTCUTS -> shell.showShortcuts = true
         ShortcutAction.QUICK_JUMP -> shell.showQuickJump = true
-        else -> return runMenuCommand(shortcut)
+        else -> Unit
     }
-    return true
 }
 
 /** Publishes the table for the platform lists and runs the rows a platform menu sends back. */

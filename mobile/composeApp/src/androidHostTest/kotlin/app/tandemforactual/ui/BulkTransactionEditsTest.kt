@@ -211,8 +211,4 @@ class BulkTransactionEditsTest {
             assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("t3")))
             assertNull(bulkGroupOf(queued().single { it.recordId == "t3" }.idempotencyKey))
         }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

@@ -12,6 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.load
@@ -105,9 +110,9 @@ internal fun LocalDataScreen(
             mobileSession.categoryRecords.size +
             mobileSession.categoryGroupRecords.size +
             mobileSession.budgetMonthIds.size
-    val queuedCount = mobileSession.pendingWrites.count { it.status == "queued" || it.status == "sending" }
-    val conflictCount = mobileSession.pendingWrites.count { it.status == "conflict" }
-    val attentionCount = mobileSession.pendingWrites.count { it.status == "uncertain" || it.status == "rejected" }
+    val queuedCount = mobileSession.pendingWrites.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS }
+    val conflictCount = mobileSession.pendingWrites.count { it.status == CONFLICT_STATUS }
+    val attentionCount = mobileSession.pendingWrites.count { it.status == UNCERTAIN_STATUS || it.status == REJECTED_STATUS }
     val syncStatus =
         when {
             !hasSelectedBudget -> Res.string.local_data_no_budget
