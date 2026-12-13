@@ -107,59 +107,60 @@ class FrankfurterRateSource private constructor(
         val currency = normalized(base)
         val codes = symbols.map(::normalized).distinct().sorted()
         if ((codes + currency).any { !CURRENCY.matches(it) }) throw ExchangeRateException.UnknownCurrency()
-        val (status, text) =
-            try {
-                http
-                    .get("$root/rates") {
-                        parameter("base", currency)
-                        if (codes.isNotEmpty()) parameter("quotes", codes.joinToString(","))
-                        dates.forEach { (name, value) -> parameter(name, value) }
-                    }.let { it.status to it.bodyAsText() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                throw ExchangeRateException.Unreachable(error)
-            }
-        when {
-            status == HttpStatusCode.TooManyRequests -> {
-                throw ExchangeRateException.RateLimited()
-            }
+        val (status, text) = fetch(currency, codes, dates)
+        return parsedRows(status, text, currency)
+    }
 
-            status == HttpStatusCode.NotFound || status == HttpStatusCode.UnprocessableEntity -> {
-                throw ExchangeRateException.UnknownCurrency()
-            }
-
-            status.value >= 500 -> {
-                throw ExchangeRateException.Unreachable()
-            }
-
-            !status.isSuccess() -> {
-                throw ExchangeRateException.BadResponse()
-            }
+    private suspend fun fetch(
+        currency: String,
+        codes: List<String>,
+        dates: Array<out Pair<String, String>>,
+    ): Pair<HttpStatusCode, String> =
+        try {
+            http
+                .get("$root/rates") {
+                    parameter("base", currency)
+                    if (codes.isNotEmpty()) parameter("quotes", codes.joinToString(","))
+                    dates.forEach { (name, value) -> parameter(name, value) }
+                }.let { it.status to it.bodyAsText() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw ExchangeRateException.Unreachable(error)
         }
+
+    private fun parsedRows(
+        status: HttpStatusCode,
+        text: String,
+        currency: String,
+    ): List<Row> {
+        statusFailure(status)?.let { throw it }
         val rows = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonArray ?: throw ExchangeRateException.BadResponse()
         return rows.map { row(it, currency) }.filter { it.quote != currency }
     }
+
+    private fun statusFailure(status: HttpStatusCode): ExchangeRateException? =
+        when {
+            status == HttpStatusCode.TooManyRequests -> ExchangeRateException.RateLimited()
+            status == HttpStatusCode.NotFound || status == HttpStatusCode.UnprocessableEntity -> ExchangeRateException.UnknownCurrency()
+            status.value >= SERVER_ERROR -> ExchangeRateException.Unreachable()
+            !status.isSuccess() -> ExchangeRateException.BadResponse()
+            else -> null
+        }
 
     private fun row(
         element: JsonElement,
         base: String,
     ): Row {
-        val row = element as? JsonObject
-        val date = row?.text("date")
-        val quote = row?.text("quote")
-        val rate = (row?.get("rate") as? JsonPrimitive)?.takeIf { !it.isString }?.content
-        if (date == null ||
-            !ISO_DATE.matches(date) ||
-            row.text("base") != base ||
-            quote == null ||
-            !CURRENCY.matches(quote) ||
-            rate == null ||
-            !DECIMAL.matches(rate) ||
-            rate.toDouble().let { it <= 0.0 || !it.isFinite() }
-        ) {
-            throw ExchangeRateException.BadResponse()
-        }
+        val row = (element as? JsonObject)?.takeIf { it.text("base") == base }
+        val date = row?.text("date")?.takeIf(ISO_DATE::matches)
+        val quote = row?.text("quote")?.takeIf(CURRENCY::matches)
+        val rate =
+            (row?.get("rate") as? JsonPrimitive)
+                ?.takeIf { !it.isString }
+                ?.content
+                ?.takeIf { DECIMAL.matches(it) && it.toDouble().let { value -> value > 0.0 && value.isFinite() } }
+        if (date == null || quote == null || rate == null) throw ExchangeRateException.BadResponse()
         return Row(date, quote, rate)
     }
 
@@ -175,8 +176,8 @@ class FrankfurterRateSource private constructor(
         const val DEFAULT_URL = "https://api.frankfurter.dev/v2"
         private const val TIMEOUT_MILLIS = 15_000L
         private val CURRENCY = Regex("^[A-Z][A-Z0-9]{1,9}$")
-        private val ISO_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
-        private val DECIMAL = Regex("^\\d+(\\.\\d+)?([eE][+-]?\\d+)?$")
+        private val ISO_DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")
+        private val DECIMAL = Regex("""^\d+(\.\d+)?([eE][+-]?\d+)?$""")
 
         private fun normalized(code: String) = code.trim().uppercase()
 
@@ -202,3 +203,5 @@ class FrankfurterRateSource private constructor(
             }
     }
 }
+
+private const val SERVER_ERROR = 500

@@ -77,49 +77,62 @@ class CoinLoreSource private constructor(
         require(ids.size in 1..MAX_IDS) { "Ask for 1 to $MAX_IDS coins at once" }
         if (ids.any { !COIN_ID.matches(it) }) throw PriceException.UnknownSymbol()
         val body = request("price/", "ids" to ids.sorted().joinToString(","), "vs" to "usd")
-        val data = body["data"] as? JsonObject ?: throw PriceException.BadResponse()
-        val meta = body["meta"] as? JsonObject ?: throw PriceException.BadResponse()
-        val synced = (meta["synced_at"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val syncedAt =
-            synced?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() } ?: throw PriceException.BadResponse()
-        val usd =
-            data.entries.associate { (id, entry) ->
-                val price = (((entry as? JsonObject)?.get("prices") as? JsonObject)?.get("USD") as? JsonPrimitive)?.content
-                if (id !in ids || price == null || !isPositiveDecimal(price)) throw PriceException.BadResponse()
-                id to price
-            }
+        val data = body["data"] as? JsonObject
+        val synced = ((body["meta"] as? JsonObject)?.get("synced_at") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val syncedAt = synced?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() }
+        if (data == null || syncedAt == null) throw PriceException.BadResponse()
+        val usd = usdPrices(data, ids)
         return CryptoPrices(usd, syncedAt, ids - usd.keys)
     }
+
+    private fun usdPrices(
+        data: JsonObject,
+        ids: Set<String>,
+    ): Map<String, String> =
+        data.entries.associate { (id, entry) ->
+            val price = (((entry as? JsonObject)?.get("prices") as? JsonObject)?.get("USD") as? JsonPrimitive)?.content
+            if (id !in ids || price == null || !isPositiveDecimal(price)) throw PriceException.BadResponse()
+            id to price
+        }
 
     private suspend fun request(
         path: String,
         vararg parameters: Pair<String, String>,
     ): JsonObject {
-        val (status, text) =
-            try {
-                http
-                    .get("$DEFAULT_URL/$path") { parameters.forEach { (name, value) -> parameter(name, value) } }
-                    .let { it.status to it.bodyAsText() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                throw PriceException.Unreachable(error)
-            }
-        when {
-            status == HttpStatusCode.TooManyRequests -> throw PriceException.RateLimited()
-            status == HttpStatusCode.NotFound -> throw PriceException.UnknownSymbol()
-            status.value >= 500 -> throw PriceException.Unreachable()
-            !status.isSuccess() -> throw PriceException.BadResponse()
-        }
+        val (status, text) = fetch(path, parameters)
+        statusFailure(status)?.let { throw it }
         return runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: throw PriceException.BadResponse()
     }
 
+    private suspend fun fetch(
+        path: String,
+        parameters: Array<out Pair<String, String>>,
+    ): Pair<HttpStatusCode, String> =
+        try {
+            http
+                .get("$DEFAULT_URL/$path") { parameters.forEach { (name, value) -> parameter(name, value) } }
+                .let { it.status to it.bodyAsText() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw PriceException.Unreachable(error)
+        }
+
+    private fun statusFailure(status: HttpStatusCode): PriceException? =
+        when {
+            status == HttpStatusCode.TooManyRequests -> PriceException.RateLimited()
+            status == HttpStatusCode.NotFound -> PriceException.UnknownSymbol()
+            status.value >= SERVER_ERROR -> PriceException.Unreachable()
+            !status.isSuccess() -> PriceException.BadResponse()
+            else -> null
+        }
+
     private fun coin(element: JsonElement): CryptoCoin {
         val row = element as? JsonObject ?: throw PriceException.BadResponse()
-        val id = row.text("id")
+        val id = row.text("id")?.takeIf(COIN_ID::matches)
         val symbol = row.text("symbol")
         val name = row.text("name")
-        if (id == null || !COIN_ID.matches(id) || symbol.isNullOrBlank() || name.isNullOrBlank()) throw PriceException.BadResponse()
+        if (id == null || symbol.isNullOrBlank() || name.isNullOrBlank()) throw PriceException.BadResponse()
         val rank = (row["rank"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
         return CryptoCoin(id, symbol.trim(), name.trim(), rank)
     }
@@ -134,7 +147,7 @@ class CoinLoreSource private constructor(
         private const val MAX_QUERY = 40
         private const val TIMEOUT_MILLIS = 15_000L
         private val COIN_ID = Regex("^[0-9]{1,12}$")
-        private val DECIMAL = Regex("^\\d+(\\.\\d+)?([eE][+-]?\\d+)?$")
+        private val DECIMAL = Regex("""^\d+(\.\d+)?([eE][+-]?\d+)?$""")
 
         private fun isPositiveDecimal(text: String): Boolean = DECIMAL.matches(text) && text.toDouble().let { it > 0.0 && it.isFinite() }
 
@@ -149,3 +162,5 @@ class CoinLoreSource private constructor(
         }
     }
 }
+
+private const val SERVER_ERROR = 500

@@ -43,27 +43,32 @@ class WidgetPreviewActivity : Activity() {
     }
 
     private fun home(board: LinearLayout) {
-        board.addView(row(widget(budgetViews(this, budget, BudgetWidgetSize.SMALL), 200, 120), widget(quickAdd(), 96, 96)))
-        board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.MEDIUM), 340, 120))
-        board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.LARGE), 340, 220))
         board.addView(
             row(
-                widget(categoryViews(this, 0, categories, SizeF(120f, 120f)), 120, 120),
-                widget(categoryViews(this, 0, categories, SizeF(204f, 200f)), 204, 200),
+                widget(widthDp = 200, heightDp = 120) { budgetViews(this, budget, BudgetWidgetSize.SMALL) },
+                widget(widthDp = 96, heightDp = 96) { QuickAddWidget.quickAddViews(this, 0) },
+            ),
+        )
+        board.addView(widget(widthDp = 340, heightDp = 120) { budgetViews(this, budget, BudgetWidgetSize.MEDIUM) })
+        board.addView(widget(widthDp = 340, heightDp = 220) { budgetViews(this, budget, BudgetWidgetSize.LARGE) })
+        board.addView(
+            row(
+                widget(widthDp = 120, heightDp = 120) { categoryViews(this, 0, categories, it) },
+                widget(widthDp = 204, heightDp = 200) { categoryViews(this, 0, categories, it) },
             ),
         )
     }
 
     private fun more(board: LinearLayout) {
-        board.addView(widget(netWorthViews(this, netWorth, SizeF(340f, 120f)), 340, 120))
-        board.addView(widget(accountBalancesViews(this, 0, accounts, SizeF(340f, 160f)), 340, 160))
-        board.addView(widget(upcomingBillsViews(this, bills, SizeF(340f, 210f)), 340, 210))
-        board.addView(widget(monthlySpendingViews(this, spending, SizeF(340f, 220f)), 340, 220))
+        board.addView(widget(widthDp = 340, heightDp = 120) { netWorthViews(this, netWorth, it) })
+        board.addView(widget(widthDp = 340, heightDp = 160) { accountBalancesViews(this, 0, accounts, it) })
+        board.addView(widget(widthDp = 340, heightDp = 210) { upcomingBillsViews(this, bills, it) })
+        board.addView(widget(widthDp = 340, heightDp = 220) { monthlySpendingViews(this, spending, it) })
     }
 
     private fun cover(board: LinearLayout) {
-        board.addView(widget(budgetViews(this, budget, BudgetWidgetSize.LARGE), 352, 339))
-        board.addView(widget(categoryViews(this, 0, categories, SizeF(352f, 339f)), 352, 339))
+        board.addView(widget(widthDp = 352, heightDp = 339) { budgetViews(this, budget, BudgetWidgetSize.LARGE) })
+        board.addView(widget(widthDp = 352, heightDp = 339) { categoryViews(this, 0, categories, it) })
     }
 
     /** Not on the docs pages: long names and amounts, some at a large font size, to check nothing is cut. */
@@ -82,36 +87,36 @@ class WidgetPreviewActivity : Activity() {
         val bigBudget = budget.copy(readyToAssignMinor = huge, spentMinor = 98_765_432)
         board.addView(
             row(
-                widget(categoryViews(this, 0, oneCategory, SizeF(110f, 110f)), 110, 110),
-                widget(categoryViews(large, 0, oneCategory, SizeF(120f, 120f)), 120, 120, large),
-                widget(accountBalancesViews(this, 0, longAccounts, SizeF(110f, 180f)), 110, 180),
+                widget(widthDp = 110, heightDp = 110) { categoryViews(this, 0, oneCategory, it) },
+                widget(widthDp = 120, heightDp = 120, context = large) { categoryViews(large, 0, oneCategory, it) },
+                widget(widthDp = 110, heightDp = 180) { accountBalancesViews(this, 0, longAccounts, it) },
             ),
         )
         board.addView(
             row(
-                widget(budgetViews(this, bigBudget, BudgetWidgetSize.SMALL), 180, 120),
-                widget(netWorthViews(large, netWorth.copy(netWorthMinor = huge), SizeF(180f, 110f)), 180, 110, large),
+                widget(widthDp = 180, heightDp = 120) { budgetViews(this, bigBudget, BudgetWidgetSize.SMALL) },
+                widget(widthDp = 180, heightDp = 110, context = large) { netWorthViews(large, netWorth.copy(netWorthMinor = huge), it) },
             ),
         )
-        board.addView(widget(budgetViews(this, bigBudget, BudgetWidgetSize.MEDIUM), 250, 120))
+        board.addView(widget(widthDp = 250, heightDp = 120) { budgetViews(this, bigBudget, BudgetWidgetSize.MEDIUM) })
         board.addView(
             row(
-                widget(accountBalancesViews(large, 0, longAccounts, SizeF(180f, 110f)), 180, 110, large),
-                widget(monthlySpendingViews(large, spending.copy(spentMinor = huge), SizeF(180f, 180f)), 180, 180, large),
+                widget(widthDp = 180, heightDp = 110, context = large) { accountBalancesViews(large, 0, longAccounts, it) },
+                widget(widthDp = 180, heightDp = 180, context = large) {
+                    monthlySpendingViews(large, spending.copy(spentMinor = huge), it)
+                },
             ),
         )
     }
 
-    private fun quickAdd(): RemoteViews = QuickAddWidget.quickAddViews(this, 0)
-
     private fun widget(
-        views: RemoteViews,
         widthDp: Int,
         heightDp: Int,
         context: Context = this,
+        views: (SizeF) -> RemoteViews,
     ): View {
         val host = FrameLayout(this)
-        host.addView(views.apply(context, host))
+        host.addView(views(SizeF(widthDp.toFloat(), heightDp.toFloat())).apply(context, host))
         host.layoutParams = LinearLayout.LayoutParams(dp(widthDp), dp(heightDp)).apply { setMargins(dp(GAP), dp(GAP), dp(GAP), dp(GAP)) }
         return host
     }

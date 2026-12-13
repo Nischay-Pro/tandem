@@ -17,7 +17,8 @@ internal fun monthlySpendingWidgetViews(
     manager: AppWidgetManager,
     id: Int,
     summary: MonthlySpendingWidgetSummary?,
-): RemoteViews = sizedWidgetViews(manager, id, SizeF(250f, 180f)) { monthlySpendingViews(context, summary, it) }
+): RemoteViews =
+    sizedWidgetViews(manager, id, fallbackWidthDp = 250f, fallbackHeightDp = 180f) { monthlySpendingViews(context, summary, it) }
 
 /** The widget at one size: as many top categories as fit under the total once their names wrap. */
 internal fun monthlySpendingViews(

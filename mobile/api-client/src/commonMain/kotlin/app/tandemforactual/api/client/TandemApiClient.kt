@@ -123,13 +123,22 @@ class TandemApiClient(
      */
     suspend fun refreshLocalServer(timeoutMillis: Long = LOCAL_SERVER_CHECK_MILLIS): Boolean {
         val candidate = localServerUrl
-        val client = server
-        val token = client?.token
-        val main = serverUrl
-        if (candidate == null || client == null || token == null || main == null || candidate == main) {
+        val session = server?.let { client -> client.token?.let { token -> client to token } }
+        val main = serverUrl?.takeIf { it != candidate }
+        if (candidate == null || session == null || main == null) {
             useServerUrl()
             return false
         }
+        return probeLocalServer(candidate, session.first, session.second, main, timeoutMillis)
+    }
+
+    private suspend fun probeLocalServer(
+        candidate: String,
+        client: ActualServerClient,
+        token: String,
+        main: String,
+        timeoutMillis: Long,
+    ): Boolean {
         val probe = ActualServerClient(serverHttp, candidate).also { it.token = token }
         val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(main, probe) } == true
         if (localServerUrl != candidate || server !== client) return isUsingLocalServer
@@ -141,18 +150,6 @@ class TandemApiClient(
         }
         return confirmed
     }
-
-    private suspend fun acceptsSession(
-        main: String,
-        probe: ActualServerClient,
-    ): Boolean =
-        try {
-            withContext(Dispatchers.IO) { answersLikeServer(main, probe.base) && probe.validate() }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            false
-        }
 
     fun useExternalServerAfterLocalFailure() = useServerUrl()
 
@@ -167,9 +164,10 @@ class TandemApiClient(
     suspend fun <T> withExclusiveSession(block: suspend () -> T): T = sessionMutex.withLock { block() }
 
     fun exportStoredSession(): String? {
-        val url = serverUrl ?: return null
-        val token = server?.token ?: return null
-        val current = device ?: return null
+        val url = serverUrl
+        val token = server?.token
+        val current = device
+        if (url == null || token == null || current == null) return null
         return buildJsonObject {
             put("serverUrl", url)
             put("token", token)
@@ -256,7 +254,7 @@ class TandemApiClient(
             closeBudgets()
             val client = connect(serverUrl)
             client.token = token.trim()
-            if (!call { client.validate() }) throw TandemApiException("invalid_credentials", 401)
+            if (!call { client.validate() }) throw TandemApiException("invalid_credentials", HTTP_UNAUTHORIZED)
             signedIn(serverUrl, client)
         }
 
@@ -366,16 +364,27 @@ class TandemApiClient(
         files: ActualBudgetFiles,
         budgetId: String,
     ): ActualDirectBudget? {
-        files.sealedKeyInfo(budgetId)?.let { stored ->
-            val info = ActualDirectBudget.decodeKeyInfo(stored) ?: return null
-            val key = unlock(budgetId, info)
-            val sealed = runCatching { files.openSealed(budgetId, ActualDirectBudget.copyKey(key, budgetId)) }.getOrNull() ?: return null
-            if (runCatching { sealed.first("SELECT count(*) AS tables FROM sqlite_master") }.isFailure) {
-                runCatching { sealed.close() }
-                return null
-            }
-            return reopen(client, files, sealed, budgetId, key)
-        }
+        val stored = files.sealedKeyInfo(budgetId)
+        return if (stored != null) reopenSealed(client, files, budgetId, stored) else reopenPlain(client, files, budgetId)
+    }
+
+    private suspend fun reopenSealed(
+        client: ActualServerClient,
+        files: ActualBudgetFiles,
+        budgetId: String,
+        stored: String,
+    ): ActualDirectBudget? {
+        val info = ActualDirectBudget.decodeKeyInfo(stored) ?: return null
+        val key = unlock(budgetId, info)
+        val sealed = runCatching { files.openSealed(budgetId, ActualDirectBudget.copyKey(key, budgetId)) }.getOrNull()
+        return sealed?.let(::readableOrClosed)?.let { reopen(client, files, it, budgetId, key) }
+    }
+
+    private suspend fun reopenPlain(
+        client: ActualServerClient,
+        files: ActualBudgetFiles,
+        budgetId: String,
+    ): ActualDirectBudget? {
         val existing = files.open(budgetId) ?: return null
         val info = ActualDirectBudget.storedKeyInfo(existing)
         val key = info?.let { runCatching { unlock(budgetId, it) }.onFailure { existing.close() }.getOrThrow() }
@@ -398,21 +407,10 @@ class TandemApiClient(
         return ActualDirectBudget.reopen(db, client, fileId, budgetId, now, newId, key)
     }
 
-    /** Derives the budget key from its password and checks it against Actual's test message. */
     private fun unlock(
         budgetId: String,
         info: ActualKeyInfo,
-    ): ActualBudgetKey {
-        val password = budgetPasswords[budgetId] ?: throw TandemApiException("budget_password_required")
-        val keyId = info.id ?: throw TandemApiException("encrypted_budget")
-        val test = info.test ?: throw TandemApiException("encrypted_budget")
-        val key = ActualBudgetKey.derive(keyId, password, info.salt.orEmpty())
-        if (!key.opens(test)) {
-            budgetPasswords.remove(budgetId)
-            throw TandemApiException("budget_password_incorrect")
-        }
-        return key
-    }
+    ): ActualBudgetKey = unlockBudgetKey(budgetPasswords, budgetId, info)
 
     /** Closes and deletes the device's copy of a budget. */
     suspend fun removeBudget(budgetId: String) {
@@ -428,19 +426,26 @@ class TandemApiClient(
      */
     suspend fun planningTransport(budgetId: String): ExtensionSyncClient? {
         val url = serverUrl ?: return null
-        if (extension == null) {
-            if (now() < extensionRetryAt) throw ExtensionSyncException(null)
-            val answer = ExtensionSyncClient.capabilities(serverHttp, url)
-            if (url != serverUrl) return null
-            if (answer == null) {
-                extensionBackoff = (extensionBackoff * 2).coerceIn(EXTENSION_RETRY_MIN_MILLIS, EXTENSION_RETRY_MAX_MILLIS)
-                extensionRetryAt = now() + extensionBackoff
-                throw ExtensionSyncException(null)
-            }
-            extension = answer
-            extensionBackoff = 0
+        val known = extension != null || discoverExtension(url)
+        return if (known && extension?.planningMessages == true) {
+            ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token }
+        } else {
+            null
         }
-        return if (extension?.planningMessages == true) ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token } else null
+    }
+
+    private suspend fun discoverExtension(url: String): Boolean {
+        if (now() < extensionRetryAt) throw ExtensionSyncException(null)
+        val answer = ExtensionSyncClient.capabilities(serverHttp, url)
+        if (url != serverUrl) return false
+        if (answer == null) {
+            extensionBackoff = (extensionBackoff * 2).coerceIn(EXTENSION_RETRY_MIN_MILLIS, EXTENSION_RETRY_MAX_MILLIS)
+            extensionRetryAt = now() + extensionBackoff
+            throw ExtensionSyncException(null)
+        }
+        extension = answer
+        extensionBackoff = 0
+        return true
     }
 
     private fun forgetExtension() {
@@ -724,3 +729,49 @@ private val DIRECT_FEATURES = setOf("hold-total", "budget-order-merge", "rule-ed
 private const val EXTENSION_RETRY_MIN_MILLIS = 30_000L
 private const val EXTENSION_RETRY_MAX_MILLIS = 15 * 60_000L
 private const val LOCAL_SERVER_CHECK_MILLIS = 3_000L
+
+private const val HTTP_UNAUTHORIZED = 401
+
+/** The device copy's database when it can still be read, otherwise closed and null. */
+private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
+    if (runCatching { db.first("SELECT count(*) AS tables FROM sqlite_master") }.isFailure) {
+        runCatching { db.close() }
+        null
+    } else {
+        db
+    }
+
+/** Derives the budget key from its password and checks it against Actual's test message. */
+private fun unlockBudgetKey(
+    budgetPasswords: MutableMap<String, String>,
+    budgetId: String,
+    info: ActualKeyInfo,
+): ActualBudgetKey {
+    val password = budgetPasswords[budgetId] ?: throw TandemApiException("budget_password_required")
+    val (keyId, test) = keyCheck(info)
+    val key = ActualBudgetKey.derive(keyId, password, info.salt.orEmpty())
+    if (!key.opens(test)) {
+        budgetPasswords.remove(budgetId)
+        throw TandemApiException("budget_password_incorrect")
+    }
+    return key
+}
+
+private fun keyCheck(info: ActualKeyInfo): Pair<String, String> {
+    val keyId = info.id
+    val test = info.test
+    if (keyId == null || test == null) throw TandemApiException("encrypted_budget")
+    return keyId to test
+}
+
+private suspend fun TandemApiClient.acceptsSession(
+    main: String,
+    probe: ActualServerClient,
+): Boolean =
+    try {
+        withContext(Dispatchers.IO) { answersLikeServer(main, probe.base) && probe.validate() }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        false
+    }

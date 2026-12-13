@@ -40,12 +40,23 @@ internal object AutomationNotifications {
     ) {
         val appContext = context.applicationContext
         val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
-        if (!manager.areNotificationsEnabled()) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
+        if (manager.areNotificationsEnabled() && !postPermissionDenied(appContext)) {
+            post(appContext, manager, target, added, source, hideAmounts)
         }
+    }
+
+    private fun postPermissionDenied(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    private fun post(
+        appContext: Context,
+        manager: NotificationManager,
+        target: AutomationTarget,
+        added: AutomatedTransaction,
+        source: String,
+        hideAmounts: Boolean,
+    ) {
         val channel = NotificationChannel(CHANNEL_ID, appContext.getString(R.string.notification_channel_automation), IMPORTANCE_LOW)
         channel.description = appContext.getString(R.string.notification_channel_automation_description)
         manager.createNotificationChannel(channel)

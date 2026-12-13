@@ -13,6 +13,7 @@ import app.tandemforactual.android.PLANNING_KEY_STORE
 import app.tandemforactual.android.ReadOnlyNotifications
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.android.tasker.AutomationCalls
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.readOnlyReason
@@ -43,26 +44,31 @@ internal object NotificationCaptures {
         lock.withLock {
             val main = TandemProcess.database(context)
             val preferences = AppPreferencesStore(main).read()
-            if (!NotificationCapture.allows(preferences, packageName)) return
-            val budgetId = sharedBudgetId(preferences) ?: return
-            val readOnly = readOnlyReason(preferences)
-            if (readOnly == ReadOnlyReason.SAMPLE_BUDGET) return
-            if (readOnly != null) {
-                ReadOnlyNotifications.refused(context)
-                return
+            val budgetId = if (NotificationCapture.allows(preferences, packageName)) sharedBudgetId(preferences) else null
+            val readOnly = budgetId?.let { readOnlyReason(preferences) }
+            when {
+                budgetId == null || readOnly == ReadOnlyReason.SAMPLE_BUDGET -> Unit
+                readOnly != null -> ReadOnlyNotifications.refused(context)
+                else -> captureInto(context, main, AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true"), text)
             }
-            val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
-            val now = System.currentTimeMillis()
-            val captured =
-                try {
-                    ReadOnlyNotifications.refusing(context) { add(context, target, text, now) }
-                } catch (_: AutomationException) {
-                    null
-                }
-            if (captured == null) return
-            rememberCapturedPayment(main, captured, now)
-            if (!captured.added.sealed) AutomationCalls.requestSync(context)
         }
+    }
+
+    private suspend fun captureInto(
+        context: Context,
+        main: TandemDatabase,
+        target: AutomationTarget,
+        text: String,
+    ) {
+        val now = System.currentTimeMillis()
+        val captured =
+            try {
+                ReadOnlyNotifications.refusing(context) { add(context, target, text, now) }
+            } catch (_: AutomationException) {
+                null
+            } ?: return
+        rememberCapturedPayment(main, captured, now)
+        if (!captured.added.sealed) AutomationCalls.requestSync(context)
     }
 
     private suspend fun add(

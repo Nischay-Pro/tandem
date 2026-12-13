@@ -51,9 +51,13 @@ data class AmountEntry(
             val decimals = if (mark >= 0) number.length - mark - 1 else 0
             val whole = if (mark >= 0 && decimals in 1..2) number.substring(0, mark) else number
             val fraction = if (mark >= 0 && decimals in 1..2) number.substring(mark + 1) else ""
-            val units = whole.filter(Char::isDigit).ifEmpty { "0" }.toLongOrNull() ?: return null
-            val hundredths = if (fractionDigits <= 0) 0 else fraction.padEnd(2, '0').take(2).toLong()
-            return (units * 100 + hundredths).takeIf { it in 1..MAX_MINOR }
+            val units = whole.filter(Char::isDigit).ifEmpty { "0" }.toLongOrNull()
+            return units?.let {
+                val hundredths = if (fractionDigits <= 0) 0 else fraction.padEnd(2, '0').take(2).toLong()
+                (it * HUNDREDTHS_PER_UNIT + hundredths).takeIf { minor -> minor in 1..MAX_MINOR }
+            }
         }
     }
 }
+
+private const val HUNDREDTHS_PER_UNIT = 100

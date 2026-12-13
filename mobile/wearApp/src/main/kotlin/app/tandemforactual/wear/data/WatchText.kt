@@ -42,8 +42,9 @@ object WatchText {
         res: Resources,
         summary: WatchSummary,
     ): String? {
-        val minor = summary.perDayMinor?.takeIf { summary.amountsShown } ?: return null
-        val days = summary.daysLeft ?: return null
+        val minor = summary.perDayMinor?.takeIf { summary.amountsShown }
+        val days = summary.daysLeft
+        if (minor == null || days == null) return null
         val amount = summary.money(minor)
         return if (days == 1) {
             res.getString(R.string.watch_per_day_today, amount)

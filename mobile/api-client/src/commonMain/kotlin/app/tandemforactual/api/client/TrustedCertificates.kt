@@ -95,10 +95,12 @@ fun certificateFingerprint(der: ByteArray): String =
     sha256(der).joinToString(":") {
         it
             .toUByte()
-            .toString(16)
+            .toString(HEX_RADIX)
             .padStart(2, '0')
             .uppercase()
     }
 
 /** The platform's HTTP engine, also accepting a certificate in [TrustedCertificates] for its own host. */
 internal expect fun platformHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClient
+
+private const val HEX_RADIX = 16

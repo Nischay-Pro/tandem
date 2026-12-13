@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import app.tandemforactual.ui.core.session.LanAccess
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -25,7 +26,11 @@ internal class AndroidLanAccess(
         }
 
     override suspend fun request(address: String) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) requestLocalNetwork(address)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    private suspend fun requestLocalNetwork(address: String) {
         val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
         if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
         if (!withContext(Dispatchers.IO) { isOnLocalNetwork(address) }) return
@@ -48,13 +53,19 @@ internal fun isOnLocalNetwork(address: String): Boolean {
             ?.removePrefix("[")
             ?.removeSuffix("]")
             ?.removeSuffix(".")
-            ?.takeIf(String::isNotBlank) ?: return false
-    if (host.endsWith(".local", ignoreCase = true)) return true
-    return runCatching { InetAddress.getAllByName(host) }.getOrDefault(emptyArray()).any(InetAddress::isOnLocalNetwork)
+            ?.takeIf(String::isNotBlank)
+    return when {
+        host == null -> false
+        host.endsWith(".local", ignoreCase = true) -> true
+        else -> runCatching { InetAddress.getAllByName(host) }.getOrDefault(emptyArray()).any(InetAddress::isOnLocalNetwork)
+    }
 }
 
 private fun InetAddress.isOnLocalNetwork(): Boolean =
     isSiteLocalAddress ||
         isLinkLocalAddress ||
         isMulticastAddress ||
-        (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)
+        (this is Inet6Address && (address[0].toInt() and IPV6_UNIQUE_LOCAL_MASK) == IPV6_UNIQUE_LOCAL_PREFIX)
+
+private const val IPV6_UNIQUE_LOCAL_MASK = 0xfe
+private const val IPV6_UNIQUE_LOCAL_PREFIX = 0xfc

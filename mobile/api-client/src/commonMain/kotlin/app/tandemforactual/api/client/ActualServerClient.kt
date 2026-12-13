@@ -479,13 +479,8 @@ class ActualServerClient(
     ): String =
         when {
             text.trim().matches(Regex("^[a-z-]{3,40}$")) -> text.trim()
-            status in 200..299 -> "invalid-response"
-            status == 401 || status == 403 -> "unauthorized"
-            status == 404 -> "not-found"
-            status == 413 -> "file-too-large"
-            status == 429 -> "rate-limited"
-            status in 500..599 -> "server-unavailable"
-            else -> "network-failure"
+            status in HTTP_SUCCESS -> "invalid-response"
+            else -> STATUS_REASONS[status] ?: if (status in HTTP_SERVER_ERRORS) "server-unavailable" else "network-failure"
         }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
@@ -508,3 +503,14 @@ private val API_KEY_BANK_SERVICES = setOf("simplefin", "pluggyai", "gocardless",
 
 /** Whether Actual accepts an API key on [path]; bank sync then decides by the key's permissions. */
 private fun acceptsApiKey(path: String): Boolean = path in API_KEY_ROUTES || path.split('/').getOrNull(1) in API_KEY_BANK_SERVICES
+
+private val HTTP_SUCCESS = 200..299
+private val HTTP_SERVER_ERRORS = 500..599
+private val STATUS_REASONS =
+    mapOf(
+        401 to "unauthorized",
+        403 to "unauthorized",
+        404 to "not-found",
+        413 to "file-too-large",
+        429 to "rate-limited",
+    )

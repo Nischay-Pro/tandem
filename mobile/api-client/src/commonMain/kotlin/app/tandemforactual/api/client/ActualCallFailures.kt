@@ -19,6 +19,12 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 
+private const val CONNECT_TIMEOUT_MILLIS = 15_000L
+private const val SOCKET_TIMEOUT_MILLIS = 60_000L
+private const val REQUEST_TIMEOUT_MILLIS = 10 * 60_000L
+private const val HTTP_FORBIDDEN = 403
+private const val HTTP_UNPROCESSABLE = 422
+
 /** The platform's HTTP engine with limits, so a stalled server fails the call instead of holding it forever. */
 fun actualHttpClient(): HttpClient = platformHttpClient { actualLimits() }
 
@@ -26,9 +32,9 @@ fun actualHttpClient(): HttpClient = platformHttpClient { actualLimits() }
 internal fun HttpClientConfig<*>.actualLimits() {
     followRedirects = false
     install(HttpTimeout) {
-        connectTimeoutMillis = 15_000
-        socketTimeoutMillis = 60_000
-        requestTimeoutMillis = 10 * 60_000
+        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+        socketTimeoutMillis = SOCKET_TIMEOUT_MILLIS
+        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
     }
 }
 
@@ -75,41 +81,43 @@ internal suspend fun <T> callActual(
         withContext(Dispatchers.IO) { block() }
     } catch (error: CancellationException) {
         throw error
-    } catch (error: TandemApiException) {
-        throw error
-    } catch (error: BudgetReadOnlyException) {
-        throw TandemApiException(READ_ONLY_ERROR, 403, error)
-    } catch (error: ActualEditException) {
-        throw TandemApiException(error.code ?: "invalid_request", 422, error, error.message)
-    } catch (error: UnsupportedRuleException) {
-        throw TandemApiException("rule_unsupported", 422, error)
-    } catch (error: ActualServerException) {
-        throw TandemApiException(serverErrorCode(error.reason), error.httpStatus, error)
-    } catch (error: ActualSyncException) {
-        throw TandemApiException(error.reason.replace('-', '_'), null, error)
-    } catch (error: InvalidTransactionRequestException) {
-        throw TandemApiException("invalid_request", 422, error, error.message)
-    } catch (error: ConnectTimeoutException) {
-        throw TandemApiException("server_timeout", null, error)
-    } catch (error: HttpRequestTimeoutException) {
-        throw TandemApiException("server_timeout", null, error)
-    } catch (error: SocketTimeoutException) {
-        throw TandemApiException("server_timeout", null, error)
-    } catch (error: IOException) {
-        if (platformTimeoutDetector(error)) {
-            throw TandemApiException("server_timeout", null, error)
-        }
-        if (requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore) {
-            throw TandemApiException("certificate_untrusted", null, error)
-        }
-        throw TandemApiException("address_unreachable", null, error)
     } catch (error: Exception) {
-        if (requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore) {
-            throw TandemApiException("certificate_untrusted", null, error)
+        throw actualFailure(error, platformTimeoutDetector) {
+            requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore
         }
-        throw TandemApiException("unexpected_error", null, error)
     }
 }
+
+private fun actualFailure(
+    error: Exception,
+    platformTimeoutDetector: (Throwable) -> Boolean,
+    certificateRefused: () -> Boolean,
+): TandemApiException =
+    when (error) {
+        is TandemApiException -> error
+        is BudgetReadOnlyException -> TandemApiException(READ_ONLY_ERROR, HTTP_FORBIDDEN, error)
+        is ActualEditException -> TandemApiException(error.code ?: "invalid_request", HTTP_UNPROCESSABLE, error, error.message)
+        is UnsupportedRuleException -> TandemApiException("rule_unsupported", HTTP_UNPROCESSABLE, error)
+        is ActualServerException -> TandemApiException(serverErrorCode(error.reason), error.httpStatus, error)
+        is ActualSyncException -> TandemApiException(error.reason.replace('-', '_'), null, error)
+        is InvalidTransactionRequestException -> TandemApiException("invalid_request", HTTP_UNPROCESSABLE, error, error.message)
+        is IOException -> TandemApiException(networkFailureCode(error, platformTimeoutDetector, certificateRefused), null, error)
+        else -> TandemApiException(if (certificateRefused()) "certificate_untrusted" else "unexpected_error", null, error)
+    }
+
+private fun networkFailureCode(
+    error: IOException,
+    platformTimeoutDetector: (Throwable) -> Boolean,
+    certificateRefused: () -> Boolean,
+): String =
+    when {
+        error.isTimeout() || platformTimeoutDetector(error) -> "server_timeout"
+        certificateRefused() -> "certificate_untrusted"
+        else -> "address_unreachable"
+    }
+
+private fun IOException.isTimeout(): Boolean =
+    this is ConnectTimeoutException || this is HttpRequestTimeoutException || this is SocketTimeoutException
 
 /** The error code of an edit refused because the budget is read-only on this device. */
 const val READ_ONLY_ERROR = "read_only"

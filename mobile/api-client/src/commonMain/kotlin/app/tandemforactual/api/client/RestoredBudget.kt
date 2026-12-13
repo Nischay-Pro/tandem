@@ -68,7 +68,10 @@ internal fun clearSyncHistory(db: ActualDatabase) {
     db.transaction {
         CLEARED_TABLES.filter(tables::contains).forEach { db.execute("DELETE FROM $it") }
         TOMBSTONED_TABLES.filter(tables::contains).forEach { db.execute("DELETE FROM $it WHERE tombstone = 1") }
-        tables.filter { it.startsWith("tandem_") }.forEach { db.execute("DROP TABLE \"${it.replace("\"", "\"\"")}\"") }
+        tables.filter { it.startsWith("tandem_") }.forEach {
+            val quoted = it.replace("\"", "\"\"")
+            db.execute("""DROP TABLE "$quoted"""")
+        }
     }
 }
 

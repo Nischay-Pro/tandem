@@ -2,6 +2,22 @@ package app.tandemforactual.api.client
 
 import io.ktor.http.Url
 
+private const val IPV4_OCTETS = 4
+private val IPV4_OCTET_VALUES = 0..255
+private const val PRIVATE_CLASS_A = 10
+private const val PRIVATE_CLASS_B = 172
+private val PRIVATE_CLASS_B_SECOND = 16..31
+private const val PRIVATE_CLASS_C = 192
+private const val PRIVATE_CLASS_C_SECOND = 168
+private const val LOOPBACK = 127
+private const val LINK_LOCAL = 169
+private const val LINK_LOCAL_SECOND = 254
+private const val IPV6_GROUPS = 8
+private const val HEX_RADIX = 16
+private const val MAX_HEXTET_LENGTH = 4
+private val IPV6_UNIQUE_LOCAL = 0xfc00..0xfdff
+private val IPV6_LINK_LOCAL = 0xfe80..0xfebf
+
 internal fun parseServerUrl(
     value: String,
     allowInsecurePrivateNetwork: Boolean,
@@ -22,7 +38,10 @@ internal fun parseServerUrl(
         }
     val secure = url.protocol.name == "https"
     val allowedLocalHttp = allowInsecurePrivateNetwork && url.protocol.name == "http" && isLocalHttpHost(url.host)
-    if (!hasExplicitHost || url.host.isBlank() || (!secure && !allowedLocalHttp) || url.user != null || url.password != null) {
+    val hasHost = hasExplicitHost && url.host.isNotBlank()
+    val hasCredentials = url.user != null || url.password != null
+    val allowedScheme = secure || allowedLocalHttp
+    if (!hasHost || !allowedScheme || hasCredentials) {
         throw TandemApiException("invalid-server-url")
     }
     return url
@@ -35,43 +54,56 @@ fun isLocalHttpHost(value: String): Boolean {
             .removePrefix("[")
             .removeSuffix("]")
             .removeSuffix(".")
-    if (
-        host == "localhost" ||
-        host == "::1" ||
-        host.endsWith(".localhost")
-    ) {
-        return true
+    val octets = host.split('.')
+    return when {
+        host == "localhost" || host == "::1" || host.endsWith(".localhost") -> true
+        octets.size == IPV4_OCTETS && octets.all { it.isNotEmpty() && it.all(Char::isDigit) } -> isPrivateIpv4(octets)
+        !host.contains(':') || '%' in host -> false
+        else -> ipv6FirstSegment(host)?.let { it in IPV6_UNIQUE_LOCAL || it in IPV6_LINK_LOCAL } == true
     }
-    val octetStrings = host.split('.')
-    if (octetStrings.size == 4 && octetStrings.all { it.isNotEmpty() && it.all(Char::isDigit) }) {
-        if (octetStrings.any { it.length > 1 && it.startsWith('0') }) return false
-        val octets = octetStrings.map { it.toIntOrNull() ?: return false }
-        if (octets.any { it !in 0..255 }) return false
-        val (first, second) = octets
-        return first == 10 ||
-            (first == 172 && second in 16..31) ||
-            (first == 192 && second == 168) ||
-            first == 127 ||
-            (first == 169 && second == 254)
-    }
-    if (!host.contains(':') || '%' in host) return false
-    val compression = host.indexOf("::")
-    val firstIpv6Segment =
-        if (compression >= 0) {
-            if (compression != host.lastIndexOf("::")) return false
-            val (left, right) = host.split("::", limit = 2)
-            val leftGroups = left.split(':').filter(String::isNotEmpty)
-            val rightGroups = right.split(':').filter(String::isNotEmpty)
-            val groups = leftGroups + rightGroups
-            if (groups.isEmpty() || groups.size >= 8 || groups.any { !it.isIpv6Hextet() }) return false
-            leftGroups.firstOrNull()?.toInt(16) ?: return false
-        } else {
-            val groups = host.split(':')
-            if (groups.size != 8 || groups.any { !it.isIpv6Hextet() }) return false
-            groups.first().toIntOrNull(16) ?: return false
-        }
-    return firstIpv6Segment in 0xfc00..0xfdff ||
-        firstIpv6Segment in 0xfe80..0xfebf
 }
 
-private fun String.isIpv6Hextet(): Boolean = length in 1..4 && all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }
+private fun isPrivateIpv4(parts: List<String>): Boolean {
+    val octets = parts.mapNotNull(::ipv4Octet)
+    return octets.size == IPV4_OCTETS && isPrivateIpv4Prefix(octets[0], octets[1])
+}
+
+private fun ipv4Octet(part: String): Int? =
+    part
+        .takeUnless { it.length > 1 && it.startsWith('0') }
+        ?.toIntOrNull()
+        ?.takeIf { it in IPV4_OCTET_VALUES }
+
+private fun isPrivateIpv4Prefix(
+    first: Int,
+    second: Int,
+): Boolean =
+    first == PRIVATE_CLASS_A ||
+        (first == PRIVATE_CLASS_B && second in PRIVATE_CLASS_B_SECOND) ||
+        (first == PRIVATE_CLASS_C && second == PRIVATE_CLASS_C_SECOND) ||
+        first == LOOPBACK ||
+        (first == LINK_LOCAL && second == LINK_LOCAL_SECOND)
+
+private fun ipv6FirstSegment(host: String): Int? {
+    val compression = host.indexOf("::")
+    return when {
+        compression < 0 -> fullIpv6FirstSegment(host)
+        compression != host.lastIndexOf("::") -> null
+        else -> compressedIpv6FirstSegment(host)
+    }
+}
+
+private fun fullIpv6FirstSegment(host: String): Int? {
+    val groups = host.split(':')
+    return if (groups.size == IPV6_GROUPS && groups.all { it.isIpv6Hextet() }) groups.first().toIntOrNull(HEX_RADIX) else null
+}
+
+private fun compressedIpv6FirstSegment(host: String): Int? {
+    val (left, right) = host.split("::", limit = 2)
+    val leftGroups = left.split(':').filter(String::isNotEmpty)
+    val groups = leftGroups + right.split(':').filter(String::isNotEmpty)
+    val valid = groups.isNotEmpty() && groups.size < IPV6_GROUPS && groups.all { it.isIpv6Hextet() }
+    return if (valid) leftGroups.firstOrNull()?.toInt(HEX_RADIX) else null
+}
+
+private fun String.isIpv6Hextet(): Boolean = length in 1..MAX_HEXTET_LENGTH && all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }

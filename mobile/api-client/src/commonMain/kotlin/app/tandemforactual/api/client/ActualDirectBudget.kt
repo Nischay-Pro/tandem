@@ -217,7 +217,8 @@ class ActualDirectBudget private constructor(
     private fun ensureProjectionTables() {
         db.execute("CREATE TABLE IF NOT EXISTS tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
         db.execute(
-            "CREATE TABLE IF NOT EXISTS tandem_projection (type TEXT NOT NULL, id TEXT NOT NULL, revision TEXT NOT NULL, PRIMARY KEY (type, id))",
+            "CREATE TABLE IF NOT EXISTS tandem_projection " +
+                "(type TEXT NOT NULL, id TEXT NOT NULL, revision TEXT NOT NULL, PRIMARY KEY (type, id))",
         )
     }
 
@@ -245,21 +246,29 @@ class ActualDirectBudget private constructor(
                     continue
                 }
             locked {
-                try {
-                    val result = ActualBankSync(writer, flipped) { today }.apply(account, download)
-                    changed += result.added.size + result.updated.size
-                } catch (error: UnsupportedRuleException) {
-                    ruleFailure = ruleFailure ?: error
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    bankFailures[account.id] = account.providerAccountId to UNREADABLE_TRANSACTION
-                    firstFailure = firstFailure ?: ActualServerException("bank-sync-$UNREADABLE_TRANSACTION", cause = error)
+                val failure =
+                    bankApplyFailure {
+                        val result = ActualBankSync(writer, flipped) { today }.apply(account, download)
+                        changed += result.added.size + result.updated.size
+                    }
+                when (failure) {
+                    null -> {
+                        Unit
+                    }
+
+                    is UnsupportedRuleException -> {
+                        ruleFailure = ruleFailure ?: failure
+                    }
+
+                    else -> {
+                        bankFailures[account.id] = account.providerAccountId to UNREADABLE_TRANSACTION
+                        firstFailure = firstFailure ?: ActualServerException("bank-sync-$UNREADABLE_TRANSACTION", cause = failure)
+                    }
                 }
             }
         }
         sync()
-        firstFailure?.let { throw it }
-        ruleFailure?.let { throw it }
+        (firstFailure ?: ruleFailure)?.let { throw it }
         return changed
     }
 
@@ -281,7 +290,7 @@ class ActualDirectBudget private constructor(
         ids: List<String>,
     ): Set<String> =
         locked {
-            ids.chunked(500).flatMapTo(HashSet()) { chunk ->
+            ids.chunked(QUERY_CHUNK).flatMapTo(HashSet()) { chunk ->
                 db
                     .query(
                         "SELECT imported_id FROM v_transactions WHERE account = ? AND imported_id IN (${chunk.joinToString { "?" }})",
@@ -481,8 +490,7 @@ class ActualDirectBudget private constructor(
             install: (ByteArray) -> ActualDatabase,
         ): ActualDirectBudget {
             val info = server.fileInfo(fileId)
-            val groupId = info.groupId ?: throw ActualServerException("missing-group-id")
-            if (expectedGroupId != null && groupId != expectedGroupId) throw ActualServerException("file-has-reset")
+            val groupId = checkedGroupId(info.groupId, expectedGroupId)
             val keyInfo = info.encryptMeta?.let { server.keyInfo(fileId) }
             val key = keyInfo?.let { unlock(it) }
             val archive = server.download(fileId).let { bytes -> if (key != null) key.decrypt(bytes, info.encryptMeta) else bytes }
@@ -594,4 +602,27 @@ internal class DirectProjection(
 
 private class ProcessLockHeld : AbstractCoroutineContextElement(ProcessLockHeld) {
     companion object Key : CoroutineContext.Key<ProcessLockHeld>
+}
+
+private const val QUERY_CHUNK = 500
+
+/** A bank download's apply failure other than cancellation, returned so the sync can go on to the next account. */
+private fun bankApplyFailure(apply: () -> Unit): Exception? =
+    try {
+        apply()
+        null
+    } catch (error: UnsupportedRuleException) {
+        error
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        error
+    }
+
+private fun checkedGroupId(
+    groupId: String?,
+    expectedGroupId: String?,
+): String {
+    if (groupId == null) throw ActualServerException("missing-group-id")
+    if (expectedGroupId != null && groupId != expectedGroupId) throw ActualServerException("file-has-reset")
+    return groupId
 }

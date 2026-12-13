@@ -149,8 +149,12 @@ class DirectBudgetSyncRemote(
                 ?: return RemoteBudgetChangePage(budgetId, generation, cursor, cursor, cursor, false, false, emptyList())
         val fresh = projection.snapshot
         val (servedCursor, served) = budget.servedProjection()
-        if (fresh.generation != generation || servedCursor != cursor || fresh.cursor.toLong() < (cursor.toLongOrNull() ?: Long.MAX_VALUE)) {
-            return RemoteBudgetChangePage(
+        val stale =
+            fresh.generation != generation ||
+                servedCursor != cursor ||
+                fresh.cursor.toLong() < (cursor.toLongOrNull() ?: Long.MAX_VALUE)
+        return if (stale) {
+            RemoteBudgetChangePage(
                 budgetId,
                 fresh.generation,
                 fresh.cursor,
@@ -160,7 +164,19 @@ class DirectBudgetSyncRemote(
                 resetRequired = true,
                 changes = emptyList(),
             )
+        } else {
+            changePage(budget, budgetId, generation, projection, served)
         }
+    }
+
+    private suspend fun changePage(
+        budget: ActualDirectBudget,
+        budgetId: String,
+        generation: String,
+        projection: DirectProjection,
+        served: Map<Pair<String, String>, String>,
+    ): RemoteBudgetChangePage {
+        val fresh = projection.snapshot
         val current = fresh.records.associateBy { it.recordType to it.recordId }
         val changes =
             current.values.filter { served[it.recordType to it.recordId] != it.revision }.map { BudgetChange.Upsert(it) } +
@@ -190,9 +206,7 @@ class DirectBudgetSyncRemote(
             try {
                 client.call { budget.submit(operation) }
             } catch (error: TandemApiException) {
-                if (error.httpStatus == 422) throw BudgetSyncRemoteException(error.errorCode, 422, error)
-                if (error.errorCode == READ_ONLY_ERROR) throw BudgetSyncRemoteException(error.errorCode, 403, error)
-                throw error
+                throw submitFailure(error)
             }
         try {
             client.call { budget.sync() }
@@ -246,3 +260,13 @@ class DirectBudgetSyncRemote(
         conflictingFields = outcome.conflictingFields,
     )
 }
+
+private fun submitFailure(error: TandemApiException): Exception =
+    when {
+        error.httpStatus == HTTP_UNPROCESSABLE -> BudgetSyncRemoteException(error.errorCode, HTTP_UNPROCESSABLE, error)
+        error.errorCode == READ_ONLY_ERROR -> BudgetSyncRemoteException(error.errorCode, HTTP_FORBIDDEN, error)
+        else -> error
+    }
+
+private const val HTTP_UNPROCESSABLE = 422
+private const val HTTP_FORBIDDEN = 403

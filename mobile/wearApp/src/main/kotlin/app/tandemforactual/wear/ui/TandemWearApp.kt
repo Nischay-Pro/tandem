@@ -94,8 +94,7 @@ fun TandemWearApp(
                     )
                 }
                 composable(Routes.CATEGORY) { entry ->
-                    val id = entry.arguments?.getString("id")
-                    CategoryScreen(summary, summary?.categories?.firstOrNull { it.id == id })
+                    CategoryScreen(summary, summary?.categories?.firstOrNull { it.id == entry.arguments?.getString("id") })
                 }
                 composable(Routes.AMOUNT) {
                     AmountScreen(draft, summary) { navController.navigate(Routes.CATEGORY_CHOICE) }

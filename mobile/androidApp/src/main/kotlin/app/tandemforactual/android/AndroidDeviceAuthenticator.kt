@@ -140,28 +140,18 @@ class AndroidDeviceAuthenticator(
         id: String,
         password: String,
     ): Boolean? {
-        val stored = secrets.getString(checkKey(id), null) ?: return null
-        val (salt, hash) = stored.split(":").takeIf { it.size == 2 }?.map(::decode) ?: return null
-        return MessageDigest.isEqual(derive(password, salt), hash)
+        val parts =
+            secrets
+                .getString(checkKey(id), null)
+                ?.split(":")
+                ?.takeIf { it.size == 2 }
+                ?.map(::decode)
+        return parts?.let { (salt, hash) -> MessageDigest.isEqual(derive(password, salt), hash) }
     }
 
     override fun forgetPasswordCheck(id: String) {
         secrets.edit { remove(checkKey(id)) }
     }
-
-    private fun derive(
-        password: String,
-        salt: ByteArray,
-    ): ByteArray {
-        val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, HASH_BITS)
-        return try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        } finally {
-            spec.clearPassword()
-        }
-    }
-
-    private fun checkKey(id: String) = "$id$CHECK_SUFFIX"
 
     private fun cipherOrNull(create: () -> Cipher): Cipher? =
         try {
@@ -208,53 +198,6 @@ class AndroidDeviceAuthenticator(
             .setAllowedAuthenticators(BIOMETRIC_STRONG)
             .setNegativeButtonText(activity.getString(android.R.string.cancel))
             .build()
-
-    private fun secretKey(): SecretKey {
-        (keyStore().getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-        val spec =
-            KeyGenParameterSpec
-                .Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setUserAuthenticationRequired(true)
-                .setInvalidatedByBiometricEnrollment(true)
-                .apply {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        setUserAuthenticationValidityDurationSeconds(-1)
-                    }
-                }.build()
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE).run {
-            init(spec)
-            generateKey()
-        }
-    }
-
-    private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-
-    private fun dataKey(id: String) = "$id.data"
-
-    private fun ivKey(id: String) = "$id.iv"
-
-    private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
-
-    private fun decode(value: String) = Base64.decode(value, Base64.NO_WRAP)
-
-    private companion object {
-        const val APP_LOCK_AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
-        const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val KEY_ALIAS = "tandem-budget-passwords"
-        const val SECRETS_FILE = "tandem_biometric_secrets"
-        const val TRANSFORMATION = "AES/GCM/NoPadding"
-        const val GCM_TAG_BITS = 128
-        const val CHECK_SUFFIX = ".check"
-        const val SALT_BYTES = 16
-        const val PBKDF2_ITERATIONS = 310_000
-        const val HASH_BITS = 256
-    }
 }
 
 /** The one biometric this device has, or [BiometricKind.ANY] when it has several or none it can name. */
@@ -287,3 +230,62 @@ internal fun biometricPromptFailure(errorCode: Int): DeviceAuthResult =
             DeviceAuthResult.UNAVAILABLE
         }
     }
+
+private fun derive(
+    password: String,
+    salt: ByteArray,
+): ByteArray {
+    val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, HASH_BITS)
+    return try {
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    } finally {
+        spec.clearPassword()
+    }
+}
+
+private fun checkKey(id: String) = "$id$CHECK_SUFFIX"
+
+private fun secretKey(): SecretKey {
+    (keyStore().getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+    val spec =
+        KeyGenParameterSpec
+            .Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setUserAuthenticationRequired(true)
+            .setInvalidatedByBiometricEnrollment(true)
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
+                } else {
+                    @Suppress("DEPRECATION")
+                    setUserAuthenticationValidityDurationSeconds(-1)
+                }
+            }.build()
+    return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE).run {
+        init(spec)
+        generateKey()
+    }
+}
+
+private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+
+private fun dataKey(id: String) = "$id.data"
+
+private fun ivKey(id: String) = "$id.iv"
+
+private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
+
+private fun decode(value: String) = Base64.decode(value, Base64.NO_WRAP)
+
+private const val APP_LOCK_AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+private const val KEY_ALIAS = "tandem-budget-passwords"
+private const val SECRETS_FILE = "tandem_biometric_secrets"
+private const val TRANSFORMATION = "AES/GCM/NoPadding"
+private const val GCM_TAG_BITS = 128
+private const val CHECK_SUFFIX = ".check"
+private const val SALT_BYTES = 16
+private const val PBKDF2_ITERATIONS = 310_000
+private const val HASH_BITS = 256

@@ -20,19 +20,21 @@ internal class PlanningFolderFiles(
 
     override fun problem(): PlanningFolderProblem? {
         val granted = resolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }
-        if (!granted) return PlanningFolderProblem.ACCESS_LOST
-        val found =
-            try {
+        return if (granted) folderProblem() else PlanningFolderProblem.ACCESS_LOST
+    }
+
+    private fun folderProblem(): PlanningFolderProblem? =
+        try {
+            val found =
                 resolver
                     .query(parent, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
                     ?.use { it.moveToFirst() }
-            } catch (_: SecurityException) {
-                return PlanningFolderProblem.ACCESS_LOST
-            } catch (_: Exception) {
-                false
-            }
-        return if (found == true) null else PlanningFolderProblem.MISSING
-    }
+            if (found == true) null else PlanningFolderProblem.MISSING
+        } catch (_: SecurityException) {
+            PlanningFolderProblem.ACCESS_LOST
+        } catch (_: Exception) {
+            PlanningFolderProblem.MISSING
+        }
 
     override fun names(): List<String> = entries().keys.toList()
 
