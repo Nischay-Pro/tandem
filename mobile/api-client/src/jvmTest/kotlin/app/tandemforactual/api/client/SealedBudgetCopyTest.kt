@@ -30,7 +30,7 @@ class SealedBudgetCopyTest {
             client.createBudgetPayee("locked", "Sealed", "secret")
             client.budget("locked").closeNow()
             assertNull(files.open("locked"))
-            assertTrue(files.sealedKeyInfo("locked")!!.contains("\"id\":\"key\""))
+            assertTrue(files.sealedKeyInfo("locked")!!.contains(""""id":"key""""))
             assertFalse(files.keys.getValue("locked").contentEquals(server.budgetKey.secret))
 
             val reopened = signedIn(server, files)

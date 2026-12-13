@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session.conflicts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.InvalidLocalWriteException

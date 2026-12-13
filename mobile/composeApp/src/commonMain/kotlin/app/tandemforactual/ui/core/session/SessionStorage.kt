@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.deleteBudgetFromServer
+import app.tandemforactual.api.client.removeBudget
+import app.tandemforactual.api.client.retireBudget
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase

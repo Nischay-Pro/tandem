@@ -7,7 +7,10 @@ import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
@@ -27,72 +30,7 @@ class ActualServerClientTest {
     @Test
     fun performsActualAccountAndBudgetRequests() =
         runBlocking {
-            val engine =
-                MockEngine { request ->
-                    val path = request.url.encodedPath
-                    if (path.startsWith("/actual/sync/") || path.endsWith("/validate")) {
-                        assertEquals("session", request.headers["x-actual-token"])
-                    }
-                    when (path) {
-                        "/actual/account/needs-bootstrap" -> {
-                            respond("""{"data":{"bootstrapped":true}}""")
-                        }
-
-                        "/actual/account/login-methods" -> {
-                            respond(
-                                """{"methods":[{"method":"password","active":1},
-                                   {"method":"openid","active":true,"displayName":"SSO"},{}]}""",
-                            )
-                        }
-
-                        "/actual/account/login" -> {
-                            val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
-                            if ("openid" in body) {
-                                assertTrue("callback" in body)
-                                respond("""{"data":{"returnUrl":"https://identity.example/login"}}""")
-                            } else {
-                                assertTrue("test-password" in body)
-                                respond("""{"data":{"token":"session"}}""")
-                            }
-                        }
-
-                        "/actual/account/validate" -> {
-                            respond("""{"status":"ok"}""")
-                        }
-
-                        "/actual/sync/list-user-files" -> {
-                            respond(
-                                """{"data":[{"fileId":"file","groupId":"group","name":"Budget","deleted":0},
-                                   {"fileId":"old","deleted":true}]}""",
-                            )
-                        }
-
-                        "/actual/sync/get-user-file-info" -> {
-                            assertEquals("file", request.headers["x-actual-file-id"])
-                            respond("""{"data":{"groupId":"group","name":"Budget","encryptMeta":{"iv":"value"}}}""")
-                        }
-
-                        "/actual/sync/download-user-file" -> {
-                            assertEquals("file", request.headers["x-actual-file-id"])
-                            respond(byteArrayOf(1, 2))
-                        }
-
-                        "/actual/sync/user-get-key" -> {
-                            assertTrue("file" in (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
-                            respond("""{"data":{"id":"key","salt":"salt","test":"test"}}""")
-                        }
-
-                        "/actual/sync/sync" -> {
-                            val sync = SyncProtocol.decodeRequest((request.body as OutgoingContent.ByteArrayContent).bytes())
-                            assertEquals("file", sync.fileId)
-                            respond(SyncProtocol.encode(SyncResponse(emptyList(), "{}")))
-                        }
-
-                        else -> {
-                            error("Unexpected request to $path")
-                        }
-                    }
-                }
+            val engine = MockEngine { request -> accountAndBudgetResponse(request) }
             HttpClient(engine).use { http ->
                 val client = ActualServerClient(http, "https://budget.example/actual/")
                 val status = client.status()
@@ -356,3 +294,85 @@ class ActualServerClientTest {
             }
         }
 }
+
+private fun MockRequestHandleScope.accountAndBudgetResponse(request: HttpRequestData): HttpResponseData {
+    val path = request.url.encodedPath
+    if (path.startsWith("/actual/sync/") || path.endsWith("/validate")) {
+        assertEquals("session", request.headers["x-actual-token"])
+    }
+    return if (path.startsWith("/actual/account/")) accountResponse(path, request) else syncResponse(path, request)
+}
+
+private fun MockRequestHandleScope.accountResponse(
+    path: String,
+    request: HttpRequestData,
+): HttpResponseData =
+    when (path) {
+        "/actual/account/needs-bootstrap" -> {
+            respond("""{"data":{"bootstrapped":true}}""")
+        }
+
+        "/actual/account/login-methods" -> {
+            respond(
+                """{"methods":[{"method":"password","active":1},
+                       {"method":"openid","active":true,"displayName":"SSO"},{}]}""",
+            )
+        }
+
+        "/actual/account/login" -> {
+            val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
+            if ("openid" in body) {
+                assertTrue("callback" in body)
+                respond("""{"data":{"returnUrl":"https://identity.example/login"}}""")
+            } else {
+                assertTrue("test-password" in body)
+                respond("""{"data":{"token":"session"}}""")
+            }
+        }
+
+        "/actual/account/validate" -> {
+            respond("""{"status":"ok"}""")
+        }
+
+        else -> {
+            error("Unexpected request to $path")
+        }
+    }
+
+private fun MockRequestHandleScope.syncResponse(
+    path: String,
+    request: HttpRequestData,
+): HttpResponseData =
+    when (path) {
+        "/actual/sync/list-user-files" -> {
+            respond(
+                """{"data":[{"fileId":"file","groupId":"group","name":"Budget","deleted":0},
+                       {"fileId":"old","deleted":true}]}""",
+            )
+        }
+
+        "/actual/sync/get-user-file-info" -> {
+            assertEquals("file", request.headers["x-actual-file-id"])
+            respond("""{"data":{"groupId":"group","name":"Budget","encryptMeta":{"iv":"value"}}}""")
+        }
+
+        "/actual/sync/download-user-file" -> {
+            assertEquals("file", request.headers["x-actual-file-id"])
+            respond(byteArrayOf(1, 2))
+        }
+
+        "/actual/sync/user-get-key" -> {
+            assertTrue("file" in (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+            respond("""{"data":{"id":"key","salt":"salt","test":"test"}}""")
+        }
+
+        "/actual/sync/sync" -> {
+            val sync = SyncProtocol.decodeRequest((request.body as OutgoingContent.ByteArrayContent).bytes())
+            assertEquals("file", sync.fileId)
+            respond(SyncProtocol.encode(SyncResponse(emptyList(), "{}")))
+        }
+
+        else -> {
+            error("Unexpected request to $path")
+        }
+    }

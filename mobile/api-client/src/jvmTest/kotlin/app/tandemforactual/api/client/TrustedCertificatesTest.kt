@@ -29,7 +29,7 @@ class TrustedCertificatesTest {
         assertEquals("budget.home=AA:BB\nbudget.home=CC:DD", saved)
         TrustedCertificates.forget("budget.home")
         assertFalse(TrustedCertificates.trusts("budget.home", "AA:BB"))
-        TrustedCertificates.restore("$saved\nnot a line\n=EE\nhost=\n")
+        TrustedCertificates.restore(listOf(saved, "not a line", "=EE", "host=", "").joinToString("\n"))
         assertEquals(saved, TrustedCertificates.encode())
         TrustedCertificates.restoreFrom(emptyMap())
         assertEquals("", TrustedCertificates.encode())

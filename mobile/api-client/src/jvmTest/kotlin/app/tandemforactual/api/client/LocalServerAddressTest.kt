@@ -52,7 +52,7 @@ class LocalServerAddressTest {
             assertTrue(client.isUsingLocalServer)
             assertEquals(lan, client.activeServerUrl)
             assertEquals(url, client.currentServerUrl)
-            assertTrue("\"serverUrl\":\"$url\"" in checkNotNull(client.exportStoredSession()))
+            assertTrue(""""serverUrl":"$url"""" in checkNotNull(client.exportStoredSession()))
             server.requestedHosts.clear()
             client.listBudgets()
             client.budget("group")

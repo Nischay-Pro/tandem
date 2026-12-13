@@ -20,10 +20,10 @@ class ServerBudgetEncryptionTest {
             client.budget("locked", "secret")
             assertEquals(ServerBudgetEncryption.THIS_KEY, client.serverEncryption("locked"))
 
-            server.files = server.files.replace("\"encryptKeyId\":\"key\"", "\"encryptKeyId\":\"newer\"")
+            server.files = server.files.replace(""""encryptKeyId":"key"""", """"encryptKeyId":"newer"""")
             assertEquals(ServerBudgetEncryption.OTHER_KEY, client.serverEncryption("locked"))
 
-            server.files = server.files.replace(",\"encryptKeyId\":\"newer\"", "")
+            server.files = server.files.replace(""","encryptKeyId":"newer"""", "")
             assertEquals(ServerBudgetEncryption.OFF, client.serverEncryption("locked"))
         }
 }

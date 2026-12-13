@@ -40,7 +40,15 @@ class NetworkSecurityPolicyTest {
                             // Read the request headers before replying.
                         }
                         socket.getOutputStream().apply {
-                            write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".encodeToByteArray())
+                            write(
+                                listOf(
+                                    "HTTP/1.1 200 OK",
+                                    "Content-Length: 2",
+                                    "Connection: close",
+                                    "",
+                                    "ok",
+                                ).joinToString("\r\n").encodeToByteArray(),
+                            )
                             flush()
                         }
                     }
