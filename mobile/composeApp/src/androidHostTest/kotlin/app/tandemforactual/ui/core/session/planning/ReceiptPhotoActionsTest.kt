@@ -1,6 +1,5 @@
 package app.tandemforactual.ui.core.session.planning
 
-import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
@@ -12,6 +11,7 @@ import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.receiptPhotoRemovalMessage
+import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
