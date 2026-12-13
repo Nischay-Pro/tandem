@@ -81,7 +81,7 @@ internal class PlanningStartOverController(
     fun stuckOn(budgetId: String): String? = planning.keyStatus.stuckOn(budgetId)
 
     /** Whether to ask to save the new recovery key: not while the budget is open with an Actual key, which the next sync moves it under. */
-    suspend fun asksToSaveKey(budgetId: String): Boolean = !planning.keyFollowsActual(budgetId)
+    fun asksToSaveKey(budgetId: String): Boolean = !planning.keyFollowsActual(budgetId)
 
     /** Whether the chosen extension service is known to be too old to start planning sync over. */
     val needsServerUpdate: Boolean
@@ -100,7 +100,7 @@ internal class PlanningStartOverController(
         if (stuckOn == null || !canStart(budgetId) || !planning.hasDatabase) return PlanningStartOver.FAILED
         if (planning.writableStore(budgetId) == null) return PlanningStartOver.FAILED
         val encryption = runCatchingExceptCancellation { apiClient.serverEncryption(budgetId) }.getOrNull()
-        startOverRefusal(encryption, apiClient.budgetSecret(budgetId) != null)?.let { return it }
+        startOverRefusal(encryption, planning.keyFollowsActual(budgetId))?.let { return it }
         val outcome =
             withContext(NonCancellable) {
                 planningExchangeLock
