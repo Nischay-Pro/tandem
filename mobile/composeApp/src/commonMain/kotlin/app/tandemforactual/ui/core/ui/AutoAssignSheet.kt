@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -156,7 +157,7 @@ private suspend fun loadHistory(
     mobileSession: TandemMobileSession,
 ): List<LiveBudgetMonthSummary> {
     val repository = mobileSession.repository ?: return emptyList()
-    var monthId = state.selectedMonthId.takeIf { it.length >= MONTH_ID_LENGTH } ?: return emptyList()
+    var monthId = state.selectedMonthId.takeIf { it.length >= MONTH_LENGTH } ?: return emptyList()
     return buildList {
         repeat(ASSIGN_HISTORY_MONTHS) {
             monthId = monthBefore(monthId)
@@ -166,5 +167,4 @@ private suspend fun loadHistory(
     }
 }
 
-private const val MONTH_ID_LENGTH = 7
 private const val ASSIGN_HISTORY_MONTHS = 3

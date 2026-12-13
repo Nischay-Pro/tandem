@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readAccountBalance
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
@@ -27,8 +28,6 @@ import app.tandemforactual.ui.generated.resources.automation_month_missing
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getString
-
-private const val YEAR_MONTH_LENGTH = 7
 
 data class AutomationReadInput(
     val category: String? = null,
@@ -106,9 +105,9 @@ suspend fun readAutomationBudget(
     todayIso: String,
 ): AutomationBudgetNumbers {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val month = automationInput(input.month) ?: todayIso.take(YEAR_MONTH_LENGTH)
+    val month = automationInput(input.month) ?: todayIso.take(MONTH_LENGTH)
     if (!MONTH.matches(month)) {
-        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(YEAR_MONTH_LENGTH)))
+        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(MONTH_LENGTH)))
     }
     val body =
         repository.findRecord(budgetId, "budget-month", month)?.recordBody()

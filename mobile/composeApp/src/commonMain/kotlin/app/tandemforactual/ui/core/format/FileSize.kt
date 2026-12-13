@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.NumberUnits.TENTHS_PER_UNIT
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_size_kb
 import app.tandemforactual.ui.generated.resources.backup_size_mb
@@ -13,4 +14,3 @@ internal fun fileSize(bytes: Long): UiText {
 
 private const val KILOBYTE = 1024L
 private const val MEGABYTE = 1024L * 1024
-private const val TENTHS_PER_UNIT = 10

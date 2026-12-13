@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.format
 
+internal const val MONTH_NAME_REFERENCE_YEAR = 2000
+
 internal expect fun platformFormatMonth(
     year: Int,
     month: Int,

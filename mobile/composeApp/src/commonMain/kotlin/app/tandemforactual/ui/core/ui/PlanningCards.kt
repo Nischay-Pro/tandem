@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.NumberUnits.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -242,5 +243,4 @@ internal fun MissingRatesMessage(currencies: List<String>) {
     }
 }
 
-private const val BASIS_POINTS_PER_PERCENT = 100
 private const val MAX_RATE_BASIS_POINTS = 10_000

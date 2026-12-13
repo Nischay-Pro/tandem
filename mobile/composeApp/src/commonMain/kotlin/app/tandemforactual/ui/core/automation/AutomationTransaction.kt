@@ -19,6 +19,7 @@ import app.tandemforactual.data.store.markUnreviewed
 import app.tandemforactual.data.store.planBulkEdit
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.load
@@ -49,8 +50,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.getString
-
-private const val YEAR_MONTH_LENGTH = 7
 
 private val automationWrites = Mutex()
 
@@ -296,7 +295,7 @@ private fun writeRequest(
                 categoryId = categoryId,
                 payeeId = payeeId,
                 amountMinor = resolved.amountMinor,
-                budgetMonth = resolved.date.take(YEAR_MONTH_LENGTH),
+                budgetMonth = resolved.date.take(MONTH_LENGTH),
             ),
     )
 }

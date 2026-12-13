@@ -1,9 +1,10 @@
 package app.tandemforactual.ui.core.format
 
-private const val MAX_FRACTION_DIGITS = 10
+import app.tandemforactual.ui.core.format.NumberUnits.DECIMAL_BASE
+
+private const val MAX_PARSED_FRACTION_DIGITS = 10
 private const val AMBIGUOUS_FRACTION_DIGITS = 3
 private const val THOUSANDS_GROUP_SIZE = 3
-private const val DECIMAL_BASE = 10
 private val SIGN_CHARACTERS = setOf('-', '+', '\u2212')
 
 internal fun parseStrictMinorUnits(
@@ -11,7 +12,7 @@ internal fun parseStrictMinorUnits(
     fractionDigits: Int,
     separators: DecimalSeparators,
 ): Long? {
-    if (fractionDigits !in 0..MAX_FRACTION_DIGITS || separators.primaryGroupingSize <= 0 || separators.secondaryGroupingSize <= 0) {
+    if (fractionDigits !in 0..MAX_PARSED_FRACTION_DIGITS || separators.primaryGroupingSize <= 0 || separators.secondaryGroupingSize <= 0) {
         return null
     }
 

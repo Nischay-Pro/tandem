@@ -1,11 +1,10 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.ClockUnits.MINUTES_PER_HOUR
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-
-private const val MINUTES_PER_HOUR = 60
 
 internal actual fun platformFormatDate(
     year: Int,

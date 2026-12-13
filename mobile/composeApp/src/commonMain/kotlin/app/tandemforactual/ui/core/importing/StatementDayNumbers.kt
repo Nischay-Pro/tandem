@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.IsoCalendar.DAYS_PER_ERA
+import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.parseIsoDate
 
 internal fun isoDayNumber(date: String): Int? {
@@ -22,9 +24,7 @@ internal fun isoDate(dayNumber: Int): String {
     val day = dayOfYear - (153 * mp + 2) / 5 + 1
     val month = if (mp < 10) mp + 3 else mp - 9
     val year = yearOfEra + era * 400 + if (month <= 2) 1 else 0
-    return "${year.toString().padStart(YEAR_DIGITS, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
+    return "${year.toString().padStart(YEAR_LENGTH, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
 }
 
-private const val DAYS_PER_ERA = 146_097
 private const val DAYS_FROM_ERA_START_TO_EPOCH = 719_468
-private const val YEAR_DIGITS = 4

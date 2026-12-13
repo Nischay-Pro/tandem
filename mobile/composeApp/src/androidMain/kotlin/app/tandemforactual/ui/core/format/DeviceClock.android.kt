@@ -1,12 +1,11 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.ClockUnits.MINUTES_PER_HOUR
+import app.tandemforactual.ui.core.format.ClockUnits.MIN_MILLIS_UNTIL_NEXT_DAY
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-
-private const val MINUTES_PER_HOUR = 60
-private const val MIN_MILLIS_UNTIL_NEXT_DAY = 1_000L
 
 internal actual fun platformMinuteOfDay(): Int =
     Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * MINUTES_PER_HOUR + it.get(Calendar.MINUTE) }

@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.NumberUnits.HUNDREDTHS_PER_UNIT
+
 /** What Tandem could read from bank text shared into the app, such as a card alert or a receipt line. */
 internal data class SharedTransactionText(
     val amountMinor: Long?,
@@ -11,7 +13,6 @@ internal data class SharedTransactionText(
     val reference: String? = null,
 )
 
-private const val HUNDREDTHS_PER_UNIT = 100L
 private const val MIN_PARTIAL_PAYEE_LENGTH = 3
 private const val CURRENCY_CODES = "USD|EUR|GBP|INR|CAD|AUD|NZD|JPY|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ZAR|SGD|HKD|CNY|KRW"
 private const val SHARED_NUMBER = """\d{1,3}(?:[,.'’\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"""

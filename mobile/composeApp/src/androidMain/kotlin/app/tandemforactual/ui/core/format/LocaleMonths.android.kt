@@ -6,7 +6,6 @@ import java.text.SimpleDateFormat
 import java.util.GregorianCalendar
 import java.util.Locale
 
-private const val MONTH_NAME_REFERENCE_YEAR = 2000
 private const val ABBREVIATED_MONTH_LETTERS = 3
 private const val FULL_MONTH_LETTERS = 4
 

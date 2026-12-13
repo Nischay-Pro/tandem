@@ -11,6 +11,8 @@ import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.cryptoHoldings
 import app.tandemforactual.data.planning.saveCryptoHolding
 import app.tandemforactual.data.store.observeAccountBalanceThrough
+import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
+import app.tandemforactual.ui.core.format.NumberUnits.TENTHS_PER_UNIT
 import app.tandemforactual.ui.core.session.planning.importRetailOrders
 import app.tandemforactual.ui.core.session.planning.retailOrderList
 import kotlinx.coroutines.flow.first
@@ -108,10 +110,8 @@ private const val STOCK_PRICE = 26_120L
 private const val BOND_PRICE = 7_315L
 private const val UNIT_SCALE = 10_000L
 private const val UNIT_DECIMALS = 4
-private const val TENTHS_PER_UNIT = 10
 private const val STOCK_SHARE_PARTS = 3
 private const val SHARE_PARTS = 4
 private const val STOCK_COST_BASIS_PERCENT = 92
 private const val BOND_COST_BASIS_PERCENT = 98
-private const val PERCENT = 100
 private const val DAYS_TO_NEXT_PAYDAY = 3

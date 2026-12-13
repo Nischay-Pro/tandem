@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.parseReportMonth
 
@@ -64,9 +66,6 @@ internal fun recentMonthIds(
     val current = today.year * MONTHS_PER_YEAR + today.month - 1
     return (count - 1 downTo 0).map { offset ->
         val index = current - offset
-        "${(index / MONTHS_PER_YEAR).toString().padStart(YEAR_DIGITS, '0')}-${(index % MONTHS_PER_YEAR + 1).toString().padStart(2, '0')}"
+        "${(index / MONTHS_PER_YEAR).toString().padStart(YEAR_LENGTH, '0')}-${(index % MONTHS_PER_YEAR + 1).toString().padStart(2, '0')}"
     }
 }
-
-private const val MONTHS_PER_YEAR = 12
-private const val YEAR_DIGITS = 4

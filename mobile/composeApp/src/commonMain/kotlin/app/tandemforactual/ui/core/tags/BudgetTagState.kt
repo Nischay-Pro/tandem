@@ -9,11 +9,11 @@ import androidx.compose.ui.graphics.Color
 import app.tandemforactual.data.store.BudgetTag
 import app.tandemforactual.data.store.budgetTags
 import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
 import app.tandemforactual.ui.core.session.TandemMobileSession
 
 private const val SHORT_HEX_LENGTH = 3
 private const val HEX_CHANNEL_LENGTH = 2
-private const val HEX_RADIX = 16
 
 private val hexColor = Regex("^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")
 

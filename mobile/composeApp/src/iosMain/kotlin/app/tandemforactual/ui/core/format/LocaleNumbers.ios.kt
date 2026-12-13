@@ -1,12 +1,11 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
 import platform.Foundation.NSLocaleCurrencyCode
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterPercentStyle
-
-private const val PERCENT_PER_RATIO = 100.0
 
 internal actual fun platformFormatInteger(value: Long): String {
     val locale = appFormattingLocale()
@@ -41,8 +40,8 @@ internal actual fun platformFormatWholePercentage(value: Long): String {
             maximumFractionDigits = 0uL
         }
     }) {
-        it.stringFromNumber(NSNumber(value.toDouble() / PERCENT_PER_RATIO))
-            ?: platformFormatReportPercentage(value.toDouble() / PERCENT_PER_RATIO)
+        it.stringFromNumber(NSNumber(value.toDouble() / PERCENT))
+            ?: platformFormatReportPercentage(value.toDouble() / PERCENT)
     }
 }
 

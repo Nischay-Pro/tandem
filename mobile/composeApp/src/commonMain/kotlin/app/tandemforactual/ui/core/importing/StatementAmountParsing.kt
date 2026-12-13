@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.NumberUnits.DECIMAL_BASE
 import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.storedHundredths
 import app.tandemforactual.ui.generated.resources.Res
@@ -124,6 +125,5 @@ internal fun invalidAmount(
 ) = StatementImportParseException(message, value.take(PARSE_ERROR_EXCERPT_LENGTH))
 
 private const val DEFAULT_NUMBER_FORMAT = "comma-dot"
-private const val DECIMAL_BASE = 10L
 private val apostropheMarks = setOf('\'', '’')
 private val apostropheGrouped = Regex("""^\d{1,3}(?:['’]\d{3})+(?:[.,]\d+)?$""")

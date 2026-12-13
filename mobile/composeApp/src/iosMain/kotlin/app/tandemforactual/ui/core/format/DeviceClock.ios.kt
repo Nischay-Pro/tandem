@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.format.ClockUnits.MINUTES_PER_HOUR
+import app.tandemforactual.ui.core.format.ClockUnits.MIN_MILLIS_UNTIL_NEXT_DAY
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitHour
@@ -8,10 +11,6 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.timeIntervalSince1970
-
-private const val MINUTES_PER_HOUR = 60
-private const val MILLIS_PER_HOUR = 3_600_000L
-private const val MIN_MILLIS_UNTIL_NEXT_DAY = 1_000L
 
 internal actual fun platformMinuteOfDay(): Int {
     val components = NSCalendar.currentCalendar.components(NSCalendarUnitHour or NSCalendarUnitMinute, fromDate = NSDate())

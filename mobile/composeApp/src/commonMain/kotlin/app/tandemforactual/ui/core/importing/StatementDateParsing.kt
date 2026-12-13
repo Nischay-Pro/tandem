@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.IsoCalendar.DATE_PARTS
+import app.tandemforactual.ui.core.format.IsoCalendar.MAX_YEAR
+import app.tandemforactual.ui.core.format.IsoCalendar.YEARS_PER_CENTURY
+import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_date_invalid
 import app.tandemforactual.ui.generated.resources.accounts_import_date_unreadable
@@ -169,7 +173,7 @@ private fun formatIsoDate(
     year: Int,
     month: Int,
     day: Int,
-): String = year.toString().padStart(YEAR_DIGITS, '0') + "-" + month.toString().padStart(2, '0') + "-" + day.toString().padStart(2, '0')
+): String = year.toString().padStart(YEAR_LENGTH, '0') + "-" + month.toString().padStart(2, '0') + "-" + day.toString().padStart(2, '0')
 
 private fun validateIsoDate(value: String) {
     val parts = value.split('-')
@@ -189,13 +193,9 @@ private fun validateIsoDate(value: String) {
 private const val COMPACT_DATE_LENGTH = 8
 private const val COMPACT_YEAR_END = 4
 private const val COMPACT_MONTH_END = 6
-private const val YEARS_PER_CENTURY = 100
 private const val TWO_DIGIT_YEAR_PIVOT = 50
 private const val CURRENT_CENTURY_START = 2000
 private const val PREVIOUS_CENTURY_START = 1900
 private const val WEEKDAY_PREFIX_LENGTH = 3
-private const val DATE_PARTS = 3
-private const val YEAR_DIGITS = 4
-private const val MAX_YEAR = 9999
 private val MONTH_RANGE = 1..12
 private val DAY_ONLY_RANGE = 13..31

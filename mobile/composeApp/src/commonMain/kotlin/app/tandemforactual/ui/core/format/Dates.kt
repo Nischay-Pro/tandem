@@ -1,9 +1,10 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.core.format.IsoCalendar.DATE_PARTS
 import app.tandemforactual.ui.core.format.IsoCalendar.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.format.IsoCalendar.YEARS_PER_CENTURY
 import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
 
-private const val ISO_DATE_PARTS = 3
 private const val FEBRUARY = 2
 private const val APRIL = 4
 private const val JUNE = 6
@@ -13,12 +14,11 @@ private const val FEBRUARY_DAYS = 28
 private const val LEAP_FEBRUARY_DAYS = 29
 private const val SHORT_MONTH_DAYS = 30
 private const val LEAP_YEAR_EVERY = 4
-private const val CENTURY_YEARS = 100
 private const val LEAP_CENTURY_EVERY = 400
 
 internal fun parseIsoDate(value: String): Triple<Int, Int, Int>? {
     val parts = value.split('-')
-    if (parts.size != ISO_DATE_PARTS) return null
+    if (parts.size != DATE_PARTS) return null
     val year = parts[0].toIntOrNull() ?: return null
     val month = parts[1].toIntOrNull() ?: return null
     val day = parts[2].toIntOrNull() ?: return null
@@ -56,7 +56,8 @@ internal fun daysInMonth(
         else -> IsoCalendar.MAX_DAYS_PER_MONTH
     }
 
-private fun isLeapYear(year: Int): Boolean = year % LEAP_YEAR_EVERY == 0 && (year % CENTURY_YEARS != 0 || year % LEAP_CENTURY_EVERY == 0)
+private fun isLeapYear(year: Int): Boolean =
+    year % LEAP_YEAR_EVERY == 0 && (year % YEARS_PER_CENTURY != 0 || year % LEAP_CENTURY_EVERY == 0)
 
 internal fun transactionIsoDate(
     year: Int,

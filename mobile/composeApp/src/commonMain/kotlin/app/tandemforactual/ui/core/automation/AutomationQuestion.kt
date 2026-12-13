@@ -10,6 +10,10 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.ui.core.format.CalendarDate
+import app.tandemforactual.ui.core.format.IsoCalendar.DAY_START
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_START
+import app.tandemforactual.ui.core.format.IsoCalendar.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatShortDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
@@ -39,11 +43,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
-
-private const val YEAR_LENGTH = 4
-private const val MONTH_START = 5
-private const val MONTH_END = 7
-private const val DAY_START = 8
 
 /**
  * A budget question asked in someone's own words, as the on-device model understood it: what they want ([ask], one of
@@ -202,7 +201,7 @@ private suspend fun billsAnswer(
 
 private fun dayLabel(date: String): String =
     formatShortDate(
-        CalendarDate(date.take(YEAR_LENGTH).toInt(), date.substring(MONTH_START, MONTH_END).toInt(), date.substring(DAY_START).toInt()),
+        CalendarDate(date.take(YEAR_LENGTH).toInt(), date.substring(MONTH_START, MONTH_LENGTH).toInt(), date.substring(DAY_START).toInt()),
     )
 
 private val RANGED_ASKS = setOf("spent", "budgeted", "overspent")

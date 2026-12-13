@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.ArcDegrees.FULL_TURN_DEGREES
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -56,7 +57,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val SPIN_MILLIS = 1_000
 private const val FINISH_MILLIS = 580
 private const val CANCEL_MILLIS = 230
-private const val FULL_TURN_DEGREES = 360f
 private const val INDICATOR_RESTING_SCALE = 0.72f
 private const val INDICATOR_SCALE_GROWTH = 0.28f
 

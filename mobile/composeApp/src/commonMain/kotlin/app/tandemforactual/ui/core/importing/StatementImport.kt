@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.ui.core.format.MIN_TRANSACTION_DATE
+import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -143,7 +144,6 @@ private const val MAX_CURRENCY_FRACTION_DIGITS = 9
 internal const val PARSE_ERROR_EXCERPT_LENGTH = 48
 private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325UL
 private const val FNV_PRIME = 0x100000001b3UL
-private const val HEX_RADIX = 16
 private const val IMPORT_HASH_HEX_DIGITS = 16
 
 /** Actual `imported_id`s derived from each row, so the same statement gives the same ids however often it's read. */

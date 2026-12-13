@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.NumberUnits.HUNDREDTHS_PER_UNIT
 import kotlin.math.abs
 import kotlin.math.pow
 import platform.Foundation.NSLocale
@@ -8,8 +9,6 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterCurrencyStyle
 import platform.Foundation.NSNumberFormatterDecimalStyle
-
-private const val HUNDREDTHS_PER_UNIT = 100.0
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,

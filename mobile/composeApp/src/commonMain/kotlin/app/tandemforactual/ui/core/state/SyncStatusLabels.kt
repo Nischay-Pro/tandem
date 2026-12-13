@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.format.ClockUnits.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -236,5 +238,3 @@ internal fun writeStatusLabel(status: String): StringResource =
     }
 
 private const val CURRENCY_CODE_LENGTH = 3
-private const val MILLIS_PER_MINUTE = 60_000L
-private const val MILLIS_PER_HOUR = 3_600_000L

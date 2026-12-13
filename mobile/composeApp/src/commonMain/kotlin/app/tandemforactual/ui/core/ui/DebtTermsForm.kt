@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.ui
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.NumberUnits.PERCENT
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_error_apr
@@ -95,4 +96,3 @@ internal fun creditUse(
 }
 
 private val DAYS_OF_MONTH = 1..31
-private const val PERCENT = 100

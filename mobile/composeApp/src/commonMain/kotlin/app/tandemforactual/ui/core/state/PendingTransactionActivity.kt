@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.IsoCalendar.MONTH_LENGTH
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -34,7 +35,7 @@ private fun JsonObject.categoryAmounts(
     monthId: String,
     offBudgetAccountIds: Set<String>,
 ): List<Pair<String, Long>> {
-    if (stringValue("date")?.take(MONTH_ID_LENGTH) != monthId || stringValue("account") in offBudgetAccountIds) return emptyList()
+    if (stringValue("date")?.take(MONTH_LENGTH) != monthId || stringValue("account") in offBudgetAccountIds) return emptyList()
     val lines = (this["subtransactions"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     return lines.ifEmpty { listOf(this) }.mapNotNull { line ->
         val category = line.stringValue("category") ?: return@mapNotNull null
@@ -103,5 +104,3 @@ internal fun LiveBudgetMonthSummary.withPendingActivity(activity: Map<String, Lo
         totalBalanceMinor = totalBalanceMinor?.plus(spent),
     )
 }
-
-private const val MONTH_ID_LENGTH = 7

@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
 import app.tandemforactual.data.database.encryptedTandemDatabasePath
 import app.tandemforactual.data.database.unlockEncryptedTandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
+import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -147,7 +148,6 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
 
         companion object {
             private const val BYTE_MASK = 0xff
-            private const val HEX_RADIX = 16
 
             fun parse(value: String): VaultEntry? {
                 val parts = value.split("|").takeIf { it.size == 2 && it[1].length % 2 == 0 } ?: return null

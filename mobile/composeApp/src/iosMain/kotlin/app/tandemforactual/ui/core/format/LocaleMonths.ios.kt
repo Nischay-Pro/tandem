@@ -2,8 +2,6 @@ package app.tandemforactual.ui.core.format
 
 import platform.Foundation.NSDateFormatter
 
-private const val MONTH_NAME_REFERENCE_YEAR = 2000
-
 internal actual fun platformFormatMonth(
     year: Int,
     month: Int,

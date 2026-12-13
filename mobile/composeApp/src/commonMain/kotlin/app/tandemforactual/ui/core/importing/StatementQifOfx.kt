@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.NumberUnits.HEX_RADIX
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -169,7 +170,6 @@ private fun codePointText(codePoint: Int): String? =
         }
     }
 
-private const val HEX_RADIX = 16
 private const val MAX_CODE_POINT = 0x10FFFF
 private const val MIN_SUPPLEMENTARY_CODE_POINT = 0x10000
 private const val HIGH_SURROGATE_START = 0xD800

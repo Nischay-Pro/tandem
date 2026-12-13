@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.feedback.ArcDegrees.RING_START_DEGREES
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 private val glyphCardCorner = 3.dp
@@ -47,7 +48,6 @@ private object ActivityGlyph {
 }
 
 private object ReportsGlyph {
-    const val RING_START_DEGREES = -90f
     const val RING_SWEEP_DEGREES = 250f
     const val SLICE_START_DEGREES = 170f
     const val SLICE_SWEEP_DEGREES = 72f
@@ -181,7 +181,7 @@ private fun DrawScope.drawReportsGlyph(
     val ringInset = inset * 2
     drawArc(
         color = color,
-        startAngle = ReportsGlyph.RING_START_DEGREES,
+        startAngle = RING_START_DEGREES,
         sweepAngle = ReportsGlyph.RING_SWEEP_DEGREES,
         useCenter = false,
         topLeft = Offset(ringInset, ringInset),
