@@ -65,9 +65,7 @@ export class ActualBudgetAccess implements BudgetAccess {
     if (!budgets) {
       budgets = this.fetchBudgets(token, cacheKey);
       this.pending.set(cacheKey, budgets);
-      void budgets
-        .finally(() => this.pending.delete(cacheKey))
-        .catch(() => {});
+      void budgets.finally(() => this.pending.delete(cacheKey)).catch(() => {});
     }
     return budgets.then((lookup) =>
       lookup.access !== "allowed"
