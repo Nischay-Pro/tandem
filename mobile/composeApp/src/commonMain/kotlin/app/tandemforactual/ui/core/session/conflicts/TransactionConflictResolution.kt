@@ -13,6 +13,7 @@ import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_conflict_another_difference
@@ -32,7 +33,6 @@ import app.tandemforactual.ui.generated.resources.session_conflict_save_failed
 import app.tandemforactual.ui.generated.resources.session_conflict_split_child
 import app.tandemforactual.ui.generated.resources.session_conflict_unconfirmed
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -101,91 +101,105 @@ internal class TransactionConflictResolution(
         keepDeviceVersion: Boolean,
         encryptionPassword: String?,
         reviewedRevision: String,
-    ): UiText {
-        var replacementOperationId: String? = null
-        try {
-            val operation = store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }
-            if (operation == null || operation.status != "conflict") {
-                return uiText(Res.string.session_conflict_no_longer_needs_review_check)
-            }
-            if (!sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)) {
-                return uiText(Res.string.session_conflict_unconfirmed)
-            }
-            val confirmedOperation =
-                store
-                    .readPendingWrites(budgetId)
-                    .firstOrNull { it.operationId == operationId }
-                    ?.takeIf { it.status == "conflict" }
-                    ?: return uiText(Res.string.session_conflict_confirmed_no_review)
+    ): UiText =
+        recoverExpected(
+            {
+                run {
+                    when (val review = reviewConflict(budgetId, operationId, encryptionPassword, reviewedRevision)) {
+                        is ConflictReview.Settled -> {
+                            review.message
+                        }
 
-            val current = store.findRecord(budgetId, confirmedOperation.recordType, confirmedOperation.recordId)
-            val revision = current?.let(::conflictReviewRevision)
-            if (current == null || revision.isNullOrBlank() || revision != reviewedRevision) {
-                return uiText(Res.string.session_conflict_changed_again)
-            }
+                        is ConflictReview.Reviewed -> {
+                            if (keepDeviceVersion) {
+                                keepDeviceVersion(budgetId, operationId, encryptionPassword, review)
+                            } else {
+                                store.discardWrite(operationId)
+                                uiText(Res.string.session_conflict_kept_actual)
+                            }
+                        }
+                    }
+                }
+            },
+            { error ->
+                if (error is InvalidLocalWriteException) invalidWriteMessage(error) else uiText(Res.string.session_conflict_unconfirmed)
+            },
+        )
 
-            if (!keepDeviceVersion) {
-                store.discardWrite(operationId)
-                return uiText(Res.string.session_conflict_kept_actual)
+    private suspend fun reviewConflict(
+        budgetId: String,
+        operationId: String,
+        encryptionPassword: String?,
+        reviewedRevision: String,
+    ): ConflictReview {
+        val waiting = store.readPendingWrites(budgetId).isConflict(operationId)
+        val confirmed = waiting && sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
+        val confirmedOperation =
+            if (confirmed) {
+                store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }?.takeIf { it.status == "conflict" }
+            } else {
+                null
             }
-
-            if (current.remoteDeleted && confirmedOperation.action == LocalWriteAction.DELETE.name) {
-                store.discardWrite(operationId)
-                return uiText(Res.string.session_conflict_deleted)
-            }
-            val baseJson = current.remoteJson
-            if (current.remoteDeleted || baseJson == null) {
-                return uiText(Res.string.session_conflict_no_latest)
-            }
-            val base =
-                runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
-                    ?: return uiText(Res.string.session_conflict_latest_unreadable)
-            val patch = runCatching { Json.parseToJsonElement(confirmedOperation.patchJson).jsonObject }.getOrNull()
-            if (confirmedOperation.action == LocalWriteAction.UPDATE.name && patch == null) {
-                return uiText(Res.string.session_conflict_edit_unreadable)
-            }
-
-            val replacementId = newOperationId()
-            val action = replacementAction(confirmedOperation)
-            val rebased = patch?.let { JsonObject(base + it) }
-            store.enqueueWrite(
-                replacementWriteRequest(
-                    replacementId,
-                    budgetId,
-                    operationId,
-                    confirmedOperation,
-                    action,
-                    revision,
-                    baseJson,
-                    patch,
-                    rebased,
-                ),
-            )
-            replacementOperationId = replacementId
-            val summary = sync.synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
-            val resolvedWrite = store.findWrite(replacementId)
-            return conflictResolutionMessage(resolvedWrite, action, summary)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: InvalidLocalWriteException) {
-            return invalidWriteMessage(error)
-        } catch (_: Exception) {
-            return unconfirmedChoiceMessage(replacementOperationId)
+        val current = confirmedOperation?.let { store.findRecord(budgetId, it.recordType, it.recordId) }
+        val revision = current?.let(::conflictReviewRevision)
+        return when {
+            !waiting -> ConflictReview.Settled(uiText(Res.string.session_conflict_no_longer_needs_review_check))
+            !confirmed -> ConflictReview.Settled(uiText(Res.string.session_conflict_unconfirmed))
+            confirmedOperation == null -> ConflictReview.Settled(uiText(Res.string.session_conflict_confirmed_no_review))
+            current == null || revision == null || revision != reviewedRevision -> ConflictReview.Settled(changedAgain())
+            revision.isBlank() -> ConflictReview.Settled(changedAgain())
+            else -> ConflictReview.Reviewed(confirmedOperation, current, revision)
         }
     }
 
+    private suspend fun keepDeviceVersion(
+        budgetId: String,
+        operationId: String,
+        encryptionPassword: String?,
+        review: ConflictReview.Reviewed,
+    ): UiText {
+        val (operation, current, revision) = review
+        val baseJson = current.remoteJson
+        val base = baseJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+        val patch = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject }.getOrNull()
+        return when {
+            current.remoteDeleted && operation.action == LocalWriteAction.DELETE.name -> {
+                store.discardWrite(operationId)
+                uiText(Res.string.session_conflict_deleted)
+            }
+
+            current.remoteDeleted || baseJson == null -> {
+                uiText(Res.string.session_conflict_no_latest)
+            }
+
+            base == null -> {
+                uiText(Res.string.session_conflict_latest_unreadable)
+            }
+
+            operation.action == LocalWriteAction.UPDATE.name && patch == null -> {
+                uiText(Res.string.session_conflict_edit_unreadable)
+            }
+
+            else -> {
+                val replacementId = newOperationId()
+                val action = replacementAction(operation)
+                val rebased = patch?.let { JsonObject(base + it) }
+                store.enqueueWrite(
+                    replacementWriteRequest(replacementId, budgetId, operationId, operation, action, revision, baseJson, patch, rebased),
+                )
+                val summary = sync.synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
+                conflictResolutionMessage(store.findWrite(replacementId), action, summary)
+            }
+        }
+    }
+
+    private fun changedAgain(): UiText = uiText(Res.string.session_conflict_changed_again)
+
     private fun invalidWriteMessage(error: InvalidLocalWriteException): UiText =
         if (error.message?.contains("cached transaction has changed", ignoreCase = true) == true) {
-            uiText(Res.string.session_conflict_changed_again)
+            changedAgain()
         } else {
             uiText(Res.string.session_conflict_save_failed)
-        }
-
-    private fun unconfirmedChoiceMessage(replacementOperationId: String?): UiText =
-        if (replacementOperationId == null) {
-            uiText(Res.string.session_conflict_unconfirmed)
-        } else {
-            uiText(Res.string.session_conflict_unconfirmed)
         }
 
     private fun replacementAction(confirmedOperation: OutboxOperationEntity): LocalWriteAction =
@@ -265,6 +279,21 @@ internal class TransactionConflictResolution(
             }
         }
 }
+
+private sealed interface ConflictReview {
+    data class Settled(
+        val message: UiText,
+    ) : ConflictReview
+
+    data class Reviewed(
+        val operation: OutboxOperationEntity,
+        val current: BudgetRecordEntity,
+        val revision: String,
+    ) : ConflictReview
+}
+
+private fun List<OutboxOperationEntity>.isConflict(operationId: String): Boolean =
+    firstOrNull { it.operationId == operationId }?.status == "conflict"
 
 internal const val DELETED_RECORD_REVISION = "deleted"
 

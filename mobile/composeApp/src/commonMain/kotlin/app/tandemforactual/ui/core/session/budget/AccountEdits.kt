@@ -1,49 +1,33 @@
 package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.deleteAccountKind
-import app.tandemforactual.data.store.LocalWriteAction
-import app.tandemforactual.data.store.LocalWriteRequest
-import app.tandemforactual.data.store.enqueueWrites
-import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.enqueueIfMissing
 import app.tandemforactual.ui.core.session.enqueueOrderDraft
 import app.tandemforactual.ui.core.session.isOrderDraft
-import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.optionalString
 import app.tandemforactual.ui.core.session.requirePayload
 import app.tandemforactual.ui.core.session.rewriteAccountIds
 import app.tandemforactual.ui.core.session.stringValue
-import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_account_add_failed
 import app.tandemforactual.ui.generated.resources.session_account_name_required
 import app.tandemforactual.ui.generated.resources.session_account_name_too_long
 import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
-import app.tandemforactual.ui.generated.resources.session_reconcile_no_changes
-import app.tandemforactual.ui.generated.resources.session_reconcile_nothing
-import app.tandemforactual.ui.generated.resources.session_reconcile_queue_failed
-import app.tandemforactual.ui.generated.resources.session_reconcile_read_failed
-import app.tandemforactual.ui.generated.resources.session_reconcile_saved
-import app.tandemforactual.ui.generated.resources.session_reconcile_sign_in_first
-import app.tandemforactual.ui.generated.resources.session_reconcile_sync_pending_first
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 internal suspend fun BudgetEdits.createBudgetAccount(
@@ -59,7 +43,7 @@ internal suspend fun BudgetEdits.createBudgetAccount(
         host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_required)
         return false
     }
-    if (cleanName.length > 100) {
+    if (cleanName.length > MAX_NAME_LENGTH) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_too_long)
         return false
     }
@@ -114,7 +98,7 @@ internal suspend fun BudgetEdits.renameBudgetAccount(
         host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_required)
         return false
     }
-    if (cleanName.length > 100) {
+    if (cleanName.length > MAX_NAME_LENGTH) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_too_long)
         return false
     }
@@ -173,110 +157,6 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
                 )
             if (move.isOrderDraft()) queue.enqueueOrderDraft(move) else queue.enqueueIfMissing(move)
         }.also { queued -> if (queued) queue.noteOrderDraftQueued() }
-}
-
-internal suspend fun BudgetEdits.markTransactionsReconciled(
-    budgetId: String,
-    accountId: String,
-    transactionIds: Set<String>,
-    clearedChoices: Map<String, Boolean>,
-): Boolean {
-    host.reportTransactionWriteMessage(null)
-    if (host.refuseWriteInReadOnlyMode()) return false
-    val localRepository = host.repository
-    if (localRepository == null || !host.isAuthenticated || budgetId.isBlank()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_sign_in_first))
-        return false
-    }
-    val ids = transactionIds.filter(String::isNotBlank).distinct()
-    if (ids.isEmpty()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_nothing))
-        return false
-    }
-    if (host.isSavingTransaction) return false
-    host.markSavingTransaction(true)
-    try {
-        val requests = mutableListOf<LocalWriteRequest>()
-        val recordsById =
-            localRepository
-                .findRecordsByIds(budgetId, "transaction", ids)
-                .associateBy(BudgetRecordEntity::recordId)
-        for (transactionId in ids) {
-            val record = recordsById[transactionId]
-            val baseJson = record?.remoteJson
-            val revision = record?.remoteRevision
-            if (
-                record == null ||
-                record.localDeleted ||
-                record.remoteDeleted ||
-                record.accountId != accountId ||
-                record.isParent ||
-                baseJson == null ||
-                revision.isNullOrBlank() ||
-                record.localJson != null
-            ) {
-                host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_sync_pending_first))
-                return false
-            }
-            val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
-            if (base == null) {
-                host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_read_failed))
-                return false
-            }
-            if (base.booleanValue("reconciled") == true) continue
-            val currentlyCleared = base.booleanValue("cleared") == true
-            val shouldBeCleared = clearedChoices[transactionId] ?: currentlyCleared
-            if (currentlyCleared == shouldBeCleared && !shouldBeCleared) continue
-            requests += reconcileWriteRequest(budgetId, transactionId, base, revision, baseJson, currentlyCleared, shouldBeCleared)
-        }
-        if (requests.isEmpty()) {
-            host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_no_changes))
-            return true
-        }
-        localRepository.enqueueWrites(requests)
-        host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_saved))
-        host.loadLocalRecords(budgetId)
-        return true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_reconcile_queue_failed)))
-        return false
-    } finally {
-        host.markSavingTransaction(false)
-    }
-}
-
-private fun BudgetEdits.reconcileWriteRequest(
-    budgetId: String,
-    transactionId: String,
-    base: JsonObject,
-    revision: String,
-    baseJson: String,
-    currentlyCleared: Boolean,
-    shouldBeCleared: Boolean,
-): LocalWriteRequest {
-    val patch =
-        buildJsonObject {
-            if (currentlyCleared != shouldBeCleared) put("cleared", shouldBeCleared)
-            if (shouldBeCleared) put("reconciled", true)
-        }
-    val optimistic = JsonObject(base + patch)
-    val operationId = Uuid.random().toString()
-    return LocalWriteRequest(
-        operationId = operationId,
-        idempotencyKey = operationId,
-        budgetId = budgetId,
-        recordType = "transaction",
-        recordId = transactionId,
-        action = LocalWriteAction.UPDATE,
-        baseRevision = revision,
-        baseSnapshotJson = baseJson,
-        patchJson = patch.toString(),
-        optimisticJson = optimistic.toString(),
-        createdAtEpochMs = host.nowEpochMillis(),
-        optimisticProjection = optimistic.toProjection(),
-    )
 }
 
 internal suspend fun BudgetEdits.createQueuedBudgetAccount(request: QueuedBudgetReorder): String? {

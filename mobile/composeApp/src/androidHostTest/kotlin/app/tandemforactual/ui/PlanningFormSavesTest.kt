@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RrspInputs
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice

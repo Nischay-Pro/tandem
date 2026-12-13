@@ -46,7 +46,7 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 
-internal class IosCredentialUnavailableBeforeFirstUnlockException(
+internal open class IosCredentialUnavailableBeforeFirstUnlockException(
     status: Int,
 ) : Exception("Device credential is unavailable before the first unlock (OSStatus $status)")
 

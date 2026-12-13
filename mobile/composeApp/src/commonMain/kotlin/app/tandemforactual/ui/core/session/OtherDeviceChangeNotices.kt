@@ -26,7 +26,7 @@ object OtherDeviceChangeNotices {
         budgetId: String,
         password: String?,
     ): LocalAlert? {
-        val history = runCatchingExceptCancellation { client.budgetChangeHistory(budgetId, password) }.getOrNull() ?: return null
+        val history = expectedResult { client.budgetChangeHistory(budgetId, password) }.getOrNull() ?: return null
         val names =
             PlanningKeyring(planningKeys).existingKey(budgetId)?.let { key ->
                 PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }

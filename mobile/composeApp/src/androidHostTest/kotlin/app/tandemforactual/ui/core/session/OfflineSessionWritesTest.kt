@@ -1,0 +1,354 @@
+package app.tandemforactual.ui.core.session
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.RemoteBudgetRecord
+import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.readBudgetMutationQueue
+import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readScheduleActionQueue
+import app.tandemforactual.ui.core.session.budget.createBudgetPayee
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.session.transactions.SplitEdit
+import app.tandemforactual.ui.core.session.transactions.createTransaction
+import app.tandemforactual.ui.core.session.transactions.updateSplit
+import app.tandemforactual.ui.core.state.SplitEditLine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class OfflineSessionWritesTest {
+    @Test
+    fun scheduleChangesAreSavedLocallyWhileSignedOut() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+
+                assertFalse(session.isAuthenticated)
+                assertTrue(session.queueSchedule("schedule-post", "post", expectedNextDate = "2026-11-15"))
+                assertTrue(session.queueSchedule("schedule-skip", "skip", expectedNextDate = "2026-11-16"))
+                assertTrue(
+                    session.queueSchedule(
+                        "schedule-edit",
+                        "edit",
+                        fields = Json.parseToJsonElement("""{"name":"Offline insurance"}""").jsonObject,
+                    ),
+                )
+                assertTrue(session.queueSchedule("schedule-delete", "delete"))
+
+                val queuedActions = repository.readScheduleActionQueue()
+                assertEquals(
+                    setOf("schedule-post", "schedule-skip", "schedule-edit", "schedule-delete"),
+                    queuedActions.map { it.recordId }.toSet(),
+                )
+                assertTrue(queuedActions.all { it.status == "queued" })
+                assertEquals(setOf("post", "skip", "edit", "delete"), queuedActions.map { it.action }.toSet())
+                assertEquals(
+                    mapOf("schedule-post" to "2026-11-15", "schedule-skip" to "2026-11-16"),
+                    queuedActions.filter { it.action in setOf("post", "skip") }.associate { operation ->
+                        operation.recordId to
+                            Json
+                                .parseToJsonElement(operation.patchJson)
+                                .jsonObject["expectedNextDate"]
+                                ?.jsonPrimitive
+                                ?.content
+                    },
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun newPayeeIsSavedAndAvailableFromTheLocalQueueWhileSignedOut() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                assertFalse(session.isAuthenticated)
+
+                val localPayeeId = session.budgetEdits.createBudgetPayee("budget-1", "Corner Market", null)
+
+                assertNotNull(localPayeeId)
+                assertTrue(localPayeeId.startsWith("local-payee-"))
+                assertEquals("Corner Market", session.payeeRecords.single().displayName)
+                val queued = repository.readBudgetMutationQueue().items.single()
+                val queuedPayee = decodeBudgetReorderQueue(queued.patchJson).moves.single()
+                assertEquals(BudgetReorderKind.CREATE_PAYEE, queuedPayee.kind)
+                assertEquals(localPayeeId, queuedPayee.itemId)
+
+                val restoredSession = TandemMobileSession(apiClient, database, { 1_000L })
+                assertFalse(restoredSession.isAuthenticated)
+                assertTrue(restoredSession.budgetQueue.restoreBudgetReorderQueue())
+                restoredSession.loadLocalRecords("budget-1")
+
+                assertEquals(localPayeeId, restoredSession.payeeRecords.single().recordId)
+                assertEquals("Corner Market", restoredSession.payeeRecords.single().displayName)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun offBudgetAccountsTakeTransactionsWithoutACategory() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository =
+                    seedOwnedBudget(
+                        database,
+                        listOf(
+                            cachedRecord("account", "car", "car-revision-1", """{"id":"car","name":"Honda","offbudget":true}"""),
+                            cachedRecord("category", "category-1", "category-revision-1", """{"id":"category-1","name":"Groceries"}"""),
+                        ),
+                    )
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "car",
+                        payeeId = null,
+                        categoryId = "category-removed-after-selection",
+                        amountText = "-1500.00",
+                        dateText = "2026-11-12",
+                        notes = "Balance adjustment",
+                        encryptionPassword = null,
+                        splitLines = listOf(-75_000L to "category-removed-after-selection", -75_000L to "another-removed-category"),
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+                val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                assertEquals(-150_000L, queued.optimisticAmountMinor)
+                assertTrue(""""category":null""" in queued.patchJson)
+                assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
+                assertNull(queued.optimisticCategoryId)
+                assertFalse("subtransactions" in queued.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aNewTransactionLetsRulesChangeItsCategoryOnlyWhenAsked() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository =
+                    seedOwnedBudget(
+                        database,
+                        listOf(
+                            checkingAccount,
+                            foodCategory,
+                        ),
+                    )
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+
+                for ((note, rulesSetCategory) in listOf("kept" to false, "ruled" to true)) {
+                    assertTrue(
+                        session.transactions.createTransaction(
+                            budgetId = "budget-1",
+                            accountId = "checking",
+                            payeeId = null,
+                            categoryId = "food",
+                            amountText = "-10.00",
+                            dateText = "2026-11-12",
+                            notes = note,
+                            encryptionPassword = null,
+                            rulesSetCategory = rulesSetCategory,
+                        ),
+                        session.transactionWriteMessage?.toString(),
+                    )
+                }
+                val patches =
+                    repository
+                        .readPendingWrites("budget-1")
+                        .filter { it.recordType == "transaction" }
+                        .map { Json.parseToJsonElement(it.patchJson).jsonObject }
+                        .associateBy { it.getValue("notes").jsonPrimitive.content }
+                assertFalse(RULES_SET_CATEGORY in patches.getValue("kept"))
+                assertEquals(JsonPrimitive(true), patches.getValue("ruled")[RULES_SET_CATEGORY])
+                assertEquals(JsonPrimitive("food"), patches.getValue("ruled")["category"])
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun queuedSplitCreateCanBeEditedWithoutDroppingItsLines() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository =
+                    seedOwnedBudget(
+                        database,
+                        listOf(
+                            checkingAccount,
+                            foodCategory,
+                            cachedRecord("category", "home", "home-revision-1", """{"id":"home","name":"Home"}"""),
+                        ),
+                    )
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = null,
+                        categoryId = null,
+                        amountText = "-10.00",
+                        dateText = "2026-11-12",
+                        notes = "before",
+                        encryptionPassword = null,
+                        splitLines = listOf(-600L to "food", -400L to "home"),
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+                val queuedCreate = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+
+                assertTrue(
+                    session.transactions.updateSplit(
+                        "budget-1",
+                        SplitEdit(
+                            parentId = queuedCreate.recordId,
+                            lines = listOf(SplitEditLine(null, -700L, "food"), SplitEditLine(null, -300L, "home")),
+                            amountMinor = -1_000L,
+                            notes = "after",
+                            payeeId = null,
+                        ),
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+
+                val updated = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                val body = Json.parseToJsonElement(updated.patchJson).jsonObject
+                val lines = body.getValue("subtransactions") as kotlinx.serialization.json.JsonArray
+                val amounts =
+                    lines.map {
+                        it.jsonObject
+                            .getValue("amount")
+                            .jsonPrimitive.content
+                    }
+                assertEquals(queuedCreate.operationId, updated.operationId)
+                assertEquals("CREATE", updated.action)
+                assertEquals(listOf("-700", "-300"), amounts)
+                assertEquals("after", body.getValue("notes").jsonPrimitive.content)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun transactionCanUseOfflinePayeeWhileSignedOut() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository =
+                    seedOwnedBudget(
+                        database,
+                        listOf(
+                            cachedRecord(
+                                "account",
+                                "account-1",
+                                "account-revision-1",
+                                """{"id":"account-1","name":"Checking","offbudget":false}""",
+                            ),
+                            cachedRecord("category-group", "group-1", "group-revision-1", """{"id":"group-1","name":"Daily"}"""),
+                            cachedRecord(
+                                "category",
+                                "category-1",
+                                "category-revision-1",
+                                """{"id":"category-1","name":"Groceries","group":"group-1"}""",
+                            ),
+                        ),
+                    )
+                val session = signedOutSession(database)
+
+                assertFalse(session.isAuthenticated)
+                session.loadLocalRecords("budget-1")
+                val localPayeeId = session.budgetEdits.createBudgetPayee("budget-1", "Corner Market", null)
+                assertNotNull(localPayeeId)
+
+                assertTrue(session.createGroceries(localPayeeId, "12.50", "Groceries"))
+
+                assertTrue(session.createGroceries(localPayeeId, "-0.02", "Spending"), session.transactionWriteMessage?.toString())
+                val transactions = repository.readPendingWrites("budget-1").filter { it.recordType == "transaction" }
+                assertEquals(-2L, transactions.single { it.optimisticAmountMinor != 1250L }.optimisticAmountMinor)
+                val queuedTransaction = transactions.single { it.optimisticAmountMinor == 1250L }
+                assertEquals("queued", queuedTransaction.status)
+                assertEquals(localPayeeId, queuedTransaction.optimisticPayeeId)
+                assertEquals(localPayeeId, repository.findRecord("budget-1", "transaction", queuedTransaction.recordId)?.payeeId)
+                assertTrue(
+                    repository
+                        .readBudgetMutationQueue()
+                        .items
+                        .flatMap { decodeBudgetReorderQueue(it.patchJson).moves }
+                        .any { it.kind == BudgetReorderKind.CREATE_PAYEE && it.itemId == localPayeeId },
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    private suspend fun TandemMobileSession.queueSchedule(
+        scheduleId: String,
+        action: String,
+        fields: JsonObject? = null,
+        expectedNextDate: String? = null,
+    ) = schedules.manageBudgetSchedule(
+        budgetId = "budget-1",
+        scheduleId = scheduleId,
+        action = action,
+        name = null,
+        encryptionPassword = null,
+        fields = fields,
+        expectedNextDate = expectedNextDate,
+    )
+
+    private suspend fun TandemMobileSession.createGroceries(
+        payeeId: String,
+        amountText: String,
+        notes: String,
+    ) = transactions.createTransaction(
+        budgetId = "budget-1",
+        accountId = "account-1",
+        payeeId = payeeId,
+        categoryId = "category-1",
+        amountText = amountText,
+        dateText = "2026-11-12",
+        notes = notes,
+        encryptionPassword = null,
+    )
+
+    private val checkingAccount =
+        cachedRecord("account", "checking", "checking-revision-1", """{"id":"checking","name":"Checking","offbudget":false}""")
+
+    private val foodCategory = cachedRecord("category", "food", "food-revision-1", """{"id":"food","name":"Food"}""")
+}

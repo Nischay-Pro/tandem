@@ -129,14 +129,16 @@ internal class DragReorderState {
     }
 
     fun currentOrder(fallback: List<String>): List<String> {
-        reorderedItemIds?.let { return it }
-        val held = heldDropOrder ?: return fallback
-        if (orderWhenDropped != null && fallback != orderWhenDropped) {
-            // The list now reflects the drop (or something newer), so stop holding.
-            releaseHeldDrop()
-            return fallback
+        val reordered = reorderedItemIds
+        val held = heldDropOrder
+        val dropShown = orderWhenDropped != null && fallback != orderWhenDropped
+        // The list now reflects the drop (or something newer), so stop holding.
+        if (reordered == null && held != null && dropShown) releaseHeldDrop()
+        return when {
+            reordered != null -> reordered
+            held == null || dropShown -> fallback
+            else -> held
         }
-        return held
     }
 
     /** Stops showing a dropped order, for example when saving it failed. */
@@ -325,11 +327,11 @@ internal fun updateDragReorder(
     val direction = if (dragOffsetPx >= 0f) 1 else -1
     var target = start
     var targetCenter = origin
-    while (target + direction in itemOrder.indices) {
-        val center = rowCenters[itemOrder[target + direction]] ?: break
-        if ((pointer - center) * direction < 0f) break
+    var nextCenter = itemOrder.getOrNull(target + direction)?.let(rowCenters::get)
+    while (nextCenter != null && !((pointer - nextCenter) * direction < 0f)) {
         target += direction
-        targetCenter = center
+        targetCenter = nextCenter
+        nextCenter = itemOrder.getOrNull(target + direction)?.let(rowCenters::get)
     }
     return DragReorderUpdate(reorderItemToIndex(itemOrder, draggedItemId, target), pointer - targetCenter)
 }

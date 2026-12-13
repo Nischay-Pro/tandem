@@ -42,15 +42,30 @@ internal suspend fun replaceLostDeviceKey(
     budgetId: String,
 ): PlanningKeyReplacement {
     settleStartOver(keyring, sync, budgetId)
+    return replacementBlocker(keyring, transport, budgetId) ?: rotateKeys(keyring, sync, budgetId)
+}
+
+private suspend fun replacementBlocker(
+    keyring: PlanningKeyring,
+    transport: PlanningTransport,
+    budgetId: String,
+): PlanningKeyReplacement? {
     if (keyring.pendingStartOver(budgetId) != null) return PlanningKeyReplacement.START_OVER_UNFINISHED
     val local = keyring.key(budgetId)
     val shared = transport.key() ?: return PlanningKeyReplacement.NOT_SHARED_YET
-    if (shared.keyId != PlanningKeys.keyId(local)) return PlanningKeyReplacement.NOT_CURRENT_KEY
+    return PlanningKeyReplacement.NOT_CURRENT_KEY.takeIf { shared.keyId != PlanningKeys.keyId(local) }
+}
+
+private suspend fun rotateKeys(
+    keyring: PlanningKeyring,
+    sync: PlanningSync,
+    budgetId: String,
+): PlanningKeyReplacement {
     val oldRecovery = keyring.recoveryKey(budgetId)
     val newRecovery = PlanningCipher.newKey()
     keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
     keyring.setRecoveryKey(budgetId, newRecovery)
-    val done = sync.rotate(local, PlanningCipher.newKey(), newRecovery) { keyring.replaceKey(budgetId, it) }
+    val done = sync.rotate(keyring.key(budgetId), PlanningCipher.newKey(), newRecovery) { keyring.replaceKey(budgetId, it) }
     if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
     keyring.setPreviousRecoveryKey(budgetId, null)
     return if (done) PlanningKeyReplacement.REPLACED else PlanningKeyReplacement.KEY_CHANGED

@@ -27,7 +27,6 @@ import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_
 import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting_folder_failed
 import app.tandemforactual.ui.generated.resources.session_backup_waiting_for_connection
 import app.tandemforactual.ui.generated.resources.session_backup_waiting_for_wifi
-import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
 
 enum class BackupDestination { FOLDER, WEBDAV }
@@ -97,6 +96,8 @@ data class AutomaticBackupResult(
 
     companion object {
         const val KEY = "internal:auto-backup-last-result"
+        private const val WAITING_FIELD = 3
+        private const val SYNCED_AT_FIELD = 4
 
         fun skipped(problem: BackupProblem) = AutomaticBackupResult(Outcome.SKIPPED, problem)
 
@@ -109,8 +110,8 @@ data class AutomaticBackupResult(
                     Outcome.valueOf(parts[0]),
                     parts[2].takeIf(String::isNotEmpty)?.let(BackupProblem::valueOf),
                     destinations(parts[1]),
-                    destinations(parts.getOrElse(3) { "" }),
-                    parts.getOrNull(4)?.toLongOrNull(),
+                    destinations(parts.getOrElse(WAITING_FIELD) { "" }),
+                    parts.getOrNull(SYNCED_AT_FIELD)?.toLongOrNull(),
                 )
             }.getOrNull()
 
@@ -128,18 +129,29 @@ data class AutomaticBackupResult(
             val problems = mutableListOf<BackupProblem>()
             listOf(BackupDestination.FOLDER to toFolder, BackupDestination.WEBDAV to queueWebDav).forEach { (destination, step) ->
                 step ?: return@forEach
-                try {
-                    step()
-                    if (destination == BackupDestination.WEBDAV) waiting += destination else saved += destination
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    problems += (error as? BackupProblemException)?.problem ?: BackupProblem.valueOf(destination.name)
+                val problem = deliveryProblem(destination, step)
+                when {
+                    problem != null -> problems += problem
+                    destination == BackupDestination.WEBDAV -> waiting += destination
+                    else -> saved += destination
                 }
             }
             val outcome = if (saved.isEmpty() && waiting.isEmpty()) Outcome.FAILED else Outcome.SAVED
             return AutomaticBackupResult(outcome, problems.firstOrNull(), saved, waiting, budgetSyncedAt)
         }
+
+        private suspend fun deliveryProblem(
+            destination: BackupDestination,
+            step: suspend () -> Unit,
+        ): BackupProblem? =
+            try {
+                recoverExpected({
+                    step()
+                    null
+                }) { BackupProblem.valueOf(destination.name) }
+            } catch (error: BackupProblemException) {
+                error.problem
+            }
 
         private fun destinations(value: String): Set<BackupDestination> =
             value
@@ -157,15 +169,8 @@ internal fun automaticBackupSummary(
     settings: AutomaticBackupSettings,
     lastRun: String?,
     result: AutomaticBackupResult?,
-): UiText {
-    val problem = result?.problem
-    val waitingFor =
-        if (settings.network == SyncNetwork.WIFI) {
-            uiText(Res.string.session_backup_waiting_for_wifi)
-        } else {
-            uiText(Res.string.session_backup_waiting_for_connection)
-        }
-    return when {
+): UiText =
+    when {
         !settings.enabled -> {
             uiText(Res.string.session_backup_summary_off)
         }
@@ -174,34 +179,30 @@ internal fun automaticBackupSummary(
             uiText(Res.string.session_backup_summary_choose_destination)
         }
 
-        result?.outcome == AutomaticBackupResult.Outcome.SKIPPED && problem != null -> {
+        else -> {
+            result?.let { resultSummary(settings, it) } ?: lastRunSummary(settings, lastRun, result)
+        }
+    }
+
+private fun resultSummary(
+    settings: AutomaticBackupSettings,
+    result: AutomaticBackupResult,
+): UiText? {
+    val problem = result.problem
+    return when {
+        result.outcome == AutomaticBackupResult.Outcome.SKIPPED && problem != null -> {
             uiText(Res.string.session_backup_summary_skipped, uiText(problem.text))
         }
 
-        result?.outcome == AutomaticBackupResult.Outcome.FAILED && problem != null -> {
+        result.outcome == AutomaticBackupResult.Outcome.FAILED && problem != null -> {
             uiText(Res.string.session_backup_summary_failed, uiText(problem.text))
         }
 
-        result != null && BackupDestination.WEBDAV in result.waiting -> {
-            when {
-                BackupDestination.FOLDER in result.savedTo -> {
-                    uiText(
-                        Res.string.session_backup_summary_folder_saved_webdav_waiting,
-                        waitingFor,
-                    )
-                }
-
-                problem != null -> {
-                    uiText(Res.string.session_backup_summary_webdav_waiting_folder_failed, waitingFor)
-                }
-
-                else -> {
-                    uiText(Res.string.session_backup_summary_webdav_waiting, waitingFor)
-                }
-            }
+        BackupDestination.WEBDAV in result.waiting -> {
+            webDavWaitingSummary(settings, result)
         }
 
-        result?.outcome == AutomaticBackupResult.Outcome.SAVED && problem != null -> {
+        result.outcome == AutomaticBackupResult.Outcome.SAVED && problem != null -> {
             if (BackupDestination.FOLDER in result.savedTo) {
                 uiText(Res.string.session_backup_summary_folder_saved_webdav_failed)
             } else {
@@ -209,16 +210,48 @@ internal fun automaticBackupSummary(
             }
         }
 
-        lastRun != null -> {
-            savedPlace(settings, result)?.let { uiText(Res.string.session_backup_summary_last_run_in, lastRun, it) }
-                ?: uiText(Res.string.session_backup_summary_last_run, lastRun)
-        }
-
         else -> {
-            uiText(Res.string.session_backup_summary_waiting_first)
+            null
         }
     }
 }
+
+private fun webDavWaitingSummary(
+    settings: AutomaticBackupSettings,
+    result: AutomaticBackupResult,
+): UiText {
+    val waitingFor =
+        if (settings.network == SyncNetwork.WIFI) {
+            uiText(Res.string.session_backup_waiting_for_wifi)
+        } else {
+            uiText(Res.string.session_backup_waiting_for_connection)
+        }
+    return when {
+        BackupDestination.FOLDER in result.savedTo -> {
+            uiText(Res.string.session_backup_summary_folder_saved_webdav_waiting, waitingFor)
+        }
+
+        result.problem != null -> {
+            uiText(Res.string.session_backup_summary_webdav_waiting_folder_failed, waitingFor)
+        }
+
+        else -> {
+            uiText(Res.string.session_backup_summary_webdav_waiting, waitingFor)
+        }
+    }
+}
+
+private fun lastRunSummary(
+    settings: AutomaticBackupSettings,
+    lastRun: String?,
+    result: AutomaticBackupResult?,
+): UiText =
+    if (lastRun != null) {
+        savedPlace(settings, result)?.let { uiText(Res.string.session_backup_summary_last_run_in, lastRun, it) }
+            ?: uiText(Res.string.session_backup_summary_last_run, lastRun)
+    } else {
+        uiText(Res.string.session_backup_summary_waiting_first)
+    }
 
 /** Where the last backup went, by the folder's name or the WebDAV server's host, when it's known. */
 internal fun savedPlace(

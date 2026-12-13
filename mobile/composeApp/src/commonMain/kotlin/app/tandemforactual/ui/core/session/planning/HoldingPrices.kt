@@ -5,7 +5,7 @@ import app.tandemforactual.api.client.PriceException
 import app.tandemforactual.api.client.PriceSource
 import app.tandemforactual.api.client.YahooPriceSource
 import app.tandemforactual.data.planning.Holding
-import kotlinx.coroutines.CancellationException
+import app.tandemforactual.ui.core.session.recoverExpected
 
 /** Opens a price source; only used once the person turns investment prices on. */
 internal val LocalPriceSource = staticCompositionLocalOf<() -> PriceSource> { { YahooPriceSource.connect() } }
@@ -40,32 +40,40 @@ internal suspend fun fetchHoldingPrices(
     val unknown = mutableListOf<String>()
     for (holding in holdingsDueForPrice(holdings, today)) {
         val problem =
-            try {
-                val quote = source.quote(holding.name)
-                updated +=
-                    holding.copy(
-                        priceMinor = quote.priceMinor,
-                        currency = quote.currency.takeIf { it != accountCurrency },
-                        pricedOn = today,
-                        priceFetched = true,
-                    )
-                null
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: PriceException.UnknownSymbol) {
-                unknown += holding.name
-                null
-            } catch (_: PriceException.RateLimited) {
-                PriceFetchProblem.BUSY
-            } catch (_: PriceException.BadResponse) {
-                PriceFetchProblem.UNREADABLE
-            } catch (_: Exception) {
-                PriceFetchProblem.UNREACHABLE
-            }
+            recoverExpected({ priceHolding(holding, source, accountCurrency, today, updated, unknown) }) { PriceFetchProblem.UNREACHABLE }
         if (problem != null) return PriceFetchResult(updated, unknown, problem)
     }
     return PriceFetchResult(updated, unknown, null)
 }
+
+private suspend fun priceHolding(
+    holding: Holding,
+    source: PriceSource,
+    accountCurrency: String,
+    today: String,
+    updated: MutableList<Holding>,
+    unknown: MutableList<String>,
+): PriceFetchProblem? =
+    try {
+        val quote = source.quote(holding.name)
+        updated +=
+            holding.copy(
+                priceMinor = quote.priceMinor,
+                currency = quote.currency.takeIf { it != accountCurrency },
+                pricedOn = today,
+                priceFetched = true,
+            )
+        null
+    } catch (_: PriceException.UnknownSymbol) {
+        unknown += holding.name
+        null
+    } catch (_: PriceException.RateLimited) {
+        PriceFetchProblem.BUSY
+    } catch (_: PriceException.BadResponse) {
+        PriceFetchProblem.UNREADABLE
+    } catch (_: PriceException.Unreachable) {
+        PriceFetchProblem.UNREACHABLE
+    }
 
 /**
  * Lookups already made this run, so leaving and reopening an account doesn't ask the server again, and a busy or

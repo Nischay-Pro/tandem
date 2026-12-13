@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetMutationFailureDisposition
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
+import app.tandemforactual.ui.core.session.HttpStatus
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.awaitCategoryCreateRefresh
 import app.tandemforactual.ui.core.session.awaitCategoryGroupRefresh
@@ -44,14 +45,6 @@ import app.tandemforactual.ui.generated.resources.session_queue_saved_waiting_re
 import app.tandemforactual.ui.generated.resources.session_queue_sign_in_to_send
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection_refresh
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_recovery
-
-/** Outcome of a sent edit, as reported by Actual. */
-internal data class BudgetSendOutcome(
-    val refreshFailed: Boolean,
-    val operationOutcomeUncertain: Boolean,
-    val operationResultUnavailable: Boolean,
-    val resultRefreshSucceeded: Boolean,
-)
 
 /** After an edit is sent: records the ids Actual gave anything new, marks the stored mutation, and moves the queue on. */
 internal suspend fun BudgetEditQueue.settleAfterSend(
@@ -121,15 +114,7 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
     actionOutcome: BudgetActionOutcome,
 ): BudgetSendOutcome {
     val refreshFailed = actionOutcome.appliedButRefreshFailed
-    val failureDisposition = budgetMutationFailureDisposition(actionOutcome.errorCode)
-    val operationOutcomeUncertain =
-        failureDisposition in
-            setOf(
-                BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
-                BudgetMutationFailureDisposition.OPERATION_UNCERTAIN,
-            ) ||
-            actionOutcome.httpStatus == 408 ||
-            actionOutcome.httpStatus in 500..599
+    val operationOutcomeUncertain = actionOutcome.leftOutcomeUncertain()
     val operationResultUnavailable = budgetMutationNeedsRefresh(actionOutcome.errorCode)
     val resultRefreshSucceeded =
         operationResultUnavailable &&
@@ -161,7 +146,7 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
         host.repository?.returnBudgetMutationToQueue(request.operationId, "sign-in-required")
     } else if (actionOutcome.errorCode == "operation_rejected") {
         host.repository?.markBudgetMutationRejected(request.operationId, "operation_rejected")
-    } else if (actionOutcome.httpStatus == 409) {
+    } else if (actionOutcome.httpStatus == HttpStatus.CONFLICT) {
         host.repository?.markBudgetMutationConflict(request.operationId, actionOutcome.errorCode ?: "http-409")
     } else if (actionOutcome.shouldRetry) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, actionOutcome.errorCode ?: "retry-later")
@@ -174,6 +159,16 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
     return BudgetSendOutcome(refreshFailed, operationOutcomeUncertain, operationResultUnavailable, resultRefreshSucceeded)
 }
 
+/** Actual may or may not have applied the edit, so it has to be checked before anything else is sent. */
+private fun BudgetActionOutcome.leftOutcomeUncertain(): Boolean =
+    budgetMutationFailureDisposition(errorCode) in
+        setOf(
+            BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
+            BudgetMutationFailureDisposition.OPERATION_UNCERTAIN,
+        ) ||
+        httpStatus == HttpStatus.REQUEST_TIMEOUT ||
+        httpStatus in HttpStatus.SERVER_ERROR
+
 /** Next queue state for creates, renames and their refreshes, or null when the general rules apply. */
 private fun BudgetEditQueue.createdRecordQueue(
     queue: BudgetReorderQueueState,
@@ -184,75 +179,122 @@ private fun BudgetEditQueue.createdRecordQueue(
     createdCategoryIdAfterAction: String?,
     createdPayeeIdAfterAction: String?,
     createdAccountIdAfterAction: String?,
-): BudgetReorderQueueState? {
-    var next: BudgetReorderQueueState? = null
-    if (request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP && refreshFailed && createdCategoryGroupIdAfterAction != null) {
-        next =
-            queue.awaitCategoryGroupRefresh(
-                request,
-                createdCategoryGroupIdAfterAction,
-                BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE,
-                uiText(Res.string.session_queue_created_waiting_refresh),
-            )
-    } else if (request.kind == BudgetReorderKind.RENAME_CATEGORY_GROUP && refreshFailed) {
-        next =
+): BudgetReorderQueueState? =
+    when {
+        request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP -> {
+            createdGroupQueue(queue, request, moved, refreshFailed, createdCategoryGroupIdAfterAction)
+        }
+
+        request.kind == BudgetReorderKind.CREATE_CATEGORY -> {
+            createdCategoryQueue(queue, request, moved, refreshFailed, createdCategoryIdAfterAction)
+        }
+
+        request.kind == BudgetReorderKind.RENAME_CATEGORY_GROUP && refreshFailed -> {
             queue.awaitCategoryGroupRefresh(
                 request,
                 request.itemId,
                 BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
                 uiText(Res.string.session_queue_renamed_waiting_refresh),
             )
-    } else if (request.kind == BudgetReorderKind.RENAME_CATEGORY && refreshFailed) {
-        next = queue.awaitRefresh(request, uiText(Res.string.session_queue_renamed_waiting_refresh))
-    } else if (request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP && moved && createdCategoryGroupIdAfterAction != null) {
-        next = queue.completeCategoryGroupCreate(request, createdCategoryGroupIdAfterAction)
-    } else if (request.kind == BudgetReorderKind.CREATE_CATEGORY && refreshFailed && createdCategoryIdAfterAction != null) {
-        next =
-            queue.awaitCategoryCreateRefresh(
+        }
+
+        request.kind == BudgetReorderKind.RENAME_CATEGORY && refreshFailed -> {
+            queue.awaitRefresh(request, uiText(Res.string.session_queue_renamed_waiting_refresh))
+        }
+
+        request.kind == BudgetReorderKind.CREATE_PAYEE && createdPayeeIdAfterAction != null -> {
+            queue.complete(request, refreshFailed, uiText(Res.string.session_queue_added_waiting_refresh))
+        }
+
+        request.kind != BudgetReorderKind.CREATE_ACCOUNT || createdAccountIdAfterAction == null -> {
+            null
+        }
+
+        refreshFailed -> {
+            queue.awaitRefresh(request, uiText(Res.string.session_queue_created_waiting_refresh))
+        }
+
+        else -> {
+            queue.complete(request, refreshFailed = false, message = null)
+        }
+    }
+
+private fun BudgetEditQueue.createdGroupQueue(
+    queue: BudgetReorderQueueState,
+    request: QueuedBudgetReorder,
+    moved: Boolean,
+    refreshFailed: Boolean,
+    createdGroupId: String?,
+): BudgetReorderQueueState? =
+    when {
+        refreshFailed && createdGroupId != null -> {
+            queue.awaitCategoryGroupRefresh(
                 request,
-                createdCategoryIdAfterAction,
+                createdGroupId,
+                BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE,
                 uiText(Res.string.session_queue_created_waiting_refresh),
             )
-    } else if (request.kind == BudgetReorderKind.CREATE_CATEGORY && moved && createdCategoryIdAfterAction != null) {
-        next = queue.completeCategoryCreate(request, createdCategoryIdAfterAction)
-    } else if (request.kind == BudgetReorderKind.CREATE_PAYEE && createdPayeeIdAfterAction != null) {
-        next =
-            queue.complete(
-                request,
-                refreshFailed,
-                uiText(Res.string.session_queue_added_waiting_refresh),
-            )
-    } else if (request.kind == BudgetReorderKind.CREATE_ACCOUNT && createdAccountIdAfterAction != null && refreshFailed) {
-        next = queue.awaitRefresh(request, uiText(Res.string.session_queue_created_waiting_refresh))
-    } else if (request.kind == BudgetReorderKind.CREATE_ACCOUNT && createdAccountIdAfterAction != null) {
-        next = queue.complete(request, refreshFailed = false, message = null)
-    } else if (request.refreshOnly && request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP && moved) {
-        val actualGroupId = host.categoryGroupRecords.firstOrNull { it.displayName == request.name }?.recordId
-        next =
+        }
+
+        moved && createdGroupId != null -> {
+            queue.completeCategoryGroupCreate(request, createdGroupId)
+        }
+
+        !request.refreshOnly || !moved -> {
+            null
+        }
+
+        else -> {
+            val actualGroupId = host.categoryGroupRecords.firstOrNull { it.displayName == request.name }?.recordId
             if (actualGroupId != null) {
                 queue.completeCategoryGroupCreate(request, actualGroupId)
             } else {
                 queue.awaitRefresh(request, uiText(Res.string.session_queue_saved_refreshing_group))
             }
-    } else if (request.refreshOnly && request.kind == BudgetReorderKind.CREATE_CATEGORY && moved) {
-        val actualCategoryId =
-            host.categoryRecords
-                .firstOrNull { record ->
-                    record.displayName == request.name &&
-                        record.recordBody()?.let { body ->
-                            body.stringValue("group") == request.parentGroupId ||
-                                body.stringValue("group_id") == request.parentGroupId
-                        } == true
-                }?.recordId
-        next =
+        }
+    }
+
+private fun BudgetEditQueue.createdCategoryQueue(
+    queue: BudgetReorderQueueState,
+    request: QueuedBudgetReorder,
+    moved: Boolean,
+    refreshFailed: Boolean,
+    createdCategoryId: String?,
+): BudgetReorderQueueState? =
+    when {
+        refreshFailed && createdCategoryId != null -> {
+            queue.awaitCategoryCreateRefresh(
+                request,
+                createdCategoryId,
+                uiText(Res.string.session_queue_created_waiting_refresh),
+            )
+        }
+
+        moved && createdCategoryId != null -> {
+            queue.completeCategoryCreate(request, createdCategoryId)
+        }
+
+        !request.refreshOnly || !moved -> {
+            null
+        }
+
+        else -> {
+            val actualCategoryId =
+                host.categoryRecords
+                    .firstOrNull { record ->
+                        record.displayName == request.name &&
+                            record.recordBody()?.let { body ->
+                                body.stringValue("group") == request.parentGroupId ||
+                                    body.stringValue("group_id") == request.parentGroupId
+                            } == true
+                    }?.recordId
             if (actualCategoryId != null) {
                 queue.completeCategoryCreate(request, actualCategoryId)
             } else {
                 queue.awaitRefresh(request, uiText(Res.string.session_queue_saved_refreshing_category))
             }
+        }
     }
-    return next
-}
 
 private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     request: QueuedBudgetReorder,
@@ -277,7 +319,7 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     } else if (operationOutcomeUncertain) {
         val message = budgetMutationFailureMessage(actionOutcome.errorCode)
         updateBudgetReorderQueue { it.holdForReview(request, message) }
-    } else if (actionOutcome.httpStatus == 409) {
+    } else if (actionOutcome.httpStatus == HttpStatus.CONFLICT) {
         host.withoutBudgetActionFeedback {
             host.synchronize(
                 request.budgetId,
