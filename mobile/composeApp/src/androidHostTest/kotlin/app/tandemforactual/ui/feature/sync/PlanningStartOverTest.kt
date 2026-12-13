@@ -48,7 +48,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class PlanningStartOverTest : PlanningStartOverFixture() {
+internal class PlanningStartOverTest : PlanningStartOverFixture() {
     @Test
     fun aDeviceWithoutTheRecoveryKeyStartsOverAfterConfirmingAndSavesTheNewKey() {
         val phone = device()

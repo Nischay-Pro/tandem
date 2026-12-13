@@ -46,7 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class PlanningStartOverRecoveryTest : PlanningStartOverFixture() {
+internal class PlanningStartOverRecoveryTest : PlanningStartOverFixture() {
     @Test
     fun anEncryptedBudgetNeverStartsOver() {
         syncedPhone()

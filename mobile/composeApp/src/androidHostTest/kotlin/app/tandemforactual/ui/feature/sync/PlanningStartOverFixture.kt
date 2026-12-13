@@ -51,7 +51,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 
-abstract class PlanningStartOverFixture {
+internal abstract class PlanningStartOverFixture {
     protected class SharedFolder : DeviceFolderFiles {
         val files = linkedMapOf<String, ByteArray>()
 
