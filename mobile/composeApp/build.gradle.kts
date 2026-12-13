@@ -83,17 +83,19 @@ abstract class GenerateTranslationCoverage : DefaultTask() {
         .filterKeys { !Regex("^en(-|$)").containsMatchIn(it) }
         .mapValues { (_, names) -> english.intersect(names).size * 100 / english.size }
         .toSortedMap()
-    val entries = coverage.entries.joinToString("") { (tag, percent) -> "        \"$tag\" to $percent,\n" }
+    val entries = coverage.entries.joinToString("") { (tag, percent) -> """        "$tag" to $percent,""" + "\n" }
     val file = outputDirectory.file("app/tandemforactual/ui/core/format/TranslationCoverage.kt").get().asFile
     file.parentFile.mkdirs()
-    file.writeText(
-      "package app.tandemforactual.ui.core.format\n\n" +
-        "/** Generated during the build: the share of English strings each language translates. */\n" +
-        "internal val TRANSLATION_COVERAGE: Map<String, Int> =\n" +
-        "    mapOf(\n" +
-        entries +
-        "    )\n",
-    )
+    val header =
+      """
+      package app.tandemforactual.ui.core.format
+
+      /** Generated during the build: the share of English strings each language translates. */
+      internal val TRANSLATION_COVERAGE: Map<String, Int> =
+          mapOf(
+
+      """.trimIndent()
+    file.writeText(header + entries + "    )\n")
   }
 
   private fun resourceNames(file: File): Set<String> {
@@ -118,13 +120,16 @@ val generateTranslationCoverage =
     outputDirectory.set(layout.buildDirectory.dir("generated/translationCoverage/commonMain/kotlin"))
   }
 
+val svgIconPackConsumers =
+  setOf(
+    "copyAndroidMainComposeResourcesToAndroidAssets",
+    "prepareComposeResourcesTaskForCommonMain",
+    "copyNonXmlValueResourcesForCommonMain",
+    "convertXmlValueResourcesForCommonMain",
+  )
+
 tasks.configureEach {
-  if (
-    name == "copyAndroidMainComposeResourcesToAndroidAssets" ||
-    name == "prepareComposeResourcesTaskForCommonMain" ||
-    name == "copyNonXmlValueResourcesForCommonMain" ||
-    name == "convertXmlValueResourcesForCommonMain"
-  ) {
+  if (name in svgIconPackConsumers) {
     dependsOn(generateTheSvgIconPack)
   }
 }

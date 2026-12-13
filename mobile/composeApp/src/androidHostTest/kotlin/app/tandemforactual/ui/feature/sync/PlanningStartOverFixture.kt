@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.DeviceFolderFiles
 import app.tandemforactual.data.planning.DevicePlanningFolder
