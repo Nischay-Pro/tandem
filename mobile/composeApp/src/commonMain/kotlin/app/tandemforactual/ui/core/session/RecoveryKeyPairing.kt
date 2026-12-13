@@ -30,7 +30,7 @@ internal sealed interface RecoveryKeyScan {
 internal fun recoveryKeyBudgetTag(budgetId: String): String =
     PlanningKeys
         .hkdf(budgetId.encodeToByteArray(), ByteArray(0), budgetTagInfo, BUDGET_TAG_BYTES)
-        .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+        .toHexString()
 
 /** The QR code text that hands [key] to a new device: a version, the budget's tag and the key, nothing else. */
 @OptIn(ExperimentalEncodingApi::class)

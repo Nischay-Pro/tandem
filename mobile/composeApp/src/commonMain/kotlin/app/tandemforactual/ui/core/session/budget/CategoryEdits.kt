@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.generated.resources.Res
@@ -29,7 +30,7 @@ internal suspend fun BudgetEdits.renameBudgetCategory(
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_required)
         return false
     }
-    if (cleanName.length > 100) {
+    if (cleanName.length > MAX_NAME_LENGTH) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_too_long)
         return false
     }
@@ -50,7 +51,7 @@ internal suspend fun BudgetEdits.createBudgetCategory(
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_required)
         return null
     }
-    if (cleanName.length > 100) {
+    if (cleanName.length > MAX_NAME_LENGTH) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_too_long)
         return null
     }
@@ -70,7 +71,7 @@ internal suspend fun BudgetEdits.createBudgetCategoryGroup(
     idempotencyKey: String? = null,
 ): String? {
     val cleanName = name.trim()
-    if (cleanName.isBlank() || cleanName.length > 100) {
+    if (cleanName.isBlank() || cleanName.length > MAX_NAME_LENGTH) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_invalid)
         return null
     }

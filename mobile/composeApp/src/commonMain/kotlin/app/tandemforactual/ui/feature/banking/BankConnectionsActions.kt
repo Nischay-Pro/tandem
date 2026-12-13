@@ -16,7 +16,7 @@ import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.generated.resources.Res
@@ -92,7 +92,7 @@ internal class BankConnectionsActions(
         scope.launch {
             try {
                 ui.providerStates[provider.source] =
-                    runCatchingExceptCancellation { mobileSession.banking.loadBankProviderAccounts(provider, state.selectedBudgetId) }.fold(
+                    expectedResult { mobileSession.banking.loadBankProviderAccounts(provider, state.selectedBudgetId) }.fold(
                         { access ->
                             access.accounts?.let { BankProviderState.Ready(it, access.source ?: BankCredentialSource.SERVER) }
                                 ?: BankProviderState.NotSetUp(access.source)
@@ -139,7 +139,7 @@ internal class BankConnectionsActions(
         ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = true, error = null) ?: return
         scope.launch {
             try {
-                runCatchingExceptCancellation { change() }.fold(
+                expectedResult { change() }.fold(
                     {
                         ui.simpleFinSetup = null
                         loadAccounts(SimpleFin)

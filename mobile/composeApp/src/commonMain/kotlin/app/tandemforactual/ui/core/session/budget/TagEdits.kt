@@ -12,14 +12,6 @@ import app.tandemforactual.ui.generated.resources.session_tag_discover_failed
 import app.tandemforactual.ui.generated.resources.session_tag_name_invalid
 import app.tandemforactual.ui.generated.resources.session_tag_save_failed
 
-/** What the tag editor saves: [name] without its `#`, and [color] as Actual stores it. */
-internal data class TagDraft(
-    val name: String,
-    val color: String?,
-    val description: String,
-    val hidden: Boolean = false,
-)
-
 private fun BudgetEdits.validName(name: String): String? {
     val clean = noteTagName(name)
     if (clean == null) host.feedback.budgetActionMessage = uiText(Res.string.session_tag_name_invalid)

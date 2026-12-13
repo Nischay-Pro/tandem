@@ -10,16 +10,17 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.ACTIVITY_TRANSACTION_PAGE_SIZE
 import app.tandemforactual.ui.core.session.SessionHost
-import app.tandemforactual.ui.core.session.activity.ActivityController
 import app.tandemforactual.ui.core.session.activityTransactionRefreshLimit
 import app.tandemforactual.ui.core.session.mergeRefreshedActivityTransactions
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.AccountActivitySnapshot
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_activity_older_failed
 import app.tandemforactual.ui.generated.resources.session_activity_refresh_failed
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+
+private const val CACHED_ACCOUNT_ACTIVITY_LIMIT = 8
 
 /** Activity transactions loaded a page at a time, and per-account activity kept for quick returns. */
 internal class ActivityController(
@@ -79,31 +80,31 @@ internal class ActivityController(
             isLoadingActivityTransactions = true
             activityTransactionPageError = null
             try {
-                val page =
-                    localRepository.findTransactionPage(
-                        budgetId = budgetId,
-                        cursorDate = activityCursorDate,
-                        cursorId = activityCursorId,
-                        limit = ACTIVITY_TRANSACTION_PAGE_SIZE,
-                    )
-                if (activityTransactionPageBudgetId != budgetId) return
-                val knownIds = activityTransactionRecords.asSequence().map(BudgetRecordEntity::recordId).toHashSet()
-                val newRecords = page.filterNot { it.recordId in knownIds }
-                if (newRecords.isNotEmpty()) {
-                    Snapshot.withMutableSnapshot {
-                        activityTransactionRecords.addAll(newRecords)
-                        activityTransactionRecordsVersion += 1
-                    }
-                }
-                page.lastOrNull()?.let { last ->
-                    activityCursorDate = last.recordDate
-                    activityCursorId = last.recordId
-                }
-                hasMoreActivityTransactions = page.size == ACTIVITY_TRANSACTION_PAGE_SIZE
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                activityTransactionPageError = uiText(Res.string.session_activity_older_failed)
+                recoverExpected(
+                    {
+                        val page =
+                            localRepository.findTransactionPage(
+                                budgetId = budgetId,
+                                cursorDate = activityCursorDate,
+                                cursorId = activityCursorId,
+                                limit = ACTIVITY_TRANSACTION_PAGE_SIZE,
+                            )
+                        if (activityTransactionPageBudgetId != budgetId) return
+                        val knownIds = activityTransactionRecords.asSequence().map(BudgetRecordEntity::recordId).toHashSet()
+                        val newRecords = page.filterNot { it.recordId in knownIds }
+                        if (newRecords.isNotEmpty()) {
+                            Snapshot.withMutableSnapshot {
+                                activityTransactionRecords.addAll(newRecords)
+                                activityTransactionRecordsVersion += 1
+                            }
+                        }
+                        page.lastOrNull()?.let { last ->
+                            activityCursorDate = last.recordDate
+                            activityCursorId = last.recordId
+                        }
+                        hasMoreActivityTransactions = page.size == ACTIVITY_TRANSACTION_PAGE_SIZE
+                    },
+                ) { activityTransactionPageError = uiText(Res.string.session_activity_older_failed) }
             } finally {
                 isLoadingActivityTransactions = false
             }
@@ -123,27 +124,33 @@ internal class ActivityController(
             val previouslyHadMore = hasMoreActivityTransactions
             isLoadingActivityTransactions = true
             try {
-                val refreshed = localRepository.findTransactionPage(budgetId = budgetId, limit = refreshLimit)
-                if (activityTransactionPageBudgetId != budgetId) return
-                val merged = mergeRefreshedActivityTransactions(previouslyLoaded, refreshed, pageIsComplete = refreshed.size < refreshLimit)
-                Snapshot.withMutableSnapshot {
-                    activityTransactionRecords.clear()
-                    activityTransactionRecords.addAll(merged)
-                    activityTransactionRecordsVersion += 1
-                }
-                merged.lastOrNull()?.let { last ->
-                    activityCursorDate = last.recordDate
-                    activityCursorId = last.recordId
-                } ?: run {
-                    activityCursorDate = null
-                    activityCursorId = ""
-                }
-                hasMoreActivityTransactions = previouslyHadMore || refreshed.size == refreshLimit
-                activityTransactionPageError = null
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                activityTransactionPageError = uiText(Res.string.session_activity_refresh_failed)
+                recoverExpected(
+                    {
+                        val refreshed = localRepository.findTransactionPage(budgetId = budgetId, limit = refreshLimit)
+                        if (activityTransactionPageBudgetId != budgetId) return
+                        val merged =
+                            mergeRefreshedActivityTransactions(
+                                previouslyLoaded,
+                                refreshed,
+                                pageIsComplete =
+                                    refreshed.size < refreshLimit,
+                            )
+                        Snapshot.withMutableSnapshot {
+                            activityTransactionRecords.clear()
+                            activityTransactionRecords.addAll(merged)
+                            activityTransactionRecordsVersion += 1
+                        }
+                        merged.lastOrNull()?.let { last ->
+                            activityCursorDate = last.recordDate
+                            activityCursorId = last.recordId
+                        } ?: run {
+                            activityCursorDate = null
+                            activityCursorId = ""
+                        }
+                        hasMoreActivityTransactions = previouslyHadMore || refreshed.size == refreshLimit
+                        activityTransactionPageError = null
+                    },
+                ) { activityTransactionPageError = uiText(Res.string.session_activity_refresh_failed) }
             } finally {
                 isLoadingActivityTransactions = false
             }
@@ -172,7 +179,7 @@ internal class ActivityController(
     ) {
         if (budgetId.isBlank() || accountId.isBlank()) return
         accountActivitySnapshots["$budgetId\u001f$accountId"] = snapshot
-        while (accountActivitySnapshots.size > 8) {
+        while (accountActivitySnapshots.size > CACHED_ACCOUNT_ACTIVITY_LIMIT) {
             accountActivitySnapshots.remove(accountActivitySnapshots.keys.first())
         }
     }

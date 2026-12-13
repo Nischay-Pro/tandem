@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.PlanningHistory
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.planning_change_redone
@@ -13,19 +14,12 @@ import app.tandemforactual.ui.generated.resources.session_redo
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
-import kotlinx.coroutines.CancellationException
 
 private const val HISTORY_LIMIT = 50
 
 /** The budget's recent planning changes for Change history, or null when they can't be read. */
 internal suspend fun PlanningController.changeHistory(budgetId: String): PlanningHistory? =
-    try {
-        planningStore(budgetId)?.history(HISTORY_LIMIT)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        null
-    }
+    expectedResult { planningStore(budgetId)?.history(HISTORY_LIMIT) }.getOrNull()
 
 /** Undoes one planning change from Change history by writing the earlier values as new changes; null when it couldn't. */
 internal suspend fun PlanningController.undoChange(
@@ -33,13 +27,7 @@ internal suspend fun PlanningController.undoChange(
     changeId: String,
 ): UndoResult? {
     val store = writableStore(budgetId) ?: return null
-    return try {
-        store.undo(changeId)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        null
-    }
+    return expectedResult { store.undo(changeId) }.getOrNull()
 }
 
 /**
@@ -75,13 +63,7 @@ private suspend fun TandemMobileSession.revertPlanning(
 ) {
     val store = planning.writableStore(budgetId) ?: return
     val result =
-        try {
-            store.changeMark() to store.undoSince(mark)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            null
-        }
+        expectedResult { store.changeMark() to store.undoSince(mark) }.getOrNull()
     when {
         result == null -> {
             transactions.showNotice(uiText(Res.string.session_undo_change_failed), budgetId, InlineMessageKind.ERROR)

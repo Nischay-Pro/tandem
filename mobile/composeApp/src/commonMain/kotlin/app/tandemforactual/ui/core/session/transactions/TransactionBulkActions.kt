@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.store.BulkMergeIssue
+import app.tandemforactual.data.store.BulkMergePlan
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.bulkDuplicatePatch
@@ -99,20 +100,31 @@ internal suspend fun TransactionController.mergeTransactions(
 ): Boolean {
     if (!canWriteBulk()) return false
     val selection = readBulkSelection(budgetId, ids) ?: return false
-    val (plan, issue) = planBulkMerge(selection.targets)
+    val planned = planBulkMerge(selection.targets)
+    val plan = planned.first
     if (plan == null) {
-        host.reportTransactionWriteMessage(bulkMergeIssueMessage(issue))
+        host.reportTransactionWriteMessage(bulkMergeIssueMessage(planned.second))
         return false
     }
+    val writes = mergeWrites(selection, budgetId, plan)
+    if (writes == null) {
+        host.reportTransactionWriteMessage(uiText(Res.string.session_bulk_merge_sync_first))
+        return false
+    }
+    return enqueueBulk(budgetId, writes, uiText(Res.string.session_bulk_merged))
+}
+
+private fun TransactionController.mergeWrites(
+    selection: BulkSelection,
+    budgetId: String,
+    plan: BulkMergePlan,
+): List<BulkWrite>? {
     val now = host.nowEpochMillis()
     val waiting = listOf(plan.keep, plan.drop).any { selection.pending[it.id].orEmpty().isNotEmpty() }
     val keep = if (plan.keepFields.isEmpty()) null else selection.updateWrite(budgetId, plan.keep.id, plan.keepFields, now)
     val drop = selection.deleteWrite(budgetId, plan.drop.id, now)
-    if (waiting || drop == null || (keep == null && plan.keepFields.isNotEmpty())) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_bulk_merge_sync_first))
-        return false
-    }
-    return enqueueBulk(budgetId, listOfNotNull(keep, drop), uiText(Res.string.session_bulk_merged))
+    val keepRefused = keep == null && plan.keepFields.isNotEmpty()
+    return listOfNotNull(keep, drop).takeUnless { waiting || drop == null || keepRefused }
 }
 
 /** Why two transactions can't merge, or null when they can. */

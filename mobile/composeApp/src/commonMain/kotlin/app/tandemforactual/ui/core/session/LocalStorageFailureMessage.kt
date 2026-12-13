@@ -17,16 +17,24 @@ private val storageFullIndicators =
 internal fun localStorageFailureMessage(
     error: Throwable,
     fallback: UiText,
-): UiText {
-    val visited = mutableSetOf<Throwable>()
+): UiText =
+    when (val decisive = causeChain(error).firstOrNull { it is BudgetReadOnlyException || it.reportsStorageFull() }) {
+        null -> fallback
+        is BudgetReadOnlyException -> readOnlyRefusalText(decisive.reason)
+        else -> uiText(Res.string.session_storage_full)
+    }
+
+private fun Throwable.reportsStorageFull(): Boolean {
+    val text = message?.lowercase().orEmpty()
+    return storageFullIndicators.any(text::contains)
+}
+
+private fun causeChain(error: Throwable): List<Throwable> {
+    val chain = mutableListOf<Throwable>()
     var cause: Throwable? = error
-    while (cause != null && visited.add(cause)) {
-        if (cause is BudgetReadOnlyException) return readOnlyRefusalText(cause.reason)
-        val message = cause.message?.lowercase().orEmpty()
-        if (storageFullIndicators.any(message::contains)) {
-            return uiText(Res.string.session_storage_full)
-        }
+    while (cause != null && cause !in chain) {
+        chain += cause
         cause = cause.cause
     }
-    return fallback
+    return chain
 }

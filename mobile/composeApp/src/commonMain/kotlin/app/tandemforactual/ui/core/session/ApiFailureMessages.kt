@@ -74,49 +74,56 @@ internal fun apiFailureMessage(
     host: String? = null,
     deviceOffline: Boolean = DeviceConnectivity.isOffline,
 ): UiText {
-    val effectiveStatus = apiFailureHttpStatus(errorCode, httpStatus)
-    return when (errorCode) {
-        "actual_only" -> uiText(Res.string.session_api_actual_only)
-        READ_ONLY_ERROR -> uiText(Res.string.session_read_only_mode)
-        "address_unreachable", "network-error" -> unreachableMessage(host, deviceOffline)
-        "certificate_untrusted" -> uiText(Res.string.session_api_certificate_untrusted)
-        "actual_unavailable" -> uiText(Res.string.session_api_actual_unavailable)
-        "server_unavailable" -> uiText(Res.string.session_api_server_unavailable)
-        "rate_limited" -> uiText(Res.string.session_api_rate_limited)
-        "tandem_not_ready" -> uiText(Res.string.session_api_tandem_not_ready)
-        "server_timeout" -> uiText(Res.string.session_api_server_timeout)
-        "tandem_route_unavailable" -> uiText(Res.string.session_api_tandem_route_unavailable)
-        "invalid_credentials" -> uiText(Res.string.session_api_invalid_credentials)
-        "invalid_budget_password" -> uiText(Res.string.session_api_invalid_budget_password)
-        "invalid_device_credential", "sign_in_expired" -> uiText(Res.string.session_api_invalid_device_credential)
-        "sign_in_required" -> uiText(Res.string.session_api_sign_in_required)
-        "api_key_not_allowed" -> uiText(Res.string.session_api_key_not_allowed)
-        "permission_denied" -> uiText(Res.string.session_api_key_bank_permission)
-        "file_access_denied" -> uiText(Res.string.session_api_key_budget_access)
-        "bank_sync_failed" -> uiText(Res.string.session_api_bank_sync_failed)
-        "bank_sync_busy" -> uiText(Res.string.session_api_bank_sync_busy)
-        "duplicate_imported_id" -> uiText(Res.string.session_api_duplicate_imported_id)
-        "statement_preview_failed" -> uiText(Res.string.session_api_statement_preview_failed)
-        "actual_operation_failed" -> uiText(Res.string.session_api_actual_operation_failed)
-        "budget_sync_failed" -> uiText(Res.string.session_api_budget_sync_failed)
-        "budget_password_required" -> uiText(Res.string.session_api_budget_password_required)
-        "budget_password_incorrect" -> uiText(Res.string.session_api_invalid_budget_password)
-        "budget_password_attempts_exceeded" -> uiText(Res.string.session_api_budget_password_attempts_exceeded)
-        "operation_uncertain" -> uiText(Res.string.session_api_operation_uncertain)
-        "operation_in_progress" -> uiText(Res.string.session_api_operation_in_progress)
-        "operation_not_found" -> uiText(Res.string.session_api_operation_not_found)
-        "file_has_reset", "out_of_sync" -> uiText(Res.string.session_api_sync_history_reset)
-        "file_has_new_key" -> uiText(Res.string.session_api_file_has_new_key)
-        "budget_unavailable" -> uiText(Res.string.session_api_budget_unavailable)
-        "schedule_changed" -> uiText(Res.string.session_api_schedule_changed)
-        "operation_rejected" -> uiText(Res.string.session_api_operation_rejected)
-        "idempotency_key_reused" -> uiText(Res.string.session_api_idempotency_key_reused)
-        "operation_result_unavailable" -> uiText(Res.string.session_saved_not_refreshed)
-        "invalid_request" -> invalidRequestMessage(context)
-        "not_found" -> notFoundMessage(context)
-        else -> statusFailureMessage(effectiveStatus, fallback)
+    val fixed = fixedFailureMessages[errorCode]
+    return when {
+        fixed != null -> uiText(fixed)
+        errorCode == "address_unreachable" || errorCode == "network-error" -> unreachableMessage(host, deviceOffline)
+        errorCode == "invalid_request" -> invalidRequestMessage(context)
+        errorCode == "not_found" -> notFoundMessage(context)
+        else -> statusFailureMessage(apiFailureHttpStatus(errorCode, httpStatus), fallback)
     }
 }
+
+private val fixedFailureMessages: Map<String, StringResource> =
+    mapOf(
+        "actual_only" to Res.string.session_api_actual_only,
+        READ_ONLY_ERROR to Res.string.session_read_only_mode,
+        "certificate_untrusted" to Res.string.session_api_certificate_untrusted,
+        "actual_unavailable" to Res.string.session_api_actual_unavailable,
+        "server_unavailable" to Res.string.session_api_server_unavailable,
+        "rate_limited" to Res.string.session_api_rate_limited,
+        "tandem_not_ready" to Res.string.session_api_tandem_not_ready,
+        "server_timeout" to Res.string.session_api_server_timeout,
+        "tandem_route_unavailable" to Res.string.session_api_tandem_route_unavailable,
+        "invalid_credentials" to Res.string.session_api_invalid_credentials,
+        "invalid_budget_password" to Res.string.session_api_invalid_budget_password,
+        "invalid_device_credential" to Res.string.session_api_invalid_device_credential,
+        "sign_in_expired" to Res.string.session_api_invalid_device_credential,
+        "sign_in_required" to Res.string.session_api_sign_in_required,
+        "api_key_not_allowed" to Res.string.session_api_key_not_allowed,
+        "permission_denied" to Res.string.session_api_key_bank_permission,
+        "file_access_denied" to Res.string.session_api_key_budget_access,
+        "bank_sync_failed" to Res.string.session_api_bank_sync_failed,
+        "bank_sync_busy" to Res.string.session_api_bank_sync_busy,
+        "duplicate_imported_id" to Res.string.session_api_duplicate_imported_id,
+        "statement_preview_failed" to Res.string.session_api_statement_preview_failed,
+        "actual_operation_failed" to Res.string.session_api_actual_operation_failed,
+        "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
+        "budget_password_required" to Res.string.session_api_budget_password_required,
+        "budget_password_incorrect" to Res.string.session_api_invalid_budget_password,
+        "budget_password_attempts_exceeded" to Res.string.session_api_budget_password_attempts_exceeded,
+        "operation_uncertain" to Res.string.session_api_operation_uncertain,
+        "operation_in_progress" to Res.string.session_api_operation_in_progress,
+        "operation_not_found" to Res.string.session_api_operation_not_found,
+        "file_has_reset" to Res.string.session_api_sync_history_reset,
+        "out_of_sync" to Res.string.session_api_sync_history_reset,
+        "file_has_new_key" to Res.string.session_api_file_has_new_key,
+        "budget_unavailable" to Res.string.session_api_budget_unavailable,
+        "schedule_changed" to Res.string.session_api_schedule_changed,
+        "operation_rejected" to Res.string.session_api_operation_rejected,
+        "idempotency_key_reused" to Res.string.session_api_idempotency_key_reused,
+        "operation_result_unavailable" to Res.string.session_saved_not_refreshed,
+    )
 
 /** Tells a device with no network apart from a server that doesn't answer. */
 internal fun unreachableMessage(
@@ -148,12 +155,12 @@ private fun statusFailureMessage(
     fallback: UiText,
 ): UiText =
     when (effectiveStatus) {
-        400, 422 -> uiText(Res.string.session_api_status_bad_request)
-        401 -> uiText(Res.string.session_api_status_unauthorized)
-        403 -> uiText(Res.string.session_api_status_forbidden)
-        404, 405 -> uiText(Res.string.session_api_tandem_route_unavailable)
-        408, 425, 429 -> uiText(Res.string.session_api_status_throttled)
-        in 500..599 -> uiText(Res.string.session_api_status_server_error)
+        HttpStatus.BAD_REQUEST, HttpStatus.UNPROCESSABLE_CONTENT -> uiText(Res.string.session_api_status_bad_request)
+        HttpStatus.UNAUTHORIZED -> uiText(Res.string.session_api_status_unauthorized)
+        HttpStatus.FORBIDDEN -> uiText(Res.string.session_api_status_forbidden)
+        HttpStatus.NOT_FOUND, HttpStatus.METHOD_NOT_ALLOWED -> uiText(Res.string.session_api_tandem_route_unavailable)
+        HttpStatus.REQUEST_TIMEOUT, HttpStatus.TOO_EARLY, HttpStatus.TOO_MANY_REQUESTS -> uiText(Res.string.session_api_status_throttled)
+        in HttpStatus.SERVER_ERROR -> uiText(Res.string.session_api_status_server_error)
         else -> fallback
     }
 
@@ -209,8 +216,8 @@ internal fun syncRecovery(
 
         else -> {
             when (apiFailureHttpStatus(errorCode, httpStatus)) {
-                401 -> SyncRecovery.SIGN_IN
-                404, 405 -> SyncRecovery.CHECK_SERVER
+                HttpStatus.UNAUTHORIZED -> SyncRecovery.SIGN_IN
+                HttpStatus.NOT_FOUND, HttpStatus.METHOD_NOT_ALLOWED -> SyncRecovery.CHECK_SERVER
                 else -> SyncRecovery.RETRY
             }
         }

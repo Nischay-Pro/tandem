@@ -29,12 +29,20 @@ internal class OpenIdLoginProofState(
         callbackState: String,
     ): String? {
         expireIfNeeded()
-        if (pendingServerUrl != serverUrl.trim()) {
-            clear()
-            return null
+        return when {
+            pendingServerUrl != serverUrl.trim() -> {
+                clear()
+                null
+            }
+
+            pendingCallbackState != callbackState -> {
+                null
+            }
+
+            else -> {
+                pendingVerifier.also { clear() }
+            }
         }
-        if (pendingCallbackState != callbackState) return null
-        return pendingVerifier.also { clear() }
     }
 
     fun expireIfNeeded() {
@@ -65,6 +73,11 @@ internal class OpenIdLoginProofState(
         )
 
     companion object {
+        private const val VERIFIER_FIELD = 0
+        private const val SERVER_URL_FIELD = 1
+        private const val CALLBACK_STATE_FIELD = 2
+        private const val EXPIRES_AT_FIELD = 3
+
         fun saver(nowEpochMillis: () -> Long): Saver<OpenIdLoginProofState, Any> =
             listSaver(
                 save = { state -> state.saveTransientSnapshot() },
@@ -76,10 +89,10 @@ internal class OpenIdLoginProofState(
             nowEpochMillis: () -> Long,
         ): OpenIdLoginProofState =
             OpenIdLoginProofState(nowEpochMillis).apply {
-                pendingVerifier = saved.getOrNull(0)?.takeIf(String::isNotEmpty)
-                pendingServerUrl = saved.getOrNull(1)?.takeIf(String::isNotEmpty)
-                pendingCallbackState = saved.getOrNull(2)?.takeIf(String::isNotEmpty)
-                expiresAtEpochMillis = saved.getOrNull(3)?.toLongOrNull() ?: 0
+                pendingVerifier = saved.getOrNull(VERIFIER_FIELD)?.takeIf(String::isNotEmpty)
+                pendingServerUrl = saved.getOrNull(SERVER_URL_FIELD)?.takeIf(String::isNotEmpty)
+                pendingCallbackState = saved.getOrNull(CALLBACK_STATE_FIELD)?.takeIf(String::isNotEmpty)
+                expiresAtEpochMillis = saved.getOrNull(EXPIRES_AT_FIELD)?.toLongOrNull() ?: 0
                 if (pendingVerifier == null || pendingServerUrl == null || pendingCallbackState == null) {
                     clear()
                 } else {

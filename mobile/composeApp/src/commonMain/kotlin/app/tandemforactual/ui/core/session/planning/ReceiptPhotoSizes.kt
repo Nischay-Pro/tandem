@@ -3,28 +3,59 @@ package app.tandemforactual.ui.core.session.planning
 import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotos
 
-/** The edges and JPEG qualities a photo steps down through, the size it aims for and the most it may take. */
+private class ReceiptPhotoStep(
+    val edge: Int,
+    val jpegQuality: Int,
+)
+
 private class ReceiptPhotoPreset(
-    val steps: List<Pair<Int, Int>>,
+    val steps: List<ReceiptPhotoStep>,
     val targetBytes: Int,
     val maxBytes: Int,
 )
 
+private const val BYTES_PER_KIB = 1024
+
 private fun preset(quality: ReceiptPhotoQuality) =
     when (quality) {
         ReceiptPhotoQuality.SMALL -> {
-            ReceiptPhotoPreset(listOf(1_000 to 50, 880 to 45, 720 to 40), 60 * 1024, 120 * 1024)
+            ReceiptPhotoPreset(
+                steps =
+                    listOf(
+                        ReceiptPhotoStep(edge = 1_000, jpegQuality = 50),
+                        ReceiptPhotoStep(edge = 880, jpegQuality = 45),
+                        ReceiptPhotoStep(edge = 720, jpegQuality = 40),
+                    ),
+                targetBytes = 60 * BYTES_PER_KIB,
+                maxBytes = 120 * BYTES_PER_KIB,
+            )
         }
 
         ReceiptPhotoQuality.STANDARD -> {
-            ReceiptPhotoPreset(listOf(1_200 to 55, 1_024 to 50, 880 to 45, 720 to 40), 100 * 1024, 200 * 1024)
+            ReceiptPhotoPreset(
+                steps =
+                    listOf(
+                        ReceiptPhotoStep(edge = 1_200, jpegQuality = 55),
+                        ReceiptPhotoStep(edge = 1_024, jpegQuality = 50),
+                        ReceiptPhotoStep(edge = 880, jpegQuality = 45),
+                        ReceiptPhotoStep(edge = 720, jpegQuality = 40),
+                    ),
+                targetBytes = 100 * BYTES_PER_KIB,
+                maxBytes = 200 * BYTES_PER_KIB,
+            )
         }
 
         ReceiptPhotoQuality.HIGH -> {
             ReceiptPhotoPreset(
-                listOf(1_600 to 70, 1_400 to 62, 1_200 to 55, 1_024 to 50),
-                250 * 1024,
-                ReceiptPhotos.MAX_PHOTO_BYTES,
+                steps =
+                    listOf(
+                        ReceiptPhotoStep(edge = 1_600, jpegQuality = 70),
+                        ReceiptPhotoStep(edge = 1_400, jpegQuality = 62),
+                        ReceiptPhotoStep(edge = 1_200, jpegQuality = 55),
+                        ReceiptPhotoStep(edge = 1_024, jpegQuality = 50),
+                    ),
+                targetBytes = 250 * BYTES_PER_KIB,
+                maxBytes = ReceiptPhotos.MAX_PHOTO_BYTES,
             )
         }
     }
@@ -45,8 +76,8 @@ internal fun fitReceiptPhoto(
 ): ByteArray? {
     val preset = preset(quality)
     var smallest: ByteArray? = null
-    for ((edge, jpegQuality) in preset.steps) {
-        val jpeg = encode(edge, jpegQuality) ?: break
+    for (step in preset.steps) {
+        val jpeg = encode(step.edge, step.jpegQuality) ?: break
         if (jpeg.size <= preset.targetBytes) return jpeg
         if (smallest == null || jpeg.size < smallest.size) smallest = jpeg
     }

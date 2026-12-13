@@ -43,15 +43,7 @@ import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_ca
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_order
 import app.tandemforactual.ui.generated.resources.session_payee_update_failed
 import kotlinx.serialization.json.JsonObject
-
-/** What sending one queued edit produced: whether Actual applied it, and the ids Actual gave anything it created. */
-internal class Dispatched(
-    val moved: Boolean,
-    val categoryGroupId: String? = null,
-    val categoryId: String? = null,
-    val payeeId: String? = null,
-    val accountId: String? = null,
-)
+import org.jetbrains.compose.resources.StringResource
 
 /** Sends one queued edit to Actual through the edit that matches its kind. */
 internal suspend fun BudgetEditQueue.dispatch(request: QueuedBudgetReorder): Dispatched =
@@ -59,19 +51,23 @@ internal suspend fun BudgetEditQueue.dispatch(request: QueuedBudgetReorder): Dis
         BudgetReorderKind.CATEGORY,
         BudgetReorderKind.HIDE_CATEGORY,
         BudgetReorderKind.SHOW_CATEGORY,
-        BudgetReorderKind.CREATE_CATEGORY_GROUP,
-        BudgetReorderKind.RENAME_CATEGORY_GROUP,
-        BudgetReorderKind.DELETE_CATEGORY_GROUP,
-        BudgetReorderKind.CATEGORY_GROUP,
-        BudgetReorderKind.CREATE_CATEGORY,
-        BudgetReorderKind.CREATE_PAYEE,
-        BudgetReorderKind.CREATE_ACCOUNT,
         BudgetReorderKind.RENAME_CATEGORY,
         BudgetReorderKind.MOVE_CATEGORY_TO_GROUP,
         BudgetReorderKind.DELETE_CATEGORY,
+        -> Dispatched(sendCategoryEdit(request))
+
+        BudgetReorderKind.RENAME_CATEGORY_GROUP,
+        BudgetReorderKind.DELETE_CATEGORY_GROUP,
+        BudgetReorderKind.CATEGORY_GROUP,
         BudgetReorderKind.HIDE_CATEGORY_GROUP,
         BudgetReorderKind.SHOW_CATEGORY_GROUP,
-        -> sendStructureEdit(request)
+        -> Dispatched(sendCategoryGroupEdit(request))
+
+        BudgetReorderKind.CREATE_CATEGORY_GROUP,
+        BudgetReorderKind.CREATE_CATEGORY,
+        BudgetReorderKind.CREATE_PAYEE,
+        BudgetReorderKind.CREATE_ACCOUNT,
+        -> sendCreate(request)
 
         BudgetReorderKind.SET_CATEGORY_AMOUNT,
         BudgetReorderKind.SET_CATEGORY_CARRYOVER,
@@ -117,104 +113,12 @@ internal suspend fun BudgetEditQueue.dispatch(request: QueuedBudgetReorder): Dis
         -> Dispatched(false)
     }
 
-/** Category, group, payee and account structure; creating something records the id Actual gave it. */
-private suspend fun BudgetEditQueue.sendStructureEdit(request: QueuedBudgetReorder): Dispatched {
-    val key = request.operationId
-    val password = request.encryptionPassword
-
-    suspend fun category(
-        action: String,
-        target: String?,
-        group: String? = null,
-    ) = edits.manageBudgetCategory(request.budgetId, request.itemId, action, target, password, group, key)
-
-    suspend fun group(
-        action: String,
-        name: String?,
-        target: String?,
-    ) = edits.manageBudgetCategoryGroup(request.budgetId, request.itemId, action, name, target, password, key)
-    return when (request.kind) {
-        BudgetReorderKind.CATEGORY -> {
-            Dispatched(category("move", request.targetId))
-        }
-
-        BudgetReorderKind.HIDE_CATEGORY -> {
-            Dispatched(category("hide", null))
-        }
-
-        BudgetReorderKind.SHOW_CATEGORY -> {
-            Dispatched(category("show", null))
-        }
-
-        BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> {
-            Dispatched(category("move", null, request.parentGroupId))
-        }
-
-        BudgetReorderKind.RENAME_CATEGORY -> {
-            Dispatched(edits.renameBudgetCategory(request.budgetId, request.itemId, request.name.orEmpty(), password, key))
-        }
-
-        BudgetReorderKind.DELETE_CATEGORY -> {
-            Dispatched(edits.deleteBudgetCategory(request.budgetId, request.itemId, request.targetId, password, key))
-        }
-
-        BudgetReorderKind.RENAME_CATEGORY_GROUP -> {
-            Dispatched(group("rename", request.name, null))
-        }
-
-        BudgetReorderKind.DELETE_CATEGORY_GROUP -> {
-            Dispatched(group("delete", null, request.targetId))
-        }
-
-        BudgetReorderKind.CATEGORY_GROUP -> {
-            Dispatched(group("move", null, request.targetId))
-        }
-
-        BudgetReorderKind.HIDE_CATEGORY_GROUP -> {
-            Dispatched(group("hide", null, null))
-        }
-
-        BudgetReorderKind.SHOW_CATEGORY_GROUP -> {
-            Dispatched(group("show", null, null))
-        }
-
-        BudgetReorderKind.CREATE_CATEGORY_GROUP -> {
-            edits
-                .createBudgetCategoryGroup(request.budgetId, request.name.orEmpty(), request.isIncome, password, key)
-                .let { Dispatched(it != null, categoryGroupId = it) }
-        }
-
-        BudgetReorderKind.CREATE_CATEGORY -> {
-            edits
-                .createBudgetCategory(request.budgetId, request.name.orEmpty(), request.parentGroupId.orEmpty(), password, key)
-                .let { Dispatched(it != null, categoryId = it) }
-        }
-
-        BudgetReorderKind.CREATE_PAYEE -> {
-            edits.createQueuedBudgetPayee(request).let { Dispatched(it != null, payeeId = it) }
-        }
-
-        BudgetReorderKind.CREATE_ACCOUNT -> {
-            edits.createQueuedBudgetAccount(request).let { Dispatched(it != null, accountId = it) }
-        }
-
-        else -> {
-            error("Not a structure edit: ${request.kind}")
-        }
-    }
-}
-
 /** Assigning money: amounts, carryover, copying a month and applying a template. */
-private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReorder): Boolean =
-    when (request.kind) {
+private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReorder): Boolean {
+    val payload = request.requirePayload()
+    return when (request.kind) {
         BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            val payload = request.requirePayload()
-            host.feedback.performBudgetAction(
-                request.budgetId,
-                request.encryptionPassword,
-                uiText(Res.string.session_mutation_failed_set_category_amount),
-                null,
-            ) {
+            sendQueued(request, Res.string.session_mutation_failed_set_category_amount) {
                 host.apiClient.setBudgetCategoryAmount(
                     request.budgetId,
                     request.itemId,
@@ -227,13 +131,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
         }
 
         BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
-            val payload = request.requirePayload()
-            host.feedback.performBudgetAction(
-                request.budgetId,
-                request.encryptionPassword,
-                uiText(Res.string.session_mutation_failed_set_category_carryover),
-                null,
-            ) {
+            sendQueued(request, Res.string.session_mutation_failed_set_category_carryover) {
                 host.apiClient.setBudgetCategoryCarryover(
                     request.budgetId,
                     request.itemId,
@@ -246,13 +144,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
         }
 
         BudgetReorderKind.COPY_BUDGET_MONTH -> {
-            val payload = request.requirePayload()
-            host.feedback.performBudgetAction(
-                request.budgetId,
-                request.encryptionPassword,
-                uiText(Res.string.session_mutation_failed_copy_budget_month),
-                null,
-            ) {
+            sendQueued(request, Res.string.session_mutation_failed_copy_budget_month) {
                 host.apiClient.copyBudgetMonth(
                     request.budgetId,
                     payload.requiredString("month"),
@@ -263,14 +155,8 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
         }
 
         BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> {
-            val payload = request.requirePayload()
             val assignments = payload.requiredAssignments()
-            host.feedback.performBudgetAction(
-                request.budgetId,
-                request.encryptionPassword,
-                uiText(Res.string.session_mutation_failed_apply_budget_template),
-                null,
-            ) {
+            sendQueued(request, Res.string.session_mutation_failed_apply_budget_template) {
                 host.apiClient.applyBudgetTemplate(
                     request.budgetId,
                     payload.requiredString("month"),
@@ -285,6 +171,13 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             error("Not a AssignmentEdit edit: ${request.kind}")
         }
     }
+}
+
+private suspend fun BudgetEditQueue.sendQueued(
+    request: QueuedBudgetReorder,
+    failure: StringResource,
+    action: suspend () -> Unit,
+): Boolean = host.feedback.performBudgetAction(request.budgetId, request.encryptionPassword, uiText(failure), null, action)
 
 /** Actual's "Apply budget templates", worked out again from the budget as it is when the edit is sent. */
 private suspend fun BudgetEditQueue.sendGoalTemplates(request: QueuedBudgetReorder): Boolean {

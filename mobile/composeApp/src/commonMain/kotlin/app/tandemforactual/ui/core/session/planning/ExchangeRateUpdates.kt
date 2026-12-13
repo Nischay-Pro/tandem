@@ -37,7 +37,8 @@ internal fun FetchExchangeRatesWhenOn(
         mobileSession.lastSyncSummary,
         state.readOnlyMode,
     ) {
-        if (!fetching.enabled || state.readOnlyMode || budgetId.isBlank() || foreign.isEmpty()) return@LaunchedEffect
+        val nothingToFetch = budgetId.isBlank() || foreign.isEmpty()
+        if (!fetching.enabled || state.readOnlyMode || nothingToFetch) return@LaunchedEffect
         val today = platformTodayIsoDate()
         val historyStart =
             mobileSession.budgetMonthIds
