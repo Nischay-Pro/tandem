@@ -54,14 +54,17 @@ that job mints a short-lived token only after every script has run. **Required
 CI** accepts the status only when the App posted it: any workflow can post
 statuses as `github-actions[bot]`, but only this job holds the App's key.
 Required CI also fails if anything under `.github/` other than that commit job
-mentions `TANDEM_BOT_` or the `tandem-bot` environment, or reads secrets by a
-computed name or all at once (`scripts/check-bot-key-usage.py`). That stops such
-code from merging; it can't stop someone with write access from running a
-workflow on a push. Because an App's push starts workflows like a person's, the
-metadata commit gets its normal pull request checks, CodeQL included, without
-anyone approving them. A new commit gets its status before it reaches the
-branch, so those checks already see it. When nothing needed committing, the job
-reruns the failed jobs of that commit's CI so they see the new status.
+mentions `TANDEM_BOT_` or the `tandem-bot` environment, if any expression reads
+secrets other than as `secrets.NAME`, if an environment name uses anything but
+literals, `github.actor`, `github.event_name` and `github.ref`, or if
+`secrets: inherit` calls anything but a local workflow (`scripts/check-bot-key-usage.py`,
+run with a hash-pinned PyYAML). That stops such code from merging; it can't stop
+someone with write access from running a workflow on a push. Because an App's
+push starts workflows like a person's, the metadata commit gets its normal pull
+request checks, CodeQL included, without anyone approving them. A new commit
+gets its status before it reaches the branch, so those checks already see it.
+When nothing needed committing, the job reruns the failed jobs of that commit's
+CI so they see the new status.
 
 The workflow can't be started by hand. A run on the default branch would let the
 branch's build write caches that the signed release builds restore.
