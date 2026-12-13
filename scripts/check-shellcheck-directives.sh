@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fails when anything tells ShellCheck to skip checks: disable directives, shellcheckrc settings or SHELLCHECK_OPTS.
+# Fails when anything tells ShellCheck to skip checks: disable directives (in scripts and in workflow run blocks),
+# settings in a shellcheckrc, or SHELLCHECK_OPTS.
 # Usage: check-shellcheck-directives.sh [REPO]   (defaults to this repository)
 set -euo pipefail
 
@@ -24,6 +25,11 @@ while IFS= read -r -d '' file; do
   esac
   case "$file" in
     scripts/check-shellcheck-directives.sh | scripts/test-check-shellcheck-directives.sh) continue ;;
+    .github/workflows/*.yml | .github/workflows/*.yaml | .github/actions/*/action.yml | .github/actions/*/action.yaml)
+      if grep -nHE "$directive" "$file"; then
+        found=1
+      fi
+      ;;
   esac
   if [[ "$file" == .github/* || "$file" == *.sh ]] && grep -nH 'SHELLCHECK_OPTS' "$file"; then
     found=1

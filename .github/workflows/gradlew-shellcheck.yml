@@ -4,7 +4,7 @@ name: "Maintenance: Strip gradlew ShellCheck comments"
 # This removes them and commits the result to the Dependabot branch. Only Dependabot's own same-repository Gradle
 # branches run it. It runs the cleanup script from the base branch, never the pull request's code, and only edits
 # mobile/gradlew. A push made with the workflow token starts no workflow, so the commit never triggers another run.
-# The CI run it starts gets no secrets, because CI withholds them from every dependabot/ branch.
+# The CI run it starts gets no secrets: CI's only secret lives in an environment that serves only main.
 on:
   pull_request:
     types: [opened, reopened, synchronize]

@@ -69,9 +69,12 @@ limit, turning a rule off, adding a baseline or excluding a file.
   `sh` or `bash` shebang, so the Git hooks and `mobile/gradlew` are included.
   `scripts/shellcheck.sh` runs the pinned ShellCheck image that CI, actionlint
   and the tests use, so run it locally rather than another ShellCheck version,
-  which can disagree. `scripts/check-shellcheck-directives.sh` fails on any
-  `shellcheck` directive that disables a check, a `.shellcheckrc` that turns
-  checks off, and `SHELLCHECK_OPTS` in workflows or scripts.
+  which can disagree. actionlint runs the same ShellCheck on every workflow
+  `run:` block, and `scripts/check-github-workflows.sh` fails if it ever stops
+  doing so. `scripts/check-shellcheck-directives.sh` fails on any `shellcheck`
+  directive that disables a check, in a script or a workflow `run:` block, a
+  `.shellcheckrc` that turns checks off, and `SHELLCHECK_OPTS` in workflows or
+  scripts.
 - **gradlew:** `gradle wrapper` writes three `shellcheck disable` comments into
   `gradlew`, so after a manual wrapper upgrade run
   `scripts/strip-gradlew-shellcheck-disables.sh`. For Dependabot's wrapper
@@ -79,8 +82,9 @@ limit, turning a rule off, adding a baseline or excluding a file.
   and commits the result to the Dependabot branch. Dependabot then stops
   rebasing that pull request; comment `@dependabot recreate` to rebuild it, and
   the workflow runs again. CI runs on `dependabot/` branches, including ones a
-  workflow starts, never use the Gradle cache encryption key and only read the
-  Gradle cache, as on Dependabot's own runs.
+  workflow starts, only read the Gradle cache and never get its encryption key:
+  the key lives only in GitHub environments, and the `gradle-cache` one serves
+  only `main`.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
   changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
   default limits stay. The only exceptions are the two `@Guide` descriptions
@@ -97,14 +101,44 @@ limit, turning a rule off, adding a baseline or excluding a file.
   requirements use a snapshot, alpha, beta, release candidate, dev or milestone
   version. A pre-release Tandem really needs goes in the script's `ALLOWED`
   list with the reason.
+- **Licences:** `scripts/check-licenses.py` fails when a production npm
+  package's licence isn't compatible with Tandem's AGPL-3.0; the accepted
+  licences are listed in the script. The documentation website's packages
+  aren't checked, since the site isn't shipped software.
+- **Unused strings:** `scripts/check-unused-strings.py` fails when a string in
+  the shared Compose resources or an Android `strings.xml` is never used. Run
+  it with `--fix` to remove such strings from English and every translation.
 
-When a pull request changes `docs/api/openapi-v1.json`, the `API breaking
-changes` workflow compares it with the spec on `main` using oasdiff and fails on
-a breaking change, such as a removed path or a new required field. If the break
+The `API breaking changes` workflow runs on every pull request and must pass
+before merging. When the pull request changes `docs/api/openapi-v1.json`, it
+compares it with the spec on `main` using oasdiff and fails on a breaking
+change, such as a removed path or a new required field; otherwise it passes at
+once. If the break
 is intended, add the `api-breaking-reviewed` label: the workflow runs again
 when labels change and reads them at run time, so the check passes straight
 away. The quality gate already fails when the committed spec doesn't match the
 API (`pnpm api:openapi:check`).
+
+## Security and runner reports
+
+- **Dependency graph:** every push to `main` sends the dependencies the mobile
+  build resolves to GitHub, so Dependabot alerts cover Gradle libraries too.
+- **OpenSSF Scorecard** rates the repository's supply-chain practices on each
+  push to `main` and weekly, and reports findings in code scanning.
+- **Runner resources:** every job that sets up the mobile build adds its peak
+  CPU, memory, swap and disk use to the job summary.
+- **Emulator tests:** a weekly workflow runs the data layer's device tests on
+  an Android emulator and a launch test of the watch app on a Wear OS emulator.
+- **Baseline profile and benchmarks:** a weekly run generates the startup
+  profile, runs the macrobenchmarks and opens a pull request when the profile
+  changed. CI runs the same job, and **Required CI** needs it to pass, for pull
+  requests that change what it is built from: `mobile/baselineprofile/`,
+  `mobile/androidApp/build.gradle.kts`, the root Gradle build files,
+  `gradle.properties`, `libs.versions.toml` (which pins the benchmark and
+  profile libraries), the generated profiles, the demo budget seeding scripts
+  and the two baseline profile workflows. Other pull requests
+  show the job as skipped. App code changes are left to the weekly run, because
+  the job takes over an hour.
 
 ## Test APK for pull requests
 
@@ -151,8 +185,9 @@ request update each other. Uninstall another pull request's test app first.
 The pre-commit hook and CI block secrets and personal details before they
 reach GitHub:
 
-- **gitleaks** scans staged changes on commit, and every commit plus the
-  checked-out tree in CI. Install it from the
+- **gitleaks** scans staged changes on commit. In CI it scans the checked-out
+  tree and the pull request's own commits, or the whole history of the commit
+  a push builds. Install it from the
   [gitleaks releases](https://github.com/gitleaks/gitleaks/releases) or your
   package manager (`brew install gitleaks`). Without it, the hook prints a
   notice and skips the scan; CI still runs it.

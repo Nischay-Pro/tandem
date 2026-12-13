@@ -39,6 +39,7 @@ android {
     targetSdk = 37
     versionCode = 1_000_000_000 + phoneVersionCode
     versionName = tandemVersionName.get()
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
   if (signingChannel != null) {
@@ -118,6 +119,8 @@ dependencies {
   testImplementation(libs.composeUiTestJunit4)
   debugImplementation(libs.composeUiTestManifest)
   testImplementation(libs.espressoCore)
+  androidTestImplementation(libs.androidxTestRunner)
+  androidTestImplementation(libs.androidxTestExtJunit)
 }
 
 val robolectricSdk = configurations.create("robolectricSdk") { isTransitive = false }

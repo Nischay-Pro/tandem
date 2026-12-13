@@ -176,7 +176,6 @@
     <string name="nav_home">Hem</string>
     <string name="nav_reports">Rapporter</string>
     <string name="nav_settings">Inställningar</string>
-    <string name="personalize_choose_goals">Välj mina mål</string>
     <string name="personalize_continue">Fortsätt</string>
     <string name="personalize_detail">Välj vad du vill ha hjälp med. Du kan ändra allt senare.</string>
     <string name="personalize_finish">Öppna Hem</string>
@@ -187,7 +186,6 @@
     <string name="settings_about">Om, hjälp och licenser</string>
     <string name="settings_about_detail">Version och licenser för öppen källkod</string>
     <string name="settings_appearance">Utseende</string>
-    <string name="settings_appearance_detail">Tema, accentfärg och animationer</string>
     <string name="settings_balance_after_save">Saldo när du sparar</string>
     <string name="settings_balance_after_save_detail">Visa vad som är kvar i kategorin och kontots saldo när du lägger till en transaktion</string>
     <string name="settings_budget_preferences">Budgetinställningar</string>
@@ -247,7 +245,6 @@
     <string name="setup_choose_a_budget">Välj en budget.</string>
     <string name="setup_choose_a_saved_budget">Välj en sparad budget.</string>
     <string name="setup_choose_a_server_budget_or">Välj en budget på servern eller en sparad kopia.</string>
-    <string name="setup_choose_how_tandem_syncs_with">Välj hur Tandem synkar med Actual. Du kan ändra det här senare i Inställningar.</string>
     <string name="setup_complete_offline_copy_saved">Fullständig offlinekopia sparad</string>
     <string name="setup_connect_this_device_to_your">Anslut den här enheten till din Actual-server för att välja en budget.</string>
     <string name="setup_connect_to_your_server">Anslut till din server.</string>
@@ -255,14 +252,12 @@
     <string name="setup_continue">Fortsätt</string>
     <string name="setup_continue_with_openid">Fortsätt med OpenID</string>
     <string name="setup_couldn_t_save_a_complete">Kunde inte spara en fullständig offlinekopia.</string>
-    <string name="setup_create_a_budget_in_actual">Skapa en budget i Actual och kom sedan tillbaka hit för att logga in.</string>
     <string name="setup_create_budget">Skapa</string>
     <string name="setup_done">Klar</string>
     <string name="setup_downloading_a_local_copy_so">Hämtar en lokal kopia så att din budget fungerar även offline.</string>
     <string name="setup_encrypted">Krypterad</string>
     <string name="setup_encrypted_actual_budget">Krypterad Actual-budget</string>
     <string name="setup_encrypted_budget_saved_on_this">Krypterad budget · sparad på den här enheten</string>
-    <string name="setup_encrypted_budgets_sync_only_while">Krypterade budgetar synkar bara när de är upplåsta.</string>
     <string name="setup_encrypted_saved_on_this_device">Krypterad · sparad på den här enheten</string>
     <string name="setup_enter_the_address_you_use">Ange adressen du använder för att nå din Actual Budget-server.</string>
     <string name="setup_first_sync">Första synkning</string>
@@ -270,7 +265,6 @@
     <string name="setup_first_sync_needs_attention">Första synkningen kräver åtgärd</string>
     <string name="setup_for_actual_budget">FÖR ACTUAL BUDGET</string>
     <string name="setup_get_started">Anslut till Actual</string>
-    <string name="setup_keep_it_up_to_date">Håll budgeten uppdaterad.</string>
     <string name="setup_keep_tandem_open_for_the">Låt Tandem vara öppet under den första hämtningen.</string>
     <string name="setup_loading_budgets">Läser in budgetar</string>
     <string name="setup_making_it_yours">Anpassa efter dig.</string>
@@ -295,7 +289,6 @@
     <string name="setup_preparing_your_offline_copy">Förbereder din offlinekopia.</string>
     <string name="setup_progress_step">Konfiguration. Steg %1$d av 4: %2$s.</string>
     <string name="setup_saved_on_this_device">Sparad på den här enheten</string>
-    <string name="setup_saving_your_budget_for_offline">Sparar din budget för offlineanvändning.</string>
     <string name="setup_secure_connection">Säker anslutning</string>
     <string name="setup_see_how_tandem_works">Se hur Tandem fungerar</string>
     <string name="setup_select_the_actual_budget_to">Välj vilken Actual-budget du vill använda på den här enheten.</string>
@@ -309,8 +302,6 @@
     <string name="setup_sign_in_with_your_existing">Logga in med ditt befintliga Actual Budget-konto.</string>
     <string name="setup_signing_in">Loggar in</string>
     <string name="setup_sync_again_whenever_you_need">Synka igen när du vill.</string>
-    <string name="setup_sync_in_the_background">Synka i bakgrunden</string>
-    <string name="setup_sync_over">SYNKA ÖVER</string>
     <string name="setup_tandem_can_t_use_this">Tandem stöder inte den här inloggningsmetoden. Byt till lösenord eller OpenID i Actual.</string>
     <string name="setup_this_is_not_your_actual">Det här är inte ditt inloggningslösenord till Actual. Tandem behåller det bara medan appen är upplåst.</string>
     <plurals name="setup_transactions_saved">
@@ -339,12 +330,9 @@
     <string name="theme_mode_dark">Mörkt</string>
     <string name="theme_mode_light">Ljust</string>
     <string name="theme_mode_pure_black">Helt svart</string>
-    <string name="tools_add">Lägg till på Hem</string>
     <string name="tools_add_short">Lägg till</string>
-    <string name="tools_added">På Hem</string>
     <string name="tools_added_short">Tillagd</string>
     <string name="tools_detail">Lägg till det du har nytta av. Du kan ändra Hem när du vill.</string>
-    <string name="tools_not_interested">Inte intresserad</string>
     <string name="tools_title">Förslag för dig</string>
     <string name="transaction_date_today">Idag</string>
     <string name="transaction_date_undated">Utan datum</string>

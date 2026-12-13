@@ -141,10 +141,14 @@ no job can read a key it doesn't use. Every environment can be used only from
 | `fdroid`           | `FDROID_REPO_KEYSTORE_BASE64`, `FDROID_REPO_KEYSTORE_PASSWORD`                                                                                               | F-Droid repository in `docs-site.yml`                                       |
 | `release`          | The App Store secrets, `APP_REVIEW_*`; variables `APP_REVIEW_FIRST_NAME`, `APP_REVIEW_LAST_NAME`                                                             | `app-store-listing.yml`                                                     |
 | `nightly`          | Nightly signing and upload keys                                                                                                                              | `nightly.yml`                                                               |
+| `gradle-cache`     | `GRADLE_ENCRYPTION_KEY`                                                                                                                                      | Other Gradle jobs, on `main` only                                           |
 
 The switches `PLAY_UPLOAD`, `PLAY_PRODUCTION`, `APP_STORE_SUBMIT` and
 `RELEASE_HOLD` are repository variables, read by gate jobs that have no
-environment. Jobs without secrets get no environment. A job that would need
+environment. Jobs without secrets get no environment. Jobs that also run on
+pull requests take `gradle-cache` only when they run on `main`, so pull
+requests, Dependabot branches and runs a workflow starts on them never get the
+Gradle cache key and only read the cache. A job that would need
 two environments is split, with artifacts passed between the parts.
 
 The phone app's Play track comes from the optional `PLAY_TRACK` variable and

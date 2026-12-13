@@ -65,6 +65,19 @@ printf 'env:\n  @OPTS@: -e SC2086\n' | expand > "$work/repo/.github/workflows/ci
 expect fail "@OPTS@ in a workflow"
 
 new_repo
+printf 'jobs:\n  a:\n    steps:\n      - run: |\n          # @SC@ disable=SC2086\n          echo %s\n' "\$1" | expand > "$work/repo/.github/workflows/ci.yml"
+expect fail "a disable directive in a workflow run block"
+
+new_repo
+mkdir -p "$work/repo/.github/actions/setup"
+printf 'runs:\n  steps:\n    - run: |\n        # @SC@ disable=SC2086\n        echo %s\n' "\$1" | expand > "$work/repo/.github/actions/setup/action.yml"
+expect fail "a disable directive in a composite action run block"
+
+new_repo
+printf 'jobs:\n  a:\n    steps:\n      - run: |\n          # @SC@ source=/dev/null\n          . ./env\n' | expand > "$work/repo/.github/workflows/ci.yml"
+expect pass "a workflow directive without disable"
+
+new_repo
 printf '#!/bin/sh\nexport @OPTS@="--exclude=SC2086"\n' | expand > "$work/repo/scripts/lint.sh"
 expect fail "@OPTS@ in a script"
 

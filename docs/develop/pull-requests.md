@@ -8,8 +8,10 @@ the structure for you.
 
 - **One feature per PR.** A reviewer should understand it in a few minutes.
   Split unrelated fixes, refactors and renames into their own PRs.
-- **Open a draft early** and push regularly, so CI runs and the direction can
-  be checked before the work is finished. Mark it ready when it's done.
+- **Open a draft early** so the direction can be checked before the work is
+  finished. CI doesn't run on drafts: `Required CI` and the API breaking-change
+  check fail at once until you mark the PR ready, which runs every check on its
+  latest commit.
 - **Document new features.** A new screen, setting, widget, notification or
   other user-facing feature ships with its docs and a `docs/features.yml`
   entry. See [Feature docs](feature-docs.md).
@@ -100,8 +102,9 @@ it sees that change.
 
 ## Labels
 
-The `Maintenance: Pull request labels` workflow labels every pull request,
-including ones from forks, without running its code:
+The `Maintenance: Pull request labels` workflow labels pull requests from this
+repository without running their code. Fork and Dependabot pull requests get a
+read-only token, so the workflow skips them; label those by hand:
 
 - **Areas,** from the changed files (`.github/labeler.yml`): `android`, `ios`,
   `wear`, `watch`, `widgets`, `mobile-core`, `api`, `docs`, `ci`,

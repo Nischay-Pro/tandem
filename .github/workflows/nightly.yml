@@ -419,6 +419,7 @@ jobs:
       - nightly_android_and_compose
     if: needs.nightly_android_and_compose.result == 'success'
     runs-on: xcode-27
+    environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 180
     permissions:
       attestations: write

@@ -80,6 +80,20 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "08:00"
+      timezone: America/Los_Angeles
+    cooldown:
+      default-days: 7
+    groups:
+      workflow-guard-updates:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:

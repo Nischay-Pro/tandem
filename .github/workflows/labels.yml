@@ -1,10 +1,11 @@
 name: "Maintenance: Pull request labels"
 
 # Labels each pull request by the areas it changes and the type in its title; the release notes group PRs by type.
-# pull_request_target lets fork PRs be labelled too. No job checks out or runs the pull request's code: the labeler
-# reads the changed file list from the API, and the title step runs the script from the base branch.
+# Fork and Dependabot pull requests get a read-only token, so they are skipped rather than failing; label those by
+# hand. No job runs the pull request's code: the labeler reads the changed file list from the API, and the title
+# step runs the script from the base branch.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] labels only; never checks out or runs PR code
+  pull_request:
     types: [opened, edited, synchronize, reopened]
   push:
     branches:
@@ -22,7 +23,7 @@ permissions: {}
 jobs:
   create:
     name: Create the pull request labels
-    if: github.event_name != 'pull_request_target'
+    if: github.event_name != 'pull_request'
     concurrency:
       group: labels-create-${{ github.ref }}
       cancel-in-progress: true
@@ -44,7 +45,9 @@ jobs:
 
   label:
     name: Label the pull request's areas and type
-    if: github.event_name == 'pull_request_target'
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     concurrency:
       group: labels-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: false

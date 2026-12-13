@@ -1,9 +1,11 @@
 name: "Maintenance: Delete closed PR caches"
 
 # A pull request's caches can only be read by that pull request, so they're dead weight once it closes and push
-# main's caches out of the 10 GB limit sooner. Runs in the base repository's context and never checks out PR code.
+# main's caches out of the 10 GB limit sooner. The checksum regeneration's side ref for the pull request goes too.
+# Never checks out PR code. Fork pull requests and Dependabot's own closes get a read-only token, so they are
+# skipped; their caches age out on their own.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] deletes caches only; never checks out or runs PR code
+  pull_request:
     types: [closed]
 
 permissions: {}
@@ -11,10 +13,13 @@ permissions: {}
 jobs:
   delete:
     name: Delete the pull request's caches
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: write
     steps:
       - name: Delete caches for the pull request's merge ref
         env:
@@ -29,3 +34,19 @@ jobs:
             count=$((count + 1))
           done < <(gh cache list --ref "$REF" --limit 1000 --json id --jq '.[].id')
           echo "Deleted $count caches for $REF."
+
+      - name: Delete the pull request's checksum side ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          ref="gradle-verification/pr-$PR_NUMBER"
+          if output="$(gh api -X DELETE "repos/$GH_REPO/git/refs/$ref" 2>&1)"; then
+            echo "Deleted refs/$ref."
+          elif grep -qE 'HTTP (404|422)' <<<"$output"; then
+            echo "No side ref to delete."
+          else
+            echo "::warning::Couldn't delete refs/$ref: $output"
+          fi
