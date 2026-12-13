@@ -5,7 +5,7 @@ import app.tandemforactual.data.calendar.CivilCalendar
 
 /** A CSV file read into rows of cells, with the delimiter guessed from the header: a comma, semicolon or tab. */
 fun readOrderCsv(text: String): List<List<String>> {
-    val body = text.removePrefix("﻿")
+    val body = text.removePrefix("\uFEFF")
     val reader = CsvReader(csvDelimiter(body.substringBefore('\n')))
     var index = 0
     while (index < body.length) {

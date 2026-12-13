@@ -108,7 +108,7 @@ internal object FormulaActualFunctions {
             amount: String,
             negative: Boolean,
         ): String {
-            val gap = if (space) " " else ""
+            val gap = if (space) " " else ""
             val text = if (after) "$amount$gap$symbol" else "$symbol$gap$amount"
             return if (negative) "-$text" else text
         }
