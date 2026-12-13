@@ -19,7 +19,7 @@ sys.modules["gradle_dependency_proof"] = PROOF
 SPEC.loader.exec_module(PROOF)
 
 
-def status(state, login="github-actions[bot]", context=PROOF.CONTEXT):
+def status(state, login="in-tandem-we-trust[bot]", context=PROOF.CONTEXT):
     return {"context": context, "state": state, "creator": {"login": login}}
 
 
@@ -62,6 +62,8 @@ class ProofTest(unittest.TestCase):
 
     def test_only_the_workflow_can_post_the_proof(self):
         self.assertFalse(PROOF.proven([status("success", login="someone")]))
+        self.assertFalse(PROOF.proven([status("success", login="github-actions[bot]")]))
+        self.assertFalse(PROOF.proven([status("success", login="github-actions[bot]"), status("success")]))
 
     def test_changed_prints_whether_dependency_files_changed(self):
         self.assertEqual(run(["changed"], ["mobile/gradle/libs.versions.toml"]), "true\n")

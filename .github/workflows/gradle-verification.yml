@@ -19,7 +19,7 @@ permissions:
 # group of their own so they never cancel it.
 concurrency:
   group: >-
-    gradle-verification-${{ github.event.pull_request.number }}-${{ (github.actor != 'github-actions[bot]' &&
+    gradle-verification-${{ github.event.pull_request.number }}-${{ (github.actor != 'in-tandem-we-trust[bot]' &&
     (contains(fromJSON('["opened", "reopened", "synchronize", "ready_for_review"]'), github.event.action) ||
     (github.event.action == 'labeled' && github.event.label.name == 'regenerate-gradle-verification')))
     && 'regenerate' || github.run_id }}
@@ -28,10 +28,10 @@ concurrency:
 jobs:
   target:
     name: Decide whether to regenerate
-    # The metadata commit's own pull_request run, with the bot as actor, skips this job, so the commit never triggers
-    # another regeneration.
+    # The metadata commit's own pull_request run, with the App's bot as actor, skips this job, so the commit never
+    # triggers another regeneration.
     if: >-
-      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'github-actions[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'in-tandem-we-trust[bot]' &&
       github.event.action != 'unlabeled' &&
       (github.event.action != 'labeled' || github.event.label.name == 'regenerate-gradle-verification')
     runs-on: ubuntu-26.04
@@ -402,12 +402,11 @@ jobs:
     name: Commit the metadata to the branch
     needs: [target, macos]
     runs-on: ubuntu-26.04
+    environment: tandem-bot
     timeout-minutes: 10
     permissions:
-      actions: write
-      contents: write
+      contents: read
       pull-requests: write
-      statuses: write
     steps:
       - name: Download the merged metadata
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -486,12 +485,24 @@ jobs:
             --base "$OUT/base.xml" --main "$OUT/main.xml" \
             --keyring "$OUT/verification-keyring.keys" --base-keyring "$OUT/base.keys"
 
-      # Only git and gh run from here, never the branch's code; the token is passed to the one push that needs it.
-      # The status goes on the commit before CI starts on it, so Required CI there always sees it.
-      - name: Commit the metadata, mark the head as checked, then run CI on it
+      # The App's token is minted only now, after every step that ran a script, and lives only for this job.
+      - name: Mint the bot token
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TANDEM_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.TANDEM_BOT_KEY }}
+          permission-actions: write
+          permission-contents: write
+          permission-statuses: write
+
+      # Only git and gh run here, never the branch's code; the token reaches git through one masked header per push.
+      # A new commit gets its status while it is only on a side ref, so the pull_request runs its branch push starts
+      # already see it. The App's push starts those runs like a person's would, CodeQL included.
+      - name: Commit the metadata and mark the head as checked
         working-directory: branch
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
           OUT: ${{ runner.temp }}/merged
           BRANCH: ${{ needs.target.outputs.branch }}
           CHANGED: ${{ needs.target.outputs.changed }}
@@ -506,29 +517,46 @@ jobs:
             echo "::warning::$BRANCH moved while the metadata was generated, so nothing was committed. The push that moved it starts a new run."
             exit 0
           fi
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          push() {
+            git -c core.hooksPath=/dev/null -c "http.$SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" push origin "$@"
+          }
+          mark() {
+            gh api "repos/$REPO/statuses/$1" -f state=success -f context="Gradle dependency checksums" \
+              -f description="Checksums regenerated for this commit" -f target_url="$RUN_URL" --silent
+          }
           cp "$OUT/verification-metadata.xml" "$OUT/verification-keyring.keys" mobile/gradle/
           if [[ -z "$(git status --porcelain -- mobile/gradle)" ]]; then
             echo "The verification metadata is already up to date."
-            head="$EXPECTED_SHA"
+            mark "$EXPECTED_SHA"
+            # CI for this push may have finished before the status existed; run its failed jobs again.
+            if [[ "$CHANGED" == true ]]; then
+              run="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$EXPECTED_SHA&event=pull_request" \
+                --jq '[.workflow_runs[] | select(.conclusion == "failure")][0].id // empty')"
+              if [[ -n "$run" ]]; then
+                gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs" --silent
+              fi
+            fi
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git config user.name "in-tandem-we-trust[bot]"
+            git config user.email "368575387+in-tandem-we-trust[bot]@users.noreply.github.com"
             git add mobile/gradle/verification-metadata.xml mobile/gradle/verification-keyring.keys
             git commit --no-verify -m "build: update Gradle dependency verification metadata"
-            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-            echo "::add-mask::$auth"
-            git -c core.hooksPath=/dev/null -c "http.$SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" \
-              push origin "HEAD:refs/heads/$BRANCH"
             head="$(git rev-parse HEAD)"
+            side="refs/gradle-verification/pr-$PR_NUMBER"
+            push --force "HEAD:$side"
+            mark "$head"
+            push "HEAD:refs/heads/$BRANCH"
+            push --delete "$side" || true
           fi
-          gh api "repos/$REPO/statuses/$head" -f state=success -f context="Gradle dependency checksums" \
-            -f description="Checksums regenerated for this commit" -f target_url="$RUN_URL" --silent
-          # The workflow token's push only gets pull_request runs waiting for approval, and the run for a human push
-          # may have failed Required CI before the status existed, so start CI directly.
-          if [[ "$head" != "$EXPECTED_SHA" || "$CHANGED" == true ]]; then
-            gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"
-          fi
-          gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true
+
+      - name: Remove the regenerate label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/regenerate-gradle-verification" --silent || true
 
   relabel:
     name: Keep the regenerate label until the checksums are done
@@ -562,7 +590,7 @@ jobs:
           else
             latest="$(gh api "repos/$REPO/commits/$sha/statuses?per_page=100" \
               --jq '[.[] | select(.context == "Gradle dependency checksums")][0] | "\(.state) \(.creator.login)"')"
-            needed="$([[ "$latest" == "success github-actions[bot]" ]] && echo false || echo true)"
+            needed="$([[ "$latest" == "success in-tandem-we-trust[bot]" ]] && echo false || echo true)"
           fi
           if [[ "$needed" != true ]]; then
             echo "$sha needs no regeneration, so the label stays off."

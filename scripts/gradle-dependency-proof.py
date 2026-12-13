@@ -4,7 +4,7 @@
 changed  reads changed paths on stdin and prints true when any of them can change what Gradle resolves.
 needed   prints true when they did and the commit has no successful "Gradle dependency checksums" status yet.
 check    fails when they did, unless the commit has a successful "Gradle dependency checksums" status
-         posted by the regeneration workflow.
+         posted by the regeneration workflow's GitHub App.
 """
 
 from __future__ import annotations
@@ -16,7 +16,8 @@ import subprocess
 import sys
 
 CONTEXT = "Gradle dependency checksums"
-POSTER = "github-actions[bot]"
+# Only the regeneration workflow holds this GitHub App's key; any workflow token can post as github-actions[bot].
+POSTER = "in-tandem-we-trust[bot]"
 PATTERNS = (
     "*.gradle.kts",
     "*/gradle.properties",

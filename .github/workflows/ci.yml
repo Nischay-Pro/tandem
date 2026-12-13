@@ -1062,6 +1062,9 @@ jobs:
               exit 0
             fi
             BASE_SHA="$(git merge-base "origin/$base_ref" HEAD)"
+            SCRIPTS_REF="origin/$base_ref"
+          else
+            SCRIPTS_REF="$BASE_SHA"
           fi
           metadata=mobile/gradle/verification-metadata.xml
           keyring=mobile/gradle/verification-keyring.keys
@@ -1069,8 +1072,8 @@ jobs:
           mkdir -p "$base"
           # The base branch's scripts judge the change, so a pull request can't loosen its own checks.
           for script in gradle-verification-metadata.py gradle-dependency-proof.py; do
-            if git cat-file -e "$BASE_SHA:scripts/$script" 2>/dev/null; then
-              git show "$BASE_SHA:scripts/$script" > "$base/$script"
+            if git cat-file -e "$SCRIPTS_REF:scripts/$script" 2>/dev/null; then
+              git show "$SCRIPTS_REF:scripts/$script" > "$base/$script"
             else
               echo "::notice::The base branch has no scripts/$script yet, so this run uses the pull request's."
               cp "scripts/$script" "$base/$script"

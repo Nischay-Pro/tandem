@@ -27,7 +27,7 @@ macOS, so the iOS-only artifacts are included, and commits them to your branch.
    **Check:** the run finishes and adds a `build: update Gradle dependency
 verification metadata` commit to your branch, or leaves it as it is when
    nothing changed. Either way it posts a successful **Gradle dependency
-   checksums** status on that commit, removes the label and starts CI on it.
+   checksums** status on that commit and removes the label.
 
 2. **Review the diff** of `verification-metadata.xml` before merging: new
    entries should match the dependencies you added.
@@ -46,6 +46,18 @@ the status is there, and drops it once a push leaves nothing to regenerate. Add
 the label by hand to regenerate anyway. Pull requests
 from forks can't run the workflow; a maintainer regenerates the metadata for
 them.
+
+The commit and the status come from the **In Tandem We Trust** GitHub App
+(`in-tandem-we-trust[bot]`), installed on this repository only. Its key is kept
+in the `tandem-bot` environment, which only the workflow's commit job uses, and
+that job mints a short-lived token only after every script has run.
+**Required CI** accepts the status only when the App posted it: any workflow
+can post statuses as `github-actions[bot]`, but only this job holds the App's
+key. Because an App's push starts workflows like a person's, the metadata
+commit gets its normal pull request checks, CodeQL included, without anyone
+approving them. A new commit gets its status before it reaches the branch, so
+those checks already see it. When nothing needed committing, the job reruns the
+failed jobs of that commit's CI so they see the new status.
 
 The workflow can't be started by hand. A run on the default branch would let the
 branch's build write caches that the signed release builds restore.
