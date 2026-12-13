@@ -76,8 +76,4 @@ class RrspRoomDraftsTest {
             saved(Rrsp.id).rrspInputs == mapOf(year to RrspInputs(12_000_000), year - 1 to RrspInputs(9_000_000))
         }
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

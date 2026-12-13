@@ -183,8 +183,4 @@ class SocialSecuritySpousalScreenTest {
         assertEquals(Res.string.sync_history_field_spouse_benefit, extensionFieldLabel(SpouseBenefit.MONTHLY))
         assertEquals(Res.string.sync_history_field_spouse_birth_year, extensionFieldLabel(SpouseBenefit.BIRTH_YEAR))
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

@@ -10,6 +10,9 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.TODAY
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
@@ -270,11 +273,11 @@ class AutomationTest {
         withBudget { database ->
             val input = AutomationTransactionInput("-4.50", account = "Checking", externalId = "sms-42")
             val first = add(database, input)
-            val again = add(database, input.copy(amount = "-9"), now = NOW + 29L * DAY)
+            val again = add(database, input.copy(amount = "-9"), now = NOW + 29L * MILLIS_PER_DAY)
             assertTrue(again.repeated)
             assertEquals(first.transactionId, again.transactionId)
             assertEquals(1, repository(database).readPendingWrites(BUDGET).size)
-            val later = add(database, input, now = NOW + 31L * DAY)
+            val later = add(database, input, now = NOW + 31L * MILLIS_PER_DAY)
             assertFalse(later.repeated)
             assertEquals(2, repository(database).readPendingWrites(BUDGET).size)
             add(database, input.copy(externalId = "%id"))
@@ -628,11 +631,4 @@ class AutomationTest {
         amountMinor = amount,
         budgetMonth = "2026-11".takeIf { type == "transaction" },
     )
-
-    private companion object {
-        const val BUDGET = "budget-1"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
-        const val DAY = MILLIS_PER_DAY
-    }
 }

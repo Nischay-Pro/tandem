@@ -14,6 +14,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.AppMenu
 import app.tandemforactual.ui.app.MenuContext
@@ -194,7 +195,6 @@ class RetirementBetaTest {
     }
 
     private companion object {
-        const val BUDGET = "budget-1"
         const val NOTICE = "Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice."
     }
 }

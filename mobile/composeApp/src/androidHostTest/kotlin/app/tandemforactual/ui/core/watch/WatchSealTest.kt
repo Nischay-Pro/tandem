@@ -8,6 +8,10 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.PASSWORD
+import app.tandemforactual.ui.TODAY
 import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
@@ -127,12 +131,5 @@ class WatchSealTest {
         override suspend fun clear() {
             lines.clear()
         }
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
-        const val PASSWORD = "correct horse"
     }
 }

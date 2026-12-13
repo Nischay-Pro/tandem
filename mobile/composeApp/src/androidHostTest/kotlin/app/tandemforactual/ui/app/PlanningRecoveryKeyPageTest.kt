@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -149,7 +150,6 @@ class PlanningRecoveryKeyPageTest {
     }
 
     private companion object {
-        const val BUDGET = "budget-1"
         const val NOT_SAVED = "Not saved yet. Keep it somewhere safe in case you lose this device"
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -52,7 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val DELETE_THRESHOLD = 0.4f
 private const val FLING_VELOCITY = 1_800f
 private const val FLING_MIN_DISTANCE = 0.2f
-private const val RESTORE_AFTER_MILLIS = 4_000L
+private const val RESTORE_AFTER_MILLIS = 4 * MILLIS_PER_SECOND
 
 /**
  * Swipe the row left to delete it; screen readers get the same action as a custom action. While [held] the swiped row

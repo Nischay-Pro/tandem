@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+
 internal fun shouldTriggerAutomaticSync(
     isBudgetVisible: Boolean,
     isAuthenticated: Boolean,
@@ -54,4 +56,4 @@ internal fun resolveAppStartupDestination(
     return if (isAuthenticated) AppStartupDestination.BUDGET_CHOOSER else AppStartupDestination.WELCOME
 }
 
-internal const val AUTOMATIC_SYNC_COOLDOWN_MS = 30_000L
+internal const val AUTOMATIC_SYNC_COOLDOWN_MS = 30 * MILLIS_PER_SECOND

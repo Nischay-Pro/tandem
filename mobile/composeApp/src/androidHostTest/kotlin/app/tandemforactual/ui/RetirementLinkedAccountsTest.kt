@@ -80,8 +80,4 @@ class RetirementLinkedAccountsTest {
                 ?.accountIds == listOf("fid", "van")
         }
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

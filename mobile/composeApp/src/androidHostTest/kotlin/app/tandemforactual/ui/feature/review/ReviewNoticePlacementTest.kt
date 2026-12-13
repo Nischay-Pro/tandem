@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.HEADER_TAG
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -149,7 +150,7 @@ class ReviewNoticePlacementTest {
                     Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .testTag(HEADER)
+                        .testTag(HEADER_TAG)
                         .reservesNoticeSpace(NoticeEdge.TOP),
                 )
                 Spacer(
@@ -164,7 +165,7 @@ class ReviewNoticePlacementTest {
         }
 
         val notice = composeTestRule.onNodeWithTag(NOTICE).getBoundsInRoot()
-        val header = composeTestRule.onNodeWithTag(HEADER).getBoundsInRoot()
+        val header = composeTestRule.onNodeWithTag(HEADER_TAG).getBoundsInRoot()
         val actions = composeTestRule.onNodeWithTag(ACTIONS).getBoundsInRoot()
         assertTrue(notice.top >= header.bottom, "notice $notice is not under the header $header")
         assertFalse(notice.overlaps(header))
@@ -181,7 +182,6 @@ class ReviewNoticePlacementTest {
 
     private companion object {
         const val NOTICE = "notice"
-        const val HEADER = "header"
         const val ACTIONS = "actions"
     }
 }

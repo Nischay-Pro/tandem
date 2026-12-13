@@ -28,7 +28,9 @@ import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.USD
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
@@ -445,19 +447,5 @@ class ForeignCurrencyEntryTest {
             failure?.let { throw it }
             return history
         }
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-        val USD =
-            BudgetDisplaySettings(
-                currencyCode = "USD",
-                currencySymbol = "$",
-                currencyFractionDigits = 2,
-                numberFormat = "comma-dot",
-                hideFraction = false,
-                currencySymbolPosition = "before",
-                currencySpaceBetweenAmountAndSymbol = false,
-            )
     }
 }

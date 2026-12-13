@@ -189,8 +189,4 @@ class RetirementPresetsScreenTest {
         assertEquals("A$1,135.40", planMoneyExact(113_540, "AUD"))
         assertEquals("€2,100", planMoney(210_000, "EUR"))
     }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

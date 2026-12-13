@@ -5,6 +5,9 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.TODAY
 import app.tandemforactual.ui.core.WATCH_SHOWN_BUDGET
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -134,9 +137,6 @@ class WatchRefreshTest {
         }
 
     private companion object {
-        const val BUDGET = "budget-1"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
         val LOCK = "biometricLockEnabled" to "true"
     }
 }

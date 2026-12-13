@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -91,9 +92,5 @@ class AccountForeignFeeSectionTest {
         val saved = ForeignTransactionFee("visa", 250, 50L, ForeignFeeSplit.SEPARATE, "fees")
         composeTestRule.waitUntil(5_000) { session.planning.foreignTransactionFees["visa"] == saved }
         composeTestRule.onNodeWithText("2.5% + $0.50 · Own line · Bank fees").assertExists()
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

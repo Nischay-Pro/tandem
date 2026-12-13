@@ -33,6 +33,7 @@ import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.banking.BankingController
@@ -237,6 +238,6 @@ internal class BankingController(
 
     private companion object {
         const val BANK_LINK_TIMEOUT_MILLIS = 10 * MILLIS_PER_MINUTE
-        const val BANK_LINK_POLL_MILLIS = 3_000L
+        const val BANK_LINK_POLL_MILLIS = 3 * MILLIS_PER_SECOND
     }
 }

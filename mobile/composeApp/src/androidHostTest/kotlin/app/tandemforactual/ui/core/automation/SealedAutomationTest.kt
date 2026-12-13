@@ -10,6 +10,9 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.TODAY
 import app.tandemforactual.ui.core.format.load
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -254,9 +257,6 @@ class SealedAutomationTest {
     }
 
     private companion object {
-        const val BUDGET = "budget-1"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
         const val UNREADABLE_ONE = "Tandem couldn’t read 1 transaction saved while this budget was locked. Add them again."
         const val UNREADABLE_TWO = "Tandem couldn’t read 2 transactions saved while this budget was locked. Add them again."
     }

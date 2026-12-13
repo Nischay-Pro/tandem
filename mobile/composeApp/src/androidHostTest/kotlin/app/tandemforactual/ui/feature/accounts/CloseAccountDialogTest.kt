@@ -19,6 +19,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readBudgetMutationQueue
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -53,7 +54,7 @@ class CloseAccountDialogTest {
         val repository = LocalBudgetRepository(database) { 100L }
         runBlocking {
             repository.applyFullSnapshot(
-                budgetId = BUDGET_ID,
+                budgetId = BUDGET,
                 generation = "generation-1",
                 cursor = "cursor-1",
                 expectedCheckpoint = null,
@@ -65,7 +66,7 @@ class CloseAccountDialogTest {
             )
         }
         val session = TandemMobileSession(TandemApiClient(), database, { 100L })
-        val state = AppState().apply { selectedBudgetId = BUDGET_ID }
+        val state = AppState().apply { selectedBudgetId = BUDGET }
         val card = LiveAccountSummary("card", "Card", 0L, AccountKind.OTHER, false)
         val checking = LiveAccountSummary("checking", "Checking", 10_000L, AccountKind.OTHER, false)
         var closed = false
@@ -129,7 +130,7 @@ class CloseAccountDialogTest {
 
     private fun futureTransaction() =
         RemoteBudgetRecord(
-            budgetId = BUDGET_ID,
+            budgetId = BUDGET,
             recordType = "transaction",
             recordId = "future-1",
             revision = "revision-1",
@@ -140,8 +141,4 @@ class CloseAccountDialogTest {
             amountMinor = 2_500L,
             budgetMonth = "2099-01",
         )
-
-    private companion object {
-        const val BUDGET_ID = "budget-1"
-    }
 }

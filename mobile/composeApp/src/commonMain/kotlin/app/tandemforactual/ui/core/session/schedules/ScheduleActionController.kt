@@ -21,6 +21,7 @@ import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.recoverInterruptedScheduleActions
 import app.tandemforactual.data.store.retryScheduleActionCheck
 import app.tandemforactual.data.store.returnScheduleActionToQueue
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SessionHost
@@ -360,6 +361,6 @@ internal class ScheduleActionController(
     }
 
     private companion object {
-        const val SCHEDULE_ACTION_RETRY_INTERVAL_MILLIS = 30_000L
+        const val SCHEDULE_ACTION_RETRY_INTERVAL_MILLIS = 30 * MILLIS_PER_SECOND
     }
 }

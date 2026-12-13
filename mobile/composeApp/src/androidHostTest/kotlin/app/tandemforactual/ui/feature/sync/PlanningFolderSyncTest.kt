@@ -10,6 +10,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.savingsGoals
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -174,9 +175,5 @@ class PlanningFolderSyncTest {
         assertTrue(dav.files.isEmpty())
         waitForText("Off on this device")
         composeTestRule.onNodeWithText("Planning details stay on this device. Choose where they sync in Sync preferences.").assertExists()
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }

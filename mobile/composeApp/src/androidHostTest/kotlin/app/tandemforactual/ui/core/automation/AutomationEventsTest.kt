@@ -7,6 +7,9 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.NOW
+import app.tandemforactual.ui.TODAY
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,9 +162,6 @@ class AutomationEventsTest {
     ) = RemoteBudgetRecord(BUDGET, type, id, "revision-1", body, "generation-1")
 
     private companion object {
-        const val BUDGET = "budget-1"
-        const val TODAY = "2026-11-26"
-        const val NOW = 1_795_000_000_000L
         const val HOUR = MILLIS_PER_HOUR
         val OPEN = mapOf("selectedBudgetId" to BUDGET, AutomationAccess.READS to "true")
     }

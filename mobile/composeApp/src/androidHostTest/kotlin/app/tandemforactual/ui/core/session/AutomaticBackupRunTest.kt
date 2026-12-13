@@ -5,6 +5,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.BACKUP_NOW
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,12 +44,12 @@ class AutomaticBackupRunTest {
     @Test
     fun nothingRunsUntilABackupIsDue() =
         withDatabase { database ->
-            assertNull(runAutomaticBackup(database, SignedOut(), NOW))
+            assertNull(runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
             val store = AppPreferencesStore(database)
             store.putValue(AutomaticBackupSettings.ENABLED, "true")
             store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
-            store.putValue(AutomaticBackupSettings.LAST_RUN, (NOW - 60_000).toString())
-            assertNull(runAutomaticBackup(database, SignedOut(), NOW))
+            store.putValue(AutomaticBackupSettings.LAST_RUN, (BACKUP_NOW - 60_000).toString())
+            assertNull(runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
         }
 
     @Test
@@ -57,13 +58,13 @@ class AutomaticBackupRunTest {
             val store = AppPreferencesStore(database)
             store.putValue(AutomaticBackupSettings.ENABLED, "true")
             store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
-            val noBudget = runAutomaticBackup(database, SignedOut(), NOW)
+            val noBudget = runAutomaticBackup(database, SignedOut(), BACKUP_NOW)
             assertEquals(AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET), noBudget)
             assertEquals(noBudget, AutomaticBackupResult.decode(store.read()[AutomaticBackupResult.KEY]))
             store.putValue("selectedBudgetId", "budget")
             assertEquals(
                 AutomaticBackupResult.skipped(BackupProblem.SIGNED_OUT),
-                runAutomaticBackup(database, SignedOut(), NOW),
+                runAutomaticBackup(database, SignedOut(), BACKUP_NOW),
             )
         }
 
@@ -74,7 +75,7 @@ class AutomaticBackupRunTest {
             store.putValue(AutomaticBackupSettings.ENABLED, "true")
             store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
             store.putValue("selectedBudgetId", "budget")
-            assertEquals(AutomaticBackupResult.failed(BackupProblem.BACKUP), runAutomaticBackup(database, SignedOut("session"), NOW))
+            assertEquals(AutomaticBackupResult.failed(BackupProblem.BACKUP), runAutomaticBackup(database, SignedOut("session"), BACKUP_NOW))
         }
 
     private fun withDatabase(block: suspend (TandemDatabase) -> Unit) =
@@ -91,8 +92,4 @@ class AutomaticBackupRunTest {
                 database.close()
             }
         }
-
-    private companion object {
-        const val NOW = 1_764_500_000_000L
-    }
 }

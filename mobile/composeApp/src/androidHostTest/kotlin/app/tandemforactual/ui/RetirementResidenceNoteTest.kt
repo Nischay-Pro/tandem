@@ -72,7 +72,6 @@ class RetirementResidenceNoteTest {
     }
 
     private companion object {
-        const val BUDGET = "budget-1"
         const val NOT_LIVING_HERE = "You don’t live here now."
     }
 }

@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -294,8 +295,4 @@ class PlanningKeyWrapExchangeTest {
             assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, planningSyncOutcome { throw PlanningKeyMismatchException("k", null) })
             assertEquals(PlanningSyncStatus.NEEDS_KEY_MOVE, planningSyncOutcome { throw OlderBudgetKeyException("k") })
         }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-    }
 }

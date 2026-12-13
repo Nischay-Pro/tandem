@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.PendingWebDavBackup
 import app.tandemforactual.ui.core.session.QueuedWebDavBackup
@@ -169,5 +170,5 @@ private fun NSData.toByteArray(): ByteArray {
     return out
 }
 
-private const val NETWORK_CHECK_MILLIS = 5_000L
+private const val NETWORK_CHECK_MILLIS = 5 * MILLIS_PER_SECOND
 private const val QUEUED_BACKUP_LINES = 3

@@ -14,8 +14,11 @@ import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.savingsGoals
+import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.LOCATION
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.URL
 import app.tandemforactual.ui.app.shell.PlanningSyncAccessEffect
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.BackupSecrets
@@ -231,11 +234,5 @@ class PlanningSyncFolderChoiceTest {
             .performClick()
         waitForText("Check and save")
         assertEquals(PlanningSyncBackend.GATEWAY, state.planningSyncBackend)
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
-        const val LOCATION = "content://tree/Tandem"
-        const val URL = "https://cloud.example/dav"
     }
 }

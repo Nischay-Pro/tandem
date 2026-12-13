@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.InvalidLocalWriteException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.core.DELETED_RECORD_REVISION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -514,7 +515,6 @@ class TransactionConflictResolutionTest {
         )
 
     companion object {
-        private const val BUDGET = "budget-1"
         private const val CONFLICT_ID = "conflict-operation"
         private const val REPLACEMENT_ID = "replacement-operation"
         private val successfulSync = BudgetSyncSummary(false, 0, 0, 1, 0, 0, 0)

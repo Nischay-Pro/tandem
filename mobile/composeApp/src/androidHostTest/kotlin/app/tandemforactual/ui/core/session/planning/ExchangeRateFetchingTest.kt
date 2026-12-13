@@ -11,6 +11,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.exchangeRates
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.uiText
@@ -253,7 +254,6 @@ class ExchangeRateFetchingTest {
         }
 
     private companion object {
-        const val BUDGET = "budget-1"
         val NAVIGATION =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     }

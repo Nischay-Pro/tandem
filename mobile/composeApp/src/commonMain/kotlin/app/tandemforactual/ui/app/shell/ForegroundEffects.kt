@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.core.BUDGET_PERIODIC_SYNC_INTERVAL_MS
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.platform.runDueAutomaticBackup
 import app.tandemforactual.ui.core.session.hasLoadedBudget
@@ -97,6 +98,6 @@ internal fun PeriodicSyncEffects(
 }
 
 private const val BUDGET_SWITCH_SPLASH_MIN_MS = 700L
-private const val BUDGET_SWITCH_SPLASH_MAX_MS = 5_000L
+private const val BUDGET_SWITCH_SPLASH_MAX_MS = 5 * MILLIS_PER_SECOND
 private const val BUDGET_SWITCH_SETTLE_MS = 250L
 private const val MODE_SWITCH_COVER_MS = 220L

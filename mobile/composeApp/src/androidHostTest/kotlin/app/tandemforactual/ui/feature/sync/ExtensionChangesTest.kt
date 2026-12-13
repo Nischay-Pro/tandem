@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.savingsGoals
+import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -170,9 +171,5 @@ class ExtensionChangesTest {
         var count = -1
         composeTestRule.runOnIdle { count = syncCenterWork(state, session).waitingCount }
         return count
-    }
-
-    private companion object {
-        const val BUDGET = "budget-1"
     }
 }
