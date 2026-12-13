@@ -179,7 +179,6 @@
     <string name="nav_layout">布局</string>
     <string name="nav_reports">报表</string>
     <string name="nav_settings">设置</string>
-    <string name="personalize_choose_goals">选择我的目标</string>
     <string name="personalize_continue">继续</string>
     <string name="personalize_detail">勾选你最关注的方向，之后随时可以调整。</string>
     <string name="personalize_finish">进入首页</string>
@@ -191,7 +190,6 @@
     <string name="settings_about">关于、帮助与开源许可</string>
     <string name="settings_about_detail">版本信息与开源许可证</string>
     <string name="settings_appearance">外观</string>
-    <string name="settings_appearance_detail">主题、强调色与动效</string>
     <string name="settings_balance_after_save">记账后显示余额</string>
     <string name="settings_balance_after_save_detail">新增交易后，显示该分类的剩余预算与账户余额</string>
     <string name="settings_budget_preferences">预算偏好</string>
@@ -253,7 +251,6 @@
     <string name="setup_choose_a_budget">选择预算</string>
     <string name="setup_choose_a_saved_budget">选择已保存的预算</string>
     <string name="setup_choose_a_server_budget_or">选择服务器上的预算或本地副本。</string>
-    <string name="setup_choose_how_tandem_syncs_with">选择 Tandem 与 Actual 的同步方式，之后可在“设置”中调整。</string>
     <string name="setup_complete_offline_copy_saved">完整离线副本已保存</string>
     <string name="setup_connect_this_device_to_your">将本设备连接到 Actual 服务器以选择预算。</string>
     <string name="setup_connect_to_your_server">连接到你的服务器。</string>
@@ -261,14 +258,12 @@
     <string name="setup_continue">继续</string>
     <string name="setup_continue_with_openid">使用 OpenID 登录</string>
     <string name="setup_couldn_t_save_a_complete">未能保存完整的离线副本。</string>
-    <string name="setup_create_a_budget_in_actual">请先在 Actual 中创建预算，再返回此处登录。</string>
     <string name="setup_create_budget">创建</string>
     <string name="setup_done">完成</string>
     <string name="setup_downloading_a_local_copy_so">正在下载本地副本，离线时也能随时查看和记账。</string>
     <string name="setup_encrypted">已加密</string>
     <string name="setup_encrypted_actual_budget">加密的 Actual 预算</string>
     <string name="setup_encrypted_budget_saved_on_this">加密预算 · 已存至本设备</string>
-    <string name="setup_encrypted_budgets_sync_only_while">加密预算仅在解锁状态下同步。</string>
     <string name="setup_encrypted_saved_on_this_device">已加密 · 已存至本设备</string>
     <string name="setup_enter_the_address_you_use">输入访问 Actual Budget 服务器所用的地址。</string>
     <string name="setup_first_sync">首次同步</string>
@@ -276,7 +271,6 @@
     <string name="setup_first_sync_needs_attention">首次同步需要处理</string>
     <string name="setup_for_actual_budget">专为 ACTUAL BUDGET 打造</string>
     <string name="setup_get_started">连接 Actual</string>
-    <string name="setup_keep_it_up_to_date">保持数据实时同步</string>
     <string name="setup_keep_tandem_open_for_the">首次下载期间请保持 Tandem 在前台运行。</string>
     <string name="setup_loading_budgets">正在加载预算</string>
     <string name="setup_making_it_yours">打造专属体验</string>
@@ -301,7 +295,6 @@
     <string name="setup_preparing_your_offline_copy">正在准备离线副本。</string>
     <string name="setup_progress_step">设置进度：第 %1$d 步（共 4 步），%2$s。</string>
     <string name="setup_saved_on_this_device">已存至本设备</string>
-    <string name="setup_saving_your_budget_for_offline">正在保存预算以供离线使用。</string>
     <string name="setup_secure_connection">安全连接</string>
     <string name="setup_see_how_tandem_works">了解 Tandem 的工作方式</string>
     <string name="setup_select_the_actual_budget_to">选择要在本设备上使用的 Actual 预算。</string>
@@ -317,8 +310,6 @@
     <string name="setup_sign_in_with_your_existing">使用现有 Actual Budget 账号登录。</string>
     <string name="setup_signing_in">正在登录</string>
     <string name="setup_sync_again_whenever_you_need">随时可以手动同步。</string>
-    <string name="setup_sync_in_the_background">后台同步</string>
-    <string name="setup_sync_over">同步网络</string>
     <string name="setup_tandem_can_t_use_this">Tandem 暂不支持此登录方式，请将 Actual 切换为密码或 OpenID 登录。</string>
     <string name="setup_this_is_not_your_actual">这不是 Actual 登录密码。Tandem 仅在应用解锁期间暂存此密码。</string>
     <plurals name="setup_transactions_saved">
@@ -347,12 +338,9 @@
     <string name="theme_mode_light">浅色</string>
     <string name="theme_mode_pure_black">纯黑</string>
     <string name="theme_mode_system">跟随系统</string>
-    <string name="tools_add">添加到首页</string>
     <string name="tools_add_short">添加</string>
-    <string name="tools_added">已在首页</string>
     <string name="tools_added_short">已添加</string>
     <string name="tools_detail">按需添加实用模块，随时调整首页布局。</string>
-    <string name="tools_not_interested">暂不需要</string>
     <string name="tools_title">为你推荐</string>
     <string name="transaction_date_today">今天</string>
     <string name="transaction_date_undated">无日期</string>

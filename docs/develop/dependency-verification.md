@@ -15,42 +15,100 @@ toolchain the Kotlin/Native compiler downloads for itself are outside it.
 You don't need Gradle on your machine. CI regenerates the files on Linux and
 macOS, so the iOS-only artifacts are included, and commits them to your branch.
 
-1. **Push your change** to a branch in this repository and open a pull request
-   (a draft is fine). CI fails with `Dependency verification failed` for the
-   new artifacts.
+1. **Push your change** to a branch in this repository and open a pull request.
+   When it changes a file that can alter what Gradle resolves (any
+   `*.gradle.kts`, `gradle.properties`, `mobile/gradle/libs.versions.toml`,
+   the Gradle wrapper, a `buildSrc` or `build-logic` directory, or the
+   verification files themselves), the **Maintenance: Gradle dependency
+   verification** workflow starts on its own and adds the
+   `regenerate-gradle-verification` label to show checksums are pending.
+   Drafts wait until they are marked ready for review.
 
-2. **Add the `regenerate-gradle-verification` label** to the pull request:
+   **Check:** the run finishes and adds a `build: update Gradle dependency
+verification metadata` commit to your branch, or leaves it as it is when
+   nothing changed. Either way it posts a successful **Gradle dependency
+   checksums** status on that commit and removes the label.
 
-   ```sh
-   gh api -X POST repos/{owner}/{repo}/issues/<number>/labels \
-     -f 'labels[]=regenerate-gradle-verification'
-   ```
-
-   **Check:** the **Maintenance: Gradle dependency verification** run finishes
-   and adds a `build: update Gradle dependency verification metadata` commit to
-   your branch, then starts CI on that commit.
-
-3. **Review the diff** of `verification-metadata.xml` before merging: new
+2. **Review the diff** of `verification-metadata.xml` before merging: new
    entries should match the dependencies you added.
 
-4. **Pull the commit** before you push again:
+3. **Pull the commit** before you push again:
 
    ```sh
    git pull --rebase
    ```
 
-Each run rebuilds the file from scratch, so entries for dependencies the build
-no longer uses disappear. The workflow removes the label after every run,
-whether or not it committed; add it again to regenerate after more changes.
-Pull requests from forks can't use the label; a maintainer regenerates the
-metadata for them.
+**Required CI** fails while a pull request that changes those files has no
+successful **Gradle dependency checksums** status on its latest commit. Every
+push starts a new regeneration and cancels the one in progress, so wait for it
+to finish. Removing the label changes nothing: the workflow adds it back until
+the status is there, and drops it once a push leaves nothing to regenerate. Add
+the label by hand to regenerate anyway. Pull requests
+from forks can't run the workflow; a maintainer regenerates the metadata for
+them.
+
+The commit and the status come from the **In Tandem We Trust** GitHub App
+(`in-tandem-we-trust[bot]`), installed on this repository only. Its key is kept
+in the `tandem-bot` environment, which only the workflow's commit job uses, and
+that job mints a short-lived token only after every script has run. **Required
+CI** accepts the status only when the App posted it: any workflow can post
+statuses as `github-actions[bot]`, but only this job holds the App's key.
+Required CI also fails if anything under `.github/` other than that commit job
+mentions `TANDEM_BOT_` or the `tandem-bot` environment, if any expression reads
+secrets or variables other than as `secrets.NAME` or `vars.NAME` (finding where
+an expression ends as the runner does, and failing one that never ends), if an
+environment name is neither plain text nor a single expression that is the whole
+name and only chooses a literal by comparing `github.actor`, `github.event_name`
+or `github.ref` with one, if any of those literals outside that job names the
+`tandem-bot` environment, if `secrets: inherit` calls anything but a local
+workflow, or if those keys or `inherit` are spelled in another case
+(`scripts/check-bot-key-usage.py`, run with a hash-pinned PyYAML). That stops
+such code from merging; it can't stop someone with write access from running a
+workflow on a push. Because an App's push starts workflows like a person's, the
+metadata commit gets its normal pull request checks, CodeQL included, without
+anyone approving them. A new commit gets its status before it reaches the
+branch, so those checks already see it. When nothing needed committing, the job
+reruns the failed jobs of that commit's CI so they see the new status.
 
 The workflow can't be started by hand. A run on the default branch would let the
 branch's build write caches that the signed release builds restore.
 
+### What a regeneration may change
+
+Each run resolves everything from an empty Gradle cache, so its result depends
+only on the build, then adds what it recorded to the base branch's files. It
+only ever adds: entries for dependencies the build no longer uses stay. When
+Gradle groups several groups under one key with a pattern, the run lists the
+exact groups that key signed instead.
+
+**Required CI** checks the same rules on every pull request, against the base
+branch, so a hand edit can't loosen verification either:
+
+- The `<configuration>` settings, apart from the trusted and ignored keys, match
+  the base branch's and `main`'s byte for byte.
+- No component, artifact, checksum, ignored key, trusted key or key scope is
+  removed or changed, and no key leaves the keyring.
+- A new trusted key, or a new scope for an existing one, names exact groups,
+  never a pattern.
+- No component, artifact or trusted key appears twice, since Gradle would merge
+  the copies and accept either checksum.
+
+Required CI and the regeneration run these checks with the base branch's
+copies of `scripts/gradle-verification-metadata.py` and
+`scripts/gradle-dependency-proof.py`, so a pull request can't change the rules
+that judge it; a change to them takes effect once it is merged.
+
+A deliberate change to the configuration needs its own pull request, approved by
+the owner. `scripts/gradle-verification-metadata.py` holds these checks and
+`scripts/tests/test_gradle_verification_metadata.py` tests them.
+
 ## Dependabot
 
-Dependabot Gradle pull requests regenerate the metadata on their own. Once the
+Dependabot Gradle pull requests regenerate the metadata the same way. Their
+runs get only Dependabot secrets, so the App's key and client ID are also kept
+as the `TANDEM_BOT_KEY` and `TANDEM_BOT_CLIENT_ID` Dependabot repository
+secrets; without them the commit job fails and names the missing secret. Those
+runs don't add or remove the label, because their token is read-only. Once the
 workflow has pushed to a pull request, Dependabot no longer rebases it by
 itself. When the pull request falls behind or the metadata conflicts with
 another merged update, comment `@dependabot recreate`: Dependabot rebuilds the

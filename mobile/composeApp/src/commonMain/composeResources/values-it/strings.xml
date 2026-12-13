@@ -175,7 +175,6 @@
     <string name="nav_activity">Attività</string>
     <string name="nav_reports">Report</string>
     <string name="nav_settings">Impostazioni</string>
-    <string name="personalize_choose_goals">Scegli gli obiettivi</string>
     <string name="personalize_continue">Continua</string>
     <string name="personalize_detail">Scegli in cosa ti serve una mano. Potrai cambiare tutto in seguito.</string>
     <string name="personalize_finish">Vai alla Home</string>
@@ -186,7 +185,6 @@
     <string name="settings_about">Informazioni, aiuto e licenze</string>
     <string name="settings_about_detail">Versione e licenze open source</string>
     <string name="settings_appearance">Aspetto</string>
-    <string name="settings_appearance_detail">Tema, colore principale e animazioni</string>
     <string name="settings_balance_after_save">Saldo dopo il salvataggio</string>
     <string name="settings_balance_after_save_detail">Mostra quanto resta nella categoria e il saldo del conto quando aggiungi una transazione</string>
     <string name="settings_budget_preferences">Preferenze budget</string>
@@ -247,7 +245,6 @@
     <string name="setup_choose_a_budget">Scegli un budget.</string>
     <string name="setup_choose_a_saved_budget">Scegli un budget salvato.</string>
     <string name="setup_choose_a_server_budget_or">Scegli un budget sul server o una copia salvata.</string>
-    <string name="setup_choose_how_tandem_syncs_with">Scegli come Tandem si sincronizza con Actual. Potrai cambiarlo in seguito in Impostazioni.</string>
     <string name="setup_complete_offline_copy_saved">Copia offline completa salvata</string>
     <string name="setup_connect_this_device_to_your">Collega questo dispositivo al server Actual per scegliere un budget.</string>
     <string name="setup_connect_to_your_server">Connettiti al tuo server.</string>
@@ -255,14 +252,12 @@
     <string name="setup_continue">Continua</string>
     <string name="setup_continue_with_openid">Continua con OpenID</string>
     <string name="setup_couldn_t_save_a_complete">Impossibile salvare una copia offline completa.</string>
-    <string name="setup_create_a_budget_in_actual">Crea un budget in Actual, poi torna qui per accedere.</string>
     <string name="setup_create_budget">Crea</string>
     <string name="setup_done">Fine</string>
     <string name="setup_downloading_a_local_copy_so">Scaricamento della copia locale in corso: così il budget sarà pronto anche offline.</string>
     <string name="setup_encrypted">Crittografato</string>
     <string name="setup_encrypted_actual_budget">Budget Actual crittografato</string>
     <string name="setup_encrypted_budget_saved_on_this">Budget crittografato · salvato su questo dispositivo</string>
-    <string name="setup_encrypted_budgets_sync_only_while">I budget crittografati si sincronizzano solo quando sono sbloccati.</string>
     <string name="setup_encrypted_saved_on_this_device">Crittografato · salvato su questo dispositivo</string>
     <string name="setup_enter_the_address_you_use">Inserisci l’indirizzo che usi per accedere al server Actual Budget.</string>
     <string name="setup_first_sync">Prima sincronizzazione</string>
@@ -270,7 +265,6 @@
     <string name="setup_first_sync_needs_attention">La prima sincronizzazione richiede attenzione</string>
     <string name="setup_for_actual_budget">PER ACTUAL BUDGET</string>
     <string name="setup_get_started">Connetti ad Actual</string>
-    <string name="setup_keep_it_up_to_date">Sempre aggiornato.</string>
     <string name="setup_keep_tandem_open_for_the">Tieni aperto Tandem durante il primo scaricamento.</string>
     <string name="setup_loading_budgets">Caricamento budget</string>
     <string name="setup_making_it_yours">Lo prepariamo per te.</string>
@@ -294,7 +288,6 @@
     <string name="setup_preparing_your_offline_copy">Preparazione della copia offline.</string>
     <string name="setup_progress_step">Configurazione. Passaggio %1$d di 4: %2$s.</string>
     <string name="setup_saved_on_this_device">Salvato su questo dispositivo</string>
-    <string name="setup_saving_your_budget_for_offline">Salvataggio del budget per l’uso offline.</string>
     <string name="setup_secure_connection">Connessione sicura</string>
     <string name="setup_see_how_tandem_works">Scopri come funziona Tandem</string>
     <string name="setup_select_the_actual_budget_to">Scegli il budget Actual da usare su questo dispositivo.</string>
@@ -308,8 +301,6 @@
     <string name="setup_sign_in_with_your_existing">Accedi con il tuo account Actual Budget.</string>
     <string name="setup_signing_in">Accesso in corso</string>
     <string name="setup_sync_again_whenever_you_need">Sincronizza di nuovo quando vuoi.</string>
-    <string name="setup_sync_in_the_background">Sincronizza in background</string>
-    <string name="setup_sync_over">SINCRONIZZA SU</string>
     <string name="setup_tandem_can_t_use_this">Tandem non supporta questo metodo di accesso. Imposta Actual su password o OpenID.</string>
     <string name="setup_this_is_not_your_actual">Non è la password di accesso ad Actual. Tandem la tiene in memoria solo mentre l’app è sbloccata.</string>
     <plurals name="setup_transactions_saved">
@@ -339,12 +330,9 @@
     <string name="theme_mode_light">Chiaro</string>
     <string name="theme_mode_pure_black">Nero puro</string>
     <string name="theme_mode_system">Sistema</string>
-    <string name="tools_add">Aggiungi alla Home</string>
     <string name="tools_add_short">Aggiungi</string>
-    <string name="tools_added">Nella Home</string>
     <string name="tools_added_short">Aggiunto</string>
     <string name="tools_detail">Aggiungi ciò che ti serve. Puoi cambiare la Home quando vuoi.</string>
-    <string name="tools_not_interested">Non mi interessa</string>
     <string name="tools_title">Consigliati per te</string>
     <string name="transaction_date_today">Oggi</string>
     <string name="transaction_date_undated">Senza data</string>

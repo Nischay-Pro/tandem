@@ -203,7 +203,7 @@ jobs:
             -PtandemVersionCode="$VERSION_CODE" \
             -PtandemVersionName="$VERSION_NAME"
           venv="$RUNNER_TEMP/apksigcopier"
-          python3 -m venv "$venv"
+          python3 -I -m venv "$venv"
           "$venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --only-binary :all: \
             -r "$GITHUB_WORKSPACE/.github/tools/apksigcopier/requirements.txt"
           for build in androidApp: wearApp:-wear; do

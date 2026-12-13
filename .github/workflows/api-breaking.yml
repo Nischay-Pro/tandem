@@ -1,16 +1,17 @@
 name: API breaking changes
 
 # Runs again when labels change, and reads the labels live, so adding `api-breaking-reviewed` takes effect at once.
+# Runs on every pull request and passes at once when the spec is unchanged, so merges can require it. On a draft it
+# fails at once, and marking the pull request ready runs it for real.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
-    paths:
-      - docs/api/openapi-v1.json
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  merge_group:
 
 permissions: {}
 
 concurrency:
-  group: api-breaking-${{ github.event.pull_request.number }}
+  group: api-breaking-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,11 +31,27 @@ jobs:
       - name: Compare the API spec with the base branch
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Fails rather than skips on a draft, so a draft run can never stand in for a passing one.
+          if [[ "$IS_DRAFT" == true ]]; then
+            echo "::error::This check runs when the pull request is marked ready for review."
+            exit 1
+          fi
+          if [[ "$EVENT_NAME" == merge_group ]]; then
+            echo "The pull request's own run already checked the API spec."
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          if git diff --quiet FETCH_HEAD HEAD -- docs/api/openapi-v1.json; then
+            echo "The API spec is unchanged."
+            exit 0
+          fi
           labels="$(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name')"
           if grep -qx 'api-breaking-reviewed' <<<"$labels"; then
             echo "The api-breaking-reviewed label is set, so breaking changes are allowed."
@@ -42,7 +59,6 @@ jobs:
           fi
           specs="$RUNNER_TEMP/oasdiff"
           mkdir -p "$specs"
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
           if ! git show FETCH_HEAD:docs/api/openapi-v1.json > "$specs/base.json"; then
             echo "The base commit has no API spec to compare with."
             exit 0

@@ -175,7 +175,6 @@
     <string name="nav_home">Start</string>
     <string name="nav_reports">Berichte</string>
     <string name="nav_settings">Einstellungen</string>
-    <string name="personalize_choose_goals">Meine Ziele wählen</string>
     <string name="personalize_continue">Weiter</string>
     <string name="personalize_detail">Wähle aus, wobei dich Tandem unterstützen soll. Alles lässt sich später ändern.</string>
     <string name="personalize_finish">Startseite öffnen</string>
@@ -191,7 +190,6 @@
     <string name="settings_about">Info, Hilfe &amp; Lizenzen</string>
     <string name="settings_about_detail">Version und Open-Source-Lizenzen</string>
     <string name="settings_appearance">Darstellung</string>
-    <string name="settings_appearance_detail">Design, Akzentfarbe und Animationen</string>
     <string name="settings_balance_after_save">Kontostand nach dem Speichern</string>
     <string name="settings_balance_after_save_detail">Zeigt beim Anlegen einer Buchung an, was in der Kategorie übrig bleibt und wie hoch dein Kontostand ist</string>
     <string name="settings_budget_preferences">Budgeteinstellungen</string>
@@ -250,7 +248,6 @@
     <string name="setup_choose_a_budget">Wähle ein Budget.</string>
     <string name="setup_choose_a_saved_budget">Wähle ein gespeichertes Budget.</string>
     <string name="setup_choose_a_server_budget_or">Wähle ein Budget vom Server oder eine gespeicherte Kopie.</string>
-    <string name="setup_choose_how_tandem_syncs_with">Leg fest, wie Tandem mit Actual synchronisiert. Das kannst du später jederzeit in den Einstellungen ändern.</string>
     <string name="setup_complete_offline_copy_saved">Vollständige Offline-Kopie gespeichert</string>
     <string name="setup_connect_this_device_to_your">Verbinde dieses Gerät mit deinem Actual-Server, um ein Budget auszuwählen.</string>
     <string name="setup_connect_to_your_server">Verbinde dich mit deinem Server.</string>
@@ -258,14 +255,12 @@
     <string name="setup_continue">Weiter</string>
     <string name="setup_continue_with_openid">Mit OpenID anmelden</string>
     <string name="setup_couldn_t_save_a_complete">Die vollständige Offline-Kopie konnte nicht gespeichert werden.</string>
-    <string name="setup_create_a_budget_in_actual">Erstelle zuerst ein Budget in Actual und komm dann zum Anmelden hierher zurück.</string>
     <string name="setup_create_budget">Erstellen</string>
     <string name="setup_done">Fertig</string>
     <string name="setup_downloading_a_local_copy_so">Eine lokale Kopie wird geladen, damit dein Budget auch offline bereitsteht.</string>
     <string name="setup_encrypted">Verschlüsselt</string>
     <string name="setup_encrypted_actual_budget">Verschlüsseltes Actual-Budget</string>
     <string name="setup_encrypted_budget_saved_on_this">Verschlüsseltes Budget · auf diesem Gerät gespeichert</string>
-    <string name="setup_encrypted_budgets_sync_only_while">Verschlüsselte Budgets synchronisieren nur, solange sie entsperrt sind.</string>
     <string name="setup_encrypted_saved_on_this_device">Verschlüsselt · auf diesem Gerät gespeichert</string>
     <string name="setup_enter_the_address_you_use">Gib die Adresse ein, unter der dein Actual-Budget-Server erreichbar ist.</string>
     <string name="setup_first_sync">Erster Sync</string>
@@ -273,7 +268,6 @@
     <string name="setup_first_sync_needs_attention">Erste Synchronisierung – bitte prüfen</string>
     <string name="setup_for_actual_budget">FÜR ACTUAL BUDGET</string>
     <string name="setup_get_started">Mit Actual verbinden</string>
-    <string name="setup_keep_it_up_to_date">Immer auf dem neuesten Stand.</string>
     <string name="setup_keep_tandem_open_for_the">Lass Tandem während des ersten Downloads geöffnet.</string>
     <string name="setup_loading_budgets">Budgets werden geladen</string>
     <string name="setup_making_it_yours">Dein Tandem wird eingerichtet.</string>
@@ -297,7 +291,6 @@
     <string name="setup_preparing_your_offline_copy">Deine Offline-Kopie wird vorbereitet.</string>
     <string name="setup_progress_step">Einrichtungsfortschritt. Schritt %1$d von 4: %2$s.</string>
     <string name="setup_saved_on_this_device">Auf diesem Gerät gespeichert</string>
-    <string name="setup_saving_your_budget_for_offline">Dein Budget wird für die Offline-Nutzung gespeichert.</string>
     <string name="setup_secure_connection">Sichere Verbindung</string>
     <string name="setup_see_how_tandem_works">So funktioniert Tandem</string>
     <string name="setup_select_the_actual_budget_to">Wähle das Actual-Budget für dieses Gerät aus.</string>
@@ -311,8 +304,6 @@
     <string name="setup_sign_in_with_your_existing">Melde dich mit deinem bestehenden Actual-Budget-Konto an.</string>
     <string name="setup_signing_in">Anmeldung läuft</string>
     <string name="setup_sync_again_whenever_you_need">Bei Bedarf erneut synchronisieren</string>
-    <string name="setup_sync_in_the_background">Im Hintergrund synchronisieren</string>
-    <string name="setup_sync_over">SYNCHRONISIEREN ÜBER</string>
     <string name="setup_tandem_can_t_use_this">Tandem unterstützt diese Anmeldemethode nicht. Stelle Actual auf Passwort oder OpenID um.</string>
     <string name="setup_this_is_not_your_actual">Das ist nicht dein Actual-Anmeldepasswort. Tandem behält es nur, solange die App entsperrt ist.</string>
     <plurals name="setup_transactions_saved">
@@ -341,12 +332,9 @@
     <string name="theme_mode_dark">Dunkel</string>
     <string name="theme_mode_light">Hell</string>
     <string name="theme_mode_pure_black">Reines Schwarz</string>
-    <string name="tools_add">Zur Startseite hinzufügen</string>
     <string name="tools_add_short">Hinzufügen</string>
-    <string name="tools_added">Auf der Startseite</string>
     <string name="tools_added_short">Hinzugefügt</string>
     <string name="tools_detail">Füge hinzu, was dir hilft. Du kannst die Startseite jederzeit anpassen.</string>
-    <string name="tools_not_interested">Brauche ich nicht</string>
     <string name="tools_title">Für dich vorgeschlagen</string>
     <string name="transaction_date_today">Heute</string>
     <string name="transaction_date_undated">Ohne Datum</string>

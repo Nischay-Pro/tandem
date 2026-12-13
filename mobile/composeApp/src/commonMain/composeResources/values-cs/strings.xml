@@ -182,7 +182,6 @@
     <string name="nav_layout">Rozvržení</string>
     <string name="nav_reports">Přehledy</string>
     <string name="nav_settings">Nastavení</string>
-    <string name="personalize_choose_goals">Vybrat cíle</string>
     <string name="personalize_continue">Pokračovat</string>
     <string name="personalize_detail">Vyberte, s čím chcete pomoct. Kdykoli to můžete změnit.</string>
     <string name="personalize_finish">Otevřít Domů</string>
@@ -193,7 +192,6 @@
     <string name="settings_about">O aplikaci, nápověda a licence</string>
     <string name="settings_about_detail">Verze a open-source licence</string>
     <string name="settings_appearance">Vzhled</string>
-    <string name="settings_appearance_detail">Motiv, akcentová barva a animace</string>
     <string name="settings_balance_after_save">Zůstatek po uložení</string>
     <string name="settings_balance_after_save_detail">Po přidání transakce ukáže zůstatek v kategorii i na účtu</string>
     <string name="settings_budget_preferences">Nastavení rozpočtu</string>
@@ -255,7 +253,6 @@
     <string name="setup_choose_a_budget">Vyberte rozpočet.</string>
     <string name="setup_choose_a_saved_budget">Vyberte uložený rozpočet.</string>
     <string name="setup_choose_a_server_budget_or">Vyberte rozpočet ze serveru nebo uloženou kopii.</string>
-    <string name="setup_choose_how_tandem_syncs_with">Zvolte, jak se má Tandem synchronizovat s Actual. Později to změníte v Nastavení.</string>
     <string name="setup_complete_offline_copy_saved">Úplná offline kopie uložena</string>
     <string name="setup_connect_this_device_to_your">Pro výběr rozpočtu připojte toto zařízení k serveru Actual.</string>
     <string name="setup_connect_to_your_server">Připojte se ke svému serveru.</string>
@@ -263,14 +260,12 @@
     <string name="setup_continue">Pokračovat</string>
     <string name="setup_continue_with_openid">Pokračovat přes OpenID</string>
     <string name="setup_couldn_t_save_a_complete">Úplnou offline kopii se nepodařilo uložit.</string>
-    <string name="setup_create_a_budget_in_actual">Vytvořte rozpočet v Actual a pak se sem vraťte k přihlášení.</string>
     <string name="setup_create_budget">Vytvořit</string>
     <string name="setup_done">Hotovo</string>
     <string name="setup_downloading_a_local_copy_so">Stahování místní kopie, aby byl rozpočet dostupný i offline.</string>
     <string name="setup_encrypted">Šifrovaný</string>
     <string name="setup_encrypted_actual_budget">Šifrovaný rozpočet Actual</string>
     <string name="setup_encrypted_budget_saved_on_this">Šifrovaný rozpočet · uloženo v tomto zařízení</string>
-    <string name="setup_encrypted_budgets_sync_only_while">Šifrované rozpočty se synchronizují jen tehdy, když jsou odemčené.</string>
     <string name="setup_encrypted_saved_on_this_device">Šifrovaný · uloženo v tomto zařízení</string>
     <string name="setup_enter_the_address_you_use">Zadejte adresu, přes kterou se připojujete k serveru Actual Budget.</string>
     <string name="setup_first_sync">První synchronizace</string>
@@ -278,7 +273,6 @@
     <string name="setup_first_sync_needs_attention">První synchronizace vyžaduje pozornost</string>
     <string name="setup_for_actual_budget">PRO ACTUAL BUDGET</string>
     <string name="setup_get_started">Připojit k Actual</string>
-    <string name="setup_keep_it_up_to_date">Vždy aktuální data.</string>
     <string name="setup_keep_tandem_open_for_the">Během prvního stažení nechte Tandem otevřený.</string>
     <string name="setup_loading_budgets">Načítání rozpočtů</string>
     <string name="setup_making_it_yours">Ladíme vše na míru.</string>
@@ -303,7 +297,6 @@
     <string name="setup_preparing_your_offline_copy">Příprava offline kopie.</string>
     <string name="setup_progress_step">Postup nastavení. Krok %1$d ze 4: %2$s.</string>
     <string name="setup_saved_on_this_device">Uloženo v tomto zařízení</string>
-    <string name="setup_saving_your_budget_for_offline">Ukládání rozpočtu pro použití offline.</string>
     <string name="setup_secure_connection">Zabezpečené připojení</string>
     <string name="setup_see_how_tandem_works">Podívejte se, jak Tandem funguje</string>
     <string name="setup_select_the_actual_budget_to">Vyberte rozpočet Actual pro toto zařízení.</string>
@@ -317,8 +310,6 @@
     <string name="setup_sign_in_with_your_existing">Přihlaste se ke svému účtu Actual Budget.</string>
     <string name="setup_signing_in">Přihlašování</string>
     <string name="setup_sync_again_whenever_you_need">Synchronizujte znovu, kdykoli budete chtít.</string>
-    <string name="setup_sync_in_the_background">Synchronizovat na pozadí</string>
-    <string name="setup_sync_over">SYNCHRONIZOVAT PŘES</string>
     <string name="setup_tandem_can_t_use_this">Tandem tuto metodu přihlášení nepodporuje. Přepněte Actual na heslo nebo OpenID.</string>
     <string name="setup_this_is_not_your_actual">Nejde o přihlašovací heslo do Actual. Tandem ho uchovává jen po dobu, kdy je aplikace odemčená.</string>
     <plurals name="setup_transactions_saved">
@@ -350,12 +341,9 @@
     <string name="theme_mode_light">Světlý</string>
     <string name="theme_mode_pure_black">Čistě černý</string>
     <string name="theme_mode_system">Systémový</string>
-    <string name="tools_add">Přidat na Domů</string>
     <string name="tools_add_short">Přidat</string>
-    <string name="tools_added">Na obrazovce Domů</string>
     <string name="tools_added_short">Přidáno</string>
     <string name="tools_detail">Přidejte si to, co se vám hodí. Obrazovku Domů můžete kdykoli změnit.</string>
-    <string name="tools_not_interested">Nemám zájem</string>
     <string name="tools_title">Doporučené pro vás</string>
     <string name="transaction_date_today">Dnes</string>
     <string name="transaction_date_undated">Bez data</string>

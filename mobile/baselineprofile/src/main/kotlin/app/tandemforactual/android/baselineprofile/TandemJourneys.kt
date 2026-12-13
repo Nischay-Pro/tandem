@@ -165,7 +165,8 @@ private fun UiDevice.clickText(text: String): Boolean {
 
 /** Waits until the signed-in shell shows its navigation. */
 fun UiDevice.waitForShell() {
-    findOrFail(tab(Tandem.BUDGET), "the Budget tab", SIGN_IN_WAIT_MS / 10)
+    find(tab(Tandem.BUDGET), SIGN_IN_WAIT_MS / 10)
+        ?: fail("The signed-in app did not open on its shell, so the Budget tab never appeared.")
     waitForIdle(IDLE_WAIT_MS)
 }
 
