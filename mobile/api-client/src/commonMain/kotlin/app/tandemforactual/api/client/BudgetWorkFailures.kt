@@ -4,7 +4,6 @@ import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.data.store.PlatformSecurityException
-import dev.whyoleg.cryptography.CryptographyException
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 
@@ -28,8 +27,6 @@ internal suspend fun budgetWorkFailure(block: suspend () -> Unit): Exception? =
     } catch (error: SQLiteException) {
         error
     } catch (error: PlatformSecurityException) {
-        error
-    } catch (error: CryptographyException) {
         error
     }
 

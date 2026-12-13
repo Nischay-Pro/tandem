@@ -1,7 +1,6 @@
 package app.tandemforactual.data.store
 
 import androidx.sqlite.SQLiteException
-import dev.whyoleg.cryptography.CryptographyException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -20,7 +19,6 @@ class SyncStepsTest : BudgetSyncCoordinatorFixtures() {
                     BudgetSyncProtocolException("bad page"),
                     SQLiteException("disk I/O error"),
                     PlatformSecurityException("bad tag"),
-                    CryptographyException("no provider"),
                     IllegalStateException("state"),
                     IllegalArgumentException("argument"),
                     UnsupportedOperationException("unsupported"),

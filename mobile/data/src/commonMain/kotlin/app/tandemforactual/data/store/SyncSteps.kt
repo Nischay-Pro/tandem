@@ -1,7 +1,6 @@
 package app.tandemforactual.data.store
 
 import androidx.sqlite.SQLiteException
-import dev.whyoleg.cryptography.CryptographyException
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -23,8 +22,6 @@ internal suspend fun <T> syncStep(step: suspend () -> T): Result<T> =
     } catch (error: SQLiteException) {
         Result.failure(error)
     } catch (error: PlatformSecurityException) {
-        Result.failure(error)
-    } catch (error: CryptographyException) {
         Result.failure(error)
     } catch (error: IllegalStateException) {
         Result.failure(error)
