@@ -1,6 +1,5 @@
 package app.tandemforactual.data.actual
 
-/** An `up to` limit: per week from a start date, per day, or per month. */
 internal fun TemplateScanner.limit(): GoalTemplateLimit? =
     optional { weeklyLimit() } ?: optional { dailyLimit() } ?: optional { monthlyLimit() }
 

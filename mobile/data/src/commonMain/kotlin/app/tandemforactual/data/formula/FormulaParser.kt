@@ -48,7 +48,6 @@ internal class FormulaParser private constructor(
 
     private fun comparison(): FormulaNode = nested { operators(0) }
 
-    /** Operators at [level] of [PRECEDENCE] or tighter, grouped left to right. */
     private fun operators(level: Int): FormulaNode {
         if (level == PRECEDENCE.size) return unary()
         var left = operators(level + 1)
@@ -103,7 +102,6 @@ internal class FormulaParser private constructor(
     }
 }
 
-/** The position in a formula's text, past the leading `=`, and the tokens read there. */
 private class FormulaScanner(
     private val text: String,
 ) {
@@ -111,7 +109,6 @@ private class FormulaScanner(
 
     fun next(): Char? = text.getOrNull(pos)
 
-    /** Whether only space is left. */
     fun atEnd(): Boolean {
         skipSpace()
         return pos >= text.length
@@ -128,14 +125,12 @@ private class FormulaScanner(
         if (!consume(token)) syntaxError()
     }
 
-    /** Reads [char] only when it comes straight after the last token, with no space between. */
     fun takeAdjacent(char: Char): Boolean {
         val found = next() == char
         if (found) pos++
         return found
     }
 
-    /** The text [pattern] matches right here, read past; null when it doesn't match. */
     fun take(pattern: Regex): String? = pattern.matchAt(text, pos)?.value?.also { pos += it.length }
 
     fun skipSpace() {
@@ -145,7 +140,6 @@ private class FormulaScanner(
 
 private fun syntaxError(): Nothing = throw FormulaSyntaxException()
 
-/** Binary operators from the loosest to the tightest binding. */
 private val PRECEDENCE =
     listOf(
         listOf("<>", ">=", "<=", "=", ">", "<"),

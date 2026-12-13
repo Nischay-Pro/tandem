@@ -164,7 +164,6 @@ class ReportAggregateQueryTest {
             }
         }
 
-    /** May and June transactions with splits in both JSON spellings, a transfer, deleted rows and another budget. */
     private fun splitTransferAndDeletedRows() =
         listOf(
             transaction("groceries-a", "2026-05-01", "checking", "groceries", -10_000),

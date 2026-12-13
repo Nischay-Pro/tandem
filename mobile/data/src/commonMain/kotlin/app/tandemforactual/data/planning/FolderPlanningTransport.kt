@@ -235,7 +235,6 @@ private fun decodeState(text: String): FolderState {
     )
 }
 
-/** This budget's files in the shared folder, each sealed as a whole and bound to its name. */
 private class FolderFiles(
     private val folder: PlanningFolder,
     private val budgetId: String,

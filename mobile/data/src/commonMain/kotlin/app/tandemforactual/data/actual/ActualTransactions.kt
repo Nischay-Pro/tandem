@@ -78,7 +78,6 @@ class ActualTransactions(
         }
     }
 
-    /** Transactions being added to [accountId], with the payees their names call for, created only if a row keeps them. */
     private inner class NewTransactions(
         private val accountId: String,
         private val keepCategory: Boolean,

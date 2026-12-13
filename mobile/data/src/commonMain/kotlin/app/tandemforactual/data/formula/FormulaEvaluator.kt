@@ -160,7 +160,6 @@ class FormulaEvaluator(
 /** How deep evaluation may go: every level the parser allows can take a few calls to evaluate. */
 private const val MAX_EVAL_DEPTH = MAX_FORMULA_DEPTH * 4
 
-/** What a trailing `%` divides by. */
 private const val PERCENT = 100
 
 private val COMPARISONS: Map<String, (Int) -> Boolean> =

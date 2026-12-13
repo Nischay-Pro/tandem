@@ -104,7 +104,6 @@ class PlanningSync(
         }
     }
 
-    /** Shares [localKey] wrapped under [secret], or adopts the key another device shared first. */
     private suspend fun shareKey(
         localKey: ByteArray,
         secret: ByteArray,

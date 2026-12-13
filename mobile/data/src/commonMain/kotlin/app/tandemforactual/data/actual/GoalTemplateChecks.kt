@@ -1,16 +1,11 @@
 package app.tandemforactual.data.actual
 
-/** The checks `CategoryTemplateContext.init` runs on a category's templates, and how passed targets are left out. */
 internal class GoalTemplateChecks(
     private val db: ActualDatabase,
     private val legacy: ActualLegacyRules?,
 ) {
     fun activeSchedules() = db.query("SELECT id, name FROM schedules WHERE name NOT NULL AND tombstone = 0")
 
-    /**
-     * The category's context for [budget]'s month, with passed targets left out and a warning added for each, or null when
-     * passed targets were all it had.
-     */
     fun context(
         budget: GoalTemplateBudget,
         category: GoalCategory,
@@ -47,7 +42,6 @@ internal class GoalTemplateChecks(
         return templates
     }
 
-    /** Schedule and `by` templates: their schedules exist, they share a priority and, where a release fails them, no target passed. */
     private fun checkTimed(
         budget: GoalTemplateBudget,
         templates: List<GoalTemplate>,

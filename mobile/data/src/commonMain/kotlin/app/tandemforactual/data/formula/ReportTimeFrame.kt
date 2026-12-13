@@ -36,7 +36,6 @@ internal class ReportTimeFrame(
         return first to last
     }
 
-    /** The frame's own start and end, cut to months when a sliding window gives both. */
     private fun explicit(frame: JsonObject): Pair<String, String> {
         val start = frame.text("start") ?: ActualMonths.add(month, -DEFAULT_WINDOW_MONTHS_BEFORE)
         val end = frame.text("end") ?: month
@@ -76,7 +75,6 @@ internal class ReportTimeFrame(
 
     private fun monthIndex(value: String): Int = yearAndMonth(value).let { (y, m) -> y * CivilCalendar.MONTHS_PER_YEAR + m }
 
-    /** The year and month numbers of a `yyyy-MM` month or a `yyyy-MM-dd` date. */
     private fun yearAndMonth(value: String): Pair<Int, Int> {
         val parts = value.split('-')
         return parts[0].toInt() to parts[1].toInt()

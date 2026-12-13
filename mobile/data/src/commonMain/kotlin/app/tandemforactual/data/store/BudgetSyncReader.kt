@@ -8,7 +8,6 @@ internal data class SyncPass(
     val snapshotNeeded: Boolean = false,
 )
 
-/** Brings the local budget up to the server: through the change feed from the last checkpoint, else a full snapshot. */
 internal class BudgetSyncReader(
     private val repository: LocalBudgetRepository,
     private val remote: BudgetSyncRemote,
@@ -66,7 +65,6 @@ internal class BudgetSyncReader(
         )
     }
 
-    /** Applies one change page; false when the device needs a full snapshot instead. */
     private suspend fun applyPage(
         page: RemoteBudgetChangePage,
         budgetId: String,

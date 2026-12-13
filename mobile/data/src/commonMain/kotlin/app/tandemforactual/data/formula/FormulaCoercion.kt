@@ -4,7 +4,6 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.formatNumber
 import app.tandemforactual.data.calendar.CivilCalendar
 
-/** How Actual's spreadsheet engine turns one kind of value into another. */
 internal object FormulaCoercion {
     private const val PERCENT_DIVISOR = 100
     private val NUMBER = Regex("""^[+-]?(\.\d+|\d+(\.\d*)?)([eE][+-]?\d+)?$""")

@@ -189,7 +189,6 @@ class GoalTemplateEngine(
     }
 }
 
-/** The contexts, errors, orphans and warnings `computeTemplates` gathers, and the money available to them. */
 private class Collected(
     var available: Long,
 ) {
@@ -198,7 +197,6 @@ private class Collected(
     val orphans = mutableListOf<String>()
     val warnings = mutableListOf<String>()
 
-    /** Adds the context [build] makes for [category], an orphan when it makes none, or the error that stops it. */
     fun add(
         category: GoalCategory,
         budgeted: Long,

@@ -11,7 +11,6 @@ internal class RecurrenceRule private constructor(
     private val days: List<Int> = emptyList(),
     private val weekdays: List<Pair<Int, Int>> = emptyList(),
 ) {
-    /** Occurrences on or after [from] in order, honouring the count and end date. */
     fun occurrences(from: Day): Sequence<Day> =
         sequence {
             var produced = 0

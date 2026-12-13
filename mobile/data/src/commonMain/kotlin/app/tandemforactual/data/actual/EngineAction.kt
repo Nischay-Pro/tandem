@@ -7,7 +7,6 @@ import kotlinx.serialization.json.contentOrNull
 private const val PERCENT = 100.0
 private const val UNSUPPORTED = "A rule uses a formula or template. Make this change in Actual."
 
-/** One rule action as Actual's `rules/action.ts` applies it; formula and template actions are refused. */
 internal class EngineAction(
     val op: String,
     private val field: String?,
@@ -17,7 +16,6 @@ internal class EngineAction(
     val splitIndex: Int get() = (options?.get("splitIndex") as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
     val method: String? get() = (options?.get("method") as? JsonPrimitive)?.contentOrNull
 
-    /** This `fixed-percent` split amount's share of [amount]. */
     fun percentOf(amount: Long): Long = jsMathRound(amount * ((value as Number).toDouble() / PERCENT)).toLong()
 
     fun applyTo(transaction: MutableMap<String, Any?>) {
@@ -57,7 +55,6 @@ internal class EngineAction(
         }
 }
 
-/** `Rule.execActions`: the parent's actions on a copy of [transaction], then any split actions dividing it into children. */
 internal fun applyActions(
     actions: List<EngineAction>,
     transaction: Map<String, Any?>,

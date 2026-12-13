@@ -2,7 +2,6 @@ package app.tandemforactual.data.database
 
 import androidx.room3.Query
 
-/** Records found by their key, or by the account, category or payee they point at. */
 interface BudgetRecordLookups {
     @Query("SELECT recordType, recordId FROM budget_records WHERE budgetId = :budgetId AND remoteJson IS NOT NULL")
     suspend fun findRemoteRecordKeys(budgetId: String): List<RemoteBudgetRecordKey>

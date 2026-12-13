@@ -13,7 +13,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
-/** Account and rule edits, with the gateway's checks and Actual's handlers. */
 class ActualBudgetEditsTest {
     private val today = EDITS_TODAY
 

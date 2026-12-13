@@ -67,7 +67,6 @@ data class PlanningClockEntity(
     val cursor: Long,
 )
 
-/** Queries on the rebuilt planning records. */
 interface PlanningRecordRows {
     @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId AND recordType = :recordType AND deleted = 0 ORDER BY recordId")
     fun observe(
@@ -110,7 +109,6 @@ interface PlanningRecordRows {
     suspend fun deleteAllRecords()
 }
 
-/** Queries reading the sealed per-field planning messages. */
 interface PlanningMessageReads {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND recordId = :recordId ORDER BY timestamp")
     suspend fun messagesFor(
@@ -138,7 +136,6 @@ interface PlanningMessageReads {
     suspend fun sharedTimestamps(budgetId: String): List<String>
 }
 
-/** Queries storing, sending and forgetting sealed per-field planning messages. */
 interface PlanningMessageWrites {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMessage(message: PlanningMessageEntity): Long
@@ -190,7 +187,6 @@ interface PlanningMessageWrites {
     suspend fun deleteAllMessages()
 }
 
-/** Queries on the planning change history. */
 interface PlanningHistoryRows {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistory(entry: PlanningHistoryEntity)
@@ -233,7 +229,6 @@ interface PlanningHistoryRows {
     suspend fun deleteAllHistory()
 }
 
-/** Queries on each budget's planning clock. */
 interface PlanningClockRows {
     @Query("SELECT * FROM planning_clocks WHERE budgetId = :budgetId")
     suspend fun clock(budgetId: String): PlanningClockEntity?
@@ -248,7 +243,6 @@ interface PlanningClockRows {
     suspend fun deleteAllClocks()
 }
 
-/** Every planning table's queries, as one Room DAO. */
 @Dao
 interface PlanningRecordDao :
     PlanningRecordRows,

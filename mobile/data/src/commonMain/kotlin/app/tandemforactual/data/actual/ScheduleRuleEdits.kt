@@ -20,10 +20,8 @@ private val INTERNAL_FIELDS =
         "payee" to "description",
     )
 
-/** Whether [condition] is a schedule rule's amount condition, the one its posted amount comes from. */
 internal fun isAmountCondition(condition: JsonObject): Boolean = condition.value("field") == "amount" && condition.value("op") in AMOUNT_OPS
 
-/** Whether [condition] is a schedule rule's date condition, the one its next date comes from. */
 internal fun isDateCondition(condition: JsonObject): Boolean = condition.value("field") == "date" && condition.value("op") in DATE_OPS
 
 /** [old] with the edit's payee, account, amount and date applied. */
@@ -125,7 +123,6 @@ internal fun withCategory(
     return JsonArray(kept + added)
 }
 
-/** [item] with its field in the name Actual stores in the rules table. */
 internal fun withInternalField(item: JsonObject): JsonObject {
     val field = (item["field"] as? JsonPrimitive)?.contentOrNull ?: return item
     return INTERNAL_FIELDS[field]?.let { JsonObject(item + ("field" to JsonPrimitive(it))) } ?: item

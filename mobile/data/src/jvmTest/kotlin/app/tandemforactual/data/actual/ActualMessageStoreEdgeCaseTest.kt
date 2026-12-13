@@ -7,7 +7,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Edge cases of applying synced messages and keeping the clock. */
 class ActualMessageStoreEdgeCaseTest {
     @Test
     fun aClockCatchesUpWithAnotherConnection() {

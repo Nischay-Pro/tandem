@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Transactions shaped as the API's `readTransaction` returns them, split lines after their parent. */
 internal class ActualTransactionRecords(
     private val db: ActualDatabase,
 ) {

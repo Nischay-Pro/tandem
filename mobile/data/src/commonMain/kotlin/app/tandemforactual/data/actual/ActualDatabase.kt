@@ -146,7 +146,6 @@ class ActualDatabase(
 
 private const val STATEMENT_CACHE_SIZE = 32
 
-/** A synced `true`/`false` preference, or [default] when the budget has none. */
 internal fun ActualDatabase.booleanPref(
     name: String,
     default: Boolean,

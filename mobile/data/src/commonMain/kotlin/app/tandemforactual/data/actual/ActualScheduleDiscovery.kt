@@ -103,7 +103,7 @@ internal class ActualScheduleDiscovery(
             search(latest.plus(-FORTNIGHTLY_LOOKBACK_DAYS), TWO_WEEKS, account) {
                 config("frequency" to "weekly", "interval" to 2, "start" to it)
             } +
-            search(addMonths(latest, -MONTHLY_LOOKBACK_MONTHS), TWO_MONTHS, account, monthly) +
+            search(addMonths(latest, -MONTHLY_LOOKBACK_MONTHS), TWO_MONTHS_OF_DAYS, account, monthly) +
             search(addMonths(latest, -LAST_DAY_LOOKBACK_MONTHS), 1, account, lastDay) +
             search(addMonths(latest, -MONTHLY_LOOKBACK_MONTHS), 1, account, lastDay) +
             search(latest.plus(-NTH_WEEKDAY_LOOKBACK_DAYS), TWO_WEEKS, account, firstThird) +
@@ -220,7 +220,7 @@ private const val LAST_DAY_IN_EVERY_MONTH = 28
 private const val DAYS_PER_WEEK = 7L
 private const val MONTHS_PER_YEAR = 12L
 private const val TWO_WEEKS = 14
-private const val TWO_MONTHS = 62
+private const val TWO_MONTHS_OF_DAYS = 62
 private const val WEEKLY_LOOKBACK_DAYS = 28L
 private const val FORTNIGHTLY_LOOKBACK_DAYS = 49L
 private const val NTH_WEEKDAY_LOOKBACK_DAYS = 56L

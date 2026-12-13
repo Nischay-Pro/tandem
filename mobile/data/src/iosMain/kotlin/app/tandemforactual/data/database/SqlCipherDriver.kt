@@ -138,7 +138,6 @@ private class SqlCipherConnection(
     }
 }
 
-/** A prepared statement's lifecycle: stepping, resetting and closing it, and the checks every call makes first. */
 @OptIn(ExperimentalForeignApi::class)
 private abstract class SqlCipherStatementHandle(
     protected val db: CPointer<tandem_db>,
@@ -186,7 +185,6 @@ private abstract class SqlCipherStatementHandle(
     }
 }
 
-/** A prepared statement's parameter bindings. */
 @OptIn(ExperimentalForeignApi::class)
 private abstract class SqlCipherBindings(
     db: CPointer<tandem_db>,
@@ -233,7 +231,6 @@ private abstract class SqlCipherBindings(
     }
 }
 
-/** A prepared SQLCipher statement, reading the current row's columns. */
 @OptIn(ExperimentalForeignApi::class)
 private class SqlCipherStatement(
     db: CPointer<tandem_db>,

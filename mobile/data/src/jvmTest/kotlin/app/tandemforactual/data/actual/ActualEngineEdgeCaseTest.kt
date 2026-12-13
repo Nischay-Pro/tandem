@@ -16,7 +16,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Edge cases of the file formats and database layer under the sync engine. */
 class ActualEngineEdgeCaseTest {
     private fun zip(
         entries: Map<String, ByteArray>,

@@ -17,11 +17,6 @@ import app.tandemforactual.data.store.RemoteTransactionRecord
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/**
- * Feeds the mobile cache from the device's own copy of each Actual budget: every refresh syncs with Actual and serves a
- * fresh snapshot, and queued transaction edits are applied locally with Actual's rules, then uploaded. A failed call to
- * Actual reaches the sync as a [BudgetSyncTransportException] carrying the client's own error.
- */
 class DirectBudgetSyncRemote(
     client: TandemApiClient,
 ) : BudgetSyncRemote {
@@ -75,7 +70,6 @@ class DirectBudgetSyncRemote(
         }
 }
 
-/** The calls to the device's own copy of a budget behind [DirectBudgetSyncRemote], failing with the client's errors. */
 private class DirectBudgetCalls(
     private val client: TandemApiClient,
 ) : BudgetSyncRemote {

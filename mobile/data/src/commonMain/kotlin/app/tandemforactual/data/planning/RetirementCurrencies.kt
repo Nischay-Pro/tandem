@@ -2,7 +2,6 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 
-/** The salary and linked-account money behind the savings rate and milestones, each in the one currency it's shown in. */
 object RetirementCurrencies {
     /** The currency a new salary entered with the targets is typed in: the one all plans share, else the budget's. */
     fun targetsCurrency(

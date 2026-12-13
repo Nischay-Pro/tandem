@@ -51,7 +51,6 @@ private fun isPayeeCategoryRule(
         rule.getValue("actions").jsonArray.any { isSetCategory(it.jsonObject) }
 }
 
-/** Points the rule's single "set category" action at [categoryId], or removes that action when it is null. */
 private fun ActualBudgetEdits.setRuleCategory(
     rule: JsonObject,
     categoryId: String?,

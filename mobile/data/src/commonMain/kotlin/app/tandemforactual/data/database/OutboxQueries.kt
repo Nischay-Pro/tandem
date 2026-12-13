@@ -3,7 +3,6 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-/** Finding queued writes: by budget, id, record or what is next to send. */
 interface OutboxQueries {
     @Query("SELECT * FROM sync_outbox WHERE budgetId = :budgetId ORDER BY createdAtEpochMs ASC, operationId ASC")
     suspend fun findAllForBudget(budgetId: String): List<OutboxOperationEntity>

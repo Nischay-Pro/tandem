@@ -1,16 +1,12 @@
 package app.tandemforactual.data.calendar
 
-/** Month lengths, leap years and date text in the proleptic Gregorian calendar. */
 internal object CivilCalendar {
     const val MONTHS_PER_YEAR = 12
 
-    /** Length of a `yyyy` year. */
     const val YEAR_TEXT_LENGTH = 4
 
-    /** Length of a `yyyy-MM` month. */
     const val MONTH_TEXT_LENGTH = 7
 
-    /** Length of a `yyyy-MM-dd` date. */
     const val DATE_TEXT_LENGTH = 10
 
     private const val FEBRUARY = 2
@@ -40,14 +36,12 @@ internal object CivilCalendar {
             else -> LONG_MONTH_DAYS
         }
 
-    /** Whether [day] of [month] in [year] is a real calendar day. */
     fun isDate(
         year: Int,
         month: Int,
         day: Int,
     ): Boolean = month in 1..MONTHS_PER_YEAR && day in 1..daysInMonth(year, month)
 
-    /** The date as Actual's `yyyyMMdd` integer. */
     fun dateInt(
         year: Int,
         month: Int,

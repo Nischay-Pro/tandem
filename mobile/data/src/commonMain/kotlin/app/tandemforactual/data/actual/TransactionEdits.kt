@@ -198,5 +198,4 @@ internal class TransactionEdits(
 
 private val SPLIT_EDIT_FIELDS = setOf("amount", "payee", "category", "notes")
 
-/** The fields a split's lines always share with their parent. */
 private val SPLIT_LINE_FIELDS = setOf("account", "date", "cleared", "reconciled")

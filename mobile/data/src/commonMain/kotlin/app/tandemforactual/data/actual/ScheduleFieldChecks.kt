@@ -25,7 +25,6 @@ private fun invalid(message: String): Nothing = throw ActualEditException(messag
 
 private fun wholeNumber(element: JsonElement?): Long? = (element as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
 
-/** The gateway's checks on a schedule create or edit, before anything in the budget is looked at. */
 internal fun validateScheduleFields(fields: JsonObject) {
     if (fields.isEmpty()) invalid("Add at least one schedule change")
     (fields.value("accountId") as String?)?.let { if (it.isBlank()) invalid("Choose an account") }
@@ -117,7 +116,6 @@ private fun validateEnd(
     }
 }
 
-/** Checks the account, payee and category an edit points at are still open and in the budget. */
 internal fun ActualScheduleEdits.requireEditTargets(
     accountId: String?,
     payeeId: String?,

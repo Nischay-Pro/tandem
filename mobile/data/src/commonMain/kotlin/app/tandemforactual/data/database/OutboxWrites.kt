@@ -5,7 +5,6 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Upsert
 
-/** Adding, sending and removing queued writes. */
 interface OutboxWrites {
     @Query("DELETE FROM sync_outbox WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int

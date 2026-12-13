@@ -15,7 +15,6 @@ data class AnnualLimit(
     /** An extra catch-up for the ages in [RetirementPlan.superCatchUpAges]. */
     val superCatchUpMinor: Long? = null,
 ) {
-    /** The base limit before catch-ups: the family one when [family] and the plan has one, else the standard one. */
     fun base(family: Boolean): Long = if (family) familyMinor ?: standardMinor else standardMinor
 }
 

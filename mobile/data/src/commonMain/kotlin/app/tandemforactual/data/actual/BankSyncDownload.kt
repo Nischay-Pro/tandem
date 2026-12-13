@@ -14,7 +14,6 @@ import kotlinx.serialization.json.longOrNull
 
 internal fun backfillPref(accountId: String) = "sync-history-backfill-pending-$accountId"
 
-/** `processBankSyncDownload`: one provider download applied to its account. */
 internal class BankSyncDownload(
     private val writer: ActualWriter,
     private val account: LinkedAccount,
@@ -135,7 +134,6 @@ internal class BankSyncDownload(
     }
 }
 
-/** A provider transaction's amount in Actual's hundredths. */
 internal fun bankAmount(transaction: JsonObject): Long =
     ActualBankSync.amountToInteger(
         (transaction["amount"] as? JsonPrimitive)?.contentOrNull?.takeUnless { it.isEmpty() }

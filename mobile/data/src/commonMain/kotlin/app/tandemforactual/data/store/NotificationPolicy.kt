@@ -207,7 +207,6 @@ suspend fun upcomingBillsAlert(
     )
 }
 
-/** The ids already announced under [key], or null before the first check. */
 internal suspend fun AppPreferencesStore.announcedIds(key: String): Set<String>? =
     read()[key]
         ?.split(',')

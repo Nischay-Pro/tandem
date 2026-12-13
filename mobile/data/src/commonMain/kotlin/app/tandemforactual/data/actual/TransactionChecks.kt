@@ -2,7 +2,6 @@ package app.tandemforactual.data.actual
 
 import kotlinx.serialization.json.JsonObject
 
-/** The checks Tandem's API made before writing a transaction; each returns the error code it rejects with, or null. */
 internal class TransactionChecks(
     private val db: ActualDatabase,
 ) {
@@ -33,7 +32,6 @@ internal class TransactionChecks(
             ?: (fields["category"] as String?)?.let(::categoryIssue)
     }
 
-    /** A payee the update sets must exist, and a transfer payee, new or kept on a moved transaction, must be usable. */
     private fun updatePayeeIssue(
         fields: Map<String, Any?>,
         current: JsonObject,

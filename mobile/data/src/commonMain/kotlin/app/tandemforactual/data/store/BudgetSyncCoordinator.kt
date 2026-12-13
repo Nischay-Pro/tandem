@@ -97,7 +97,6 @@ class BudgetSyncCoordinator(
         )
     }
 
-    /** Marks the sync failed under [code], keeping the original failure as the caller-visible error. */
     private suspend fun recordSyncFailure(
         budgetId: String,
         code: String,

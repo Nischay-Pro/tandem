@@ -4,12 +4,10 @@ private const val MAX_SNAPSHOT_ATTEMPTS = 3
 private const val SNAPSHOT_PAGE_SIZE = 2_000
 private const val BYTE_MASK = 0xff
 
-/** Reads the server's full snapshot page by page and swaps it in for the local budget in one step. */
 internal class BudgetSnapshotReader(
     private val repository: LocalBudgetRepository,
     private val remote: BudgetSyncRemote,
 ) {
-    /** The snapshot's generation once applied; throws when the local checkpoint keeps changing underneath it. */
     suspend fun apply(
         budgetId: String,
         encryptionPassword: String?,
@@ -21,7 +19,6 @@ internal class BudgetSnapshotReader(
         throw BudgetSyncProtocolException("Snapshot could not be applied because the local checkpoint kept changing")
     }
 
-    /** One pass over the snapshot; null when the server reset it or the local checkpoint moved meanwhile. */
     private suspend fun tryApply(
         budgetId: String,
         encryptionPassword: String?,

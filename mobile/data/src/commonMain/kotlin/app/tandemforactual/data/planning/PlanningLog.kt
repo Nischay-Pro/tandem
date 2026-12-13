@@ -43,7 +43,6 @@ internal class PlanningLog(
         deleted: Boolean,
     ) = planningLock.withLock { writeLocked(cipher, recordType, recordId, body, deleted) }
 
-    /** [write] for a caller that already holds the planning lock, as undo does. */
     suspend fun writeLocked(
         cipher: PlanningCipher,
         recordType: String,
@@ -60,7 +59,6 @@ internal class PlanningLog(
         send(cipher, recordType, recordId, changes)
     }
 
-    /** Stamps [changes] with this budget's clock, keeps them and their history, then rebuilds the record. */
     private suspend fun send(
         cipher: PlanningCipher,
         recordType: String,
@@ -150,7 +148,6 @@ internal class PlanningLog(
         }
 }
 
-/** One field's new [value] for the shared or this device's private copy of a record, and the value it replaces. */
 private class FieldChange(
     val shared: Boolean,
     val field: String,

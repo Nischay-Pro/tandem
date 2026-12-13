@@ -6,7 +6,6 @@ private const val MAX_PAGES = 10_000
 private const val MAX_BATCH = 200
 private const val MAX_BATCH_BYTES = 120_000
 
-/** Moves one budget's planning messages to and from the service: pending ones up in batches, the feed down from the cursor. */
 internal class PlanningExchange(
     private val dao: PlanningRecordDao,
     private val budgetId: String,

@@ -128,7 +128,6 @@ class ActualRuleEngine(
         return LinkedHashMap(transaction).apply { this["payee"] = payee }
     }
 
-    /** [transaction] without the fields only rules read, and without [missing] fields the rules left empty. */
     private fun finished(
         transaction: Map<String, Any?>,
         missing: List<String>,

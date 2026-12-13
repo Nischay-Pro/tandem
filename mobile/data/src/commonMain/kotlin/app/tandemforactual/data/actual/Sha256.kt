@@ -96,7 +96,6 @@ internal object Sha256 {
         return ByteArray(DIGEST_BYTES) { (h[it / WORD_BYTES] ushr (WORD_BITS - BITS_PER_BYTE * (it % WORD_BYTES + 1))).toByte() }
     }
 
-    /** [input], a one bit, zeros, and its length in bits, filling whole blocks. */
     private fun padded(input: ByteArray): ByteArray {
         val bitLength = input.size.toLong() * BITS_PER_BYTE
         val padded = ByteArray((input.size + 1 + LENGTH_BYTES + BLOCK_BYTES - 1) / BLOCK_BYTES * BLOCK_BYTES)

@@ -122,7 +122,6 @@ object PlanningMath {
             }
         }.map { it.id }
 
-    /** Every debt's balance as months are paid: each minimum first, then the rest of [budget] on the debts in [order]. */
     private class DebtRun(
         private val debts: List<DebtInput>,
         private val order: List<String>,
@@ -135,7 +134,6 @@ object PlanningMath {
 
         fun anyOwed(): Boolean = balance.values.any { it > 0 }
 
-        /** Pays [month]; false when the payments don't even cover the interest. */
         fun payMonth(month: Int): Boolean {
             val (available, charged) = payMinimums()
             if (available <= 0 && charged >= budget) return false
@@ -146,7 +144,6 @@ object PlanningMath {
             return true
         }
 
-        /** Adds each owed debt's interest and pays its minimum; returns the budget left and the interest charged. */
         private fun payMinimums(): Pair<Long, Long> {
             var available = budget
             var charged = 0L

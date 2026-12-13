@@ -9,7 +9,6 @@ import kotlinx.serialization.json.contentOrNull
 private const val ISO_DATE_LENGTH = 10
 private const val ISO_MONTH_LENGTH = 7
 
-/** One rule condition as Actual's `rules/condition.ts` evaluates it against a transaction in public field names. */
 internal class EngineCondition(
     val op: String,
     private val field: String,
@@ -55,7 +54,6 @@ internal class EngineCondition(
             else -> false
         }
 
-    /** The text and list operators; `matches` is the last of them. */
     private fun textMatches(actual: Any): Boolean =
         when (op) {
             "contains" -> literal.toString() in jsString(actual)

@@ -9,7 +9,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Payee edits and default categories, with the gateway's checks and Actual's handlers. */
 class ActualPayeeEditsTest {
     @Test
     fun payeesFollowActual() {

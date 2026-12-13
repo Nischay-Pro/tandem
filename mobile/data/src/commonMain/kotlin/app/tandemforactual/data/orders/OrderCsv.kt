@@ -22,7 +22,6 @@ private class CsvReader(
     private val cell = StringBuilder()
     private var quoted = false
 
-    /** Reads the character at [index] and returns how many characters it took: two for an escaped quote. */
     fun read(
         body: String,
         index: Int,
@@ -102,7 +101,6 @@ private val dayMonthName = Regex("""^(\d{1,2})\.?\s+([A-Za-z]{3,})\.?,?\s+(\d{4}
 private val monthNameDay = Regex("""^(?:[A-Za-z]+,?\s+)?([A-Za-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})""")
 private val monthNames = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
-/** Each date pattern with how to read it; the first pattern that matches decides the date. */
 private val dateReaders: List<Pair<Regex, (MatchResult.Destructured, Boolean) -> String?>> =
     listOf(
         isoDate to { (year, month, day): MatchResult.Destructured, _: Boolean -> civilDate(year.toInt(), month.toInt(), day.toInt()) },

@@ -216,7 +216,6 @@ internal object Inflater {
         return Huffman(lengths.copyOfRange(0, hlit)) to Huffman(lengths.copyOfRange(hlit, lengths.size))
     }
 
-    /** The code length a repeat [symbol] copies and how many times. */
     private fun repeatedLength(
         input: Bits,
         symbol: Int,

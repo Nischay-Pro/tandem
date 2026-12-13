@@ -11,7 +11,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-/** Report filter conditions on amounts, dates and yes-or-no fields. */
 internal object ReportValueConditions {
     /** How far from the amount `isapprox` still matches, as a share of it. */
     private const val APPROX_AMOUNT_SHARE = 0.075

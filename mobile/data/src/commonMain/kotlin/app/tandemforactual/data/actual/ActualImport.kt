@@ -95,7 +95,6 @@ class ActualImport(
         }
     }
 
-    /** Payee ids for imported names, existing ones by name and new ones made up as they're first seen. */
     private inner class ImportPayees(
         private val titleCasing: Boolean,
     ) {
@@ -106,7 +105,6 @@ class ActualImport(
                     it["id"] as String
             }
 
-        /** The payee name as imported and its id, both null when the row has none. */
         fun resolve(raw: String?): Pair<String?, String?> {
             val name =
                 raw
@@ -129,7 +127,6 @@ class ActualImport(
         val tagNewForReview: Boolean,
     )
 
-    /** What an import adds and updates, step by step. */
     private inner class ImportChanges(
         private val options: ImportOptions,
     ) {
@@ -163,7 +160,6 @@ class ActualImport(
             }
         }
 
-        /** The added rows, newest sort order first unless a rule set one. */
         fun sortedAdded(now: Long): List<Map<String, Any?>> =
             added.mapIndexed { index, t -> t + ("sort_order" to (t["sort_order"] ?: (now - index * SORT_ORDER_STEP))) }
     }

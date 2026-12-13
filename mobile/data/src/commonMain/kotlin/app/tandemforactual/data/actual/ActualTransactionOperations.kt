@@ -198,7 +198,6 @@ class ActualTransactionOperations(
         }
 }
 
-/** The outcomes one operation can end in. */
 internal class OperationResult(
     private val operationId: String,
     val transactionId: String,

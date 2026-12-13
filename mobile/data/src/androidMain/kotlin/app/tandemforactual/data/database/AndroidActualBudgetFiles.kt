@@ -138,7 +138,6 @@ class AndroidActualBudgetFiles(
     ) = synchronized(lock) { paths.retire(budgetId, label) }
 }
 
-/** Where each budget's files live under [root], and how its copies are moved aside and removed. */
 private class AndroidBudgetPaths(
     private val root: File,
 ) {
@@ -154,7 +153,6 @@ private class AndroidBudgetPaths(
 
     fun snapshotFile(budgetId: String): File = File(file(budgetId).path + SNAPSHOT)
 
-    /** Moves the budget's copy, and an encrypted copy's key info, into the backups as [label]. */
     fun retire(
         budgetId: String,
         label: String,
@@ -208,7 +206,6 @@ private fun deleteWithSidecars(file: File) {
     sidecarSuffixes.forEach { File(file.path + it).delete() }
 }
 
-/** Writes [target] through an [AtomicFile], so a write that fails part way leaves the previous file as it was. */
 private fun writeAtomically(
     target: File,
     write: (java.io.OutputStream) -> Unit,

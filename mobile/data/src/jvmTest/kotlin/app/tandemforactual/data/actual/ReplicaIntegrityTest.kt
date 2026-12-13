@@ -121,7 +121,6 @@ class ReplicaIntegrityTest {
         }
     }
 
-    /** One seeded run of random creates, edits, deletes, retries, crashes and flaky syncs across [replicas]. */
     private inner class RandomRun(
         private val seed: Int,
         private val random: Random,

@@ -2,7 +2,6 @@ package app.tandemforactual.data.database
 
 import androidx.room3.Query
 
-/** Marking writes whose send was cut short as uncertain, and edits to a record deleted on the server as conflicts. */
 interface OutboxRecovery {
     @Query(
         "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = 'process-restarted-during-send', updatedAtEpochMs = :updatedAtEpochMs WHERE status = 'sending'",

@@ -36,7 +36,6 @@ private data class UncertainWriteResolution(
     val errorCode: String? = null,
 )
 
-/** Sends queued writes and settles uncertain ones, recording every outcome in the local write journal. */
 internal class BudgetWriteSync(
     private val repository: LocalBudgetRepository,
     private val remote: BudgetSyncRemote,

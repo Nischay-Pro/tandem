@@ -223,7 +223,6 @@ private class Matcher(
     }
 }
 
-/** How well a transaction fits an order's charge: within its dates, and from its retailer or card. */
 private class ChargeFit {
     private val days = HashMap<String, Long>()
     private val retailerPayees = HashMap<Pair<String, String>, Boolean>()

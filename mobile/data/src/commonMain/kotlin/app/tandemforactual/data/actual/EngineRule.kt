@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-/** A rule as Actual's `rules/rule.ts` runs it: its stage, how its conditions combine, and its actions in order. */
 internal class EngineRule(
     val id: String,
     val stage: String?,
@@ -61,7 +60,6 @@ internal class EngineRule(
                 sort(rules.filter { it.stage == "post" })
         }
 
-        /** [json] with no actions, for checking only which transactions it matches. */
         fun conditionsOnly(json: JsonObject): EngineRule = parse(JsonObject(json + ("actions" to JsonArray(emptyList()))))
     }
 }

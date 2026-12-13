@@ -13,7 +13,6 @@ internal val EDIT_FIELDS = listOf("account", "amount", "date", "payee", "categor
 
 private val CREATE_FIELDS = listOf("account", "amount", "date", "payee", "category", "notes", "cleared")
 
-/** Fields that can never be null. */
 private val REQUIRED_VALUES = setOf("account", "amount", "date", "cleared", "reconciled")
 private val DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")
 

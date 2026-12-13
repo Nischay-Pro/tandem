@@ -3,7 +3,6 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-/** Transactions for search, paging, review and import matching. */
 interface BudgetTransactionQueries {
     @Query(
         """

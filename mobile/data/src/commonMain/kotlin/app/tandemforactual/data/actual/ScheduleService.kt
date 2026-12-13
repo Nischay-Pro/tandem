@@ -50,7 +50,6 @@ internal class ScheduleService(
         }
     }
 
-    /** Posts each due occurrence and moves the schedule on until it is up to date. */
     private fun postDue(
         start: JsonObject,
         firstStatus: String,
@@ -68,7 +67,6 @@ internal class ScheduleService(
         }
     }
 
-    /** Posts the occurrence when it is due, and says whether the schedule then moves on to its next one. */
     private fun keepsAdvancing(
         schedule: JsonObject,
         status: String,

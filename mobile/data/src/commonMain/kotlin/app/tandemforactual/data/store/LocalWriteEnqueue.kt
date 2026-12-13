@@ -34,7 +34,6 @@ private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(request: Loc
     return enqueued
 }
 
-/** The write already queued under the request's idempotency key, or null when the request is new. */
 private suspend fun LocalBudgetRepository.replayedWrite(request: LocalWriteRequest): EnqueuedLocalWrite? {
     val outbox = database.outboxDao()
     val existing = outbox.findByIdempotencyKey(request.idempotencyKey)
@@ -43,7 +42,6 @@ private suspend fun LocalBudgetRepository.replayedWrite(request: LocalWriteReque
     return existing?.let { EnqueuedLocalWrite(it, replayed = true, replacedUnsent = false) }
 }
 
-/** The conflict this request resolves; throws when another write on the record stands in its way. */
 private suspend fun LocalBudgetRepository.resolvedConflictFor(
     request: LocalWriteRequest,
     mergeableQueued: OutboxOperationEntity?,

@@ -95,7 +95,6 @@ internal object FormulaActualFunctions {
             space = (args.getOrNull(CURRENCY_SPACE_ARG)?.let(FormulaCoercion::bool) as FormulaValue.Bool?)?.value ?: format.spaceBetween,
         )
 
-    /** How FORMATCURRENCY writes an amount: its symbol, decimals, separators and where the symbol goes. */
     private class CurrencyStyle(
         val symbol: String,
         val decimals: Double,

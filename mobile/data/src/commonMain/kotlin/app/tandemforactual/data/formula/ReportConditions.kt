@@ -23,7 +23,6 @@ internal data class ReportTransaction(
     val names: Map<String, String?>,
 )
 
-/** A report filter condition as a test on one transaction. */
 internal typealias ReportMatch = (ReportTransaction) -> Boolean
 
 /** Actual's report filters (`conditionsToAQL`): a saved filter's conditions as a test on each transaction. */

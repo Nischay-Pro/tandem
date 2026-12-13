@@ -1,6 +1,5 @@
 package app.tandemforactual.data.formula
 
-/** How Actual's spreadsheet engine orders values for its comparison operators and compares text. */
 internal object FormulaComparison {
     private const val LAST_TYPE_ORDER = 3
     private val DIACRITICS = buildDiacritics()

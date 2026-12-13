@@ -2,7 +2,6 @@ package app.tandemforactual.data.actual
 
 import kotlinx.serialization.json.JsonObject
 
-/** What the rule engine reads from a budget: its rules, schedules and payees, and transactions as rules see them. */
 internal class BudgetRuleSource(
     private val db: ActualDatabase,
 ) {
@@ -20,14 +19,12 @@ internal class BudgetRuleSource(
         )
     }
 
-    /** The rules the engine can read, unranked. */
     fun rules(): List<EngineRule> = loadedRules().mapNotNull { json -> runCatching { EngineRule.parse(json) }.getOrNull() }
 
     fun schedules(): List<Row> = db.query("SELECT id, rule, completed, tombstone FROM schedules")
 
     fun payees(): List<Row> = db.query("SELECT id, name FROM payees WHERE tombstone = 0")
 
-    /** The newest [limit] transactions that aren't split parents, in the fields rules read. */
     fun recent(limit: Int): Sequence<Map<String, Any?>> =
         db
             .query("SELECT * FROM v_transactions WHERE is_parent = 0 ORDER BY date DESC, sort_order DESC LIMIT $limit")
@@ -47,7 +44,6 @@ internal class BudgetRuleSource(
                 )
             }
 
-    /** [transaction] with the payee, account and category details rule conditions look at. */
     fun prepare(transaction: Map<String, Any?>): Map<String, Any?> {
         val prepared = LinkedHashMap(transaction)
         (transaction["payee"] as String?)?.let { payee ->
@@ -68,7 +64,6 @@ internal class BudgetRuleSource(
         return prepared
     }
 
-    /** [transaction] with the group of its new [category], or without one when it has no category. */
     fun withCategoryGroup(
         transaction: Map<String, Any?>,
         category: String?,
@@ -100,7 +95,6 @@ internal class ScheduleScope(
 
     fun considers(rule: EngineRule): Boolean = if (scheduleRule != null) rule.id !in otherScheduleRules else rule.id !in completedRules
 
-    /** Whether a considered [rule] runs: the schedule's own rule always does, any other when it [matches]. */
     fun runs(
         rule: EngineRule,
         matches: () -> Boolean,

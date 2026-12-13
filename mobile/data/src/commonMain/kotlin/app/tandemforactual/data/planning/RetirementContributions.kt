@@ -195,7 +195,6 @@ object RetirementContributions {
         }
     }
 
-    /** What a movement to or from outside the budget is, from its payee and the words in its [text]. */
     private fun outsideKind(
         movement: AccountMovement,
         text: String,
@@ -267,7 +266,6 @@ object RetirementContributions {
     }
 }
 
-/** These totals with one movement of [kind] added: [paid] of an own payment, [counted] of relief, else its [amount]. */
 private fun YearMovements.adding(
     kind: MovementKind,
     amount: Long,

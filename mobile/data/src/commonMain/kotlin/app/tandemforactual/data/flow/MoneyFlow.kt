@@ -337,7 +337,6 @@ internal class FlowGraph {
     fun toFlow(): MoneyFlow = MoneyFlow(nodes.values.toList(), links.map { (key, amount) -> FlowLink(key.first, key.second, amount) })
 }
 
-/** Totals pinned below a column's ordinary nodes, in this order. */
 private val PINNED_LAST =
     listOf(
         setOf(FlowNodeKind.TO_BUDGET, FlowNodeKind.SAVED),
@@ -346,5 +345,4 @@ private val PINNED_LAST =
         setOf(FlowNodeKind.FROM_MONTH),
     )
 
-/** Where a node sits in its column before any other ordering: negative nodes first, pinned totals last. */
 private fun pin(node: FlowNode): Int = if (node.negative) -1 else PINNED_LAST.indexOfFirst { node.kind in it } + 1

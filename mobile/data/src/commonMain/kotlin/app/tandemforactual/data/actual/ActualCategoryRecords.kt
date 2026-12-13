@@ -2,7 +2,6 @@ package app.tandemforactual.data.actual
 
 import kotlinx.serialization.json.JsonObject
 
-/** The budget-month record [read][ActualBudgetReader.read] returns for [month], or null when the budget has no such month. */
 fun ActualBudgetReader.budgetMonth(
     today: String,
     month: String,
@@ -21,7 +20,6 @@ internal fun ActualBudgetReader.budgetCells(
     return months.cells(months.createdMonths(ActualMonths.fromIsoDate(today)))
 }
 
-/** A budget's categories, their groups, notes and computed months. */
 internal class ActualCategoryRecords(
     private val db: ActualDatabase,
     private val release: ActualRelease,

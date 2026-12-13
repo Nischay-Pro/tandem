@@ -8,7 +8,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-/** One budget's planning clock and its sealed per-field messages, and the records rebuilt from them. */
 internal class PlanningCells(
     private val dao: PlanningRecordDao,
     private val budgetId: String,

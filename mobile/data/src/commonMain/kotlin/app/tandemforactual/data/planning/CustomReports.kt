@@ -179,7 +179,6 @@ object CustomReports {
         return CustomReportResult(from, to, rows, months, values.sumOf { it.third }, values.size, intervals, split(values))
     }
 
-    /** [tx] as its group, date and value in [report], or null when the report leaves it out. */
     private fun reportValue(
         report: CustomReport,
         tx: SearchableBudgetTransaction,

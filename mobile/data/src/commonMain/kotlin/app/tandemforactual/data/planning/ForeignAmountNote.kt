@@ -88,7 +88,6 @@ private val FOREIGN_AMOUNT_NOTE =
             """(?: \+ (?<fee>\d+(?:\.\d+)?)(?: (?<label>[^\[\]\n]*))?)?\]""",
     )
 
-/** The text of the group called [name], empty when it took no part in the match. */
 private fun MatchResult.part(name: String): String = groups[name]?.value.orEmpty()
 
 private fun minorText(

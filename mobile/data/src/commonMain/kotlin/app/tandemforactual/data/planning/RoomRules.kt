@@ -11,7 +11,6 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 
-/** The room rules that depend on the person's own figures rather than a plan's published limit. */
 internal object RoomRules {
     fun rrspCounted(
         plan: RetirementPlan,
@@ -26,7 +25,6 @@ internal object RoomRules {
             { AgeCutoff.of(plan, profile.ageIn(it)) != null },
         )
 
-    /** Unused TFSA room carried in from the year room was first known, or null to use the year's own limit. */
     fun tfsaCarried(
         plan: RetirementPlan,
         profile: RetirementProfile,
@@ -48,7 +46,6 @@ internal object RoomRules {
         }
     }
 
-    /** Whether an FHSA's room comes from its own history: once it's known to be open, or the age has ruled it out. */
     fun fhsaTracked(
         plan: RetirementPlan,
         profile: RetirementProfile,

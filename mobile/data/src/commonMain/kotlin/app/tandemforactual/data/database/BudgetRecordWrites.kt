@@ -5,7 +5,6 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Upsert
 
-/** Writes to the device's copy of a budget's records: remote state, local overlays and tombstones. */
 interface BudgetRecordWrites {
     @Query("DELETE FROM budget_records WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int

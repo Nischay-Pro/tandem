@@ -31,7 +31,6 @@ internal class PendingMessages(
         )
     }
 
-    /** Applies what's now known, keeps what's still unknown and drops what SQLite keeps rejecting; returns how many applied. */
     fun replay(): Int =
         db.transaction {
             db.execute(PENDING_MESSAGES_TABLE_SQL)
@@ -118,7 +117,6 @@ internal fun isMissingSchema(error: Exception): Boolean {
     return "no such table" in text || "no such column" in text || "has no column named" in text
 }
 
-/** Sets one cell of [dataset], adding its row when it isn't there yet. */
 internal fun ActualDatabase.writeCell(
     dataset: String,
     row: String,

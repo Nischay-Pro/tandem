@@ -32,7 +32,6 @@ private fun TemplateScanner.scheduleName(): String? {
     return input.substring(start, pos).trim()
 }
 
-/** `[increase N]`, `[decrease N%]` and the like: the signed adjustment and whether it is a percent or a fixed amount. */
 private fun TemplateScanner.modifiers(): Pair<Double, String>? {
     if (!word("[")) return null
     val sign = adjustmentSign() ?: return null

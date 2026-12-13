@@ -155,7 +155,6 @@ class IosActualBudgetFiles(
         }
 }
 
-/** Where each budget's files live in the protected, backup-excluded storage directory, and how copies are moved aside. */
 @OptIn(ExperimentalForeignApi::class)
 private class IosBudgetPaths {
     private val files = NSFileManager.defaultManager
@@ -176,7 +175,6 @@ private class IosBudgetPaths {
 
     fun keyInfoPath(budgetId: String) = path(budgetId) + ".key"
 
-    /** Moves the budget's copy, and an encrypted copy's key info, into the backups as [label]. */
     fun retire(
         budgetId: String,
         label: String,

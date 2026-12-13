@@ -127,7 +127,6 @@ internal object ActualRules {
         return JsonObject(out)
     }
 
-    /** A condition's value once checked against its [type], with merged payee and category ids mapped to what replaced them. */
     private fun conditionValue(
         type: String,
         op: String?,
@@ -167,7 +166,6 @@ internal object ActualRules {
         return JsonObject(out)
     }
 
-    /** The field an action writes and the type of its value. */
     private fun actionTarget(
         op: String?,
         requested: String?,

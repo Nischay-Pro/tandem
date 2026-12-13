@@ -9,7 +9,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-/** One rule as the diagnostics see it, with the checks that need no other rule. */
 internal class DiagnosedRule(
     val id: String,
     val stage: String,
@@ -24,7 +23,6 @@ internal class DiagnosedRule(
     val actionKeys get() = actions.map(::canonicalJson).sorted()
     val signature get() = listOf(stage, or.toString(), conditionKeys.toString(), actionKeys.toString()).joinToString("|")
 
-    /** Whether no transaction can meet every condition. */
     val neverMatches
         get() =
             !or &&
@@ -87,7 +85,6 @@ internal class DiagnosedRule(
         return replaced || matched
     }
 
-    /** Whether every transaction this rule matches is also matched by [other]. */
     fun implies(other: DiagnosedRule): Boolean {
         fun covers(c: DiagnosedCondition) = if (other.or) other.conditions.any { c.implies(it) } else other.conditions.all { c.implies(it) }
         return if (or) {

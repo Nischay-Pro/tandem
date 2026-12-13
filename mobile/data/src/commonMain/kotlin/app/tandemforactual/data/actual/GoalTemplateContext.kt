@@ -178,7 +178,6 @@ internal class GoalTemplateContext(
         return toBudget
     }
 
-    /** [toBudget], or what is left under the category's `up to` limit once it would reach it. */
     private fun capAtLimit(toBudget: Long): Long {
         if (!limitCheck || toBudget + toBudgetAmount + fromLastMonth < limitAmount) return toBudget
         limitMet = true
@@ -220,7 +219,6 @@ internal class GoalTemplateContext(
     }
 }
 
-/** Runs every priority in order against the money available, then shares what is left by remainder weight. */
 internal fun runPriorities(
     contexts: List<GoalTemplateContext>,
     start: Long,

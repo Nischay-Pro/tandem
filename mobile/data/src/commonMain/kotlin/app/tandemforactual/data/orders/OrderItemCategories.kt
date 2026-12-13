@@ -60,7 +60,6 @@ private fun conditionMatches(
     }
 }
 
-/** The text in [name], or null when it holds anything else. */
 internal fun JsonObject.stringValue(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
 private const val MAX_ITEM_KEY = 60

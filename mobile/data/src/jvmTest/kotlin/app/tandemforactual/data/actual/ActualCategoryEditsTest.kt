@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Category and category group edits, with the gateway's checks and Actual's handlers. */
 class ActualCategoryEditsTest {
     private val month = "2026-11"
 

@@ -6,7 +6,6 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 
-/** How Actual's spreadsheet engine adds and rounds numbers. */
 internal object FormulaArithmetic {
     /** The relative difference the engine treats as no difference at all. */
     const val EPSILON = 1e-13

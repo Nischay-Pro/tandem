@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** The schedule records [read][ActualBudgetReader.read] returns, without building the rest of the budget. */
 fun ActualBudgetReader.schedules(): List<JsonObject> {
     val schedules = ActualRecurringRecords(db)
     schedules.refreshJsonPaths(schedules.rules())
@@ -16,7 +15,6 @@ fun ActualBudgetReader.schedules(): List<JsonObject> {
 /** One schedule as [schedules] returns it, assuming its rule is unchanged since the last [schedules] or read. */
 fun ActualBudgetReader.schedule(id: String): JsonObject? = ActualRecurringRecords(db).rows(id).firstOrNull()
 
-/** A budget's rules and schedules, as Actual loads them. */
 internal class ActualRecurringRecords(
     private val db: ActualDatabase,
 ) {

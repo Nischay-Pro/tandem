@@ -87,7 +87,6 @@ fun cashFlowSankey(
     return cashFlowGraph(tally, sourceLayer, maxNodes)
 }
 
-/** Income by source node and spending by category after refunds, in the order they first appear. */
 private class CashFlowTally(
     private val categories: Map<String, FlowCategory>,
     private val source: CashFlowSource,

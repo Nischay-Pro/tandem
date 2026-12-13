@@ -3,7 +3,6 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-/** A budget's records of one type that are visible on the device, as lists, pages, counts and single records. */
 interface BudgetVisibleRecordQueries {
     @Query(
         """

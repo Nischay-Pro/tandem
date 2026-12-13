@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
-/** A month's sheet [cells] in the shape of the API's `getBudgetMonth`. */
 internal fun budgetMonthJson(
     month: String,
     cells: Map<String, Any?>,

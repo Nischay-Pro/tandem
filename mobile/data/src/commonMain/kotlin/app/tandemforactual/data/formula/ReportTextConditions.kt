@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** Report filter conditions on ids (account, payee, category, group) and on text (notes, imported payee). */
 internal object ReportTextConditions {
     private val NEEDS_TEXT = setOf("contains", "matches", "doesNotContain", "hasTags", "hasAnyTag")
 

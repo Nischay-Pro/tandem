@@ -8,7 +8,6 @@ import kotlinx.coroutines.sync.withLock
 
 private const val SCAN_PER_SET = 40
 
-/** A budget's planning change history, and undo that writes the earlier values back through [log] as new changes. */
 internal class PlanningUndo(
     private val dao: PlanningRecordDao,
     private val budgetId: String,

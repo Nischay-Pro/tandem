@@ -63,7 +63,6 @@ internal class FormulaCardData(
     }
 }
 
-/** The categories a query's category and group conditions pick, as BUDGET_QUERY reads them. */
 private class FormulaCategorySelection(
     private val budget: FormulaBudget,
 ) {
@@ -107,7 +106,6 @@ private class FormulaCategorySelection(
     }
 }
 
-/** BUDGET_QUERY's sums over the budget's month cells, in Actual's hundredths. */
 private class FormulaBudgetTotals(
     private val budget: FormulaBudget,
 ) {

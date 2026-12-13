@@ -191,7 +191,6 @@ suspend fun LocalBudgetRepository.finishPagedSnapshot(
     }
 }
 
-/** Records [budgetId] as synced up to [generation] and [cursor] once a snapshot is in its records. */
 private suspend fun LocalBudgetRepository.finishSnapshot(
     budgetId: String,
     generation: String,
@@ -213,7 +212,6 @@ private suspend fun LocalBudgetRepository.finishSnapshot(
     )
 }
 
-/** The records of one snapshot page, checked to be valid, of [generation] and without duplicates. */
 private fun LocalBudgetRepository.stagedPage(
     budgetId: String,
     generation: String,
@@ -232,7 +230,6 @@ private fun LocalBudgetRepository.stagedPage(
     return records
 }
 
-/** Moves the staged snapshot into the budget's records page by page, keeping this device's unsent edits on top. */
 private suspend fun LocalBudgetRepository.copyStagedSnapshot(
     budgetId: String,
     snapshotKey: String,

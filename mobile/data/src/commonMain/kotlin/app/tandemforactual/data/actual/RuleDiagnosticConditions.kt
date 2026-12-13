@@ -14,7 +14,6 @@ private const val ISO_MONTH_LENGTH = 7
 private const val YEAR_LENGTH = 4
 private val RANGED = setOf("number", "date")
 
-/** One rule condition, compared with Actual's condition semantics. */
 internal class DiagnosedCondition(
     val op: String,
     val field: String,
@@ -39,7 +38,6 @@ internal class DiagnosedCondition(
 
     private fun comparable(other: DiagnosedCondition) = field == other.field && options == other.options && type == other.type
 
-    /** Whether every transaction this condition matches is also matched by [other]. */
     fun implies(other: DiagnosedCondition): Boolean {
         if (!comparable(other)) return false
         if (canonical == other.canonical) return true
@@ -48,7 +46,6 @@ internal class DiagnosedCondition(
         return if (inner != null && outer != null) outer.contains(inner) else type !in RANGED && impliesByValue(other)
     }
 
-    /** Whether no transaction can match both this condition and [other]. */
     fun contradicts(other: DiagnosedCondition): Boolean {
         if (!comparable(other)) return false
         val first = ConditionRange.of(this)
@@ -57,13 +54,11 @@ internal class DiagnosedCondition(
         return type !in RANGED && (excludes(other) || other.excludes(this))
     }
 
-    /** Whether [inner] is part of [outer], for text conditions only. */
     private fun textIn(
         inner: String?,
         outer: String?,
     ) = textual && inner.orEmpty() in outer.orEmpty()
 
-    /** Whether [inner] is not part of [outer], for text conditions only. */
     private fun textNotIn(
         inner: String?,
         outer: String?,
@@ -101,7 +96,6 @@ internal class DiagnosedCondition(
         }
 }
 
-/** The numbers or `yyyyMMdd` dates between [low] and [high], each end left out when open. */
 internal class ConditionRange(
     private val low: Double,
     private val lowOpen: Boolean,
@@ -123,7 +117,6 @@ internal class ConditionRange(
     }
 
     companion object {
-        /** The values a number or calendar-date [condition] allows, or null when it isn't a plain range. */
         fun of(condition: DiagnosedCondition): ConditionRange? {
             val at = { point(condition.type, condition.value) }
             return when (condition.op) {
@@ -180,7 +173,6 @@ internal class ConditionRange(
                 else -> null
             }
 
-        /** Every day from the first of [firstMonth] to day 31 of [lastMonth], both `YYYY-MM`. */
         private fun days(
             firstMonth: String,
             lastMonth: String,

@@ -34,19 +34,16 @@ internal class TemplateScanner(
         return input.substring(start, pos)
     }
 
-    /** [text] after any spaces. */
     fun word(text: String): Boolean {
         spaces()
         return literal(text)
     }
 
-    /** [rule] after any spaces. */
     fun <T> spaced(rule: () -> T): T {
         spaces()
         return rule()
     }
 
-    /** [rule] after any spaces once [text] matched after any spaces. */
     fun <T> after(
         text: String,
         rule: () -> T?,
@@ -115,7 +112,6 @@ internal fun TemplateScanner.date(): String? =
         if (month() != null && literal("-") && fixedDigits(2)) input.substring(start, pos) else null
     }
 
-/** Everything up to the end of the line or a tab, or null when that is nothing. */
 internal fun TemplateScanner.restOfLine(): String? {
     val start = pos
     while (pos < input.length && input[pos] !in "\r\n\t") pos++

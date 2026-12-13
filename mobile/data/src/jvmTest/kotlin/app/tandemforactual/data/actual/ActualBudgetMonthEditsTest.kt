@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Budget month edits: amounts, templates, holds, moves and the budget type. */
 class ActualBudgetMonthEditsTest {
     private val today = EDITS_TODAY
     private val month = "2026-11"

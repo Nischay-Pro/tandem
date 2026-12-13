@@ -24,7 +24,6 @@ fun orderTransactions(
     }
 }
 
-/** Whether a record is a live transaction an order can match: not deleted, not a transfer and not a split line. */
 private fun BudgetRecordEntity.matchable(body: JsonObject): Boolean {
     val deleted = localDeleted || remoteDeleted
     return !deleted && transfer != true && !body.flag("isChild")

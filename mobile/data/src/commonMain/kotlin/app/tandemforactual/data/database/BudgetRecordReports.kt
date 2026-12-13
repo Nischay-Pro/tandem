@@ -39,7 +39,6 @@ private const val REPORT_TRANSACTIONS = """FROM budget_records AS tx
       AND (:fromDate IS NULL OR tx.recordDate >= :fromDate)
       AND (:throughDate IS NULL OR tx.recordDate <= :throughDate)"""
 
-/** Report totals over a budget's transactions: category months, income and spending, and account balances. */
 interface BudgetRecordReports {
     @Query(
         """

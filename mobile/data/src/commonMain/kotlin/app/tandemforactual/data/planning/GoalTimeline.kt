@@ -46,7 +46,6 @@ object GoalTimeline {
     }
 }
 
-/** What each goal still needs, and the months money first went to it and it was reached, as months are paid out. */
 private class GoalPayout(
     private val goals: List<GoalInput>,
     private val split: GoalSplit,
@@ -57,7 +56,6 @@ private class GoalPayout(
 
     fun anyLeft(): Boolean = remaining.values.any { it > 0 }
 
-    /** Puts [monthly] toward the open goals in [month], passing money a finished goal doesn't need on to the others. */
     fun pay(
         monthly: Long,
         month: Int,

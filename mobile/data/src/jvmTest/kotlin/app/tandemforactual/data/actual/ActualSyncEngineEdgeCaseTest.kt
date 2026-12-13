@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
-/** Edge cases of syncing with the server: chunking, encryption, rollback and errors. */
 class ActualSyncEngineEdgeCaseTest {
     private class XorCipher : ActualMessageCipher {
         override val keyId = "key-1"

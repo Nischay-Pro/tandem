@@ -546,7 +546,6 @@ class ActualTransactionOperationsTest {
             ((it as JsonObject)["amount"] as JsonPrimitive).content.toLong()
         }
 
-    /** Each split line's account, date, cleared flag and payee, in order. */
     private fun Budget.lineStates(id: String) =
         db
             .query(

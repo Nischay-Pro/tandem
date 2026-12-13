@@ -2,7 +2,6 @@ package app.tandemforactual.data.actual
 
 fun ActualBudgetReader.hasPayee(id: String): Boolean = ActualListRecords(db).payeeRows("AND p.id = ?", id).isNotEmpty()
 
-/** The account, payee, tag and dashboard records of a budget, as [ActualBudgetReader.read] returns them. */
 internal class ActualListRecords(
     private val db: ActualDatabase,
 ) {
