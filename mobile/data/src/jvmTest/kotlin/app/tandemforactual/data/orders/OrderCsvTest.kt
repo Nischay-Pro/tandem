@@ -9,10 +9,10 @@ class OrderCsvTest {
     fun readsQuotedCellsLineEndingsAndOtherDelimiters() {
         assertEquals(
             listOf(listOf("Name", "Price"), listOf("Mug, large", "say \"hi\""), listOf("Tea", "")),
-            readOrderCsv("\uFEFFName,Price\r\n\"Mug, large\",  \"say \"\"hi\"\"\"\r\n\r\nTea,"),
+            readOrderCsv("\uFEFF" + listOf("Name,Price", """"Mug, large",  "say ""hi"""""", "", "Tea,").joinToString("\r\n")),
         )
         assertEquals(listOf(listOf("a", "b"), listOf("1,5", "2")), readOrderCsv("a;b\n1,5;2\n"))
-        assertEquals(listOf(listOf("a", "b"), listOf("1", "2")), readOrderCsv("a\tb\n1\t2"))
+        assertEquals(listOf(listOf("a", "b"), listOf("1", "2")), readOrderCsv(listOf("a\tb", "1\t2").joinToString("\n")))
         assertEquals(listOf(listOf("a", "b\nc")), readOrderCsv("a,\"b\nc"))
         assertEquals(listOf(listOf("5\" pan", "x")), readOrderCsv("5\" pan,x"))
         assertEquals(emptyList(), readOrderCsv(""))

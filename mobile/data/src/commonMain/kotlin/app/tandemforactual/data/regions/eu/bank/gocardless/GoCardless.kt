@@ -24,6 +24,7 @@ object GoCardless : BrowserBankProvider() {
     override val regions = setOf(Region.EU, Region.UK)
     override val startsFromCurrentBalance = true
     override val countries = EUROPEAN_BANK_COUNTRIES
+    private const val ACCESS_VALID_DAYS = 90
 
     override fun transactionsRequest(account: LinkedAccount): JsonObject =
         buildJsonObject {
@@ -58,13 +59,15 @@ object GoCardless : BrowserBankProvider() {
         "$serverPath/create-web-token",
         buildJsonObject {
             put("institutionId", institution.id)
-            put("accessValidForDays", 90)
+            put("accessValidForDays", ACCESS_VALID_DAYS)
         },
     )
 
     override fun parseStart(response: JsonObject): BrowserLink? {
         val data = response["data"] as? JsonObject ?: return null
-        return BrowserLink(data.text("link") ?: return null, data.text("requisitionId") ?: return null)
+        val link = data.text("link")
+        val requisition = data.text("requisitionId")
+        return if (link != null && requisition != null) BrowserLink(link, requisition) else null
     }
 
     override fun statusRequest(handle: String) = BankRequest("$serverPath/get-accounts", buildJsonObject { put("requisitionId", handle) })

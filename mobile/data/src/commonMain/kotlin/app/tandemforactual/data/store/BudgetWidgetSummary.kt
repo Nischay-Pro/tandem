@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.calendar.CivilCalendar
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,21 +41,21 @@ internal fun widgetBudget(preferences: Map<String, String>): WidgetBudget? {
 
 /** Ready to assign and net spending this month from an Actual budget month record; refunds beyond spending count as zero. */
 fun budgetMonthTotals(budgetMonthJson: String): Pair<Long?, Long?> {
-    val month = runCatching { Json.parseToJsonElement(budgetMonthJson) as? JsonObject }.getOrNull() ?: return null to null
-
-    fun long(name: String) = (month[name] as? JsonPrimitive)?.longOrNull
-    return long("toBudget") to long("totalSpent")?.let { (-it).coerceAtLeast(0) }
+    val month = budgetMonth(budgetMonthJson) ?: return null to null
+    return month.long("toBudget") to month.long("totalSpent")?.let { (-it).coerceAtLeast(0) }
 }
 
 /** A tracking month's savings, Actual's `real-saved`: income received less net spending. */
 fun trackingSavedMinor(budgetMonthJson: String): Long? {
-    val month = runCatching { Json.parseToJsonElement(budgetMonthJson) as? JsonObject }.getOrNull() ?: return null
-
-    fun long(name: String) = (month[name] as? JsonPrimitive)?.longOrNull
-    val income = long("totalIncome") ?: return null
-    val spent = long("totalSpent") ?: return null
+    val month = budgetMonth(budgetMonthJson) ?: return null
+    val income = month.long("totalIncome") ?: return null
+    val spent = month.long("totalSpent") ?: return null
     return income + spent
 }
+
+private fun budgetMonth(json: String): JsonObject? = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull()
+
+private fun JsonObject.long(name: String): Long? = (this[name] as? JsonPrimitive)?.longOrNull
 
 /** Null when no budget is open. Amounts are for the month of [todayIso] and stay hidden while app lock, privacy mode or encryption protects the budget. */
 suspend fun budgetWidgetSummary(
@@ -66,7 +67,7 @@ suspend fun budgetWidgetSummary(
     if (budget.amountsHidden) {
         return BudgetWidgetSummary(budget.name, null, null, amountsHidden = true, displaySettings = null, locked = budget.locked)
     }
-    val record = repository.findRecord(budget.id, "budget-month", todayIso.take(7))
+    val record = repository.findRecord(budget.id, "budget-month", todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))
     val json = record?.localJson ?: record?.remoteJson
     val (ready, spent) = json?.let(::budgetMonthTotals) ?: (null to null)
     val settings = repository.readBudgetDisplaySettings(budget.id)

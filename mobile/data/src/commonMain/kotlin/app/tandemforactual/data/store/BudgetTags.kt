@@ -6,15 +6,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
-/** A tag saved on Actual's Tags page; [color] is the stored `#RRGGBB`, or null for the theme's color. */
-data class BudgetTag(
-    val id: String,
-    val name: String,
-    val color: String?,
-    val description: String?,
-    val hidden: Boolean,
-)
-
 /** The saved tags in [records], sorted by name the way Actual lists them. */
 fun budgetTags(records: List<BudgetRecordEntity>): List<BudgetTag> =
     records

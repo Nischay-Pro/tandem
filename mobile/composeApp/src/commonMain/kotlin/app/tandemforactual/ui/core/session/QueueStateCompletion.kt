@@ -109,59 +109,24 @@ private fun BudgetReorderQueueState.clearCompletedCategoryOverrides(
     remainingMoves: List<QueuedBudgetReorder>,
     refreshFailed: Boolean,
 ): BudgetReorderQueueState {
-    val hasPendingVisibilityChange =
-        remainingMoves.any {
-            it.budgetId == move.budgetId &&
-                it.itemId == move.itemId &&
-                it.kind in setOf(BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY)
-        }
-    val hasPendingCategoryRename =
-        remainingMoves.any {
-            it.budgetId == move.budgetId &&
-                it.itemId == move.itemId &&
-                it.kind in setOf(BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME)
-        }
-    val hasPendingCategoryMove =
-        remainingMoves.any {
-            it.budgetId == move.budgetId && it.itemId == move.itemId && it.kind == BudgetReorderKind.MOVE_CATEGORY_TO_GROUP
-        }
-    val hasPendingCategoryDelete =
-        remainingMoves.any { it.budgetId == move.budgetId && it.itemId == move.itemId && it.kind == BudgetReorderKind.DELETE_CATEGORY }
-    val visibilityOverrides =
-        if (move.kind in setOf(BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY) &&
-            !refreshFailed &&
-            !hasPendingVisibilityChange
-        ) {
-            categoryVisibilityOverrides - categoryVisibilityKey(move.budgetId, move.itemId)
-        } else {
-            categoryVisibilityOverrides
-        }
-    val categoryNameOverrides =
-        if (move.kind in setOf(BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME) &&
-            !refreshFailed &&
-            !hasPendingCategoryRename
-        ) {
-            categoryNameOverrides - categoryVisibilityKey(move.budgetId, move.itemId)
-        } else {
-            categoryNameOverrides
-        }
-    val categoryGroupIdOverrides =
-        if (move.kind == BudgetReorderKind.MOVE_CATEGORY_TO_GROUP && !refreshFailed && !hasPendingCategoryMove) {
-            categoryGroupIdOverrides - categoryVisibilityKey(move.budgetId, move.itemId)
-        } else {
-            categoryGroupIdOverrides
-        }
-    val deletedCategoryIds =
-        if (move.kind == BudgetReorderKind.DELETE_CATEGORY && !refreshFailed && !hasPendingCategoryDelete) {
-            deletedCategoryIds - categoryVisibilityKey(move.budgetId, move.itemId)
-        } else {
-            deletedCategoryIds
-        }
+    val key = categoryVisibilityKey(move.budgetId, move.itemId)
+    val settled = { kinds: Set<BudgetReorderKind> -> overrideSettled(move, remainingMoves, refreshFailed, kinds) }
     return copy(
-        categoryVisibilityOverrides = visibilityOverrides,
-        categoryNameOverrides = categoryNameOverrides,
-        categoryGroupIdOverrides = categoryGroupIdOverrides,
-        deletedCategoryIds = deletedCategoryIds,
+        categoryVisibilityOverrides =
+            if (settled(setOf(BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY))) {
+                categoryVisibilityOverrides - key
+            } else {
+                categoryVisibilityOverrides
+            },
+        categoryNameOverrides =
+            if (settled(setOf(BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME))) {
+                categoryNameOverrides - key
+            } else {
+                categoryNameOverrides
+            },
+        categoryGroupIdOverrides =
+            if (settled(setOf(BudgetReorderKind.MOVE_CATEGORY_TO_GROUP))) categoryGroupIdOverrides - key else categoryGroupIdOverrides,
+        deletedCategoryIds = if (settled(setOf(BudgetReorderKind.DELETE_CATEGORY))) deletedCategoryIds - key else deletedCategoryIds,
     )
 }
 
@@ -170,41 +135,33 @@ private fun BudgetReorderQueueState.clearCompletedGroupOverrides(
     remainingMoves: List<QueuedBudgetReorder>,
     refreshFailed: Boolean,
 ): BudgetReorderQueueState {
-    val hasPendingGroupRename =
-        remainingMoves.any {
-            it.budgetId == move.budgetId &&
-                it.itemId == move.itemId &&
-                it.kind in setOf(BudgetReorderKind.RENAME_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME)
-        }
-    val hasPendingGroupVisibilityChange =
-        remainingMoves.any {
-            it.budgetId == move.budgetId &&
-                it.itemId == move.itemId &&
-                it.kind in setOf(BudgetReorderKind.HIDE_CATEGORY_GROUP, BudgetReorderKind.SHOW_CATEGORY_GROUP)
-        }
-    val groupNameOverrides =
-        if (move.kind in setOf(BudgetReorderKind.RENAME_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME) &&
-            !refreshFailed &&
-            !hasPendingGroupRename
-        ) {
-            categoryGroupNameOverrides - categoryVisibilityKey(move.budgetId, move.itemId)
-        } else {
-            categoryGroupNameOverrides
-        }
-    val categoryGroupVisibilityOverrides =
-        if (move.kind in setOf(BudgetReorderKind.HIDE_CATEGORY_GROUP, BudgetReorderKind.SHOW_CATEGORY_GROUP) &&
-            !refreshFailed &&
-            !hasPendingGroupVisibilityChange
-        ) {
-            categoryGroupVisibilityOverrides - categoryVisibilityKey(move.budgetId, move.itemId)
-        } else {
-            categoryGroupVisibilityOverrides
-        }
+    val key = categoryVisibilityKey(move.budgetId, move.itemId)
+    val settled = { kinds: Set<BudgetReorderKind> -> overrideSettled(move, remainingMoves, refreshFailed, kinds) }
     return copy(
-        categoryGroupNameOverrides = groupNameOverrides,
-        categoryGroupVisibilityOverrides = categoryGroupVisibilityOverrides,
+        categoryGroupNameOverrides =
+            if (settled(setOf(BudgetReorderKind.RENAME_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME))) {
+                categoryGroupNameOverrides - key
+            } else {
+                categoryGroupNameOverrides
+            },
+        categoryGroupVisibilityOverrides =
+            if (settled(setOf(BudgetReorderKind.HIDE_CATEGORY_GROUP, BudgetReorderKind.SHOW_CATEGORY_GROUP))) {
+                categoryGroupVisibilityOverrides - key
+            } else {
+                categoryGroupVisibilityOverrides
+            },
     )
 }
+
+private fun overrideSettled(
+    move: QueuedBudgetReorder,
+    remainingMoves: List<QueuedBudgetReorder>,
+    refreshFailed: Boolean,
+    kinds: Set<BudgetReorderKind>,
+): Boolean =
+    move.kind in kinds &&
+        !refreshFailed &&
+        remainingMoves.none { it.budgetId == move.budgetId && it.itemId == move.itemId && it.kind in kinds }
 
 internal fun BudgetReorderQueueState.awaitRefresh(
     move: QueuedBudgetReorder,

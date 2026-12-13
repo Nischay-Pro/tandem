@@ -80,7 +80,7 @@ class YahooPriceSource private constructor(
         when {
             status == HttpStatusCode.TooManyRequests -> PriceException.RateLimited()
             status == HttpStatusCode.NotFound -> PriceException.UnknownSymbol()
-            status.value >= SERVER_ERROR -> PriceException.Unreachable()
+            status.value >= HttpStatusCode.InternalServerError.value -> PriceException.Unreachable()
             !status.isSuccess() -> PriceException.BadResponse()
             else -> null
         }
@@ -141,4 +141,6 @@ class YahooPriceSource private constructor(
     }
 }
 
-private const val SERVER_ERROR = 500
+private val DECIMAL = Regex("""^\d+(\.\d+)?([eE][+-]?\d+)?$""")
+
+internal fun isPositiveDecimal(text: String): Boolean = DECIMAL.matches(text) && text.toDouble().let { it > 0.0 && it.isFinite() }

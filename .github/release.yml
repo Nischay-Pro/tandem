@@ -4,7 +4,7 @@ changelog:
     labels:
       - internal
     authors:
-      - dependabot
+      - dependabot[bot]
   categories:
     - title: Security
       labels:

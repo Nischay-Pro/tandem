@@ -68,7 +68,8 @@ private fun UiDevice.fillAndPress(
 
 /** Waits until the signed-in shell shows its navigation. */
 fun UiDevice.waitForShell() {
-    findOrFail(tab(Tandem.BUDGET), "the Budget tab", SIGN_IN_WAIT_MS / SIGN_IN_WAIT_SLICES)
+    find(tab(Tandem.BUDGET), SIGN_IN_WAIT_MS / SIGN_IN_WAIT_SLICES)
+        ?: fail("The signed-in app did not open on its shell, so the Budget tab never appeared.")
     waitForIdle(IDLE_WAIT_MS)
 }
 

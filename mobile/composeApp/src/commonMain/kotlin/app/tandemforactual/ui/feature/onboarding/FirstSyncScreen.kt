@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.syncComplete
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState

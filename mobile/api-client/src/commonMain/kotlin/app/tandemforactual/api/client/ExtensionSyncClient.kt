@@ -223,7 +223,7 @@ class ExtensionSyncClient(
                         }.getOrDefault(NO_EXTENSION)
                     }
 
-                    response.status.value in RETRYABLE_STATUSES || response.status.value >= HTTP_SERVER_ERROR -> {
+                    response.status.value in RETRYABLE_STATUSES || response.status.value >= HttpStatusCode.InternalServerError.value -> {
                         null
                     }
 
@@ -240,7 +240,6 @@ class ExtensionSyncClient(
 }
 
 private val RETRYABLE_STATUSES = setOf(408, 429)
-private const val HTTP_SERVER_ERROR = 500
 
 private suspend fun errorCode(response: HttpResponse): String? =
     runCatching {

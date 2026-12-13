@@ -6,6 +6,7 @@ enum class ReportInterval { NONE, MONTHLY, QUARTERLY, YEARLY }
 /** Calendar buckets for a report, keyed by month (2026-04), a quarter's first month (2026-04) or year (2026). */
 object ReportIntervals {
     private const val MAX_INTERVALS = 240
+    private const val MONTHS_PER_QUARTER = 3
 
     fun keyOf(
         interval: ReportInterval,
@@ -13,9 +14,9 @@ object ReportIntervals {
     ): String =
         when (interval) {
             ReportInterval.NONE -> ""
-            ReportInterval.MONTHLY -> date.take(7)
-            ReportInterval.QUARTERLY -> quarterStart(date.take(7))
-            ReportInterval.YEARLY -> date.take(4)
+            ReportInterval.MONTHLY -> IsoText.month(date)
+            ReportInterval.QUARTERLY -> quarterStart(IsoText.month(date))
+            ReportInterval.YEARLY -> date.take(IsoText.YEAR_LENGTH)
         }
 
     /** Every bucket from [from]'s to [to]'s, both included, even when the period only covers part of the first or last. */
@@ -38,12 +39,12 @@ object ReportIntervals {
     ): String =
         when (interval) {
             ReportInterval.YEARLY -> (key.toInt() + 1).toString()
-            ReportInterval.QUARTERLY -> SpendingInsights.shiftMonth(key, 3)
+            ReportInterval.QUARTERLY -> SpendingInsights.shiftMonth(key, MONTHS_PER_QUARTER)
             else -> SpendingInsights.shiftMonth(key, 1)
         }
 
     private fun quarterStart(month: String): String {
-        val first = (month.substring(5, 7).toInt() - 1) / 3 * 3 + 1
-        return "${month.take(4)}-${first.toString().padStart(2, '0')}"
+        val first = (IsoText.monthNumber(month) - 1) / MONTHS_PER_QUARTER * MONTHS_PER_QUARTER + 1
+        return "${month.take(IsoText.YEAR_LENGTH)}-${first.toString().padStart(2, '0')}"
     }
 }

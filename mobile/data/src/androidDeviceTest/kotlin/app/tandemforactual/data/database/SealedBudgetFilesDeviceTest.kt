@@ -46,11 +46,11 @@ class SealedBudgetFilesDeviceTest {
     fun encryptedBudgetsNeverReachDiskInPlaintext() {
         root.deleteRecursively()
         val files = files()
-        val sealed = files.installSealed("budget-1", plainBudget("salary-figure"), key, "{\"id\":\"key\"}")
+        val sealed = files.installSealed("budget-1", plainBudget("salary-figure"), key, """{"id":"key"}""")
         assertEquals("salary-figure", sealed.first("SELECT v FROM notes")!!["v"])
         sealed.close()
         assertNull(files.open("budget-1"))
-        assertEquals("{\"id\":\"key\"}", files.sealedKeyInfo("budget-1"))
+        assertEquals("""{"id":"key"}""", files.sealedKeyInfo("budget-1"))
         assertTrue(root.listFiles()!!.none { it.name.contains(".staging") })
         assertTrue(root.listFiles()!!.filter { it.isFile }.none { it.contains("salary-figure") })
 

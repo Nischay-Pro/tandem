@@ -77,6 +77,10 @@ internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearc
     }
 
 internal const val SNAPSHOT_LOCAL_BATCH_SIZE = 500
+internal const val QUERY_ID_CHUNK = 400
+internal const val MAX_RECENT_RECORDS = 500
+private const val LAST_WEEKDAY = 6
+private const val STABLE_AFTER_MS = 75L
 
 internal fun snapshotKey(
     generation: String,
@@ -87,13 +91,18 @@ internal fun JsonObject.displayString(name: String): String? = (this[name] as? J
 
 private fun JsonObject.displayBooleanOrNull(name: String): Boolean? = (this[name] as? JsonPrimitive)?.booleanOrNull
 
-internal fun JsonObject.displayInt(name: String): Int? = (this[name] as? JsonPrimitive)?.longOrNull?.takeIf { it in 0..6 }?.toInt()
+internal fun JsonObject.displayInt(name: String): Int? =
+    (this[name] as? JsonPrimitive)
+        ?.longOrNull
+        ?.takeIf {
+            it in 0..LAST_WEEKDAY
+        }?.toInt()
 
 internal fun JsonObject.displayBoolean(name: String): Boolean =
     (this[name] as? JsonPrimitive)?.let { it.booleanOrNull ?: (it.contentOrNull == "true") } ?: false
 
 @OptIn(FlowPreview::class)
 internal fun <T> Flow<T>.stabilized(): Flow<T> =
-    debounce(75)
+    debounce(STABLE_AFTER_MS)
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)

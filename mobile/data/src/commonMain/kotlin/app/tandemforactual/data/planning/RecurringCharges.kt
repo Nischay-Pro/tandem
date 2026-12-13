@@ -9,10 +9,10 @@ enum class Cadence(
     val days: IntRange,
     val perYear: Int,
 ) {
-    WEEKLY(6..8, 52),
-    MONTHLY(26..35, 12),
-    QUARTERLY(84..98, 4),
-    YEARLY(350..380, 1),
+    WEEKLY(days = 6..8, perYear = 52),
+    MONTHLY(days = 26..35, perYear = 12),
+    QUARTERLY(days = 84..98, perYear = 4),
+    YEARLY(days = 350..380, perYear = 1),
 }
 
 /** A payee charged on a steady rhythm for a similar amount, like a streaming service or a gym. */
@@ -46,6 +46,10 @@ data class PriceRise(
 object RecurringCharges {
     private const val MIN_CHARGES = 3
 
+    /** At least two thirds of the gaps between charges must fit the cadence. */
+    private const val THIRDS = 3
+    private const val MIN_STEADY_THIRDS = 2
+
     /** A charge may fall to this share of the one before it, or rise to twice it, and still be the same subscription. */
     private const val MIN_STEP_PERCENT = 75
     private const val MAX_STEP_PERCENT = 200
@@ -73,9 +77,14 @@ object RecurringCharges {
         val gaps = days.zipWithNext { a, b -> (b.epoch - a.epoch).toInt() }
         val typical = gaps.sorted()[gaps.size / 2]
         val cadence = Cadence.entries.firstOrNull { typical in it.days } ?: return null
-        if (gaps.count { it in cadence.days } * 3 < gaps.size * 2) return null
+        if (gaps.count { it in cadence.days } * THIRDS < gaps.size * MIN_STEADY_THIRDS) return null
         val amounts = charges.map { -(it.amountMinor ?: 0) }
-        if (amounts.zipWithNext().any { (a, b) -> b * 100 < a * MIN_STEP_PERCENT || b * 100 > a * MAX_STEP_PERCENT }) return null
+        if (amounts.zipWithNext().any { (a, b) ->
+                b * WHOLE_PERCENT < a * MIN_STEP_PERCENT || b * WHOLE_PERCENT > a * MAX_STEP_PERCENT
+            }
+        ) {
+            return null
+        }
         val last = days.last()
         val next =
             when (cadence) {
@@ -102,7 +111,10 @@ object RecurringCharges {
         days: List<Day>,
     ): PriceRise? {
         val change =
-            amounts.indices.drop(1).lastOrNull { abs(amounts[it] - amounts[it - 1]) * 100 >= amounts[it - 1] * PRICE_CHANGE_PERCENT }
+            amounts.indices.drop(1).lastOrNull {
+                abs(amounts[it] - amounts[it - 1]) * WHOLE_PERCENT >=
+                    amounts[it - 1] * PRICE_CHANGE_PERCENT
+            }
         if (change == null || change < amounts.size - 2 || amounts[change] < amounts[change - 1]) return null
         return PriceRise(amounts[change - 1], amounts[change], days[change].toString())
     }

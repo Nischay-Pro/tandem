@@ -9,8 +9,6 @@ import java.io.File
 
 private val lock = Any()
 
-private val sidecarSuffixes = listOf("", "-wal", "-shm", "-journal")
-
 /**
  * Keeps each Actual budget in `noBackupFilesDir`, written atomically so an interrupted download leaves no partial file.
  * With a [sealedDriver], which opens SQLCipher databases under a raw key (an empty key opens plaintext), encrypted
@@ -21,25 +19,19 @@ class AndroidActualBudgetFiles(
     private val driver: SQLiteDriver = BundledSQLiteDriver(),
     private val sealedDriver: ((rawKey: String) -> SQLiteDriver)? = null,
 ) : ActualBudgetFiles {
-    private val root = context.applicationContext.noBackupFilesDir.resolve("actual")
-    private val backups = root.resolve("backups")
-
-    private fun file(budgetId: String): File = root.resolve(budgetFileName(budgetId))
-
-    private fun sealedFile(budgetId: String): File = File(file(budgetId).path + ".sealed")
-
-    private fun keyInfoFile(budgetId: String): File = File(file(budgetId).path + ".key")
-
-    private fun stagingFile(budgetId: String): File = File(file(budgetId).path + STAGING)
+    private val paths = AndroidBudgetPaths(context.applicationContext.noBackupFilesDir.resolve("actual"))
+    private val requiredSealedDriver: (String) -> SQLiteDriver
+        get() = checkNotNull(sealedDriver) { "Encrypted budget copies aren't supported here." }
 
     init {
-        synchronized(lock) { prepareRoot() }
+        synchronized(lock) { paths.prepareRoot() }
     }
 
     override val canSeal: Boolean get() = sealedDriver != null
 
     override fun open(budgetId: String): ActualDatabase? =
-        file(budgetId)
+        paths
+            .file(budgetId)
             .takeIf {
                 it.isFile
             }?.let { ActualDatabase(driver.open(it.absolutePath)) }
@@ -54,22 +46,22 @@ class AndroidActualBudgetFiles(
         write: (java.io.OutputStream) -> Unit,
     ): ActualDatabase =
         synchronized(lock) {
-            prepareRoot()
-            val target = file(budgetId)
-            removeCopies(budgetId)
+            paths.prepareRoot()
+            val target = paths.file(budgetId)
+            paths.removeCopies(budgetId)
             writeAtomically(target, write)
             ActualDatabase(driver.open(target.absolutePath))
         }
 
     override fun sealedKeyInfo(budgetId: String): String? =
-        keyInfoFile(budgetId).takeIf { it.isFile && sealedFile(budgetId).isFile }?.readText()
+        paths.keyInfoFile(budgetId).takeIf { it.isFile && paths.sealedFile(budgetId).isFile }?.readText()
 
     override fun openSealed(
         budgetId: String,
         key: ByteArray,
     ): ActualDatabase? {
-        val sealed = sealedFile(budgetId).takeIf { it.isFile } ?: return null
-        return ActualDatabase(requireSealedDriver()(SealedBudgetSql.rawKey(key)).open(sealed.absolutePath))
+        val sealed = paths.sealedFile(budgetId).takeIf { it.isFile } ?: return null
+        return ActualDatabase(requiredSealedDriver(SealedBudgetSql.rawKey(key)).open(sealed.absolutePath))
     }
 
     override fun installSealed(
@@ -79,11 +71,11 @@ class AndroidActualBudgetFiles(
         keyInfo: String,
     ): ActualDatabase =
         synchronized(lock) {
-            prepareRoot()
-            val staging = stagingFile(budgetId)
+            paths.prepareRoot()
+            val staging = paths.stagingFile(budgetId)
             try {
                 staging.writeBytes(bytes)
-                removeCopies(budgetId)
+                paths.removeCopies(budgetId)
                 seal(budgetId, staging, key, keyInfo)
             } finally {
                 deleteWithSidecars(staging)
@@ -98,10 +90,10 @@ class AndroidActualBudgetFiles(
         key: ByteArray,
         keyInfo: String,
     ) {
-        val sealed = sealedFile(budgetId)
+        val sealed = paths.sealedFile(budgetId)
         val next = File(sealed.path + ".new")
         deleteWithSidecars(next)
-        val plain = ActualDatabase(requireSealedDriver()("").open(source.absolutePath))
+        val plain = ActualDatabase(requiredSealedDriver("").open(source.absolutePath))
         try {
             SealedBudgetSql.exportSealed(plain, next.absolutePath, key)
         } finally {
@@ -110,37 +102,22 @@ class AndroidActualBudgetFiles(
         deleteWithSidecars(sealed)
         check(next.renameTo(sealed)) { "Could not save the encrypted budget copy." }
         deleteWithSidecars(next)
-        writeAtomically(keyInfoFile(budgetId)) { it.write(keyInfo.encodeToByteArray()) }
-    }
-
-    private fun writeAtomically(
-        target: File,
-        write: (java.io.OutputStream) -> Unit,
-    ) {
-        val destination = AtomicFile(target)
-        val output = destination.startWrite()
-        try {
-            write(output)
-            destination.finishWrite(output)
-        } catch (error: Throwable) {
-            destination.failWrite(output)
-            throw error
-        }
+        writeAtomically(paths.keyInfoFile(budgetId)) { it.write(keyInfo.encodeToByteArray()) }
     }
 
     override fun exportPlain(
         budgetId: String,
         db: ActualDatabase,
         path: String,
-    ) = if (sealedFile(budgetId).isFile) SealedBudgetSql.exportPlain(db, path) else db.execute("VACUUM INTO ?", path)
+    ) = if (paths.sealedFile(budgetId).isFile) SealedBudgetSql.exportPlain(db, path) else db.execute("VACUUM INTO ?", path)
 
     override fun snapshot(
         budgetId: String,
         write: (path: String) -> Unit,
     ): ByteArray =
         synchronized(lock) {
-            ensureRoot()
-            val copy = File(file(budgetId).path + SNAPSHOT).apply { delete() }
+            paths.ensureRoot()
+            val copy = paths.snapshotFile(budgetId).apply { delete() }
             try {
                 write(copy.absolutePath)
                 copy.readBytes()
@@ -151,19 +128,40 @@ class AndroidActualBudgetFiles(
 
     override fun remove(budgetId: String) =
         synchronized(lock) {
-            removeCopies(budgetId)
-            retiredCopies(budgetId).forEach(::deleteRetired)
+            paths.removeCopies(budgetId)
+            paths.retiredCopies(budgetId).forEach(paths::deleteRetired)
         }
 
     override fun retire(
         budgetId: String,
         label: String,
-    ) = synchronized(lock) {
+    ) = synchronized(lock) { paths.retire(budgetId, label) }
+}
+
+private class AndroidBudgetPaths(
+    private val root: File,
+) {
+    private val backups = root.resolve("backups")
+
+    fun file(budgetId: String): File = root.resolve(budgetFileName(budgetId))
+
+    fun sealedFile(budgetId: String): File = File(file(budgetId).path + ".sealed")
+
+    fun keyInfoFile(budgetId: String): File = File(file(budgetId).path + ".key")
+
+    fun stagingFile(budgetId: String): File = File(file(budgetId).path + STAGING)
+
+    fun snapshotFile(budgetId: String): File = File(file(budgetId).path + SNAPSHOT)
+
+    fun retire(
+        budgetId: String,
+        label: String,
+    ) {
         val previous = retiredCopies(budgetId)
         val backup = backups.apply { mkdirs() }.resolve("$budgetId-${budgetFileName(label)}")
         val sealed = sealedFile(budgetId).isFile
         val source = if (sealed) sealedFile(budgetId) else file(budgetId)
-        if (!source.isFile) return@synchronized
+        if (!source.isFile) return
         sidecarSuffixes.forEach { suffix ->
             val from = File(source.path + suffix)
             if (from.exists()) check(from.renameTo(File(backup.path + suffix))) { "Could not keep a backup of this budget." }
@@ -176,13 +174,13 @@ class AndroidActualBudgetFiles(
         previous.filter { it.path != backup.path }.forEach(::deleteRetired)
     }
 
-    private fun removeCopies(budgetId: String) {
+    fun removeCopies(budgetId: String) {
         deleteWithSidecars(file(budgetId))
         deleteWithSidecars(sealedFile(budgetId))
         keyInfoFile(budgetId).delete()
     }
 
-    private fun retiredCopies(budgetId: String): List<File> {
+    fun retiredCopies(budgetId: String): List<File> {
         budgetFileName(budgetId)
         return backups
             .listFiles { candidate -> candidate.name.startsWith("$budgetId-reset-") && candidate.name.endsWith(".sqlite") }
@@ -190,28 +188,40 @@ class AndroidActualBudgetFiles(
             .toList()
     }
 
-    private fun deleteWithSidecars(file: File) {
-        sidecarSuffixes.forEach { File(file.path + it).delete() }
-    }
-
-    private fun deleteRetired(copy: File) {
+    fun deleteRetired(copy: File) {
         deleteWithSidecars(copy)
         File(copy.path + ".key").delete()
     }
 
-    private fun ensureRoot() =
-        check(root.isDirectory || root.mkdirs() || root.isDirectory) { "Could not create the budget storage directory." }
+    fun ensureRoot() = check(root.isDirectory || root.mkdirs() || root.isDirectory) { "Could not create the budget storage directory." }
 
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
-    private fun prepareRoot() {
+    fun prepareRoot() {
         ensureRoot()
         root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
     }
+}
 
-    private fun requireSealedDriver() = checkNotNull(sealedDriver) { "Encrypted budget copies aren't supported here." }
+private fun deleteWithSidecars(file: File) {
+    sidecarSuffixes.forEach { File(file.path + it).delete() }
+}
 
-    private companion object {
-        const val STAGING = ".staging"
-        const val SNAPSHOT = ".snapshot$STAGING"
+private fun writeAtomically(
+    target: File,
+    write: (java.io.OutputStream) -> Unit,
+) {
+    val destination = AtomicFile(target)
+    val output = destination.startWrite()
+    var finished = false
+    try {
+        write(output)
+        destination.finishWrite(output)
+        finished = true
+    } finally {
+        if (!finished) destination.failWrite(output)
     }
 }
+
+private val sidecarSuffixes = listOf("", "-wal", "-shm", "-journal")
+private const val STAGING = ".staging"
+private const val SNAPSHOT = ".snapshot$STAGING"

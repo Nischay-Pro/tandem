@@ -37,10 +37,10 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.planning.BackgroundPlanningBudget
 import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
 import app.tandemforactual.ui.core.session.planning.BankSyncSignFlips
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -82,7 +82,7 @@ fun startIosBackgroundBudgetSync(
     val job =
         scope.launch {
             val alerts = runSelectedBudgetBackgroundSync(afterAutomation)
-            runCatchingExceptCancellation { runDueAutomaticBackup() }
+            expectedResult { runDueAutomaticBackup() }
             runCatching {
                 completion(
                     alerts.taskSucceeded,
@@ -198,7 +198,7 @@ private suspend fun applySealedInbox(
     budgetId: String,
     password: String,
 ) {
-    runCatchingExceptCancellation {
+    expectedResult {
         openSealedInbox(budgetDatabase, database, IosInboxFile.forBudget(budgetId), budgetId, password, platformTodayIsoDate())
     }
 }

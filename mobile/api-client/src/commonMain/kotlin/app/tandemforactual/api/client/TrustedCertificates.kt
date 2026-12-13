@@ -102,5 +102,3 @@ fun certificateFingerprint(der: ByteArray): String =
 
 /** The platform's HTTP engine, also accepting a certificate in [TrustedCertificates] for its own host. */
 internal expect fun platformHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClient
-
-private const val HEX_RADIX = 16

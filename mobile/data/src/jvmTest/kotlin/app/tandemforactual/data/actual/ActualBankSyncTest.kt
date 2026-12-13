@@ -66,7 +66,13 @@ class ActualBankSyncTest {
         assertNull(pending["imported_id"])
         assertEquals(0L, pending["cleared"])
         assertEquals("card ##tag", db.first("SELECT notes FROM v_transactions WHERE imported_id = 'tx-1'")!!["notes"])
+    }
 
+    @Test
+    fun normalizingFollowsTheAccountsImportSettings() {
+        val (db, writer) = fixture()
+        val (sync, account) = linkedChecking(db, writer)
+        val checking = account.id
         writer.insert("preferences", linkedMapOf("id" to "sync-import-pending-$checking", "value" to "false"))
         writer.insert("preferences", linkedMapOf("id" to "sync-import-notes-$checking", "value" to "false"))
         writer.insert(
@@ -105,6 +111,10 @@ class ActualBankSyncTest {
         }
         writer.insert("preferences", linkedMapOf("id" to "sync-import-transactions-$checking", "value" to "false"))
         assertEquals(0, sync.apply(account, json("""{"transactions":[]}""")).added.size)
+    }
+
+    @Test
+    fun bankAmountsParseLikeActual() {
         assertEquals(1234L, ActualBankSync.amountToInteger("12.34"))
         assertEquals(-1234L, ActualBankSync.amountToInteger(" -12.34 "))
         for (bad in listOf("n/a", "", "1,000.00", "Infinity", "1e400")) {
@@ -324,20 +334,7 @@ class ActualBankSyncTest {
         val opening = db.first("SELECT * FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", fresh)!!
         assertEquals(-5000L, opening["amount"])
         assertTrue(opening["category"] != null)
-        for (source in listOf("simpleFin", "pluggyai", "akahu", "enableBanking")) {
-            val id = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("A $source", true, null)
-            writer.update("accounts", id, mapOf("account_id" to "X-$source", "account_sync_source" to source, "bank" to "bank-2"))
-            val linked = sync.linkedAccounts().first { it.id == id }
-            sync.apply(
-                linked,
-                json(
-                    """{"transactions":[{"transactionId":"$source-1","booked":true,"date":"2026-11-10","payeeName":"P","transactionAmount":{"amount":"-1.00"}}],"startingBalance":900}""",
-                ),
-            )
-            val start = db.first("SELECT amount, category FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", id)!!
-            assertEquals(1000L, start["amount"], source)
-            assertNull(start["category"])
-        }
+        offBudgetOpeningBalancesHaveNoCategory(db, writer, sync)
         db.query("SELECT id FROM categories WHERE LOWER(name) = 'starting balances'").forEach {
             writer.update(
                 "categories",
@@ -369,7 +366,33 @@ class ActualBankSyncTest {
         ActualBudgetEdits(writer, { "2026-11-21" }).unlinkBankAccount(empty)
         assertTrue(sync.linkedAccounts().none { it.id == empty })
         assertEquals(null, db.first("SELECT account_sync_source FROM accounts WHERE id = ?", empty)!!["account_sync_source"])
+    }
 
+    private fun offBudgetOpeningBalancesHaveNoCategory(
+        db: ActualDatabase,
+        writer: ActualWriter,
+        sync: ActualBankSync,
+    ) {
+        for (source in listOf("simpleFin", "pluggyai", "akahu", "enableBanking")) {
+            val id = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("A $source", true, null)
+            writer.update("accounts", id, mapOf("account_id" to "X-$source", "account_sync_source" to source, "bank" to "bank-2"))
+            val linked = sync.linkedAccounts().first { it.id == id }
+            sync.apply(
+                linked,
+                json(
+                    """{"transactions":[{"transactionId":"$source-1","booked":true,"date":"2026-11-10","payeeName":"P","transactionAmount":{"amount":"-1.00"}}],"startingBalance":900}""",
+                ),
+            )
+            val start = db.first("SELECT amount, category FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", id)!!
+            assertEquals(1000L, start["amount"], source)
+            assertNull(start["category"])
+        }
+    }
+
+    @Test
+    fun aNewLinkedAccountIsNamedAfterItsBankWhenUnnamed() {
+        val (db, writer) = fixture()
+        val sync = ActualBankSync(writer) { "2026-11-21" }
         val edits = ActualBudgetEdits(writer, { "2026-11-21" })
         val card = edits.createLinkedAccount(" Rewards Card ", true, "simpleFin", "SF-9", "cu.example", "Credit Union")
         val created = db.first("SELECT name, offbudget, account_id, account_sync_source FROM accounts WHERE id = ?", card)!!

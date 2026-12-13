@@ -17,7 +17,7 @@ plugins {
   alias(libs.plugins.cyclonedx) apply false
 }
 
-val detektPendingModules = setOf("data", "composeApp")
+val detektPendingModules = setOf("composeApp")
 
 subprojects {
   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {

@@ -38,16 +38,15 @@ data class SuperBalance(
             startDates: Map<String, String>,
             rates: ConversionRates,
         ): SuperBalance? {
-            entered(year, profiles)?.let { return it }
             val ids = profiles.filter { isSuper(it.planId) }.flatMap { it.accountIds }.distinct()
-            if (ids.isEmpty()) return null
             val date = dateFor(year)
-            val each =
-                ids.map { id ->
-                    val known = startDates[id]?.let { it <= date } == true
-                    if (known) balanceOn(date, balances[id], movements[id].orEmpty(), rates.accountCurrencies[id], rates.rates) else null
+            val known =
+                ids.mapNotNull { id ->
+                    val started = startDates[id]?.let { it <= date } == true
+                    if (started) balanceOn(date, balances[id], movements[id].orEmpty(), rates.accountCurrencies[id], rates.rates) else null
                 }
-            return if (each.any { it == null }) null else SuperBalance(each.sumOf { it!! }, entered = false)
+            return entered(year, profiles)
+                ?: SuperBalance(known.sum(), entered = false).takeIf { ids.isNotEmpty() && known.size == ids.size }
         }
 
         /**

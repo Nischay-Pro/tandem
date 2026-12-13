@@ -1,11 +1,8 @@
 package app.tandemforactual.data.actual
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 
 internal data class BudgetCategory(
     val id: String,
@@ -68,12 +65,13 @@ internal fun actualCreatedMonths(
         val planned = ActualMonths.add(latest, MONTHS_AFTER_LATEST_ALLOCATION)
         if (planned > end) end = minOf(planned, ActualMonths.add(currentMonth, MAX_MONTHS_AHEAD))
     }
-    return ActualMonths.rangeInclusive(ActualMonths.add(minOf(earliest, currentMonth), -3), end)
+    return ActualMonths.rangeInclusive(ActualMonths.add(minOf(earliest, currentMonth), -MONTHS_BEFORE_EARLIEST), end)
 }
 
 private const val MIN_MONTHS_AHEAD = 12
 private const val MONTHS_AFTER_LATEST_ALLOCATION = 3
 private const val MAX_MONTHS_AHEAD = 60
+private const val MONTHS_BEFORE_EARLIEST = 3
 
 /**
  * Reproduces the cells of Actual's budget spreadsheet (`envelope.ts` and `tracking.ts`) for every month Actual creates,
@@ -102,7 +100,7 @@ internal class ActualBudgetMonths(
         returned: List<String>,
     ): List<Pair<String, JsonObject>> {
         val values = cells(months)
-        return returned.map { it to output(it, values.getValue(it)) }
+        return returned.map { it to budgetMonthJson(it, values.getValue(it), groups, tracking) }
     }
 
     /** Every sheet cell of each month, keyed by Actual's cell names (`budget-<id>`, `leftover-<id>`, `to-budget`, …). */
@@ -169,30 +167,7 @@ internal class ActualBudgetMonths(
         prev: Map<String, Any?>,
     ): Map<String, Any?> {
         val cells = HashMap<String, Any?>()
-        categories.forEach { cat ->
-            cells["sum-amount-${cat.id}"] = sum(month, cat.id)
-            val stored = budget(month, cat.id)
-            if (stored != null) {
-                cells["budget-${cat.id}"] = stored.amount
-                cells["carryover-${cat.id}"] = stored.carryover
-            }
-            if (!cat.isIncome) {
-                if (cells["budget-${cat.id}"] == null) cells["budget-${cat.id}"] = 0L
-                if (!cells.containsKey("carryover-${cat.id}")) cells["carryover-${cat.id}"] = false
-                val carried =
-                    if (truthy(
-                            prev["carryover-${cat.id}"],
-                        )
-                    ) {
-                        number(prev["leftover-${cat.id}"])
-                    } else {
-                        number(prev["leftover-pos-${cat.id}"])
-                    }
-                val leftover = number(cells["budget-${cat.id}"]) + number(cells["sum-amount-${cat.id}"]) + carried
-                cells["leftover-${cat.id}"] = leftover
-                cells["leftover-pos-${cat.id}"] = if (leftover < 0) 0L else leftover
-            }
-        }
+        categories.forEach { envelopeCategory(it, month, prev, cells) }
         groups.forEach { group ->
             cells["group-sum-amount-${group.id}"] = group.categories.sumOf { number(cells["sum-amount-${it.id}"]) }
             if (!group.isIncome) {
@@ -224,6 +199,28 @@ internal class ActualBudgetMonths(
         return cells
     }
 
+    private fun envelopeCategory(
+        cat: BudgetCategory,
+        month: String,
+        prev: Map<String, Any?>,
+        cells: MutableMap<String, Any?>,
+    ) {
+        cells["sum-amount-${cat.id}"] = sum(month, cat.id)
+        val stored = budget(month, cat.id)
+        if (stored != null) {
+            cells["budget-${cat.id}"] = stored.amount
+            cells["carryover-${cat.id}"] = stored.carryover
+        }
+        if (cat.isIncome) return
+        if (cells["budget-${cat.id}"] == null) cells["budget-${cat.id}"] = 0L
+        if (!cells.containsKey("carryover-${cat.id}")) cells["carryover-${cat.id}"] = false
+        val carried =
+            if (truthy(prev["carryover-${cat.id}"])) number(prev["leftover-${cat.id}"]) else number(prev["leftover-pos-${cat.id}"])
+        val leftover = number(cells["budget-${cat.id}"]) + number(cells["sum-amount-${cat.id}"]) + carried
+        cells["leftover-${cat.id}"] = leftover
+        cells["leftover-pos-${cat.id}"] = if (leftover < 0) 0L else leftover
+    }
+
     private fun trackingMonth(
         month: String,
         prev: Map<String, Any?>,
@@ -253,71 +250,6 @@ internal class ActualBudgetMonths(
         cells["total-saved"] = (incomeGroup?.let { number(cells["group-budget-${it.id}"]) } ?: 0L) - number(cells["total-budgeted"])
         return cells
     }
-
-    private fun output(
-        month: String,
-        cells: Map<String, Any?>,
-    ): JsonObject {
-        fun value(name: String): JsonElement = cellJson(cells[name])
-        return buildJsonObject {
-            put("month", JsonPrimitive(month))
-            put("incomeAvailable", value("available-funds"))
-            put("lastMonthOverspent", value("last-month-overspent"))
-            put("forNextMonth", value("buffered"))
-            put("totalBudgeted", value("total-budgeted"))
-            put("toBudget", value("to-budget"))
-            put("fromLastMonth", value("from-last-month"))
-            put("totalIncome", value("total-income"))
-            put("totalSpent", value("total-spent"))
-            put("totalBalance", value("total-leftover"))
-            put(
-                "categoryGroups",
-                JsonArray(
-                    groups.map { group ->
-                        val fields = LinkedHashMap(group.external())
-                        if (group.isIncome && !tracking) {
-                            fields["received"] = value("total-income")
-                            fields["categories"] =
-                                JsonArray(
-                                    group.categories.map { cat ->
-                                        JsonObject(
-                                            cat.external() + ("received" to value("sum-amount-${cat.id}")),
-                                        )
-                                    },
-                                )
-                        } else {
-                            val spentKey = if (group.isIncome) "received" else "spent"
-                            fields["budgeted"] = value("group-budget-${group.id}")
-                            fields[spentKey] = value("group-sum-amount-${group.id}")
-                            fields["balance"] = value("group-leftover-${group.id}")
-                            fields["categories"] =
-                                JsonArray(
-                                    group.categories.map { cat ->
-                                        JsonObject(
-                                            cat.external() +
-                                                linkedMapOf(
-                                                    "budgeted" to value("budget-${cat.id}"),
-                                                    spentKey to value("sum-amount-${cat.id}"),
-                                                    "balance" to value("leftover-${cat.id}"),
-                                                    "carryover" to value("carryover-${cat.id}"),
-                                                ),
-                                        )
-                                    },
-                                )
-                        }
-                        JsonObject(fields)
-                    },
-                ),
-            )
-        }
-    }
-
-    private fun cellJson(value: Any?): JsonElement =
-        when (value) {
-            null -> JsonNull
-            is Boolean -> JsonPrimitive(value)
-            else -> jsonNumber(value)
-        }
 
     private fun number(value: Any?): Long = (value as? Number)?.toLong() ?: 0
 }

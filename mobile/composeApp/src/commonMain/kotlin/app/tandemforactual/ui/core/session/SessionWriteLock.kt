@@ -19,3 +19,21 @@ class SessionWriteLock(
 
     override suspend fun reason(): ReadOnlyReason? = current ?: saved?.reason()
 }
+
+/**
+ * Lock editing, which the sample budget always has on (it never syncs, so its changes would have nowhere to go), as
+ * does an Actual server Tandem no longer supports.
+ */
+internal fun TandemMobileSession.setReadOnlyMode(
+    enabled: Boolean,
+    sample: Boolean = false,
+    actualUnsupported: Boolean = false,
+) {
+    writeLock.current =
+        when {
+            sample -> ReadOnlyReason.SAMPLE_BUDGET
+            actualUnsupported -> ReadOnlyReason.ACTUAL_UNSUPPORTED
+            enabled -> ReadOnlyReason.LOCKED
+            else -> null
+        }
+}

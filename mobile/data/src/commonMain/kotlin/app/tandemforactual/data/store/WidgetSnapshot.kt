@@ -1,21 +1,12 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.calendar.CivilCalendar
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-
-/** The words widgets outside the app show, in the device language. */
-class WidgetSnapshotText(
-    val budget: String,
-    val savedThisMonth: String,
-    val spentThisMonth: String,
-    val moreThanLastMonth: suspend (String) -> String,
-    val lessThanLastMonth: suspend (String) -> String,
-    val over: suspend (String) -> String,
-)
 
 /**
  * The summary Tandem leaves for widgets that run outside the app, as JSON with amounts already formatted: this month's
@@ -33,7 +24,7 @@ suspend fun widgetSnapshotJson(
     val categories = budget?.takeUnless { it.amountsHidden }?.let { widgetCategoryChoices(repository, preferences, todayIso) }.orEmpty()
     return buildJsonObject {
         put("version", 1)
-        put("month", todayIso.take(7))
+        put("month", todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))
         put(
             "state",
             when {

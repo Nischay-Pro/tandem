@@ -61,28 +61,14 @@ class ActualImport(
         reviewed: Boolean = false,
         tagNewForReview: Boolean = false,
     ): ImportResult {
-        val payeesToCreate = LinkedHashMap<String, Pair<String, String>>()
-        val payeesByName =
-            db.query("SELECT id, name FROM payees WHERE tombstone = 0").associate {
-                (it["name"] as String?).orEmpty().lowercase() to
-                    it["id"] as String
-            }
+        val payees = ImportPayees(titleCasePayees)
         val matched = HashSet<String>()
         val exactParents = HashSet<String>()
         val matching = ImportMatching(reimportDeleted, strictIdChecking, reviewed)
         val steps =
             transactions.batchRules(preview) {
                 rows.map { row ->
-                    val payeeName =
-                        row.payeeName
-                            ?.trim()
-                            ?.ifEmpty { null }
-                            ?.let { if (titleCasePayees) titleCase(it) else it }
-                    val payee =
-                        payeeName?.let { name ->
-                            payeesToCreate[name.lowercase()]?.first ?: payeesByName[name.lowercase()]
-                                ?: writer.uuid().also { payeesToCreate[name.lowercase()] = it to name }
-                        }
+                    val (payeeName, payee) = payees.resolve(row.payeeName)
                     importStep(accountId, row, payeeName, payee, matched, matching)
                         .also { step ->
                             step.match?.takeIf { bankSync && truthy(it["is_parent"]) }?.let { exactParents += it["id"] as String }
@@ -90,44 +76,92 @@ class ActualImport(
                 }
             }
         matchFuzzy(steps, matched, exactParents)
-        val added = mutableListOf<Map<String, Any?>>()
+        val changes = ImportChanges(ImportOptions(defaultCleared, updateDates, reviewed, tagNewForReview))
+        val outcomes = steps.map(changes::outcome)
+        val sorted = changes.sortedAdded(writer.nowMillis())
+        if (!preview) save(sorted, changes.updated, payees.toCreate)
+        return ImportResult(changes.addedIds, changes.updated.map { it["id"] as String }, outcomes)
+    }
+
+    private fun save(
+        added: List<Map<String, Any?>>,
+        updated: List<Map<String, Any?>>,
+        payeesToCreate: Map<String, Pair<String, String>>,
+    ) {
+        writer.batch {
+            val used = (added + updated).map { it["payee"] }.toSet()
+            payeesToCreate.values.filter { it.first in used }.forEach { (id, name) -> transactions.insertPayee(name, id) }
+            transactions.batchUpdate(added = added, updated = updated)
+        }
+    }
+
+    private inner class ImportPayees(
+        private val titleCasing: Boolean,
+    ) {
+        val toCreate = LinkedHashMap<String, Pair<String, String>>()
+        private val byName =
+            db.query("SELECT id, name FROM payees WHERE tombstone = 0").associate {
+                (it["name"] as String?).orEmpty().lowercase() to
+                    it["id"] as String
+            }
+
+        fun resolve(raw: String?): Pair<String?, String?> {
+            val name =
+                raw
+                    ?.trim()
+                    ?.ifEmpty { null }
+                    ?.let { if (titleCasing) titleCase(it) else it }
+            val id =
+                name?.let {
+                    toCreate[it.lowercase()]?.first ?: byName[it.lowercase()]
+                        ?: writer.uuid().also { id -> toCreate[it.lowercase()] = id to it }
+                }
+            return name to id
+        }
+    }
+
+    private class ImportOptions(
+        val defaultCleared: Boolean,
+        val updateDates: Boolean,
+        val reviewed: Boolean,
+        val tagNewForReview: Boolean,
+    )
+
+    private inner class ImportChanges(
+        private val options: ImportOptions,
+    ) {
+        private val added = mutableListOf<Map<String, Any?>>()
         val addedIds = mutableListOf<String>()
         val updated = mutableListOf<Map<String, Any?>>()
-        val outcomes =
-            steps.map { step ->
-                val match = step.match
-                val trans = step.trans
-                when {
-                    match == null && (truthy(trans["tombstone"]) || step.missing) -> {
-                        ImportOutcome.UNCHANGED
-                    }
 
-                    match == null -> {
-                        val tagged = if (tagNewForReview) trans + ("notes" to markUnreviewed(trans["notes"] as String?)) else trans
-                        val rows = newRows(tagged, defaultCleared)
-                        addedIds += rows.first()["id"] as String
-                        added += rows
-                        ImportOutcome.ADD
-                    }
+        fun outcome(step: Step): ImportOutcome {
+            val match = step.match
+            val trans = step.trans
+            return when {
+                match == null && (truthy(trans["tombstone"]) || step.missing) -> {
+                    ImportOutcome.UNCHANGED
+                }
 
-                    truthy(match["reconciled"]) -> {
-                        ImportOutcome.RECONCILED
-                    }
+                match == null -> {
+                    val tagged = if (options.tagNewForReview) trans + ("notes" to markUnreviewed(trans["notes"] as String?)) else trans
+                    val rows = newRows(tagged, options.defaultCleared)
+                    addedIds += rows.first()["id"] as String
+                    added += rows
+                    ImportOutcome.ADD
+                }
 
-                    else -> {
-                        updateMatch(match, trans, updateDates, reviewed, updated)
-                    }
+                truthy(match["reconciled"]) -> {
+                    ImportOutcome.RECONCILED
+                }
+
+                else -> {
+                    updateMatch(match, trans, options.updateDates, options.reviewed, updated)
                 }
             }
-        val now = writer.nowMillis()
-        val sorted = added.mapIndexed { index, t -> t + ("sort_order" to (t["sort_order"] ?: (now - index * 1024L))) }
-        if (preview) return ImportResult(addedIds, updated.map { it["id"] as String }, outcomes)
-        writer.batch {
-            val used = (sorted + updated).map { it["payee"] }.toSet()
-            payeesToCreate.values.filter { it.first in used }.forEach { (id, name) -> transactions.insertPayee(name, id) }
-            transactions.batchUpdate(added = sorted, updated = updated)
         }
-        return ImportResult(addedIds, updated.map { it["id"] as String }, outcomes)
+
+        fun sortedAdded(now: Long): List<Map<String, Any?>> =
+            added.mapIndexed { index, t -> t + ("sort_order" to (t["sort_order"] ?: (now - index * SORT_ORDER_STEP))) }
     }
 
     /** Actual's two fuzzy passes: first a candidate with the same payee, then any unmatched candidate. */
@@ -261,8 +295,8 @@ class ActualImport(
                 *(
                     (if (strictIdChecking) listOf<Any?>(importedId) else emptyList()) +
                         listOf(
-                            ActualDates.toInt(ActualDates.addDays(row.date, -7)),
-                            ActualDates.toInt(ActualDates.addDays(row.date, 7)),
+                            ActualDates.toInt(ActualDates.addDays(row.date, -MATCH_WINDOW_DAYS)),
+                            ActualDates.toInt(ActualDates.addDays(row.date, MATCH_WINDOW_DAYS)),
                             trans["amount"] as Long,
                             accountId,
                         )
@@ -284,56 +318,56 @@ class ActualImport(
         keepImportedId: Boolean,
         updated: MutableList<Map<String, Any?>>,
     ): ImportOutcome {
-        val updates =
-            linkedMapOf(
-                "imported_id" to
-                    (match["imported_id"]?.takeIf { keepImportedId || bankId(it) == null } ?: trans["imported_id"] ?: match["imported_id"]),
-                "payee" to (match["payee"] ?: trans["payee"]),
-                "category" to (match["category"] ?: trans["category"]),
-                "imported_payee" to trans["imported_payee"],
-                "notes" to (match["notes"] ?: trans["notes"]),
-                "cleared" to (truthy(match["cleared"]) || truthy(trans["cleared"])),
-            ).apply {
-                if (match["raw_synced_data"] != null ||
-                    trans["raw_synced_data"] != null
-                ) {
-                    put(
-                        "raw_synced_data",
-                        match["raw_synced_data"] ?: trans["raw_synced_data"],
-                    )
-                }
-                if (updateDates) put("date", trans["date"] as String)
+        val updates = mergedFields(match, trans, updateDates, keepImportedId)
+        val existing = currentFields(match)
+        if (updates.none { (key, value) -> existing[key] != value }) return ImportOutcome.UNCHANGED
+        updated += updates + ("id" to match["id"])
+        val clearedChanged = existing["cleared"] != updates["cleared"]
+        val dateChanged = updates.containsKey("date") && existing["date"] != updates["date"]
+        if (truthy(match["is_parent"]) && (clearedChanged || dateChanged)) {
+            db.query("SELECT id FROM v_transactions WHERE parent_id = ?", match["id"]).forEach {
+                updated +=
+                    buildMap {
+                        put("id", it["id"])
+                        if (clearedChanged) put("cleared", updates["cleared"])
+                        if (dateChanged) put("date", updates["date"])
+                    }
             }
-        val existing =
-            mapOf(
-                "imported_id" to match["imported_id"],
-                "payee" to match["payee"],
-                "category" to match["category"],
-                "imported_payee" to match["imported_payee"],
-                "notes" to match["notes"],
-                "cleared" to truthy(match["cleared"]),
-                "raw_synced_data" to match["raw_synced_data"],
-                "date" to (match["date"] as Number?)?.let { ActualDates.fromInt(it.toLong()) },
-            )
-        return if (updates.any { (key, value) -> existing[key] != value }) {
-            updated += updates + ("id" to match["id"])
-            val clearedChanged = existing["cleared"] != updates["cleared"]
-            val dateChanged = updates.containsKey("date") && existing["date"] != updates["date"]
-            if (truthy(match["is_parent"]) && (clearedChanged || dateChanged)) {
-                db.query("SELECT id FROM v_transactions WHERE parent_id = ?", match["id"]).forEach {
-                    updated +=
-                        buildMap {
-                            put("id", it["id"])
-                            if (clearedChanged) put("cleared", updates["cleared"])
-                            if (dateChanged) put("date", updates["date"])
-                        }
-                }
-            }
-            ImportOutcome.UPDATE
-        } else {
-            ImportOutcome.UNCHANGED
         }
+        return ImportOutcome.UPDATE
     }
+
+    /** The fields an import writes to its match: the match's own values win, the imported row fills the gaps. */
+    private fun mergedFields(
+        match: Row,
+        trans: Map<String, Any?>,
+        updateDates: Boolean,
+        keepImportedId: Boolean,
+    ): Map<String, Any?> =
+        linkedMapOf(
+            "imported_id" to
+                (match["imported_id"]?.takeIf { keepImportedId || bankId(it) == null } ?: trans["imported_id"] ?: match["imported_id"]),
+            "payee" to (match["payee"] ?: trans["payee"]),
+            "category" to (match["category"] ?: trans["category"]),
+            "imported_payee" to trans["imported_payee"],
+            "notes" to (match["notes"] ?: trans["notes"]),
+            "cleared" to (truthy(match["cleared"]) || truthy(trans["cleared"])),
+        ).apply {
+            (match["raw_synced_data"] ?: trans["raw_synced_data"])?.let { put("raw_synced_data", it) }
+            if (updateDates) put("date", trans["date"] as String)
+        }
+
+    private fun currentFields(match: Row): Map<String, Any?> =
+        mapOf(
+            "imported_id" to match["imported_id"],
+            "payee" to match["payee"],
+            "category" to match["category"],
+            "imported_payee" to match["imported_payee"],
+            "notes" to match["notes"],
+            "cleared" to truthy(match["cleared"]),
+            "raw_synced_data" to match["raw_synced_data"],
+            "date" to (match["date"] as Number?)?.let { ActualDates.fromInt(it.toLong()) },
+        )
 
     companion object {
         private val lowerCase =
@@ -365,8 +399,8 @@ class ActualImport(
                 "Next.js",
                 "Node.js",
             )
-        private const val CHAR = "[\\p{L}\\p{N}]"
-        private val word = Regex("(?:(?:(\\s?(?:^|[.()!?;:\"-])\\s*)($CHAR))|($CHAR))($CHAR*[’']*$CHAR*)")
+        private const val CHAR = """[\p{L}\p{N}]"""
+        private val word = Regex("""(?:(?:(\s?(?:^|[.()!?;:"-])\s*)($CHAR))|($CHAR))($CHAR*[’']*$CHAR*)""")
 
         /** Actual's `title`: capitalises words but keeps short joining words lowercase unless they start a phrase. */
         fun titleCase(text: String): String {
@@ -393,5 +427,6 @@ class ActualImport(
 
 /** Transactions Tandem creates keep its own id in `imported_id`, which is never a bank's id and must not be replaced. */
 private const val TANDEM_ID_PREFIX = "tandem:"
+private const val MATCH_WINDOW_DAYS = 7
 
 private fun bankId(importedId: Any?): String? = (importedId as String?)?.takeUnless { it.startsWith(TANDEM_ID_PREFIX) }

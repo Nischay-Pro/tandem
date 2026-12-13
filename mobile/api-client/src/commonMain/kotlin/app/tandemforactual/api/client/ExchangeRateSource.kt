@@ -138,7 +138,7 @@ class FrankfurterRateSource private constructor(
         when {
             status == HttpStatusCode.TooManyRequests -> ExchangeRateException.RateLimited()
             status == HttpStatusCode.NotFound || status == HttpStatusCode.UnprocessableEntity -> ExchangeRateException.UnknownCurrency()
-            status.value >= SERVER_ERROR -> ExchangeRateException.Unreachable()
+            status.value >= HttpStatusCode.InternalServerError.value -> ExchangeRateException.Unreachable()
             !status.isSuccess() -> ExchangeRateException.BadResponse()
             else -> null
         }
@@ -154,7 +154,7 @@ class FrankfurterRateSource private constructor(
             (row?.get("rate") as? JsonPrimitive)
                 ?.takeIf { !it.isString }
                 ?.content
-                ?.takeIf { DECIMAL.matches(it) && it.toDouble().let { value -> value > 0.0 && value.isFinite() } }
+                ?.takeIf(::isPositiveDecimal)
         if (date == null || quote == null || rate == null) throw ExchangeRateException.BadResponse()
         return Row(date, quote, rate)
     }
@@ -172,7 +172,6 @@ class FrankfurterRateSource private constructor(
         private const val TIMEOUT_MILLIS = 15_000L
         private val CURRENCY = Regex("^[A-Z][A-Z0-9]{1,9}$")
         private val ISO_DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")
-        private val DECIMAL = Regex("""^\d+(\.\d+)?([eE][+-]?\d+)?$""")
 
         private fun normalized(code: String) = code.trim().uppercase()
 
@@ -198,5 +197,3 @@ class FrankfurterRateSource private constructor(
             }
     }
 }
-
-private const val SERVER_ERROR = 500

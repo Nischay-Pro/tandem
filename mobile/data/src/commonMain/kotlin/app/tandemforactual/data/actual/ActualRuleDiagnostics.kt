@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
@@ -45,49 +44,12 @@ data class RuleFinding(
 class ActualRuleDiagnostics(
     private val db: ActualDatabase,
 ) {
-    private class Condition(
-        val op: String,
-        val field: String,
-        val type: String,
-        val value: JsonElement,
-        val options: String,
-    ) {
-        val text get() = (value as? JsonPrimitive)?.contentOrNull?.let { if (type == "string") it.lowercase() else it }
-        val list get() = (value as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercaseIf(type == "string") }?.toSet()
-        val canonical get() = canonicalJson(JsonObject(mapOf("op" to JsonPrimitive(op), "field" to JsonPrimitive(field), "v" to norm())))
-
-        private fun norm(): JsonElement {
-            val normalized =
-                when {
-                    value is JsonArray -> JsonArray(list.orEmpty().sorted().map(::JsonPrimitive))
-                    type == "string" -> JsonPrimitive(text)
-                    else -> value
-                }
-            return JsonObject(mapOf("value" to normalized, "options" to JsonPrimitive(options)))
-        }
-    }
-
-    private class Rule(
-        val id: String,
-        val stage: String,
-        val or: Boolean,
-        val conditions: List<Condition>,
-        val actions: List<JsonObject>,
-        val scheduled: Boolean,
-        val json: JsonObject,
-    ) {
-        val sets get() = actions.filter(::isPlainSet).map { it.value("field") as String }
-        val conditionKeys get() = conditions.map { it.canonical }.sorted()
-        val actionKeys get() = actions.map(::canonicalJson).sorted()
-        val signature get() = listOf(stage, or.toString(), conditionKeys.toString(), actionKeys.toString()).joinToString("|")
-    }
-
     fun check(): List<RuleFinding> {
         val engine = ActualRuleEngine(db) { error("Diagnostics never create payees") }
         val order = engine.rankedIds()
-        val loaded = engine.loadedRules().associateBy { it.value("id") as String }
+        val loaded = BudgetRuleSource(db).loadedRules().associateBy { it.value("id") as String }
         val scheduled = db.query("SELECT rule FROM schedules WHERE tombstone = 0").mapNotNull { it["rule"] as String? }.toSet()
-        val rules = order.map { parse(loaded.getValue(it), it in scheduled) }
+        val rules = order.map { DiagnosedRule.parse(loaded.getValue(it), it in scheduled) }
         val known =
             mapOf(
                 "payee" to ids("payees"),
@@ -97,7 +59,7 @@ class ActualRuleDiagnostics(
             )
         val (checked, counts) = engine.matchCounts(SAMPLE)
         val findings =
-            rules.flatMap { missing(it, known) + contradictions(it) + empties(it) } + shadows(rules) + duplicates(rules) +
+            rules.flatMap { it.missing(known) + it.contradictions() + it.empties() } + shadows(rules) + duplicates(rules) +
                 broad(rules, checked, counts)
         val rank = order.withIndex().associate { it.value to it.index }
         return findings.sortedWith(compareBy({ it.severity }, { it.kind }, { rank.getValue(it.ruleId) }, { it.key }))
@@ -105,105 +67,14 @@ class ActualRuleDiagnostics(
 
     private fun ids(table: String) = db.query("SELECT id FROM $table WHERE tombstone = 0").map { it["id"] as String }.toSet()
 
-    private fun parse(
-        json: JsonObject,
-        scheduled: Boolean,
-    ): Rule {
-        val conditions =
-            json.getValue("conditions").jsonArray.map {
-                val c = it.jsonObject
-                Condition(
-                    c.value("op") as String,
-                    c.value("field") as String,
-                    c.value("type") as String,
-                    c["value"] ?: JsonNull,
-                    canonicalJson(c["options"] ?: JsonNull),
-                )
-            }
-        return Rule(
-            json.value("id") as String,
-            json.value("stage") as String? ?: "default",
-            json.value("conditionsOp") == "or" && conditions.size > 1,
-            conditions,
-            json.getValue("actions").jsonArray.map { it.jsonObject },
-            scheduled,
-            json,
-        )
-    }
-
-    private fun missing(
-        rule: Rule,
-        known: Map<String, Set<String>>,
-    ): List<RuleFinding> {
-        fun broken(
-            field: String?,
-            op: String?,
-            value: JsonElement?,
-        ): Boolean {
-            val ids =
-                when (op) {
-                    "is", "isNot", "set" -> listOf(value)
-                    "oneOf", "notOneOf" -> (value as? JsonArray).orEmpty()
-                    else -> emptyList()
-                }.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-            return known[field]?.let { set -> ids.any { it !in set } } == true
-        }
-        val inConditions = rule.conditions.filter { broken(it.field, it.op, it.value) }.map { it.field }
-        val inActions = rule.actions.filter { broken(it.value("field") as String?, it.value("op") as String?, it["value"]) }
-        val fields = (inConditions + inActions.map { it.value("field") as String }).distinct().sorted()
-        if (fields.isEmpty()) return emptyList()
-        val severity = if (inActions.isEmpty()) RuleSeverity.WARNING else RuleSeverity.PROBLEM
-        return listOf(RuleFinding(RuleFindingKind.MISSING_REFERENCE, severity, rule.id, fields = fields))
-    }
-
-    private fun neverMatches(rule: Rule) =
-        !rule.or &&
-            rule.conditions.indices.any { i ->
-                (i + 1 until rule.conditions.size).any { j -> contradict(rule.conditions[i], rule.conditions[j]) }
-            }
-
-    private fun contradictions(rule: Rule): List<RuleFinding> {
-        if (!neverMatches(rule)) return emptyList()
-        val fields =
-            rule.conditions
-                .map { it.field }
-                .distinct()
-                .sorted()
-        return listOf(RuleFinding(RuleFindingKind.CONTRADICTORY, RuleSeverity.PROBLEM, rule.id, fields = fields))
-    }
-
-    private fun empties(rule: Rule): List<RuleFinding> {
-        if (rule.conditions.isEmpty()) return listOf(RuleFinding(RuleFindingKind.NO_CONDITIONS, RuleSeverity.WARNING, rule.id))
-        if (rule.actions.isEmpty()) return listOf(RuleFinding(RuleFindingKind.NO_ACTIONS, RuleSeverity.WARNING, rule.id))
-        val noOps = rule.actions.filterIndexed { index, action -> noOp(rule, index, action) }
-        if (noOps.isEmpty()) return emptyList()
-        val severity = if (noOps.size == rule.actions.size) RuleSeverity.WARNING else RuleSeverity.SUGGESTION
-        val fields = noOps.map { it.value("field") as String }.distinct().sorted()
-        return listOf(RuleFinding(RuleFindingKind.NO_OP_ACTIONS, severity, rule.id, fields = fields))
-    }
-
-    private fun noOp(
-        rule: Rule,
-        index: Int,
-        action: JsonObject,
-    ): Boolean {
-        val op = action.value("op")
-        if (op == "prepend-notes" || op == "append-notes") return (action.value("value") as? String).isNullOrEmpty()
-        if (!isPlainSet(action)) return false
-        val field = action.value("field")
-        val replaced = rule.actions.drop(index + 1).any { isPlainSet(it) && it.value("field") == field }
-        val matched = !rule.or && rule.conditions.any { it.op == "is" && it.field == field && it.value == action["value"] }
-        return replaced || matched
-    }
-
-    private fun shadows(rules: List<Rule>): List<RuleFinding> =
+    private fun shadows(rules: List<DiagnosedRule>): List<RuleFinding> =
         rules.withIndex().mapNotNull { (i, rule) ->
             val candidate =
                 !rule.scheduled &&
                     rule.conditions.isNotEmpty() &&
                     rule.actions.isNotEmpty() &&
                     rule.actions.all(::isPlainSet) &&
-                    !neverMatches(rule)
+                    !rule.neverMatches
             if (!candidate) return@mapNotNull null
             var changed = rule.sets.toSet()
             val later =
@@ -213,7 +84,7 @@ class ActualRuleDiagnostics(
                             other.signature != rule.signature &&
                             other.sets.containsAll(rule.sets) &&
                             other.conditions.none { it.field in changed } &&
-                            implies(rule, other)
+                            rule.implies(other)
                     changed = changed + other.sets
                     shadows
                 }
@@ -228,7 +99,7 @@ class ActualRuleDiagnostics(
             }
         }
 
-    private fun duplicates(rules: List<Rule>): List<RuleFinding> {
+    private fun duplicates(rules: List<DiagnosedRule>): List<RuleFinding> {
         val live = rules.filter { !it.scheduled && it.conditions.isNotEmpty() }
         val exact =
             live.groupBy { it.signature }.values.filter { it.size > 1 }.map { group ->
@@ -272,10 +143,10 @@ class ActualRuleDiagnostics(
         return exact + near
     }
 
-    private fun values(condition: Condition): List<JsonElement> = (condition.value as? JsonArray) ?: listOf(condition.value)
+    private fun values(condition: DiagnosedCondition): List<JsonElement> = (condition.value as? JsonArray) ?: listOf(condition.value)
 
     private fun merge(
-        keep: Rule,
+        keep: DiagnosedRule,
         index: Int,
         values: List<JsonElement>,
     ): JsonObject {
@@ -291,184 +162,19 @@ class ActualRuleDiagnostics(
     }
 
     private fun broad(
-        rules: List<Rule>,
+        rules: List<DiagnosedRule>,
         checked: Int,
         counts: Map<String, Int>,
     ): List<RuleFinding> {
         if (checked < MIN_SAMPLE) return emptyList()
         return rules
-            .filter { !it.scheduled && it.actions.isNotEmpty() && counts.getValue(it.id) * 100 >= checked * BROAD_PERCENT }
+            .filter { !it.scheduled && it.actions.isNotEmpty() && counts.getValue(it.id) * PERCENT >= checked * BROAD_PERCENT }
             .map { RuleFinding(RuleFindingKind.BROAD, RuleSeverity.SUGGESTION, it.id, matched = counts.getValue(it.id), checked = checked) }
     }
-
-    /** Whether every transaction [rule] matches is also matched by [other]. */
-    private fun implies(
-        rule: Rule,
-        other: Rule,
-    ): Boolean {
-        fun covers(c: Condition) = if (other.or) other.conditions.any { implies(c, it) } else other.conditions.all { implies(c, it) }
-        return if (rule.or) {
-            rule.conditions.all(::covers)
-        } else if (other.or) {
-            other.conditions.any { o -> rule.conditions.any { implies(it, o) } }
-        } else {
-            other.conditions.all { o -> rule.conditions.any { implies(it, o) } }
-        }
-    }
-
-    private fun implies(
-        a: Condition,
-        b: Condition,
-    ): Boolean {
-        if (a.field != b.field || a.options != b.options || a.type != b.type) return false
-        if (a.canonical == b.canonical) return true
-        val (low, high) = range(a) to range(b)
-        if (low != null && high != null) return high.contains(low)
-        if (a.type in RANGED) return false
-        val text = a.type == "string"
-        return when (a.op to b.op) {
-            "is" to "isNot" -> a.text != b.text
-            "is" to "oneOf" -> a.text in b.list.orEmpty()
-            "is" to "notOneOf" -> a.text !in b.list.orEmpty()
-            "is" to "contains" -> text && b.text.orEmpty() in a.text.orEmpty()
-            "is" to "doesNotContain" -> text && b.text.orEmpty() !in a.text.orEmpty()
-            "oneOf" to "oneOf" -> b.list.orEmpty().containsAll(a.list.orEmpty())
-            "oneOf" to "isNot" -> b.text !in a.list.orEmpty()
-            "oneOf" to "notOneOf" -> a.list.orEmpty().none { it in b.list.orEmpty() }
-            "contains" to "contains" -> text && b.text.orEmpty() in a.text.orEmpty()
-            "doesNotContain" to "doesNotContain" -> text && a.text.orEmpty() in b.text.orEmpty()
-            "notOneOf" to "notOneOf" -> a.list.orEmpty().containsAll(b.list.orEmpty())
-            "notOneOf" to "isNot" -> b.text in a.list.orEmpty()
-            else -> false
-        }
-    }
-
-    private fun contradict(
-        a: Condition,
-        b: Condition,
-    ): Boolean {
-        if (a.field != b.field || a.options != b.options || a.type != b.type) return false
-        val (first, second) = range(a) to range(b)
-        if (first != null && second != null) return !first.overlaps(second)
-        return a.type !in RANGED && (excludes(a, b) || excludes(b, a))
-    }
-
-    private fun excludes(
-        a: Condition,
-        b: Condition,
-    ): Boolean {
-        val text = a.type == "string"
-        return when (a.op to b.op) {
-            "is" to "is" -> a.text != b.text
-            "is" to "isNot" -> a.text == b.text
-            "is" to "oneOf" -> a.text !in b.list.orEmpty()
-            "is" to "notOneOf" -> a.text in b.list.orEmpty()
-            "is" to "contains" -> text && b.text.orEmpty() !in a.text.orEmpty()
-            "is" to "doesNotContain" -> text && b.text.orEmpty() in a.text.orEmpty()
-            "oneOf" to "oneOf" -> a.list.orEmpty().none { it in b.list.orEmpty() }
-            "oneOf" to "notOneOf" -> b.list.orEmpty().containsAll(a.list.orEmpty())
-            "contains" to "doesNotContain" -> text && b.text.orEmpty() in a.text.orEmpty()
-            else -> false
-        }
-    }
-
-    private class Range(
-        val low: Double,
-        val lowOpen: Boolean,
-        val high: Double,
-        val highOpen: Boolean,
-    ) {
-        fun overlaps(other: Range): Boolean {
-            val start = maxOf(low, other.low)
-            val end = minOf(high, other.high)
-            val startOpen = (low == start && lowOpen) || (other.low == start && other.lowOpen)
-            val endOpen = (high == end && highOpen) || (other.high == end && other.highOpen)
-            return start < end || (start == end && !startOpen && !endOpen)
-        }
-
-        fun contains(inner: Range): Boolean {
-            val lowOk = low < inner.low || (low == inner.low && (!lowOpen || inner.lowOpen))
-            val highOk = high > inner.high || (high == inner.high && (!highOpen || inner.highOpen))
-            return lowOk && highOk
-        }
-    }
-
-    /** The values a number or calendar-date condition allows, or null when it isn't a plain range. */
-    private fun range(c: Condition): Range? {
-        val inf = Double.POSITIVE_INFINITY
-        val at: (JsonElement?) -> Double? = { point(c.type, it) }
-        return when (c.op) {
-            "isbetween" -> {
-                val bounds = c.value as? JsonObject ?: return null
-                val (x, y) = (at(bounds["num1"]) ?: return null) to (at(bounds["num2"]) ?: return null)
-                Range(minOf(x, y), false, maxOf(x, y), false)
-            }
-
-            "is" -> {
-                if (c.type == "date") dateRange(c.text) else at(c.value)?.let { Range(it, false, it, false) }
-            }
-
-            "isapprox" -> {
-                if (c.type == "number") {
-                    at(c.value)?.let { v -> jsMathRound(kotlin.math.abs(v) * 0.075).let { t -> Range(v - t, false, v + t, false) } }
-                } else {
-                    null
-                }
-            }
-
-            "gt" -> {
-                at(c.value)?.let { Range(it, true, inf, true) }
-            }
-
-            "gte" -> {
-                at(c.value)?.let { Range(it, false, inf, true) }
-            }
-
-            "lt" -> {
-                at(c.value)?.let { Range(-inf, true, it, true) }
-            }
-
-            "lte" -> {
-                at(c.value)?.let { Range(-inf, true, it, false) }
-            }
-
-            else -> {
-                null
-            }
-        }
-    }
-
-    private fun point(
-        type: String,
-        value: JsonElement?,
-    ): Double? {
-        val primitive = value as? JsonPrimitive ?: return null
-        return when (type) {
-            "number" -> primitive.contentOrNull?.toDoubleOrNull()
-            "date" -> primitive.contentOrNull?.takeIf { it.length == 10 }?.let { ActualDates.toInt(it).toDouble() }
-            else -> null
-        }
-    }
-
-    private fun dateRange(text: String?): Range? =
-        when (text?.length) {
-            10 -> ActualDates.toInt(text).toDouble().let { Range(it, false, it, false) }
-            7 -> (text.replace("-", "").toDouble() * 100).let { Range(it + 1, false, it + 31, false) }
-            4 -> (text.toDouble() * 10_000).let { Range(it + 101, false, it + 1231, false) }
-            else -> null
-        }
 }
 
 private const val SAMPLE = 2000
 private const val MIN_SAMPLE = 20
 private const val BROAD_PERCENT = 40
+private const val PERCENT = 100
 private val MERGEABLE = setOf("is", "oneOf")
-private val RANGED = setOf("number", "date")
-
-private fun isPlainSet(action: JsonObject): Boolean {
-    val options = action["options"] as? JsonObject
-    val split = (options?.get("splitIndex") as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
-    return action.value("op") == "set" && split == 0 && options?.get("formula") == null && options?.get("template") == null
-}
-
-private fun String.lowercaseIf(condition: Boolean) = if (condition) lowercase() else this

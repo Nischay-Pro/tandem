@@ -29,7 +29,7 @@ class PlanningBackupSealTest {
     fun rejectsAWrongPassphraseOrTamperedFile() {
         val sealed = PlanningBackupSeal.seal(backup, "correct horse")
         assertNull(PlanningBackupSeal.open(sealed, "wrong"))
-        assertNull(PlanningBackupSeal.open(sealed.replace("\"iterations\":210000", "\"iterations\":\"x\""), "correct horse"))
+        assertNull(PlanningBackupSeal.open(sealed.replace(""""iterations":210000""", """"iterations":"x""""), "correct horse"))
     }
 
     @Test

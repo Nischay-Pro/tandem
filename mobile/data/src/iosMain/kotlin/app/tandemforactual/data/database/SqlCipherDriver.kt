@@ -139,12 +139,57 @@ private class SqlCipherConnection(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private class SqlCipherStatement(
-    private val db: CPointer<tandem_db>,
-    private val stmt: CPointer<tandem_stmt>,
+private abstract class SqlCipherStatementHandle(
+    protected val db: CPointer<tandem_db>,
+    protected val stmt: CPointer<tandem_stmt>,
 ) : SQLiteStatement {
     private var closed = false
 
+    override fun step(): Boolean {
+        checkOpen()
+        return when (val code = tandem_step(stmt)) {
+            SQLITE_ROW -> true
+            SQLITE_DONE -> false
+            else -> db.fail(code)
+        }
+    }
+
+    override fun reset() {
+        checkOpen()
+        check(tandem_reset(stmt))
+    }
+
+    override fun clearBindings() {
+        checkOpen()
+        check(tandem_clear_bindings(stmt))
+    }
+
+    override fun close() {
+        if (!closed) {
+            closed = true
+            tandem_finalize(stmt)
+        }
+    }
+
+    protected fun check(code: Int) {
+        if (code != SQLITE_OK) db.fail(code)
+    }
+
+    protected fun checkOpen() {
+        if (closed) throwSQLiteException(SQLITE_MISUSE, "Statement is closed")
+    }
+
+    protected fun checkColumn(index: Int) {
+        checkOpen()
+        if (index < 0 || index >= tandem_column_count(stmt)) throwSQLiteException(SQLITE_RANGE, "Column index $index out of range")
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private abstract class SqlCipherBindings(
+    db: CPointer<tandem_db>,
+    stmt: CPointer<tandem_stmt>,
+) : SqlCipherStatementHandle(db, stmt) {
     override fun bindBlob(
         index: Int,
         value: ByteArray,
@@ -184,7 +229,13 @@ private class SqlCipherStatement(
         checkOpen()
         check(tandem_bind_null(stmt, index))
     }
+}
 
+@OptIn(ExperimentalForeignApi::class)
+private class SqlCipherStatement(
+    db: CPointer<tandem_db>,
+    stmt: CPointer<tandem_stmt>,
+) : SqlCipherBindings(db, stmt) {
     override fun getBlob(index: Int): ByteArray {
         checkColumn(index)
         val bytes = tandem_column_blob(stmt, index) ?: return ByteArray(0)
@@ -222,45 +273,6 @@ private class SqlCipherStatement(
     override fun getColumnType(index: Int): Int {
         checkColumn(index)
         return tandem_column_type(stmt, index)
-    }
-
-    override fun step(): Boolean {
-        checkOpen()
-        return when (val code = tandem_step(stmt)) {
-            SQLITE_ROW -> true
-            SQLITE_DONE -> false
-            else -> db.fail(code)
-        }
-    }
-
-    override fun reset() {
-        checkOpen()
-        check(tandem_reset(stmt))
-    }
-
-    override fun clearBindings() {
-        checkOpen()
-        check(tandem_clear_bindings(stmt))
-    }
-
-    override fun close() {
-        if (!closed) {
-            closed = true
-            tandem_finalize(stmt)
-        }
-    }
-
-    private fun check(code: Int) {
-        if (code != SQLITE_OK) db.fail(code)
-    }
-
-    private fun checkOpen() {
-        if (closed) throwSQLiteException(SQLITE_MISUSE, "Statement is closed")
-    }
-
-    private fun checkColumn(index: Int) {
-        checkOpen()
-        if (index < 0 || index >= tandem_column_count(stmt)) throwSQLiteException(SQLITE_RANGE, "Column index $index out of range")
     }
 }
 

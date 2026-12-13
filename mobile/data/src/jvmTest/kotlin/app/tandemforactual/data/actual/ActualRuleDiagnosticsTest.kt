@@ -73,7 +73,7 @@ class ActualRuleDiagnosticsTest {
         b.rule("missing-cafe", all(cond("description", "notOneOf", "[\"${b.cafe}\"]")))
         b.rule(
             "missing-action",
-            all(cond("acct", "oneOf", "[\"${b.account}\",\"gone\"]")),
+            all(cond("acct", "oneOf", """["${b.account}","gone"]""")),
             """[{"op":"set","field":"category","value":"gone"}]""",
         )
         b.rule("missing-group", all(cond("category_group", "isNot", "\"gone\""), cond("category_group", "contains", "\"x\"")))
@@ -97,7 +97,7 @@ class ActualRuleDiagnosticsTest {
     @Test
     fun findsAllRulesWhoseConditionsCannotHoldTogether() {
         val b = budget()
-        val (m, c) = "\"${b.market}\"" to "\"${b.cafe}\""
+        val (m, c) = """"${b.market}"""" to """"${b.cafe}""""
         val contradictory =
             mapOf(
                 "c-is-is" to all(cond("description", "is", m), cond("description", "is", c)),
@@ -196,7 +196,7 @@ class ActualRuleDiagnosticsTest {
     @Test
     fun findsRulesWhoseEveryChangeALaterRuleInTheStageOverwrites() {
         val b = budget()
-        val (m, c) = "\"${b.market}\"" to "\"${b.cafe}\""
+        val (m, c) = """"${b.market}"""" to """"${b.cafe}""""
         val category = """[{"op":"set","field":"category","value":"${b.income}"}]"""
         b.rule("a-narrow", all(cond("description", "is", m), cond("amount", "gt", "100")), category)
         b.rule("a-wide", all(cond("description", "is", m)), """[{"op":"set","field":"category","value":null}]""")

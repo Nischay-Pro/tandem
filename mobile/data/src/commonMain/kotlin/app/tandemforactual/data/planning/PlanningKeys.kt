@@ -49,6 +49,9 @@ open class PlanningKeyMismatchException(
 object PlanningKeys {
     private const val INFO = "tandem-planning-key/v1"
     private const val RECOVERY_INFO = "tandem-planning-recovery/v1"
+    private const val CHECK_BYTES = 16
+    private const val HEX_RADIX = 16
+    private const val BYTE_MASK = 0xff
 
     fun hkdf(
         secret: ByteArray,
@@ -80,7 +83,7 @@ object PlanningKeys {
             .generateSignatureBlocking(data)
 
     /** A short value that lets devices tell whether they hold the same key without revealing it. */
-    fun check(key: ByteArray): ByteArray = hmac(key, "tandem-planning-check".encodeToByteArray()).copyOf(16)
+    fun check(key: ByteArray): ByteArray = hmac(key, "tandem-planning-check".encodeToByteArray()).copyOf(CHECK_BYTES)
 
     fun keyId(key: ByteArray): String = check(key).toHex()
 
@@ -135,7 +138,7 @@ object PlanningKeys {
             .decodeFromByteArrayBlocking(AES.Key.Format.RAW, key)
             .cipher()
 
-    private fun ByteArray.toHex() = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+    private fun ByteArray.toHex() = joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
 }
 
 private const val SALT_BYTES = 16

@@ -10,8 +10,8 @@ enum class ActualRelease(
     internal val minor: Int,
     internal val legacy: ActualLegacyRules?,
 ) {
-    ACTUAL_26_11(26, 11, Legacy2611),
-    ACTUAL_26_12(26, 12, null),
+    ACTUAL_26_11(major = 26, minor = 11, legacy = Legacy2611),
+    ACTUAL_26_12(major = 26, minor = 12, legacy = null),
     ;
 
     /** Budgets open with an API key made in Actual's security settings. */

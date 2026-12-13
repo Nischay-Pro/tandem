@@ -120,68 +120,7 @@ class ReportAggregateQueryTest {
                         .setQueryCoroutineContext(Dispatchers.IO),
                 )
             try {
-                database.budgetRecordDao().putAll(
-                    listOf(
-                        transaction("groceries-a", "2026-05-01", "checking", "groceries", -10_000),
-                        transaction("groceries-b", "2026-05-02", "checking", "groceries", -2_500),
-                        transaction("income", "2026-05-05", "checking", null, 500_000),
-                        transaction("transfer", "2026-05-06", "checking", null, -4_000, transfer = true),
-                        transaction(
-                            "may-split-parent",
-                            "2026-05-09",
-                            "checking",
-                            null,
-                            -10_000,
-                            isParent = true,
-                            json = """{"is_parent":true}""",
-                        ),
-                        transaction(
-                            "may-split-groceries",
-                            "2026-05-09",
-                            "checking",
-                            "groceries",
-                            -6_000,
-                            json = """{"is_child":true,"parent_id":"may-split-parent"}""",
-                        ),
-                        transaction(
-                            "may-split-supplies",
-                            "2026-05-09",
-                            "checking",
-                            "supplies",
-                            -4_000,
-                            json = """{"is_child":true,"parent_id":"may-split-parent"}""",
-                        ),
-                        transaction("june-supplies", "2026-06-03", "checking", "supplies", -3_000),
-                        transaction(
-                            "june-split-parent",
-                            "2026-06-04",
-                            "checking",
-                            null,
-                            -1_000,
-                            isParent = true,
-                            json = """{"isParent":true}""",
-                        ),
-                        transaction(
-                            "june-split-groceries",
-                            "2026-06-04",
-                            "checking",
-                            "groceries",
-                            -700,
-                            json = """{"isChild":true,"parentId":"june-split-parent"}""",
-                        ),
-                        transaction(
-                            "june-split-supplies",
-                            "2026-06-04",
-                            "checking",
-                            "supplies",
-                            -300,
-                            json = """{"isChild":true,"parentId":"june-split-parent"}""",
-                        ),
-                        transaction("locally-deleted", "2026-05-07", "checking", "groceries", -8_000, localDeleted = true),
-                        transaction("remotely-deleted", "2026-05-08", "checking", "groceries", -9_000, remoteDeleted = true),
-                        transaction("other-budget", "2026-05-01", "checking", "groceries", -900_000, budgetId = "other"),
-                    ),
-                )
+                database.budgetRecordDao().putAll(splitTransferAndDeletedRows())
 
                 assertEquals(
                     listOf(
@@ -224,6 +163,68 @@ class ReportAggregateQueryTest {
                 database.close()
             }
         }
+
+    private fun splitTransferAndDeletedRows() =
+        listOf(
+            transaction("groceries-a", "2026-05-01", "checking", "groceries", -10_000),
+            transaction("groceries-b", "2026-05-02", "checking", "groceries", -2_500),
+            transaction("income", "2026-05-05", "checking", null, 500_000),
+            transaction("transfer", "2026-05-06", "checking", null, -4_000, transfer = true),
+            transaction(
+                "may-split-parent",
+                "2026-05-09",
+                "checking",
+                null,
+                -10_000,
+                isParent = true,
+                json = """{"is_parent":true}""",
+            ),
+            transaction(
+                "may-split-groceries",
+                "2026-05-09",
+                "checking",
+                "groceries",
+                -6_000,
+                json = """{"is_child":true,"parent_id":"may-split-parent"}""",
+            ),
+            transaction(
+                "may-split-supplies",
+                "2026-05-09",
+                "checking",
+                "supplies",
+                -4_000,
+                json = """{"is_child":true,"parent_id":"may-split-parent"}""",
+            ),
+            transaction("june-supplies", "2026-06-03", "checking", "supplies", -3_000),
+            transaction(
+                "june-split-parent",
+                "2026-06-04",
+                "checking",
+                null,
+                -1_000,
+                isParent = true,
+                json = """{"isParent":true}""",
+            ),
+            transaction(
+                "june-split-groceries",
+                "2026-06-04",
+                "checking",
+                "groceries",
+                -700,
+                json = """{"isChild":true,"parentId":"june-split-parent"}""",
+            ),
+            transaction(
+                "june-split-supplies",
+                "2026-06-04",
+                "checking",
+                "supplies",
+                -300,
+                json = """{"isChild":true,"parentId":"june-split-parent"}""",
+            ),
+            transaction("locally-deleted", "2026-05-07", "checking", "groceries", -8_000, localDeleted = true),
+            transaction("remotely-deleted", "2026-05-08", "checking", "groceries", -9_000, remoteDeleted = true),
+            transaction("other-budget", "2026-05-01", "checking", "groceries", -900_000, budgetId = "other"),
+        )
 
     private fun transaction(
         recordId: String,

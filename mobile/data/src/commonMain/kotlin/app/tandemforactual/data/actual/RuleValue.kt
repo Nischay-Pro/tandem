@@ -30,6 +30,12 @@ internal sealed class RuleValue {
     ) : RuleValue()
 }
 
+/** Actual's `isapprox` matches a date this many days either way, and an amount within this share of it. */
+private const val APPROX_DAYS = 2L
+private const val APPROX_SHARE = 0.075
+private const val ISO_MONTH_LENGTH = 7
+private const val YEAR_LENGTH = 4
+
 private fun num(any: Any?) = (any as? Number)?.toDouble()
 
 internal fun RuleValue.isBetween(field: Any?): Boolean {
@@ -47,43 +53,46 @@ internal fun RuleValue.isMatch(
     field: Any?,
 ): Boolean =
     when (this) {
-        is RuleValue.Recur -> {
-            val day = (field as? String)?.let(Day::parse) ?: return false
-            if (op == "isapprox") {
-                ActualRecurrence.occursBetween(config, day.plus(-2), day.plus(2))
-            } else {
-                ActualRecurrence.occursBetween(config, day, day)
-            }
-        }
-
-        is RuleValue.Date -> {
-            val day = field as? String ?: return false
-            if (op == "isapprox") {
-                val center = Day.parse(date)
-                day >= center.plus(-2).toString() && day <= center.plus(2).toString()
-            } else {
-                when (kind) {
-                    "date" -> day == date
-                    "month" -> day.take(7) == date
-                    else -> day.take(4) == date
-                }
-            }
-        }
-
-        is RuleValue.Number -> {
-            val n = num(field) ?: return false
-            if (op == "isapprox") {
-                val threshold = jsMathRound(kotlin.math.abs(value) * 0.075)
-                n >= value - threshold && n <= value + threshold
-            } else {
-                n == value
-            }
-        }
-
-        else -> {
-            field == (this as RuleValue.Literal).value
-        }
+        is RuleValue.Recur -> recurMatches(op == "isapprox", field)
+        is RuleValue.Date -> dateMatches(op == "isapprox", field)
+        is RuleValue.Number -> numberMatches(op == "isapprox", field)
+        else -> field == (this as RuleValue.Literal).value
     }
+
+private fun RuleValue.Recur.recurMatches(
+    approximately: Boolean,
+    field: Any?,
+): Boolean {
+    val day = (field as? String)?.let(Day::parse) ?: return false
+    val slack = if (approximately) APPROX_DAYS else 0L
+    return ActualRecurrence.occursBetween(config, day.plus(-slack), day.plus(slack))
+}
+
+private fun RuleValue.Date.dateMatches(
+    approximately: Boolean,
+    field: Any?,
+): Boolean {
+    val day = field as? String ?: return false
+    if (approximately) {
+        val center = Day.parse(date)
+        return day >= center.plus(-APPROX_DAYS).toString() && day <= center.plus(APPROX_DAYS).toString()
+    }
+    return when (kind) {
+        "date" -> day == date
+        "month" -> day.take(ISO_MONTH_LENGTH) == date
+        else -> day.take(YEAR_LENGTH) == date
+    }
+}
+
+private fun RuleValue.Number.numberMatches(
+    approximately: Boolean,
+    field: Any?,
+): Boolean {
+    val n = num(field) ?: return false
+    if (!approximately) return n == value
+    val threshold = jsMathRound(kotlin.math.abs(value) * APPROX_SHARE)
+    return n >= value - threshold && n <= value + threshold
+}
 
 internal fun RuleValue.compareWith(
     op: String,

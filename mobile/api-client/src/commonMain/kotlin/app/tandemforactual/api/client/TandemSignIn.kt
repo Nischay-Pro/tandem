@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.sync.withLock
 
 suspend fun TandemApiClient.readActualLoginMethods(serverUrl: String): ActualLoginMethods {
@@ -54,7 +55,7 @@ suspend fun TandemApiClient.signInWithToken(
         closeBudgets()
         val client = connect(serverUrl)
         client.token = token.trim()
-        if (!call { client.validate() }) throw TandemApiException("invalid_credentials", HTTP_UNAUTHORIZED)
+        if (!call { client.validate() }) throw TandemApiException("invalid_credentials", HttpStatusCode.Unauthorized.value)
         signedIn(serverUrl, client)
     }
 
@@ -82,5 +83,3 @@ internal suspend fun TandemApiClient.connect(serverUrl: String): ActualServerCli
         verifiedLocalServerUrl = null
     }
 }
-
-private const val HTTP_UNAUTHORIZED = 401

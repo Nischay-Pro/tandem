@@ -80,7 +80,7 @@ class FormulaFunctionsTest {
         assertEquals("hi", text("=RIGHT(\"hi\",9)"))
         assertEquals("", text("=RIGHT(\"hi\",0)"))
         assertEquals(FormulaErrorType.VALUE, error("=LEFT(\"hi\",-1)"))
-        assertEquals(FormulaErrorType.VALUE, error("=LEFT(\"hi\",\"x\")"))
+        assertEquals(FormulaErrorType.VALUE, error("""=LEFT("hi","x")"""))
         assertEquals(FormulaErrorType.DIV_BY_ZERO, error("=LEFT(1/0)"))
     }
 
@@ -96,16 +96,16 @@ class FormulaFunctionsTest {
         assertEquals(FormulaErrorType.NA, error("=QUERY()"))
         assertEquals(
             2.0,
-            number("=BUDGET_QUERY(\"Spent\",QUERY_EXTRACT_CATEGORIES(\"q\"),QUERY_EXTRACT_TIMEFRAME_START(\"q\"),\"2026-03\")"),
+            number("""=BUDGET_QUERY("Spent",QUERY_EXTRACT_CATEGORIES("q"),QUERY_EXTRACT_TIMEFRAME_START("q"),"2026-03")"""),
         )
         assertEquals(listOf("spent", listOf("c1", "c2"), "2026-01", "2026-03"), FakeFormulaData.lastBudget)
-        assertEquals(3.0, number("=BUDGET_QUERY(\"budgeted\",\"a, b,,c\",\"2026-01\",\"2026-01\")"))
-        assertEquals(1.0, number("=BUDGET_QUERY(\"budgeted\",5,\"2026-01\",\"2026-01\")"))
+        assertEquals(3.0, number("""=BUDGET_QUERY("budgeted","a, b,,c","2026-01","2026-01")"""))
+        assertEquals(1.0, number("""=BUDGET_QUERY("budgeted",5,"2026-01","2026-01")"""))
         assertEquals(listOf("budgeted", listOf("5"), "2026-01", "2026-01"), FakeFormulaData.lastBudget)
-        assertEquals(0.0, number("=BUDGET_QUERY(\"budgeted\",A1,\"2026-01\",\"2026-01\")"))
-        assertEquals(0.0, number("=BUDGET_QUERY(\"budgeted\",QUERY_EXTRACT_CATEGORIES(\"none\"),\"2026-01\",\"2026-01\")"))
-        assertEquals(FormulaErrorType.VALUE, error("=BUDGET_QUERY(\"bad\",\"a\",\"x\",\"y\")"))
-        assertEquals(FormulaErrorType.DIV_BY_ZERO, error("=BUDGET_QUERY(1/0,\"a\",\"x\",\"y\")"))
+        assertEquals(0.0, number("""=BUDGET_QUERY("budgeted",A1,"2026-01","2026-01")"""))
+        assertEquals(0.0, number("""=BUDGET_QUERY("budgeted",QUERY_EXTRACT_CATEGORIES("none"),"2026-01","2026-01")"""))
+        assertEquals(FormulaErrorType.VALUE, error("""=BUDGET_QUERY("bad","a","x","y")"""))
+        assertEquals(FormulaErrorType.DIV_BY_ZERO, error("""=BUDGET_QUERY(1/0,"a","x","y")"""))
         assertEquals(FormulaErrorType.NA, error("=BUDGET_QUERY(1)"))
     }
 
@@ -123,14 +123,14 @@ class FormulaFunctionsTest {
         assertEquals(FormulaErrorType.VALUE, error("=FIXED(\"x\")"))
         assertEquals("1,234,567.89", text("=FORMATNUMBER(1234567.891)"))
         assertEquals("-1,235", text("=FORMATNUMBER(-1234.5,0)"))
-        assertEquals("1.234,5", text("=FORMATNUMBER(1234.5,1,\".\",\",\")"))
+        assertEquals("1.234,5", text("""=FORMATNUMBER(1234.5,1,".",",")"""))
         assertEquals(FormulaErrorType.VALUE, error("=FORMATNUMBER(\"x\")"))
         assertEquals(FormulaErrorType.VALUE, error("=FORMATNUMBER(1,200)"))
         assertEquals("-$1,234.50", text("=FORMATCURRENCY(-1234.5)"))
-        assertEquals("1.235 €", text("=FORMATCURRENCY(1234.5,\"€\",0,\".\",\",\",\"after\",TRUE())"))
-        assertEquals("£1.00", text("=FORMATCURRENCY(1,\"£\",2,\",\",\".\",\"middle\")"))
-        assertEquals("$5.00", text("=FORMATCURRENCY(5,\"$\",2,\",\",\".\",\"before\",FALSE())"))
-        assertEquals(FormulaErrorType.VALUE, error("=FORMATCURRENCY(5,\"$\",2,\",\",\".\",\"before\",\"x\")"))
+        assertEquals("1.235 €", text("""=FORMATCURRENCY(1234.5,"€",0,".",",","after",TRUE())"""))
+        assertEquals("£1.00", text("""=FORMATCURRENCY(1,"£",2,",",".","middle")"""))
+        assertEquals("$5.00", text("""=FORMATCURRENCY(5,"$",2,",",".","before",FALSE())"""))
+        assertEquals(FormulaErrorType.VALUE, error("""=FORMATCURRENCY(5,"$",2,",",".","before","x")"""))
         assertEquals(FormulaErrorType.VALUE, error("=FORMATCURRENCY(\"x\")"))
         assertEquals(FormulaErrorType.VALUE, error("=FORMATCURRENCY(1,\"$\",200)"))
         val after = FormulaNumberFormat(0, " ", ",", "kr", 2, symbolAfter = true, spaceBetween = true)

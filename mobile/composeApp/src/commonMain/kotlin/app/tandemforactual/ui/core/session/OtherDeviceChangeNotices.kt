@@ -5,6 +5,7 @@ import app.tandemforactual.api.client.budgetChangeHistory
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.deviceNames
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.ReadingOnly
@@ -25,7 +26,7 @@ object OtherDeviceChangeNotices {
         budgetId: String,
         password: String?,
     ): LocalAlert? {
-        val history = runCatchingExceptCancellation { client.budgetChangeHistory(budgetId, password) }.getOrNull() ?: return null
+        val history = expectedResult { client.budgetChangeHistory(budgetId, password) }.getOrNull() ?: return null
         val names =
             PlanningKeyring(planningKeys).existingKey(budgetId)?.let { key ->
                 PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }

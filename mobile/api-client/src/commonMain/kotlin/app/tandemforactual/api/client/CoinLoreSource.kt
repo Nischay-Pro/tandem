@@ -117,7 +117,7 @@ class CoinLoreSource private constructor(
         when {
             status == HttpStatusCode.TooManyRequests -> PriceException.RateLimited()
             status == HttpStatusCode.NotFound -> PriceException.UnknownSymbol()
-            status.value >= SERVER_ERROR -> PriceException.Unreachable()
+            status.value >= HttpStatusCode.InternalServerError.value -> PriceException.Unreachable()
             !status.isSuccess() -> PriceException.BadResponse()
             else -> null
         }
@@ -142,9 +142,6 @@ class CoinLoreSource private constructor(
         private const val MAX_QUERY = 40
         private const val TIMEOUT_MILLIS = 15_000L
         private val COIN_ID = Regex("^[0-9]{1,12}$")
-        private val DECIMAL = Regex("""^\d+(\.\d+)?([eE][+-]?\d+)?$""")
-
-        private fun isPositiveDecimal(text: String): Boolean = DECIMAL.matches(text) && text.toDouble().let { it > 0.0 && it.isFinite() }
 
         /** A source using the platform's HTTP engine. */
         fun connect() = CoinLoreSource(HttpClient { limits() }, Unit)
@@ -157,5 +154,3 @@ class CoinLoreSource private constructor(
         }
     }
 }
-
-private const val SERVER_ERROR = 500

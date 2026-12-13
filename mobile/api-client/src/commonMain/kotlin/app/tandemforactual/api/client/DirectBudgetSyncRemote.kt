@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetChange
 import app.tandemforactual.data.store.BudgetSyncRemote
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.data.store.BudgetSyncTransportException
 import app.tandemforactual.data.store.RemoteBudgetChangePage
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
@@ -16,11 +17,60 @@ import app.tandemforactual.data.store.RemoteTransactionRecord
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/**
- * Feeds the mobile cache from the device's own copy of each Actual budget: every refresh syncs with Actual and serves a
- * fresh snapshot, and queued transaction edits are applied locally with Actual's rules, then uploaded.
- */
 class DirectBudgetSyncRemote(
+    client: TandemApiClient,
+) : BudgetSyncRemote {
+    private val budgets = DirectBudgetCalls(client)
+
+    override suspend fun readSnapshot(
+        budgetId: String,
+        encryptionPassword: String?,
+    ): RemoteBudgetSnapshot = transport { budgets.readSnapshot(budgetId, encryptionPassword) }
+
+    override suspend fun readSnapshotPage(
+        budgetId: String,
+        generation: String?,
+        cursor: String?,
+        afterType: String?,
+        afterId: String?,
+        limit: Int,
+        encryptionPassword: String?,
+    ): RemoteBudgetSnapshotPage =
+        transport { budgets.readSnapshotPage(budgetId, generation, cursor, afterType, afterId, limit, encryptionPassword) }
+
+    override suspend fun readChanges(
+        budgetId: String,
+        generation: String,
+        cursor: String,
+        throughCursor: String?,
+        encryptionPassword: String?,
+    ): RemoteBudgetChangePage = transport { budgets.readChanges(budgetId, generation, cursor, throughCursor, encryptionPassword) }
+
+    override suspend fun submitOperation(
+        operation: OutboxOperationEntity,
+        encryptionPassword: String?,
+    ): RemoteOperationResult = transport { budgets.submitOperation(operation, encryptionPassword) }
+
+    override suspend fun readOperation(
+        operation: OutboxOperationEntity,
+        encryptionPassword: String?,
+    ): RemoteOperationResult = transport { budgets.readOperation(operation, encryptionPassword) }
+
+    override suspend fun readTransaction(
+        budgetId: String,
+        transactionId: String,
+        encryptionPassword: String?,
+    ): RemoteTransactionRecord? = transport { budgets.readTransaction(budgetId, transactionId, encryptionPassword) }
+
+    private inline fun <T> transport(call: () -> T): T =
+        try {
+            call()
+        } catch (error: TandemApiException) {
+            throw BudgetSyncTransportException(error)
+        }
+}
+
+private class DirectBudgetCalls(
     private val client: TandemApiClient,
 ) : BudgetSyncRemote {
     private val pages = Mutex()
@@ -267,6 +317,3 @@ private fun submitFailure(error: TandemApiException): Exception =
         error.errorCode == READ_ONLY_ERROR -> BudgetSyncRemoteException(error.errorCode, HTTP_FORBIDDEN, error)
         else -> error
     }
-
-private const val HTTP_UNPROCESSABLE = 422
-private const val HTTP_FORBIDDEN = 403

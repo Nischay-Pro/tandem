@@ -1,14 +1,5 @@
 package app.tandemforactual.data.store
 
-/** What a payee, category, group, account or rule is still tied to on this device, counted before it is deleted or closed. */
-data class RecordUsage(
-    val transactions: Long = 0,
-    val rules: Long = 0,
-    val childCategories: Long = 0,
-    val schedules: Long = 0,
-    val balanceMinor: Long? = null,
-)
-
 suspend fun LocalBudgetRepository.payeeUsage(
     budgetId: String,
     payeeId: String,
@@ -49,7 +40,7 @@ suspend fun LocalBudgetRepository.categoryGroupUsage(
     val dao = database.budgetUsageDao()
     val categoryIds = dao.findGroupCategoryIds(budgetId, groupId)
     return RecordUsage(
-        transactions = categoryIds.chunked(USAGE_ID_CHUNK).sumOf { dao.countCategoryTransactions(budgetId, it) },
+        transactions = categoryIds.chunked(QUERY_ID_CHUNK).sumOf { dao.countCategoryTransactions(budgetId, it) },
         rules = dao.countRulesReferencing(budgetId, listOf("category_group", "category"), listOf(groupId) + categoryIds),
         childCategories = categoryIds.size.toLong(),
     )
@@ -85,5 +76,3 @@ private fun LocalBudgetRepository.requireUsageIds(
     requireIdentifier(budgetId, "budgetId")
     requireIdentifier(recordId, "recordId")
 }
-
-private const val USAGE_ID_CHUNK = 400

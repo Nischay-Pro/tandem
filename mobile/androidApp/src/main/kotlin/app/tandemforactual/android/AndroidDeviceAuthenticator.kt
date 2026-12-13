@@ -244,5 +244,3 @@ private fun decode(value: String) = Base64.decode(value, Base64.NO_WRAP)
 private const val APP_LOCK_AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val KEY_ALIAS = "tandem-budget-passwords"
-private const val TRANSFORMATION = "AES/GCM/NoPadding"
-private const val GCM_TAG_BITS = 128

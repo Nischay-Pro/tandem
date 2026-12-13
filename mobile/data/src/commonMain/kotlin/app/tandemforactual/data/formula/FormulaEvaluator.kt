@@ -63,27 +63,23 @@ class FormulaEvaluator(
     fun evaluate(formula: String): FormulaOutcome {
         if (!formula.startsWith("=")) return FormulaOutcome.Failed(null)
         depth = 0
-        val node =
-            try {
-                FormulaParser.parse(formula)
-            } catch (_: FormulaSyntaxException) {
-                return FormulaOutcome.Failed(FormulaErrorType.ERROR)
-            }
-        val value =
-            try {
-                eval(node)
-            } catch (unsupported: UnsupportedFormulaException) {
-                return FormulaOutcome.Unsupported(unsupported.function)
-            } catch (_: FormulaSyntaxException) {
-                return FormulaOutcome.Failed(FormulaErrorType.ERROR)
-            }
+        return try {
+            outcome(eval(FormulaParser.parse(formula)))
+        } catch (unsupported: UnsupportedFormulaException) {
+            FormulaOutcome.Unsupported(unsupported.function)
+        } catch (_: FormulaSyntaxException) {
+            FormulaOutcome.Failed(FormulaErrorType.ERROR)
+        }
+    }
+
+    private fun outcome(value: FormulaValue): FormulaOutcome {
         val single = (value as? FormulaValue.Range)?.values?.firstOrNull() ?: value
-        val result = if (single is FormulaValue.Number) FormulaCoercion.finite(FormulaCoercion.rounded(single.value)) else single
+        val result = if (single is FormulaValue.Number) FormulaCoercion.finite(FormulaArithmetic.rounded(single.value)) else single
         return if (result is FormulaValue.Error) FormulaOutcome.Failed(result.type) else FormulaOutcome.Value(result)
     }
 
     internal fun eval(node: FormulaNode): FormulaValue {
-        if (++depth > MAX_FORMULA_DEPTH * 4) throw FormulaSyntaxException()
+        if (++depth > MAX_EVAL_DEPTH) throw FormulaSyntaxException()
         return evalNode(node).also { depth-- }
     }
 
@@ -103,7 +99,7 @@ class FormulaEvaluator(
     ): FormulaValue {
         if (op == '+') return operand
         val number = FormulaCoercion.number(operand) as? FormulaValue.Number ?: return FormulaCoercion.number(operand)
-        return FormulaValue.Number(if (op == '-') -number.value else number.value / 100)
+        return FormulaValue.Number(if (op == '-') -number.value else number.value / PERCENT)
     }
 
     private fun binary(
@@ -113,24 +109,37 @@ class FormulaEvaluator(
     ): FormulaValue {
         val left = FormulaCoercion.scalar(rawLeft)
         val right = FormulaCoercion.scalar(rawRight)
-        FormulaCoercion.error(left)?.let { return it }
-        FormulaCoercion.error(right)?.let { return it }
-        if (op == "&") {
-            return FormulaValue.Text(
-                (FormulaCoercion.text(left) as FormulaValue.Text).value + (FormulaCoercion.text(right) as FormulaValue.Text).value,
-            )
+        val comparison = COMPARISONS[op]
+        return FormulaCoercion.error(left) ?: FormulaCoercion.error(right) ?: when {
+            op == "&" -> concatenate(left, right)
+            comparison != null -> FormulaValue.Bool(comparison(FormulaComparison.compare(left, right)))
+            else -> arithmetic(op, FormulaCoercion.number(left), FormulaCoercion.number(right))
         }
-        COMPARISONS[op]?.let { test -> return FormulaValue.Bool(test(FormulaCoercion.compare(left, right))) }
-        val l = FormulaCoercion.number(left)
-        val r = FormulaCoercion.number(right)
-        if (l !is FormulaValue.Number) return l
-        if (r !is FormulaValue.Number) return r
+    }
+
+    private fun concatenate(
+        left: FormulaValue,
+        right: FormulaValue,
+    ): FormulaValue =
+        FormulaValue.Text(
+            (FormulaCoercion.text(left) as FormulaValue.Text).value + (FormulaCoercion.text(right) as FormulaValue.Text).value,
+        )
+
+    private fun arithmetic(
+        op: String,
+        left: FormulaValue,
+        right: FormulaValue,
+    ): FormulaValue {
+        if (left !is FormulaValue.Number) return left
+        if (right !is FormulaValue.Number) return right
+        val l = left.value
+        val r = right.value
         return when (op) {
-            "+" -> FormulaCoercion.finite(FormulaCoercion.add(l.value, r.value))
-            "-" -> FormulaCoercion.finite(FormulaCoercion.add(l.value, -r.value))
-            "*" -> FormulaCoercion.finite(l.value * r.value)
-            "/" -> if (r.value == 0.0) FormulaValue.Error(FormulaErrorType.DIV_BY_ZERO) else FormulaCoercion.finite(l.value / r.value)
-            else -> FormulaCoercion.finite(l.value.pow(r.value))
+            "+" -> FormulaCoercion.finite(FormulaArithmetic.add(l, r))
+            "-" -> FormulaCoercion.finite(FormulaArithmetic.add(l, -r))
+            "*" -> FormulaCoercion.finite(l * r)
+            "/" -> if (r == 0.0) FormulaValue.Error(FormulaErrorType.DIV_BY_ZERO) else FormulaCoercion.finite(l / r)
+            else -> FormulaCoercion.finite(l.pow(r))
         }
     }
 
@@ -147,6 +156,11 @@ class FormulaEvaluator(
         return function.body(this, args)
     }
 }
+
+/** How deep evaluation may go: every level the parser allows can take a few calls to evaluate. */
+private const val MAX_EVAL_DEPTH = MAX_FORMULA_DEPTH * 4
+
+private const val PERCENT = 100
 
 private val COMPARISONS: Map<String, (Int) -> Boolean> =
     mapOf(

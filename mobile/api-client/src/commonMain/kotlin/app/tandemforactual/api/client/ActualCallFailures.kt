@@ -21,8 +21,8 @@ import kotlinx.io.IOException
 private const val CONNECT_TIMEOUT_MILLIS = 15_000L
 private const val SOCKET_TIMEOUT_MILLIS = 60_000L
 private const val REQUEST_TIMEOUT_MILLIS = 10 * 60_000L
-private const val HTTP_FORBIDDEN = 403
-private const val HTTP_UNPROCESSABLE = 422
+internal const val HTTP_FORBIDDEN = 403
+internal const val HTTP_UNPROCESSABLE = 422
 
 /** The platform's HTTP engine with limits, so a stalled server fails the call instead of holding it forever. */
 fun actualHttpClient(): HttpClient = platformHttpClient { actualLimits() }

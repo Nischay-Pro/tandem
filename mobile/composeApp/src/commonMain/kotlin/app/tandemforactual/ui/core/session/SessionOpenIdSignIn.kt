@@ -1,0 +1,73 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.startActualOpenIdSignIn
+import app.tandemforactual.ui.core.format.serverAddressHost
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_start_failed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
+    serverUrl: String,
+    deviceName: String,
+): String? {
+    signInError = null
+    signOutNotice = null
+    isSigningIn = true
+    openIdLoginProofState.clear()
+    var redirectReady = false
+    try {
+        val requestProof = openIdLoginProofState.begin(serverUrl)
+        scheduleOpenIdProofExpiry()
+        val redirect =
+            apiClient.startActualOpenIdSignIn(
+                serverUrl,
+                deviceName,
+                requestProof.codeChallenge,
+                requestProof.callbackState,
+            )
+        redirectReady = true
+        return redirect
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: TandemApiException) {
+        isServerReachable = error.indicatesTandemReachable()
+        signInError =
+            error.userFacingMessage(
+                uiText(Res.string.session_sign_in_start_failed),
+                ApiFailureContext.SIGN_IN,
+                serverAddressHost(serverUrl),
+            )
+    } catch (_: Exception) {
+        isServerReachable = false
+        signInError =
+            apiFailureMessage(
+                "network-error",
+                null,
+                ApiFailureContext.SIGN_IN,
+                uiText(Res.string.session_sign_in_start_failed),
+                serverAddressHost(serverUrl),
+            )
+    } finally {
+        isSigningIn = false
+        if (!redirectReady) openIdLoginProofState.clear()
+    }
+    return null
+}
+
+internal fun TandemMobileSession.cancelActualOpenIdSignIn() {
+    openIdLoginProofState.clear()
+}
+
+internal fun TandemMobileSession.scheduleOpenIdProofExpiry() {
+    val remainingTtlMillis = openIdLoginProofState.remainingTtlMillis()
+    if (remainingTtlMillis > 0) {
+        sessionScope.launch {
+            delay(remainingTtlMillis)
+            openIdLoginProofState.expireIfNeeded()
+        }
+    }
+}

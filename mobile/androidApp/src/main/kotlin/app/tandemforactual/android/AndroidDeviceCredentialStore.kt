@@ -134,7 +134,6 @@ internal class AndroidDeviceCredentialStore(
     private companion object {
         const val PREFERENCES_NAME = "tandem_secure_session"
         const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-        const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_SIZE = 12
         const val TAG_SIZE_BITS = 128
         const val KEY_SIZE_BITS = 256

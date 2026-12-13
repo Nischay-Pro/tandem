@@ -1,5 +1,6 @@
 package app.tandemforactual.data.regions.us.pension
 
+import app.tandemforactual.data.planning.MONTHS_PER_YEAR
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 
 /** Why the spousal part is what it is at the chosen start age. */
@@ -53,7 +54,15 @@ object SocialSecurity {
     private const val LATER_RATE = 15
     private const val DELAYED_RATE = 24
     private const val FIRST_MONTHS = 36
-    private const val FULL_AGE_FROM_1960 = 67 * 12
+    private const val MONTHS_PER_YEAR = 12
+    private const val FULL_AGE_UP_TO_1937 = 65 * MONTHS_PER_YEAR
+    private const val FULL_AGE_1943_TO_1954 = 66 * MONTHS_PER_YEAR
+    private const val FULL_AGE_FROM_1960 = 67 * MONTHS_PER_YEAR
+    private const val LAST_YEAR_AT_65 = 1937
+    private const val LAST_YEAR_RISING_TO_66 = 1942
+    private const val LAST_YEAR_AT_66 = 1954
+    private const val LAST_YEAR_RISING_TO_67 = 1959
+    private const val MONTHS_ADDED_PER_BIRTH_YEAR = 2
 
     /** Married people, filing jointly or separately, can both claim on their spouse's record. */
     fun canClaimSpousal(status: MaritalStatus?): Boolean = status == MaritalStatus.MARRIED || status == MaritalStatus.MARRIED_SEPARATELY
@@ -65,15 +74,15 @@ object SocialSecurity {
     fun fullAgeMonths(birthYear: Int?): Int =
         when {
             birthYear == null -> FULL_AGE_FROM_1960
-            birthYear <= 1937 -> 65 * 12
-            birthYear <= 1942 -> 65 * 12 + (birthYear - 1937) * 2
-            birthYear <= 1954 -> 66 * 12
-            birthYear <= 1959 -> 66 * 12 + (birthYear - 1954) * 2
+            birthYear <= LAST_YEAR_AT_65 -> FULL_AGE_UP_TO_1937
+            birthYear <= LAST_YEAR_RISING_TO_66 -> FULL_AGE_UP_TO_1937 + (birthYear - LAST_YEAR_AT_65) * MONTHS_ADDED_PER_BIRTH_YEAR
+            birthYear <= LAST_YEAR_AT_66 -> FULL_AGE_1943_TO_1954
+            birthYear <= LAST_YEAR_RISING_TO_67 -> FULL_AGE_1943_TO_1954 + (birthYear - LAST_YEAR_AT_66) * MONTHS_ADDED_PER_BIRTH_YEAR
             else -> FULL_AGE_FROM_1960
         }
 
     /** Full retirement age as a whole start age: rounded up to the first birthday at or after it. */
-    fun fullAgeYears(birthYear: Int?): Int = (fullAgeMonths(birthYear) + 11) / 12
+    fun fullAgeYears(birthYear: Int?): Int = (fullAgeMonths(birthYear) + MONTHS_PER_YEAR - 1) / MONTHS_PER_YEAR
 
     /** Your own benefit at [claimMonths] of age as 3600ths of your benefit at full retirement age. */
     fun ownFactor(
@@ -84,7 +93,7 @@ object SocialSecurity {
         return if (early > 0) {
             SCALE - earlyReduction(early, OWN_FIRST_RATE)
         } else {
-            SCALE + DELAYED_RATE * minOf(-early, LATEST_AGE * 12 - fullAgeMonths)
+            SCALE + DELAYED_RATE * minOf(-early, LATEST_AGE * MONTHS_PER_YEAR - fullAgeMonths)
         }
     }
 
@@ -113,13 +122,13 @@ object SocialSecurity {
         spouseBirthYear: Int?,
     ): SpousalBenefit {
         val fullAge = fullAgeMonths(birthYear)
-        val claim = startAge.coerceIn(EARLIEST_AGE, LATEST_AGE) * 12
+        val claim = startAge.coerceIn(EARLIEST_AGE, LATEST_AGE) * MONTHS_PER_YEAR
         val ownAtFullAge = ownMinor * SCALE / ownFactor(claim, fullAge)
         val half = spouseMinor / 2
         val excess = (half - ownAtFullAge).coerceAtLeast(0)
         val spouseAge = spouseAgeAt(startAge, birthYear, spouseBirthYear) ?: EARLIEST_AGE
         val topUpAge = startAge + (EARLIEST_AGE - spouseAge).coerceAtLeast(0)
-        val topUpClaim = maxOf(claim, topUpAge * 12)
+        val topUpClaim = maxOf(claim, topUpAge * MONTHS_PER_YEAR)
         val early = (fullAge - topUpClaim).coerceAtLeast(0)
         val reason =
             when {

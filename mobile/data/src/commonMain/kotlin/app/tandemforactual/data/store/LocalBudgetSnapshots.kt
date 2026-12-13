@@ -11,6 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+private const val TOMBSTONE_ID_CHUNK = 500
+
 suspend fun LocalBudgetRepository.markSyncStarted(budgetId: String) {
     requireIdentifier(budgetId, "budgetId")
     database.withWriteTransaction {
@@ -101,23 +103,11 @@ suspend fun LocalBudgetRepository.applyFullSnapshot(
             .filterNot { it.recordType == "budget-settings" || (it.recordType to it.recordId) in recordKeys }
             .groupBy(RemoteBudgetRecordKey::recordType)
             .forEach { (recordType, staleKeys) ->
-                staleKeys.map(RemoteBudgetRecordKey::recordId).chunked(500).forEach { recordIds ->
+                staleKeys.map(RemoteBudgetRecordKey::recordId).chunked(TOMBSTONE_ID_CHUNK).forEach { recordIds ->
                     recordDao.tombstoneRemoteRecords(budgetId, recordType, recordIds)
                 }
             }
-        displaySettings?.let { storeBudgetDisplaySettings(budgetId, generation, it) }
-        markEditsForDeletedRecords(budgetId)
-        syncStateDao.put(
-            BudgetSyncStateEntity(
-                budgetId = budgetId,
-                generation = generation,
-                cursor = cursor,
-                status = BudgetSyncStatus.READY.name,
-                lastAttemptAtEpochMs = now(),
-                lastSyncedAtEpochMs = now(),
-                lastErrorCode = null,
-            ),
-        )
+        finishSnapshot(budgetId, generation, cursor, displaySettings)
         FullSnapshotResult.APPLIED
     }
 }
@@ -156,42 +146,7 @@ suspend fun LocalBudgetRepository.stageSnapshotPage(
 ) {
     requireIdentifier(budgetId, "budgetId")
     val snapshotKey = snapshotKey(generation, cursor)
-    val identities = mutableSetOf<Pair<String, String>>()
-    val staged =
-        records.map { record ->
-            validateRemoteRecord(record, budgetId)
-            if (record.generation != generation) {
-                throw InvalidLocalWriteException("A record generation must match its snapshot page")
-            }
-            if (!identities.add(record.recordType to record.recordId)) {
-                throw InvalidLocalWriteException("A snapshot page cannot contain duplicate records")
-            }
-            record.toEntity(localJson = null, localDeleted = false).let { entity ->
-                BudgetSnapshotRecordEntity(
-                    budgetId = entity.budgetId,
-                    snapshotKey = snapshotKey,
-                    recordType = entity.recordType,
-                    recordId = entity.recordId,
-                    remoteJson = entity.remoteJson ?: "{}",
-                    remoteRevision = entity.remoteRevision ?: "",
-                    generation = entity.syncGeneration,
-                    recordDate = entity.recordDate,
-                    accountId = entity.accountId,
-                    categoryId = entity.categoryId,
-                    payeeId = entity.payeeId,
-                    amountMinor = entity.amountMinor,
-                    budgetMonth = entity.budgetMonth,
-                    displayName = entity.displayName,
-                    notes = entity.notes,
-                    cleared = entity.cleared,
-                    reconciled = entity.reconciled,
-                    approved = entity.approved,
-                    matched = entity.matched,
-                    transfer = entity.transfer,
-                    isParent = entity.isParent,
-                )
-            }
-        }
+    val staged = stagedPage(budgetId, generation, records).map { it.toSnapshotRecord(snapshotKey) }
     database.withWriteTransaction {
         val progress = database.budgetSnapshotDao().findProgress(budgetId)
         if (progress?.snapshotKey != snapshotKey) {
@@ -227,54 +182,66 @@ suspend fun LocalBudgetRepository.finishPagedSnapshot(
             snapshotDao.deleteProgress(budgetId)
             return@withWriteTransaction FullSnapshotResult.STALE_CHECKPOINT
         }
-
-        val recordDao = database.budgetRecordDao()
-        val localOverlays = recordDao.findLocalOverlays(budgetId).associateBy { it.recordType to it.recordId }
-        var afterType: String? = null
-        var afterId: String? = null
-        while (true) {
-            val page = snapshotDao.findPage(budgetId, snapshotKey, afterType, afterId, SNAPSHOT_LOCAL_BATCH_SIZE)
-            if (page.isEmpty()) break
-            recordDao.putAll(
-                page.map { staged ->
-                    RemoteBudgetRecord(
-                        budgetId = staged.budgetId,
-                        recordType = staged.recordType,
-                        recordId = staged.recordId,
-                        revision = staged.remoteRevision,
-                        bodyJson = staged.remoteJson,
-                        generation = staged.generation,
-                        recordDate = staged.recordDate,
-                        accountId = staged.accountId,
-                        categoryId = staged.categoryId,
-                        payeeId = staged.payeeId,
-                        amountMinor = staged.amountMinor,
-                        budgetMonth = staged.budgetMonth,
-                        displayMetadata = BudgetRecordDisplayMetadata(staged.displayName, staged.notes),
-                    ).toEntity(localOverlays[staged.recordType to staged.recordId])
-                },
-            )
-            val last = page.last()
-            afterType = last.recordType
-            afterId = last.recordId
-        }
-        recordDao.tombstoneRemoteRecordsMissingFromSnapshot(budgetId, snapshotKey)
-        displaySettings?.let { storeBudgetDisplaySettings(budgetId, generation, it) }
-        markEditsForDeletedRecords(budgetId)
-        syncStateDao.put(
-            BudgetSyncStateEntity(
-                budgetId = budgetId,
-                generation = generation,
-                cursor = cursor,
-                status = BudgetSyncStatus.READY.name,
-                lastAttemptAtEpochMs = now(),
-                lastSyncedAtEpochMs = now(),
-                lastErrorCode = null,
-            ),
-        )
+        copyStagedSnapshot(budgetId, snapshotKey)
+        database.budgetRecordDao().tombstoneRemoteRecordsMissingFromSnapshot(budgetId, snapshotKey)
+        finishSnapshot(budgetId, generation, cursor, displaySettings)
         snapshotDao.deleteRecords(budgetId)
         snapshotDao.deleteProgress(budgetId)
         FullSnapshotResult.APPLIED
+    }
+}
+
+private suspend fun LocalBudgetRepository.finishSnapshot(
+    budgetId: String,
+    generation: String,
+    cursor: String,
+    displaySettings: BudgetDisplaySettings?,
+) {
+    displaySettings?.let { storeBudgetDisplaySettings(budgetId, generation, it) }
+    markEditsForDeletedRecords(budgetId)
+    database.budgetSyncStateDao().put(
+        BudgetSyncStateEntity(
+            budgetId = budgetId,
+            generation = generation,
+            cursor = cursor,
+            status = BudgetSyncStatus.READY.name,
+            lastAttemptAtEpochMs = now(),
+            lastSyncedAtEpochMs = now(),
+            lastErrorCode = null,
+        ),
+    )
+}
+
+private fun LocalBudgetRepository.stagedPage(
+    budgetId: String,
+    generation: String,
+    records: List<RemoteBudgetRecord>,
+): List<RemoteBudgetRecord> {
+    val identities = mutableSetOf<Pair<String, String>>()
+    records.forEach { record ->
+        validateRemoteRecord(record, budgetId)
+        if (record.generation != generation) {
+            throw InvalidLocalWriteException("A record generation must match its snapshot page")
+        }
+        if (!identities.add(record.recordType to record.recordId)) {
+            throw InvalidLocalWriteException("A snapshot page cannot contain duplicate records")
+        }
+    }
+    return records
+}
+
+private suspend fun LocalBudgetRepository.copyStagedSnapshot(
+    budgetId: String,
+    snapshotKey: String,
+) {
+    val snapshotDao = database.budgetSnapshotDao()
+    val recordDao = database.budgetRecordDao()
+    val localOverlays = recordDao.findLocalOverlays(budgetId).associateBy { it.recordType to it.recordId }
+    var page = snapshotDao.findPage(budgetId, snapshotKey, null, null, SNAPSHOT_LOCAL_BATCH_SIZE)
+    while (page.isNotEmpty()) {
+        recordDao.putAll(page.map { staged -> staged.toRemoteRecord().toEntity(localOverlays[staged.recordType to staged.recordId]) })
+        val last = page.last()
+        page = snapshotDao.findPage(budgetId, snapshotKey, last.recordType, last.recordId, SNAPSHOT_LOCAL_BATCH_SIZE)
     }
 }
 

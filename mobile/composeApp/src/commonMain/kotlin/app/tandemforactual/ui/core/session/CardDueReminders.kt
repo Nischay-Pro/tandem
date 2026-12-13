@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.debtTerms
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
@@ -47,9 +48,17 @@ internal fun nextDueDate(
     today: String,
 ): String {
     fun on(monthId: String) = "$monthId-${dueDay.coerceAtMost(daysInMonth(monthId) ?: dueDay).toString().padStart(2, '0')}"
-    val thisMonth = on(today.take(7))
-    return if (thisMonth >= today) thisMonth else on(ActualDates.addDays("${today.take(7)}-28", 7).take(7))
+    val month = today.take(MONTH_ID_LENGTH)
+    val thisMonth = on(month)
+    return if (thisMonth >= today) {
+        thisMonth
+    } else {
+        on(ActualDates.addDays("$month-28", DAYS_FROM_28TH_INTO_NEXT_MONTH).take(MONTH_ID_LENGTH))
+    }
 }
+
+private const val MONTH_ID_LENGTH = 7
+private const val DAYS_FROM_28TH_INTO_NEXT_MONTH = 7
 
 /** Cards with a due day and a balance owed whose next payment falls within [leadDays] of [today], soonest first. */
 internal fun cardsDue(

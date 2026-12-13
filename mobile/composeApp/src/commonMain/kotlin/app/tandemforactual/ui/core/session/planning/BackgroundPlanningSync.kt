@@ -10,7 +10,7 @@ import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.PlanningKeyring
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlin.time.Duration
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,7 +42,7 @@ class BackgroundPlanningSync(
     ): PlanningSyncStatus? {
         val budgetId = budget.budgetId
         val saved = planningSyncAccess(preferences, webDavPassword, openFolder)
-        val password = if (saved.backend == PlanningSyncBackend.WEBDAV) runCatchingExceptCancellation { webDavPassword() } else null
+        val password = if (saved.backend == PlanningSyncBackend.WEBDAV) expectedResult { webDavPassword() } else null
         val access = saved.copy(webDavPassword = { password?.getOrNull() })
         val keyring = PlanningKeyring(planningKeys)
         val skip =
@@ -65,7 +65,7 @@ class BackgroundPlanningSync(
         keyring: PlanningKeyring,
         writeLock: WriteLock,
     ): Boolean =
-        runCatchingExceptCancellation {
+        expectedResult {
             writeLock.reasonFor(budget.budgetId) == null &&
                 keyring.existingKey(budget.budgetId) != null &&
                 (!budget.encrypted || budget.client.budgetSecret(budget.budgetId) != null)

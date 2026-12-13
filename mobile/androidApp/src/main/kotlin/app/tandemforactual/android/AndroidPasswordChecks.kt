@@ -46,7 +46,7 @@ private fun derive(
 ): ByteArray {
     val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, HASH_BITS)
     return try {
-        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        SecretKeyFactory.getInstance(PBKDF2_ALGORITHM).generateSecret(spec).encoded
     } finally {
         spec.clearPassword()
     }
@@ -60,6 +60,4 @@ private fun decode(value: String) = Base64.decode(value, Base64.NO_WRAP)
 
 internal const val SECRETS_FILE = "tandem_biometric_secrets"
 internal const val CHECK_SUFFIX = ".check"
-private const val SALT_BYTES = 16
-private const val PBKDF2_ITERATIONS = 310_000
 private const val HASH_BITS = 256

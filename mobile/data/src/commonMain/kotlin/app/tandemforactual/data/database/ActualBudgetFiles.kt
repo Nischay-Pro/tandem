@@ -1,6 +1,7 @@
 package app.tandemforactual.data.database
 
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.inbox.toHex
 
 /**
  * The device's copy of each Actual budget, one private, backup-excluded SQLite file per budget. Where [canSeal], an
@@ -67,7 +68,7 @@ internal fun budgetFileName(budgetId: String): String {
 /** SQLCipher statements for moving an Actual budget between its plaintext and encrypted forms. */
 object SealedBudgetSql {
     /** SQLCipher's raw key form, which skips its own key derivation. */
-    fun rawKey(key: ByteArray): String = "x'${key.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }}'"
+    fun rawKey(key: ByteArray): String = "x'${key.toHex()}'"
 
     /** Writes the plaintext database open on [plain] into a new encrypted database at [path]. */
     fun exportSealed(

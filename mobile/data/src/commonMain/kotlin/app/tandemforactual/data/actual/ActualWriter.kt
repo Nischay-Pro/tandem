@@ -41,12 +41,14 @@ class ActualWriter(
     fun <T> batch(block: () -> T): T {
         val timestamp = clock.clock.timestamp
         val merkle = clock.merkle
-        return try {
-            atOneMoment { db.transaction { savingClockOnce(block) } }
-        } catch (error: Throwable) {
-            clock.clock.timestamp = timestamp
-            clock.merkle = merkle
-            throw error
+        var applied = false
+        try {
+            return atOneMoment { db.transaction { savingClockOnce(block) } }.also { applied = true }
+        } finally {
+            if (!applied) {
+                clock.clock.timestamp = timestamp
+                clock.merkle = merkle
+            }
         }
     }
 
@@ -180,8 +182,8 @@ internal object TransactionSchema {
         if (row["sort_order"] == null) row["sort_order"] = now
         if (row["cleared"] == null) row["cleared"] = true
         if (row["reconciled"] == null) row["reconciled"] = false
-        require(row["account"] != null) { "\"account\" is required for table \"transactions\"" }
-        require(row["date"] != null) { "\"date\" is required for table \"transactions\"" }
+        require(row["account"] != null) { """"account" is required for table "transactions"""" }
+        require(row["date"] != null) { """"date" is required for table "transactions"""" }
         return conform(row, skipNull = true)
     }
 
@@ -192,27 +194,30 @@ internal object TransactionSchema {
         skipNull: Boolean,
     ): Map<String, Any?> {
         val out = LinkedHashMap<String, Any?>()
-        for ((field, value) in row) {
-            if (field.startsWith("_")) continue
+        for ((field, value) in row.filterKeys { !it.startsWith("_") }) {
             require(field in fields) { "Field \"$field\" does not exist on table transactions" }
-            if (skipNull && value == null) continue
-            out[internal[field] ?: field] =
-                when {
-                    field in booleans -> {
-                        if (truthy(value)) 1L else 0L
-                    }
-
-                    field == "date" && value != null -> {
-                        val date = value as String
-                        require(Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date) && date >= "1995-01-01") { "Invalid date: $date" }
-                        ActualMonths.dateInt(date)
-                    }
-
-                    else -> {
-                        value
-                    }
-                }
+            if (!skipNull || value != null) out[internal[field] ?: field] = conformed(field, value)
         }
         return out
     }
+
+    private fun conformed(
+        field: String,
+        value: Any?,
+    ): Any? =
+        when {
+            field in booleans -> {
+                if (truthy(value)) 1L else 0L
+            }
+
+            field == "date" && value != null -> {
+                val date = value as String
+                require(Regex("""^\d{4}-\d{2}-\d{2}$""").matches(date) && date >= "1995-01-01") { "Invalid date: $date" }
+                ActualMonths.dateInt(date)
+            }
+
+            else -> {
+                value
+            }
+        }
 }

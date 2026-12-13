@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.transactions
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -27,9 +28,9 @@ import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.queuedTransactionEditToDiscardForNoOp
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
-import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
@@ -53,7 +54,6 @@ import app.tandemforactual.ui.generated.resources.session_transaction_open_faile
 import app.tandemforactual.ui.generated.resources.session_transaction_stale_edit
 import app.tandemforactual.ui.generated.resources.session_transaction_started_syncing
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -76,12 +76,7 @@ internal suspend fun TransactionController.updateTransaction(
     confirmedFutureDate: String? = null,
     removeSplit: Boolean = false,
 ): Boolean {
-    host.reportTransactionWriteMessage(null)
-    if (host.refuseWriteInReadOnlyMode()) return false
-    if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_edit_transaction_wrong_account))
-        return false
-    }
+    if (refuseTransactionWrite(uiText(Res.string.session_edit_transaction_wrong_account))) return false
     val enteredAmount = parseEditedTransactionAmount(amountText, displaySettings) ?: return false
     val dateValidation =
         if (updateDetails) {
@@ -93,12 +88,39 @@ internal suspend fun TransactionController.updateTransaction(
         host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation))
         return false
     }
-    val requestedDate = dateValidation?.date
     val localRepository = host.repository
     if (localRepository == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
+    val editBase = readTransactionEditBase(localRepository, budgetId, transactionId) ?: return false
+    val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
+    if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
+    if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
+    val requestedCategoryId = categoryId.takeUnless { transactionType == "Transfer" || isOffBudget(requestedAccountId) }
+    if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
+    val wasTransfer = (editBase.base["transferId"] as? JsonPrimitive)?.contentOrNull != null
+    val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
+    val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, dateValidation?.date)
+    val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
+    if (patch.isEmpty()) return resolveNoOpTransactionEdit(localRepository, budgetId, editBase)
+    return saveTransactionEdit(localRepository, budgetId, transactionId, editBase, patch, removeSplit)
+}
+
+private class TransactionEditBase(
+    val pendingForRecord: List<OutboxOperationEntity>,
+    val current: BudgetRecordEntity,
+    val editingLocalCreate: Boolean,
+    val revision: String?,
+    val baseJson: String,
+    val base: JsonObject,
+)
+
+private suspend fun TransactionController.readTransactionEditBase(
+    localRepository: LocalBudgetRepository,
+    budgetId: String,
+    transactionId: String,
+): TransactionEditBase? {
     val pendingForRecord =
         localRepository
             .readPendingWrites(budgetId)
@@ -106,38 +128,22 @@ internal suspend fun TransactionController.updateTransaction(
     val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf("sending", "uncertain", "conflict") }
     if (blockingWrite != null) {
         host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
-        return false
+        return null
     }
     val current = localRepository.findRecord(budgetId, "transaction", transactionId)
-    val queuedCreate = queuedTransactionCreateToEdit(pendingForRecord)
-    val editingLocalCreate = queuedCreate != null
+    val editingLocalCreate = queuedTransactionCreateToEdit(pendingForRecord) != null
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
-    if (current == null || current.remoteDeleted || baseJson == null || (!editingLocalCreate && revision.isNullOrBlank())) {
+    if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_stale_edit))
-        return false
+        return null
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
     if (base == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_open_failed))
-        return false
+        return null
     }
-    val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
-    if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
-    if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
-    val requestedCategoryId = categoryId.takeUnless { transactionType == "Transfer" || isOffBudget(requestedAccountId) }
-    if (updateDetails && requestedCategoryId != null && host.categoryRecords.none { it.recordId == requestedCategoryId }) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_category_before_saving))
-        return false
-    }
-    val wasTransfer = (base["transferId"] as? JsonPrimitive)?.contentOrNull != null
-    val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
-    val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, requestedDate)
-    val patch = buildTransactionEditPatch(base, signedAmount, current.amountMinor, notes, details, removeSplit)
-    if (patch.isEmpty()) {
-        return resolveNoOpTransactionEdit(localRepository, budgetId, pendingForRecord, editingLocalCreate)
-    }
-    return saveTransactionEdit(localRepository, budgetId, transactionId, base, patch, editingLocalCreate, revision, baseJson, removeSplit)
+    return TransactionEditBase(pendingForRecord, current, editingLocalCreate, revision, baseJson, base)
 }
 
 private fun TransactionController.parseEditedTransactionAmount(
@@ -217,6 +223,17 @@ private fun TransactionController.validateEditedTransactionPayee(
     return true
 }
 
+private fun TransactionController.validateEditedTransactionCategory(
+    updateDetails: Boolean,
+    requestedCategoryId: String?,
+): Boolean {
+    if (updateDetails && requestedCategoryId != null && host.categoryRecords.none { it.recordId == requestedCategoryId }) {
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_category_before_saving))
+        return false
+    }
+    return true
+}
+
 /**
  * The signed amount to save. An existing transfer keeps its direction; anything changed into a transfer sends money
  * from this account to the chosen one, as a new transfer does.
@@ -236,86 +253,79 @@ internal fun signedEditAmount(
 private suspend fun TransactionController.resolveNoOpTransactionEdit(
     localRepository: LocalBudgetRepository,
     budgetId: String,
-    pendingForRecord: List<OutboxOperationEntity>,
-    editingLocalCreate: Boolean,
+    editBase: TransactionEditBase,
 ): Boolean {
-    val queuedEditId = queuedTransactionEditToDiscardForNoOp(pendingForRecord, editingLocalCreate)
-    if (queuedEditId != null) {
-        try {
+    val queuedEditId = queuedTransactionEditToDiscardForNoOp(editBase.pendingForRecord, editBase.editingLocalCreate)
+    if (queuedEditId == null) {
+        host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_no_changes))
+        return false
+    }
+    return recoverExpected(
+        {
             localRepository.discardWrite(queuedEditId)
             host.loadLocalRecords(budgetId)
             host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_matches_actual))
-            return true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
+            true
+        },
+        {
             host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_started_syncing))
             host.loadLocalRecords(budgetId)
-            return false
-        }
-    }
-    host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_no_changes))
-    return false
+            false
+        },
+    )
 }
 
 private suspend fun TransactionController.saveTransactionEdit(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     transactionId: String,
-    base: JsonObject,
+    editBase: TransactionEditBase,
     patch: JsonObject,
-    editingLocalCreate: Boolean,
-    revision: String?,
-    baseJson: String,
     removeSplit: Boolean,
-): Boolean {
-    host.markSavingTransaction(true)
-    try {
-        val patchJson = JsonObject(patch)
-        val optimistic =
-            JsonObject(
-                base + patch +
-                    if (removeSplit) mapOf("isParent" to JsonPrimitive(false)) else emptyMap(),
-            )
-        val operationId = Uuid.random().toString()
-        localRepository.enqueueWrite(
-            LocalWriteRequest(
-                operationId = operationId,
-                idempotencyKey = operationId,
-                budgetId = budgetId,
-                recordType = "transaction",
-                recordId = transactionId,
-                action = if (editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
-                baseRevision = revision,
-                baseSnapshotJson = if (editingLocalCreate) null else baseJson,
-                patchJson = if (editingLocalCreate) optimistic.toString() else patchJson.toString(),
-                optimisticJson = optimistic.toString(),
-                createdAtEpochMs = host.nowEpochMillis(),
-                optimisticProjection = optimistic.toProjection(),
-            ),
-        )
-        host.reportTransactionWriteMessage(null)
-        host.loadLocalRecords(budgetId)
-        return true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: LocalOperationConflictException) {
-        host.reportTransactionWriteMessage(pendingTransactionEditMessage())
-        host.loadLocalRecords(budgetId)
-        return false
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(
-            localStorageFailureMessage(
-                error,
-                uiText(Res.string.session_transaction_edit_save_failed),
-            ),
-        )
-        host.loadLocalRecords(budgetId)
-        return false
-    } finally {
-        host.markSavingTransaction(false)
-    }
-}
+): Boolean =
+    savingTransaction(
+        {
+            run {
+                val editingLocalCreate = editBase.editingLocalCreate
+                val optimistic =
+                    JsonObject(
+                        editBase.base + patch +
+                            if (removeSplit) mapOf("isParent" to JsonPrimitive(false)) else emptyMap(),
+                    )
+                val operationId = Uuid.random().toString()
+                localRepository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = operationId,
+                        idempotencyKey = operationId,
+                        budgetId = budgetId,
+                        recordType = "transaction",
+                        recordId = transactionId,
+                        action = if (editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
+                        baseRevision = editBase.revision,
+                        baseSnapshotJson = if (editingLocalCreate) null else editBase.baseJson,
+                        patchJson = if (editingLocalCreate) optimistic.toString() else patch.toString(),
+                        optimisticJson = optimistic.toString(),
+                        createdAtEpochMs = host.nowEpochMillis(),
+                        optimisticProjection = optimistic.toProjection(),
+                    ),
+                )
+                host.reportTransactionWriteMessage(null)
+                host.loadLocalRecords(budgetId)
+                true
+            }
+        },
+        { error ->
+            if (error is LocalOperationConflictException) {
+                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+            } else {
+                host.reportTransactionWriteMessage(
+                    localStorageFailureMessage(error, uiText(Res.string.session_transaction_edit_save_failed)),
+                )
+            }
+            host.loadLocalRecords(budgetId)
+            false
+        },
+    )
 
 private fun editDetails(
     updateDetails: Boolean,

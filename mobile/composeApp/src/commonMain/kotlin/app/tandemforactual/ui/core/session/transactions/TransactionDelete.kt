@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
@@ -32,7 +33,6 @@ import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_already_synced
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 
 private const val DISCARDED_BY_USER = "discarded-by-user"
 
@@ -93,18 +93,17 @@ private suspend fun restoreDeletedTransaction(
     transactionId: String,
 ): Boolean {
     val write = restorableDelete(localRepository, budgetId, transactionId) ?: return false
-    return try {
-        if (write.action == LocalWriteAction.CREATE.name) {
-            localRepository.restoreDiscardedCreate(write.operationId)
-        } else {
-            localRepository.discardWrite(write.operationId)
-        }
-        true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        false
-    }
+    return recoverExpected(
+        {
+            if (write.action == LocalWriteAction.CREATE.name) {
+                localRepository.restoreDiscardedCreate(write.operationId)
+            } else {
+                localRepository.discardWrite(write.operationId)
+            }
+            true
+        },
+        { false },
+    )
 }
 
 /** The write that undoing a delete reverses: the queued delete, or the unsent new transaction the delete discarded. */
@@ -125,12 +124,7 @@ internal suspend fun TransactionController.deleteTransaction(
     transactionId: String,
     group: String? = null,
 ): Boolean {
-    host.reportTransactionWriteMessage(null)
-    if (host.refuseWriteInReadOnlyMode()) return false
-    if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_delete_transaction_wrong_account))
-        return false
-    }
+    if (refuseTransactionWrite(uiText(Res.string.session_delete_transaction_wrong_account))) return false
     val localRepository = host.repository
     if (localRepository == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
@@ -149,10 +143,10 @@ internal suspend fun TransactionController.deleteTransaction(
         host.reportTransactionWriteMessage(uiText(Res.string.session_delete_review_first))
         return false
     }
-    val current = localRepository.findRecord(budgetId, "transaction", transactionId)
+    val current = localRepository.findRecord(budgetId, "transaction", transactionId)?.takeUnless { it.remoteDeleted }
     val baseJson = current?.remoteJson
-    val revision = current?.remoteRevision
-    if (current == null || current.remoteDeleted || baseJson == null || revision.isNullOrBlank()) {
+    val revision = current?.remoteRevision?.takeUnless { it.isBlank() }
+    if (baseJson == null || revision == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_delete_stale))
         return false
     }
@@ -163,28 +157,20 @@ private suspend fun TransactionController.discardQueuedTransactionCreate(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     pendingForRecord: OutboxOperationEntity,
-): Boolean {
-    host.markSavingTransaction(true)
-    try {
-        localRepository.discardWrite(pendingForRecord.operationId)
-        host.reportTransactionWriteMessage(null)
-        host.loadLocalRecords(budgetId)
-        return true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(
-            localStorageFailureMessage(
-                error,
-                uiText(Res.string.session_delete_remove_failed),
-            ),
-        )
-        host.loadLocalRecords(budgetId)
-        return false
-    } finally {
-        host.markSavingTransaction(false)
-    }
-}
+): Boolean =
+    savingTransaction(
+        {
+            localRepository.discardWrite(pendingForRecord.operationId)
+            host.reportTransactionWriteMessage(null)
+            host.loadLocalRecords(budgetId)
+            true
+        },
+        { error ->
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_delete_remove_failed)))
+            host.loadLocalRecords(budgetId)
+            false
+        },
+    )
 
 private suspend fun TransactionController.enqueueTransactionDelete(
     localRepository: LocalBudgetRepository,
@@ -193,44 +179,36 @@ private suspend fun TransactionController.enqueueTransactionDelete(
     revision: String,
     baseJson: String,
     group: String?,
-): Boolean {
-    host.markSavingTransaction(true)
-    try {
-        val operationId = Uuid.random().toString()
-        localRepository.enqueueWrite(
-            LocalWriteRequest(
-                operationId = operationId,
-                idempotencyKey = group?.let { bulkIdempotencyKey(it, operationId) } ?: operationId,
-                budgetId = budgetId,
-                recordType = "transaction",
-                recordId = transactionId,
-                action = LocalWriteAction.DELETE,
-                baseRevision = revision,
-                baseSnapshotJson = baseJson,
-                patchJson = "{}",
-                optimisticJson = null,
-                createdAtEpochMs = host.nowEpochMillis(),
-                optimisticProjection = null,
-            ),
-        )
-        host.reportTransactionWriteMessage(null)
-        host.loadLocalRecords(budgetId)
-        return true
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(
-            localStorageFailureMessage(
-                error,
-                uiText(Res.string.session_delete_failed),
-            ),
-        )
-        host.loadLocalRecords(budgetId)
-        return false
-    } finally {
-        host.markSavingTransaction(false)
-    }
-}
+): Boolean =
+    savingTransaction(
+        {
+            val operationId = Uuid.random().toString()
+            localRepository.enqueueWrite(
+                LocalWriteRequest(
+                    operationId = operationId,
+                    idempotencyKey = group?.let { bulkIdempotencyKey(it, operationId) } ?: operationId,
+                    budgetId = budgetId,
+                    recordType = "transaction",
+                    recordId = transactionId,
+                    action = LocalWriteAction.DELETE,
+                    baseRevision = revision,
+                    baseSnapshotJson = baseJson,
+                    patchJson = "{}",
+                    optimisticJson = null,
+                    createdAtEpochMs = host.nowEpochMillis(),
+                    optimisticProjection = null,
+                ),
+            )
+            host.reportTransactionWriteMessage(null)
+            host.loadLocalRecords(budgetId)
+            true
+        },
+        { error ->
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_delete_failed)))
+            host.loadLocalRecords(budgetId)
+            false
+        },
+    )
 
 internal suspend fun deleteTransactionSelection(
     mobileSession: TandemMobileSession,

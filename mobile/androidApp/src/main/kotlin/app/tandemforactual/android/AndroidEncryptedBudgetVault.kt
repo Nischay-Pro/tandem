@@ -197,7 +197,7 @@ private fun passwordKey(
 ): SecretKeySpec {
     val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_BYTES * Byte.SIZE_BITS)
     return try {
-        SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded, "AES")
+        SecretKeySpec(SecretKeyFactory.getInstance(PBKDF2_ALGORITHM).generateSecret(spec).encoded, "AES")
     } finally {
         spec.clearPassword()
     }
@@ -218,9 +218,5 @@ private fun encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base
 private fun decode(value: String): ByteArray = Base64.decode(value, Base64.NO_WRAP)
 
 private const val VAULT_FILE = "tandem_budget_vaults"
-private const val TRANSFORMATION = "AES/GCM/NoPadding"
-private const val GCM_TAG_BITS = 128
 private const val KEY_BYTES = 32
-private const val SALT_BYTES = 16
-private const val PBKDF2_ITERATIONS = 310_000
 private const val VAULT_ENTRY_FIELDS = 4

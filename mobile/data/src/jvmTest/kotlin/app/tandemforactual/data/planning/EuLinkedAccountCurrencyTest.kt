@@ -27,9 +27,9 @@ class EuLinkedAccountCurrencyTest {
 
     @Test
     fun budgetCurrencyMovementsAndBalancesAreConvertedIntoThePlansCurrency() {
-        val salary = RetirementProgress.salary(profiles, RetirementTargets(), "PLN", tagged, rates)
+        val salary = RetirementCurrencies.salary(profiles, RetirementTargets(), "PLN", tagged, rates)
         assertEquals(SalaryLookup(Salary(5_000_000, "EUR"), emptySet()), salary)
-        val counted = RetirementProgress.countedMovements(profiles, movements, "EUR", "PLN", tagged, rates)
+        val counted = RetirementCurrencies.countedMovements(profiles, movements, "EUR", "PLN", tagged, rates)
         val converted =
             mapOf(
                 "eur" to listOf(AccountMovement("2026-03-01", 100_000)),
@@ -39,15 +39,15 @@ class EuLinkedAccountCurrencyTest {
         val rate = RetirementProgress.savingsRate(profiles, counted.movements, "2026-07-01", salary.salary!!)
         assertEquals(SavingsRate(200_000, 0, 5_000_000, "EUR"), rate)
         assertEquals(400, rate.basisPoints)
-        val balance = RetirementProgress.balanceIn("EUR", profiles, balances, "PLN", tagged, rates)
+        val balance = RetirementCurrencies.balanceIn("EUR", profiles, balances, "PLN", tagged, rates)
         assertEquals(ConvertedTotal(1_500_000, true, emptySet(), "2026-01-01"), balance)
     }
 
     @Test
     fun budgetCurrencyAccountsWithoutARateAreLeftOutAndNamed() {
-        val counted = RetirementProgress.countedMovements(profiles, movements, "EUR", "PLN", tagged, emptyList())
+        val counted = RetirementCurrencies.countedMovements(profiles, movements, "EUR", "PLN", tagged, emptyList())
         assertEquals(ConvertedMovements(mapOf("eur" to listOf(AccountMovement("2026-03-01", 100_000))), setOf("PLN")), counted)
-        val balance = RetirementProgress.balanceIn("EUR", profiles, balances, "PLN", tagged, emptyList())
+        val balance = RetirementCurrencies.balanceIn("EUR", profiles, balances, "PLN", tagged, emptyList())
         assertEquals(ConvertedTotal(1_000_000, false, setOf("PLN"), null), balance)
     }
 }

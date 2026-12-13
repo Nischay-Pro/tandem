@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.calendar.CivilCalendar
+
 /**
  * Actual's hybrid logical clock timestamp: `2015-04-24T22:23:42.123Z-1000-0123456789ABCDEF`. Strings sort in time order,
  * which Actual relies on for last-writer-wins merging.
@@ -23,13 +25,14 @@ data class ActualTimestamp(
     companion object {
         const val MAX_COUNTER = 0xFFFF
         private const val MAX_NODE_LENGTH = 16
+        private const val TIMESTAMP_PARTS = 5
 
         val zero = ActualTimestamp(0, 0, "0000000000000000")
 
         /** Parses Actual's 46-character form; null when it isn't a valid timestamp. */
         fun parse(value: String): ActualTimestamp? {
             val parts = value.split('-')
-            if (parts.size != 5) return null
+            if (parts.size != TIMESTAMP_PARTS) return null
             val millis = parseIsoMillis(parts.subList(0, 3).joinToString("-")) ?: return null
             val counter = parseLeadingHex(parts[3]) ?: return null
             val node = parts[4]
@@ -57,10 +60,7 @@ class HybridLogicalClock(
         val lOld = timestamp.millis
         val lNew = maxOf(lOld, physicalMillis)
         val cNew = if (lOld == lNew) timestamp.counter + 1 else 0
-        if (lNew - physicalMillis > maxDriftMillis) throw ClockDriftException("maximum clock drift exceeded")
-        if (cNew > ActualTimestamp.MAX_COUNTER) throw ClockOverflowException()
-        timestamp = timestamp.copy(millis = lNew, counter = cNew)
-        return timestamp
+        return advance(lNew, cNew, physicalMillis)
     }
 
     fun receive(
@@ -78,9 +78,17 @@ class HybridLogicalClock(
                 lNew == remote.millis -> remote.counter + 1
                 else -> 0
             }
-        if (lNew - physicalMillis > maxDriftMillis) throw ClockDriftException("maximum clock drift exceeded")
-        if (cNew > ActualTimestamp.MAX_COUNTER) throw ClockOverflowException()
-        timestamp = timestamp.copy(millis = lNew, counter = cNew)
+        return advance(lNew, cNew, physicalMillis)
+    }
+
+    private fun advance(
+        millis: Long,
+        counter: Int,
+        physicalMillis: Long,
+    ): ActualTimestamp {
+        if (millis - physicalMillis > maxDriftMillis) throw ClockDriftException("maximum clock drift exceeded")
+        if (counter > ActualTimestamp.MAX_COUNTER) throw ClockOverflowException()
+        timestamp = timestamp.copy(millis = millis, counter = counter)
         return timestamp
     }
 
@@ -92,35 +100,54 @@ class HybridLogicalClock(
 private fun parseLeadingHex(value: String): Int? {
     val digits = value.takeWhile { it.isDigit() || it.lowercaseChar() in 'a'..'f' }
     if (digits.isEmpty()) return null
-    return digits.toLongOrNull(16)?.let { if (it > Int.MAX_VALUE) Int.MAX_VALUE else it.toInt() }
+    return digits.toLongOrNull(HEX_RADIX)?.let { if (it > Int.MAX_VALUE) Int.MAX_VALUE else it.toInt() }
 }
 
+private const val HEX_RADIX = 16
 private const val MILLIS_PER_DAY = 86_400_000L
+private const val MILLIS_PER_HOUR = 3_600_000L
+private const val MILLIS_PER_MINUTE = 60_000L
+private const val MILLIS_PER_SECOND = 1000L
+private const val MINUTES_PER_HOUR = 60L
+private const val SECONDS_PER_MINUTE = 60L
+private const val LAST_HOUR = 23L
+private const val LAST_MINUTE = 59L
+private const val LAST_SECOND = 59L
+private const val YEAR_DIGITS = 4
+private const val FIELD_DIGITS = 2
+private const val MILLIS_DIGITS = 3
+private const val FIELDS_PER_DATE_OR_TIME = 3
 
 /** Formats epoch milliseconds like JavaScript's `toISOString()` for years 0–9999. */
 internal fun isoMillis(millis: Long): String {
     val days = millis.floorDiv(MILLIS_PER_DAY)
     val ofDay = millis.mod(MILLIS_PER_DAY)
     val (year, month, day) = civilFromDays(days)
-    val hours = ofDay / 3_600_000
-    val minutes = ofDay / 60_000 % 60
-    val seconds = ofDay / 1000 % 60
-    val ms = ofDay % 1000
-    return "${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}T${pad(hours, 2)}:${pad(minutes, 2)}:${pad(seconds, 2)}.${pad(ms, 3)}Z"
+    val date = "${pad(year, YEAR_DIGITS)}-${pad(month, FIELD_DIGITS)}-${pad(day, FIELD_DIGITS)}"
+    val hours = pad(ofDay / MILLIS_PER_HOUR, FIELD_DIGITS)
+    val minutes = pad(ofDay / MILLIS_PER_MINUTE % MINUTES_PER_HOUR, FIELD_DIGITS)
+    val seconds = pad(ofDay / MILLIS_PER_SECOND % SECONDS_PER_MINUTE, FIELD_DIGITS)
+    return "${date}T$hours:$minutes:$seconds.${pad(ofDay % MILLIS_PER_SECOND, MILLIS_DIGITS)}Z"
 }
 
 /** Parses exactly `YYYY-MM-DDTHH:MM:SS.sssZ`, the only form Actual writes into timestamps. */
 internal fun parseIsoMillis(value: String): Long? {
-    val match = ISO.matchEntire(value) ?: return null
-    val (y, mo, d, h, mi, s, ms) = match.destructured
-    val year = y.toLong()
-    val month = mo.toLong()
-    val day = d.toLong()
-    if (month !in 1..12 || day !in 1..daysInMonth(year, month) || h.toLong() > 23 || mi.toLong() > 59 || s.toLong() > 59) {
-        return null
+    val fields =
+        ISO
+            .matchEntire(value)
+            ?.groupValues
+            ?.drop(1)
+            ?.map(String::toLong) ?: return null
+    val (dateFields, timeFields, millisField) = fields.chunked(FIELDS_PER_DATE_OR_TIME)
+    val (year, month, day) = dateFields
+    val (hours, minutes, seconds) = timeFields
+    val validTime = hours <= LAST_HOUR && minutes <= LAST_MINUTE && seconds <= LAST_SECOND
+    return if (validTime && CivilCalendar.isDate(year.toInt(), month.toInt(), day.toInt())) {
+        daysFromCivil(year, month, day) * MILLIS_PER_DAY + hours * MILLIS_PER_HOUR + minutes * MILLIS_PER_MINUTE +
+            seconds * MILLIS_PER_SECOND + millisField.single()
+    } else {
+        null
     }
-    return daysFromCivil(year, month, day) * MILLIS_PER_DAY + h.toLong() * 3_600_000 + mi.toLong() * 60_000 + s.toLong() * 1000 +
-        ms.toLong()
 }
 
 private val ISO = Regex("""(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})Z""")
@@ -129,39 +156,3 @@ private fun pad(
     value: Long,
     width: Int,
 ): String = value.toString().padStart(width, '0')
-
-internal fun daysInMonth(
-    year: Long,
-    month: Long,
-): Long =
-    when (month) {
-        2L -> if (year % 4 == 0L && (year % 100 != 0L || year % 400 == 0L)) 29 else 28
-        4L, 6L, 9L, 11L -> 30
-        else -> 31
-    }
-
-// Howard Hinnant's days-from-civil algorithms.
-internal fun daysFromCivil(
-    year: Long,
-    month: Long,
-    day: Long,
-): Long {
-    val y = if (month <= 2) year - 1 else year
-    val era = y.floorDiv(400L)
-    val yoe = y - era * 400
-    val doy = (153 * (if (month > 2) month - 3 else month + 9) + 2) / 5 + day - 1
-    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
-    return era * 146_097 + doe - 719_468
-}
-
-internal fun civilFromDays(days: Long): Triple<Long, Long, Long> {
-    val z = days + 719_468
-    val era = z.floorDiv(146_097L)
-    val doe = z - era * 146_097
-    val yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365
-    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
-    val mp = (5 * doy + 2) / 153
-    val day = doy - (153 * mp + 2) / 5 + 1
-    val month = if (mp < 10) mp + 3 else mp - 9
-    return Triple(if (month <= 2) yoe + era * 400 + 1 else yoe + era * 400, month, day)
-}

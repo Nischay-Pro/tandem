@@ -21,7 +21,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
     amountMinor: Long,
     encryptionPassword: String?,
 ): Boolean {
-    if (amountMinor !in -9_007_199_254_740_991L..9_007_199_254_740_991L) {
+    if (amountMinor !in -JS_MAX_SAFE_INTEGER..JS_MAX_SAFE_INTEGER) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_too_large)
         return false
     }
@@ -77,7 +77,7 @@ internal suspend fun BudgetEdits.applyBudgetTemplate(
     assignments: List<Pair<String, Long>>,
     encryptionPassword: String?,
 ): Boolean {
-    if (assignments.isEmpty() || assignments.size > 500 || assignments.any { it.second < 0L }) {
+    if (assignments.isEmpty() || assignments.size > MAX_TEMPLATE_CATEGORIES || assignments.any { it.second < 0L }) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_template_invalid)
         return false
     }
@@ -176,3 +176,8 @@ internal suspend fun BudgetEdits.setBudgetType(
         buildJsonObject { put("type", type) },
         encryptionPassword,
     )
+
+/** Actual runs on JavaScript, which keeps whole numbers exact only up to `Number.MAX_SAFE_INTEGER`. */
+private const val JS_MAX_SAFE_INTEGER = 9_007_199_254_740_991L
+
+private const val MAX_TEMPLATE_CATEGORIES = 500

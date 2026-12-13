@@ -39,7 +39,7 @@ internal suspend fun BudgetEdits.importStatementTransactions(
     transactions: List<StatementImportItem>,
     encryptionPassword: String?,
 ): Boolean {
-    if (transactions.isEmpty() || transactions.size > 1_000) {
+    if (transactions.isEmpty() || transactions.size > MAX_STATEMENT_IMPORT_ROWS) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_statement_rows_range)
         return false
     }
@@ -80,3 +80,5 @@ internal suspend fun BudgetEdits.deviceWriteHistory(budgetId: String): List<Outb
         ?.filter { it.recordType == "transaction" }
         ?.sortedByDescending { it.updatedAtEpochMs }
         .orEmpty()
+
+private const val MAX_STATEMENT_IMPORT_ROWS = 1_000
