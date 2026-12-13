@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeys
-import app.tandemforactual.ui.core.KEY_BYTES
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -30,7 +30,7 @@ internal sealed interface RecoveryKeyScan {
 internal fun recoveryKeyBudgetTag(budgetId: String): String =
     PlanningKeys
         .hkdf(budgetId.encodeToByteArray(), ByteArray(0), budgetTagInfo, BUDGET_TAG_BYTES)
-        .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+        .toHexString()
 
 /** The QR code text that hands [key] to a new device: a version, the budget's tag and the key, nothing else. */
 @OptIn(ExperimentalEncodingApi::class)
@@ -60,7 +60,7 @@ internal fun readRecoveryKeyQr(
             .split('&')
             .filter { '=' in it }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
-    val key = fields["k"]?.let { runCatching { Base64.UrlSafe.decode(it) }.getOrNull() }?.takeIf { it.size == KEY_BYTES }
+    val key = fields["k"]?.let { runCatching { Base64.UrlSafe.decode(it) }.getOrNull() }?.takeIf { it.size == PlanningCipher.KEY_BYTES }
     return when {
         version == null || version < VERSION -> RecoveryKeyScan.NotRecoveryKey
         version > VERSION -> RecoveryKeyScan.NewerVersion

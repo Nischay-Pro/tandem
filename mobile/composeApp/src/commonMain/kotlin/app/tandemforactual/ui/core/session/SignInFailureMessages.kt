@@ -21,11 +21,11 @@ internal fun signInOptionsFailureMessage(
     deviceOffline: Boolean = DeviceConnectivity.isOffline,
 ): UiText =
     when {
-        httpStatus == 401 || httpStatus == 403 -> {
+        httpStatus == HttpStatus.UNAUTHORIZED || httpStatus == HttpStatus.FORBIDDEN -> {
             uiText(Res.string.session_sign_in_access_gate)
         }
 
-        httpStatus != null && httpStatus in 200..399 && errorCode in NOT_ACTUAL_CODES -> {
+        httpStatus != null && httpStatus in HttpStatus.SUCCESS_OR_REDIRECT && errorCode in NOT_ACTUAL_CODES -> {
             uiText(Res.string.session_sign_in_not_actual)
         }
 

@@ -11,6 +11,7 @@ internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.entries.map { it.firstVer
 internal val MINIMUM_ACTUAL_VERSION = SUPPORTED_ACTUAL_RELEASES.first()
 
 private const val FIRST_CALENDAR_YEAR = 2024
+private const val MONTHS_IN_YEAR = 12
 private val THREE_PART_VERSION = Regex("""(\d{1,9})\.(\d{1,9})\.(\d{1,9})""")
 private val TANDEM_VERSION = Regex("""(\d{4})\.([1-9]\d?)\.(0|[1-9]\d{0,8})(?:-nightly\.(\d{1,9})|(-local))?""")
 
@@ -54,7 +55,7 @@ internal fun parseReleaseVersion(text: String?): ReleaseVersion? {
 /** A release, nightly or local Tandem version; anything else is unknown. */
 internal fun parseTandemBuild(text: String?): TandemBuild? {
     val (year, month, patch, run, local) = text?.trim()?.let(TANDEM_VERSION::matchEntire)?.destructured ?: return null
-    if (year.toInt() < FIRST_CALENDAR_YEAR || month.toInt() > 12) return null
+    if (year.toInt() < FIRST_CALENDAR_YEAR || month.toInt() > MONTHS_IN_YEAR) return null
     return TandemBuild(ReleaseVersion(year.toInt(), month.toInt(), patch.toInt()), run.toIntOrNull(), local.isNotEmpty())
 }
 

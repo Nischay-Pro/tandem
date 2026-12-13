@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.ui.core.MAX_CRASH_REPORTS
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.iosVersionName
 import app.tandemforactual.ui.core.session.CrashReports
 import app.tandemforactual.ui.core.session.crashReportText
@@ -37,7 +38,7 @@ class IosCrashReports : CrashReports {
     @OptIn(BetaInteropApi::class)
     private fun record(error: Throwable) {
         NSFileManager.defaultManager.createDirectoryAtPath(directory, true, null, null)
-        val millis = (NSDate().timeIntervalSince1970 * 1000).toLong()
+        val millis = (NSDate().timeIntervalSince1970 * MILLIS_PER_SECOND).toLong()
         val text =
             crashReportText(
                 appVersion = iosVersionName(),

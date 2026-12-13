@@ -77,7 +77,7 @@ private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) 
     budgetDisplaySettings = localRepository.readBudgetDisplaySettings(budgetId)
     coroutineScope {
         launch {
-            localRepository.observeRecentRecords(budgetId, "transaction", 50).collect { transactionRecords = it }
+            localRepository.observeRecentRecords(budgetId, "transaction", RECENT_TRANSACTION_COUNT).collect { transactionRecords = it }
         }
         launch {
             localRepository.observeUncategorizedTransactions(budgetId).collect { uncategorizedTransactionRecords = it }
@@ -125,8 +125,8 @@ internal suspend fun TandemMobileSession.observeSelectedBudgetMonth(
     selectedBudgetMonthObservationKey = observationKey
     selectedBudgetMonthRecord = null
     isLoadingSelectedBudgetMonth = true
-    val localRepository = repository
-    if (localRepository == null || budgetId.isBlank() || monthId.isBlank() || !isCurrentIdentityCacheOwner()) {
+    val localRepository = repository?.takeIf { budgetId.isNotBlank() && monthId.isNotBlank() && isCurrentIdentityCacheOwner() }
+    if (localRepository == null) {
         isLoadingSelectedBudgetMonth = false
         return
     }
@@ -176,3 +176,5 @@ internal fun TandemMobileSession.hasLoadedBudget(budgetId: String): Boolean =
                     budgetId
             }
         }
+
+private const val RECENT_TRANSACTION_COUNT = 50

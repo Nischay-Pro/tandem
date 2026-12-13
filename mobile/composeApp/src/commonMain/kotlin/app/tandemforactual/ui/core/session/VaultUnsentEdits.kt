@@ -36,7 +36,7 @@ internal fun TandemMobileSession.watchVaultUnsentEdits(budgetId: String) {
     vaultUnsentEditsWatch?.cancel()
     vaultUnsentEditsWatch =
         sessionScope.launch {
-            runCatchingExceptCancellation {
+            expectedResult {
                 repository
                     .observePendingWrites(budgetId)
                     .map { writes -> writes.any { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES } }

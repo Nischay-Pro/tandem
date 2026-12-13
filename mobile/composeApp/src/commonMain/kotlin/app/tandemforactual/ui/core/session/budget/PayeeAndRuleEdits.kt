@@ -5,12 +5,14 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.createBudgetRule
 import app.tandemforactual.api.client.manageBudgetRule
 import app.tandemforactual.data.store.latestCategoryForPayee
+import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.enqueueIfMissing
+import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -38,30 +40,53 @@ internal suspend fun BudgetEdits.createBudgetPayee(
 ): String? {
     val messageOwner = host.feedback.currentBudgetActionMessageOwner
     val cleanName = name.trim()
-    if (cleanName.isBlank()) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_required)
-        return null
+    if (refusesNewPayee(budgetId, cleanName, messageOwner)) return null
+    val existingId = host.payeeRecords.firstOrNull { it.recordName()?.equals(cleanName, ignoreCase = true) == true }?.recordId
+    return existingId ?: queueNewPayee(budgetId, cleanName, encryptionPassword, messageOwner)
+}
+
+private suspend fun BudgetEdits.refusesNewPayee(
+    budgetId: String,
+    cleanName: String,
+    messageOwner: AppRouteEntry?,
+): Boolean {
+    when {
+        cleanName.isBlank() -> {
+            host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_required)
+        }
+
+        cleanName.length > MAX_NAME_LENGTH -> {
+            host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_too_long)
+        }
+
+        host.refuseWriteInReadOnlyMode() -> {
+            host.feedback.budgetActionMessage = host.transactionWriteMessage
+        }
+
+        budgetId.isBlank() -> {
+            host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_first)
+        }
+
+        !host.isCurrentIdentityCacheOwner() -> {
+            host.feedback.setBudgetActionMessage(
+                uiText(Res.string.session_budget_action_wrong_account),
+                ownerRoute = messageOwner,
+            )
+        }
+
+        else -> {
+            return false
+        }
     }
-    if (cleanName.length > 100) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_too_long)
-        return null
-    }
-    if (host.refuseWriteInReadOnlyMode()) {
-        host.feedback.budgetActionMessage = host.transactionWriteMessage
-        return null
-    }
-    if (budgetId.isBlank()) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_first)
-        return null
-    }
-    if (!host.isCurrentIdentityCacheOwner()) {
-        host.feedback.setBudgetActionMessage(
-            uiText(Res.string.session_budget_action_wrong_account),
-            ownerRoute = messageOwner,
-        )
-        return null
-    }
-    host.payeeRecords.firstOrNull { it.recordName()?.equals(cleanName, ignoreCase = true) == true }?.let { return it.recordId }
+    return true
+}
+
+private suspend fun BudgetEdits.queueNewPayee(
+    budgetId: String,
+    cleanName: String,
+    encryptionPassword: String?,
+    messageOwner: AppRouteEntry?,
+): String? {
     val localPayeeId = "local-payee-${Uuid.random()}"
     val queued =
         queue.persistBudgetReorderQueueMutation { queue ->
@@ -101,41 +126,8 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
     categoryId: String? = null,
 ): Boolean {
     val cleanName = name?.trim()
-    if (action == "rename" && cleanName.isNullOrBlank()) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_required)
-        return false
-    }
-    if (cleanName != null && cleanName.length > 100) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_too_long)
-        return false
-    }
-    if (action == "merge" && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId)) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_merge_target_required)
-        return false
-    }
-    val kind =
-        when (action) {
-            "rename" -> {
-                BudgetReorderKind.RENAME_PAYEE
-            }
-
-            "merge" -> {
-                BudgetReorderKind.MERGE_PAYEE
-            }
-
-            "delete" -> {
-                BudgetReorderKind.DELETE_PAYEE
-            }
-
-            "default-category" -> {
-                BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY
-            }
-
-            else -> {
-                host.feedback.budgetActionMessage = uiText(Res.string.session_payee_change_unsupported)
-                return false
-            }
-        }
+    val kind = payeeChangeKind(action)
+    if (refusesPayeeChange(action, kind, cleanName, payeeId, targetPayeeId) || kind == null) return false
     return queue.enqueueOfflineBudgetMutation(
         budgetId = budgetId,
         kind = kind,
@@ -151,6 +143,48 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
         encryptionPassword = encryptionPassword,
         name = cleanName,
     )
+}
+
+private fun payeeChangeKind(action: String): BudgetReorderKind? =
+    when (action) {
+        "rename" -> BudgetReorderKind.RENAME_PAYEE
+        "merge" -> BudgetReorderKind.MERGE_PAYEE
+        "delete" -> BudgetReorderKind.DELETE_PAYEE
+        "default-category" -> BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY
+        else -> null
+    }
+
+private fun BudgetEdits.refusesPayeeChange(
+    action: String,
+    kind: BudgetReorderKind?,
+    cleanName: String?,
+    payeeId: String,
+    targetPayeeId: String?,
+): Boolean {
+    val refusal =
+        when {
+            action == "rename" && cleanName.isNullOrBlank() -> {
+                Res.string.session_payee_name_required
+            }
+
+            cleanName != null && cleanName.length > MAX_NAME_LENGTH -> {
+                Res.string.session_payee_name_too_long
+            }
+
+            action == "merge" && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId) -> {
+                Res.string.session_payee_merge_target_required
+            }
+
+            kind == null -> {
+                Res.string.session_payee_change_unsupported
+            }
+
+            else -> {
+                null
+            }
+        }
+    refusal?.let { host.feedback.budgetActionMessage = uiText(it) }
+    return refusal != null
 }
 
 internal suspend fun BudgetEdits.createQueuedBudgetPayee(request: QueuedBudgetReorder): String? {

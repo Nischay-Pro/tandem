@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -31,7 +32,7 @@ internal fun receiptPhotosAlmostFull(
     settings: ReceiptPhotoSettings,
     usage: ReceiptPhotoUsage,
 ): Long? {
-    val limit = settings.limitMegabytes.toLong() * 1024 * 1024
+    val limit = settings.limitMegabytes * BYTES_PER_MEGABYTE
     return limit.takeIf { it > 0 && usage.bytes >= it * ALMOST_FULL }
 }
 

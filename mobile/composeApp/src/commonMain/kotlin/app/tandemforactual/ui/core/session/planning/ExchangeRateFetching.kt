@@ -16,6 +16,7 @@ import app.tandemforactual.data.planning.save
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_fx_bad_response
 import app.tandemforactual.ui.generated.resources.session_fx_invalid_address
@@ -26,7 +27,6 @@ import app.tandemforactual.ui.generated.resources.session_fx_save_failed
 import app.tandemforactual.ui.generated.resources.session_fx_subject_server
 import app.tandemforactual.ui.generated.resources.session_fx_unknown_currency
 import app.tandemforactual.ui.generated.resources.session_fx_unreachable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /** Opens an exchange-rate source at a server address; blank means Frankfurter’s public server. */
@@ -59,19 +59,28 @@ data class ExchangeRateFetching(
     ): ExchangeRateFetching {
         if (!enabled || checked == key) return this
         return try {
-            val rates = source(server)
-            try {
-                planning.fetchExchangeRates(budgetId, budgetCurrency, rates, today, historyStart)
-            } finally {
-                (rates as? AutoCloseable)?.close()
-            }
-            copy(checked = key, fetchedOn = today, error = "")
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            val transient = error is ExchangeRateException.Unreachable || error is ExchangeRateException.RateLimited
-            copy(checked = if (transient) checked else key, error = failureCode(error))
+            recoverExpected(
+                {
+                    val rates = source(server)
+                    try {
+                        planning.fetchExchangeRates(budgetId, budgetCurrency, rates, today, historyStart)
+                    } finally {
+                        (rates as? AutoCloseable)?.close()
+                    }
+                    copy(checked = key, fetchedOn = today, error = "")
+                },
+            ) { failed(it, key) }
+        } catch (error: ExchangeRateException) {
+            failed(error, key)
         }
+    }
+
+    private fun failed(
+        error: Exception,
+        key: String,
+    ): ExchangeRateFetching {
+        val transient = error is ExchangeRateException.Unreachable || error is ExchangeRateException.RateLimited
+        return copy(checked = if (transient) checked else key, error = failureCode(error))
     }
 
     /** What went wrong with the last fetch, in plain words, or null when it worked. */

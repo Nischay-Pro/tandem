@@ -2,13 +2,10 @@ package app.tandemforactual.ui.core.session.transactions
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.LocalRecordProjection
-import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
@@ -25,7 +22,6 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.stringValue
-import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
@@ -48,13 +44,6 @@ import app.tandemforactual.ui.generated.resources.session_transaction_save_uncon
 import app.tandemforactual.ui.generated.resources.session_transaction_saved_waiting
 import app.tandemforactual.ui.generated.resources.session_transaction_saved_waiting_long
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 internal suspend fun TransactionController.createTransaction(
     budgetId: String,
@@ -72,12 +61,7 @@ internal suspend fun TransactionController.createTransaction(
     rulesSetCategory: Boolean = false,
     transactionId: String = "tandem:${Uuid.random()}",
 ): Boolean {
-    host.reportTransactionWriteMessage(null)
-    if (host.refuseWriteInReadOnlyMode()) return false
-    if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_add_transaction_wrong_account))
-        return false
-    }
+    if (refuseTransactionWrite(uiText(Res.string.session_add_transaction_wrong_account))) return false
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false
     val date = validNewTransactionDate(dateText, confirmedFutureDate) ?: return false
     val localRepository = host.repository
@@ -99,88 +83,32 @@ internal suspend fun TransactionController.createTransaction(
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 
-private fun TransactionController.prepareNewTransactionWriteRequest(
-    budgetId: String,
-    transactionId: String,
-    target: ValidatedNewTransactionTarget,
-    amount: Long,
-    date: String,
-    payeeId: String?,
-    notes: String,
-    rulesSetCategory: Boolean,
-): LocalWriteRequest {
-    val operationId = Uuid.random().toString()
-    val split = target.splitLines?.let(::splitLinesJson)
-    val requestedCategoryId = target.categoryId.takeIf { split == null }
-    val patch =
-        newTransactionPatch(target.account, amount, date, payeeId, requestedCategoryId, notes)
-            .withSplit(split)
-            .let { if (rulesSetCategory) JsonObject(it + (RULES_SET_CATEGORY to JsonPrimitive(true))) else it }
-    val optimistic =
-        newTransactionOptimistic(
-            transactionId,
-            target.account,
-            amount,
-            date,
-            payeeId,
-            requestedCategoryId,
-            notes,
-        ).withSplit(split)
-    return newTransactionWriteRequest(
-        operationId,
-        budgetId,
-        transactionId,
-        target.account,
-        amount,
-        date,
-        payeeId,
-        requestedCategoryId,
-        patch,
-        optimistic,
-    )
-}
-
 private suspend fun TransactionController.saveNewTransaction(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     encryptionPassword: String?,
     writeRequest: LocalWriteRequest,
-): Boolean {
-    host.markSavingTransaction(true)
-    try {
-        localRepository.enqueueWrite(writeRequest)
-        val summary =
-            if (host.budgetQueue.hasPendingTransactionDependency(budgetId)) {
-                null
-            } else {
-                host.synchronize(budgetId, encryptionPassword)
-            }
-        val savedWrite = localRepository.findWrite(writeRequest.operationId)
-        host.reportTransactionWriteMessage(newTransactionSaveMessage(savedWrite?.status, summary))
-        host.loadLocalRecords(budgetId)
-        return savedWrite?.status in setOf("committed", "queued")
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        host.reportTransactionWriteMessage(
-            localStorageFailureMessage(
-                error,
-                uiText(Res.string.session_transaction_save_unconfirmed),
-            ),
-        )
-        host.loadLocalRecords(budgetId)
-        return false
-    } finally {
-        host.markSavingTransaction(false)
-    }
-}
-
-/** Account and applicable transaction fields after filtering and validation. */
-private data class ValidatedNewTransactionTarget(
-    val account: BudgetRecordEntity,
-    val categoryId: String?,
-    val splitLines: List<Pair<Long, String>>?,
-)
+): Boolean =
+    savingTransaction(
+        {
+            localRepository.enqueueWrite(writeRequest)
+            val summary =
+                if (host.budgetQueue.hasPendingTransactionDependency(budgetId)) {
+                    null
+                } else {
+                    host.synchronize(budgetId, encryptionPassword)
+                }
+            val savedWrite = localRepository.findWrite(writeRequest.operationId)
+            host.reportTransactionWriteMessage(newTransactionSaveMessage(savedWrite?.status, summary))
+            host.loadLocalRecords(budgetId)
+            savedWrite?.status in setOf("committed", "queued")
+        },
+        { error ->
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_transaction_save_unconfirmed)))
+            host.loadLocalRecords(budgetId)
+            false
+        },
+    )
 
 private fun TransactionController.validatedNewTransactionTarget(
     budgetId: String,
@@ -318,54 +246,6 @@ private fun TransactionController.validateNewTransactionCategory(
     return true
 }
 
-private fun newTransactionPatch(
-    account: BudgetRecordEntity,
-    amount: Long,
-    date: String,
-    payeeId: String?,
-    requestedCategoryId: String?,
-    notes: String,
-): JsonObject =
-    buildJsonObject {
-        put("account", account.recordId)
-        put("amount", amount)
-        put("date", date)
-        put("payee", payeeId?.let(::JsonPrimitive) ?: JsonNull)
-        put("category", requestedCategoryId?.let(::JsonPrimitive) ?: JsonNull)
-        put("notes", notes)
-        put("cleared", false)
-    }
-
-private fun newTransactionOptimistic(
-    transactionId: String,
-    account: BudgetRecordEntity,
-    amount: Long,
-    date: String,
-    payeeId: String?,
-    categoryId: String?,
-    notes: String,
-): JsonObject =
-    buildJsonObject {
-        put("id", transactionId)
-        put("account", account.recordId)
-        put("amount", amount)
-        put("date", date)
-        put("payee", payeeId?.let(::JsonPrimitive) ?: JsonNull)
-        put("category", categoryId?.let(::JsonPrimitive) ?: JsonNull)
-        put("notes", notes)
-        put("cleared", false)
-        put("reconciled", JsonNull)
-        put("importedId", JsonNull)
-        put("importedPayee", JsonNull)
-        put("startingBalance", JsonNull)
-        put("schedule", JsonNull)
-        put("transferId", JsonNull)
-        put("isParent", false)
-        put("isChild", false)
-        put("parentId", JsonNull)
-        put("subtransactions", JsonArray(emptyList()))
-    }
-
 private fun newTransactionSaveMessage(
     status: String?,
     summary: BudgetSyncSummary?,
@@ -398,59 +278,4 @@ private fun newTransactionSaveMessage(
                 uiText(Res.string.session_transaction_saved_waiting_long)
             }
         }
-    }
-
-private fun TransactionController.newTransactionWriteRequest(
-    operationId: String,
-    budgetId: String,
-    transactionId: String,
-    account: BudgetRecordEntity,
-    amount: Long,
-    date: String,
-    payeeId: String?,
-    requestedCategoryId: String?,
-    patch: JsonObject,
-    optimistic: JsonObject,
-): LocalWriteRequest =
-    LocalWriteRequest(
-        operationId = operationId,
-        idempotencyKey = operationId,
-        budgetId = budgetId,
-        recordType = "transaction",
-        recordId = transactionId,
-        action = LocalWriteAction.CREATE,
-        baseRevision = null,
-        baseSnapshotJson = null,
-        patchJson = patch.toString(),
-        optimisticJson = optimistic.toString(),
-        createdAtEpochMs = host.nowEpochMillis(),
-        optimisticProjection =
-            LocalRecordProjection(
-                recordDate = date,
-                accountId = account.recordId,
-                categoryId = requestedCategoryId,
-                payeeId = payeeId,
-                amountMinor = amount,
-                budgetMonth = date.take(7),
-            ),
-    )
-
-/** A split's lines as the outbox sends them: each an amount and a category. */
-private fun splitLinesJson(lines: List<Pair<Long, String>>): JsonArray =
-    JsonArray(
-        lines.map { (amount, category) ->
-            buildJsonObject {
-                put("amount", amount)
-                put("category", category)
-            }
-        },
-    )
-
-private fun JsonObject.withSplit(split: JsonArray?): JsonObject =
-    if (split ==
-        null
-    ) {
-        this
-    } else {
-        JsonObject(this + ("subtransactions" to split))
     }

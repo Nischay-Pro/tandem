@@ -1,0 +1,155 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.data.store.hasCachedSnapshot
+import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readSyncState
+import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.ui.core.CAPABILITIES_REFRESH_MILLIS
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budgets_load_failed
+import app.tandemforactual.ui.generated.resources.session_budgets_load_failed_address
+import app.tandemforactual.ui.generated.resources.session_credential_expired
+import app.tandemforactual.ui.generated.resources.session_local_server_invalid
+import app.tandemforactual.ui.generated.resources.session_saved_budget
+import app.tandemforactual.ui.generated.resources.session_saved_budget_currency
+import org.jetbrains.compose.resources.getString
+
+/** Each budget's sync state on this device; an encrypted budget that isn't open keeps its state locked. */
+internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String): List<BudgetSyncOverview> {
+    val main = mainStorage?.repository
+    return budgets.map { budget ->
+        val open = budget.budgetId == openBudgetId
+        val writes = if (open) pendingWrites else main?.readPendingWrites(budget.budgetId).orEmpty()
+        val sync = if (open) localSyncState else main?.readSyncState(budget.budgetId)
+        BudgetSyncOverview(
+            budgetId = budget.budgetId,
+            name = budget.name,
+            open = open,
+            locked = budget.isEncrypted && !open,
+            lastSyncedAtEpochMs = sync?.lastSyncedAtEpochMs,
+            failed = sync?.lastErrorCode != null,
+            waiting = writes.count { it.status == "queued" || it.status == "sending" },
+            needsReview = writes.count { it.status == "uncertain" || it.status == "conflict" || it.status == "rejected" },
+        )
+    }
+}
+
+internal fun TandemMobileSession.syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
+
+/** Sends unconfirmed edits again, then retries bank links that failed and planning sync that's waiting. */
+internal suspend fun TandemMobileSession.retryFailedWork(
+    budgetId: String,
+    encryptionPassword: String?,
+) {
+    if (refuseWriteInReadOnlyMode()) return
+    val localRepository = repository ?: return
+    pendingWrites
+        .filter { it.budgetId == budgetId && it.status == "uncertain" && it.recordType == "transaction" }
+        .forEach { expectedResult { localRepository.retryUncertainWrite(it.operationId) } }
+    synchronize(budgetId, encryptionPassword)
+    loadLocalRecords(budgetId)
+    if (banking.linkedAccountsForBudget(budgetId).any { it.failure != null }) banking.runBankSync(budgetId, encryptionPassword)
+    if (planning.syncStatus.retryable) planning.sync(budgetId)
+}
+
+internal suspend fun TandemMobileSession.loadBudgets() {
+    budgetError = null
+    isLoadingBudgets = true
+    try {
+        recoverExpected({ loadBudgetCatalog() }) { error -> reportBudgetCatalogFailure(error) }
+    } finally {
+        isLoadingBudgets = false
+    }
+}
+
+private suspend fun TandemMobileSession.loadBudgetCatalog() {
+    budgets = apiClient.listBudgets()
+    budgetCatalogLoaded = true
+    budgetCatalogVersion += 1
+    isServerReachable = true
+    budgetQueue.retryQueuedBudgetReorders()
+    schedules.retryQueuedScheduleActions()
+}
+
+private suspend fun TandemMobileSession.reportBudgetCatalogFailure(error: Exception) {
+    if (error is TandemApiException) {
+        isServerReachable = error.indicatesTandemReachable()
+        isUsingLocalServer = apiClient.isUsingLocalServer
+        budgetError = error.userFacingMessage(uiText(Res.string.session_budgets_load_failed))
+        if (error.errorCode == "invalid_device_credential") {
+            apiClient.forgetSession()
+            authenticatedDevice = null
+            budgets = emptyList()
+            credentialStorageError = uiText(Res.string.session_credential_expired)
+            clearStoredCredential()
+        }
+    } else {
+        isServerReachable = false
+        budgetError =
+            apiFailureMessage(
+                "network-error",
+                null,
+                ApiFailureContext.SIGN_IN,
+                uiText(Res.string.session_budgets_load_failed_address),
+            )
+    }
+}
+
+internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalogItem> {
+    val localRepository = repository ?: return emptyList()
+    if (isSigningIn || !isCurrentIdentityCacheOwner()) {
+        cachedBudgets = emptyList()
+        return emptyList()
+    }
+    val cached =
+        localRepository.findCachedBudgetIds().map { budgetId ->
+            val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode
+            BudgetCatalogItem(
+                budgetId = budgetId,
+                name =
+                    sampleBudgetName(budgetId)?.let { getString(it) }
+                        ?: currencyCode?.let { getString(Res.string.session_saved_budget_currency, it) }
+                        ?: getString(Res.string.session_saved_budget),
+                isEncrypted = false,
+            )
+        }
+    cachedBudgets = cached
+    return cached
+}
+
+internal suspend fun TandemMobileSession.hasCachedBudgetSnapshot(budgetId: String): Boolean =
+    budgetId.isNotBlank() &&
+        budgetId == budgetId.trim() &&
+        isCurrentIdentityCacheOwner() &&
+        repository?.hasCachedSnapshot(budgetId) == true
+
+internal suspend fun TandemMobileSession.refreshServerCapabilities(force: Boolean = false) {
+    if (!force && nowEpochMillis() - capabilitiesCheckedAtEpochMs < CAPABILITIES_REFRESH_MILLIS) return
+    val latest = apiClient.readServerCapabilities() ?: return
+    capabilitiesCheckedAtEpochMs = nowEpochMillis()
+    if (latest != serverCapabilities) {
+        serverCapabilities = latest
+        budgetQueue.budgetReorderRetrySignal += 1
+    }
+}
+
+internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boolean {
+    localServerError = null
+    try {
+        apiClient.setLocalServerUrl(url)
+    } catch (_: TandemApiException) {
+        localServerError = uiText(Res.string.session_local_server_invalid)
+        isUsingLocalServer = false
+        return false
+    }
+    val stored = apiClient.exportStoredSession()
+    isUsingLocalServer = !url.isNullOrBlank() && apiClient.refreshLocalServer()
+    if (apiClient.exportStoredSession() != stored) persistCurrentSession()
+    return isUsingLocalServer
+}

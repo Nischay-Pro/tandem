@@ -9,10 +9,10 @@ import app.tandemforactual.ui.core.BUDGET_PERIODIC_SYNC_INTERVAL_MS
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.platform.runDueAutomaticBackup
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.session.refreshServerCapabilities
 import app.tandemforactual.ui.core.session.refreshServerVersions
-import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -34,7 +34,7 @@ internal fun ForegroundEffects(
     }
     LaunchedEffect(isAppInForeground, state.settingsStorageReady) {
         if (!isAppInForeground || !state.settingsStorageReady) return@LaunchedEffect
-        runCatchingExceptCancellation { runDueAutomaticBackup() }
+        expectedResult { runDueAutomaticBackup() }
         mobileSession.preferencesStore?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
     }
     LaunchedEffect(mobileSession.budgets) {

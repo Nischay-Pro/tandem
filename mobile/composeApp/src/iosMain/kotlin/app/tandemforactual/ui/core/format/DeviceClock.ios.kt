@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.APPLE_REFERENCE_DATE_UNIX_SECONDS
 import app.tandemforactual.ui.core.MILLIS_PER_HOUR
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.MINUTES_PER_HOUR
 import app.tandemforactual.ui.core.MIN_MILLIS_UNTIL_NEXT_DAY
 import platform.Foundation.NSCalendar
@@ -22,12 +23,12 @@ internal actual fun platformMillisUntilNextDay(): Long {
     val calendar = NSCalendar.currentCalendar
     val now = NSDate()
     val tomorrow = calendar.dateByAddingUnit(NSCalendarUnitDay, value = 1, toDate = now, options = 0u) ?: return MILLIS_PER_HOUR
-    val millis = ((calendar.startOfDayForDate(tomorrow).timeIntervalSince1970 - now.timeIntervalSince1970) * 1_000.0).toLong()
+    val millis = ((calendar.startOfDayForDate(tomorrow).timeIntervalSince1970 - now.timeIntervalSince1970) * MILLIS_PER_SECOND).toLong()
     return millis.coerceAtLeast(MIN_MILLIS_UNTIL_NEXT_DAY)
 }
 
 internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String {
-    val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)
+    val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / MILLIS_PER_SECOND - APPLE_REFERENCE_DATE_UNIX_SECONDS)
     return formatIsoDate(date)
 }
 

@@ -8,7 +8,9 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetActionFeedbackState
 import app.tandemforactual.ui.core.session.SessionHost
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import app.tandemforactual.ui.core.session.userFacingMessage
 import app.tandemforactual.ui.core.state.AppRouteEntry
@@ -22,7 +24,6 @@ import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_ac
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +35,8 @@ internal data class BudgetActionOutcome(
     val httpStatus: Int?,
     val errorCode: String?,
 )
+
+private val NOT_SENT = BudgetActionOutcome(appliedButRefreshFailed = false, shouldRetry = true, httpStatus = null, errorCode = null)
 
 /** Collects the outcome of the budget actions run inside [recordBudgetActionOutcome]. */
 private class BudgetActionOutcomeRecorder : AbstractCoroutineContextElement(Key) {
@@ -147,75 +150,32 @@ internal class BudgetActionRunner(
         action: suspend () -> Unit,
     ): Boolean {
         val recorder = currentCoroutineContext()[BudgetActionOutcomeRecorder]
+        recorder?.outcome = NOT_SENT
+        if (isPerformingBudgetAction && recorder == null) {
+            setBudgetActionMessage(
+                uiText(Res.string.session_budget_action_busy),
+                InlineMessageKind.INFO,
+                messageOwner ?: budgetActionFeedbackState.currentRouteEntry,
+            )
+        }
+        return !isPerformingBudgetAction &&
+            sendUnlessRefused(budgetId, encryptionPassword, failureMessage, messageOwner, action) { recorder?.outcome = it }
+    }
 
-        fun record(outcome: BudgetActionOutcome) {
-            recorder?.outcome = outcome
-        }
-        val notSent = BudgetActionOutcome(appliedButRefreshFailed = false, shouldRetry = true, httpStatus = null, errorCode = null)
-        record(notSent)
-        if (isPerformingBudgetAction) {
-            if (recorder == null) {
-                setBudgetActionMessage(
-                    uiText(Res.string.session_budget_action_busy),
-                    InlineMessageKind.INFO,
-                    messageOwner ?: budgetActionFeedbackState.currentRouteEntry,
-                )
-            }
-            return false
-        }
+    private suspend fun sendUnlessRefused(
+        budgetId: String,
+        encryptionPassword: String?,
+        failureMessage: UiText,
+        messageOwner: AppRouteEntry?,
+        action: suspend () -> Unit,
+        record: (BudgetActionOutcome) -> Unit,
+    ): Boolean {
         budgetActionMessage = null
         budgetActionWasAppliedButRefreshFailed = false
         if (refusedBeforeSending(budgetId, messageOwner)) return false
         isPerformingBudgetAction = true
-        var actionApplied = false
-        try {
-            host.apiClient.withExclusiveSession {
-                action()
-                actionApplied = true
-            }
-            if (host.synchronize(budgetId, encryptionPassword, background = suppressBudgetActionFeedback) == null) {
-                record(notSent.copy(appliedButRefreshFailed = true, shouldRetry = false))
-                reportAppliedButNotRefreshed(
-                    budgetId,
-                    encryptionPassword,
-                    messageOwner,
-                    host.syncError ?: uiText(Res.string.session_budget_action_refresh_failed),
-                )
-                return false
-            }
-            record(notSent.copy(shouldRetry = false))
-            budgetActionRetryAction = null
-            return true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: TandemApiException) {
-            val shouldRetry = shouldKeepBudgetMutationQueued(error.httpStatus)
-            record(
-                BudgetActionOutcome(
-                    appliedButRefreshFailed = actionApplied,
-                    shouldRetry = shouldRetry,
-                    httpStatus = error.httpStatus,
-                    errorCode = error.errorCode,
-                ),
-            )
-            host.markServerReachable(error.httpStatus != null && !shouldRetry)
-            val failure =
-                Failure(error.userFacingMessage(failureMessage), shouldRetry, showRejection = error.httpStatus != null)
-            reportFailure(budgetId, encryptionPassword, failureMessage, messageOwner, action, actionApplied, failure)
-            return false
-        } catch (_: Exception) {
-            host.markServerReachable(false)
-            record(notSent.copy(appliedButRefreshFailed = actionApplied, errorCode = "network-error"))
-            reportFailure(
-                budgetId,
-                encryptionPassword,
-                failureMessage,
-                messageOwner,
-                action,
-                actionApplied,
-                Failure(failureMessage, canRetry = true),
-            )
-            return false
+        return try {
+            Attempt(budgetId, encryptionPassword, failureMessage, messageOwner, action, record).run()
         } finally {
             isPerformingBudgetAction = false
         }
@@ -290,40 +250,90 @@ internal class BudgetActionRunner(
         val showRejection: Boolean = true,
     )
 
-    /**
-     * Network failures are retried by the persistent queue, so a transport error isn't shown as if Actual rejected the
-     * change; only real rejections are.
-     */
-    private fun reportFailure(
-        budgetId: String,
-        encryptionPassword: String?,
-        failureMessage: UiText,
-        messageOwner: AppRouteEntry?,
-        action: suspend () -> Unit,
-        actionApplied: Boolean,
-        failure: Failure,
+    private inner class Attempt(
+        val budgetId: String,
+        val encryptionPassword: String?,
+        val failureMessage: UiText,
+        val messageOwner: AppRouteEntry?,
+        val action: suspend () -> Unit,
+        val record: (BudgetActionOutcome) -> Unit,
     ) {
-        when {
-            actionApplied -> {
+        private var actionApplied = false
+
+        suspend fun run(): Boolean =
+            expectedResult { applyAndRefresh() }.getOrElse { error ->
+                if (error is TandemApiException) rejected(error) else notSent()
+            }
+
+        private suspend fun applyAndRefresh(): Boolean {
+            host.apiClient.withExclusiveSession {
+                action()
+                actionApplied = true
+            }
+            if (host.synchronize(budgetId, encryptionPassword, background = suppressBudgetActionFeedback) == null) {
+                record(NOT_SENT.copy(appliedButRefreshFailed = true, shouldRetry = false))
                 reportAppliedButNotRefreshed(
                     budgetId,
                     encryptionPassword,
                     messageOwner,
-                    uiText(Res.string.session_budget_action_refresh_failed),
+                    host.syncError ?: uiText(Res.string.session_budget_action_refresh_failed),
                 )
+                return false
             }
+            record(NOT_SENT.copy(shouldRetry = false))
+            budgetActionRetryAction = null
+            return true
+        }
 
-            failure.canRetry -> {
-                setBudgetActionMessage(
-                    failure.message,
-                    ownerRoute = messageOwner,
-                    actionLabel = uiText(Res.string.sync_try_again),
-                    retryAction = { performBudgetAction(budgetId, encryptionPassword, failureMessage, messageOwner, action) },
-                )
-            }
+        private fun rejected(error: TandemApiException): Boolean {
+            val shouldRetry = shouldKeepBudgetMutationQueued(error.httpStatus)
+            record(
+                BudgetActionOutcome(
+                    appliedButRefreshFailed = actionApplied,
+                    shouldRetry = shouldRetry,
+                    httpStatus = error.httpStatus,
+                    errorCode = error.errorCode,
+                ),
+            )
+            host.markServerReachable(error.httpStatus != null && !shouldRetry)
+            reportFailure(Failure(error.userFacingMessage(failureMessage), shouldRetry, showRejection = error.httpStatus != null))
+            return false
+        }
 
-            failure.showRejection -> {
-                setBudgetActionMessage(failure.message, ownerRoute = messageOwner)
+        private fun notSent(): Boolean {
+            host.markServerReachable(false)
+            record(NOT_SENT.copy(appliedButRefreshFailed = actionApplied, errorCode = "network-error"))
+            reportFailure(Failure(failureMessage, canRetry = true))
+            return false
+        }
+
+        /**
+         * Network failures are retried by the persistent queue, so a transport error isn't shown as if Actual rejected the
+         * change; only real rejections are.
+         */
+        private fun reportFailure(failure: Failure) {
+            when {
+                actionApplied -> {
+                    reportAppliedButNotRefreshed(
+                        budgetId,
+                        encryptionPassword,
+                        messageOwner,
+                        uiText(Res.string.session_budget_action_refresh_failed),
+                    )
+                }
+
+                failure.canRetry -> {
+                    setBudgetActionMessage(
+                        failure.message,
+                        ownerRoute = messageOwner,
+                        actionLabel = uiText(Res.string.sync_try_again),
+                        retryAction = { performBudgetAction(budgetId, encryptionPassword, failureMessage, messageOwner, action) },
+                    )
+                }
+
+                failure.showRejection -> {
+                    setBudgetActionMessage(failure.message, ownerRoute = messageOwner)
+                }
             }
         }
     }

@@ -92,14 +92,14 @@ private suspend fun uploadTo(
     bytes: ByteArray,
 ): BackupProblem? =
     try {
-        client().use { dav ->
-            dav.check()
-            AutomaticBackups.saveCompletely(upload.name, { dav.upload(it, bytes) }, dav::move, dav::delete)
-            AutomaticBackups.toDelete(dav.list(), upload.budgetId, keep).forEach { dav.delete(it) }
-        }
-        null
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        (error as? BackupProblemException)?.problem ?: BackupProblem.WEBDAV
+        recoverExpected({
+            client().use { dav ->
+                dav.check()
+                AutomaticBackups.saveCompletely(upload.name, { dav.upload(it, bytes) }, dav::move, dav::delete)
+                AutomaticBackups.toDelete(dav.list(), upload.budgetId, keep).forEach { dav.delete(it) }
+            }
+            null
+        }) { BackupProblem.WEBDAV }
+    } catch (error: BackupProblemException) {
+        error.problem
     }

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.settings
 
 import app.tandemforactual.data.planning.ReceiptPhotoQuality
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.ui.core.BYTES_PER_KILOBYTE
 import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import app.tandemforactual.ui.core.session.planning.receiptPhotoMaxBytes
 import app.tandemforactual.ui.core.session.planning.receiptPhotoTargetBytes
@@ -21,9 +22,9 @@ class ReceiptPhotoSizesTest {
             }
         assertEquals(listOf(1_200 to 55, 1_024 to 50), tried)
         assertEquals(target, fits?.size)
-        assertEquals(60 * 1024, receiptPhotoTargetBytes(ReceiptPhotoQuality.SMALL))
-        assertEquals(250 * 1024, receiptPhotoTargetBytes(ReceiptPhotoQuality.HIGH))
-        assertEquals(listOf(120, 200, 400), ReceiptPhotoQuality.entries.map { receiptPhotoMaxBytes(it) / 1024 })
+        assertEquals(60 * BYTES_PER_KILOBYTE, receiptPhotoTargetBytes(ReceiptPhotoQuality.SMALL))
+        assertEquals(250 * BYTES_PER_KILOBYTE, receiptPhotoTargetBytes(ReceiptPhotoQuality.HIGH))
+        assertEquals(listOf(120, 200, 400), ReceiptPhotoQuality.entries.map { receiptPhotoMaxBytes(it) / BYTES_PER_KILOBYTE })
     }
 
     @Test
@@ -37,7 +38,7 @@ class ReceiptPhotoSizesTest {
 
     @Test
     fun estimatesFromTheAverageOrTheChosenSize() {
-        assertEquals(100L * 100 * 1024, receiptPhotoEstimate(ReceiptPhotoUsage(0, 0), ReceiptPhotoQuality.STANDARD))
+        assertEquals(100L * 100 * BYTES_PER_KILOBYTE, receiptPhotoEstimate(ReceiptPhotoUsage(0, 0), ReceiptPhotoQuality.STANDARD))
         assertEquals(100L * 50_000, receiptPhotoEstimate(ReceiptPhotoUsage(2, 100_000), ReceiptPhotoQuality.HIGH))
     }
 }

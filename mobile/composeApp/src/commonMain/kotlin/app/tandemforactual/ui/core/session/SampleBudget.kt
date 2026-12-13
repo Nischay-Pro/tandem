@@ -42,7 +42,7 @@ internal suspend fun TandemMobileSession.installSampleBudget(sample: SampleBudge
     val localRepository = repository ?: return null
     val files = apiClient.budgetFiles ?: return null
     val snapshot =
-        runCatchingExceptCancellation {
+        expectedResult {
             withContext(Dispatchers.Default) {
                 DemoBudgetBuilder(files, nowEpochMillis) { Uuid.random().toString() }.build(
                     sample.budgetId,

@@ -164,52 +164,14 @@ class TransactionConflictResolutionTest {
                 val suffix = random.nextInt(1, 1_000_000)
                 val baseAmount = random.nextLong(1_000L, 1_000_000L)
                 val baseCleared = random.nextBoolean()
-                val latestActual =
-                    JsonObject(
-                        mapOf(
-                            "id" to JsonPrimitive("transaction-1"),
-                            "amount" to JsonPrimitive(baseAmount),
-                            "date" to JsonPrimitive("2026-11-${(sample % 27 + 1).toString().padStart(2, '0')}"),
-                            "account" to JsonPrimitive("actual-account-$suffix"),
-                            "category" to JsonPrimitive("actual-category-$suffix"),
-                            "payee" to JsonPrimitive("actual-payee-$suffix"),
-                            "month" to JsonPrimitive("2026-11"),
-                            "notes" to JsonPrimitive("Actual note $suffix"),
-                            "cleared" to JsonPrimitive(baseCleared),
-                        ),
-                    )
-                val originalSnapshot =
-                    JsonObject(
-                        latestActual +
-                            mapOf(
-                                "amount" to JsonPrimitive(baseAmount + 1),
-                                "date" to JsonPrimitive("2026-10-${(sample % 27 + 1).toString().padStart(2, '0')}"),
-                                "account" to JsonPrimitive("original-account-$suffix"),
-                                "category" to JsonPrimitive("original-category-$suffix"),
-                                "payee" to JsonPrimitive("original-payee-$suffix"),
-                                "notes" to JsonPrimitive("Original note $suffix"),
-                                "cleared" to JsonPrimitive(!baseCleared),
-                            ),
-                    )
+                val generated = GeneratedEdit(sample, suffix, baseAmount, baseCleared)
+                val latestActual = generated.latestActual()
+                val originalSnapshot = generated.originalSnapshot(latestActual)
                 val changedFields =
                     patchableFields
                         .filter { random.nextBoolean() }
                         .ifEmpty { listOf(patchableFields[sample % patchableFields.size]) }
-                val patch =
-                    JsonObject(
-                        changedFields.associateWith { field ->
-                            when (field) {
-                                "amount" -> JsonPrimitive(baseAmount + 2)
-                                "date" -> JsonPrimitive("2026-12-${(sample % 27 + 1).toString().padStart(2, '0')}")
-                                "account" -> JsonPrimitive("device-account-$suffix")
-                                "category" -> JsonPrimitive("device-category-$suffix")
-                                "payee" -> JsonPrimitive("device-payee-$suffix")
-                                "notes" -> JsonPrimitive("Device note $suffix")
-                                "cleared" -> JsonPrimitive(!baseCleared)
-                                else -> error("Unexpected generated patch field: $field")
-                            }
-                        },
-                    )
+                val patch = generated.devicePatch(changedFields)
                 val store = FakeStore()
                 store.record = store.record.copy(remoteJson = latestActual.toString())
                 store.writes[CONFLICT_ID] =
@@ -236,6 +198,60 @@ class TransactionConflictResolutionTest {
                 }
             }
         }
+
+    private class GeneratedEdit(
+        sample: Int,
+        private val suffix: Int,
+        private val baseAmount: Long,
+        private val baseCleared: Boolean,
+    ) {
+        private val day = (sample % 27 + 1).toString().padStart(2, '0')
+
+        fun latestActual(): JsonObject =
+            JsonObject(
+                mapOf(
+                    "id" to JsonPrimitive("transaction-1"),
+                    "amount" to JsonPrimitive(baseAmount),
+                    "date" to JsonPrimitive("2026-11-$day"),
+                    "account" to JsonPrimitive("actual-account-$suffix"),
+                    "category" to JsonPrimitive("actual-category-$suffix"),
+                    "payee" to JsonPrimitive("actual-payee-$suffix"),
+                    "month" to JsonPrimitive("2026-11"),
+                    "notes" to JsonPrimitive("Actual note $suffix"),
+                    "cleared" to JsonPrimitive(baseCleared),
+                ),
+            )
+
+        fun originalSnapshot(latestActual: JsonObject): JsonObject =
+            JsonObject(
+                latestActual +
+                    mapOf(
+                        "amount" to JsonPrimitive(baseAmount + 1),
+                        "date" to JsonPrimitive("2026-10-$day"),
+                        "account" to JsonPrimitive("original-account-$suffix"),
+                        "category" to JsonPrimitive("original-category-$suffix"),
+                        "payee" to JsonPrimitive("original-payee-$suffix"),
+                        "notes" to JsonPrimitive("Original note $suffix"),
+                        "cleared" to JsonPrimitive(!baseCleared),
+                    ),
+            )
+
+        fun devicePatch(changedFields: List<String>): JsonObject =
+            JsonObject(
+                changedFields.associateWith { field ->
+                    when (field) {
+                        "amount" -> JsonPrimitive(baseAmount + 2)
+                        "date" -> JsonPrimitive("2026-12-$day")
+                        "account" -> JsonPrimitive("device-account-$suffix")
+                        "category" -> JsonPrimitive("device-category-$suffix")
+                        "payee" -> JsonPrimitive("device-payee-$suffix")
+                        "notes" -> JsonPrimitive("Device note $suffix")
+                        "cleared" -> JsonPrimitive(!baseCleared)
+                        else -> error("Unexpected generated patch field: $field")
+                    }
+                },
+            )
+    }
 
     @Test
     fun keepingDeletionRetriesAgainstTheLatestActualRevision() =

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -77,7 +78,7 @@ internal fun SelectorScreen(
     var query by remember { mutableStateOf("") }
     val sections = remember(values, groups, query) { selectorSections(values, groups, query) }
     PageLazyColumn(verticalSpacing = TandemSpacing.xxSmall) {
-        if (values.size > 8) {
+        if (values.size > PICKER_SEARCH_THRESHOLD) {
             item(key = "selector-search") {
                 Box(Modifier.padding(bottom = TandemSpacing.medium)) {
                     SelectorSearchField(searchLabel, searchPlaceholder, query, { query = it }) {

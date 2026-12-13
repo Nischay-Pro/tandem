@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.APPLE_REFERENCE_DATE_UNIX_SECONDS
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
@@ -24,7 +25,7 @@ internal actual fun platformFormatDate(
 
 internal actual fun platformFormatDateAtEpochMilliseconds(epochMilliseconds: Long): String {
     val locale = appFormattingLocale()
-    val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)
+    val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / MILLIS_PER_SECOND - APPLE_REFERENCE_DATE_UNIX_SECONDS)
     return withDateFormatter("date:$locale:medium", {
         NSDateFormatter().apply {
             this.locale = locale
@@ -35,7 +36,7 @@ internal actual fun platformFormatDateAtEpochMilliseconds(epochMilliseconds: Lon
 
 internal actual fun platformFormatTimeAtEpochMilliseconds(epochMilliseconds: Long): String {
     val locale = appFormattingLocale()
-    val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)
+    val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / MILLIS_PER_SECOND - APPLE_REFERENCE_DATE_UNIX_SECONDS)
     return withDateFormatter("time:$locale:short", {
         NSDateFormatter().apply {
             this.locale = locale

@@ -11,13 +11,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_formula_card_delete_failed
 import app.tandemforactual.ui.generated.resources.session_formula_card_save_failed
 
-/** What a formula card save did: the card's id, and for an edit the settings it replaced, so it can be undone. */
-internal data class FormulaCardSave(
-    val cardId: String,
-    val added: Boolean,
-    val previousMeta: String?,
-)
-
 /** Adds a formula card to the end of dashboard [pageId], or saves card [cardId]; null when it was refused or couldn't be sent. */
 internal suspend fun BudgetEdits.saveFormulaCard(
     budgetId: String,

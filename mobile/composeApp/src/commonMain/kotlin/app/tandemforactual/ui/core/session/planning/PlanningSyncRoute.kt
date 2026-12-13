@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.PlanningFolderMemory
 import app.tandemforactual.data.planning.PlanningFolderProblem
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
@@ -92,31 +93,51 @@ internal class PlanningSyncRoute(
         exchange: suspend (PlanningTransport) -> Unit,
     ): Boolean {
         val chosen = access ?: return false
-        when (chosen.backend) {
+        return when (chosen.backend) {
             PlanningSyncBackend.OFF -> {
-                return false
+                false
             }
 
             PlanningSyncBackend.GATEWAY -> {
-                exchange(apiClient.planningTransport(budgetId) ?: return false)
+                apiClient.planningTransport(budgetId)?.let {
+                    exchange(it)
+                    true
+                } ?: false
             }
 
             PlanningSyncBackend.WEBDAV -> {
-                val url = chosen.webDavUrl ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
-                val password = chosen.webDavPassword() ?: throw WebDavException(null, WebDavProblem.SIGN_IN_REJECTED)
-                connect(url, chosen.webDavUser.orEmpty(), password).use { folder ->
-                    folder.check()
-                    exchange(transport(folder, budgetId, url))
-                }
+                exchangeOverWebDav(chosen, budgetId, exchange)
+                true
             }
 
             PlanningSyncBackend.FOLDER -> {
-                val location = chosen.folder ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
-                val open = chosen.openFolder ?: throw PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)
-                exchange(transport(open(location), budgetId, location))
+                exchangeInFolder(chosen, budgetId, exchange)
+                true
             }
         }
-        return true
+    }
+
+    private suspend fun exchangeOverWebDav(
+        chosen: PlanningSyncAccess,
+        budgetId: String,
+        exchange: suspend (PlanningTransport) -> Unit,
+    ) {
+        val url = chosen.webDavUrl ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
+        val password = chosen.webDavPassword() ?: throw WebDavException(null, WebDavProblem.SIGN_IN_REJECTED)
+        connect(url, chosen.webDavUser.orEmpty(), password).use { folder ->
+            folder.check()
+            exchange(transport(folder, budgetId, url))
+        }
+    }
+
+    private suspend fun exchangeInFolder(
+        chosen: PlanningSyncAccess,
+        budgetId: String,
+        exchange: suspend (PlanningTransport) -> Unit,
+    ) {
+        val location = chosen.folder ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
+        val open = chosen.openFolder ?: throw PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)
+        exchange(transport(open(location), budgetId, location))
     }
 
     private fun transport(
@@ -162,4 +183,4 @@ private class PreferenceFolderMemory(
 private fun memoryKey(
     budgetId: String,
     folder: String,
-) = "internal:planning-folder:$budgetId:${folder.hashCode().toUInt().toString(16)}"
+) = "internal:planning-folder:$budgetId:${folder.hashCode().toUInt().toString(HEX_RADIX)}"

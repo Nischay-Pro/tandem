@@ -61,16 +61,20 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     vaultKey: ByteArray? = null,
 ): EncryptedBudgetUnlockResult {
     sealedInboxSource = null
-    val existing = vault.open(budgetId, password, vaultKey)
-    if (existing != null) {
-        bindEncryptedBudgetDatabase(budgetId, existing)
-        removeBudgetFromMainStorage(budgetId)
-        sealedInboxSource = budgetId to vault
-        watchVaultUnsentEdits(budgetId)
-        synchronizeInBackground(budgetId, password)
-        return EncryptedBudgetUnlockResult.UNLOCKED
-    }
+    val existing = vault.open(budgetId, password, vaultKey) ?: return unlockIntoNewVault(vault, budgetId, password)
+    bindEncryptedBudgetDatabase(budgetId, existing)
+    removeBudgetFromMainStorage(budgetId)
+    sealedInboxSource = budgetId to vault
+    watchVaultUnsentEdits(budgetId)
+    synchronizeInBackground(budgetId, password)
+    return EncryptedBudgetUnlockResult.UNLOCKED
+}
 
+private suspend fun TandemMobileSession.unlockIntoNewVault(
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    password: String,
+): EncryptedBudgetUnlockResult {
     val hadStore = vault.hasStore(budgetId)
     if (hadStore && budgetId in vaultsWithUnsentEdits()) return EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS
     val pending = vault.create(budgetId, password)
@@ -81,14 +85,19 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
         }
     }
     bindEncryptedBudgetDatabase(budgetId, pending.database)
-    if (synchronize(budgetId = budgetId, encryptionPassword = password) != null) {
-        pending.commit()
-        removeBudgetFromMainStorage(budgetId)
-        watchVaultUnsentEdits(budgetId)
-        sealedInboxSource = budgetId to vault
-        if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)
-        return EncryptedBudgetUnlockResult.UNLOCKED
-    }
+    if (synchronize(budgetId = budgetId, encryptionPassword = password) == null) return discardNewVault(pending, hadStore)
+    pending.commit()
+    removeBudgetFromMainStorage(budgetId)
+    watchVaultUnsentEdits(budgetId)
+    sealedInboxSource = budgetId to vault
+    if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)
+    return EncryptedBudgetUnlockResult.UNLOCKED
+}
+
+private suspend fun TandemMobileSession.discardNewVault(
+    pending: PendingEncryptedBudget,
+    hadStore: Boolean,
+): EncryptedBudgetUnlockResult {
     val reachable = isServerReachable
     val rejection = budgetPasswordRejection
     unbindEncryptedBudgetDatabase()

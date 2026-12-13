@@ -7,7 +7,9 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
+import app.tandemforactual.ui.core.MILLIS_PER_HOUR
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -102,7 +104,7 @@ object AutomaticBackups {
     ): Boolean =
         settings.enabled &&
             (settings.folder != null || settings.webDavUrl != null) &&
-            (lastRun == null || now - lastRun >= settings.intervalHours * 3_600_000L)
+            (lastRun == null || now - lastRun >= settings.intervalHours * MILLIS_PER_HOUR)
 
     /** When the device's copy last synced, if that was long enough before [now] for the status to mention it. */
     fun staleSince(
@@ -124,6 +126,10 @@ object AutomaticBackups {
 
     const val PARTIAL_SUFFIX = ".partial"
     private const val SLUG_LENGTH = 40
+    private const val FNV_OFFSET_BASIS = 0x811c9dc5
+    private const val FNV_PRIME = 0x01000193
+    private const val BYTE_MASK = 0xff
+    private const val HASH_HEX_DIGITS = 8
 
     /**
      * `tandem-backup-household-<budget-id-hash>-2026-11-24-0930.zip`; sealed backups aren't zips, so they get their own
@@ -145,7 +151,7 @@ object AutomaticBackups {
         // Only files named with this budget's ID are trimmed; anything else in the folder is left untouched.
         val backup =
             Regex(
-                "${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\\d{4}-\\d{2}-\\d{2}-\\d{4})\\.(zip|tandembackup)",
+                """${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\d{4}-\d{2}-\d{2}-\d{4})\.(zip|tandembackup)""",
             )
         val finished =
             names
@@ -165,12 +171,13 @@ object AutomaticBackups {
         delete: suspend (String) -> Unit,
     ) {
         val partial = name + PARTIAL_SUFFIX
+        var complete = false
         try {
             write(partial)
             rename(partial, name)
-        } catch (error: Throwable) {
-            withContext(NonCancellable) { runCatching { delete(partial) } }
-            throw error
+            complete = true
+        } finally {
+            if (!complete) withContext(NonCancellable) { runCatching { delete(partial) } }
         }
     }
 
@@ -189,9 +196,9 @@ object AutomaticBackups {
     }
 
     private fun shortHash(value: String): String {
-        var hash = 0x811c9dc5.toInt()
-        value.encodeToByteArray().forEach { hash = (hash xor (it.toInt() and 0xff)) * 0x01000193 }
-        return hash.toUInt().toString(16).padStart(8, '0')
+        var hash = FNV_OFFSET_BASIS.toInt()
+        value.encodeToByteArray().forEach { hash = (hash xor (it.toInt() and BYTE_MASK)) * FNV_PRIME }
+        return hash.toUInt().toString(HEX_RADIX).padStart(HASH_HEX_DIGITS, '0')
     }
 
     /**

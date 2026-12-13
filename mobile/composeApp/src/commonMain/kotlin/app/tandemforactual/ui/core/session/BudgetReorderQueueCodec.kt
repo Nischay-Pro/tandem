@@ -1,0 +1,154 @@
+package app.tandemforactual.ui.core.session
+
+import kotlin.uuid.Uuid
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+
+internal fun encodeBudgetReorderQueue(state: BudgetReorderQueueState): String =
+    buildJsonObject {
+        put("waitingForConnection", state.waitingForConnection)
+        put(
+            "moves",
+            buildJsonArray {
+                state.moves.forEach { move ->
+                    add(
+                        buildJsonObject {
+                            put("budgetId", move.budgetId)
+                            put("operationId", move.operationId)
+                            put("scopeId", move.scopeId)
+                            put("kind", move.kind.name)
+                            put("itemId", move.itemId)
+                            put("targetId", move.targetId?.let(::JsonPrimitive) ?: JsonNull)
+                            put("desiredOrder", buildJsonArray { move.desiredOrder.forEach { add(JsonPrimitive(it)) } })
+                            put("baseOrder", buildJsonArray { move.baseOrder.forEach { add(JsonPrimitive(it)) } })
+                            put("name", move.name?.let(::JsonPrimitive) ?: JsonNull)
+                            put("isIncome", move.isIncome)
+                            put("parentGroupId", move.parentGroupId?.let(::JsonPrimitive) ?: JsonNull)
+                            put("refreshOnly", move.refreshOnly)
+                            put("refreshBeforeSend", move.refreshBeforeSend)
+                            put("requiresEncryptionPassword", move.requiresEncryptionPassword || move.encryptionPassword != null)
+                            put("payloadJson", move.payloadJson?.let(::JsonPrimitive) ?: JsonNull)
+                        },
+                    )
+                }
+            },
+        )
+        put("categoryGroupIdAliases", encodeAliases(state.categoryGroupIdAliases))
+        put("categoryIdAliases", encodeAliases(state.categoryIdAliases))
+    }.toString()
+
+internal fun encodeBudgetReorderQueueMetadata(state: BudgetReorderQueueState): String =
+    buildJsonObject {
+        put("waitingForConnection", state.waitingForConnection)
+        put("categoryGroupIdAliases", encodeAliases(state.categoryGroupIdAliases))
+        put("categoryIdAliases", encodeAliases(state.categoryIdAliases))
+        put("operationOrder", buildJsonArray { state.moves.forEach { add(JsonPrimitive(it.operationId)) } })
+    }.toString()
+
+internal fun decodeBudgetReorderQueueOperationOrder(encoded: String?): List<String> =
+    encoded
+        ?.let {
+            runCatching {
+                (
+                    kotlinx.serialization.json.Json
+                        .parseToJsonElement(it)
+                        .jsonObject["operationOrder"] as? JsonArray
+                )?.mapNotNull { value -> (value as? JsonPrimitive)?.contentOrNull }
+                    .orEmpty()
+            }.getOrNull()
+        }.orEmpty()
+
+internal fun <T> orderBudgetMutationQueueItems(
+    items: List<T>,
+    operationOrder: List<String>,
+    operationId: (T) -> String,
+    createdAtEpochMs: (T) -> Long,
+): List<T> {
+    val sequenceById = operationOrder.withIndex().associate { it.value to it.index }
+    return items.sortedWith(
+        compareBy<T> { sequenceById[operationId(it)] ?: Int.MAX_VALUE }
+            .thenBy(createdAtEpochMs)
+            .thenBy(operationId),
+    )
+}
+
+internal fun decodeBudgetReorderQueue(encoded: String?): BudgetReorderQueueState {
+    val body =
+        encoded?.let {
+            runCatching {
+                kotlinx.serialization.json.Json
+                    .parseToJsonElement(it)
+                    .jsonObject
+            }.getOrNull()
+        }
+            ?: return BudgetReorderQueueState()
+    val moves = (body["moves"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::decodeQueuedMove) }.orEmpty()
+    val reconstructed = moves.fold(BudgetReorderQueueState()) { current, move -> current.enqueue(move) }
+    return reconstructed.copy(
+        categoryGroupIdAliases = decodeAliases(body["categoryGroupIdAliases"]),
+        categoryIdAliases = decodeAliases(body["categoryIdAliases"]),
+        waitingForConnection = (body["waitingForConnection"] as? JsonPrimitive)?.booleanOrNull ?: false,
+    )
+}
+
+private fun decodeQueuedMove(move: JsonObject): QueuedBudgetReorder? {
+    val budgetId = move.queueString("budgetId") ?: return null
+    val scopeId = move.queueString("scopeId") ?: return null
+    val kind = move.queueString("kind")?.let { runCatching { BudgetReorderKind.valueOf(it) }.getOrNull() } ?: return null
+    val itemId = move.queueString("itemId") ?: return null
+    return QueuedBudgetReorder(
+        budgetId = budgetId,
+        scopeId = scopeId,
+        kind = kind,
+        itemId = itemId,
+        targetId = move.queueString("targetId"),
+        desiredOrder = move.queueStrings("desiredOrder"),
+        encryptionPassword = null,
+        baseOrder = move.queueStrings("baseOrder"),
+        name = move.queueString("name"),
+        isIncome = move.queueFlag("isIncome"),
+        parentGroupId = move.queueString("parentGroupId"),
+        refreshOnly = move.queueFlag("refreshOnly"),
+        refreshBeforeSend = move.queueFlag("refreshBeforeSend"),
+        requiresEncryptionPassword = move.queueFlag("requiresEncryptionPassword"),
+        payloadJson = move.queueString("payloadJson"),
+        operationId = move.queueString("operationId") ?: Uuid.random().toString(),
+    )
+}
+
+private fun encodeAliases(aliases: Map<String, String>): JsonArray =
+    buildJsonArray {
+        aliases.forEach { (localId, serverId) ->
+            add(
+                buildJsonObject {
+                    put("localId", localId)
+                    put("serverId", serverId)
+                },
+            )
+        }
+    }
+
+private fun decodeAliases(value: kotlinx.serialization.json.JsonElement?): Map<String, String> =
+    (value as? JsonArray)
+        ?.mapNotNull { element ->
+            val alias = element as? JsonObject ?: return@mapNotNull null
+            val localId = alias.queueString("localId") ?: return@mapNotNull null
+            val serverId = alias.queueString("serverId") ?: return@mapNotNull null
+            localId to serverId
+        }?.toMap()
+        .orEmpty()
+
+private fun JsonObject.queueString(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+
+private fun JsonObject.queueStrings(name: String): List<String> =
+    (this[name] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+
+private fun JsonObject.queueFlag(name: String): Boolean = (this[name] as? JsonPrimitive)?.booleanOrNull ?: false

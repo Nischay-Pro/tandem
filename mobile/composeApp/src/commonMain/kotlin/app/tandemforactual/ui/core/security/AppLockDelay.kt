@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.security
 
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.security_lock_after_15_minutes
 import app.tandemforactual.ui.generated.resources.security_lock_after_1_minute
@@ -13,7 +14,7 @@ enum class AppLockDelay(
     internal val label: StringResource,
 ) {
     IMMEDIATELY(0L, Res.string.security_lock_after_immediately),
-    ONE_MINUTE(millis = 60_000L, label = Res.string.security_lock_after_1_minute),
+    ONE_MINUTE(millis = MILLIS_PER_MINUTE, label = Res.string.security_lock_after_1_minute),
     FIVE_MINUTES(millis = 300_000L, label = Res.string.security_lock_after_5_minutes),
     FIFTEEN_MINUTES(millis = 900_000L, label = Res.string.security_lock_after_15_minutes),
     ;

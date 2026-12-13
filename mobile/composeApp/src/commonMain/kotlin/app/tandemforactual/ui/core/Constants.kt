@@ -37,6 +37,12 @@ internal const val BYTES_PER_MEGABYTE = 1_024L * BYTES_PER_KILOBYTE
 internal const val FULL_TURN_DEGREES = 360f
 internal const val RING_START_DEGREES = -90f
 
+internal const val MAX_REPORT_CHART_ROWS = 8
+
+internal const val MAX_REPORT_TABLE_ROWS = 50
+
+internal const val QUEUE_RESTORE_RETRY_MILLIS = MILLIS_PER_SECOND
+
 internal const val PICKER_SEARCH_THRESHOLD = 8
 
 internal const val BACKUP_WEBDAV_KEYCHAIN = "backup-webdav"
@@ -90,14 +96,14 @@ internal const val MAX_TRANSACTION_AMOUNT_MINOR_UNITS = 1_000_000_000L
 
 internal const val MIN_PANE_WIDTH_DP = 280f
 
-/** How often an open budget pulls changes from the server while the app is on screen. */
-internal const val UNDO_NOTICE_MILLIS = 6_000L
+internal const val UNDO_NOTICE_MILLIS = 6 * MILLIS_PER_SECOND
 
+/** How often an open budget pulls changes from the server while the app is on screen. */
 internal const val BUDGET_PERIODIC_SYNC_INTERVAL_MS = MILLIS_PER_MINUTE
 
 internal const val PANE_DIVIDER_TAG = "pane-divider"
 
-internal const val UNDO_ACTION_NOTICE_MILLIS = 10_000L
+internal const val UNDO_ACTION_NOTICE_MILLIS = 10 * MILLIS_PER_SECOND
 
 /** Joins the ids of a filter that matches any of several records. */
 internal const val ACTIVITY_SEARCH_VALUE_SEPARATOR = ","
@@ -133,6 +139,7 @@ internal const val MATCH_WINDOW_DAYS = DAYS_PER_WEEK
 
 internal const val PARSE_ERROR_EXCERPT_LENGTH = 48
 
+/** How Change History and the automation log name transactions added on a watch. */
 const val WATCH_SOURCE = "Watch"
 
 /** The budget whose numbers the watch last got, so a locked background refresh can leave them in place. */
@@ -168,7 +175,7 @@ internal const val BUDGET_CACHE_OWNER_KEY = "internal:budget-cache-owner-v1"
 
 internal const val BUDGET_PASSWORD_ATTEMPTS_EXCEEDED = "budget_password_attempts_exceeded"
 
-internal const val ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS = 3_000L
+internal const val ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS = 3 * MILLIS_PER_SECOND
 
 internal const val RECENT_PAYEE_COUNT = 5
 
@@ -184,4 +191,4 @@ internal const val DELETED_RECORD_REVISION = "deleted"
 
 internal const val IMAGE_TYPE = "public.image"
 
-internal const val KEY_BYTES = 32
+internal const val MAX_NAME_LENGTH = 100

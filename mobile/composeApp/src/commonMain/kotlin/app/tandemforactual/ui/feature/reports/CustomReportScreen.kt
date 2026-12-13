@@ -33,6 +33,8 @@ import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
+import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -386,7 +388,7 @@ private fun CustomReportGroups(
 ) {
     val palette = tandemPalette
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_largest_first, groupNoun(report.grouping))) {
-        val top = result.rows.take(MAX_CHART_ROWS)
+        val top = result.rows.take(MAX_REPORT_CHART_ROWS)
         val largest = top.maxOf { kotlin.math.abs(it.totalMinor) }.coerceAtLeast(1)
         Column(
             Modifier.fillMaxWidth().padding(TandemSpacing.large),
@@ -444,7 +446,7 @@ private fun ReportTable(
                 stringResource(Res.string.home_total),
                 header = true,
             )
-            result.rows.take(MAX_TABLE_ROWS).forEachIndexed { index, row ->
+            result.rows.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, row ->
                 DividerLine()
                 TableRow(
                     names.group(report.grouping, row.key),
@@ -461,9 +463,9 @@ private fun ReportTable(
                 state.maskedCurrency(result.totalMinor),
                 header = true,
             )
-            if (result.rows.size > MAX_TABLE_ROWS) {
+            if (result.rows.size > MAX_REPORT_TABLE_ROWS) {
                 Text(
-                    stringResource(Res.string.reports_custom_showing_top, MAX_TABLE_ROWS, result.rows.size),
+                    stringResource(Res.string.reports_custom_showing_top, MAX_REPORT_TABLE_ROWS, result.rows.size),
                     Modifier.padding(TandemSpacing.large),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
@@ -513,10 +515,6 @@ private fun TableRow(
         )
     }
 }
-
-private const val MAX_CHART_ROWS = 8
-
-private const val MAX_TABLE_ROWS = 50
 
 @Composable
 private fun groupNoun(
