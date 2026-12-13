@@ -481,3 +481,17 @@ internal const val MAX_SAVED_SEARCH_NAME_LENGTH = 80
 internal const val MUTED_LOGO_ALPHA = 0.48f
 internal const val QUARTER_MONTHS = 3
 internal const val RATE_INPUT_MAX_LENGTH = 6
+
+// Features B
+internal const val EARLIEST_TYPED_YEAR = 1900
+internal const val LATEST_TYPED_YEAR = 2100
+internal const val WEEKDAY_REFERENCE_YEAR = 2026
+internal const val WEEKDAY_REFERENCE_MONTH = 5
+internal const val MAX_WHOLE_AMOUNT_DIGITS = 9
+internal const val MAX_MONTHLY_AMOUNT_DIGITS = 7
+internal const val MAX_PERCENT_DIGITS = 3
+internal const val QUARTER_TURN_DEGREES = FULL_TURN_DEGREES / 4
+internal const val HALF_TURN_DEGREES = FULL_TURN_DEGREES / 2
+internal const val THREE_QUARTER_TURN_DEGREES = FULL_TURN_DEGREES * 3 / 4
+internal const val MERCHANT_HEADER_LINES = 6
+internal const val MIN_MERCHANT_LETTERS = 3

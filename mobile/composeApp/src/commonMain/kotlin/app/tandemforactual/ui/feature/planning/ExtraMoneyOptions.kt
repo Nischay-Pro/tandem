@@ -3,7 +3,9 @@
 package app.tandemforactual.ui.feature.planning
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.planning.DebtEffect
 import app.tandemforactual.data.planning.ExtraMoneyComparison
+import app.tandemforactual.ui.core.TENTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -52,27 +54,15 @@ internal fun ExtraMoneyOptions(
         val match = comparison.matchGainMinor
         ListRow(
             title = stringResource(Res.string.planning_extra_employer_match),
-            subtitle =
-                when {
-                    match == null -> stringResource(Res.string.planning_extra_match_add)
-                    match > 0 -> stringResource(Res.string.planning_extra_match_more, money(match))
-                    else -> stringResource(Res.string.planning_extra_match_on_track)
-                },
+            subtitle = matchSubtitle(match, money),
             leading = RowLeading.Icon(Lucide.Briefcase),
             onClick = if (match == null) ({ open(AppRoute.RETIREMENT) }) else null,
         )
         DividerLine()
         val debt = comparison.debt
-        val saved = debt?.interestSavedMinor
         ListRow(
             title = stringResource(Res.string.planning_extra_debt),
-            subtitle =
-                when {
-                    debt == null -> stringResource(Res.string.planning_extra_debt_add)
-                    saved == null -> stringResource(Res.string.planning_extra_debt_clears, months(debt.monthsWithExtra))
-                    debt.monthsSooner == 0 -> stringResource(Res.string.planning_extra_debt_saves, money(saved))
-                    else -> stringResource(Res.string.planning_extra_debt_saves_sooner, money(saved), months(debt.monthsSooner ?: 0))
-                },
+            subtitle = debtSubtitle(debt, money),
             leading = RowLeading.Icon(Lucide.TrendingDown),
             onClick = if (debt == null) ({ open(AppRoute.DEBT_PAYOFF) }) else null,
         )
@@ -107,9 +97,35 @@ internal fun ExtraMoneyOptions(
 }
 
 @Composable
+private fun matchSubtitle(
+    match: Long?,
+    money: (Long) -> String,
+): String =
+    when {
+        match == null -> stringResource(Res.string.planning_extra_match_add)
+        match > 0 -> stringResource(Res.string.planning_extra_match_more, money(match))
+        else -> stringResource(Res.string.planning_extra_match_on_track)
+    }
+
+@Composable
+private fun debtSubtitle(
+    debt: DebtEffect?,
+    money: (Long) -> String,
+): String {
+    val saved = debt?.interestSavedMinor
+    return when {
+        debt == null -> stringResource(Res.string.planning_extra_debt_add)
+        saved == null -> stringResource(Res.string.planning_extra_debt_clears, months(debt.monthsWithExtra))
+        debt.monthsSooner == 0 -> stringResource(Res.string.planning_extra_debt_saves, money(saved))
+        else -> stringResource(Res.string.planning_extra_debt_saves_sooner, money(saved), months(debt.monthsSooner ?: 0))
+    }
+}
+
+@Composable
 private fun months(count: Int): String = months(count.toLong())
 
 @Composable
 private fun months(count: Long): String = pluralStringResource(Res.plurals.planning_extra_months, count.toInt(), formatInteger(count))
 
-private fun tenths(value: Long) = if (value % 10 == 0L) "${value / 10}" else "${value / 10}.${value % 10}"
+private fun tenths(value: Long) =
+    if (value % TENTHS_PER_UNIT == 0L) "${value / TENTHS_PER_UNIT}" else "${value / TENTHS_PER_UNIT}.${value % TENTHS_PER_UNIT}"

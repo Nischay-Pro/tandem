@@ -179,7 +179,7 @@ internal fun TransactionAccountPickerDialog(
                 )
             },
         ) {
-            if (values.size > 6) {
+            if (values.size > ACCOUNT_SEARCH_THRESHOLD) {
                 TextFieldCard(
                     stringResource(Res.string.transactions_search_accounts),
                     query,
@@ -208,3 +208,5 @@ internal fun TransactionAccountPickerDialog(
         }
     }
 }
+
+private const val ACCOUNT_SEARCH_THRESHOLD = 6

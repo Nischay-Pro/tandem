@@ -1,39 +1,11 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
 import app.tandemforactual.ui.core.CURRENCY_CODES
-import app.tandemforactual.ui.core.HEX_RADIX
-
-/** What Tandem read from an order confirmation or e-receipt shared into the app. */
-internal data class SharedOrder(
-    val merchant: String?,
-    val date: String?,
-    val totalMinor: Long?,
-    val currency: String?,
-    val lines: List<String>,
-) {
-    val items: List<ReceiptLineItem> get() = parseReceiptItems(lines)
-}
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MERCHANT_HEADER_LINES
+import app.tandemforactual.ui.core.MIN_MERCHANT_LETTERS
 
 private val htmlMarkup = Regex("""<\s*/?\s*(html|body|table|div|p|br|td|tr|span|li|h[1-6])\b""", RegexOption.IGNORE_CASE)
-private val htmlHidden = Regex("""<(head|style|script|title)\b[^>]*>[\s\S]*?</\1\s*>|<!--[\s\S]*?-->""", RegexOption.IGNORE_CASE)
-private val htmlLineBreak = Regex("""<br\s*/?>|</\s*(p|div|tr|li|h[1-6]|table|section|header|footer)\s*>""", RegexOption.IGNORE_CASE)
-private val htmlCellEnd = Regex("""</\s*t[dh]\s*>""", RegexOption.IGNORE_CASE)
-private val htmlTag = Regex("""<[^>]*>""")
-private val numericEntity = Regex("""&#(x[0-9a-fA-F]+|\d+);""")
-private val namedEntities =
-    mapOf(
-        "&nbsp;" to " ",
-        "&amp;" to "&",
-        "&lt;" to "<",
-        "&gt;" to ">",
-        "&quot;" to "\"",
-        "&apos;" to "'",
-        "&euro;" to "€",
-        "&pound;" to "£",
-        "&yen;" to "¥",
-        "&times;" to "×",
-        "&rsquo;" to "’",
-    )
 private val spaces = Regex("""[\s ]+""")
 private val lonePrice =
     Regex("""^(?:[A-Z]{3}|R\$|[A-Z]{1,2}\$|[$€£¥₹₩])?\s?(?:\d{1,3}(?:[,.' ]\d{3})+|\d+)[.,]\d{2}(?:\s?(?:€|zł|kr|円|[A-Z]{3}))?$""")
@@ -131,17 +103,6 @@ internal fun parseSharedOrder(
     return SharedOrder(orderMerchant(lines), orderDate(lines, today), total, orderCurrency(totalLine, lines), itemLines)
 }
 
-/** An amount read in hundredths, in the minor units of a currency with [fractionDigits] decimals, rounding half up. */
-internal fun hundredthsToMinor(
-    hundredths: Long,
-    fractionDigits: Int,
-): Long {
-    var minor = hundredths
-    repeat((fractionDigits - 2).coerceAtLeast(0)) { minor *= 10 }
-    repeat((2 - fractionDigits).coerceIn(0, 2)) { minor = (minor + 5) / 10 }
-    return minor
-}
-
 /** The text as trimmed lines, HTML turned into one line per row, prices on their own line joined to the item above. */
 internal fun orderTextLines(text: String): List<String> {
     val capped = text.take(MAX_ORDER_TEXT)
@@ -157,27 +118,12 @@ internal fun orderTextLines(text: String): List<String> {
     return joinLonePrices(lines)
 }
 
-private fun htmlText(html: String): String {
-    val text =
-        html
-            .replace(htmlHidden, " ")
-            .replace(htmlLineBreak, "\n")
-            .replace(htmlCellEnd, "  ")
-            .replace(htmlTag, " ")
-    val named = namedEntities.entries.fold(text) { acc, (entity, value) -> acc.replace(entity, value, ignoreCase = true) }
-    return named.replace(numericEntity) { match ->
-        val code = match.groupValues[1]
-        val value = if (code.startsWith("x")) code.drop(1).toIntOrNull(HEX_RADIX) else code.toIntOrNull()
-        value?.takeIf { it in 1..Char.MAX_VALUE.code }?.toChar()?.toString() ?: " "
-    }
-}
-
 private fun joinLonePrices(lines: List<String>): List<String> {
     val joined = mutableListOf<String>()
     for (line in lines) {
         val target = joined.indexOfLast { !quantityOnly.matches(it) }
         val above = joined.getOrNull(target)
-        if (lonePrice.matches(line) && above != null && lineAmounts(above).isEmpty() && above.any(Char::isLetter)) {
+        if (lonePrice.matches(line) && takesLonePrice(above)) {
             joined[target] = "$above $line"
         } else {
             joined += line
@@ -185,6 +131,8 @@ private fun joinLonePrices(lines: List<String>): List<String> {
     }
     return joined
 }
+
+private fun takesLonePrice(above: String?): Boolean = above != null && lineAmounts(above).isEmpty() && above.any(Char::isLetter)
 
 private fun lineAmounts(line: String): List<Long> =
     money
@@ -195,7 +143,7 @@ private fun lineAmounts(line: String): List<Long> =
                 .filter(Char::isDigit)
                 .toLongOrNull()
                 ?.takeIf { it < MAX_WHOLE }
-                ?.let { it * 100 + match.groupValues[2].toLong() }
+                ?.let { it * HUNDREDTHS_PER_UNIT + match.groupValues[2].toLong() }
         }.filter { it > 0 }
         .toList()
 
@@ -226,9 +174,9 @@ private fun orderMerchant(lines: List<String>): String? {
             }?.let { return it }
     }
     return lines
-        .take(FALLBACK_MERCHANT_LINES)
+        .take(MERCHANT_HEADER_LINES)
         .firstOrNull { line ->
-            line.count(Char::isLetter) >= 3 &&
+            line.count(Char::isLetter) >= MIN_MERCHANT_LETTERS &&
                 line.length <= MAX_MERCHANT &&
                 !greeting.containsMatchIn(line) &&
                 !notOrderMerchant.containsMatchIn(line) &&
@@ -242,9 +190,11 @@ private fun merchantName(raw: String): String? {
             .replace(emailAddress, "")
             .replace(spaces, " ")
             .trim(' ', '"', '\'', '.', '-', '*', '|')
-    if (name.count(Char::isLetter) < 2 || notAName.matches(name) || !(name.first().isUpperCase() || name.first().isDigit())) return null
+    if (name.count(Char::isLetter) < 2 || notAName.matches(name) || !name.startsLikeAName()) return null
     return if (name.none(Char::isLowerCase)) capitalizeWords(name) else name
 }
+
+private fun String.startsLikeAName(): Boolean = first().isUpperCase() || first().isDigit()
 
 private fun orderDate(
     lines: List<String>,
@@ -262,6 +212,5 @@ private const val MIN_ORDER_LINES = 3
 private const val MAX_ORDER_TEXT = 200_000
 private const val MAX_ORDER_LINES = 600
 private const val MERCHANT_SEARCH_LINES = 40
-private const val FALLBACK_MERCHANT_LINES = 6
 private const val MAX_MERCHANT = 40
 private const val MAX_WHOLE = 100_000_000L

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 
 import android.Manifest
+import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -24,11 +25,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.core.HALF_TURN_DEGREES
+import app.tandemforactual.ui.core.QUARTER_TURN_DEGREES
 import app.tandemforactual.ui.core.RECEIPTS_CACHE_FOLDER
+import app.tandemforactual.ui.core.THREE_QUARTER_TURN_DEGREES
 import app.tandemforactual.ui.core.platform.ReceiptReader
 import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import java.io.ByteArrayOutputStream
@@ -43,7 +48,7 @@ import kotlinx.coroutines.withContext
 internal actual fun rememberReceiptScanner(
     readText: Boolean,
     photo: ReceiptPhotoSettings?,
-    onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
+    onStarted: (ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner {
     val context = LocalContext.current
@@ -55,27 +60,7 @@ internal actual fun rememberReceiptScanner(
     val read: (Uri) -> Unit = { uri ->
         started.value(null)
         scope.launch {
-            val picture = withContext(Dispatchers.Default) { runCatching { loadUpright(context, uri) }.getOrNull() }
-            if (picture == null) {
-                result.value(ReceiptScanResult(null, "Couldn’t open this photo. Choose another one."))
-                return@launch
-            }
-            val jpeg =
-                photoSettings.value?.let {
-                    withContext(
-                        Dispatchers.Default,
-                    ) { runCatching { receiptJpeg(picture, it) }.getOrNull() }
-                }
-            if (!readText) {
-                picture.recycle()
-                result.value(
-                    jpeg?.let { ReceiptScanResult(emptyList(), photo = it) }
-                        ?: ReceiptScanResult(null, "Couldn’t open this photo. Choose another one."),
-                )
-                return@launch
-            }
-            started.value(picture.asImageBitmap())
-            result.value(readReceipt(context, picture).copy(photo = jpeg))
+            result.value(scanPhoto(context, uri, readText, { photoSettings.value }) { started.value(it) })
         }
     }
     val camera =
@@ -157,34 +142,77 @@ internal fun receiptJpeg(
         }
     }
 
+private suspend fun scanPhoto(
+    context: Context,
+    uri: Uri,
+    readText: Boolean,
+    photoSettings: () -> ReceiptPhotoSettings?,
+    onPicture: (ImageBitmap) -> Unit,
+): ReceiptScanResult {
+    val picture =
+        withContext(Dispatchers.Default) { runCatching { loadUpright(context, uri) }.getOrNull() }
+            ?: return ReceiptScanResult(null, PHOTO_UNREADABLE)
+    val jpeg =
+        photoSettings()?.let {
+            withContext(
+                Dispatchers.Default,
+            ) { runCatching { receiptJpeg(picture, it) }.getOrNull() }
+        }
+    return if (readText) {
+        onPicture(picture.asImageBitmap())
+        readReceipt(context, picture).copy(photo = jpeg)
+    } else {
+        picture.recycle()
+        jpeg?.let { ReceiptScanResult(emptyList(), photo = it) } ?: ReceiptScanResult(null, PHOTO_UNREADABLE)
+    }
+}
+
 /** Decodes the photo turned upright and no larger than the reader needs. */
 private fun loadUpright(
     context: Context,
     uri: Uri,
 ): Bitmap? {
     val resolver = context.contentResolver
+    val decoded = decodeSampled(resolver, uri) ?: return null
+    val rotation = exifRotation(resolver, uri)
+    val scale = minOf(1f, MAX_RECEIPT_EDGE.toFloat() / maxOf(decoded.width, decoded.height))
+    return if (rotation == 0f && scale == 1f) decoded else transformed(decoded, scale, rotation)
+}
+
+private fun decodeSampled(
+    resolver: ContentResolver,
+    uri: Uri,
+): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_RECEIPT_EDGE) sample *= 2
-    val decoded =
+    return resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+}
+
+private fun exifRotation(
+    resolver: ContentResolver,
+    uri: Uri,
+): Float =
+    runCatching {
         resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: return null
-    val rotation =
-        runCatching {
-            resolver.openInputStream(uri)?.use {
-                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                    else -> 0f
-                }
+            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> QUARTER_TURN_DEGREES
+                ExifInterface.ORIENTATION_ROTATE_180 -> HALF_TURN_DEGREES
+                ExifInterface.ORIENTATION_ROTATE_270 -> THREE_QUARTER_TURN_DEGREES
+                else -> 0f
             }
-        }.getOrNull() ?: 0f
-    val scale = minOf(1f, MAX_RECEIPT_EDGE.toFloat() / maxOf(decoded.width, decoded.height))
-    if (rotation == 0f && scale == 1f) return decoded
+        }
+    }.getOrNull() ?: 0f
+
+private fun transformed(
+    decoded: Bitmap,
+    scale: Float,
+    rotation: Float,
+): Bitmap {
     val matrix =
         Matrix().apply {
             postScale(scale, scale)
@@ -196,5 +224,7 @@ private fun loadUpright(
 }
 
 private const val MAX_RECEIPT_EDGE = 2_000
+
+private const val PHOTO_UNREADABLE = "Couldn’t open this photo. Choose another one."
 
 private const val CAMERA_OFF = "Camera access is off for Tandem. Choose a photo instead."

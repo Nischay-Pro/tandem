@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.SharedBill
@@ -23,6 +24,10 @@ import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
+import app.tandemforactual.ui.core.HALF_YEAR_MONTHS
+import app.tandemforactual.ui.core.MAX_PERSON_NAME_LENGTH
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
+import app.tandemforactual.ui.core.QUARTER_MONTHS
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -115,18 +120,8 @@ internal fun SharedBillEditScreen(
     val amountOptions = billAmountOptions(settings)
     val valid = name.isNotBlank() && members.any { it.name.isNotBlank() } && (dueDay.isBlank() || dueDay.toIntOrNull() in 1..28)
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        BillDetailsCard(name, dueDay, { name = it.take(40) }, { dueDay = it.filter(Char::isDigit).take(2) })
-        members.forEachIndexed { index, member ->
-            MemberEditor(index, member, amountOptions, removable = members.size > 1) { members.remove(member) }
-        }
-        TandemActionButton(
-            stringResource(Res.string.shared_bills_add_person),
-            TandemActionButtonTone.NEUTRAL,
-            Modifier.fillMaxWidth(),
-            icon = Lucide.UserPlus,
-        ) {
-            members.add(MemberDraft())
-        }
+        BillDetailsCard(name, dueDay, { name = it.take(MAX_BILL_NAME_LENGTH) }, { dueDay = it.filter(Char::isDigit).take(2) })
+        MemberEditors(members, amountOptions)
         TandemActionButton(
             stringResource(Res.string.templates_save),
             TandemActionButtonTone.PRIMARY,
@@ -149,15 +144,7 @@ internal fun SharedBillEditScreen(
                 }
             }
         }
-        if (existing != null) {
-            TandemActionButton(
-                stringResource(Res.string.shared_bills_delete_bill),
-                TandemActionButtonTone.DESTRUCTIVE,
-                Modifier.fillMaxWidth(),
-                enabled = !state.readOnlyMode,
-                icon = Lucide.Trash2,
-            ) { confirmingDelete = true }
-        }
+        if (existing != null) DeleteBillButton(enabled = !state.readOnlyMode) { confirmingDelete = true }
     }
     if (existing != null && confirmingDelete) {
         DeleteSharedBillDialog(existing, onDismiss = { confirmingDelete = false }) {
@@ -170,6 +157,39 @@ internal fun SharedBillEditScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MemberEditors(
+    members: SnapshotStateList<MemberDraft>,
+    amountOptions: TextFieldOptions,
+) {
+    members.forEachIndexed { index, member ->
+        MemberEditor(index, member, amountOptions, removable = members.size > 1) { members.remove(member) }
+    }
+    TandemActionButton(
+        stringResource(Res.string.shared_bills_add_person),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        icon = Lucide.UserPlus,
+    ) {
+        members.add(MemberDraft())
+    }
+}
+
+@Composable
+private fun DeleteBillButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(Res.string.shared_bills_delete_bill),
+        TandemActionButtonTone.DESTRUCTIVE,
+        Modifier.fillMaxWidth(),
+        enabled = enabled,
+        icon = Lucide.Trash2,
+        onClick = onClick,
+    )
 }
 
 private fun billAmountOptions(settings: BudgetDisplaySettings?) =
@@ -209,14 +229,14 @@ private fun MemberEditor(
             TextFieldCard(
                 stringResource(Res.string.shared_bills_name),
                 member.name,
-                { member.name = it.take(30) },
+                { member.name = it.take(MAX_PERSON_NAME_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_member_name_placeholder)),
             )
             TextFieldCard(stringResource(Res.string.shared_bills_monthly_share), member.share, { member.share = it }, amountOptions)
             TextFieldCard(
                 stringResource(Res.string.shared_bills_payment_text),
                 member.match,
-                { member.match = it.take(60) },
+                { member.match = it.take(MAX_PAYMENT_TEXT_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_payment_text_placeholder)),
             )
             Text(stringResource(Res.string.shared_bills_how_often), color = tandemPalette.muted, fontSize = TandemTypography.label)
@@ -224,9 +244,9 @@ private fun MemberEditor(
                 listOf(
                     1 to stringResource(Res.string.shared_bills_every_month),
                     2 to stringResource(Res.string.shared_bills_every_2_months),
-                    3 to stringResource(Res.string.shared_bills_every_3_months),
-                    6 to stringResource(Res.string.shared_bills_twice_a_year),
-                    12 to stringResource(Res.string.shared_bills_yearly),
+                    QUARTER_MONTHS to stringResource(Res.string.shared_bills_every_3_months),
+                    HALF_YEAR_MONTHS to stringResource(Res.string.shared_bills_twice_a_year),
+                    MONTHS_PER_YEAR to stringResource(Res.string.shared_bills_yearly),
                 ),
                 member.everyMonths,
                 { member.everyMonths = it },
@@ -329,3 +349,7 @@ private fun buildSharedBill(
         )
     return SharedBills.withEdits(existing, SharedBills.withTags(bill, saved), currentMonth)
 }
+
+private const val MAX_BILL_NAME_LENGTH = 40
+
+private const val MAX_PAYMENT_TEXT_LENGTH = 60

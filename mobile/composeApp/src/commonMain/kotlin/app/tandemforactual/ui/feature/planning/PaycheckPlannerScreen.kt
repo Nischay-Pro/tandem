@@ -14,6 +14,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PaycheckPlanner
 import app.tandemforactual.data.planning.PlannedSchedule
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
@@ -70,12 +71,12 @@ internal fun PaycheckPlannerScreen(
             }
         }
 
-        month == null || state.selectedMonthId != today.take(7) -> {
+        month == null || state.selectedMonthId != today.take(MONTH_LENGTH) -> {
             PageColumn {
                 EmptyState(
                     stringResource(Res.string.paycheck_open_this_month),
                     actionLabel = stringResource(Res.string.insights_forecast_show_this_month),
-                    onAction = { state.selectedMonthId = today.take(7) },
+                    onAction = { state.selectedMonthId = today.take(MONTH_LENGTH) },
                 )
             }
         }

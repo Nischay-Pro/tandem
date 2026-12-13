@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
@@ -67,35 +62,8 @@ import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** Selected payee, sheet visibility, sheet mode and the drafts edited in the manage-payee sheet. */
-internal class ManagePayeeState(
-    selectedPayeeId: MutableState<String?>,
-    mode: MutableState<String>,
-    sheetVisible: MutableState<Boolean>,
-    nameDraft: MutableState<String>,
-    mergeTargetId: MutableState<String?>,
-    defaultCategoryDraft: MutableState<String>,
-) {
-    var selectedPayeeId by selectedPayeeId
-    var mode by mode
-    var sheetVisible by sheetVisible
-    var nameDraft by nameDraft
-    var mergeTargetId by mergeTargetId
-    var defaultCategoryDraft by defaultCategoryDraft
-}
-
-@Composable
-internal fun rememberManagePayeeState(budgetId: String): ManagePayeeState {
-    val selectedPayeeId = rememberSaveable(budgetId) { mutableStateOf<String?>(null) }
-    val mode = rememberSaveable(budgetId) { mutableStateOf("menu") }
-    val sheetVisible = rememberSaveable(budgetId) { mutableStateOf(false) }
-    val nameDraft = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf("") }
-    val mergeTargetId = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf<String?>(null) }
-    val defaultCategoryDraft = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf("") }
-    return ManagePayeeState(selectedPayeeId, mode, sheetVisible, nameDraft, mergeTargetId, defaultCategoryDraft)
-}
 
 /** Task sheet for renaming, merging, deleting or setting the default category of the selected payee. */
 @Composable
@@ -145,19 +113,11 @@ internal fun ManagePayeeSheet(
                     }
 
                     "confirm-merge" -> {
-                        Text(
-                            stringResource(Res.string.rules_confirm_merge_in_alert),
-                            color = tandemPalette.muted,
-                            fontSize = TandemTypography.body,
-                        )
+                        ConfirmInAlertText(Res.string.rules_confirm_merge_in_alert)
                     }
 
                     DELETE_ACTION -> {
-                        Text(
-                            stringResource(Res.string.rules_confirm_delete_in_alert),
-                            color = tandemPalette.muted,
-                            fontSize = TandemTypography.body,
-                        )
+                        ConfirmInAlertText(Res.string.rules_confirm_delete_in_alert)
                     }
 
                     "usage" -> {
@@ -179,6 +139,12 @@ internal fun ManagePayeeSheet(
             }
         }
     }
+}
+
+/** Points to the alert that asks to confirm the chosen action. */
+@Composable
+private fun ConfirmInAlertText(text: StringResource) {
+    Text(stringResource(text), color = tandemPalette.muted, fontSize = TandemTypography.body)
 }
 
 /** Mode icon, title and close button at the top of the manage-payee sheet. */

@@ -109,14 +109,7 @@ internal fun TransactionDetailScreen(
     val isLive = state.selectedTransactionIsLive
     val amount = state.selectedTransactionAmountMinor
     if (!isLive || amount == null || state.selectedTransactionRecordId.isBlank()) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.transactions_unavailable),
-                stringResource(Res.string.transactions_unavailable_detail),
-                actionLabel = stringResource(Res.string.transactions_choose_budget),
-                onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
-            )
-        }
+        TransactionUnavailable(navigation)
         return
     }
     val merchantIcon = remember(merchantIconMatcher, state.transactionPayee) { merchantIconMatcher?.iconFor(state.transactionPayee) }
@@ -157,17 +150,38 @@ internal fun TransactionDetailScreen(
         ReimbursementCard(state, mobileSession, navigation)
         TransactionReceiptCard(state, mobileSession, split?.parent?.recordId ?: state.selectedTransactionRecordId)
         EditTransactionButton(state, mobileSession, navigation, split)
-        state.addAgainDraft()?.let { draft ->
-            SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
-                navigation.newTransaction(draft.accountId)
-                state.applyAddAgain(draft)
-            }
+        TransactionFollowUpActions(state, navigation, isSplit = split != null)
+    }
+}
+
+@Composable
+private fun TransactionUnavailable(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.transactions_unavailable),
+            stringResource(Res.string.transactions_unavailable_detail),
+            actionLabel = stringResource(Res.string.transactions_choose_budget),
+            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
+        )
+    }
+}
+
+@Composable
+private fun TransactionFollowUpActions(
+    state: AppState,
+    navigation: AppNavigation,
+    isSplit: Boolean,
+) {
+    state.addAgainDraft()?.let { draft ->
+        SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
+            navigation.newTransaction(draft.accountId)
+            state.applyAddAgain(draft)
         }
-        state.selectedTransactionScheduleSeed(isSplit = split != null)?.let { seed ->
-            SecondaryButton(stringResource(Res.string.transactions_make_schedule), enabled = !state.readOnlyMode) {
-                state.pendingScheduleSeed = seed
-                navigation.open(AppRoute.SCHEDULES)
-            }
+    }
+    state.selectedTransactionScheduleSeed(isSplit = isSplit)?.let { seed ->
+        SecondaryButton(stringResource(Res.string.transactions_make_schedule), enabled = !state.readOnlyMode) {
+            state.pendingScheduleSeed = seed
+            navigation.open(AppRoute.SCHEDULES)
         }
     }
 }
@@ -185,32 +199,7 @@ private fun TransactionDetailHeader(
     syncDescription: String,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(TandemShapes.medium))
-                    .background(tandemPalette.raised),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (merchantIcon != null) {
-                    Image(
-                        painter = painterResource(merchantIcon),
-                        contentDescription = null,
-                        modifier = Modifier.size(38.dp).padding(TandemSpacing.extraSmall),
-                        contentScale = ContentScale.Fit,
-                    )
-                } else {
-                    SelectedIcon(
-                        categoryIconChoice,
-                        categoryIcon,
-                        Modifier.size(30.dp),
-                        tandemPalette.accent,
-                        tandemPalette.raised,
-                    )
-                }
-            }
-        }
+        TransactionDetailIcon(merchantIcon, categoryIconChoice, categoryIcon)
         if (showPayee) {
             Text(
                 state.selectedTransactionPayeeName.ifBlank { state.transactionPayee },
@@ -241,6 +230,40 @@ private fun TransactionDetailHeader(
                 modifier = Modifier.size(28.dp),
                 tint = if (isSyncedToActual) tandemPalette.positive else tandemPalette.muted,
             )
+        }
+    }
+}
+
+@Composable
+private fun TransactionDetailIcon(
+    merchantIcon: DrawableResource?,
+    categoryIconChoice: String?,
+    categoryIcon: ImageVector,
+) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(TandemShapes.medium))
+                .background(tandemPalette.raised),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (merchantIcon != null) {
+                Image(
+                    painter = painterResource(merchantIcon),
+                    contentDescription = null,
+                    modifier = Modifier.size(38.dp).padding(TandemSpacing.extraSmall),
+                    contentScale = ContentScale.Fit,
+                )
+            } else {
+                SelectedIcon(
+                    categoryIconChoice,
+                    categoryIcon,
+                    Modifier.size(30.dp),
+                    tandemPalette.accent,
+                    tandemPalette.raised,
+                )
+            }
         }
     }
 }

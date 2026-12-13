@@ -94,26 +94,14 @@ internal fun PayScheduleSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.paycheck_sheet_title), onClose = onDismiss) },
             actions = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                ) {
-                    if (pay != null) PayScheduleRemoveButton(Modifier.weight(1f), !readOnly && !saving, onDelete)
-                    TandemActionButton(
-                        stringResource(Res.string.paycheck_save),
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                        enabled = !readOnly,
-                        loading = saving,
-                    ) {
-                        val amount = takeHome.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
-                        val dated = date.takeIf { frequency.needsDate() }
-                        val followed = scheduleId.takeIf { frequency == PayFrequency.SCHEDULE }
-                        val chosenWeekday = weekday.takeIf { frequency == PayFrequency.WEEKLY }
-                        val draft = PaySchedule(frequency, dated, amount, followed, payDays.sorted(), chosenWeekday)
-                        error = payScheduleProblem(draft, amountTyped = takeHome.isNotBlank())
-                        if (error == null) onSave(draft)
-                    }
+                PayScheduleActions(pay != null, readOnly, saving, onDelete) {
+                    val amount = takeHome.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
+                    val dated = date.takeIf { frequency.needsDate() }
+                    val followed = scheduleId.takeIf { frequency == PayFrequency.SCHEDULE }
+                    val chosenWeekday = weekday.takeIf { frequency == PayFrequency.WEEKLY }
+                    val draft = PaySchedule(frequency, dated, amount, followed, payDays.sorted(), chosenWeekday)
+                    error = payScheduleProblem(draft, amountTyped = takeHome.isNotBlank())
+                    if (error == null) onSave(draft)
                 }
             },
         ) {
@@ -139,6 +127,30 @@ internal fun PayScheduleSheet(
             TextFieldCard(stringResource(Res.string.paycheck_take_home), takeHome, { takeHome = it }, settings.amountOptions())
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
+    }
+}
+
+@Composable
+private fun PayScheduleActions(
+    removable: Boolean,
+    readOnly: Boolean,
+    saving: Boolean,
+    onDelete: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
+        if (removable) PayScheduleRemoveButton(Modifier.weight(1f), !readOnly && !saving, onDelete)
+        TandemActionButton(
+            stringResource(Res.string.paycheck_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            enabled = !readOnly,
+            loading = saving,
+            onClick = onSave,
+        )
     }
 }
 

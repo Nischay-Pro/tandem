@@ -72,6 +72,7 @@ import app.tandemforactual.ui.generated.resources.retail_orders_unmatched_detail
 import app.tandemforactual.ui.generated.resources.retail_orders_unreadable
 import com.composables.icons.lucide.FileUp
 import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -131,16 +132,7 @@ internal fun RetailOrdersScreen(
             }
 
             current != null -> {
-                OrderSections(state, current, editable, onOpen = { match -> openMatch(match, pick) { choosing = it } }) { match, key ->
-                    val order = match.charges.first { it.charge.key == key }.order
-                    scope.launch { session.setRetailChargeDismissed(budgetId, order, key, key !in order.dismissed) }
-                }
-                OrderReviewActions(current, current.finished(orders), editable, onConfirmAll = {
-                    scope.launch {
-                        val picks = current.ready.map { session.orderPick(budgetId, it, it.candidates.first(), learned) }
-                        session.confirmOrderPicks(budgetId, picks, learn = false)
-                    }
-                }) { finished -> scope.launch { session.removeRetailOrders(budgetId, finished) } }
+                OrderReviewSection(state, session, scope, current, orders, learned) { match -> openMatch(match, pick) { choosing = it } }
             }
         }
     }
@@ -159,6 +151,30 @@ internal fun RetailOrdersScreen(
         reviewing = null
         scope.launch { session.confirmOrderPicks(budgetId, listOf(confirmed), learn = true) }
     }
+}
+
+@Composable
+private fun OrderReviewSection(
+    state: AppState,
+    session: TandemMobileSession,
+    scope: CoroutineScope,
+    current: OrderReview,
+    orders: List<RetailOrder>,
+    learned: Map<String, Map<String, String>>,
+    onOpen: (OrderMatch) -> Unit,
+) {
+    val budgetId = state.selectedBudgetId
+    val editable = !state.readOnlyMode
+    OrderSections(state, current, editable, onOpen = onOpen) { match, key ->
+        val order = match.charges.first { it.charge.key == key }.order
+        scope.launch { session.setRetailChargeDismissed(budgetId, order, key, key !in order.dismissed) }
+    }
+    OrderReviewActions(current, current.finished(orders), editable, onConfirmAll = {
+        scope.launch {
+            val picks = current.ready.map { session.orderPick(budgetId, it, it.candidates.first(), learned) }
+            session.confirmOrderPicks(budgetId, picks, learn = false)
+        }
+    }) { finished -> scope.launch { session.removeRetailOrders(budgetId, finished) } }
 }
 
 /** Picks a file and reads it as an order history; null when it couldn't be opened, with the reason when known. */

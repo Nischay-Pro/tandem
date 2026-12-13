@@ -27,6 +27,8 @@ import app.tandemforactual.data.regions.us.retirement.k401.MatchTier
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
+import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -144,14 +146,7 @@ internal fun MatchEditorScreen(
         )
     }
     var joinedMonth by remember { mutableStateOf(profile.match?.joinedMonth) }
-    val match =
-        EmployerMatch(
-            tiers.mapNotNull { it.toTier() },
-            cap.toLongOrNull()?.times(HUNDREDTHS_PER_UNIT),
-            vesting,
-            joined.toIntOrNull()?.takeIf { vesting != Vesting.IMMEDIATE },
-            joinedMonth?.takeIf { vesting != Vesting.IMMEDIATE },
-        )
+    val match = employerMatch(tiers, cap, vesting, joined, joinedMonth)
     val salaryMinor = salary.toLongOrNull()?.times(HUNDREDTHS_PER_UNIT)
     val edits = Triple(match, salaryMinor, percent)
     val baseline = remember { edits }
@@ -159,35 +154,27 @@ internal fun MatchEditorScreen(
     val palette = tandemPalette
     val year = yearOf(platformTodayIsoDate()).toInt()
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        Text(
-            stringResource(Res.string.retirement_match_intro),
-            color = palette.muted,
-            fontSize = TandemTypography.compactBody,
-        )
+        Text(stringResource(Res.string.retirement_match_intro), color = palette.muted, fontSize = TandemTypography.compactBody)
         MatchPresetPills(tiers, match)
         MatchTiersCard(tiers)
-        TextFieldCard(stringResource(Res.string.retirement_match_cap), cap, { cap = it.filter(Char::isDigit).take(9) }, numbers)
-        TextFieldCard(stringResource(Res.string.retirement_match_salary), salary, { salary = it.filter(Char::isDigit).take(9) }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_cap), cap, {
+            cap = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS)
+        }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_salary), salary, {
+            salary =
+                it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS)
+        }, numbers)
         TextFieldCard(
             stringResource(Res.string.retirement_match_plan_percent),
             percent,
-            { percent = it.filter(Char::isDigit).take(3) },
+            { percent = it.filter(Char::isDigit).take(MAX_PERCENT_DIGITS) },
             numbers,
         )
         AdvancedMatchCard(steps, JoinedDate(joined, { joined = it }, joinedMonth, { joinedMonth = it }))
         if (salaryMinor != null && match.tiers.isNotEmpty()) MatchPreviewCard(year, profile, salaryMinor, percent, match)
         MatchSaveButton(!state.readOnlyMode, submit.running) {
             submit.attempt {
-                val saved =
-                    mobileSession.planning.saveRetirementProfile(
-                        state.selectedBudgetId,
-                        profile.copy(
-                            match = match.takeIf { it.tiers.isNotEmpty() },
-                            salaryMinor = salaryMinor,
-                            contributionBasisPoints = percent.toIntOrNull()?.times(BASIS_POINTS_PER_PERCENT),
-                        ),
-                    )
-                if (saved) {
+                if (mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, profile.withMatch(match, salaryMinor, percent))) {
                     state.unsavedChangesRoute = null
                     navigation.back()
                 }
@@ -195,6 +182,32 @@ internal fun MatchEditorScreen(
         }
     }
 }
+
+private fun employerMatch(
+    tiers: List<TierDraft>,
+    cap: String,
+    vesting: Vesting,
+    joined: String,
+    joinedMonth: Int?,
+): EmployerMatch =
+    EmployerMatch(
+        tiers.mapNotNull { it.toTier() },
+        cap.toLongOrNull()?.times(HUNDREDTHS_PER_UNIT),
+        vesting,
+        joined.toIntOrNull()?.takeIf { vesting != Vesting.IMMEDIATE },
+        joinedMonth?.takeIf { vesting != Vesting.IMMEDIATE },
+    )
+
+private fun RetirementProfile.withMatch(
+    match: EmployerMatch,
+    salaryMinor: Long?,
+    percent: String,
+): RetirementProfile =
+    copy(
+        match = match.takeIf { it.tiers.isNotEmpty() },
+        salaryMinor = salaryMinor,
+        contributionBasisPoints = percent.toIntOrNull()?.times(BASIS_POINTS_PER_PERCENT),
+    )
 
 @Composable
 private fun rememberTierDrafts(match: EmployerMatch?): MutableList<TierDraft> =
@@ -269,7 +282,7 @@ private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
                         TextFieldCard(
                             stringResource(Res.string.retirement_match_employer_adds_percent),
                             tier.rate,
-                            { tier.rate = it.filter(Char::isDigit).take(3) },
+                            { tier.rate = it.filter(Char::isDigit).take(MAX_PERCENT_DIGITS) },
                             numbers,
                         )
                         TextFieldCard(
@@ -281,7 +294,7 @@ private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
                                 },
                             ),
                             tier.size,
-                            { tier.size = it.filter(Char::isDigit).take(9) },
+                            { tier.size = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
                             numbers,
                         )
                         FilterPills(

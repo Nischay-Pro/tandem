@@ -86,7 +86,7 @@ class ActualRuleEngine(
     /** Ids of the newest transactions a rule's conditions match, newest first, like Actual's rule preview. */
     fun preview(
         wire: JsonObject,
-        limit: Int = 50,
+        limit: Int = RULE_PREVIEW_LIMIT,
     ): List<String> {
         val loaded = ActualRules.load(listOf(RuleWire.row(wire)), emptyMap()).firstOrNull() ?: return emptyList()
         val parsed = EngineRule.conditionsOnly(loaded)
@@ -139,6 +139,8 @@ class ActualRuleEngine(
         return result
     }
 }
+
+const val RULE_PREVIEW_LIMIT = 50
 
 private const val PREVIEW_WINDOW = 5000
 private val RULE_ONLY_FIELDS =

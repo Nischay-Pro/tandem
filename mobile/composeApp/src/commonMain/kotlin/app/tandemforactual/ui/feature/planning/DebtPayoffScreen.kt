@@ -3,8 +3,6 @@
 package app.tandemforactual.ui.feature.planning
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,11 +50,9 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.planning_debt_add_apr_minimum
 import app.tandemforactual.ui.generated.resources.planning_debt_add_details
 import app.tandemforactual.ui.generated.resources.planning_debt_add_details_detail
 import app.tandemforactual.ui.generated.resources.planning_debt_already_free
-import app.tandemforactual.ui.generated.resources.planning_debt_apr_add_minimum
 import app.tandemforactual.ui.generated.resources.planning_debt_apr_minimum
 import app.tandemforactual.ui.generated.resources.planning_debt_chart
 import app.tandemforactual.ui.generated.resources.planning_debt_chart_owed_after
@@ -70,10 +66,6 @@ import app.tandemforactual.ui.generated.resources.planning_debt_free_by
 import app.tandemforactual.ui.generated.resources.planning_debt_highest_apr_first
 import app.tandemforactual.ui.generated.resources.planning_debt_highest_interest_first
 import app.tandemforactual.ui.generated.resources.planning_debt_interest_saved
-import app.tandemforactual.ui.generated.resources.planning_debt_kind_card
-import app.tandemforactual.ui.generated.resources.planning_debt_kind_loan
-import app.tandemforactual.ui.generated.resources.planning_debt_minimum_only
-import app.tandemforactual.ui.generated.resources.planning_debt_minimum_short
 import app.tandemforactual.ui.generated.resources.planning_debt_minimums_alone
 import app.tandemforactual.ui.generated.resources.planning_debt_minimums_short
 import app.tandemforactual.ui.generated.resources.planning_debt_months
@@ -84,7 +76,6 @@ import app.tandemforactual.ui.generated.resources.planning_debt_none_title
 import app.tandemforactual.ui.generated.resources.planning_debt_not_with_payments
 import app.tandemforactual.ui.generated.resources.planning_debt_note
 import app.tandemforactual.ui.generated.resources.planning_debt_owed_after
-import app.tandemforactual.ui.generated.resources.planning_debt_paid_in_full
 import app.tandemforactual.ui.generated.resources.planning_debt_paid_off
 import app.tandemforactual.ui.generated.resources.planning_debt_payments_short
 import app.tandemforactual.ui.generated.resources.planning_debt_payoff_order
@@ -92,10 +83,10 @@ import app.tandemforactual.ui.generated.resources.planning_debt_saves
 import app.tandemforactual.ui.generated.resources.planning_debt_smallest_balance_first
 import app.tandemforactual.ui.generated.resources.planning_debt_smallest_first
 import app.tandemforactual.ui.generated.resources.planning_debt_vs_minimums
-import app.tandemforactual.ui.generated.resources.planning_debt_your_debts
-import app.tandemforactual.ui.generated.resources.planning_debt_your_debts_detail
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+private val EXTRA_STEP_UNITS = listOf(0L, 1L, 2L, 5L, 10L, 20L)
 
 /** Plans paying off every debt with a known APR and minimum, comparing highest-interest-first with smallest-balance-first. */
 @Composable
@@ -117,39 +108,19 @@ internal fun DebtPayoffScreen(
     fun termsFor(account: LiveAccountSummary) = terms.firstOrNull { it.accountId == account.id }
     val debts = accounts.filter { !it.closed && (it.balanceMinor ?: 0) < 0 && termsFor(it)?.kind != DebtKind.NOT_DEBT }
     val paidInFull = debts.filter { termsFor(it)?.paysInFull == true }
-    val ready =
-        debts.filterNot { it in paidInFull }.mapNotNull { account ->
-            val term = termsFor(account)
-            val apr = term?.aprBasisPoints
-            val minimum = term?.minimumPaymentMinor
-            if (apr == null || minimum == null) null else DebtInput(account.id, -(account.balanceMinor ?: 0), apr, minimum)
-        }
+    val ready = debtInputs(debts.filterNot { it in paidInFull }, ::termsFor)
     val extraSteps = remember(ready) { debtPayoffExtraSteps(ready.sumOf(DebtInput::minimumMinor)) }
     val extra = chosenExtra?.takeIf { it in extraSteps } ?: extraSteps[2]
     val plan = remember(ready, extra, strategy) { PlanningMath.plan(ready, extra, strategy) }
     val other =
         remember(ready, extra, strategy) {
-            PlanningMath.plan(ready, extra, if (strategy == PayoffStrategy.AVALANCHE) PayoffStrategy.SNOWBALL else PayoffStrategy.AVALANCHE)
+            PlanningMath.plan(ready, extra, otherStrategy(strategy))
         }
     val minimumsOnly = remember(ready) { PlanningMath.plan(ready, 0, strategy) }
     val today = platformTodayIsoDate()
 
     if (ready.isEmpty()) {
-        PageColumn(verticalSpacing = TandemSpacing.large) {
-            if (debts.isEmpty()) {
-                EmptyStateCard(
-                    stringResource(Res.string.planning_debt_none_title),
-                    stringResource(Res.string.planning_debt_none_detail),
-                )
-            } else {
-                EmptyStateCard(
-                    stringResource(Res.string.planning_debt_add_details),
-                    stringResource(Res.string.planning_debt_add_details_detail),
-                )
-                YourDebts(debts, ::termsFor, state) { editors.debtAccount = it }
-            }
-            MissingRatesMessage(missingRates)
-        }
+        DebtsNotReady(debts, ::termsFor, state, missingRates) { editors.debtAccount = it }
         return
     }
     PageColumns(
@@ -175,6 +146,45 @@ internal fun DebtPayoffScreen(
     )
 }
 
+private fun debtInputs(
+    debts: List<LiveAccountSummary>,
+    termsFor: (LiveAccountSummary) -> DebtTerms?,
+): List<DebtInput> =
+    debts.mapNotNull { account ->
+        val term = termsFor(account)
+        val apr = term?.aprBasisPoints
+        val minimum = term?.minimumPaymentMinor
+        if (apr == null || minimum == null) null else DebtInput(account.id, -(account.balanceMinor ?: 0), apr, minimum)
+    }
+
+private fun otherStrategy(strategy: PayoffStrategy) =
+    if (strategy == PayoffStrategy.AVALANCHE) PayoffStrategy.SNOWBALL else PayoffStrategy.AVALANCHE
+
+@Composable
+private fun DebtsNotReady(
+    debts: List<LiveAccountSummary>,
+    termsFor: (LiveAccountSummary) -> DebtTerms?,
+    state: AppState,
+    missingRates: List<String>,
+    onEdit: (LiveAccountSummary) -> Unit,
+) {
+    PageColumn(verticalSpacing = TandemSpacing.large) {
+        if (debts.isEmpty()) {
+            EmptyStateCard(
+                stringResource(Res.string.planning_debt_none_title),
+                stringResource(Res.string.planning_debt_none_detail),
+            )
+        } else {
+            EmptyStateCard(
+                stringResource(Res.string.planning_debt_add_details),
+                stringResource(Res.string.planning_debt_add_details_detail),
+            )
+            YourDebts(debts, termsFor, state, onEdit)
+        }
+        MissingRatesMessage(missingRates)
+    }
+}
+
 /** Extra-payment choices scaled to the debts' minimums, so they make sense in any currency. */
 internal fun debtPayoffExtraSteps(minimumTotalMinor: Long): List<Long> {
     val target = maxOf(HUNDREDTHS_PER_UNIT, minimumTotalMinor / 10)
@@ -184,7 +194,7 @@ internal fun debtPayoffExtraSteps(minimumTotalMinor: Long): List<Long> {
             .flatMap { sequenceOf(it, it * 2, it * 5) }
             .filter { it in HUNDREDTHS_PER_UNIT..target }
             .max()
-    return listOf(0L, 1L, 2L, 5L, 10L, 20L).map { it * unit }
+    return EXTRA_STEP_UNITS.map { it * unit }
 }
 
 /** Total owed each month until every debt is paid off, scrubbable to a month. */
@@ -404,78 +414,6 @@ private fun PayoffOrderCard(
                 leading = RowLeading.Account(account.name),
                 onClick = { onEdit(account) },
             )
-        }
-    }
-}
-
-/** Every debt with its rate and minimum in view, tap to edit, and what paying only the minimum on a card costs. */
-@Composable
-private fun YourDebts(
-    debts: List<LiveAccountSummary>,
-    termsFor: (LiveAccountSummary) -> DebtTerms?,
-    state: AppState,
-    onEdit: (LiveAccountSummary) -> Unit,
-) {
-    SectionCard(stringResource(Res.string.planning_debt_your_debts), stringResource(Res.string.planning_debt_your_debts_detail)) {
-        debts.forEachIndexed { index, account ->
-            if (index > 0) DividerLine()
-            val terms = termsFor(account)
-            val owed = -(account.balanceMinor ?: 0)
-            val apr = terms?.aprBasisPoints
-            val minimum = terms?.minimumPaymentMinor
-            val kind =
-                when (terms?.kind) {
-                    DebtKind.CARD -> stringResource(Res.string.planning_debt_kind_card)
-                    DebtKind.LOAN -> stringResource(Res.string.planning_debt_kind_loan)
-                    else -> null
-                }
-            val detail =
-                when {
-                    terms?.paysInFull == true -> {
-                        stringResource(Res.string.planning_debt_paid_in_full)
-                    }
-
-                    apr != null && minimum != null -> {
-                        stringResource(Res.string.planning_debt_apr_minimum, formatRateBasisPoints(apr), state.maskedCurrency(minimum))
-                    }
-
-                    apr != null -> {
-                        stringResource(Res.string.planning_debt_apr_add_minimum, formatRateBasisPoints(apr))
-                    }
-
-                    else -> {
-                        stringResource(Res.string.planning_debt_add_apr_minimum)
-                    }
-                }
-            ListRow(
-                account.name,
-                listOfNotNull(
-                    kind,
-                    detail,
-                ).joinToString(" · "),
-                state.maskedCurrency(owed),
-                leading = RowLeading.Account(account.name),
-                onClick = {
-                    onEdit(account)
-                },
-            )
-            if (terms?.kind == DebtKind.CARD && terms.paysInFull.not() && apr != null && minimum != null) {
-                val estimate = PlanningMath.payoff(owed, apr, minimum)
-                Text(
-                    estimate?.let {
-                        pluralStringResource(
-                            Res.plurals.planning_debt_minimum_only,
-                            it.months,
-                            it.months,
-                            state.maskedCurrency(it.totalInterestMinor),
-                        )
-                    } ?: stringResource(Res.string.planning_debt_minimum_short),
-                    Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
-                    color = if (estimate == null) tandemPalette.negative else tandemPalette.muted,
-                    fontSize = TandemTypography.label,
-                    style = tabularTextStyle,
-                )
-            }
         }
     }
 }

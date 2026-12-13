@@ -148,7 +148,7 @@ private fun ReceiptScanPreview(
             if (image != null) {
                 Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
-                Icon(Lucide.ReceiptText, null, Modifier.fillMaxHeight(0.3f).aspectRatio(1f), tint = palette.muted)
+                Icon(Lucide.ReceiptText, null, Modifier.fillMaxHeight(PLACEHOLDER_ICON_HEIGHT).aspectRatio(1f), tint = palette.muted)
             }
             if (!reduceMotion) ScanLine(palette.accent, progress)
         }
@@ -159,8 +159,8 @@ private fun receiptAspectRatio(image: ImageBitmap?): Float =
     image
         ?.takeIf { it.width > 0 && it.height > 0 }
         ?.let { it.width.toFloat() / it.height }
-        ?.coerceIn(0.4f, 1.2f)
-        ?: 0.62f
+        ?.coerceIn(MIN_RECEIPT_ASPECT, MAX_RECEIPT_ASPECT)
+        ?: DEFAULT_RECEIPT_ASPECT
 
 /** The sweeping line and glow over the receipt while it's read. */
 @Composable
@@ -181,3 +181,8 @@ private fun ScanLine(
         drawLine(accent, Offset(0f, y), Offset(size.width, y), strokeWidth = 3.dp.toPx())
     }
 }
+
+private const val PLACEHOLDER_ICON_HEIGHT = 0.3f
+private const val MIN_RECEIPT_ASPECT = 0.4f
+private const val MAX_RECEIPT_ASPECT = 1.2f
+private const val DEFAULT_RECEIPT_ASPECT = 0.62f

@@ -96,30 +96,7 @@ internal fun NotificationCaptureSection(
                 state.notificationCaptureEnabled = false
             }
         }
-        if (enabled) {
-            DividerLine()
-            ListRow(
-                stringResource(Res.string.notification_capture_apps),
-                trailing =
-                    if (chosen.isEmpty()) {
-                        stringResource(Res.string.notification_capture_apps_none)
-                    } else {
-                        pluralStringResource(Res.plurals.notification_capture_apps_count, chosen.size, chosen.size)
-                    },
-                leading = RowLeading.Icon(Lucide.Smartphone),
-                onClick = { pickerOpen = true },
-            )
-        }
-        if (enabled && !granted) {
-            SectionCardBody {
-                InlineMessage(
-                    stringResource(Res.string.notification_capture_access_off),
-                    InlineMessageKind.WARNING,
-                    actionLabel = stringResource(Res.string.notification_capture_access_allow),
-                    onAction = access::openSettings,
-                )
-            }
-        }
+        if (enabled) CaptureAppsAndAccess(chosen.size, granted, access) { pickerOpen = true }
     }
     if (disclosureOpen) {
         NotificationCaptureDisclosure(
@@ -136,6 +113,38 @@ internal fun NotificationCaptureSection(
         val apps = remember(access) { access.apps() }
         NotificationAppPicker(apps, chosen, onClose = { pickerOpen = false }) { next ->
             state.notificationCaptureApps = NotificationCapture.encodeApps(next)
+        }
+    }
+}
+
+/** The chosen apps, and a warning with a way in when Android's notification access is off. */
+@Composable
+private fun CaptureAppsAndAccess(
+    chosenCount: Int,
+    granted: Boolean,
+    access: NotificationAccess,
+    onPickApps: () -> Unit,
+) {
+    DividerLine()
+    ListRow(
+        stringResource(Res.string.notification_capture_apps),
+        trailing =
+            if (chosenCount == 0) {
+                stringResource(Res.string.notification_capture_apps_none)
+            } else {
+                pluralStringResource(Res.plurals.notification_capture_apps_count, chosenCount, chosenCount)
+            },
+        leading = RowLeading.Icon(Lucide.Smartphone),
+        onClick = onPickApps,
+    )
+    if (!granted) {
+        SectionCardBody {
+            InlineMessage(
+                stringResource(Res.string.notification_capture_access_off),
+                InlineMessageKind.WARNING,
+                actionLabel = stringResource(Res.string.notification_capture_access_allow),
+                onAction = access::openSettings,
+            )
         }
     }
 }

@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -30,24 +31,11 @@ internal fun UncertainWriteScreen(
     liveTransactions: List<TransactionItem>,
 ) {
     if (state.selectedBudgetId.isNotBlank()) {
-        val pendingOperation =
-            if (state.selectedConflictOperationId.isNotBlank()) {
-                mobileSession.pendingWrites.firstOrNull { it.operationId == state.selectedConflictOperationId }
-            } else {
-                mobileSession.pendingWrites.firstOrNull { it.status == UNCERTAIN_STATUS }
-            }
-        val checkedOperation =
-            mobileSession.conflicts.checkedWriteOperation?.takeIf {
-                it.operationId == state.selectedConflictOperationId ||
-                    (state.selectedConflictOperationId.isBlank() && it.operationId == mobileSession.conflicts.checkedWriteOperationId)
-            }
-        val operation = checkedOperation ?: pendingOperation
+        val operation = uncertainOperation(state, mobileSession)
         val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
         val isChecked = operation != null && mobileSession.conflicts.checkedWriteOperationId == operation.operationId
         val isNotFound =
-            operation != null &&
-                isChecked &&
-                operation.status == UNCERTAIN_STATUS &&
+            operation != null && isChecked && operation.status == UNCERTAIN_STATUS &&
                 isUncertainWriteOperationNotFound(operation.lastErrorCode)
         val checkError =
             operation?.let { checked ->
@@ -91,4 +79,23 @@ internal fun UncertainWriteScreen(
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
+}
+
+/** The write being checked, else the one chosen, else the first whose outcome is unknown. */
+private fun uncertainOperation(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): OutboxOperationEntity? {
+    val pendingOperation =
+        if (state.selectedConflictOperationId.isNotBlank()) {
+            mobileSession.pendingWrites.firstOrNull { it.operationId == state.selectedConflictOperationId }
+        } else {
+            mobileSession.pendingWrites.firstOrNull { it.status == UNCERTAIN_STATUS }
+        }
+    val checkedOperation =
+        mobileSession.conflicts.checkedWriteOperation?.takeIf {
+            it.operationId == state.selectedConflictOperationId ||
+                (state.selectedConflictOperationId.isBlank() && it.operationId == mobileSession.conflicts.checkedWriteOperationId)
+        }
+    return checkedOperation ?: pendingOperation
 }

@@ -106,31 +106,41 @@ internal fun OrderMappingSheet(
                 ) { onImport(current.copy(retailer = current.retailer.trim()), orders) }
             },
         ) {
-            Text(
-                stringResource(Res.string.retail_orders_mapping_hint),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.compactBody,
-            )
-            TextFieldCard(
-                stringResource(Res.string.retail_orders_mapping_store),
-                current.retailer,
-                { mapping = current.copy(retailer = it) },
-                TextFieldOptions(placeholder = stringResource(Res.string.retail_orders_mapping_store_placeholder)),
-            )
-            fieldLabels.forEach { (field, label) ->
-                CsvColumnPicker(
-                    stringResource(label),
-                    columns,
-                    current.columns[field]?.let(header::indexOf)?.takeIf { it >= 0 },
-                    enabled = true,
-                ) { index ->
-                    val chosen = index?.let(header::getOrNull)
-                    mapping = current.copy(columns = if (chosen == null) current.columns - field else current.columns + (field to chosen))
-                }
-            }
-            ToggleRow(stringResource(Res.string.retail_orders_mapping_day_first), checked = current.dayFirst) {
-                mapping = current.copy(dayFirst = it)
-            }
+            OrderMappingFields(current, header, columns) { mapping = it }
         }
+    }
+}
+
+@Composable
+private fun OrderMappingFields(
+    current: OrderColumnMapping,
+    header: List<String>,
+    columns: List<StatementCsvColumn>,
+    onChange: (OrderColumnMapping) -> Unit,
+) {
+    Text(
+        stringResource(Res.string.retail_orders_mapping_hint),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.compactBody,
+    )
+    TextFieldCard(
+        stringResource(Res.string.retail_orders_mapping_store),
+        current.retailer,
+        { onChange(current.copy(retailer = it)) },
+        TextFieldOptions(placeholder = stringResource(Res.string.retail_orders_mapping_store_placeholder)),
+    )
+    fieldLabels.forEach { (field, label) ->
+        CsvColumnPicker(
+            stringResource(label),
+            columns,
+            current.columns[field]?.let(header::indexOf)?.takeIf { it >= 0 },
+            enabled = true,
+        ) { index ->
+            val chosen = index?.let(header::getOrNull)
+            onChange(current.copy(columns = if (chosen == null) current.columns - field else current.columns + (field to chosen)))
+        }
+    }
+    ToggleRow(stringResource(Res.string.retail_orders_mapping_day_first), checked = current.dayFirst) {
+        onChange(current.copy(dayFirst = it))
     }
 }

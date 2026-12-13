@@ -205,34 +205,40 @@ internal fun ReportLegend(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         ) {
-            items.forEach { item ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-                ) {
-                    Canvas(Modifier.size(width = if (item.dashed) 16.dp else 10.dp, height = 10.dp)) {
-                        when {
-                            item.hatched -> {
-                                drawHatchedRoundRect(item.color, Offset.Zero, size, CornerRadius(TandemShapes.small.toPx() / 2f))
-                            }
+            items.forEach { item -> ReportLegendEntry(item, data.displaySettings?.currencyFractionDigits ?: 2) }
+        }
+    }
+}
 
-                            item.dashed -> {
-                                drawReferenceLine(item.color, center.y, 0f, size.width)
-                            }
+@Composable
+private fun ReportLegendEntry(
+    item: ReportLegendItem,
+    fractionDigits: Int,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+    ) {
+        Canvas(Modifier.size(width = if (item.dashed) 16.dp else 10.dp, height = 10.dp)) {
+            when {
+                item.hatched -> {
+                    drawHatchedRoundRect(item.color, Offset.Zero, size, CornerRadius(TandemShapes.small.toPx() / 2f))
+                }
 
-                            else -> {
-                                drawCircle(item.color)
-                            }
-                        }
-                    }
-                    Text(
-                        amountAnnotatedString(item.label, data.displaySettings?.currencyFractionDigits ?: 2),
-                        style = tabularTextStyle,
-                        color = palette.muted,
-                        fontSize = TandemTypography.caption,
-                    )
+                item.dashed -> {
+                    drawReferenceLine(item.color, center.y, 0f, size.width)
+                }
+
+                else -> {
+                    drawCircle(item.color)
                 }
             }
         }
+        Text(
+            amountAnnotatedString(item.label, fractionDigits),
+            style = tabularTextStyle,
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.caption,
+        )
     }
 }

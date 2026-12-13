@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -31,54 +29,38 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.notesWithForeignAmount
 import app.tandemforactual.data.planning.notesWithoutForeignAmount
 import app.tandemforactual.data.planning.parseForeignAmountNote
-import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.TRANSFER
-import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
-import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.format.transactionAmountInputError
-import app.tandemforactual.ui.core.format.transactionAmountNeedsFormatConfirmation
-import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
-import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
 import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.TagNotesField
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
-import app.tandemforactual.ui.feature.transactions.selectTransactionType
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.route_choose_category
 import app.tandemforactual.ui.generated.resources.route_choose_payee
-import app.tandemforactual.ui.generated.resources.session_amount_positive
 import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.transaction_category_required
 import app.tandemforactual.ui.generated.resources.transactions_add_note
-import app.tandemforactual.ui.generated.resources.transactions_budget_format
 import app.tandemforactual.ui.generated.resources.transactions_choose_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_destination_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_source_account
@@ -88,31 +70,6 @@ import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
-
-internal fun transactionAmountInputErrorMessage(
-    state: AppState,
-    parsedAmount: Long?,
-): UiText? =
-    when {
-        state.transactionAmount.isBlank() -> null
-        parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings)
-        parsedAmount < 0 -> uiText(Res.string.session_amount_positive)
-        else -> null
-    }
-
-internal fun transactionBudgetAmountPreview(
-    state: AppState,
-    parsedAmount: Long?,
-): String? =
-    parsedAmount
-        ?.takeIf {
-            it > 0 &&
-                transactionAmountNeedsFormatConfirmation(
-                    state.transactionAmount,
-                    it,
-                    state.budgetDisplaySettings,
-                )
-        }?.let(state::formatCurrency)
 
 /** Scrolls notes into view while they are focused, hides the software keyboard while the keypad shows, and reports whether the save button should be compact. */
 @Composable
@@ -159,72 +116,6 @@ internal fun ColumnScope.TransactionFormPage(
     ) {
         content()
         Spacer(Modifier.height(TandemSpacing.large))
-    }
-}
-
-/** The amount, its format preview and errors, the spending/income/transfer picker and the amount's currency. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun TransactionAmountHeader(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    amountMinorUnits: Long,
-    keypadVisible: Boolean,
-    budgetAmountPreview: String?,
-    transactionFieldError: String?,
-    foreign: ForeignAmountForm,
-    onShowKeypad: () -> Unit,
-    onDismissKeypad: () -> Unit,
-) {
-    val entry = foreign.entry.takeIf { foreign.foreign != null }
-    TransactionAmountField(
-        amount = entry?.let { state.formatForeignAmount(it.amountMinor, it.digits) } ?: state.formatAmount(amountMinorUnits),
-        amountMinorUnits = entry?.amountMinor ?: amountMinorUnits,
-        transactionType = state.transactionType,
-        showCursor = keypadVisible,
-        fractionDigits = entry?.digits ?: state.amountFractionDigits,
-        onShowKeypad = onShowKeypad,
-    )
-    budgetAmountPreview?.takeIf { entry == null }?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
-    val transactionActionError = mobileSession.transactionWriteMessage?.resolve()
-    AnimatedReveal(visible = transactionFieldError != null || transactionActionError != null) {
-        TransactionFormFeedback(transactionFieldError, transactionActionError)
-    }
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
-        TransactionTypePicker(
-            state.transactionType,
-            allowTransfer = true,
-            onBeforeOpen = onDismissKeypad,
-            onSelect = { type -> selectTransactionType(state, type) },
-        )
-        AmountCurrencyChip(foreign, onBeforeOpen = onDismissKeypad)
-    }
-    ForeignAmountDetails(state, foreign)
-    AmountCurrencyPicker(state, foreign)
-    ForeignRatePrompt(state, foreign)
-}
-
-@Composable
-private fun TransactionFormFeedback(
-    fieldError: String?,
-    actionError: String?,
-) {
-    when {
-        fieldError != null -> {
-            FieldErrorMessage(fieldError, owner = FeedbackMessageOwner.Field(AMOUNT_FIELD))
-        }
-
-        actionError != null -> {
-            InlineMessage(
-                actionError,
-                InlineMessageKind.ERROR,
-                owner = FeedbackMessageOwner.Action("transaction.save"),
-            )
-        }
     }
 }
 

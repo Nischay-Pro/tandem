@@ -57,7 +57,7 @@ internal fun ConflictVersionCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+            .graphicsLayer { alpha = if (enabled) 1f else DISABLED_CARD_ALPHA }
             .clip(RoundedCornerShape(TandemShapes.large))
             .background(fill)
             .border(if (selected) 2.dp else 1.dp, border, RoundedCornerShape(TandemShapes.large))
@@ -87,3 +87,5 @@ internal fun ConflictVersionCard(
         Text(detail, color = palette.muted, fontSize = TandemTypography.compactBody)
     }
 }
+
+private const val DISABLED_CARD_ALPHA = 0.5f

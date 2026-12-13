@@ -24,6 +24,7 @@ import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementScenario
 import app.tandemforactual.data.planning.RetirementSimulations
 import app.tandemforactual.data.planning.SavingWhatIf
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -210,7 +211,7 @@ private fun GlanceResult(
     val diameter = with(LocalDensity.current) { TandemTypography.sectionTitle.toDp() } * RING_TO_TEXT
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         ProgressRing(
-            view.percent / 100f,
+            view.percent / PERCENT.toFloat(),
             color,
             stringResource(Res.string.retirement_glance_description, view.percent, view.targetAge, bandText),
             diameter,

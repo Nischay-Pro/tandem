@@ -119,7 +119,7 @@ internal fun SharedBillScreen(
         }
         SuggestedPayments(state, mobileSession, bill, liveTransactions)
         RecentPayments(
-            payments.take(8),
+            payments.take(RECENT_PAYMENTS_SHOWN),
             { state.maskedCurrency(it) },
             onRemove = if (state.readOnlyMode) null else ({ removing = it }),
         )
@@ -245,3 +245,5 @@ private fun RecentPayments(
         }
     }
 }
+
+private const val RECENT_PAYMENTS_SHOWN = 8

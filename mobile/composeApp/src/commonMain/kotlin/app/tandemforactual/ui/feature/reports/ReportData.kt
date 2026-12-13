@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 
+private const val MAX_CACHED_REPORTS = 24
+
 internal data class ReportDataBundle(
     val categories: List<CategorySpendingPoint>,
     val monthly: List<MonthlyMoneyPoint>,
@@ -47,7 +49,7 @@ internal class ReportsDataCache {
         value: ReportDataBundle,
     ) {
         reports[key] = value
-        if (reports.size > 24) reports.remove(reports.keys.first())
+        if (reports.size > MAX_CACHED_REPORTS) reports.remove(reports.keys.first())
     }
 }
 
@@ -129,16 +131,22 @@ internal fun reportLoadState(
     hideAmounts: Boolean,
 ): LoadState<ReportDataBundle> {
     val all = listOf(results.categories, results.monthly, results.incomeAndSpending, results.budgetedSpent, results.netWorth)
-    all.firstNotNullOfOrNull { it?.exceptionOrNull() }?.let { return LoadState.Error(it) }
-    val categories = results.categories?.getOrNull()
-    val monthly = results.monthly?.getOrNull()
-    val incomeAndSpending = results.incomeAndSpending?.getOrNull()
-    val budgetedSpent = results.budgetedSpent?.getOrNull()
-    val netWorth = results.netWorth?.getOrNull()
-    if (categories == null || monthly == null || incomeAndSpending == null || budgetedSpent == null || netWorth == null) {
-        return LoadState.Loading
-    }
-    return LoadState.Ready(ReportDataBundle(categories, monthly, incomeAndSpending, budgetedSpent, netWorth, displaySettings, hideAmounts))
+    val error = all.firstNotNullOfOrNull { it?.exceptionOrNull() }
+    if (error != null) return LoadState.Error(error)
+    return readyReports(results, displaySettings, hideAmounts)?.let { LoadState.Ready(it) } ?: LoadState.Loading
+}
+
+private fun readyReports(
+    results: ReportResults,
+    displaySettings: BudgetDisplaySettings?,
+    hideAmounts: Boolean,
+): ReportDataBundle? {
+    val categories = results.categories?.getOrNull() ?: return null
+    val monthly = results.monthly?.getOrNull() ?: return null
+    val incomeAndSpending = results.incomeAndSpending?.getOrNull() ?: return null
+    val budgetedSpent = results.budgetedSpent?.getOrNull() ?: return null
+    val netWorth = results.netWorth?.getOrNull() ?: return null
+    return ReportDataBundle(categories, monthly, incomeAndSpending, budgetedSpent, netWorth, displaySettings, hideAmounts)
 }
 
 /** A report's query as results, failing instead of throwing, or nothing while no budget is open. */

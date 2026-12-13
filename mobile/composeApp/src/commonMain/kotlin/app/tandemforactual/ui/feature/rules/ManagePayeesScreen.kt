@@ -81,7 +81,6 @@ internal fun ManagePayeesScreen(
     val categoryOptions = rememberPayeeCategoryOptions(categoryRecords)
     val selectedPayee = payees.firstOrNull { it.first == payee.selectedPayeeId }
     val visiblePayees = remember(payees, searchQuery) { payees.filter { it.second.contains(searchQuery.trim(), ignoreCase = true) } }
-    val mergeTarget = payees.firstOrNull { it.first == payee.mergeTargetId }
     val selectedDefaultCategories = payee.selectedPayeeId?.let(defaultCategories::get).orEmpty()
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
     val selectedDefaultCategoryLabel = defaultCategoryLabel(selectedDefaultCategories, categoryOptions)
@@ -101,12 +100,10 @@ internal fun ManagePayeesScreen(
                 showAddPayee = true
             }
         }
-        if (payees.isEmpty()) {
-            noPayeesItem()
-        } else if (visiblePayees.isEmpty()) {
-            noMatchingPayeesItem()
-        } else {
-            payeeItems(visiblePayees, payee, defaultCategories, state, navigation, mobileSession, merchantIconMatcher)
+        when {
+            payees.isEmpty() -> noPayeesItem()
+            visiblePayees.isEmpty() -> noMatchingPayeesItem()
+            else -> payeeItems(visiblePayees, payee, defaultCategories, state, navigation, mobileSession, merchantIconMatcher)
         }
     }
 
@@ -127,11 +124,28 @@ internal fun ManagePayeesScreen(
             DefaultCategorySection(payee, selectedPayee, categoryOptions, selectedDefaultCategories, state, mobileSession, scope)
         }
     }
-    if (payee.sheetVisible && selectedPayee != null && payee.mode == "confirm-merge") {
-        MergePayeesDialog(payee, selectedPayee, mergeTarget, state, mobileSession, scope)
-    }
-    if (payee.sheetVisible && selectedPayee != null && payee.mode == DELETE_ACTION) {
-        DeletePayeeDialog(payee, selectedPayee, state, mobileSession, scope)
+    PayeeConfirmDialogs(payee, selectedPayee, payees, state, mobileSession, scope)
+}
+
+/** The alert confirming a merge or delete chosen in the manage-payee sheet. */
+@Composable
+private fun PayeeConfirmDialogs(
+    payee: ManagePayeeState,
+    selectedPayee: Pair<String, String>?,
+    payees: List<Pair<String, String>>,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+) {
+    if (!payee.sheetVisible || selectedPayee == null) return
+    when (payee.mode) {
+        "confirm-merge" -> {
+            MergePayeesDialog(payee, selectedPayee, payees.firstOrNull { it.first == payee.mergeTargetId }, state, mobileSession, scope)
+        }
+
+        DELETE_ACTION -> {
+            DeletePayeeDialog(payee, selectedPayee, state, mobileSession, scope)
+        }
     }
 }
 

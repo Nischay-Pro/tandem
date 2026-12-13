@@ -190,9 +190,6 @@ internal fun OrderItemsSheet(
     var picking by remember { mutableStateOf<Int?>(null) }
     TandemTaskSheet(visible = pick != null, onDismissRequest = onDismiss, onDismissed = { shown = null }, fullScreen = true) {
         val current = shown ?: return@TandemTaskSheet
-        val items = current.match.items
-        val shares = spreadProportionally(items.map { it.amountMinor }, abs(current.transaction.amountMinor))
-        val sign = if (current.transaction.amountMinor < 0) -1 else 1
         SheetCard(
             header = {
                 TandemModalHeader(
@@ -211,19 +208,7 @@ internal fun OrderItemsSheet(
         ) {
             TransactionRow(state, current.transaction, null)
             Text(stringResource(Res.string.retail_orders_items_hint), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
-            items.forEachIndexed { index, item ->
-                DividerLine()
-                val categoryId = current.categories.getOrNull(index)
-                val name = categoryId?.let { categoryNames[it] }
-                ListRow(
-                    item.name,
-                    subtitle = name ?: stringResource(Res.string.retail_orders_keep_category),
-                    trailing = state.maskedCurrency(shares[index] * sign),
-                    leading = categoryId?.let { state.categoryLeading(it, name.orEmpty()) } ?: RowLeading.Icon(Lucide.Tags),
-                    options = ListRowOptions(dense = true, showChevron = false),
-                    onClick = { picking = index },
-                )
-            }
+            OrderItemRows(state, current, categoryNames) { picking = it }
         }
     }
     ReceiptItemCategoryPicker(
@@ -239,5 +224,30 @@ internal fun OrderItemsSheet(
             shown = current.copy(categories = current.categories.toMutableList().also { it[index] = id })
         }
         picking = null
+    }
+}
+
+@Composable
+private fun OrderItemRows(
+    state: AppState,
+    current: OrderPick,
+    categoryNames: Map<String, String>,
+    onPick: (Int) -> Unit,
+) {
+    val items = current.match.items
+    val shares = spreadProportionally(items.map { it.amountMinor }, abs(current.transaction.amountMinor))
+    val sign = if (current.transaction.amountMinor < 0) -1 else 1
+    items.forEachIndexed { index, item ->
+        DividerLine()
+        val categoryId = current.categories.getOrNull(index)
+        val name = categoryId?.let { categoryNames[it] }
+        ListRow(
+            item.name,
+            subtitle = name ?: stringResource(Res.string.retail_orders_keep_category),
+            trailing = state.maskedCurrency(shares[index] * sign),
+            leading = categoryId?.let { state.categoryLeading(it, name.orEmpty()) } ?: RowLeading.Icon(Lucide.Tags),
+            options = ListRowOptions(dense = true, showChevron = false),
+            onClick = { onPick(index) },
+        )
     }
 }

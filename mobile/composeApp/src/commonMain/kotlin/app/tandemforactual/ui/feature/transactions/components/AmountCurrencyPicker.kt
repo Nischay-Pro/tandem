@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -112,22 +113,32 @@ internal fun AmountCurrencyPicker(
             ) {
                 choices.all().singleOrNull()?.let(pick)
             }
-            if (choices.all().isEmpty()) {
-                EmptyState(stringResource(Res.string.transactions_no_matches), modifier = Modifier.padding(TandemSpacing.large))
-            } else {
-                val headers =
-                    listOf(
-                        stringResource(Res.string.transactions_fx_account_currency),
-                        stringResource(Res.string.transactions_fx_recent),
-                        stringResource(Res.string.transactions_fx_all_currencies),
-                    )
-                LazyColumn(Modifier.weight(1f, fill = false)) {
-                    val sections = listOf(listOfNotNull(choices.account), choices.recent, choices.others)
-                    sections.forEachIndexed { index, section ->
-                        currencySection(index, headers[index], section) { info ->
-                            CurrencyChoiceRow(info, namesOf(info), selected = info.code == current) { pick(info) }
-                        }
-                    }
+            CurrencyChoiceList(choices, namesOf, current, pick)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.CurrencyChoiceList(
+    choices: CurrencyChoices,
+    namesOf: (CurrencyInfo) -> CurrencyNames,
+    current: String,
+    pick: (CurrencyInfo) -> Unit,
+) {
+    if (choices.all().isEmpty()) {
+        EmptyState(stringResource(Res.string.transactions_no_matches), modifier = Modifier.padding(TandemSpacing.large))
+    } else {
+        val headers =
+            listOf(
+                stringResource(Res.string.transactions_fx_account_currency),
+                stringResource(Res.string.transactions_fx_recent),
+                stringResource(Res.string.transactions_fx_all_currencies),
+            )
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            val sections = listOf(listOfNotNull(choices.account), choices.recent, choices.others)
+            sections.forEachIndexed { index, section ->
+                currencySection(index, headers[index], section) { info ->
+                    CurrencyChoiceRow(info, namesOf(info), selected = info.code == current) { pick(info) }
                 }
             }
         }

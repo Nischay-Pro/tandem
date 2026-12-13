@@ -152,27 +152,43 @@ internal fun SyncNeedsReviewSection(
                 },
             )
         }
-        budgetMutationReviews.forEachIndexed { index, operation ->
-            val mutation = decodeBudgetReorderQueue(operation.patchJson).moves.singleOrNull()
-            val itemName = budgetMutationItemName(mutation, operation, mobileSession, liveBudgetMonth)
-            SyncChangeRow(
-                title = itemName,
-                summary =
-                    mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
-                        ?: budgetMutationTitle(operation.action, itemName),
-                status = stringResource(budgetMutationStatusLabel(operation.status)),
-                isRejected = operation.status == REJECTED_STATUS,
-                attention = true,
-                showDivider =
-                    transactionsNeedingReview.isNotEmpty() ||
-                        schedulesNeedingReview.isNotEmpty() ||
-                        index > 0,
-                onClick = {
-                    state.selectedConflictOperationId = operation.operationId
-                    navigation.open(AppRoute.UNCERTAIN_WRITE)
-                },
-            )
-        }
+        BudgetMutationReviewRows(
+            budgetMutationReviews,
+            transactionsNeedingReview.isNotEmpty() || schedulesNeedingReview.isNotEmpty(),
+            state,
+            mobileSession,
+            navigation,
+            liveBudgetMonth,
+        )
+    }
+}
+
+@Composable
+private fun BudgetMutationReviewRows(
+    reviews: List<OutboxOperationEntity>,
+    afterOtherRows: Boolean,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    liveBudgetMonth: LiveBudgetMonthSummary?,
+) {
+    reviews.forEachIndexed { index, operation ->
+        val mutation = decodeBudgetReorderQueue(operation.patchJson).moves.singleOrNull()
+        val itemName = budgetMutationItemName(mutation, operation, mobileSession, liveBudgetMonth)
+        SyncChangeRow(
+            title = itemName,
+            summary =
+                mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
+                    ?: budgetMutationTitle(operation.action, itemName),
+            status = stringResource(budgetMutationStatusLabel(operation.status)),
+            isRejected = operation.status == REJECTED_STATUS,
+            attention = true,
+            showDivider = afterOtherRows || index > 0,
+            onClick = {
+                state.selectedConflictOperationId = operation.operationId
+                navigation.open(AppRoute.UNCERTAIN_WRITE)
+            },
+        )
     }
 }
 
@@ -246,30 +262,7 @@ private fun transactionChangeSummary(
     mobileSession: TandemMobileSession,
 ): String {
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
-    val changes =
-        buildList {
-            patch?.longValue(AMOUNT_FIELD)?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
-            val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
-            payeeId?.let { id ->
-                val value = mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
-                add(stringResource(Res.string.sync_change_payee, value))
-            }
-            val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)
-            categoryId?.let { id ->
-                val value =
-                    mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
-                        ?: stringResource(Res.string.sync_value_uncategorized)
-                add(stringResource(Res.string.sync_change_category, value))
-            }
-            patch?.stringValue(DATE_FIELD)?.let { add(stringResource(Res.string.sync_change_date, formatLiveDate(it))) }
-            if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_notes_updated))
-            patch?.booleanValue(CLEARED_FIELD)?.let {
-                add(stringResource(if (it) Res.string.sync_change_marked_cleared else Res.string.sync_change_marked_uncleared))
-            }
-            patch?.booleanValue(RECONCILED_FIELD)?.let {
-                add(stringResource(if (it) Res.string.sync_change_marked_reconciled else Res.string.sync_change_marked_unreconciled))
-            }
-        }
+    val changes = patchChanges(patch, state, mobileSession)
     val change =
         changes.take(2).joinToString(" · ").ifBlank {
             stringResource(
@@ -284,6 +277,36 @@ private fun transactionChangeSummary(
         }
     return listOfNotNull(change, transactionIdentity(operation, transaction, state, mobileSession)).joinToString(" · ")
 }
+
+@Composable
+private fun patchChanges(
+    patch: JsonObject?,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): List<String> =
+    buildList {
+        patch?.longValue(AMOUNT_FIELD)?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
+        val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
+        payeeId?.let { id ->
+            val value = mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
+            add(stringResource(Res.string.sync_change_payee, value))
+        }
+        val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)
+        categoryId?.let { id ->
+            val value =
+                mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
+                    ?: stringResource(Res.string.sync_value_uncategorized)
+            add(stringResource(Res.string.sync_change_category, value))
+        }
+        patch?.stringValue(DATE_FIELD)?.let { add(stringResource(Res.string.sync_change_date, formatLiveDate(it))) }
+        if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_notes_updated))
+        patch?.booleanValue(CLEARED_FIELD)?.let {
+            add(stringResource(if (it) Res.string.sync_change_marked_cleared else Res.string.sync_change_marked_uncleared))
+        }
+        patch?.booleanValue(RECONCILED_FIELD)?.let {
+            add(stringResource(if (it) Res.string.sync_change_marked_reconciled else Res.string.sync_change_marked_unreconciled))
+        }
+    }
 
 @Composable
 private fun scheduleActionTitle(

@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.CoveragePlanning
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -106,13 +107,7 @@ internal fun RelocationScreen(
         SectionCard(stringResource(Res.string.residence_the_move), moveDetail(from)) {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
-                PillGrid(
-                    countries.filter { it != from }.map { it.name to it.displayName() },
-                    to,
-                    { to = it },
-                    columns = 2,
-                    flag = { name -> Region.valueOf(name).flagCode },
-                )
+                DestinationPills(from, to) { to = it }
                 MonthField(stringResource(Res.string.residence_move_starting), year, month, { year = it }, { month = it })
                 NewJobChoice(newJob) { newJob = it }
             }
@@ -136,23 +131,43 @@ internal fun RelocationScreen(
             movedFrom = from
             scope.launch {
                 try {
-                    val changes =
-                        JurisdictionTimeline.move(planning.jurisdictionPeriods, destination, moveMonth!!, newJob) {
-                            "period-${Random.nextLong().toULong().toString(36)}"
-                        }
-                    if (planning.saveJurisdictionPeriods(state.selectedBudgetId, changes)) {
-                        planning.addRegion(state.selectedBudgetId, destination)
-                        saved = true
-                    }
+                    saved = saveMove(planning, state.selectedBudgetId, destination, moveMonth!!, newJob)
                 } finally {
                     saving = false
                 }
             }
         }
-        Text(
-            stringResource(Res.string.relocation_tax_note),
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.label,
-        )
+        Text(stringResource(Res.string.relocation_tax_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
     }
+}
+
+@Composable
+private fun DestinationPills(
+    from: Region?,
+    to: String,
+    onTo: (String) -> Unit,
+) {
+    PillGrid(
+        countries.filter { it != from }.map { it.name to it.displayName() },
+        to,
+        onTo,
+        columns = 2,
+        flag = { name -> Region.valueOf(name).flagCode },
+    )
+}
+
+private suspend fun saveMove(
+    planning: CoveragePlanning,
+    budgetId: String,
+    destination: Region,
+    moveMonth: String,
+    newJob: Boolean,
+): Boolean {
+    val changes =
+        JurisdictionTimeline.move(planning.jurisdictionPeriods, destination, moveMonth, newJob) {
+            "period-${Random.nextLong().toULong().toString(36)}"
+        }
+    if (!planning.saveJurisdictionPeriods(budgetId, changes)) return false
+    planning.addRegion(budgetId, destination)
+    return true
 }

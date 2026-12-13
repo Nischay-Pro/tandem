@@ -36,6 +36,9 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_loading
 import org.jetbrains.compose.resources.stringResource
 
+private const val TITLE_LINE_WIDTH = 0.7f
+private const val DETAIL_LINE_WIDTH = 0.4f
+
 private val skeletonBarHeights = listOf(0.45f, 0.7f, 0.55f, 0.85f, 0.6f, 0.75f)
 
 /** A pulsing summary line and bar chart in the report's shape, shown while its data loads. */
@@ -65,14 +68,14 @@ internal fun ReportChartSkeleton(chartHeight: Dp) {
     ) {
         Column(
             Modifier
-                .fillMaxWidth(0.7f)
+                .fillMaxWidth(TITLE_LINE_WIDTH)
                 .height(14.dp)
                 .clip(shape)
                 .background(palette.border),
         ) {}
         Column(
             Modifier
-                .fillMaxWidth(0.4f)
+                .fillMaxWidth(DETAIL_LINE_WIDTH)
                 .height(10.dp)
                 .clip(shape)
                 .background(palette.border),

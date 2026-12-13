@@ -14,8 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import app.tandemforactual.ui.core.FULL_TURN_DEGREES
+import app.tandemforactual.ui.core.HALF_TURN_DEGREES
+import app.tandemforactual.ui.core.QUARTER_TURN_DEGREES
 import app.tandemforactual.ui.core.SQUARE_PHOTO_SIZE
+import app.tandemforactual.ui.core.THREE_QUARTER_TURN_DEGREES
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -87,6 +89,3 @@ private fun rotation(
     }.getOrNull() ?: 0f
 
 private const val JPEG_QUALITY = 85
-private const val QUARTER_TURN_DEGREES = FULL_TURN_DEGREES / 4
-private const val HALF_TURN_DEGREES = FULL_TURN_DEGREES / 2
-private const val THREE_QUARTER_TURN_DEGREES = FULL_TURN_DEGREES * 3 / 4

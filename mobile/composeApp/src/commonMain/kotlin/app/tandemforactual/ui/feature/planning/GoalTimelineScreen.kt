@@ -98,6 +98,8 @@ import com.composables.icons.lucide.PiggyBank
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+private const val MIN_SPACER_WEIGHT = 0.001f
+
 /** When each savings goal is reached for a monthly amount, filling them one at a time or all at once. */
 @Composable
 internal fun GoalTimelineScreen(
@@ -111,14 +113,7 @@ internal fun GoalTimelineScreen(
     val goals = mobileSession.planning.savingsGoals
     val today = platformTodayIsoDate()
     if (goals.isEmpty()) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.planning_goals_empty_title),
-                stringResource(Res.string.planning_goals_empty_detail),
-                actionLabel = stringResource(Res.string.planning_goals_add),
-                onAction = { editors.editGoal(null) },
-            )
-        }
+        NoGoals { editors.editGoal(null) }
         return
     }
     val suggested =
@@ -141,20 +136,7 @@ internal fun GoalTimelineScreen(
     PageColumns(
         primary = {
             GoalTimelineSummary(state, goals.size, plan, monthly, today, inputs)
-            TextFieldCard(
-                stringResource(Res.string.planning_goals_each_month),
-                amountText,
-                { amountText = it },
-                state.budgetDisplaySettings.amountOptions(),
-            )
-            FilterPills(
-                listOf(
-                    GoalSplit.PRIORITY to stringResource(Res.string.planning_goals_one_at_a_time),
-                    GoalSplit.EVEN to stringResource(Res.string.planning_goals_split_evenly),
-                ),
-                split,
-                { split = it },
-            )
+            GoalTimelineControls(state, amountText, { amountText = it }, split) { split = it }
             GoalTimelineCard(plan, ordered, split, today, horizon)
         },
         secondary = {
@@ -175,6 +157,42 @@ internal fun GoalTimelineScreen(
                 fontSize = TandemTypography.label,
             )
         },
+    )
+}
+
+@Composable
+private fun NoGoals(onAdd: () -> Unit) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.planning_goals_empty_title),
+            stringResource(Res.string.planning_goals_empty_detail),
+            actionLabel = stringResource(Res.string.planning_goals_add),
+            onAction = onAdd,
+        )
+    }
+}
+
+@Composable
+private fun GoalTimelineControls(
+    state: AppState,
+    amountText: String,
+    onAmountText: (String) -> Unit,
+    split: GoalSplit,
+    onSplit: (GoalSplit) -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.planning_goals_each_month),
+        amountText,
+        onAmountText,
+        state.budgetDisplaySettings.amountOptions(),
+    )
+    FilterPills(
+        listOf(
+            GoalSplit.PRIORITY to stringResource(Res.string.planning_goals_one_at_a_time),
+            GoalSplit.EVEN to stringResource(Res.string.planning_goals_split_evenly),
+        ),
+        split,
+        onSplit,
     )
 }
 
@@ -380,7 +398,7 @@ private fun TimelineBar(
                     .background(if (reachedMonth == null) palette.warning else palette.accent),
             )
             val rest = 1f - start - span
-            if (rest > 0.001f) Spacer(Modifier.weight(rest))
+            if (rest > MIN_SPACER_WEIGHT) Spacer(Modifier.weight(rest))
         }
     }
 }

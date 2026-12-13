@@ -76,7 +76,7 @@ internal fun RecoveryKeySheet(
             TextFieldCard(
                 stringResource(Res.string.recovery_key_from_other_device),
                 entered,
-                { entered = it.take(80) },
+                { entered = it.take(MAX_ENTERED_KEY_LENGTH) },
                 TextFieldOptions(
                     placeholder = stringResource(Res.string.recovery_key_placeholder),
                     keyboardOptions =
@@ -142,3 +142,5 @@ private fun ReplaceKeyButton(onReplaceKey: () -> Unit) {
         onConfirm = onReplaceKey,
     )
 }
+
+private const val MAX_ENTERED_KEY_LENGTH = 80

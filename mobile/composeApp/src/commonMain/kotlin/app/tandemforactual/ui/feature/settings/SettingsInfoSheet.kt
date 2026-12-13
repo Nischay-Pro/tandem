@@ -23,14 +23,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-internal class InfoGroup(
-    val title: StringResource,
-    val points: List<StringResource>,
-    val numbered: Boolean = false,
-)
 
 @Composable
 internal fun SettingsInfoSheet(

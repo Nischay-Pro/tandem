@@ -22,6 +22,8 @@ import app.tandemforactual.ui.generated.resources.reports_save
 import app.tandemforactual.ui.generated.resources.reports_save_report
 import org.jetbrains.compose.resources.stringResource
 
+private const val MAX_REPORT_NAME_LENGTH = 60
+
 @Composable
 internal fun ReportNameSheet(
     visible: Boolean,
@@ -49,7 +51,7 @@ internal fun ReportNameSheet(
             TextFieldCard(
                 stringResource(Res.string.reports_name),
                 name,
-                { name = it.take(60) },
+                { name = it.take(MAX_REPORT_NAME_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.reports_name_placeholder)),
             )
         }

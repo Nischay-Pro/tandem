@@ -7,6 +7,7 @@ import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.TargetSnooze
+import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
@@ -40,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_yes
 import app.tandemforactual.ui.generated.resources.sync_value_none
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -140,23 +142,10 @@ internal class ExtensionChangeDescriber(
     }
 
     @Composable
-    private fun verb(rows: List<RowChange>) =
-        stringResource(
-            when {
-                rows.all { it.isCreated() } -> Res.string.sync_history_verb_added
-                rows.all { it.deleted } -> Res.string.sync_history_verb_deleted
-                else -> Res.string.sync_history_verb_changed
-            },
-        )
-
-    @Composable
     private fun noun(
         recordType: String,
         count: Int = 1,
     ) = pluralStringResource(extensionNoun(recordType), count)
-
-    @Composable
-    private fun label(field: String) = extensionFieldLabel(field)?.let { stringResource(it) } ?: extensionFieldWords(field)
 
     /** The record's name, from the record as it is now or, once deleted, from the change itself. */
     private fun subject(row: RowChange): String? {
@@ -173,30 +162,27 @@ internal class ExtensionChangeDescriber(
         field: String,
         value: CrdtValue?,
     ): String {
-        val json = (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) }.getOrNull() }
+        if (value == null || value == CrdtValue.Null) return stringResource(Res.string.sync_value_none)
+        if (value is CrdtValue.Number) return yesNo(value.value == 1.0)
+        return formatJson(field, (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) }.getOrNull() })
+    }
+
+    @Composable
+    private fun formatJson(
+        field: String,
+        json: JsonElement?,
+    ): String {
         val primitive = json as? JsonPrimitive
-        val number = primitive?.longOrNull
+        val numberText = primitive?.longOrNull?.let { numberText(field, it, state) }
         val flag = primitive?.booleanOrNull
         val valueLabel = primitive?.takeIf { it.isString }?.let { extensionValueLabel(field, it.content) }
         return when {
-            value == null || value == CrdtValue.Null -> {
-                stringResource(Res.string.sync_value_none)
-            }
-
-            value is CrdtValue.Number -> {
-                yesNo(value.value == 1.0)
-            }
-
             flag != null -> {
                 yesNo(flag)
             }
 
-            number != null && field.endsWith("Minor") -> {
-                state.maskedCurrency(number)
-            }
-
-            number != null && field.endsWith("BasisPoints") -> {
-                formatRateBasisPoints(number.toInt())
+            numberText != null -> {
+                numberText
             }
 
             valueLabel != null -> {
@@ -228,23 +214,49 @@ internal class ExtensionChangeDescriber(
     /** An id as the name it stands for, and a date as the app shows dates. */
     private fun readable(content: String) = names[content] ?: content.takeUnless(DATE::matches) ?: formatLiveDate(content)
 
-    @Composable
-    private fun yesNo(value: Boolean) = stringResource(if (value) Res.string.sync_history_yes else Res.string.sync_history_no)
-
-    private fun simple(value: CrdtValue?) =
-        (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) is JsonPrimitive }.getOrNull() } == true
-
-    private fun text(value: CrdtValue?): String? =
-        (value as? CrdtValue.Text)?.let { runCatching { (Json.parseToJsonElement(it.value) as? JsonPrimitive)?.contentOrNull }.getOrNull() }
-
-    private fun visible(row: RowChange) = row.fields.filter { it.column !in HIDDEN_FIELDS }
-
     private companion object {
         val NAME_FIELDS = listOf(NAME_FIELD, PAYEE_NAME_FIELD, "label", "title", "retailer")
-        val HIDDEN_FIELDS = setOf(TOMBSTONE_FIELD, PRIVATE)
         val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
     }
 }
+
+@Composable
+private fun verb(rows: List<RowChange>) =
+    stringResource(
+        when {
+            rows.all { it.isCreated() } -> Res.string.sync_history_verb_added
+            rows.all { it.deleted } -> Res.string.sync_history_verb_deleted
+            else -> Res.string.sync_history_verb_changed
+        },
+    )
+
+@Composable
+private fun label(field: String) = extensionFieldLabel(field)?.let { stringResource(it) } ?: extensionFieldWords(field)
+
+@Composable
+private fun yesNo(value: Boolean) = stringResource(if (value) Res.string.sync_history_yes else Res.string.sync_history_no)
+
+private fun simple(value: CrdtValue?) =
+    (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) is JsonPrimitive }.getOrNull() } == true
+
+private fun text(value: CrdtValue?): String? =
+    (value as? CrdtValue.Text)?.let { runCatching { (Json.parseToJsonElement(it.value) as? JsonPrimitive)?.contentOrNull }.getOrNull() }
+
+private fun visible(row: RowChange) = row.fields.filter { it.column !in HIDDEN_FIELDS }
+
+private val HIDDEN_FIELDS = setOf(TOMBSTONE_FIELD, PRIVATE)
+
+/** An amount or a rate as the app shows it, by the field's suffix; null for other numbers. */
+private fun numberText(
+    field: String,
+    number: Long,
+    state: AppState,
+): String? =
+    when {
+        field.endsWith("Minor") -> state.maskedCurrency(number)
+        field.endsWith("BasisPoints") -> formatRateBasisPoints(number.toInt())
+        else -> null
+    }
 
 /** A record the change set brought into being: its deletion flag went from unset to live. */
 internal fun RowChange.isCreated(): Boolean =
@@ -257,5 +269,5 @@ private fun RowChange.isRestored(): Boolean =
 /** A "yyyy-MM" month written out, such as “December 2026”. */
 private fun monthWords(month: String): String? {
     val parts = month.split('-').mapNotNull(String::toIntOrNull)
-    return if (parts.size == 2 && parts[1] in 1..12) formatMonth(parts[0], parts[1]) else null
+    return if (parts.size == 2 && parts[1] in 1..MONTHS_PER_YEAR) formatMonth(parts[0], parts[1]) else null
 }

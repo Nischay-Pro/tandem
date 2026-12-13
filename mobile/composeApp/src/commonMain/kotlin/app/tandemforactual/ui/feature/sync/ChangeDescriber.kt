@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.SORT_ORDER_COLUMN
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -186,29 +187,7 @@ internal class ChangeDescriber(
 
     @Composable
     private fun label(column: String) =
-        when (column) {
-            AMOUNT_FIELD -> stringResource(Res.string.sync_field_amount)
-            BUDGETED_FIELD -> stringResource(Res.string.sync_history_field_budgeted)
-            CATEGORY_FIELD -> stringResource(Res.string.sync_field_category)
-            DESCRIPTION_FIELD -> stringResource(Res.string.sync_field_payee)
-            "acct" -> stringResource(Res.string.sync_field_account)
-            NOTES_FIELD, NOTE_FIELD -> stringResource(Res.string.sync_field_notes)
-            DATE_FIELD -> stringResource(Res.string.sync_field_date)
-            CLEARED_FIELD -> stringResource(Res.string.sync_field_cleared)
-            RECONCILED_FIELD -> stringResource(Res.string.sync_history_field_reconciled)
-            TOMBSTONE_FIELD -> stringResource(Res.string.sync_history_field_tombstone)
-            HIDDEN_FIELD -> stringResource(Res.string.sync_history_field_hidden)
-            NAME_FIELD -> stringResource(Res.string.sync_history_field_name)
-            CARRYOVER_FIELD -> stringResource(Res.string.sync_history_field_carryover)
-            "goal" -> stringResource(Res.string.sync_history_field_goal)
-            CAT_GROUP_COLUMN -> stringResource(Res.string.sync_history_field_cat_group)
-            IS_INCOME_COLUMN -> stringResource(Res.string.sync_history_field_is_income)
-            OFFBUDGET_FIELD -> stringResource(Res.string.sync_history_field_offbudget)
-            CLOSED_FIELD -> stringResource(Res.string.sync_history_field_closed)
-            TRANSFER_ACCT_COLUMN -> stringResource(Res.string.sync_history_field_transfer_acct)
-            "imported_description" -> stringResource(Res.string.sync_history_field_imported_description)
-            else -> column.replace('_', ' ').replaceFirstChar(Char::uppercaseChar)
-        }
+        columnLabels[column]?.let { stringResource(it) } ?: column.replace('_', ' ').replaceFirstChar(Char::uppercaseChar)
 
     @Composable
     private fun format(
@@ -225,16 +204,7 @@ internal class ChangeDescriber(
             }
 
             column == DATE_FIELD -> {
-                (value as? CrdtValue.Number)?.value?.toLong()?.toString()?.let {
-                    if (it.length ==
-                        8
-                    ) {
-                        formatLiveDate("${it.take(4)}-${it.substring(4, 6)}-${it.takeLast(2)}")
-                    } else {
-                        it
-                    }
-                }
-                    ?: value.display()
+                compactDateText(value) ?: value.display()
             }
 
             column in FLAG_COLUMNS -> {
@@ -274,3 +244,41 @@ internal class ChangeDescriber(
         val HIDDEN_COLUMNS = setOf(SORT_ORDER_COLUMN, PARENT_ID_COLUMN, IS_CHILD_FIELD, IS_PARENT_FIELD, "is_parent", IS_CHILD_COLUMN)
     }
 }
+
+private fun compactDateText(value: CrdtValue): String? =
+    (value as? CrdtValue.Number)?.value?.toLong()?.toString()?.let {
+        if (it.length == COMPACT_DATE_LENGTH) {
+            formatLiveDate("${it.take(YEAR_LENGTH)}-${it.substring(YEAR_LENGTH, COMPACT_MONTH_END)}-${it.takeLast(2)}")
+        } else {
+            it
+        }
+    }
+
+private val columnLabels =
+    mapOf(
+        AMOUNT_FIELD to Res.string.sync_field_amount,
+        BUDGETED_FIELD to Res.string.sync_history_field_budgeted,
+        CATEGORY_FIELD to Res.string.sync_field_category,
+        DESCRIPTION_FIELD to Res.string.sync_field_payee,
+        "acct" to Res.string.sync_field_account,
+        NOTES_FIELD to Res.string.sync_field_notes,
+        NOTE_FIELD to Res.string.sync_field_notes,
+        DATE_FIELD to Res.string.sync_field_date,
+        CLEARED_FIELD to Res.string.sync_field_cleared,
+        RECONCILED_FIELD to Res.string.sync_history_field_reconciled,
+        TOMBSTONE_FIELD to Res.string.sync_history_field_tombstone,
+        HIDDEN_FIELD to Res.string.sync_history_field_hidden,
+        NAME_FIELD to Res.string.sync_history_field_name,
+        CARRYOVER_FIELD to Res.string.sync_history_field_carryover,
+        "goal" to Res.string.sync_history_field_goal,
+        CAT_GROUP_COLUMN to Res.string.sync_history_field_cat_group,
+        IS_INCOME_COLUMN to Res.string.sync_history_field_is_income,
+        OFFBUDGET_FIELD to Res.string.sync_history_field_offbudget,
+        CLOSED_FIELD to Res.string.sync_history_field_closed,
+        TRANSFER_ACCT_COLUMN to Res.string.sync_history_field_transfer_acct,
+        "imported_description" to Res.string.sync_history_field_imported_description,
+    )
+
+private const val COMPACT_DATE_LENGTH = 8
+
+private const val COMPACT_MONTH_END = 6

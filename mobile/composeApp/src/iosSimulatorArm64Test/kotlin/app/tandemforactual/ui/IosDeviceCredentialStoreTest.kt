@@ -90,29 +90,35 @@ private class FakeIosKeychainClient : IosKeychainClient {
     var deleteFailure: Int? = null
 
     override fun read(): IosKeychainReadResult {
-        readFailure?.let { return IosKeychainReadResult(it) }
-        val stored = credential ?: return IosKeychainReadResult(errSecItemNotFound)
-        return IosKeychainReadResult(errSecSuccess, stored)
+        val stored = credential
+        return when {
+            readFailure != null -> IosKeychainReadResult(readFailure!!)
+            stored == null -> IosKeychainReadResult(errSecItemNotFound)
+            else -> IosKeychainReadResult(errSecSuccess, stored)
+        }
     }
 
-    override fun add(value: String): Int {
-        addFailure?.let { return it }
-        if (credential != null) return errSecDuplicateItem
-        credential = value
-        return errSecSuccess
-    }
+    override fun add(value: String): Int =
+        addFailure ?: if (credential != null) {
+            errSecDuplicateItem
+        } else {
+            credential = value
+            errSecSuccess
+        }
 
-    override fun update(value: String): Int {
-        updateFailure?.let { return it }
-        if (credential == null) return errSecItemNotFound
-        credential = value
-        return errSecSuccess
-    }
+    override fun update(value: String): Int =
+        updateFailure ?: if (credential == null) {
+            errSecItemNotFound
+        } else {
+            credential = value
+            errSecSuccess
+        }
 
-    override fun delete(): Int {
-        deleteFailure?.let { return it }
-        if (credential == null) return errSecItemNotFound
-        credential = null
-        return errSecSuccess
-    }
+    override fun delete(): Int =
+        deleteFailure ?: if (credential == null) {
+            errSecItemNotFound
+        } else {
+            credential = null
+            errSecSuccess
+        }
 }

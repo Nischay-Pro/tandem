@@ -56,6 +56,28 @@ import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_queued
 import org.jetbrains.compose.resources.stringResource
 
+private fun reviewedBudgetMutation(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): OutboxOperationEntity? =
+    mobileSession.pendingWrites.firstOrNull {
+        it.operationId == state.selectedConflictOperationId &&
+            it.recordType == BUDGET_MUTATION_RECORD &&
+            isBudgetMutationReviewable(it.status)
+    }
+
+@Composable
+private fun reviewChangeTitle(
+    operation: OutboxOperationEntity?,
+    mutation: QueuedBudgetReorder?,
+    itemName: String,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): String =
+    mutation?.let { budgetMutationChangeTitle(it, itemName, state, mobileSession) }
+        ?: operation?.let { budgetMutationTitle(it.action, itemName) }
+        ?: stringResource(Res.string.sync_mutation_budget_change)
+
 @Composable
 internal fun BudgetMutationReviewScreen(
     state: AppState,
@@ -63,18 +85,10 @@ internal fun BudgetMutationReviewScreen(
     navigation: AppNavigation,
     onDiscard: (String) -> Unit,
 ) {
-    val operation =
-        mobileSession.pendingWrites.firstOrNull {
-            it.operationId == state.selectedConflictOperationId &&
-                it.recordType == BUDGET_MUTATION_RECORD &&
-                isBudgetMutationReviewable(it.status)
-        }
+    val operation = reviewedBudgetMutation(state, mobileSession)
     val mutation = operation?.let { decodeBudgetReorderQueue(it.patchJson).moves.singleOrNull() }
     val itemName = budgetMutationItemName(mutation, operation, mobileSession)
-    val changeTitle =
-        mutation?.let { budgetMutationChangeTitle(it, itemName, state, mobileSession) }
-            ?: operation?.let { budgetMutationTitle(it.action, itemName) }
-            ?: stringResource(Res.string.sync_mutation_budget_change)
+    val changeTitle = reviewChangeTitle(operation, mutation, itemName, state, mobileSession)
     val statusLabel = stringResource(operation?.let { budgetMutationStatusLabel(it.status) } ?: Res.string.sync_mutation_pending)
     val scope = rememberCoroutineScope()
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }

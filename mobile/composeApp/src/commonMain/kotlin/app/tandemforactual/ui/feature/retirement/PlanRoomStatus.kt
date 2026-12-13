@@ -15,10 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.AgeCutoff
-import app.tandemforactual.data.planning.PlanYearRoom
-import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.RoomStatus
-import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -40,31 +37,6 @@ import app.tandemforactual.ui.generated.resources.retirement_your_limit
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
-
-/** A plan year's room as the card shows it: the amount, or how far over, against the limit. */
-internal class RoomFigures(
-    val label: String,
-    val room: String,
-    val over: String,
-    val allowance: String,
-    val usedFraction: Float,
-)
-
-/** [plan]'s figures for [room] with [status], in [money]'s format. */
-internal fun roomFigures(
-    plan: RetirementPlan,
-    room: PlanYearRoom,
-    status: RoomStatus,
-    label: String,
-    money: (Long) -> String,
-): RoomFigures =
-    RoomFigures(
-        label,
-        money(room.roomMinor),
-        money((status as? RoomStatus.Over)?.overMinor ?: 0L),
-        money(room.allowanceMinor),
-        RetirementRoom.barUsed(plan, room).toFloat() / room.allowanceMinor.coerceAtLeast(1),
-    )
 
 /**
  * A plan card's room: what's left of the limit with a bar, how far past the limit with a full bar in the error colour, or, when

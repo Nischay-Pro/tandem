@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.planning.movementsIn
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.core.DECIMAL_BASE
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatAmount
@@ -124,7 +125,7 @@ internal object WhatIfStart {
         val unit = (1..STORED_AMOUNT_DIGITS).fold(1L) { acc, _ -> acc * 10 }
         val major = (spendingMinor / unit / 20).coerceAtLeast(1)
         var magnitude = 1L
-        while (magnitude * 10 <= major) magnitude *= 10
+        while (magnitude * DECIMAL_BASE <= major) magnitude *= DECIMAL_BASE
         return (major / magnitude) * magnitude * unit
     }
 }

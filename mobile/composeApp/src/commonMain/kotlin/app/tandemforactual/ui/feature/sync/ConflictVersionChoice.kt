@@ -63,8 +63,6 @@ internal fun ConflictVersionChoice(
     LaunchedEffect(operation.operationId, thisDeviceKeepable) {
         if (!thisDeviceKeepable) review.keepThisDevice = false
     }
-    val editedFields = conflictEditedFieldLabels(userEditedFields)
-    val categoryLabel = stringResource(Res.string.sync_field_category)
     ConflictVersionCard(
         label = stringResource(Res.string.sync_conflict_this_device),
         amount =
@@ -75,24 +73,7 @@ internal fun ConflictVersionChoice(
             } else {
                 amountOf(keptVersion)
             },
-        detail =
-            when {
-                operation.action == LocalWriteAction.DELETE.name -> {
-                    stringResource(Res.string.sync_conflict_remove_from_actual)
-                }
-
-                !thisDeviceKeepable -> {
-                    stringResource(Res.string.sync_conflict_cant_keep_deleted)
-                }
-
-                editedFields.isNotEmpty() && categoryLabel !in editedFields -> {
-                    stringResource(Res.string.sync_conflict_fields_edited, editedFields.joinToString(", "))
-                }
-
-                else -> {
-                    stringResource(Res.string.sync_conflict_category_value, keptCategoryName)
-                }
-            },
+        detail = thisDeviceDetail(operation, thisDeviceKeepable, userEditedFields, keptCategoryName),
         selected = review.keepThisDevice == true,
         enabled = keepThisDeviceEnabled,
     ) { review.keepThisDevice = true }
@@ -126,3 +107,31 @@ private fun conflictEditedFieldLabels(userEditedFields: Set<String>?): List<Stri
                 else -> null
             }
         }.distinct()
+
+@Composable
+private fun thisDeviceDetail(
+    operation: OutboxOperationEntity,
+    thisDeviceKeepable: Boolean,
+    userEditedFields: Set<String>?,
+    keptCategoryName: String,
+): String {
+    val editedFields = conflictEditedFieldLabels(userEditedFields)
+    val categoryLabel = stringResource(Res.string.sync_field_category)
+    return when {
+        operation.action == LocalWriteAction.DELETE.name -> {
+            stringResource(Res.string.sync_conflict_remove_from_actual)
+        }
+
+        !thisDeviceKeepable -> {
+            stringResource(Res.string.sync_conflict_cant_keep_deleted)
+        }
+
+        editedFields.isNotEmpty() && categoryLabel !in editedFields -> {
+            stringResource(Res.string.sync_conflict_fields_edited, editedFields.joinToString(", "))
+        }
+
+        else -> {
+            stringResource(Res.string.sync_conflict_category_value, keptCategoryName)
+        }
+    }
+}

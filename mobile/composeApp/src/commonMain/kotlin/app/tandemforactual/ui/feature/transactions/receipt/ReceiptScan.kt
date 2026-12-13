@@ -1,12 +1,12 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.ui.core.DECIMAL_BASE
 import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.INCOME
-import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.SharedTransactionText
-import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.matchAccountByDigits
 import app.tandemforactual.ui.core.format.matchSharedPayee
@@ -22,15 +22,6 @@ import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_duplicate_reference
 import app.tandemforactual.ui.generated.resources.transactions_duplicate_reference_on
-
-/** What Tandem read from a receipt photo. */
-internal data class ScannedReceipt(
-    val amountMinor: Long?,
-    val merchant: String?,
-    val date: String?,
-) {
-    val isEmpty get() = amountMinor == null && merchant == null && date == null
-}
 
 internal data class ReceiptScanResult(
     val lines: List<String>?,
@@ -56,133 +47,6 @@ internal expect fun rememberReceiptScanner(
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner
-
-internal val money = Regex("""(?<![\d.,])(\d{1,3}(?:[,. ]\d{3})+|\d+)[.,](\d{2})(?![\d%])""")
-private val totalWords =
-    listOf(
-        Regex(
-            """\b(grand\s*total|amount\s*due|total\s*due|balance\s*due|total\s*to\s*pay|amount\s*paid|total\s*amount)\b""",
-            RegexOption.IGNORE_CASE,
-        ),
-        Regex("""\b(total|totaal|summe|gesamt|montant|importe|totale)\b""", RegexOption.IGNORE_CASE),
-        Regex("""\b(visa|mastercard|amex|debit|credit|card|cash|paid)\b""", RegexOption.IGNORE_CASE),
-    )
-private val notTotal =
-    Regex("""\b(sub\s*-?\s*total|savings?|saved|discount|tax|vat|gst|tip|change|items?|qty|points)\b""", RegexOption.IGNORE_CASE)
-private val notMerchant =
-    Regex(
-        """\b(receipt|invoice|welcome|thank|tel|phone|fax|www|http|store\s*#|order|table|server|cashier|date|time|copy|tax|vat|gst)\b|@|\.com\b""",
-        RegexOption.IGNORE_CASE,
-    )
-private val months = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
-private val isoDate = Regex("""\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b""")
-private val numericDate = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})\b""")
-private val dayMonthName = Regex("""\b(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{4}|\d{2})\b""")
-private val monthNameDay = Regex("""\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b""")
-
-/** Finds the total, the merchant and the purchase date in the lines read from a receipt, top to bottom. */
-internal fun parseReceiptText(
-    lines: List<String>,
-    today: String,
-): ScannedReceipt {
-    val cleaned = lines.map { it.trim() }.filter { it.isNotEmpty() }
-    return ScannedReceipt(receiptTotal(cleaned), receiptMerchant(cleaned), receiptDate(cleaned, today))
-}
-
-private fun amounts(line: String): List<Long> =
-    money
-        .findAll(line)
-        .mapNotNull { match ->
-            val whole = match.groupValues[1].filter(Char::isDigit).toLongOrNull() ?: return@mapNotNull null
-            whole * 100 + match.groupValues[2].toLong()
-        }.toList()
-
-private fun receiptTotal(lines: List<String>): Long? {
-    for (words in totalWords) {
-        val found =
-            lines.indices.mapNotNull { index ->
-                val line = lines[index]
-                if (!words.containsMatchIn(line) || notTotal.containsMatchIn(line)) return@mapNotNull null
-                amounts(line).lastOrNull() ?: lines.getOrNull(index + 1)?.takeIf { amounts(it).size == 1 }?.let { amounts(it).single() }
-            }
-        found.filter { it > 0 }.maxOrNull()?.let { return it }
-    }
-    return lines.flatMap(::amounts).filter { it > 0 }.maxOrNull()
-}
-
-private fun receiptMerchant(lines: List<String>): String? =
-    lines
-        .take(6)
-        .firstOrNull { line ->
-            val letters = line.count(Char::isLetter)
-            letters >= 3 &&
-                letters * 2 >= line.count { !it.isWhitespace() } &&
-                !notMerchant.containsMatchIn(line) &&
-                amounts(line).isEmpty()
-        }?.replace(Regex("""\s+"""), " ")
-        ?.trim('*', '-', '=', '#', ' ')
-        ?.let { name -> if (name.none(Char::isLowerCase)) capitalizeWords(name) else name }
-        ?.takeIf { it.length >= 2 }
-
-internal fun capitalizeWords(name: String) =
-    name.lowercase().split(' ').joinToString(" ") { word -> word.replaceFirstChar(Char::uppercaseChar) }
-
-internal fun receiptDate(
-    lines: List<String>,
-    today: String,
-): String? {
-    val candidates = mutableListOf<String>()
-    for (line in lines) {
-        isoDate.findAll(line).forEach { candidates += listOfNotNull(validDate(it.groupValues[1], it.groupValues[2], it.groupValues[3])) }
-        numericDate.findAll(line).forEach { m ->
-            val (a, b, y) = m.destructured
-            val year = if (y.length == 2) "20$y" else y
-            candidates += listOfNotNull(validDate(year, b, a), validDate(year, a, b)).distinct()
-        }
-        dayMonthName.findAll(line).forEach { m ->
-            val month = monthNumber(m.groupValues[2]) ?: return@forEach
-            val year = m.groupValues[3].let { if (it.length == 2) "20$it" else it }
-            candidates += listOfNotNull(validDate(year, month.toString(), m.groupValues[1]))
-        }
-        monthNameDay.findAll(line).forEach { m ->
-            val month = monthNumber(m.groupValues[1]) ?: return@forEach
-            candidates += listOfNotNull(validDate(m.groupValues[3], month.toString(), m.groupValues[2]))
-        }
-    }
-    return candidates.filter { it <= today }.maxOrNull()
-}
-
-private fun monthNumber(name: String): Int? =
-    months.indexOf(name.take(3).lowercase()).takeIf { it >= 0 && (name.length == 3 || fullMonth(it).startsWith(name.lowercase())) }?.plus(1)
-
-private fun fullMonth(index: Int) =
-    listOf(
-        "january",
-        "february",
-        "march",
-        "april",
-        "may",
-        "june",
-        "july",
-        "august",
-        "september",
-        "october",
-        "november",
-        "december",
-    )[index]
-
-private fun validDate(
-    year: String,
-    month: String,
-    day: String,
-): String? {
-    val y = year.toIntOrNull() ?: return null
-    val m = month.toIntOrNull() ?: return null
-    val d = day.toIntOrNull() ?: return null
-    if (y !in 2000..2099 || m !in 1..MONTHS_PER_YEAR) return null
-    if (d !in 1..daysInMonth(y, m)) return null
-    return "$y-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
-}
 
 /** Fills the new transaction from shared bank or payment text: amount, direction, payee, date and the account it names. */
 internal suspend fun fillFromSharedText(
@@ -228,11 +92,22 @@ internal suspend fun fillFromOrder(
     val foreign = order.currency?.takeIf { budgetCurrency != null && it != budgetCurrency }
     val amount = order.totalMinor?.takeIf { foreign == null }?.let { hundredthsToMinor(it, settings?.currencyFractionDigits ?: 2) }
     fillNewTransaction(state, mobileSession, amount, order.merchant, order.date)
-    val total = order.totalMinor ?: return null
-    if (foreign == null) return null
+    val total = order.totalMinor
+    if (total == null || foreign == null) return null
     val foreignTotal = "$foreign ${total / 100}.${(total % 100).toString().padStart(2, '0')}"
     state.transactionNotes = listOf(state.transactionNotes, foreignTotal).filter(String::isNotBlank).joinToString(" · ").take(MAX_NOTES)
     return foreignTotal
+}
+
+/** An amount read in hundredths, in the minor units of a currency with [fractionDigits] decimals, rounding half up. */
+internal fun hundredthsToMinor(
+    hundredths: Long,
+    fractionDigits: Int,
+): Long {
+    var minor = hundredths
+    repeat((fractionDigits - STORED_AMOUNT_DIGITS).coerceAtLeast(0)) { minor *= DECIMAL_BASE }
+    repeat((STORED_AMOUNT_DIGITS - fractionDigits).coerceIn(0, STORED_AMOUNT_DIGITS)) { minor = (minor + DECIMAL_BASE / 2) / DECIMAL_BASE }
+    return minor
 }
 
 /** A saved transaction's date and the fields a payment reference can be kept in. */
@@ -281,7 +156,7 @@ internal suspend fun fillNewTransaction(
     val payees = mobileSession.payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
     val payee = matchSharedPayee(payeeHint, payees)
     if (payee == null) {
-        if (unmatchedNote != null && state.transactionNotes.isBlank()) state.transactionNotes = unmatchedNote.take(200)
+        if (unmatchedNote != null && state.transactionNotes.isBlank()) state.transactionNotes = unmatchedNote.take(MAX_NOTES)
         return
     }
     state.newTransactionPayeeId = payee.first

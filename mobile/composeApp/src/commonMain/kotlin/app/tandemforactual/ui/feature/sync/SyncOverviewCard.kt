@@ -126,20 +126,32 @@ internal fun SyncOverviewCard(
         if (sample) return@Column
         val recovers = syncError != null && !isSyncing && syncRecovery != SyncRecovery.RETRY
         PrimaryButton(
-            when {
-                isSyncing -> stringResource(Res.string.sync_syncing)
-                recovers -> stringResource(syncRecovery.label)
-                !connection.serverReachable -> stringResource(Res.string.sync_try_connecting_again)
-                syncError != null -> stringResource(Res.string.sync_try_again)
-                waitingCount > 0 -> pluralStringResource(Res.plurals.sync_sync_changes, waitingCount, waitingCount)
-                else -> stringResource(Res.string.sync_now)
-            },
+            syncButtonLabel(isSyncing, recovers, syncRecovery, connection, syncError != null, waitingCount),
             enabled = recovers || onSyncNow != null,
             loading = isSyncing,
             onClick = { if (recovers) onRecover() else onSyncNow?.invoke() },
         )
     }
 }
+
+/** The main button's words: what tapping it will do now. */
+@Composable
+private fun syncButtonLabel(
+    isSyncing: Boolean,
+    recovers: Boolean,
+    syncRecovery: SyncRecovery,
+    connection: SyncConnection,
+    failed: Boolean,
+    waitingCount: Int,
+): String =
+    when {
+        isSyncing -> stringResource(Res.string.sync_syncing)
+        recovers -> stringResource(syncRecovery.label)
+        !connection.serverReachable -> stringResource(Res.string.sync_try_connecting_again)
+        failed -> stringResource(Res.string.sync_try_again)
+        waitingCount > 0 -> pluralStringResource(Res.plurals.sync_sync_changes, waitingCount, waitingCount)
+        else -> stringResource(Res.string.sync_now)
+    }
 
 /** Whether the server answered, whether the device has any network, and the server's host for naming it. */
 internal data class SyncConnection(
@@ -174,6 +186,54 @@ private fun syncStatusPresentation(
     waitingCount: Int,
     lastSyncedAtEpochMs: Long?,
 ): SyncStatusPresentation {
+    val palette = tandemPalette
+    return syncProblemPresentation(isSyncing, connection, syncError, waitingCount) ?: when {
+        attentionCount > 0 -> {
+            SyncStatusPresentation(
+                title = stringResource(Res.string.sync_needs_review),
+                detail = pluralStringResource(Res.plurals.sync_status_review_detail, attentionCount, attentionCount),
+                icon = Lucide.CircleAlert,
+                color = palette.warning,
+            )
+        }
+
+        waitingCount > 0 -> {
+            SyncStatusPresentation(
+                title = stringResource(Res.string.sync_status_ready_title),
+                detail = pluralStringResource(Res.plurals.sync_status_waiting_detail, waitingCount, waitingCount),
+                icon = Lucide.CloudSync,
+                color = palette.syncing,
+            )
+        }
+
+        lastSyncedAtEpochMs != null -> {
+            SyncStatusPresentation(
+                title = stringResource(Res.string.sync_status_up_to_date_title),
+                detail = stringResource(Res.string.sync_status_up_to_date_detail),
+                icon = Lucide.CloudCheck,
+                color = palette.positive,
+            )
+        }
+
+        else -> {
+            SyncStatusPresentation(
+                title = stringResource(Res.string.sync_status_ready_title),
+                detail = stringResource(Res.string.sync_status_saved_detail),
+                icon = Lucide.Cloud,
+                color = palette.accent,
+            )
+        }
+    }
+}
+
+/** The status while syncing, unable to reach the server or after a failed sync; null otherwise. */
+@Composable
+private fun syncProblemPresentation(
+    isSyncing: Boolean,
+    connection: SyncConnection,
+    syncError: String?,
+    waitingCount: Int,
+): SyncStatusPresentation? {
     val palette = tandemPalette
     return when {
         isSyncing -> {
@@ -211,40 +271,8 @@ private fun syncStatusPresentation(
             )
         }
 
-        attentionCount > 0 -> {
-            SyncStatusPresentation(
-                title = stringResource(Res.string.sync_needs_review),
-                detail = pluralStringResource(Res.plurals.sync_status_review_detail, attentionCount, attentionCount),
-                icon = Lucide.CircleAlert,
-                color = palette.warning,
-            )
-        }
-
-        waitingCount > 0 -> {
-            SyncStatusPresentation(
-                title = stringResource(Res.string.sync_status_ready_title),
-                detail = pluralStringResource(Res.plurals.sync_status_waiting_detail, waitingCount, waitingCount),
-                icon = Lucide.CloudSync,
-                color = palette.syncing,
-            )
-        }
-
-        lastSyncedAtEpochMs != null -> {
-            SyncStatusPresentation(
-                title = stringResource(Res.string.sync_status_up_to_date_title),
-                detail = stringResource(Res.string.sync_status_up_to_date_detail),
-                icon = Lucide.CloudCheck,
-                color = palette.positive,
-            )
-        }
-
         else -> {
-            SyncStatusPresentation(
-                title = stringResource(Res.string.sync_status_ready_title),
-                detail = stringResource(Res.string.sync_status_saved_detail),
-                icon = Lucide.Cloud,
-                color = palette.accent,
-            )
+            null
         }
     }
 }

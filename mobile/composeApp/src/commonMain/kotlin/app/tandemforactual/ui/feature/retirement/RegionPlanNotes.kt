@@ -70,7 +70,6 @@ internal fun RegionPlanNotes(
     val label = planYearLabel(plan, year).resolve()
     val cutoff = AgeCutoff.of(plan, profile.ageIn(year))
     val limitNote = plan.limitNoteResource
-    val payBelowAllowance = pay != null && pay.minor < room.allowanceMinor
     when {
         cutoff != null && plan != Lisa -> Unit
         plan == UkPension || plan == Sipp -> UkPensionNotes(plan, profile, room, withSipp, money, onOpenLimits)
@@ -79,11 +78,17 @@ internal fun RegionPlanNotes(
         limitNote != null -> LimitNotes(plan, stringResource(limitNote), onOpenLimits)
         plan == AuSuperNonConcessional -> SuperNonConcessionalNotes(year, superCard, money, onOpenLimits)
         plan == Nps -> PlanNote(stringResource(Res.string.retirement_in_nps_old_regime))
-        plan == K401 && (room.employerMinor > 0 || payBelowAllowance) -> AdditionsCapNote(year, label, pay, money)
+        showsAdditionsCap(plan, room, pay) -> AdditionsCapNote(year, label, pay, money)
         plan.entersOwnLimits && !custom -> PlanNoteLink(stringResource(Res.string.retirement_own_limit_add, label), onOpenLimits)
         else -> Unit
     }
 }
+
+private fun showsAdditionsCap(
+    plan: RetirementPlan,
+    room: PlanYearRoom,
+    pay: PlanPay?,
+): Boolean = plan == K401 && (room.employerMinor > 0 || (pay != null && pay.minor < room.allowanceMinor))
 
 @Composable
 private fun LimitNotes(
@@ -128,7 +133,8 @@ private fun UkPensionNotes(
         PlanNoteLink(stringResource(Res.string.retirement_uk_allowance_set), onOpenLimits)
     }
     val workplaceRelief = plan == UkPension && inputs?.reliefAtSource == true
-    if ((plan == Sipp || withSipp || workplaceRelief) && room.roomMinor > 0) {
+    val reliefAtSource = plan == Sipp || withSipp || workplaceRelief
+    if (reliefAtSource && room.roomMinor > 0) {
         val net = UkPension.netCost(room.roomMinor)
         val note =
             if (plan == UkPension && !workplaceRelief) {

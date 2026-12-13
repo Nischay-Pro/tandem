@@ -111,72 +111,77 @@ import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
 /** What each kind of Tandem extension record is called in change history and pending changes. */
-internal fun extensionNoun(recordType: String): PluralStringResource =
-    when (recordType) {
-        SavingsGoal.TYPE -> Res.plurals.sync_history_noun_ext_savings_goal
-        DebtTerms.TYPE -> Res.plurals.sync_history_noun_ext_debt_details
-        DepositTerms.TYPE -> Res.plurals.sync_history_noun_ext_deposit_details
-        Holding.TYPE -> Res.plurals.sync_history_noun_ext_holding
-        CryptoHolding.TYPE -> Res.plurals.sync_history_noun_ext_crypto_holding
-        RetailOrder.TYPE -> Res.plurals.sync_history_noun_ext_retail_order
-        OrderColumnMapping.TYPE -> Res.plurals.sync_history_noun_ext_retail_order_format
-        ITEM_CATEGORIES_TYPE -> Res.plurals.sync_history_noun_ext_retail_item_categories
-        RetirementProfile.TYPE -> Res.plurals.sync_history_noun_ext_retirement_plan
-        RetirementOutlook.TYPE -> Res.plurals.sync_history_noun_ext_retirement_outlook
-        RetirementTargets.TYPE -> Res.plurals.sync_history_noun_ext_retirement_targets
-        PensionEstimate.TYPE -> Res.plurals.sync_history_noun_ext_pension_estimate
-        JurisdictionPeriod.TYPE -> Res.plurals.sync_history_noun_ext_residence_period
-        Reimbursement.TYPE -> Res.plurals.sync_history_noun_ext_reimbursement
-        SharedBill.TYPE -> Res.plurals.sync_history_noun_ext_shared_bill
-        CustomReport.TYPE -> Res.plurals.sync_history_noun_ext_custom_report
-        SavedSearch.TYPE -> Res.plurals.sync_history_noun_ext_saved_search
-        TransactionTemplate.TYPE -> Res.plurals.sync_history_noun_ext_transaction_template
-        ExchangeRate.TYPE -> Res.plurals.sync_history_noun_ext_exchange_rate
-        AccountCurrency.TYPE -> Res.plurals.sync_history_noun_ext_account_currency
-        AccountKindChoice.TYPE -> Res.plurals.sync_history_noun_ext_account_kind
-        AccountIconChoice.TYPE -> Res.plurals.sync_history_noun_ext_account_icon
-        BankSyncSignFlip.TYPE -> Res.plurals.sync_history_noun_ext_bank_sync_sign
-        PaySchedule.TYPE -> Res.plurals.sync_history_noun_ext_pay_schedule
-        Household.TYPE -> Res.plurals.sync_history_noun_ext_household
-        PlanningSettings.TYPE -> Res.plurals.sync_history_noun_ext_planning_settings
-        IgnoredCheck.TYPE -> Res.plurals.sync_history_noun_ext_ignored_check
-        MaritalStatusRecord.TYPE -> Res.plurals.sync_history_noun_ext_marital_status
-        SpouseBenefit.TYPE -> Res.plurals.sync_history_noun_ext_spouse_benefit
-        CustomPaymentFormat.TYPE -> Res.plurals.sync_history_noun_ext_payment_format
-        DeviceName.TYPE -> Res.plurals.sync_history_noun_ext_device_name
-        ForeignTransactionFee.TYPE -> Res.plurals.sync_history_noun_ext_foreign_fee
-        RecentCurrencies.TYPE -> Res.plurals.sync_history_noun_ext_recent_currencies
-        TargetSnooze.TYPE -> Res.plurals.sync_history_noun_ext_target_snooze
-        UkReliefSetting.TYPE -> Res.plurals.sync_history_noun_ext_uk_pension_relief
-        else -> Res.plurals.sync_history_noun_item
-    }
+internal fun extensionNoun(recordType: String): PluralStringResource = extensionNouns[recordType] ?: Res.plurals.sync_history_noun_item
+
+private val extensionNouns =
+    mapOf(
+        SavingsGoal.TYPE to Res.plurals.sync_history_noun_ext_savings_goal,
+        DebtTerms.TYPE to Res.plurals.sync_history_noun_ext_debt_details,
+        DepositTerms.TYPE to Res.plurals.sync_history_noun_ext_deposit_details,
+        Holding.TYPE to Res.plurals.sync_history_noun_ext_holding,
+        CryptoHolding.TYPE to Res.plurals.sync_history_noun_ext_crypto_holding,
+        RetailOrder.TYPE to Res.plurals.sync_history_noun_ext_retail_order,
+        OrderColumnMapping.TYPE to Res.plurals.sync_history_noun_ext_retail_order_format,
+        ITEM_CATEGORIES_TYPE to Res.plurals.sync_history_noun_ext_retail_item_categories,
+        RetirementProfile.TYPE to Res.plurals.sync_history_noun_ext_retirement_plan,
+        RetirementOutlook.TYPE to Res.plurals.sync_history_noun_ext_retirement_outlook,
+        RetirementTargets.TYPE to Res.plurals.sync_history_noun_ext_retirement_targets,
+        PensionEstimate.TYPE to Res.plurals.sync_history_noun_ext_pension_estimate,
+        JurisdictionPeriod.TYPE to Res.plurals.sync_history_noun_ext_residence_period,
+        Reimbursement.TYPE to Res.plurals.sync_history_noun_ext_reimbursement,
+        SharedBill.TYPE to Res.plurals.sync_history_noun_ext_shared_bill,
+        CustomReport.TYPE to Res.plurals.sync_history_noun_ext_custom_report,
+        SavedSearch.TYPE to Res.plurals.sync_history_noun_ext_saved_search,
+        TransactionTemplate.TYPE to Res.plurals.sync_history_noun_ext_transaction_template,
+        ExchangeRate.TYPE to Res.plurals.sync_history_noun_ext_exchange_rate,
+        AccountCurrency.TYPE to Res.plurals.sync_history_noun_ext_account_currency,
+        AccountKindChoice.TYPE to Res.plurals.sync_history_noun_ext_account_kind,
+        AccountIconChoice.TYPE to Res.plurals.sync_history_noun_ext_account_icon,
+        BankSyncSignFlip.TYPE to Res.plurals.sync_history_noun_ext_bank_sync_sign,
+        PaySchedule.TYPE to Res.plurals.sync_history_noun_ext_pay_schedule,
+        Household.TYPE to Res.plurals.sync_history_noun_ext_household,
+        PlanningSettings.TYPE to Res.plurals.sync_history_noun_ext_planning_settings,
+        IgnoredCheck.TYPE to Res.plurals.sync_history_noun_ext_ignored_check,
+        MaritalStatusRecord.TYPE to Res.plurals.sync_history_noun_ext_marital_status,
+        SpouseBenefit.TYPE to Res.plurals.sync_history_noun_ext_spouse_benefit,
+        CustomPaymentFormat.TYPE to Res.plurals.sync_history_noun_ext_payment_format,
+        DeviceName.TYPE to Res.plurals.sync_history_noun_ext_device_name,
+        ForeignTransactionFee.TYPE to Res.plurals.sync_history_noun_ext_foreign_fee,
+        RecentCurrencies.TYPE to Res.plurals.sync_history_noun_ext_recent_currencies,
+        TargetSnooze.TYPE to Res.plurals.sync_history_noun_ext_target_snooze,
+        UkReliefSetting.TYPE to Res.plurals.sync_history_noun_ext_uk_pension_relief,
+    )
 
 /** The label of a field shared by several kinds of record; null for one to name from its key. */
-internal fun extensionFieldLabel(field: String): StringResource? =
-    when (field) {
-        NAME_FIELD -> Res.string.sync_history_field_name
-        "targetMinor" -> Res.string.sync_history_field_target
-        "targetDate" -> Res.string.sync_history_field_target_date
-        "currency" -> Res.string.sync_history_field_currency
-        AMOUNT_MINOR_FIELD -> Res.string.sync_field_amount
-        "aprBasisPoints" -> Res.string.sync_history_field_interest_rate
-        "minimumPaymentMinor" -> Res.string.sync_history_field_minimum_payment
-        "dueDay" -> Res.string.sync_history_field_due_day
-        ACCOUNT_ID_FIELD, "accountIds" -> Res.string.sync_field_account
-        CATEGORY_ID_FIELD -> Res.string.sync_field_category
-        PAYEE_NAME_FIELD, PAYEE_ID_FIELD -> Res.string.sync_field_payee
-        NOTE_FIELD, NOTES_FIELD -> Res.string.sync_field_notes
-        DATE_FIELD -> Res.string.sync_field_date
-        "percentBasisPoints" -> Res.string.sync_history_field_percent
-        "flatMinor" -> Res.string.sync_history_field_flat_fee
-        "split" -> Res.string.sync_history_field_fee_split
-        "familySharePercent" -> Res.string.sync_history_field_family_share
-        SpouseBenefit.MONTHLY -> Res.string.sync_history_field_spouse_benefit
-        SpouseBenefit.BIRTH_YEAR -> Res.string.sync_history_field_spouse_birth_year
-        "codes" -> Res.string.sync_history_field_recent_currencies
-        MONTH_FIELD -> Res.string.sync_history_field_month
-        else -> null
-    }
+internal fun extensionFieldLabel(field: String): StringResource? = extensionFieldLabels[field]
+
+private val extensionFieldLabels =
+    mapOf(
+        NAME_FIELD to Res.string.sync_history_field_name,
+        "targetMinor" to Res.string.sync_history_field_target,
+        "targetDate" to Res.string.sync_history_field_target_date,
+        "currency" to Res.string.sync_history_field_currency,
+        AMOUNT_MINOR_FIELD to Res.string.sync_field_amount,
+        "aprBasisPoints" to Res.string.sync_history_field_interest_rate,
+        "minimumPaymentMinor" to Res.string.sync_history_field_minimum_payment,
+        "dueDay" to Res.string.sync_history_field_due_day,
+        ACCOUNT_ID_FIELD to Res.string.sync_field_account,
+        "accountIds" to Res.string.sync_field_account,
+        CATEGORY_ID_FIELD to Res.string.sync_field_category,
+        PAYEE_NAME_FIELD to Res.string.sync_field_payee,
+        PAYEE_ID_FIELD to Res.string.sync_field_payee,
+        NOTE_FIELD to Res.string.sync_field_notes,
+        NOTES_FIELD to Res.string.sync_field_notes,
+        DATE_FIELD to Res.string.sync_field_date,
+        "percentBasisPoints" to Res.string.sync_history_field_percent,
+        "flatMinor" to Res.string.sync_history_field_flat_fee,
+        "split" to Res.string.sync_history_field_fee_split,
+        "familySharePercent" to Res.string.sync_history_field_family_share,
+        SpouseBenefit.MONTHLY to Res.string.sync_history_field_spouse_benefit,
+        SpouseBenefit.BIRTH_YEAR to Res.string.sync_history_field_spouse_birth_year,
+        "codes" to Res.string.sync_history_field_recent_currencies,
+        MONTH_FIELD to Res.string.sync_history_field_month,
+    )
 
 /** A stored value shown as words, such as a marital status; null to show the value as it is. */
 internal fun extensionValueLabel(

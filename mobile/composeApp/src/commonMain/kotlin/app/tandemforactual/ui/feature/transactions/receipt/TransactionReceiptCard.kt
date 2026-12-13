@@ -99,17 +99,7 @@ internal fun TransactionReceiptCard(
     var viewing by remember { mutableStateOf<ImageBitmap?>(null) }
     SectionCard(stringResource(Res.string.transactions_receipt_photo)) {
         if (version == null) {
-            Box {
-                ListRow(
-                    stringResource(
-                        if (actions.saving) Res.string.transactions_receipt_photo_saving else Res.string.transactions_receipt_photo_add,
-                    ),
-                    subtitle = stringResource(Res.string.transactions_receipt_photo_add_detail),
-                    leading = RowLeading.Icon(Lucide.ImagePlus),
-                    onClick = actions.source::start.takeUnless { actions.saving },
-                )
-                actions.source.Menu()
-            }
+            AddReceiptPhotoRow(actions)
         } else {
             SectionCardBody {
                 ReceiptPhotoTile(photo, state.privacyModeEnabled, Modifier.fillMaxWidth().height(RECEIPT_TILE_HEIGHT)) { viewing = it }
@@ -127,16 +117,34 @@ internal fun TransactionReceiptCard(
         }
     }
     ReceiptPhotoViewer(viewing, onDismiss = { viewing = null })
-    if (actions.confirmingRemove) {
-        DestructiveConfirmationDialog(
-            title = stringResource(Res.string.transactions_receipt_photo_remove_title),
-            message = stringResource(Res.string.transactions_receipt_photo_remove_message),
-            confirmLabel = stringResource(Res.string.transactions_receipt_photo_remove),
-            dismissLabel = stringResource(Res.string.setup_cancel),
-            onDismissRequest = { actions.confirmingRemove = false },
-            onConfirm = actions::remove,
+    if (actions.confirmingRemove) RemoveReceiptPhotoDialog(actions)
+}
+
+@Composable
+private fun AddReceiptPhotoRow(actions: ReceiptPhotoActions) {
+    Box {
+        ListRow(
+            stringResource(
+                if (actions.saving) Res.string.transactions_receipt_photo_saving else Res.string.transactions_receipt_photo_add,
+            ),
+            subtitle = stringResource(Res.string.transactions_receipt_photo_add_detail),
+            leading = RowLeading.Icon(Lucide.ImagePlus),
+            onClick = actions.source::start.takeUnless { actions.saving },
         )
+        actions.source.Menu()
     }
+}
+
+@Composable
+private fun RemoveReceiptPhotoDialog(actions: ReceiptPhotoActions) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.transactions_receipt_photo_remove_title),
+        message = stringResource(Res.string.transactions_receipt_photo_remove_message),
+        confirmLabel = stringResource(Res.string.transactions_receipt_photo_remove),
+        dismissLabel = stringResource(Res.string.setup_cancel),
+        onDismissRequest = { actions.confirmingRemove = false },
+        onConfirm = actions::remove,
+    )
 }
 
 @Composable

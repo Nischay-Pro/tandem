@@ -1,9 +1,8 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.DAYS_PER_WEEK
-
-private const val WEEKDAY_REFERENCE_YEAR = 2026
-private const val WEEKDAY_REFERENCE_MONTH = 5
+import app.tandemforactual.ui.core.WEEKDAY_REFERENCE_MONTH
+import app.tandemforactual.ui.core.WEEKDAY_REFERENCE_YEAR
 
 internal expect fun platformFirstWeekday(): Int
 

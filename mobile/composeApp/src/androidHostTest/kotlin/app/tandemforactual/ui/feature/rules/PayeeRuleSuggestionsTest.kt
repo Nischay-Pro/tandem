@@ -42,9 +42,9 @@ class PayeeRuleSuggestionsTest {
     fun theSuggestionBecomesAFirstStageImportedPayeeRule() {
         val draft = PayeeRuleSuggestion("gym", "Fitness First", "FF CLUBS", 3, 0).toRuleDraft()
         val body = draft.toRequestBody { null }.getOrThrow().toString()
-        assertTrue("\"stage\":\"pre\"" in body)
-        assertTrue("\"field\":\"imported_payee\"" in body && "\"text\":\"FF CLUBS\"" in body)
-        assertTrue("\"field\":\"payee\"" in body && "\"text\":\"gym\"" in body)
+        assertTrue(""""stage":"pre"""" in body)
+        assertTrue(""""field":"imported_payee"""" in body && """"text":"FF CLUBS"""" in body)
+        assertTrue(""""field":"payee"""" in body && """"text":"gym"""" in body)
         assertEquals(
             pluralUiText(Res.plurals.rules_suggestion_caught_all, 3, 3),
             suggestionTally(PayeeRuleSuggestion("gym", "", "x", 3, 0)),

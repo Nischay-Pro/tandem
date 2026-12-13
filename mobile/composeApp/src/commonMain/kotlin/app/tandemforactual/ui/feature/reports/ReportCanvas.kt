@@ -7,7 +7,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,22 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -72,13 +60,8 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.report_view_transactions
-import app.tandemforactual.ui.generated.resources.reports_selected_amount
-import app.tandemforactual.ui.generated.resources.reports_selected_income
-import app.tandemforactual.ui.generated.resources.reports_selected_net_worth
-import app.tandemforactual.ui.generated.resources.reports_selected_spending
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,20 +92,11 @@ internal fun ReportCanvas(
         drillDown?.let { target ->
             reportDrillDown(kind, selection, chartCategories, monthly, target.window)?.let { drill -> { target.open(drill) } }
         }
-    val description = reportChartDescription(kind, data)
-    val accessibilityPointCount = reportAccessibilityPointCount(kind, chartCategories, monthly, data.netWorth)
-    val lastAccessibilityPosition = accessibilityPointCount - 1
-    val accessibilityPosition =
-        (selection?.let { reportAccessibilityPosition(kind, it) } ?: lastAccessibilityPosition)
-            .coerceIn(0, lastAccessibilityPosition.coerceAtLeast(0))
-    val selectedAccessibilityDescription =
-        reportSelectedAccessibilityDescription(kind, accessibilityPosition, chartCategories, monthly, data)
-    val selectAccessibilityPoint: (Int) -> Unit = { position ->
-        reportAccessibilitySelection(kind, position, chartCategories, monthly, data.netWorth)?.let { nextSelection ->
+    val accessibility =
+        reportChartAccessibility(kind, data, chartCategories, monthly, selection) { nextSelection ->
             selection = nextSelection
             if (kind == ReportKind.NET_WORTH) selectionCallback(nextSelection.index)
         }
-    }
     var chartSize by remember { mutableStateOf(IntSize.Zero) }
     var calloutSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
@@ -149,12 +123,7 @@ internal fun ReportCanvas(
         calloutOffset = calloutOffset,
         chartSizeChanged = { chartSize = it },
         calloutSizeChanged = { calloutSize = it },
-        accessibilityDescription = description,
-        selectedAccessibilityDescription = selectedAccessibilityDescription,
-        accessibilityPointCount = accessibilityPointCount,
-        accessibilityPosition = accessibilityPosition,
-        lastAccessibilityPosition = lastAccessibilityPosition,
-        selectAccessibilityPoint = selectAccessibilityPoint,
+        accessibility = accessibility,
         holdToScrub = holdToScrub,
         onSelection = { nextSelection ->
             selection = nextSelection
@@ -179,12 +148,7 @@ private fun ReportCanvasContent(
     calloutOffset: (() -> IntOffset)?,
     chartSizeChanged: (IntSize) -> Unit,
     calloutSizeChanged: (IntSize) -> Unit,
-    accessibilityDescription: String,
-    selectedAccessibilityDescription: String?,
-    accessibilityPointCount: Int,
-    accessibilityPosition: Int,
-    lastAccessibilityPosition: Int,
-    selectAccessibilityPoint: (Int) -> Unit,
+    accessibility: ReportChartAccessibility,
     holdToScrub: Boolean,
     onSelection: (ReportChartSelection?) -> Unit,
 ) {
@@ -198,14 +162,8 @@ private fun ReportCanvasContent(
         Spacer(
             Modifier
                 .fillMaxSize()
-                .reportAccessibilitySemantics(
-                    accessibilityDescription,
-                    selectedAccessibilityDescription,
-                    accessibilityPointCount,
-                    accessibilityPosition,
-                    lastAccessibilityPosition,
-                    selectAccessibilityPoint,
-                ).reportScrubbing(
+                .reportAccessibilitySemantics(accessibility)
+                .reportScrubbing(
                     kind,
                     monthly,
                     chartCategories,
@@ -214,12 +172,8 @@ private fun ReportCanvasContent(
                     selection,
                     holdToScrub,
                     onSelection,
-                ).reportAccessibilityKeyboard(
-                    accessibilityPointCount,
-                    accessibilityPosition,
-                    lastAccessibilityPosition,
-                    selectAccessibilityPoint,
-                ).drawWithCache {
+                ).reportAccessibilityKeyboard(accessibility)
+                .drawWithCache {
                     val cache = reportDrawCache(kind, data, axisValues)
                     onDrawBehind {
                         val progress = reveal.value
@@ -305,152 +259,6 @@ private fun Modifier.reportScrubbing(
         },
     )
 }
-
-private fun Modifier.reportAccessibilitySemantics(
-    description: String,
-    selectedDescription: String?,
-    pointCount: Int,
-    position: Int,
-    lastPosition: Int,
-    selectPoint: (Int) -> Unit,
-): Modifier =
-    semantics {
-        contentDescription = description
-        selectedDescription?.let { stateDescription = it }
-        if (pointCount > 1) {
-            progressBarRangeInfo =
-                ProgressBarRangeInfo(
-                    current = position.toFloat(),
-                    range = 0f..lastPosition.toFloat(),
-                    steps = pointCount - 2,
-                )
-            setProgress { value ->
-                selectPoint(value.roundToInt().coerceIn(0, lastPosition))
-                true
-            }
-        }
-    }
-
-private fun Modifier.reportAccessibilityKeyboard(
-    pointCount: Int,
-    position: Int,
-    lastPosition: Int,
-    selectPoint: (Int) -> Unit,
-): Modifier =
-    onKeyEvent { event ->
-        if (event.type != KeyEventType.KeyDown || pointCount < 2) {
-            false
-        } else {
-            val next =
-                when (event.key) {
-                    Key.DirectionLeft, Key.DirectionDown -> position - 1
-                    Key.DirectionRight, Key.DirectionUp -> position + 1
-                    else -> return@onKeyEvent false
-                }
-            selectPoint(next.coerceIn(0, lastPosition))
-            true
-        }
-    }.then(if (pointCount > 0) Modifier.focusable() else Modifier)
-
-private fun reportAccessibilityPointCount(
-    kind: ReportKind,
-    categories: List<CategorySpendingPoint>,
-    monthly: List<MonthlyMoneyPoint>,
-    netWorth: List<NetWorthPoint>,
-): Int =
-    when (kind) {
-        ReportKind.SPENDING_BY_CATEGORY -> categories.size
-        ReportKind.SPENDING_OVER_TIME -> monthly.size
-        ReportKind.INCOME_AND_SPENDING -> monthly.size * 2
-        ReportKind.NET_WORTH -> netWorth.size
-        ReportKind.BUDGETED_AND_SPENT -> 0
-    }
-
-@Composable
-private fun reportSelectedAccessibilityDescription(
-    kind: ReportKind,
-    position: Int,
-    categories: List<CategorySpendingPoint>,
-    monthly: List<MonthlyMoneyPoint>,
-    data: ReportDataBundle,
-): String? {
-    val selection = reportAccessibilitySelection(kind, position, categories, monthly, data.netWorth)
-    return selection?.let { reportAccessibilityPointDescription(kind, it, categories, monthly, data) }
-}
-
-private fun reportAccessibilitySelection(
-    kind: ReportKind,
-    position: Int,
-    categories: List<CategorySpendingPoint>,
-    monthly: List<MonthlyMoneyPoint>,
-    netWorth: List<NetWorthPoint>,
-): ReportChartSelection? {
-    if (position !in 0 until reportAccessibilityPointCount(kind, categories, monthly, netWorth)) return null
-    return when (kind) {
-        ReportKind.SPENDING_BY_CATEGORY, ReportKind.SPENDING_OVER_TIME, ReportKind.NET_WORTH -> ReportChartSelection(position)
-        ReportKind.INCOME_AND_SPENDING -> ReportChartSelection(position / 2, income = position % 2 == 0)
-        ReportKind.BUDGETED_AND_SPENT -> null
-    }
-}
-
-private fun reportAccessibilityPosition(
-    kind: ReportKind,
-    selection: ReportChartSelection,
-): Int =
-    when (kind) {
-        ReportKind.INCOME_AND_SPENDING -> selection.index * 2 + if (selection.income) 0 else 1
-        else -> selection.index
-    }
-
-@Composable
-private fun reportAccessibilityPointDescription(
-    kind: ReportKind,
-    selection: ReportChartSelection,
-    categories: List<CategorySpendingPoint>,
-    monthly: List<MonthlyMoneyPoint>,
-    data: ReportDataBundle,
-): String? =
-    when (kind) {
-        ReportKind.SPENDING_BY_CATEGORY -> {
-            categories.getOrNull(selection.index)?.let {
-                stringResource(Res.string.reports_selected_amount, it.category, data.money(it.spendingMinor))
-            }
-        }
-
-        ReportKind.SPENDING_OVER_TIME -> {
-            monthly.getOrNull(selection.index)?.let {
-                stringResource(Res.string.reports_selected_amount, it.month, data.money(it.spendingMinor))
-            }
-        }
-
-        ReportKind.INCOME_AND_SPENDING -> {
-            monthly.getOrNull(selection.index)?.let { point ->
-                if (selection.income) {
-                    stringResource(Res.string.reports_selected_income, point.month, data.money(point.incomeMinor))
-                } else {
-                    stringResource(Res.string.reports_selected_spending, point.month, data.money(point.spendingMinor))
-                }
-            }
-        }
-
-        ReportKind.NET_WORTH -> {
-            data.netWorth.getOrNull(selection.index)?.let { point ->
-                val assets = point.allAccountsAssetsMinor
-                val debts = point.allAccountsDebtsMinor
-                stringResource(
-                    Res.string.reports_selected_net_worth,
-                    point.month,
-                    data.money(assets - debts),
-                    data.money(assets),
-                    data.money(debts),
-                )
-            }
-        }
-
-        ReportKind.BUDGETED_AND_SPENT -> {
-            null
-        }
-    }
 
 /** The pill that shows the selected chart element's month and amount, opening its transactions when it can. */
 @Composable

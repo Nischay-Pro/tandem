@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -68,31 +69,7 @@ internal fun RejectedWriteScreen(
                 Heading(stringResource(Res.string.sync_rejected_title))
                 BodyText(stringResource(Res.string.sync_rejected_none))
             } else {
-                ReviewOutcomeCard(
-                    title = stringResource(Res.string.sync_rejected_title),
-                    explanation = stringResource(Res.string.sync_rejected_kept_previous),
-                    isRejected = true,
-                )
-                SectionCard(
-                    transaction?.payee ?: stringResource(Res.string.sync_deleted_transaction),
-                    transaction?.dateLabel ?: operationAmountText,
-                ) {
-                    ListRow(
-                        stringResource(Res.string.sync_conflict_your_edit),
-                        trailing = operationAmountText,
-                        leading = RowLeading.Icon(Lucide.PencilLine),
-                    )
-                }
-                BudgetMutationReasonCard(
-                    title = stringResource(Res.string.sync_rejected_why),
-                    explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode),
-                )
-                TandemActionButton(
-                    stringResource(Res.string.sync_remove_edit),
-                    TandemActionButtonTone.DESTRUCTIVE,
-                    Modifier.fillMaxWidth(),
-                    enabled = !state.readOnlyMode,
-                ) { confirmDismiss = true }
+                RejectedEditDetails(operation, transaction, operationAmountText, !state.readOnlyMode) { confirmDismiss = true }
             }
         }
         if (confirmDismiss && operation != null) {
@@ -119,4 +96,40 @@ internal fun RejectedWriteScreen(
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
+}
+
+@Composable
+private fun RejectedEditDetails(
+    operation: OutboxOperationEntity,
+    transaction: TransactionItem?,
+    operationAmountText: String,
+    editable: Boolean,
+    onRemove: () -> Unit,
+) {
+    ReviewOutcomeCard(
+        title = stringResource(Res.string.sync_rejected_title),
+        explanation = stringResource(Res.string.sync_rejected_kept_previous),
+        isRejected = true,
+    )
+    SectionCard(
+        transaction?.payee ?: stringResource(Res.string.sync_deleted_transaction),
+        transaction?.dateLabel ?: operationAmountText,
+    ) {
+        ListRow(
+            stringResource(Res.string.sync_conflict_your_edit),
+            trailing = operationAmountText,
+            leading = RowLeading.Icon(Lucide.PencilLine),
+        )
+    }
+    BudgetMutationReasonCard(
+        title = stringResource(Res.string.sync_rejected_why),
+        explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode),
+    )
+    TandemActionButton(
+        stringResource(Res.string.sync_remove_edit),
+        TandemActionButtonTone.DESTRUCTIVE,
+        Modifier.fillMaxWidth(),
+        enabled = editable,
+        onClick = onRemove,
+    )
 }

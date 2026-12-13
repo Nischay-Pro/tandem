@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.core.IMAGE_TYPE
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.platform.topViewController
 import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import kotlinx.cinterop.addressOf
@@ -168,7 +169,7 @@ private fun receiptJpeg(
         }
         val sized = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
-        sized?.let { UIImageJPEGRepresentation(it, quality / 100.0) }?.toByteArray()
+        sized?.let { UIImageJPEGRepresentation(it, quality.toDouble() / PERCENT) }?.toByteArray()
     }
 }
 
@@ -180,19 +181,26 @@ private fun NSData.toByteArray(): ByteArray {
 }
 
 private fun recognize(image: UIImage): List<String>? {
-    val (width, height) = image.size.useContents { width to height }
-    if (width <= 0 || height <= 0) return null
-    val scale = minOf(1.0, 2_400 / maxOf(width, height))
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(width * scale, height * scale), true, 1.0)
-    image.drawInRect(CGRectMake(0.0, 0.0, width * scale, height * scale))
-    val upright = UIGraphicsGetImageFromCurrentImageContext()
-    UIGraphicsEndImageContext()
-    val cgImage = upright?.CGImage ?: return null
+    val cgImage = uprightImage(image)?.CGImage ?: return null
     val request = VNRecognizeTextRequest()
     request.recognitionLevel = VNRequestTextRecognitionLevelAccurate
     request.usesLanguageCorrection = true
     val handler = VNImageRequestHandler(cGImage = cgImage, options = emptyMap<Any?, Any>())
-    if (!handler.performRequests(listOf(request), null)) return null
+    return if (handler.performRequests(listOf(request), null)) textRows(request) else null
+}
+
+private fun uprightImage(image: UIImage): UIImage? {
+    val (width, height) = image.size.useContents { width to height }
+    if (width <= 0 || height <= 0) return null
+    val scale = minOf(1.0, MAX_SCAN_EDGE / maxOf(width, height))
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(width * scale, height * scale), true, 1.0)
+    image.drawInRect(CGRectMake(0.0, 0.0, width * scale, height * scale))
+    val upright = UIGraphicsGetImageFromCurrentImageContext()
+    UIGraphicsEndImageContext()
+    return upright
+}
+
+private fun textRows(request: VNRecognizeTextRequest): List<String> {
     val observations =
         request.results.orEmpty().filterIsInstance<VNRecognizedTextObservation>().mapNotNull { observation ->
             val text = (observation.topCandidates(1u).firstOrNull() as? VNRecognizedText)?.string ?: return@mapNotNull null
@@ -211,3 +219,5 @@ private fun recognize(image: UIImage): List<String>? {
     }
     return rows.map { row -> row.sortedBy { it.second.third }.joinToString("  ") { it.first } }
 }
+
+private const val MAX_SCAN_EDGE = 2_400

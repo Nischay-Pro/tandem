@@ -135,26 +135,14 @@ internal fun PaymentFormatSheet(
                 }
             },
         ) {
-            TextFieldCard(stringResource(Res.string.sync_history_field_name), name, {
-                name = it
-            }, TextFieldOptions(placeholder = stringResource(Res.string.payment_format_name_placeholder)))
-            TextFieldCard(
-                stringResource(Res.string.payment_format_sample),
-                sample,
-                {
-                    sample = it
-                    marks = suggestedParts(it)
-                },
-                TextFieldOptions(placeholder = stringResource(Res.string.payment_format_sample_placeholder), singleLine = false),
-            )
+            NameAndSampleFields(name, { name = it }, sample) {
+                sample = it
+                marks = suggestedParts(it)
+            }
             if (!writing && sample.isNotBlank()) {
                 MessageMarker(sample, marks, selected, onSelect = { selected = it }) { marks = it }
             }
-            InlineMessage(
-                problem?.resolve()
-                    ?: stringResource(Res.string.payment_format_reads, reads.orEmpty().map { it.resolve() }.joinToString(" · ")),
-                if (problem == null) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
-            )
+            FormatStatus(problem, reads)
             ToggleRow(
                 stringResource(Res.string.payment_format_write_pattern),
                 stringResource(Res.string.payment_format_write_pattern_detail),
@@ -167,6 +155,40 @@ internal fun PaymentFormatSheet(
             if (failed) InlineMessage(stringResource(Res.string.payment_format_change_failed), InlineMessageKind.ERROR)
         }
     }
+}
+
+@Composable
+private fun NameAndSampleFields(
+    name: String,
+    onName: (String) -> Unit,
+    sample: String,
+    onSample: (String) -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.sync_history_field_name),
+        name,
+        onName,
+        TextFieldOptions(placeholder = stringResource(Res.string.payment_format_name_placeholder)),
+    )
+    TextFieldCard(
+        stringResource(Res.string.payment_format_sample),
+        sample,
+        onSample,
+        TextFieldOptions(placeholder = stringResource(Res.string.payment_format_sample_placeholder), singleLine = false),
+    )
+}
+
+/** What's wrong with the format, or what it reads from the sample. */
+@Composable
+private fun FormatStatus(
+    problem: UiText?,
+    reads: List<UiText>?,
+) {
+    InlineMessage(
+        problem?.resolve()
+            ?: stringResource(Res.string.payment_format_reads, reads.orEmpty().map { it.resolve() }.joinToString(" · ")),
+        if (problem == null) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
+    )
 }
 
 private fun formatProblem(

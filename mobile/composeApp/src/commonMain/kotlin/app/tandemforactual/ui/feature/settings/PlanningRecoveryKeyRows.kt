@@ -79,9 +79,7 @@ internal fun PlanningRecoveryKeyRows(
     val startOver = rememberPlanningStartOver(mobileSession, budgetId)
     var sheet by remember { mutableStateOf<RecoveryKeySheetShown?>(null) }
     var keyVersion by remember { mutableStateOf(0) }
-    var entry by remember(budgetId) { mutableStateOf<RecoveryKeyEntry?>(null) }
-    var unfinished by remember(budgetId) { mutableStateOf(false) }
-    var replacement by remember(budgetId) { mutableStateOf<PlanningKeyReplacement?>(null) }
+    val outcome = remember(budgetId) { RecoveryKeyOutcomeState() }
     val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
     RecoveryKeyRequests(state) { sheet = it }
     val recoveryKey =
@@ -93,23 +91,15 @@ internal fun PlanningRecoveryKeyRows(
     val useKey: (ByteArray) -> Unit = { key ->
         sheet = null
         scope.launch {
-            entry = planning.useRecoveryKey(budgetId, key)
-            unfinished = false
-            replacement = null
+            outcome.entry = planning.useRecoveryKey(budgetId, key)
+            outcome.unfinished = false
+            outcome.replacement = null
             keyVersion++
         }
     }
     if (needsKey) NeededKeyActions { sheet = it }
     RecoveryKeyListRows(needsKey, saved) { sheet = it }
-    val stillPending =
-        remember(budgetId, unfinished, planning.keyring.startOverMarkVersion(budgetId)) {
-            unfinished && planning.keyring.pendingStartOver(budgetId) != null
-        }
-    RecoveryKeyProblem(entry, stillPending, replacement) {
-        entry = null
-        unfinished = false
-        replacement = null
-    }
+    RecoveryKeyOutcome(planning.keyring, budgetId, outcome)
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
         PlanningStartOverAction(startOver)
@@ -123,11 +113,11 @@ internal fun PlanningRecoveryKeyRows(
         onReplaceKey = {
             sheet = null
             scope.launch {
-                val outcome = planning.replacePlanningKey(budgetId)
-                if (outcome == PlanningKeyReplacement.REPLACED) keyVersion++
-                entry = null
-                replacement = outcome
-                unfinished = planning.keyring.pendingStartOver(budgetId) != null
+                val replaced = planning.replacePlanningKey(budgetId)
+                if (replaced == PlanningKeyReplacement.REPLACED) keyVersion++
+                outcome.entry = null
+                outcome.replacement = replaced
+                outcome.unfinished = planning.keyring.pendingStartOver(budgetId) != null
             }
         },
         canReplace = !state.readOnlyMode && !state.selectedBudgetEncrypted && !planningKeyFollowsActual(budgetId, openWithActualKey),
@@ -138,6 +128,30 @@ internal fun PlanningRecoveryKeyRows(
     SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE, state.biometricLockEnabled) {
         keyVersion++
         sheet = null
+    }
+}
+
+private class RecoveryKeyOutcomeState {
+    var entry by mutableStateOf<RecoveryKeyEntry?>(null)
+    var unfinished by mutableStateOf(false)
+    var replacement by mutableStateOf<PlanningKeyReplacement?>(null)
+}
+
+/** What came of using or replacing a key, while a start over it began is still unfinished. */
+@Composable
+private fun RecoveryKeyOutcome(
+    keyring: PlanningKeyring,
+    budgetId: String,
+    outcome: RecoveryKeyOutcomeState,
+) {
+    val stillPending =
+        remember(budgetId, outcome.unfinished, keyring.startOverMarkVersion(budgetId)) {
+            outcome.unfinished && keyring.pendingStartOver(budgetId) != null
+        }
+    RecoveryKeyProblem(outcome.entry, stillPending, outcome.replacement) {
+        outcome.entry = null
+        outcome.unfinished = false
+        outcome.replacement = null
     }
 }
 

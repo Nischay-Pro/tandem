@@ -75,56 +75,76 @@ internal fun ForeignRateSource(
             RateOrigin.SAVED -> stringResource(Res.string.transactions_fx_saved_about)
             else -> null
         }
-    val aboutLabel = stringResource(Res.string.transactions_fx_about_rate)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Row(
-            modifier =
-                Modifier
-                    .clip(RoundedCornerShape(TandemShapes.small))
-                    .then(
-                        if (about != null) {
-                            Modifier.clickable(role = Role.Button, onClickLabel = aboutLabel) { explained = !explained }
-                        } else {
-                            Modifier
-                        },
-                    ).padding(vertical = TandemSpacing.xxSmall),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        ) {
-            Icon(
-                when (shown) {
-                    RateOrigin.FETCHED -> Lucide.TrendingUp
-                    RateOrigin.SAVED -> Lucide.History
-                    else -> Lucide.Pencil
-                },
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.small),
-                tint = palette.muted,
-            )
-            Text(
-                label,
-                modifier = Modifier.weight(1f, fill = false),
-                color = palette.muted,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.Medium,
-            )
-            if (about != null) {
-                Icon(Lucide.Info, contentDescription = aboutLabel, modifier = Modifier.size(TandemIconSize.small), tint = palette.muted)
-            }
-        }
+        RateSourceRow(shown, label, about) { explained = !explained }
         AnimatedReveal(visible = explained && about != null) {
             Text(about.orEmpty(), color = palette.muted, fontSize = TandemTypography.compactBody)
         }
-        val savedRate = entry.foundOrigin == RateOrigin.SAVED
-        val back = if (savedRate) Res.string.transactions_fx_use_saved else Res.string.transactions_fx_use_market
-        AnimatedReveal(visible = yours && entry.foundOrigin != RateOrigin.NONE) {
-            TandemActionButton(
-                stringResource(back),
-                TandemActionButtonTone.NEUTRAL,
-                icon = Lucide.RotateCcw,
-            ) {
-                entry.useFoundRate(state, form.account)
-            }
+        UseFoundRateButton(state, form, visible = yours && entry.foundOrigin != RateOrigin.NONE)
+    }
+}
+
+@Composable
+private fun RateSourceRow(
+    shown: RateOrigin,
+    label: String,
+    about: String?,
+    onToggleAbout: () -> Unit,
+) {
+    val palette = tandemPalette
+    val aboutLabel = stringResource(Res.string.transactions_fx_about_rate)
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(TandemShapes.small))
+                .then(
+                    if (about != null) {
+                        Modifier.clickable(role = Role.Button, onClickLabel = aboutLabel, onClick = onToggleAbout)
+                    } else {
+                        Modifier
+                    },
+                ).padding(vertical = TandemSpacing.xxSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
+        Icon(
+            when (shown) {
+                RateOrigin.FETCHED -> Lucide.TrendingUp
+                RateOrigin.SAVED -> Lucide.History
+                else -> Lucide.Pencil
+            },
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.small),
+            tint = palette.muted,
+        )
+        Text(
+            label,
+            modifier = Modifier.weight(1f, fill = false),
+            color = palette.muted,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.Medium,
+        )
+        if (about != null) {
+            Icon(Lucide.Info, contentDescription = aboutLabel, modifier = Modifier.size(TandemIconSize.small), tint = palette.muted)
+        }
+    }
+}
+
+@Composable
+private fun UseFoundRateButton(
+    state: AppState,
+    form: ForeignAmountForm,
+    visible: Boolean,
+) {
+    val entry = form.entry
+    val back = if (entry.foundOrigin == RateOrigin.SAVED) Res.string.transactions_fx_use_saved else Res.string.transactions_fx_use_market
+    AnimatedReveal(visible = visible) {
+        TandemActionButton(
+            stringResource(back),
+            TandemActionButtonTone.NEUTRAL,
+            icon = Lucide.RotateCcw,
+        ) {
+            entry.useFoundRate(state, form.account)
         }
     }
 }

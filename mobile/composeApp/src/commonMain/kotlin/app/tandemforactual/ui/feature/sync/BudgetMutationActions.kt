@@ -45,6 +45,41 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** Retry or check in Actual, and discard when retrying can't help, for a change whose outcome isn't settled. */
+@Composable
+private fun UnsettledMutationActions(
+    operation: OutboxOperationEntity,
+    retryEnabled: Boolean,
+    readOnly: Boolean,
+    mobileSession: TandemMobileSession,
+    onDiscard: () -> Unit,
+) {
+    PrimaryButton(
+        if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
+            stringResource(Res.string.sync_mutation_refresh_budget)
+        } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
+            stringResource(Res.string.sync_try_again)
+        } else {
+            stringResource(Res.string.sync_mutation_check_actual)
+        },
+        enabled = retryEnabled,
+    ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
+    if (!budgetMutationNeedsRefresh(operation.lastErrorCode) && !budgetMutationCanRetry(operation.lastErrorCode)) {
+        SecondaryButton(
+            stringResource(Res.string.sync_mutation_discard_confirm),
+            enabled = !readOnly,
+            onClick = onDiscard,
+        )
+    }
+    if (budgetMutationCanRetry(operation.lastErrorCode)) {
+        SecondaryButton(
+            stringResource(Res.string.sync_mutation_discard_confirm),
+            enabled = !readOnly,
+            onClick = onDiscard,
+        )
+    }
+}
+
 /** Retry, refresh, correct or discard actions for the budget change, depending on its status. */
 @Composable
 internal fun BudgetMutationActions(
@@ -60,30 +95,7 @@ internal fun BudgetMutationActions(
     val retryEnabled = !state.readOnlyMode && !(mutation?.requiresEncryptionPassword == true && state.encryptedPassword.isBlank())
     when (operation.status) {
         UNCERTAIN_STATUS, CONFLICT_STATUS -> {
-            PrimaryButton(
-                if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
-                    stringResource(Res.string.sync_mutation_refresh_budget)
-                } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
-                    stringResource(Res.string.sync_try_again)
-                } else {
-                    stringResource(Res.string.sync_mutation_check_actual)
-                },
-                enabled = retryEnabled,
-            ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
-            if (!budgetMutationNeedsRefresh(operation.lastErrorCode) && !budgetMutationCanRetry(operation.lastErrorCode)) {
-                SecondaryButton(
-                    stringResource(Res.string.sync_mutation_discard_confirm),
-                    enabled = !state.readOnlyMode,
-                    onClick = onDiscard,
-                )
-            }
-            if (budgetMutationCanRetry(operation.lastErrorCode)) {
-                SecondaryButton(
-                    stringResource(Res.string.sync_mutation_discard_confirm),
-                    enabled = !state.readOnlyMode,
-                    onClick = onDiscard,
-                )
-            }
+            UnsettledMutationActions(operation, retryEnabled, state.readOnlyMode, mobileSession, onDiscard)
         }
 
         REJECTED_STATUS -> {
@@ -157,12 +169,7 @@ private fun CategoryRenameCorrection(
                     Res.string.sync_mutation_save_correction
                 },
             ),
-            enabled =
-                !state.readOnlyMode &&
-                    !mobileSession.budgetQueue.isCorrectingBudgetMutation &&
-                    correctedName.trim().isNotBlank() &&
-                    correctedName.trim() != mutation.name &&
-                    (mutation.requiresEncryptionPassword.not() || state.encryptedPassword.isNotBlank()),
+            enabled = canSaveCorrection(state, mobileSession, mutation, correctedName),
             loading = mobileSession.budgetQueue.isCorrectingBudgetMutation,
         ) {
             scope.launch {
@@ -198,3 +205,15 @@ private fun CategoryRenameCorrection(
         SecondaryButton(stringResource(Res.string.sync_mutation_discard_confirm), enabled = !state.readOnlyMode, onClick = onDiscard)
     }
 }
+
+private fun canSaveCorrection(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    mutation: QueuedBudgetReorder,
+    correctedName: String,
+): Boolean =
+    !state.readOnlyMode &&
+        !mobileSession.budgetQueue.isCorrectingBudgetMutation &&
+        correctedName.trim().isNotBlank() &&
+        correctedName.trim() != mutation.name &&
+        (mutation.requiresEncryptionPassword.not() || state.encryptedPassword.isNotBlank())

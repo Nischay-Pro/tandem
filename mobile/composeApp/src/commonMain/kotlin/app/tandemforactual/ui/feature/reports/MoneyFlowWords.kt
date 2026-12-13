@@ -68,6 +68,7 @@ import app.tandemforactual.ui.generated.resources.privacy_amount_hidden
 import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How a flow's amounts read: money in the budget's currency, or each node's share of the total. */
@@ -156,42 +157,6 @@ internal fun flowName(
             maskedName(name)
         }
 
-        FlowNodeKind.NO_PAYEE -> {
-            stringResource(Res.string.money_flow_node_no_payee)
-        }
-
-        FlowNodeKind.UNCATEGORIZED -> {
-            stringResource(Res.string.money_flow_node_uncategorized)
-        }
-
-        FlowNodeKind.ALL_ACCOUNTS, FlowNodeKind.INCOME -> {
-            stringResource(Res.string.money_flow_node_income)
-        }
-
-        FlowNodeKind.AVAILABLE_FUNDS -> {
-            stringResource(Res.string.money_flow_node_available)
-        }
-
-        FlowNodeKind.BUDGETED -> {
-            stringResource(Res.string.money_flow_node_budgeted)
-        }
-
-        FlowNodeKind.SAVED -> {
-            stringResource(Res.string.money_flow_node_saved)
-        }
-
-        FlowNodeKind.OVERSPENT -> {
-            stringResource(Res.string.money_flow_node_overspent)
-        }
-
-        FlowNodeKind.TO_BUDGET -> {
-            stringResource(Res.string.money_flow_node_to_budget)
-        }
-
-        FlowNodeKind.OVERBUDGETED -> {
-            stringResource(Res.string.money_flow_node_overbudgeted)
-        }
-
         FlowNodeKind.FROM_CATEGORY -> {
             stringResource(Res.string.money_flow_from, maskedName(name))
         }
@@ -204,9 +169,23 @@ internal fun flowName(
             stringResource(Res.string.money_flow_for, reportMonthLabel(name))
         }
 
-        FlowNodeKind.OTHER -> {
-            stringResource(Res.string.money_flow_node_other)
+        else -> {
+            stringResource(totalNodeName(kind))
         }
+    }
+
+private fun totalNodeName(kind: FlowNodeKind): StringResource =
+    when (kind) {
+        FlowNodeKind.NO_PAYEE -> Res.string.money_flow_node_no_payee
+        FlowNodeKind.UNCATEGORIZED -> Res.string.money_flow_node_uncategorized
+        FlowNodeKind.ALL_ACCOUNTS, FlowNodeKind.INCOME -> Res.string.money_flow_node_income
+        FlowNodeKind.AVAILABLE_FUNDS -> Res.string.money_flow_node_available
+        FlowNodeKind.BUDGETED -> Res.string.money_flow_node_budgeted
+        FlowNodeKind.SAVED -> Res.string.money_flow_node_saved
+        FlowNodeKind.OVERSPENT -> Res.string.money_flow_node_overspent
+        FlowNodeKind.TO_BUDGET -> Res.string.money_flow_node_to_budget
+        FlowNodeKind.OVERBUDGETED -> Res.string.money_flow_node_overbudgeted
+        else -> Res.string.money_flow_node_other
     }
 
 /** A node's colour from the theme: income green, totals in the accent, spending in the category colours, Other muted. */

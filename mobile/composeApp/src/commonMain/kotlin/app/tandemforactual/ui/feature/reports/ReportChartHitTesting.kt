@@ -12,6 +12,9 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
+private const val RING_HIT_WIDTH = 28f
+private const val RING_HIT_SLOP = 10f
+
 internal fun reportSelectionAt(
     kind: ReportKind,
     categories: List<CategorySpendingPoint>,
@@ -56,7 +59,9 @@ private fun categoryRingSelectionAt(
     val dy = tap.y - centerY
     val radius = sqrt(dx * dx + dy * dy)
     val ringRadius = diameter / 2f
-    if (radius !in (ringRadius - 28f * density / 2f - 10f * density)..(ringRadius + 28f * density / 2f + 10f * density)) return null
+    val inner = ringRadius - RING_HIT_WIDTH * density / 2f - RING_HIT_SLOP * density
+    val outer = ringRadius + RING_HIT_WIDTH * density / 2f + RING_HIT_SLOP * density
+    if (radius !in inner..outer) return null
     val degrees = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI + 450.0) % 360.0
     var segmentStart = 0.0
     categories.forEachIndexed { index, point ->

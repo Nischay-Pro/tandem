@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.GoalTimeline
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -79,6 +80,10 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import org.jetbrains.compose.resources.stringResource
 
+private const val MOSTLY_DEBT_PERCENT = 75
+private const val HALF_TO_DEBT_PERCENT = 50
+private const val MOSTLY_GOALS_PERCENT = 25
+
 /**
  * Tries out changes to monthly income and spending and how the leftover is split, then shows when debts are paid off and
  * each savings goal is reached, next to how things stand today.
@@ -91,17 +96,12 @@ internal fun WhatIfScreen(
     month: LiveBudgetMonthSummary?,
 ) {
     if (month == null) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.planning_open_month_first),
-                stringResource(Res.string.planning_what_if_open_month_detail),
-            )
-        }
+        OpenMonthFirst()
         return
     }
     var incomeChange by rememberSaveable { mutableStateOf(0L) }
     var spendingChange by rememberSaveable { mutableStateOf(0L) }
-    var toDebt by rememberSaveable { mutableStateOf(50) }
+    var toDebt by rememberSaveable { mutableStateOf(HALF_TO_DEBT_PERCENT) }
     val typical = rememberTypicalMonth(state, mobileSession, month)
     val income = typical.money.incomeMinor
     val spending = typical.money.spendingMinor
@@ -114,10 +114,10 @@ internal fun WhatIfScreen(
     val effectiveToDebt =
         when {
             debts.isEmpty() -> 0
-            goals.isEmpty() -> 100
+            goals.isEmpty() -> PERCENT
             else -> toDebt
         }
-    val debtExtra = spare * effectiveToDebt / 100
+    val debtExtra = spare * effectiveToDebt / PERCENT
     val goalExtra = spare - debtExtra
     val today = platformTodayIsoDate()
 
@@ -156,26 +156,28 @@ internal fun WhatIfScreen(
     )
 }
 
+@Composable
+private fun OpenMonthFirst() {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.planning_open_month_first),
+            stringResource(Res.string.planning_what_if_open_month_detail),
+        )
+    }
+}
+
 internal fun whatIfDebts(
     liveAccounts: List<LiveAccountSummary>,
     debtTerms: List<DebtTerms>,
 ): List<DebtInput> =
-    liveAccounts.mapNotNull { account ->
-        val terms = debtTerms.firstOrNull { it.accountId == account.id }
-        val owed = -(account.balanceMinor ?: 0)
+    liveAccounts.filter { !it.closed && -(it.balanceMinor ?: 0) > 0 }.mapNotNull { account ->
+        val terms =
+            debtTerms
+                .firstOrNull { it.accountId == account.id }
+                ?.takeUnless { it.kind == DebtKind.NOT_DEBT || it.paysInFull }
         val apr = terms?.aprBasisPoints
         val minimum = terms?.minimumPaymentMinor
-        if (account.closed ||
-            owed <= 0 ||
-            terms?.kind == DebtKind.NOT_DEBT ||
-            terms?.paysInFull == true ||
-            apr == null ||
-            minimum == null
-        ) {
-            null
-        } else {
-            DebtInput(account.id, owed, apr, minimum)
-        }
+        if (apr == null || minimum == null) null else DebtInput(account.id, -(account.balanceMinor ?: 0), apr, minimum)
     }
 
 /** What is left over each month after the changes, and the typical month's money in and out. */
@@ -246,10 +248,10 @@ private fun WhatIfControls(
             )
             FilterPills(
                 listOf(
-                    100 to stringResource(Res.string.planning_what_if_all_debt),
-                    75 to stringResource(Res.string.planning_what_if_mostly_debt),
-                    50 to stringResource(Res.string.planning_what_if_half),
-                    25 to stringResource(Res.string.planning_what_if_mostly_goals),
+                    PERCENT to stringResource(Res.string.planning_what_if_all_debt),
+                    MOSTLY_DEBT_PERCENT to stringResource(Res.string.planning_what_if_mostly_debt),
+                    HALF_TO_DEBT_PERCENT to stringResource(Res.string.planning_what_if_half),
+                    MOSTLY_GOALS_PERCENT to stringResource(Res.string.planning_what_if_mostly_goals),
                     0 to stringResource(Res.string.planning_what_if_all_goals),
                 ),
                 toDebt,

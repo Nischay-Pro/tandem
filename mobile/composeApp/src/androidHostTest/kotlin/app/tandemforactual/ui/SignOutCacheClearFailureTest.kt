@@ -98,36 +98,43 @@ class SignOutCacheClearFailureTest {
             assertEquals(1, credentialClearCalls)
             assertEquals(1, credentialRestoreCalls)
             assertEquals(if (credentialRestoreFails) null else storedSession(), savedCredential)
-            assertTrue(session.isAuthenticated, "A failed purge must keep the in-memory session")
-            assertNotNull(session.authenticatedDevice)
-            assertEquals(
-                if (credentialRestoreFails) {
-                    uiText(Res.string.session_sign_out_purge_credential_lost)
-                } else {
-                    uiText(Res.string.session_sign_out_purge_revoked)
-                },
-                session.signOutError,
-            )
-            assertEquals(!credentialRestoreFails, session.isCredentialStored)
-            assertEquals(
-                if (credentialRestoreFails) uiText(Res.string.session_credential_restore_failed) else null,
-                session.credentialStorageError,
-            )
-            assertFalse(session.isSigningOut)
+            assertPurgeFailureReported(session, credentialRestoreFails)
         } finally {
             database.close()
         }
+        assertCachedBudgetKept(context)
+    }
 
+    private fun assertPurgeFailureReported(
+        session: TandemMobileSession,
+        credentialRestoreFails: Boolean,
+    ) {
+        assertTrue(session.isAuthenticated, "A failed purge must keep the in-memory session")
+        assertNotNull(session.authenticatedDevice)
+        assertEquals(
+            if (credentialRestoreFails) {
+                uiText(Res.string.session_sign_out_purge_credential_lost)
+            } else {
+                uiText(Res.string.session_sign_out_purge_revoked)
+            },
+            session.signOutError,
+        )
+        assertEquals(!credentialRestoreFails, session.isCredentialStored)
+        assertEquals(
+            if (credentialRestoreFails) uiText(Res.string.session_credential_restore_failed) else null,
+            session.credentialStorageError,
+        )
+        assertFalse(session.isSigningOut)
+    }
+
+    private suspend fun assertCachedBudgetKept(context: Context) {
         val reopenedDatabase = openDatabase(context)
         try {
             val cachedTransaction =
                 LocalBudgetRepository(reopenedDatabase) { NOW }
                     .findRecord(BUDGET, "transaction", TRANSACTION_ID)
             assertEquals(TRANSACTION_JSON, cachedTransaction?.remoteJson)
-            assertEquals(
-                """{"serverUrl":"https://actual.example.test","principalId":"principal-1"}""",
-                AppPreferencesStore(reopenedDatabase).read()[CACHE_OWNER_KEY],
-            )
+            assertEquals(CACHE_OWNER_JSON, AppPreferencesStore(reopenedDatabase).read()[CACHE_OWNER_KEY])
         } finally {
             reopenedDatabase.close()
             context.deleteDatabase(DATABASE_NAME)
@@ -264,10 +271,7 @@ class SignOutCacheClearFailureTest {
                     ),
                 ),
         )
-        preferences.putValue(
-            CACHE_OWNER_KEY,
-            """{"serverUrl":"https://actual.example.test","principalId":"principal-1"}""",
-        )
+        preferences.putValue(CACHE_OWNER_KEY, CACHE_OWNER_JSON)
         if (withPendingWrite) {
             repository.enqueueWrite(
                 LocalWriteRequest(
@@ -308,6 +312,7 @@ class SignOutCacheClearFailureTest {
     private companion object {
         const val DATABASE_NAME = "sign-out-cache-clear-failure.db"
         const val CACHE_OWNER_KEY = BUDGET_CACHE_OWNER_KEY
+        const val CACHE_OWNER_JSON = """{"serverUrl":"https://actual.example.test","principalId":"principal-1"}"""
         const val NOW = 1_000L
         const val TRANSACTION_JSON = """{"id":"transaction-1","amount":1000}"""
         const val OPTIMISTIC_TRANSACTION_JSON = """{"id":"transaction-1","amount":1200}"""
