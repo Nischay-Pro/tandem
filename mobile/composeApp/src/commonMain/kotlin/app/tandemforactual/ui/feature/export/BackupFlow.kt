@@ -373,3 +373,48 @@ private fun shareBackup(
     state.updateBackupLog { it.copy(sharedOn = today) }
     return null
 }
+
+/** Why a backup or export couldn't be made, with the step that fixes it, or [fallback] when the cause is unknown. */
+internal fun backupFailure(
+    error: Throwable,
+    fallback: UiText,
+): UiText {
+    val code = (error as? TandemApiException)?.errorCode
+    return when {
+        (error as? BackupProblemException)?.problem == BackupProblem.NEEDS_PASSPHRASE -> {
+            uiText(Res.string.backup_needs_passphrase)
+        }
+
+        code == BUDGET_PASSWORD_REQUIRED_ERROR_CODE || code == BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> {
+            uiText(Res.string.backup_budget_locked)
+        }
+
+        code == NETWORK_ERROR_CODE || code == ADDRESS_UNREACHABLE_ERROR_CODE -> {
+            uiText(Res.string.backup_server_unreachable)
+        }
+
+        code == SIGN_IN_REQUIRED_ERROR_CODE || code == SIGN_IN_EXPIRED_ERROR_CODE || code == INVALID_DEVICE_CREDENTIAL_ERROR_CODE -> {
+            uiText(Res.string.backup_signed_out)
+        }
+
+        else -> {
+            fallback
+        }
+    }
+}
+
+@Composable
+internal fun rememberBackupFlow(
+    state: AppState,
+    session: TandemMobileSession,
+    encryption: BackupEncryption,
+    share: (String, String, ByteArray) -> Unit,
+    report: (Pair<UiText, InlineMessageKind>) -> Unit,
+    openBudget: (BudgetCatalogItem) -> Unit,
+): BackupFlow {
+    val scope = rememberCoroutineScope()
+    val flow = remember(state, session, encryption) { BackupFlow(state, session, scope, encryption, share, report) }
+    flow.openBudget = openBudget
+    flow.pick = rememberStatementFilePicker(binary = true) { file -> flow.onPicked(file.bytes) }
+    return flow
+}

@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_ASSIGNMENTS
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
@@ -85,7 +86,7 @@ internal suspend fun BudgetEdits.applyBudgetTemplate(
     assignments: List<Pair<String, Long>>,
     encryptionPassword: String?,
 ): Boolean {
-    if (assignments.isEmpty() || assignments.size > MAX_TEMPLATE_CATEGORIES || assignments.any { it.second < 0L }) {
+    if (assignments.isEmpty() || assignments.size > MAX_BUDGET_TEMPLATE_ASSIGNMENTS || assignments.any { it.second < 0L }) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_template_invalid)
         return false
     }
@@ -187,5 +188,3 @@ internal suspend fun BudgetEdits.setBudgetType(
 
 /** Actual runs on JavaScript, which keeps whole numbers exact only up to `Number.MAX_SAFE_INTEGER`. */
 private const val JS_MAX_SAFE_INTEGER = 9_007_199_254_740_991L
-
-private const val MAX_TEMPLATE_CATEGORIES = 500
