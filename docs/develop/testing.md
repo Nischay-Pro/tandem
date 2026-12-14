@@ -177,8 +177,9 @@ request update each other. Uninstall another pull request's test app first.
 
    The hooks then skip the Gradle build, and workflow checks when Go is
    missing. Kotlin style is still checked: both hooks run
-   `scripts/ktlint.sh`, which downloads the pinned ktlint once, checks its
-   SHA-256 and needs only Java. CI still builds and tests every change.
+   `scripts/ktlint.sh`, which downloads the pinned ktlint and its
+   dependencies once, verifies them against Gradle's dependency verification
+   metadata and needs only Java and gpg. CI still builds and tests every change.
 
 ## Secret and personal details checks
 
