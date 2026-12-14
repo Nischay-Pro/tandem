@@ -31,6 +31,7 @@ import app.tandemforactual.data.planning.GoalTimeline
 import app.tandemforactual.data.planning.GoalTimelinePlan
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.monthFromNow
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
@@ -117,10 +119,12 @@ internal fun GoalTimelineScreen(
         NoGoals { editors.editGoal(null) }
         return
     }
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
     val suggested =
-        remember(goals, month, today) {
+        remember(goals, month, today, accounts) {
             goals.sumOf { goal ->
-                val saved = goal.saved(month, liveAccounts) ?: 0
+                val saved = goal.saved(month, accounts) ?: 0
                 goal.targetDate?.let { PlanningMath.monthlyToTarget(goal.targetMinor, saved, PlanningMath.monthsBetween(today, it)) } ?: 0
             }
         }
@@ -131,7 +135,7 @@ internal fun GoalTimelineScreen(
     }
     val ordered = order.mapNotNull { id -> goals.firstOrNull { it.id == id } } + goals.filter { it.id !in order }
     val monthly = parseAmountMinorUnits(amountText, state.budgetDisplaySettings)?.coerceAtLeast(0) ?: 0
-    val inputs = ordered.map { GoalInput(it.id, it.targetMinor - (it.saved(month, liveAccounts) ?: 0)) }
+    val inputs = ordered.map { GoalInput(it.id, it.targetMinor - (it.saved(month, accounts) ?: 0)) }
     val plan = remember(inputs, monthly, split) { GoalTimeline.plan(inputs, monthly, split) }
     val horizon = plan.goals.maxOfOrNull { it.reachedMonth ?: 0 }?.coerceAtLeast(1) ?: 1
     PageColumns(
@@ -148,9 +152,14 @@ internal fun GoalTimelineScreen(
                 inputs = inputs,
                 split = split,
                 today = today,
-                saved = { it.saved(month, liveAccounts) },
+                saved = { it.saved(month, accounts) },
                 onEdit = { editors.editGoal(it) },
                 onMoveUp = { index -> order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) } },
+            )
+            MissingRatesMessage(
+                converter.missingRates(
+                    liveAccounts.filter { account -> goals.any { it.accountId == account.id } },
+                ),
             )
             InlineMessage(stringResource(Res.string.planning_goals_note), InlineMessageKind.INFO)
         },
