@@ -21,8 +21,9 @@ import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionConflicts
-import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
@@ -164,7 +165,7 @@ private fun ConflictReviewContent(
         keepActualEnabled = keepActualEnabled,
         state = state,
     )
-    conflictReviewReason(operation, serverConfirmed, actualDeleted)?.let { BodyText(it) }
+    conflictReviewReason(operation, serverConfirmed, actualDeleted)?.let { InlineMessage(it, InlineMessageKind.INFO) }
     if (comparisons.isNotEmpty()) {
         ConflictComparisonToggle(operation.operationId, comparisons, actualLabel)
     }

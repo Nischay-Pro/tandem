@@ -137,7 +137,7 @@ internal fun RelocationScreen(
                 }
             }
         }
-        Text(stringResource(Res.string.relocation_tax_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+        InlineMessage(stringResource(Res.string.relocation_tax_note), InlineMessageKind.INFO)
     }
 }
 

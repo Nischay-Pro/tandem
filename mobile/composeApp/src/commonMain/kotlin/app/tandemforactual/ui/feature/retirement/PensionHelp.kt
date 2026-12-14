@@ -19,6 +19,8 @@ import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -70,11 +72,7 @@ private fun UkStatePensionHelp(
 ) {
     var years by remember { mutableStateOf("") }
     if (birthYear != null && UkStatePension.inChangeOver(birthYear)) {
-        Text(
-            stringResource(Res.string.retirement_pensions_uk_change_over, UkStatePension.age(birthYear)),
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.label,
-        )
+        InlineMessage(stringResource(Res.string.retirement_pensions_uk_change_over, UkStatePension.age(birthYear)), InlineMessageKind.INFO)
     }
     Text(
         stringResource(

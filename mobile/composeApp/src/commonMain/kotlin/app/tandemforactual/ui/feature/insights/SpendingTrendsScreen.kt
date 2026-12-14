@@ -70,7 +70,6 @@ internal fun SpendingTrendsScreen(
     mobileSession: TandemMobileSession,
     onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
-    val palette = tandemPalette
     var baseline by rememberSaveable { mutableStateOf(TrendBaseline.LAST_MONTH) }
     val transactions = rememberBudgetTransactions(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
@@ -106,11 +105,7 @@ internal fun SpendingTrendsScreen(
         },
         secondary = {
             SpendingTrendsBody(state, report, names, baseline, comparedWith, onOpenCategoryActivity)
-            Text(
-                stringResource(Res.string.insights_trends_note),
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-            )
+            InlineMessage(stringResource(Res.string.insights_trends_note), InlineMessageKind.INFO)
         },
     )
 }

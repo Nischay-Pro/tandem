@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.transactions.orders
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,8 +46,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retail_orders_all_done
 import app.tandemforactual.ui.generated.resources.retail_orders_choose
@@ -196,7 +193,7 @@ private fun OrderImportCard(
 ) {
     SectionCard(stringResource(Res.string.retail_orders_title)) {
         SectionCardBody {
-            Text(stringResource(Res.string.retail_orders_intro), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+            InlineMessage(stringResource(Res.string.retail_orders_intro), InlineMessageKind.INFO)
             message?.let { InlineMessage(it, InlineMessageKind.INFO, onDismiss = onDismissMessage) }
             TandemActionButton(
                 stringResource(Res.string.retail_orders_import),

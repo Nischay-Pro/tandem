@@ -28,6 +28,8 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -133,11 +135,7 @@ private fun SubscriptionsPage(
                     }
                 }
             }
-            Text(
-                stringResource(Res.string.insights_subscriptions_note),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.label,
-            )
+            InlineMessage(stringResource(Res.string.insights_subscriptions_note), InlineMessageKind.INFO)
         },
     )
 }

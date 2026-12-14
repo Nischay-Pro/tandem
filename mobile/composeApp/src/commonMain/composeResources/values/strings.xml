@@ -5030,7 +5030,7 @@
     <string name="settings_receipts_delete_all_detail">Transactions stay as they are</string>
     <string name="settings_receipts_delete_all_message">Every receipt photo in this budget is deleted on every device. Transactions stay as they are.</string>
     <string name="settings_receipts_delete_all_title">Delete all receipt photos?</string>
-    <string name="settings_receipts_detail">Encrypted with your planning details and never sent to Actual. Photos past their age or over the limit are deleted automatically, oldest first; their transactions stay.</string>
+    <string name="settings_receipts_detail">Photos are encrypted and never sent to Actual. The oldest go first once they pass their age or the limit, and their transactions stay.</string>
     <string name="settings_receipts_keep">Keep receipt photos</string>
     <string name="settings_receipts_keep_detail">Save the photo with its transaction. When off, a scanned receipt is read and the photo is dropped.</string>
     <string name="settings_receipts_keeping">What Tandem keeps</string>

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,8 +31,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.budgetTemplateReplacedCount
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_applying
@@ -164,11 +161,7 @@ private fun GoalTemplatesCard(
                 val moreLine = if (more > 0) "\n" + pluralStringResource(Res.plurals.budget_templates_more_messages, more, more) else ""
                 InlineMessage(messages.take(MAX_MESSAGES).joinToString("\n") + moreLine, InlineMessageKind.WARNING)
             }
-            Text(
-                stringResource(Res.string.budget_goal_templates_source),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.caption,
-            )
+            InlineMessage(stringResource(Res.string.budget_goal_templates_source), InlineMessageKind.INFO)
             val ready =
                 preview != null && preview.overwrite.errors.isEmpty() && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
             Row(

@@ -13,7 +13,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.externalConnections
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -36,7 +37,7 @@ internal fun ConnectedServicesScreen(
 ) {
     var sharedOpen by rememberSaveable { mutableStateOf(false) }
     PageColumn {
-        BodyText(stringResource(Res.string.connections_page_intro))
+        InlineMessage(stringResource(Res.string.connections_page_intro), InlineMessageKind.INFO)
         SurfaceCard {
             externalConnections.forEachIndexed { index, connection ->
                 if (index > 0) DividerLine()

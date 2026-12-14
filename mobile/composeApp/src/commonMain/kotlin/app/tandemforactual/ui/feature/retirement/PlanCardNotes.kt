@@ -32,6 +32,8 @@ import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -90,11 +92,7 @@ internal fun LimitSourceNote(
     label: String,
 ) {
     if (custom) {
-        Text(
-            stringResource(Res.string.retirement_using_your_limit, label),
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.caption,
-        )
+        InlineMessage(stringResource(Res.string.retirement_using_your_limit, label), InlineMessageKind.INFO)
     } else if (!lookup.published && !plan.entersOwnLimits) {
         Text(
             stringResource(Res.string.retirement_limits_unpublished, label, planYearLabel(plan, lookup.limit.year).resolve()),
@@ -112,7 +110,7 @@ internal fun PlanSpouseNote(
 ) {
     spouseNote(plan, status)?.let { note ->
         val minimum = planMoney(Riester.spouseMinimumMinor(year), Riester.currency)
-        Text(stringResource(note, minimum), color = tandemPalette.muted, fontSize = TandemTypography.caption, style = tabularTextStyle)
+        InlineMessage(stringResource(note, minimum), InlineMessageKind.INFO)
     }
 }
 
@@ -166,11 +164,7 @@ internal fun PlanRoomNotes(
 ) {
     val palette = tandemPalette
     if (sharedWith.isNotEmpty()) {
-        Text(
-            stringResource(Res.string.retirement_shared_room, sharedWith.joinToString()),
-            color = palette.muted,
-            fontSize = TandemTypography.caption,
-        )
+        InlineMessage(stringResource(Res.string.retirement_shared_room, sharedWith.joinToString()), InlineMessageKind.INFO)
     }
     val rrspRoom = plan == Rrsp || plan.sharesRoomWith == Rrsp.id
     val prompt =

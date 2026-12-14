@@ -70,7 +70,7 @@ internal fun RecoveryKeyEntryActions(
         Modifier.fillMaxWidth().padding(TandemSpacing.large),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        message?.let { BodyText(it) }
+        message?.let { InlineMessage(it, InlineMessageKind.INFO) }
         TandemActionButton(
             stringResource(Res.string.recovery_key_scan),
             TandemActionButtonTone.NEUTRAL,

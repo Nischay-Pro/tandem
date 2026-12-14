@@ -36,7 +36,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -257,17 +258,20 @@ private fun CryptoPriceNotes(
     DividerLine()
     SectionCardBody {
         when (result?.problem) {
-            CryptoPriceProblem.UNREACHABLE -> BodyText(stringResource(Res.string.crypto_prices_unreachable))
-            CryptoPriceProblem.BUSY -> BodyText(stringResource(Res.string.crypto_prices_busy))
-            CryptoPriceProblem.UNREADABLE -> BodyText(stringResource(Res.string.crypto_prices_unreadable))
+            CryptoPriceProblem.UNREACHABLE -> InlineMessage(stringResource(Res.string.crypto_prices_unreachable), InlineMessageKind.WARNING)
+            CryptoPriceProblem.BUSY -> InlineMessage(stringResource(Res.string.crypto_prices_busy), InlineMessageKind.WARNING)
+            CryptoPriceProblem.UNREADABLE -> InlineMessage(stringResource(Res.string.crypto_prices_unreadable), InlineMessageKind.WARNING)
             null -> Unit
         }
         if (result != null && result.unknown.isNotEmpty()) {
-            BodyText(stringResource(Res.string.crypto_prices_unknown, result.unknown.joinToString(", ")))
+            InlineMessage(stringResource(Res.string.crypto_prices_unknown, result.unknown.joinToString(", ")), InlineMessageKind.INFO)
         }
         if (pricedAt != null) {
             val date = platformFormatDateAtEpochMilliseconds(pricedAt)
-            BodyText(stringResource(Res.string.crypto_prices_as_of, date, platformFormatTimeAtEpochMilliseconds(pricedAt)))
+            InlineMessage(
+                stringResource(Res.string.crypto_prices_as_of, date, platformFormatTimeAtEpochMilliseconds(pricedAt)),
+                InlineMessageKind.INFO,
+            )
         }
     }
 }

@@ -21,7 +21,7 @@ import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -62,12 +62,13 @@ internal fun TaggingRulesCard(
         stringResource(Res.string.shared_bills_tagging_detail, bill.tag),
     ) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            BodyText(
+            InlineMessage(
                 when {
                     noText.isNotEmpty() -> stringResource(Res.string.shared_bills_tagging_needs_text, noText.joinToString(", "))
                     pending.isEmpty() -> stringResource(Res.string.shared_bills_tagging_ready)
                     else -> pluralStringResource(Res.plurals.shared_bills_tagging_pending, pending.size, pending.size)
                 },
+                InlineMessageKind.INFO,
             )
             if (pending.isNotEmpty()) {
                 TandemActionButton(

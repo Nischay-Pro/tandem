@@ -33,7 +33,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -123,7 +124,10 @@ internal fun HoldingsCard(
         }
         if (summary.missingRates.isNotEmpty()) {
             SectionCardBody {
-                BodyText(stringResource(Res.string.accounts_holdings_missing_rates, summary.missingRates.sorted().joinToString(", ")))
+                InlineMessage(
+                    stringResource(Res.string.accounts_holdings_missing_rates, summary.missingRates.sorted().joinToString(", ")),
+                    InlineMessageKind.INFO,
+                )
             }
         }
         prices?.let { PriceFetchNotice(it) }
@@ -310,14 +314,19 @@ private fun rememberHoldingPrices(
 @Composable
 private fun PriceFetchNotice(result: PriceFetchResult) {
     SectionCardBody {
-        when (result.problem) {
-            PriceFetchProblem.UNREACHABLE -> BodyText(stringResource(Res.string.accounts_holdings_prices_unreachable))
-            PriceFetchProblem.BUSY -> BodyText(stringResource(Res.string.accounts_holdings_prices_busy))
-            PriceFetchProblem.UNREADABLE -> BodyText(stringResource(Res.string.accounts_holdings_prices_unreadable))
-            null -> Unit
-        }
+        val problem =
+            when (result.problem) {
+                PriceFetchProblem.UNREACHABLE -> Res.string.accounts_holdings_prices_unreachable
+                PriceFetchProblem.BUSY -> Res.string.accounts_holdings_prices_busy
+                PriceFetchProblem.UNREADABLE -> Res.string.accounts_holdings_prices_unreadable
+                null -> null
+            }
+        problem?.let { InlineMessage(stringResource(it), InlineMessageKind.WARNING) }
         if (result.unknown.isNotEmpty()) {
-            BodyText(stringResource(Res.string.accounts_holdings_prices_unknown, result.unknown.joinToString(", ")))
+            InlineMessage(
+                stringResource(Res.string.accounts_holdings_prices_unknown, result.unknown.joinToString(", ")),
+                InlineMessageKind.INFO,
+            )
         }
     }
 }

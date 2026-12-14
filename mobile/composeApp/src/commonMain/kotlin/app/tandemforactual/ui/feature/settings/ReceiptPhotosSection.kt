@@ -27,7 +27,6 @@ import app.tandemforactual.ui.core.session.planning.receiptPhotoUsage
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -211,8 +210,7 @@ private fun ReceiptPhotosSection(
                 onClick = if (state.readOnlyMode) null else ({ confirmingDelete = true }),
             )
         }
-        DividerLine()
-        SectionCardBody { BodyText(stringResource(Res.string.settings_receipts_detail)) }
+        SectionCardBody { InlineMessage(stringResource(Res.string.settings_receipts_detail), InlineMessageKind.INFO) }
     }
     if (confirmingDelete) {
         DestructiveConfirmationDialog(

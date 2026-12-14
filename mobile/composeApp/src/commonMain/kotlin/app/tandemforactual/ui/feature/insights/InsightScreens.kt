@@ -245,11 +245,7 @@ private fun CashFlowEvents(
             }
         }
     }
-    Text(
-        stringResource(Res.string.insights_cash_flow_note),
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.label,
-    )
+    InlineMessage(stringResource(Res.string.insights_cash_flow_note), InlineMessageKind.INFO)
 }
 
 private const val MAX_FLOW_ROWS = 40

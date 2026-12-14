@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -39,12 +38,12 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_save
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_assessment_note
@@ -91,11 +90,7 @@ internal fun RrspRoomScreen(
         }
         carried.forEach { profile -> CarriedRoomFields(profile, year, starts.getValue(profile.planId), fhsaOpened, fhsaBefore) }
         if (carried.isNotEmpty()) {
-            Text(
-                stringResource(Res.string.retirement_rrsp_carried_note),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.label,
-            )
+            InlineMessage(stringResource(Res.string.retirement_rrsp_carried_note), InlineMessageKind.INFO)
         }
         val save = stringResource(Res.string.debt_terms_save)
         val enabled = !state.readOnlyMode
@@ -289,12 +284,7 @@ private fun RrspFields(
     draft: RrspDraft,
     keptMinor: Long,
 ) {
-    val palette = tandemPalette
-    Text(
-        stringResource(Res.string.retirement_rrsp_intro),
-        color = palette.muted,
-        fontSize = TandemTypography.compactBody,
-    )
+    InlineMessage(stringResource(Res.string.retirement_rrsp_intro), InlineMessageKind.INFO)
     SegmentedSelector(years.map { stringResource(Res.string.retirement_rrsp_year_choice, it.toString()) to (it == year) }) {
         onYear(years[it])
     }
@@ -317,15 +307,7 @@ private fun RrspFields(
         dollars,
     )
     RrspRoomFor(draft.inputs(), year)
-    Text(
-        stringResource(Res.string.retirement_rrsp_assessment_note),
-        color = palette.muted,
-        fontSize = TandemTypography.label,
-    )
-    Text(
-        stringResource(Res.string.retirement_rrsp_first_days),
-        color = palette.muted,
-        fontSize = TandemTypography.label,
-    )
+    InlineMessage(stringResource(Res.string.retirement_rrsp_assessment_note), InlineMessageKind.INFO)
+    InlineMessage(stringResource(Res.string.retirement_rrsp_first_days), InlineMessageKind.INFO)
     UnusedContributionsNote(keptMinor, year)
 }
