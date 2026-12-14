@@ -1,6 +1,7 @@
 package app.tandemforactual.watch.link
 
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -8,6 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonPrimitive
 import org.bouncycastle.crypto.agreement.jpake.JPAKEPrimeOrderGroups
 
 /** Pins every derived value for fixed keys and nonces, so a change to any label, order or size shows up here. */
@@ -184,6 +186,32 @@ class LinkGoldenTest {
                 pinned[1],
             )
         }
+
+    @Test
+    fun aWholeSessionIsPinnedForFixedEntropy() =
+        runTest {
+            val macs = mutableListOf<String>()
+            val record = editBody("finished") { body -> body.also { macs += Base64.decode(it.getValue("m").jsonPrimitive.content).hex() } }
+            val rig = Rig(this, watchSeed = 1, phoneSeed = 2, watchSide = record)
+            val credentials = rig.pair()
+            rig.outcomes.receive()
+
+            rig.client.connect(credentials) { summary(null) }
+
+            assertEquals(listOf("6c8b835d065e3912a67e72b61ca0c13c1891c03ab5505566d6c196601ebce2af"), macs)
+        }
+
+    @Test
+    fun sessionKeysChangeWithTheKemSecretAlone() {
+        val hello = Hello(listOf(1, 1), linkId, watchShare.nonce, watchShare.key, kemKey)
+        val reply = SessionReply(1, phoneShare.key, phoneShare.nonce, ciphertext)
+        val shared = sharedSecret(phoneKeys, watchKeys.publicKey)
+        val keys = listOf(kemSecret, ByteArray(KEY_BYTES)).map { sessionKeys(ByteArray(KEY_BYTES) { 5 }, shared + it, hello, reply) }
+
+        assertEquals(false, keys[0].watchToPhone.sameAs(keys[1].watchToPhone))
+        assertEquals(false, keys[0].phoneToWatch.sameAs(keys[1].phoneToWatch))
+        assertEquals(false, keys[0].finish(WATCH_FINISH_LABEL).sameAs(keys[1].finish(WATCH_FINISH_LABEL)))
+    }
 
     @Test
     fun aPointOffTheCurveIsMalformed() {

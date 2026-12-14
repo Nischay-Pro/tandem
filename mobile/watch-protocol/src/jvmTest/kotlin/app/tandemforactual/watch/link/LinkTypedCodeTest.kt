@@ -87,6 +87,19 @@ class LinkTypedCodeTest {
         }
 
     @Test
+    fun somethingThatIsNotACodeIsRefusedBeforeTheExchange() =
+        runTest {
+            var phoneRounds = 0
+            val rig = Rig(this, phoneSide = { frame -> frame.also { if (it.decodeToString().contains("\"pake_")) phoneRounds++ } })
+            rig.relay.edit = { "12" }
+            rig.openPairing()
+
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
+            assertEquals(LinkFailure.AUTHENTICATION, rig.outcomes.receive())
+            assertEquals(0, phoneRounds)
+        }
+
+    @Test
     fun wrongCodesCountTowardTheLimit() =
         runTest {
             val rig = Rig(this)
