@@ -76,12 +76,12 @@ internal class HttpEngineInterceptor(
         val request = chain.request()
         val body = request.body
         if (body != null && (body.isOneShot() || body.isDuplex())) return chain.proceed(request)
-        val exchange = Exchange(chain)
+        val exchange = Exchange(chain, request.method)
         val headers = request.headers.toMutableList()
         val upload =
             body?.let {
-                if (request.header(CONTENT_TYPE) == null) headers += CONTENT_TYPE to (it.contentType()?.toString() ?: DEFAULT_CONTENT_TYPE)
-                BytesUpload(Buffer().also(it::writeTo).readByteArray(), exchange::touch)
+                if (request.header(CONTENT_TYPE) == null) headers += CONTENT_TYPE to (it.contentType()?.toString() ?: BINARY_MIME_TYPE)
+                BytesUpload(Buffer().also(it::writeTo).readByteArray(), exchange::bodyRead)
             }
         val call = requests.start(EngineRequest(request.url.toString(), request.method, headers, upload), exchange)
         return exchange.response(request, call)
@@ -113,14 +113,23 @@ private sealed interface Event {
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private class Exchange(
     private val chain: Interceptor.Chain,
+    private val method: String,
 ) : EngineEvents {
     private val events = LinkedBlockingQueue<Event>()
 
     @Volatile
     private var lastActivity = System.nanoTime()
 
+    @Volatile
+    private var bodyLeft = false
+
     fun touch() {
         lastActivity = System.nanoTime()
+    }
+
+    fun bodyRead() {
+        bodyLeft = true
+        touch()
     }
 
     fun response(
@@ -135,6 +144,10 @@ private class Exchange(
             is Event.Redirected -> {
                 call.cancel()
                 okHttpResponse(request, event.info, Buffer())
+            }
+
+            is Event.Failed -> {
+                throw if (isResendable(event.error, method, bodyLeft)) ResendableHandshakeFailure(event.error) else event.error
             }
 
             else -> {
@@ -325,7 +338,6 @@ private fun protocol(negotiated: String): Protocol =
 private const val CONTENT_TYPE = "Content-Type"
 private const val CONTENT_LENGTH = "Content-Length"
 private const val CONTENT_ENCODING = "Content-Encoding"
-private const val DEFAULT_CONTENT_TYPE = "application/octet-stream"
 private const val CANCELED = "Canceled"
 private const val POLL_MILLIS = 100L
 private const val READ_BUFFER_BYTES = 32 * 1024

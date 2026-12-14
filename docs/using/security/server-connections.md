@@ -69,7 +69,7 @@ Tandem trusts that exact certificate for that host only, including in background
 
 ## Post-quantum TLS on Android
 
-On Android 14 and later, Tandem sends requests through the system's own network stack. It offers hybrid post-quantum key exchange (X25519MLKEM768), which protects recorded traffic against future quantum computers on servers that support it. Other servers get standard TLS from the same stack. Android updates this stack through system updates, so whether it offers post-quantum key exchange depends on how up to date the device is.
+On Android 14 and later, Tandem sends requests through the system's own network stack. Once that stack is new enough (Chromium 133 or later, which ships with Android 16 and reaches Android 14 and 15 through system updates), it offers hybrid post-quantum key exchange (X25519MLKEM768). That protects recorded traffic against future quantum computers on servers that support it. Other servers, and older versions of the stack, get standard TLS.
 
 Android 13 and earlier use standard TLS.
 
@@ -78,9 +78,9 @@ Tandem also uses standard TLS when:
 - the system's network stack isn't ready yet, just after the app starts;
 - the address starts with `http://`, or points at your home network, such as a private IP address, a `.local` or `.home.arpa` name, or a name without a dot;
 - you trusted a self-signed or private certificate for that server;
-- the system's network stack couldn't complete the TLS handshake with the server. Tandem sends that request again with standard TLS, and uses standard TLS for that server until the app restarts.
+- the system's network stack couldn't complete the TLS handshake with the server. If none of the request could have reached the server, Tandem sends it again with standard TLS and uses standard TLS for that server until the app restarts. Otherwise the request fails, so nothing is sent twice.
 
-**Settings → Server and device → Connection security** shows **Post-quantum TLS** or **Standard** for the server in use.
+**Settings → Server and device → Connection security** shows **Post-quantum TLS** when the system's network stack offers post-quantum key exchange for the server in use, otherwise **Standard**. The key exchange itself still needs a server that supports it.
 
 ## How Tandem routes requests to your Actual server
 

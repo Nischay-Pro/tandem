@@ -19,18 +19,23 @@ import okhttp3.OkHttp
 private val started = AtomicBoolean(false)
 private val inline = Executor(Runnable::run)
 private val internalErrorCodePattern = Regex("""InternalErrorCode=(-?\d+)""")
-private val handshakeErrors =
-    (CERTIFICATE_ERRORS_FROM..CERTIFICATE_ERRORS_TO).toSet() +
-        setOf(SSL_PROTOCOL_ERROR, SSL_CLIENT_AUTH_CERT_NEEDED, SSL_VERSION_OR_CIPHER_MISMATCH, BAD_SSL_CLIENT_AUTH_CERT)
+private val chromiumVersionPattern = Regex("""^(?:[A-Za-z]+/)?(\d+)\.\d+\.\d+\.\d+""")
+private val handshakeOnlyErrors = (CERTIFICATE_ERRORS_FROM..CERTIFICATE_ERRORS_TO).toSet() + SSL_VERSION_OR_CIPHER_MISMATCH
+private val possiblyAfterSendErrors = setOf(SSL_PROTOCOL_ERROR, SSL_CLIENT_AUTH_CERT_NEEDED, BAD_SSL_CLIENT_AUTH_CERT)
+private val bodilessMethods = setOf("GET", "HEAD")
+
+internal typealias EngineReady =
+    (interceptor: Interceptor, isHandshakeFailure: (IOException) -> Boolean, offersPostQuantum: Boolean) -> Unit
 
 /**
  * Builds the system's HttpEngine off the main thread on Android 14 and later and hands [onReady] an interceptor that
- * sends requests through it, with a check for failures that happened before any request byte left. Older versions hand
- * nothing over, so requests stay on OkHttp.
+ * sends requests through it, a check for failures that are safe to send again, and whether the engine offers
+ * post-quantum key exchange. Older versions, and an engine that can't be built, hand nothing over, so requests stay on
+ * OkHttp.
  */
-fun startPlatformHttpEngine(
+internal fun startPlatformHttpEngine(
     context: Context,
-    onReady: (interceptor: Interceptor, isHandshakeFailure: (IOException) -> Boolean) -> Unit,
+    onReady: EngineReady,
 ) {
     if (hasPlatformHttpEngine() && started.compareAndSet(false, true)) startEngine(context.applicationContext, onReady)
 }
@@ -41,9 +46,36 @@ internal fun hasPlatformHttpEngine(): Boolean = Build.VERSION.SDK_INT >= Build.V
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun startEngine(
     context: Context,
-    onReady: (interceptor: Interceptor, isHandshakeFailure: (IOException) -> Boolean) -> Unit,
+    onReady: EngineReady,
 ) {
-    Thread({ onReady(HttpEngineInterceptor(SystemEngineRequests(systemEngine(context))), ::isHandshakeFailure) }, THREAD_NAME).start()
+    val start =
+        Runnable {
+            loadEngine { systemEngine(context) to HttpEngine.getVersionString() }.getOrNull()?.let { (engine, version) ->
+                onReady(HttpEngineInterceptor(SystemEngineRequests(engine)), ::isHandshakeFailure, offersPostQuantum(version))
+            }
+        }
+    Thread(start, THREAD_NAME).start()
+}
+
+/** What [build] returns, or its failure when the system's network library is missing or broken. */
+internal fun <T : Any> loadEngine(build: () -> T): Result<T> =
+    try {
+        Result.success(build())
+    } catch (missing: UnsatisfiedLinkError) {
+        Result.failure(missing)
+    } catch (broken: IllegalStateException) {
+        Result.failure(broken)
+    }
+
+/** Whether an engine of [version] offers hybrid post-quantum key exchange by default. */
+internal fun offersPostQuantum(version: String): Boolean {
+    val major =
+        chromiumVersionPattern
+            .find(version)
+            ?.groupValues
+            ?.get(1)
+            ?.toIntOrNull() ?: return false
+    return major >= FIRST_POST_QUANTUM_CHROMIUM
 }
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -119,14 +151,28 @@ private class EngineCallback(
     ) = events.onCanceled()
 }
 
-/** Whether [error] is a TLS handshake the system HttpEngine couldn't complete, so nothing of the request was sent. */
-@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-internal fun isHandshakeFailure(error: IOException): Boolean =
-    generateSequence<Throwable>(error) { it.cause }
-        .take(MAX_CAUSE_DEPTH)
-        .filterIsInstance<NetworkException>()
-        .any { it.errorCode == NetworkException.ERROR_OTHER && internalErrorCode(it) in handshakeErrors }
+/** A TLS handshake the system HttpEngine couldn't complete before any of the request could have reached the server. */
+internal class ResendableHandshakeFailure(
+    cause: IOException,
+) : IOException(cause.message, cause)
 
+internal fun isHandshakeFailure(error: IOException): Boolean = error is ResendableHandshakeFailure
+
+/**
+ * Whether [error] is a failed TLS handshake that is safe to send again with [method]. Errors that can also come after
+ * the request left count only for a request without a body, or one whose body the engine never read.
+ */
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+internal fun isResendable(
+    error: HttpException,
+    method: String,
+    bodyRead: Boolean,
+): Boolean {
+    val code = (error as? NetworkException)?.takeIf { it.errorCode == NetworkException.ERROR_OTHER }?.let(::internalErrorCode)
+    return code in handshakeOnlyErrors || (code in possiblyAfterSendErrors && (method in bodilessMethods || !bodyRead))
+}
+
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun internalErrorCode(error: NetworkException): Int? =
     internalErrorCodePattern
         .find(error.message.orEmpty())
@@ -135,7 +181,7 @@ private fun internalErrorCode(error: NetworkException): Int? =
         ?.toIntOrNull()
 
 private const val THREAD_NAME = "tandem-http-engine"
-private const val MAX_CAUSE_DEPTH = 8
+private const val FIRST_POST_QUANTUM_CHROMIUM = 133
 private const val CERTIFICATE_ERRORS_FROM = -299
 private const val CERTIFICATE_ERRORS_TO = -200
 private const val SSL_PROTOCOL_ERROR = -107
