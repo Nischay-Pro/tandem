@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetCategoryStyle
 import app.tandemforactual.ui.core.state.collapseBudgetSections
 import app.tandemforactual.ui.core.state.expandBudgetSections
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
@@ -47,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.header_group_totals
 import app.tandemforactual.ui.generated.resources.header_hide_amounts
 import app.tandemforactual.ui.generated.resources.header_lock_budget
 import app.tandemforactual.ui.generated.resources.header_manage_bank_connections
+import app.tandemforactual.ui.generated.resources.header_rings
 import app.tandemforactual.ui.generated.resources.header_rows
 import app.tandemforactual.ui.generated.resources.header_selected
 import app.tandemforactual.ui.generated.resources.header_show
@@ -63,6 +65,7 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronsDownUp
 import com.composables.icons.lucide.ChevronsUpDown
 import com.composables.icons.lucide.CircleCheck
+import com.composables.icons.lucide.CircleDashed
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.GripVertical
@@ -127,18 +130,28 @@ private fun BudgetDisplayChoices(
 ) {
     HeaderMenuDivider()
     HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
-    HeaderMenuChoice(Lucide.List, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
-        state.budgetShowProgressBars = false
+    val chooseStyle = { style: BudgetCategoryStyle ->
+        state.budgetCategoryStyle = style
         onDismiss()
-    })
+    }
+    val style = state.budgetCategoryStyle
+    HeaderMenuChoice(
+        Lucide.List,
+        stringResource(Res.string.header_rows),
+        selected = style == BudgetCategoryStyle.ROWS,
+        onClick = { chooseStyle(BudgetCategoryStyle.ROWS) },
+    )
     HeaderMenuChoice(
         Lucide.ChartNoAxesColumn,
         stringResource(Res.string.header_cards),
-        selected = state.budgetShowProgressBars,
-        onClick = {
-            state.budgetShowProgressBars = true
-            onDismiss()
-        },
+        selected = style == BudgetCategoryStyle.CARDS,
+        onClick = { chooseStyle(BudgetCategoryStyle.CARDS) },
+    )
+    HeaderMenuChoice(
+        Lucide.CircleDashed,
+        stringResource(Res.string.header_rings),
+        selected = style == BudgetCategoryStyle.RINGS,
+        onClick = { chooseStyle(BudgetCategoryStyle.RINGS) },
     )
     HeaderMenuDivider()
     HeaderMenuLabel(stringResource(Res.string.header_show))

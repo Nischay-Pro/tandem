@@ -1335,6 +1335,9 @@
     <string name="budget_remove_template">Remove “%1$s”</string>
     <string name="budget_replace_amounts">Replace amounts</string>
     <string name="budget_replace_amounts_title">Replace %1$s amounts?</string>
+    <string name="budget_ring_overspent">%1$d% spent, overspent</string>
+    <string name="budget_ring_received">%1$d% of expected income received</string>
+    <string name="budget_ring_spent">%1$d% spent</string>
     <string name="budget_rollover_balance">Roll the balance into next month</string>
     <string name="budget_rollover_balance_detail">What’s left over, or overspent, carries into next month’s balance for this category</string>
     <string name="budget_rollover_income">Hold for next month</string>
@@ -1999,6 +2002,7 @@
     <string name="header_new_report">New report</string>
     <string name="header_offline_copy">Offline copy</string>
     <string name="header_refresh_budgets">Refresh budgets</string>
+    <string name="header_rings">Rings</string>
     <string name="header_rows">Rows</string>
     <string name="header_search_accounts">Search accounts</string>
     <string name="header_selected">Selected</string>

@@ -33,8 +33,10 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.ProgressRing
+import app.tandemforactual.ui.design.feedback.ProgressRingStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -215,6 +217,7 @@ private fun GlanceResult(
             color,
             stringResource(Res.string.retirement_glance_description, view.percent, view.targetAge, bandText),
             diameter,
+            ProgressRingStyle(palette.raised, TandemSpacing.small, TandemMotion.CHART_REVEAL_MILLIS, revealFromZero = true),
         ) {
             Text(
                 stringResource(Res.string.retirement_outlook_percent, view.percent),

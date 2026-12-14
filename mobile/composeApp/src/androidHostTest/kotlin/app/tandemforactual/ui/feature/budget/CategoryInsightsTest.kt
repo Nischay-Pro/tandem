@@ -42,6 +42,20 @@ class CategoryInsightsTest {
     }
 
     @Test
+    fun spokenPercentsAreUnclampedAndOnlyReachAHundredWhenReached() {
+        assertEquals(120L, categorySpentPercent(balanceMinor = -20_00, activityMinor = -120_00))
+        assertEquals(99L, categorySpentPercent(balanceMinor = 4_00, activityMinor = -996_00))
+        assertEquals(100L, categorySpentPercent(balanceMinor = 0, activityMinor = -50_00))
+        assertEquals(100L, categorySpentPercent(balanceMinor = -20_00, activityMinor = -20_00))
+        assertEquals(0L, categorySpentPercent(balanceMinor = 0, activityMinor = 0))
+        assertEquals(0L, categorySpentPercent(balanceMinor = 340_00, activityMinor = 40_00))
+        assertEquals(150L, wholePercentOf(partMinor = 3_000_00, wholeMinor = 2_000_00))
+        assertEquals(100L, wholePercentOf(partMinor = 10_00, wholeMinor = 0))
+        assertEquals(0L, wholePercentOf(partMinor = -10_00, wholeMinor = 0))
+        assertEquals(0L, wholePercentOf(partMinor = -10_00, wholeMinor = 2_000_00))
+    }
+
+    @Test
     fun incomeProgressMeasuresReceivedAgainstExpected() {
         assertEquals(0.25f, incomeProgress(receivedMinor = 500_00, expectedMinor = 2_000_00))
         assertEquals(1f, incomeProgress(receivedMinor = 2_500_00, expectedMinor = 2_000_00))

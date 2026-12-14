@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.budget.components
 
+import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetCategoryStyle
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import kotlin.test.Test
@@ -44,6 +46,19 @@ class BudgetViewOptionsTest {
         val restored = AppState().apply { restorePersistentSettings(state.persistentSettings()) }
         val saved = Triple(restored.budgetHideSpentCategories, restored.budgetStatusColors, restored.budgetGroupTotals)
         assertEquals(Triple(true, false, false), saved)
+    }
+
+    @Test
+    fun categoryStyleIsKeptWithTheOtherSettingsAndAcrossRecreation() {
+        assertEquals(BudgetCategoryStyle.ROWS, AppState().budgetCategoryStyle)
+        BudgetCategoryStyle.entries.forEach { style ->
+            val state = AppState().apply { budgetCategoryStyle = style }
+            assertEquals(style, AppState().apply { restorePersistentSettings(state.persistentSettings()) }.budgetCategoryStyle)
+            val recreated = AppState.Saver.restore(with(AppState.Saver) { SaverScope { true }.save(state) }!!)!!
+            assertEquals(style, recreated.budgetCategoryStyle)
+        }
+        val unknown = AppState().apply { restorePersistentSettings(mapOf("budgetCategoryStyle" to "BARS")) }
+        assertEquals(BudgetCategoryStyle.ROWS, unknown.budgetCategoryStyle)
     }
 
     private fun group(isIncome: Boolean) = LiveCategoryGroupSummary("g", "Everyday", emptyList(), isIncome)

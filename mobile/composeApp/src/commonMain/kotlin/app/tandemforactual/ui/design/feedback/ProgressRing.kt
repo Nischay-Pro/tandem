@@ -25,19 +25,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
-private val RING_STROKE = 8.dp
-
 /**
- * A round gauge filled clockwise from the top to [fraction], sweeping in when shown and easing to new values; reduce motion
- * snaps it. Screen readers hear [description] and how full it is, not the [content] drawn in the middle.
+ * A round gauge filled clockwise from the top to [fraction], easing to new values as [style] says; reduce motion snaps it. Screen readers hear [description] and how full it is, not the [content] drawn in the middle.
  */
 @Composable
 internal fun ProgressRing(
@@ -45,15 +40,15 @@ internal fun ProgressRing(
     color: Color,
     description: String,
     diameter: Dp,
-    content: @Composable BoxScope.() -> Unit,
+    style: ProgressRingStyle,
+    content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val palette = tandemPalette
     val filled = fraction.coerceIn(0f, 1f)
     val reduceMotion = tandemReduceMotion
-    val shown = remember { Animatable(if (reduceMotion) filled else 0f) }
-    LaunchedEffect(filled, reduceMotion) { shown.animateTo(filled, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
+    val shown = remember { Animatable(if (reduceMotion || !style.revealFromZero) filled else 0f) }
+    LaunchedEffect(filled, reduceMotion) { shown.animateTo(filled, tandemMotionSpec(reduceMotion, style.sweepMillis)) }
     val fill by animateColorAsState(color, tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS), label = "progress-ring-colour")
-    val track = palette.raised
+    val track = style.track
     Box(
         Modifier
             .size(diameter)
@@ -64,7 +59,7 @@ internal fun ProgressRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = RING_STROKE.toPx()
+            val stroke = style.stroke.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(track, RING_START_DEGREES, FULL_TURN_DEGREES, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
