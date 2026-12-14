@@ -19,3 +19,5 @@ internal fun longBytes(value: Long): ByteArray =
 internal fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and BYTE_MASK).toString(HEX_RADIX).padStart(2, '0') }
 
 internal fun isLinkId(text: String): Boolean = text.length == LINK_ID_BYTES * 2 && text.all { it in '0'..'9' || it in 'a'..'f' }
+
+internal fun isPakeNumbers(vararg numbers: ByteArray): Boolean = numbers.all { it.size <= PAKE_NUMBER_BYTES }

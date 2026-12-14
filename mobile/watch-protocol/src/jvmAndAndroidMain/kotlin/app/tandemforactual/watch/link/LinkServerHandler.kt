@@ -25,7 +25,10 @@ interface LinkServerHandler {
     suspend fun unlink(linkId: String)
 }
 
-/** Where the phone keeps link keys. */
+/**
+ * Where the phone keeps link keys. Throw an IOException or IllegalStateException on failure: it ends only that watch's
+ * connection, and a failed store doesn't link the watch.
+ */
 interface LinkKeyStore {
     suspend fun key(linkId: String): ByteArray?
 

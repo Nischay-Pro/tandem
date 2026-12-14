@@ -1,0 +1,278 @@
+package app.tandemforactual.data.store
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
+    @Test
+    fun splittingATransactionKeepsAccountAndClearedBalancesAccurateAndDiscardRestores() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        RemoteBudgetRecord(
+                            budgetId = BUDGET,
+                            recordType = "transaction",
+                            recordId = "tx-1",
+                            revision = "rev-1",
+                            bodyJson = """{"id":"tx-1","account":"checking","date":"2026-11-20","amount":-20000,"cleared":true}""",
+                            generation = GENERATION,
+                            recordDate = "2026-11-20",
+                            accountId = "checking",
+                            amountMinor = -20_000L,
+                        ),
+                    ),
+                )
+                val splitJson =
+                    """{"id":"tx-1","account":"checking","date":"2026-11-20","amount":-20000,"cleared":true,"isParent":true,""" +
+                        """"subtransactions":[{"amount":-12000,"category":"cat-a","notes":"groceries"},""" +
+                        """{"amount":-8000,"category":"cat-b","notes":"household"}]}"""
+                repository.enqueueWrite(
+                    updateWrite("op-split", "tx-1", splitJson, LocalRecordProjection("2026-11-20", "checking", null, null, -20_000L, null)),
+                )
+                assertEquals(-20_000L, repository.readAccountBalance(BUDGET, "checking"))
+                assertEquals(-20_000L, repository.observeClearedAccountBalance(BUDGET, "checking").first())
+
+                repository.discardWrite("op-split")
+                assertEquals(-20_000L, repository.readAccountBalance(BUDGET, "checking"))
+                assertEquals(0, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-1").size)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun propagatingParentClearAndAccountMoveUpdatesSplitChildrenAndDiscardRestores() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                seedSyncedSplit(repository)
+                val movedClearedJson =
+                    """{"id":"parent-1","account":"savings","date":"2026-11-21","amount":-10000,"cleared":true,"isParent":true}"""
+                repository.enqueueWrite(
+                    updateWrite(
+                        "op-move",
+                        "parent-1",
+                        movedClearedJson,
+                        LocalRecordProjection("2026-11-21", "savings", null, null, -10_000L, null),
+                    ),
+                )
+                assertEquals(0L, repository.readAccountBalance(BUDGET, "checking"))
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "savings"))
+                assertEquals(-10_000L, repository.observeClearedAccountBalance(BUDGET, "savings").first())
+
+                repository.discardWrite("op-move")
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "checking"))
+                assertEquals(0L, repository.observeClearedAccountBalance(BUDGET, "checking").first())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun unsplittingAndDeletingParentHideSyncedChildrenWithoutDoubleCounting() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                seedSyncedSplit(repository)
+                val unsplitJson =
+                    """{"id":"parent-1","account":"checking","date":"2026-11-20","amount":-10000,"category":"cat-a","cleared":false,"isParent":false}"""
+                repository.enqueueWrite(
+                    updateWrite(
+                        "op-unsplit",
+                        "parent-1",
+                        unsplitJson,
+                        LocalRecordProjection("2026-11-20", "checking", "cat-a", null, -10_000L, null),
+                    ),
+                )
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "checking"))
+
+                repository.discardWrite("op-unsplit")
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "checking"))
+
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "op-del",
+                        idempotencyKey = "idem-del",
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "parent-1",
+                        action = LocalWriteAction.DELETE,
+                        baseRevision = "rev-1",
+                        baseSnapshotJson = PARENT_BASE_JSON,
+                        patchJson = "{}",
+                        optimisticJson = null,
+                        createdAtEpochMs = 104L,
+                        optimisticProjection = null,
+                    ),
+                )
+                assertEquals(0L, repository.readAccountBalance(BUDGET, "checking"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun committingASplitWriteCleansUpSyntheticChildRows() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(transaction(recordId = "tx-2", revision = "rev-1", amountMinor = -5_000L)),
+                )
+                val splitJson =
+                    """{"id":"tx-2","account":"checking","date":"2026-11-20","amount":-5000,"isParent":true,""" +
+                        """"subtransactions":[{"amount":-3000,"category":"cat-a"},{"amount":-2000,"category":"cat-b"}]}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -5_000L, null)
+                repository.enqueueWrite(updateWrite("op-commit-split", "tx-2", splitJson, projection))
+                assertEquals(2, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-2").size)
+
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteCommitted(
+                    "op-commit-split",
+                    RemoteBudgetRecord(
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "tx-2",
+                        revision = "rev-2",
+                        bodyJson = """{"id":"tx-2","account":"checking","date":"2026-11-20","amount":-5000,"isParent":true}""",
+                        generation = GENERATION,
+                        recordDate = "2026-11-20",
+                        accountId = "checking",
+                        amountMinor = -5_000L,
+                    ),
+                )
+                assertEquals(0, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-2").size)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun shrinkingALocalSplitRemovesExcessSyntheticChildOverlays() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val splitJson =
+                    """{"id":"tx-local","account":"checking","date":"2026-11-20","amount":-4000,"isParent":true,""" +
+                        """"subtransactions":[{"amount":-2500,"category":"cat-a"},{"amount":-1500,"category":"cat-b"}]}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -4_000L, null)
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "op-create-split",
+                        idempotencyKey = "idem-create-split",
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "tx-local",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = splitJson,
+                        optimisticJson = splitJson,
+                        createdAtEpochMs = 100L,
+                        optimisticProjection = projection,
+                    ),
+                )
+                assertEquals(2, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-local").size)
+
+                val reducedSplitJson =
+                    """{"id":"tx-local","account":"checking","date":"2026-11-20","amount":-4000,"isParent":true,""" +
+                        """"subtransactions":[{"id":"tx-local:split:0","amount":-4000,"category":"cat-a"}]}"""
+                repository.applyLocalOverlay(
+                    database.budgetRecordDao(),
+                    database.budgetRecordDao().find(BUDGET, "transaction", "tx-local"),
+                    updateWrite("op-shrink", "tx-local", reducedSplitJson, projection),
+                )
+                assertEquals(1, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-local").size)
+                assertEquals(-4_000L, repository.readAccountBalance(BUDGET, "checking"))
+            } finally {
+                database.close()
+            }
+        }
+
+    private suspend fun seedSyncedSplit(repository: LocalBudgetRepository) {
+        repository.applySnapshot(
+            BUDGET,
+            GENERATION,
+            "c1",
+            listOf(
+                RemoteBudgetRecord(
+                    budgetId = BUDGET,
+                    recordType = "transaction",
+                    recordId = "parent-1",
+                    revision = "rev-1",
+                    bodyJson = PARENT_BASE_JSON,
+                    generation = GENERATION,
+                    recordDate = "2026-11-20",
+                    accountId = "checking",
+                    amountMinor = -10_000L,
+                ),
+                RemoteBudgetRecord(
+                    budgetId = BUDGET,
+                    recordType = "transaction",
+                    recordId = "child-1",
+                    revision = "rev-1",
+                    bodyJson =
+                        """{"id":"child-1","parentId":"parent-1","account":"checking","date":"2026-11-20","amount":-6000,"cleared":false,"isParent":false}""",
+                    generation = GENERATION,
+                    recordDate = "2026-11-20",
+                    accountId = "checking",
+                    categoryId = "cat-a",
+                    amountMinor = -6_000L,
+                ),
+                RemoteBudgetRecord(
+                    budgetId = BUDGET,
+                    recordType = "transaction",
+                    recordId = "child-2",
+                    revision = "rev-1",
+                    bodyJson =
+                        """{"id":"child-2","parentId":"parent-1","account":"checking","date":"2026-11-20","amount":-4000,"cleared":false,"isParent":false}""",
+                    generation = GENERATION,
+                    recordDate = "2026-11-20",
+                    accountId = "checking",
+                    categoryId = "cat-b",
+                    amountMinor = -4_000L,
+                ),
+            ),
+        )
+    }
+
+    private fun updateWrite(
+        operationId: String,
+        recordId: String,
+        optimisticJson: String,
+        projection: LocalRecordProjection,
+    ) = LocalWriteRequest(
+        operationId = operationId,
+        idempotencyKey = "idem-$operationId",
+        budgetId = BUDGET,
+        recordType = "transaction",
+        recordId = recordId,
+        action = LocalWriteAction.UPDATE,
+        baseRevision = "rev-1",
+        baseSnapshotJson = PARENT_BASE_JSON,
+        patchJson = optimisticJson,
+        optimisticJson = optimisticJson,
+        createdAtEpochMs = 101L,
+        optimisticProjection = projection,
+    )
+
+    companion object {
+        private const val PARENT_BASE_JSON =
+            """{"id":"parent-1","account":"checking","date":"2026-11-20","amount":-10000,"cleared":false,"isParent":true}"""
+    }
+}

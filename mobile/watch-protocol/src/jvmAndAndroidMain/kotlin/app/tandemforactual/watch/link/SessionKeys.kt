@@ -1,6 +1,6 @@
 package app.tandemforactual.watch.link
 
-/** Session keys from the link key and both ephemeral points, bound to everything the hello and its reply said. */
+/** Session keys from the link key, the ephemeral ECDH and ML-KEM secrets, bound to everything the hello and its reply said. */
 internal class SessionKeys(
     val watchToPhone: ByteArray,
     val phoneToWatch: ByteArray,
@@ -10,20 +10,28 @@ internal class SessionKeys(
     fun finish(label: String): ByteArray = hmac(finishKey, label.encodeToByteArray() + transcript)
 }
 
+/** What the phone adds to a session: the chosen version, its ephemeral point and nonce, and the ML-KEM ciphertext. */
+internal class SessionReply(
+    val version: Int,
+    val key: ByteArray,
+    val nonce: ByteArray,
+    val ciphertext: ByteArray,
+)
+
+/** [exchanged] is the ephemeral ECDH secret followed by the ML-KEM secret. */
 internal fun sessionKeys(
     linkKey: ByteArray,
-    shared: ByteArray,
+    exchanged: ByteArray,
     hello: Hello,
-    version: Int,
-    phone: PairingShare,
+    phone: SessionReply,
 ): SessionKeys {
-    val versions = hello.versions.fold(intBytes(version)) { bytes, offered -> bytes + intBytes(offered) }
+    val versions = hello.versions.fold(intBytes(phone.version)) { bytes, offered -> bytes + intBytes(offered) }
     val transcript =
         sha256(
             SESSION_TRANSCRIPT_LABEL.encodeToByteArray() + versions + hello.linkId.encodeToByteArray() + hello.nonce + hello.key +
-                phone.nonce + phone.key,
+                hello.kemKey + phone.nonce + phone.key + phone.ciphertext,
         )
-    val secret = linkKey + shared
+    val secret = linkKey + exchanged
     val none = ByteArray(0)
     return SessionKeys(
         watchToPhone = hkdf(secret, transcript, WATCH_TO_PHONE_KEY_LABEL, none),
@@ -33,7 +41,7 @@ internal fun sessionKeys(
     )
 }
 
-/** The watch's handshake: hello, check the phone's reply MAC, then send its own. */
+/** The watch's handshake: hello with fresh ECDH and ML-KEM keys, check the phone's reply MAC, then send its own. */
 internal suspend fun watchHandshake(
     channel: PlainChannel,
     credentials: LinkCredentials,
@@ -41,11 +49,13 @@ internal suspend fun watchHandshake(
     versions: VersionRange,
 ): SecureChannel {
     val ephemeral = entropy.newKeyPair()
-    val hello = Hello(versions.toList(), credentials.linkId, entropy.nextBytes(NONCE_BYTES), ephemeral.publicKey)
+    val kem = newKemKeyPair(entropy)
+    val hello = Hello(versions.toList(), credentials.linkId, entropy.nextBytes(NONCE_BYTES), ephemeral.publicKey, kem.publicKey)
     channel.send(hello)
     val reply = channel.expect { it as? HelloReply }
     if (reply.version !in versions.min..versions.max) linkFailure(LinkFailure.MALFORMED)
-    val keys = sessionKeys(credentials.key, sharedSecret(ephemeral, reply.key), hello, reply.version, PairingShare(reply.key, reply.nonce))
+    val exchanged = sharedSecret(ephemeral, reply.key) + kem.decapsulate(reply.ciphertext)
+    val keys = sessionKeys(credentials.key, exchanged, hello, SessionReply(reply.version, reply.key, reply.nonce, reply.ciphertext))
     if (!reply.mac.sameAs(keys.finish(PHONE_FINISH_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
     channel.send(Finished(keys.finish(WATCH_FINISH_LABEL)))
     return SecureChannel(channel, keys.watchToPhone, keys.phoneToWatch, WATCH_TO_PHONE)
@@ -60,9 +70,10 @@ internal suspend fun phoneHandshake(
     entropy: LinkEntropy,
 ): SecureChannel {
     val ephemeral = entropy.newKeyPair()
-    val own = PairingShare(ephemeral.publicKey, entropy.nextBytes(NONCE_BYTES))
-    val keys = sessionKeys(linkKey, sharedSecret(ephemeral, hello.key), hello, version, own)
-    channel.send(HelloReply(version, own.nonce, own.key, keys.finish(PHONE_FINISH_LABEL)))
+    val kem = encapsulate(hello.kemKey, entropy)
+    val own = SessionReply(version, ephemeral.publicKey, entropy.nextBytes(NONCE_BYTES), kem.ciphertext)
+    val keys = sessionKeys(linkKey, sharedSecret(ephemeral, hello.key) + kem.secret, hello, own)
+    channel.send(HelloReply(version, own.nonce, own.key, own.ciphertext, keys.finish(PHONE_FINISH_LABEL)))
     val finished = timed(HANDSHAKE_TIMEOUT_MS) { channel.expect { it as? Finished } }
     if (!finished.mac.sameAs(keys.finish(WATCH_FINISH_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
     return SecureChannel(channel, keys.phoneToWatch, keys.watchToPhone, PHONE_TO_WATCH)
