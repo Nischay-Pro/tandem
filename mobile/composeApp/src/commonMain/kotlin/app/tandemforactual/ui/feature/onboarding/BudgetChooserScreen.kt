@@ -31,6 +31,7 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
+import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
@@ -171,6 +172,19 @@ private fun BudgetChooserHeadline(
     )
 }
 
+@Composable
+private fun BudgetChoiceCard(
+    budgets: List<BudgetCatalogItem>,
+    row: @Composable (BudgetCatalogItem) -> Unit,
+) {
+    SurfaceCard {
+        budgets.forEachIndexed { index, budget ->
+            if (index > 0) DividerLine()
+            row(budget)
+        }
+    }
+}
+
 /** The budgets to choose from, or why there are none yet. */
 @Composable
 private fun BudgetChoices(
@@ -184,7 +198,7 @@ private fun BudgetChoices(
 ) {
     when {
         showSavedOnly -> {
-            selectableBudgets.forEach { budget ->
+            BudgetChoiceCard(selectableBudgets) { budget ->
                 ChoiceRow(
                     budget.name,
                     if (budget.isEncrypted) {
@@ -200,7 +214,7 @@ private fun BudgetChoices(
         }
 
         selectableBudgets.isNotEmpty() -> {
-            selectableBudgets.forEach { budget ->
+            BudgetChoiceCard(selectableBudgets) { budget ->
                 val isOnServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
                 ChoiceRow(
                     budget.name,

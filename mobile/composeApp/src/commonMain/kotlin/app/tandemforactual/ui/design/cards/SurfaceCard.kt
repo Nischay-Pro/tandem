@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.inputs.tandemPressable
+import app.tandemforactual.ui.design.rows.LocalRowsFillCard
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -67,6 +69,8 @@ internal fun SurfaceCard(
         color = if (highlighted) palette.accentSurface else palette.surface,
         border = if (highlighted) BorderStroke(1.5.dp, palette.accent) else BorderStroke(1.dp, palette.border),
     ) {
-        Column(content = content)
+        CompositionLocalProvider(LocalRowsFillCard provides true) {
+            Column(content = content)
+        }
     }
 }

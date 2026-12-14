@@ -239,7 +239,7 @@ internal fun SectionCardBody(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** True for rows placed straight in a [SectionCard], which span it edge to edge and are clipped by its corners. */
+/** True for rows placed straight in a card, which span it edge to edge and are clipped by its corners. */
 internal val LocalRowsFillCard = staticCompositionLocalOf { false }
 
 private data class SectionCollapse(
@@ -321,17 +321,15 @@ private fun SectionCardLayout(
                 }
                 if (collapse == null || collapse.expanded) DividerLine()
             }
-            CompositionLocalProvider(LocalRowsFillCard provides true) {
-                if (collapse == null) {
-                    content()
-                } else {
-                    AnimatedVisibility(
-                        visible = collapse.expanded,
-                        enter = tandemRevealEnter(tandemReduceMotion),
-                        exit = tandemRevealExit(tandemReduceMotion),
-                    ) {
-                        Column(content = content)
-                    }
+            if (collapse == null) {
+                content()
+            } else {
+                AnimatedVisibility(
+                    visible = collapse.expanded,
+                    enter = tandemRevealEnter(tandemReduceMotion),
+                    exit = tandemRevealExit(tandemReduceMotion),
+                ) {
+                    Column(content = content)
                 }
             }
         }
