@@ -209,6 +209,9 @@ def old_product_name_failures(source: str, relative_path: str) -> list[str]:
         )
         normalized = normalized.replace("SplashScreen.Companion", "")
 
+    # Android's companion device API lives in this platform package.
+    normalized = re.sub(r"\bandroid\.companion\.(?=\w)", "", normalized)
+
     failures: list[str] = []
     for line_number, line in enumerate(normalized.splitlines(), start=1):
         if OLD_PRODUCT_NAME_PATTERN.search(line):
