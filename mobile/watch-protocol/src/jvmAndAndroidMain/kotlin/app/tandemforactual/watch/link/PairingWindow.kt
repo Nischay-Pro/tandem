@@ -10,14 +10,16 @@ import kotlinx.serialization.Serializable
 
 /** How the user shows the phone which watch to link. */
 @Serializable
-enum class PairingMethod {
+enum class PairingMethod(
+    internal val id: Byte,
+) {
     /** The watch shows a QR code and the phone scans it. */
     @SerialName("qr")
-    QR_CODE,
+    QR_CODE(QR_METHOD_ID),
 
-    /** The watch shows a code and the user types it on the phone. */
+    /** The watch shows a code and the user types it on the phone; the code is the password of a J-PAKE exchange. */
     @SerialName("code")
-    TYPED_CODE,
+    TYPED_CODE(TYPED_METHOD_ID),
 }
 
 /** Where an open pairing window stands. */

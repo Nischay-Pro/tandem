@@ -4,6 +4,7 @@ import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.algorithms.EC
 import dev.whyoleg.cryptography.algorithms.ECDH
 import dev.whyoleg.cryptography.random.CryptographyRandom
+import java.security.SecureRandom
 
 /** Where the link gets its nonces, ids and key pairs; tests pass fixed ones to pin the derived values. */
 interface LinkEntropy {
@@ -36,3 +37,12 @@ internal fun p256KeyPair(
     LinkKeyPair(ecdh().privateKeyDecoder(EC.Curve.P256).decodeFromByteArrayBlocking(EC.PrivateKey.Format.RAW, scalar), publicKey)
 
 private fun ecdh() = CryptographyProvider.Default.get(ECDH)
+
+/** A SecureRandom that draws every byte from [entropy], so fixed entropy pins J-PAKE and ML-KEM too. */
+internal class EntropyRandom(
+    private val entropy: LinkEntropy,
+) : SecureRandom() {
+    override fun nextBytes(bytes: ByteArray) {
+        entropy.nextBytes(bytes.size).copyInto(bytes)
+    }
+}

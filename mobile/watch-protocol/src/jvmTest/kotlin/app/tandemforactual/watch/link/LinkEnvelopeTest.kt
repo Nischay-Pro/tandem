@@ -16,6 +16,8 @@ class LinkEnvelopeTest {
     private val nonce = ByteArray(NONCE_BYTES) { (it + 1).toByte() }
     private val mac = ByteArray(KEY_BYTES) { 9 }
     private val linkId = "0123456789abcdef0123456789abcdef"
+    private val kemKey = ByteArray(KEM_PUBLIC_KEY_BYTES) { 3 }
+    private val ciphertext = ByteArray(KEM_CIPHERTEXT_BYTES) { 4 }
 
     private inline fun <reified T : LinkMessage> roundTrip(message: T): T {
         val envelope = decodeEnvelope(encodeEnvelope(7, message))
@@ -27,32 +29,44 @@ class LinkEnvelopeTest {
 
     @Test
     fun pairingMessagesRoundTrip() {
-        val hello = roundTrip(PairHello(listOf(1, 2), mac, PairingMethod.TYPED_CODE))
+        val hello = roundTrip(PairHello(listOf(1, 2), mac, PairingMethod.TYPED_CODE, kemKey))
         assertEquals(listOf(1, 2), hello.versions)
         assertContentEquals(mac, hello.commit)
         assertEquals(PairingMethod.TYPED_CODE, hello.method)
-        val offer = roundTrip(PairKey(1, key, nonce, linkId))
+        assertContentEquals(kemKey, hello.kemKey)
+        val offer = roundTrip(PairKey(1, key, nonce, linkId, ciphertext))
         assertEquals(1, offer.version)
         assertContentEquals(key, offer.key)
         assertContentEquals(nonce, offer.nonce)
         assertEquals(linkId, offer.linkId)
+        assertContentEquals(ciphertext, offer.ciphertext)
         val reveal = roundTrip(PairReveal(key, nonce))
         assertContentEquals(key, reveal.key)
         assertContentEquals(nonce, reveal.nonce)
         assertContentEquals(mac, roundTrip(PairConfirm(mac)).mac)
+        val first = roundTrip(PakeRound1(key, nonce, mac, nonce, key, mac))
+        listOf(first.gx1, first.gx2, first.gv1, first.r1, first.gv2, first.r2).zip(listOf(key, nonce, mac, nonce, key, mac)).forEach {
+            assertContentEquals(it.second, it.first)
+        }
+        val second = roundTrip(PakeRound2(key, nonce, mac))
+        assertContentEquals(key, second.a)
+        assertContentEquals(nonce, second.gv)
+        assertContentEquals(mac, second.r)
     }
 
     @Test
     fun sessionMessagesRoundTrip() {
-        val hello = roundTrip(Hello(listOf(1, 3), linkId, nonce, key))
+        val hello = roundTrip(Hello(listOf(1, 3), linkId, nonce, key, kemKey))
         assertEquals(listOf(1, 3), hello.versions)
         assertEquals(linkId, hello.linkId)
         assertContentEquals(nonce, hello.nonce)
         assertContentEquals(key, hello.key)
-        val reply = roundTrip(HelloReply(2, nonce, key, mac))
+        assertContentEquals(kemKey, hello.kemKey)
+        val reply = roundTrip(HelloReply(2, nonce, key, ciphertext, mac))
         assertEquals(2, reply.version)
         assertContentEquals(nonce, reply.nonce)
         assertContentEquals(key, reply.key)
+        assertContentEquals(ciphertext, reply.ciphertext)
         assertContentEquals(mac, reply.mac)
         assertContentEquals(mac, roundTrip(Finished(mac)).mac)
         ErrorCode.entries.forEach { assertEquals(it, roundTrip(LinkError(it)).code) }
@@ -113,10 +127,30 @@ class LinkEnvelopeTest {
     }
 
     @Test
+    fun oversizedNumbersAreMalformedBeforeAnythingUsesThem() {
+        val oversized =
+            kotlin.io.encoding.Base64
+                .encode(ByteArray(PAKE_NUMBER_BYTES + 1) { 1 })
+        val fitting =
+            kotlin.io.encoding.Base64
+                .encode(ByteArray(PAKE_NUMBER_BYTES) { 1 })
+
+        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pake_2","b":{"a":"$oversized","v":"$fitting","r":"$fitting"}}"""))
+        assertIs<PakeRound2>(
+            decodeEnvelope("""{"t":"pake_2","b":{"a":"$fitting","v":"$fitting","r":"$fitting"}}""".encodeToByteArray()).message,
+        )
+        assertFailsWith<IllegalArgumentException> { PakeRound1(key, key, key, key, key, ByteArray(PAKE_NUMBER_BYTES + 1)) }
+    }
+
+    @Test
     fun messagesCheckTheirSizes() {
-        assertFailsWith<IllegalArgumentException> { PairKey(1, key, nonce, "not-hex") }
-        assertFailsWith<IllegalArgumentException> { Hello(listOf(1, 1), "ABCDEF0123456789ABCDEF0123456789", nonce, key) }
-        assertFailsWith<IllegalArgumentException> { HelloReply(1, key, nonce, mac) }
-        assertIs<Hello>(roundTrip(Hello(listOf(1, 1), linkId, nonce, key)))
+        assertFailsWith<IllegalArgumentException> { PairKey(1, key, nonce, "not-hex", ciphertext) }
+        assertFailsWith<IllegalArgumentException> { Hello(listOf(1, 1), "ABCDEF0123456789ABCDEF0123456789", nonce, key, kemKey) }
+        assertFailsWith<IllegalArgumentException> { HelloReply(1, key, nonce, ciphertext, mac) }
+        assertFailsWith<IllegalArgumentException> { HelloReply(1, nonce, key, mac, mac) }
+        assertFailsWith<IllegalArgumentException> { Hello(listOf(1, 1), linkId, nonce, key, ciphertext) }
+        assertFailsWith<IllegalArgumentException> { PairKey(1, key, nonce, linkId, kemKey) }
+        assertFailsWith<IllegalArgumentException> { PairHello(listOf(1, 1), mac, PairingMethod.QR_CODE, ciphertext) }
+        assertIs<Hello>(roundTrip(Hello(listOf(1, 1), linkId, nonce, key, kemKey)))
     }
 }

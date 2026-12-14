@@ -1,7 +1,9 @@
 package app.tandemforactual.watch.link
 
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,13 +21,18 @@ internal sealed interface ServerEvent {
     ) : ServerEvent
 }
 
-/** The phone's end of the link: pairs new watches, authenticates linked ones and hands their requests to [handler]. */
+/**
+ * The phone's end of the link: pairs new watches, authenticates linked ones and hands their requests to [handler]. A
+ * typed-code pairing runs its J-PAKE arithmetic on [pakeContext].
+ */
 class LinkServer(
     private val handler: LinkServerHandler,
     private val keys: LinkKeyStore,
     private val entropy: LinkEntropy,
     private val versions: VersionRange,
+    pakeContext: CoroutineContext = Dispatchers.Default,
 ) {
+    private val environment = PairingEnvironment(entropy, pakeContext)
     private val events =
         MutableSharedFlow<ServerEvent>(extraBufferCapacity = SERVER_EVENT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val pairing = MutableStateFlow<PairingWindow?>(null)
@@ -92,7 +99,7 @@ class LinkServer(
                 ?: reject(channel, ErrorCode.BUSY)
         var linked = false
         try {
-            channel.phonePairing(hello, version, entropy, window.proof) { credentials ->
+            channel.phonePairing(hello, version, environment, window.proof) { credentials ->
                 if (!window.claim()) linkFailure(LinkFailure.REJECTED)
                 keys.store(credentials)
                 linked = true

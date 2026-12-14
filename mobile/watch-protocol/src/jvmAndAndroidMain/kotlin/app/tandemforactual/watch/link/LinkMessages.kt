@@ -35,9 +35,10 @@ internal class PairHello(
     @SerialName("v") val versions: List<Int>,
     @SerialName("c") val commit: ByteArray,
     @SerialName("m") val method: PairingMethod,
+    @SerialName("q") val kemKey: ByteArray,
 ) : LinkMessage {
     init {
-        require(isVersionList(versions) && commit.size == SHA256_BYTES)
+        require(isVersionList(versions) && commit.size == SHA256_BYTES && kemKey.size == KEM_PUBLIC_KEY_BYTES)
     }
 }
 
@@ -48,9 +49,10 @@ internal class PairKey(
     @SerialName("k") val key: ByteArray,
     @SerialName("n") val nonce: ByteArray,
     @SerialName("l") val linkId: String,
+    @SerialName("e") val ciphertext: ByteArray,
 ) : LinkMessage {
     init {
-        require(isPublicPoint(key) && nonce.size == NONCE_BYTES && isLinkId(linkId))
+        require(isPublicPoint(key) && nonce.size == NONCE_BYTES && isLinkId(linkId) && ciphertext.size == KEM_CIPHERTEXT_BYTES)
     }
 }
 
@@ -62,6 +64,33 @@ internal class PairReveal(
 ) : LinkMessage {
     init {
         require(isPublicPoint(key) && nonce.size == NONCE_BYTES)
+    }
+}
+
+@Serializable
+@SerialName("pake_1")
+internal class PakeRound1(
+    @SerialName("x1") val gx1: ByteArray,
+    @SerialName("x2") val gx2: ByteArray,
+    @SerialName("v1") val gv1: ByteArray,
+    @SerialName("r1") val r1: ByteArray,
+    @SerialName("v2") val gv2: ByteArray,
+    @SerialName("r2") val r2: ByteArray,
+) : LinkMessage {
+    init {
+        require(isPakeNumbers(gx1, gx2, gv1, r1, gv2, r2))
+    }
+}
+
+@Serializable
+@SerialName("pake_2")
+internal class PakeRound2(
+    @SerialName("a") val a: ByteArray,
+    @SerialName("v") val gv: ByteArray,
+    @SerialName("r") val r: ByteArray,
+) : LinkMessage {
+    init {
+        require(isPakeNumbers(a, gv, r))
     }
 }
 
@@ -78,9 +107,13 @@ internal class Hello(
     @SerialName("l") val linkId: String,
     @SerialName("n") val nonce: ByteArray,
     @SerialName("k") val key: ByteArray,
+    @SerialName("q") val kemKey: ByteArray,
 ) : LinkMessage {
     init {
-        require(isVersionList(versions) && isLinkId(linkId) && nonce.size == NONCE_BYTES && isPublicPoint(key))
+        require(
+            isVersionList(versions) && isLinkId(linkId) && nonce.size == NONCE_BYTES && isPublicPoint(key) &&
+                kemKey.size == KEM_PUBLIC_KEY_BYTES,
+        )
     }
 }
 
@@ -90,10 +123,11 @@ internal class HelloReply(
     @SerialName("v") val version: Int,
     @SerialName("n") val nonce: ByteArray,
     @SerialName("k") val key: ByteArray,
+    @SerialName("e") val ciphertext: ByteArray,
     @SerialName("m") val mac: ByteArray,
 ) : LinkMessage {
     init {
-        require(nonce.size == NONCE_BYTES && isPublicPoint(key))
+        require(nonce.size == NONCE_BYTES && isPublicPoint(key) && ciphertext.size == KEM_CIPHERTEXT_BYTES)
     }
 }
 

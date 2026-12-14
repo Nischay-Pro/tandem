@@ -12,20 +12,30 @@ internal const val NONCE_BYTES = 32
 internal const val LINK_ID_BYTES = 16
 internal const val PUBLIC_KEY_BYTES = 65
 internal const val UNCOMPRESSED_POINT: Byte = 4
+internal const val KEM_PUBLIC_KEY_BYTES = 1184
+internal const val KEM_CIPHERTEXT_BYTES = 1088
 internal const val WATCH_TO_PHONE = 1
 internal const val PHONE_TO_WATCH = 2
 
 internal const val SHA256_BYTES = 32
-internal const val PAIRING_SECRET_BYTES = 16
+internal const val PAIRING_SECRET_BYTES = 32
 internal const val MAX_PAIRING_ATTEMPTS = 3
 
 internal const val CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 internal const val CODE_SYMBOL_BITS = 5
 internal const val CODE_SYMBOL_MASK = (1 shl CODE_SYMBOL_BITS) - 1
 internal const val CODE_LENGTH = 8
-internal const val CODE_HASH_BYTES = CODE_LENGTH * CODE_SYMBOL_BITS / Byte.SIZE_BITS
+internal const val CODE_BYTES = CODE_LENGTH * CODE_SYMBOL_BITS / Byte.SIZE_BITS
 internal const val CODE_SEPARATORS = " -"
 internal val CODE_LOOKALIKES = mapOf('O' to '0', 'I' to '1', 'L' to '1')
+
+internal const val QR_METHOD_ID: Byte = 1
+internal const val TYPED_METHOD_ID: Byte = 2
+
+internal const val PAKE_GROUP_BITS = 3072
+internal const val PAKE_NUMBER_BYTES = PAKE_GROUP_BITS / Byte.SIZE_BITS
+internal const val PAKE_WATCH_ID = "tandem-watch"
+internal const val PAKE_PHONE_ID = "tandem-phone"
 
 internal const val PAIRING_QR_VERSION = 1
 internal const val PAIRING_QR_SEPARATOR = '.'
@@ -51,7 +61,6 @@ internal const val ENVELOPE_BODY = "b"
 
 private const val LABEL = "tandem-watch-link/v1/"
 internal const val COMMIT_LABEL = LABEL + "commit"
-internal const val CODE_LABEL = LABEL + "code"
 internal const val PAIR_TRANSCRIPT_LABEL = LABEL + "pair-transcript"
 internal const val LINK_KEY_LABEL = LABEL + "link-key"
 internal const val CONFIRM_KEY_LABEL = LABEL + "confirm-key"

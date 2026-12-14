@@ -7,6 +7,7 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import java.math.BigInteger
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.experimental.xor
 import kotlin.io.encoding.Base64
 import kotlin.test.assertTrue
@@ -138,12 +139,12 @@ class Rig(
     val loopback = LoopbackTransport()
     val handler = FakeHandler()
     val keys = MemoryKeys()
-    val server = LinkServer(handler, keys, FixedEntropy(phoneSeed), phoneVersions)
+    val server = LinkServer(handler, keys, FixedEntropy(phoneSeed), phoneVersions, EmptyCoroutineContext)
     val transport =
         object : LinkTransport {
             override suspend fun open(): LinkConnection = EditedConnection(loopback.open(), watchSide)
         }
-    val client = LinkClient(transport, FixedEntropy(watchSeed), watchVersions)
+    val client = LinkClient(transport, FixedEntropy(watchSeed), watchVersions, EmptyCoroutineContext)
     val outcomes = Channel<LinkFailure?>(Channel.UNLIMITED)
     val relay = Relay()
 

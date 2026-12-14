@@ -93,7 +93,9 @@ class LinkServerTest {
 
                     override fun close() = phone.close()
                 }
-            PlainChannel(watch).send(PairHello(listOf(1, 1), ByteArray(SHA256_BYTES), PairingMethod.QR_CODE))
+            PlainChannel(
+                watch,
+            ).send(PairHello(listOf(1, 1), ByteArray(SHA256_BYTES), PairingMethod.QR_CODE, ByteArray(KEM_PUBLIC_KEY_BYTES)))
 
             assertEquals(LinkFailure.CLOSED, server.serve(broken))
         }
