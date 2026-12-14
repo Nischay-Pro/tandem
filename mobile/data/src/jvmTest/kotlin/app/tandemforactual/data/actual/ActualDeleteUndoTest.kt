@@ -2,6 +2,7 @@ package app.tandemforactual.data.actual
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -146,7 +147,27 @@ class ActualDeleteUndoTest {
         val (flights, trips, deletion) = f.deleteIntoTrips()
         val at = f.justBefore(deletion, f.budgetRow(trips))
 
-        f.arriveLate(deletion, CrdtMessage(at, f.edits.budgetTable(), f.budgetRow(trips), "amount", CrdtValue.of(1L)))
+        f.arriveLate(deletion, CrdtMessage(at, f.edits.budgetTable(), f.budgetRow(trips), "amount", CrdtValue.of(10_500L)))
+
+        f.rejects(categoryChanged) { restoreCategory(deletion) }
+        f.assertStillDeleted(flights, trips)
+    }
+
+    @Test
+    fun aLateWriteThatEmptiesTheCategoryCanNotPassForNothingHavingBeenMoved() {
+        val f = editsFixture()
+        val group = f.spendingGroup()
+        val flights = f.edits.createCategory(group, "Flights")
+        val trips = f.edits.createCategory(group, "Trips")
+        f.edits.setBudgetAmount(trips, month, 10_500)
+        f.edits.setBudgetAmount(flights, month, 700)
+        f.forgetAmountWrites(f.budgetRow(trips))
+        f.edits.writer.update("notes", flights, mapOf("note" to "Booked"))
+        val deletion = checkNotNull(f.edits.deleteCategory(flights, trips))
+        val at = f.justBefore(deletion, f.budgetRow(flights))
+
+        f.arriveLate(deletion, CrdtMessage(at, f.edits.budgetTable(), f.budgetRow(flights), "amount", CrdtValue.of(0L)))
+        assertEquals(0L, f.one("SELECT amount FROM ${f.edits.budgetTable()} WHERE id = ?", f.budgetRow(flights))!!["amount"])
 
         f.rejects(categoryChanged) { restoreCategory(deletion) }
         f.assertStillDeleted(flights, trips)
@@ -220,7 +241,7 @@ class ActualDeleteUndoTest {
         schedules.rename(id, "Undo test rent")
         val ruleId = f.one("SELECT rule FROM schedules WHERE id = ?", id)!!["rule"] as String
         val before = f.scheduleRows(id, ruleId)
-        f.rejects(scheduleChanged) { schedules.restore(id) }
+        assertEquals(SCHEDULE_RESTORE_CHANGED, assertFailsWith<ActualEditException> { schedules.restore(id) }.code)
         f.rejects("Schedule does not exist in this budget") { schedules.restore("missing") }
 
         schedules.delete(id)
@@ -238,7 +259,8 @@ class ActualDeleteUndoTest {
                 put("date", "2026-11-21")
             },
         )
-        f.rejects("A schedule with this name already exists") { schedules.restore(id) }
+        val taken = assertFailsWith<ActualEditException> { schedules.restore(id) }
+        assertEquals("A schedule with this name already exists" to SCHEDULE_RESTORE_NAME_TAKEN, taken.message to taken.code)
     }
 
     @Test

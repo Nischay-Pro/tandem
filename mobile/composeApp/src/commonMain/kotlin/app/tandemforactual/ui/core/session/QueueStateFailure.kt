@@ -107,6 +107,11 @@ private fun BudgetReorderQueueState.failedMovesFor(move: QueuedBudgetReorder): L
                     move.itemId in queued.desiredOrder
             queued == move || (queued.budgetId == move.budgetId && related)
         }
+    } else if (move.kind == BudgetReorderKind.DELETE_CATEGORY) {
+        moves.filter { queued ->
+            queued == move ||
+                (queued.kind == BudgetReorderKind.RESTORE_CATEGORY && queued.budgetId == move.budgetId && queued.itemId == move.itemId)
+        }
     } else {
         listOf(move)
     }

@@ -38,9 +38,11 @@ import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SKIP_ACTION
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
+import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -141,7 +143,9 @@ internal fun SyncNeedsReviewSection(
             val schedule = liveSchedules.firstOrNull { it.id == operation.recordId }
             SyncChangeRow(
                 title = scheduleActionTitle(operation.action, schedule?.name),
-                summary = scheduleActionSummary(operation.action, schedule, state),
+                summary =
+                    scheduleRestoreRefusal(operation.lastErrorCode.takeIf { operation.status == REJECTED_STATUS })?.resolve()
+                        ?: scheduleActionSummary(operation.action, schedule, state),
                 status = stringResource(writeStatusLabel(operation.status)),
                 isRejected = operation.status == REJECTED_STATUS,
                 attention = true,

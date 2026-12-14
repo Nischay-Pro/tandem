@@ -1,10 +1,15 @@
 package app.tandemforactual.ui.core.session.budget
 
 import app.tandemforactual.data.store.cancelQueuedBudgetMutation
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.resolveCategoryId
 import app.tandemforactual.ui.core.session.withdraw
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
+import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -28,7 +33,16 @@ internal suspend fun BudgetEditQueue.undoBudgetCategoryDelete(
                     } ?: return@withLock false
                 if (!recoverExpected({ repository.cancelQueuedBudgetMutation(waiting.operationId) }) { false }) return@withLock false
                 budgetReorderQueueState = budgetReorderQueueState.withdraw(waiting)
-                persistBudgetReorderQueueNow(budgetReorderQueueState)
+                recoverExpected({ persistBudgetReorderQueueNow(budgetReorderQueueState) }) { error ->
+                    host.feedback.setBudgetActionMessage(
+                        text = localStorageFailureMessage(error, uiText(Res.string.session_change_save_failed)),
+                        actionLabel = uiText(Res.string.sync_try_again),
+                        retryAction = {
+                            persistCurrentBudgetReorderQueue()
+                            true
+                        },
+                    )
+                }
                 true
             }
     return dropped || enqueueBudgetCategoryRestore(budgetId, categoryId, encryptionPassword)

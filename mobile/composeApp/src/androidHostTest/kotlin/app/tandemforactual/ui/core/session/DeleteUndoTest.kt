@@ -4,6 +4,8 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_NAME_TAKEN
+import app.tandemforactual.data.actual.SCHEDULE_RESTORE_CHANGED
+import app.tandemforactual.data.actual.SCHEDULE_RESTORE_NAME_TAKEN
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
@@ -19,6 +21,7 @@ import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.restoreBudgetCategory
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
+import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.state.AppRoute
@@ -38,6 +41,8 @@ import app.tandemforactual.ui.generated.resources.session_category_restore_chang
 import app.tandemforactual.ui.generated.resources.session_category_restore_name_taken
 import app.tandemforactual.ui.generated.resources.session_category_restore_unavailable
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
+import app.tandemforactual.ui.generated.resources.session_schedule_restore_changed
+import app.tandemforactual.ui.generated.resources.session_schedule_restore_name_taken
 import app.tandemforactual.ui.generated.resources.session_undo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -162,6 +167,19 @@ class DeleteUndoTest {
         }
 
     @Test
+    fun aRejectedCategoryDeleteTakesTheUndoQueuedBehindItWithIt() {
+        fun move(kind: BudgetReorderKind) = QueuedBudgetReorder("budget-1", "category-food", kind, "food", null, emptyList(), null)
+        val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+        val other = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
+        val queue = BudgetReorderQueueState().enqueue(delete).enqueue(move(BudgetReorderKind.RESTORE_CATEGORY)).enqueue(other)
+
+        val failed = queue.failHead(delete, uiText(Res.string.session_mutation_failed_restore_category))
+
+        assertEquals(listOf(other), failed.moves)
+        assertEquals(emptySet(), failed.deletedCategoryIdsFor("budget-1"))
+    }
+
+    @Test
     fun aCategoryRestoreWithoutTheDeletesRecordIsRefusedWithItsReason(): Unit =
         runBlocking {
             val client = TandemApiClient()
@@ -182,6 +200,9 @@ class DeleteUndoTest {
             assertEquals(unavailable, categoryRestoreRefusal(outcome.errorCode))
             assertEquals(unavailable, budgetMutationFailureMessage(outcome.errorCode))
             assertEquals(uiText(Res.string.session_category_restore_changed), budgetMutationFailureMessage(CATEGORY_RESTORE_CHANGED))
+            assertEquals(uiText(Res.string.session_schedule_restore_changed), scheduleRestoreRefusal(SCHEDULE_RESTORE_CHANGED))
+            assertEquals(uiText(Res.string.session_schedule_restore_name_taken), scheduleRestoreRefusal(SCHEDULE_RESTORE_NAME_TAKEN))
+            assertNull(scheduleRestoreRefusal(INVALID_REQUEST_ERROR_CODE))
             val restoreKind = BudgetReorderKind.RESTORE_CATEGORY
             assertEquals(
                 uiText(Res.string.session_category_restore_name_taken),
