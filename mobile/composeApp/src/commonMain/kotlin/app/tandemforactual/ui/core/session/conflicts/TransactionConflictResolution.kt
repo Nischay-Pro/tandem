@@ -98,6 +98,11 @@ internal interface ConflictResolutionSync {
     ): BudgetSyncSummary?
 }
 
+internal data class ConflictResolutionOutcome(
+    val message: UiText,
+    val saved: Boolean,
+)
+
 internal class TransactionConflictResolution(
     private val store: ConflictResolutionStore,
     private val sync: ConflictResolutionSync,
@@ -110,13 +115,21 @@ internal class TransactionConflictResolution(
         keepDeviceVersion: Boolean,
         encryptionPassword: String?,
         reviewedRevision: String,
-    ): UiText =
+    ): UiText = resolveOutcome(budgetId, operationId, keepDeviceVersion, encryptionPassword, reviewedRevision).message
+
+    suspend fun resolveOutcome(
+        budgetId: String,
+        operationId: String,
+        keepDeviceVersion: Boolean,
+        encryptionPassword: String?,
+        reviewedRevision: String,
+    ): ConflictResolutionOutcome =
         recoverExpected(
             {
                 run {
                     when (val review = reviewConflict(budgetId, operationId, encryptionPassword, reviewedRevision)) {
                         is ConflictReview.Settled -> {
-                            review.message
+                            ConflictResolutionOutcome(review.message, saved = false)
                         }
 
                         is ConflictReview.Reviewed -> {
@@ -124,14 +137,16 @@ internal class TransactionConflictResolution(
                                 keepDeviceVersion(budgetId, operationId, encryptionPassword, review)
                             } else {
                                 store.discardWrite(operationId)
-                                uiText(Res.string.session_conflict_kept_actual)
+                                ConflictResolutionOutcome(uiText(Res.string.session_conflict_kept_actual), saved = true)
                             }
                         }
                     }
                 }
             },
             { error ->
-                if (error is InvalidLocalWriteException) invalidWriteMessage(error) else uiText(Res.string.session_conflict_unconfirmed)
+                val message =
+                    if (error is InvalidLocalWriteException) invalidWriteMessage(error) else uiText(Res.string.session_conflict_unconfirmed)
+                ConflictResolutionOutcome(message, saved = false)
             },
         )
 
@@ -166,7 +181,7 @@ internal class TransactionConflictResolution(
         operationId: String,
         encryptionPassword: String?,
         review: ConflictReview.Reviewed,
-    ): UiText {
+    ): ConflictResolutionOutcome {
         val (operation, current, revision) = review
         val baseJson = current.remoteJson
         val base = baseJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
@@ -174,19 +189,19 @@ internal class TransactionConflictResolution(
         return when {
             current.remoteDeleted && operation.action == LocalWriteAction.DELETE.name -> {
                 store.discardWrite(operationId)
-                uiText(Res.string.session_conflict_deleted)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_deleted), saved = true)
             }
 
             current.remoteDeleted || baseJson == null -> {
-                uiText(Res.string.session_conflict_no_latest)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_no_latest), saved = false)
             }
 
             base == null -> {
-                uiText(Res.string.session_conflict_latest_unreadable)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_latest_unreadable), saved = false)
             }
 
             operation.action == LocalWriteAction.UPDATE.name && patch == null -> {
-                uiText(Res.string.session_conflict_edit_unreadable)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_edit_unreadable), saved = false)
             }
 
             else -> {
@@ -197,7 +212,7 @@ internal class TransactionConflictResolution(
                     replacementWriteRequest(replacementId, budgetId, operationId, operation, action, revision, baseJson, patch, rebased),
                 )
                 val summary = sync.synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
-                conflictResolutionMessage(store.findWrite(replacementId), action, summary)
+                conflictResolutionOutcome(store.findWrite(replacementId), action, summary)
             }
         }
     }
@@ -245,46 +260,52 @@ internal class TransactionConflictResolution(
             supersedesConflictOperationId = operationId,
         )
 
-    private fun conflictResolutionMessage(
+    private fun conflictResolutionOutcome(
         resolvedWrite: OutboxOperationEntity?,
         action: LocalWriteAction,
         summary: BudgetSyncSummary?,
-    ): UiText =
+    ): ConflictResolutionOutcome =
         when (resolvedWrite?.status) {
             COMMITTED_STATUS -> {
-                if (action == LocalWriteAction.DELETE) {
-                    uiText(Res.string.session_conflict_confirmed_deletion)
-                } else {
-                    uiText(Res.string.session_conflict_confirmed_edit)
-                }
+                val message =
+                    if (action == LocalWriteAction.DELETE) {
+                        uiText(Res.string.session_conflict_confirmed_deletion)
+                    } else {
+                        uiText(Res.string.session_conflict_confirmed_edit)
+                    }
+                ConflictResolutionOutcome(message, saved = true)
             }
 
             QUEUED_STATUS -> {
-                uiText(Res.string.session_conflict_unconfirmed)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_unconfirmed), saved = false)
             }
 
             CONFLICT_STATUS -> {
-                uiText(Res.string.session_conflict_another_difference)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_another_difference), saved = false)
             }
 
             UNCERTAIN_STATUS, SENDING_STATUS -> {
-                uiText(Res.string.session_conflict_check_status)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_check_status), saved = false)
             }
 
             REJECTED_STATUS -> {
-                if (resolvedWrite.lastErrorCode == SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE) {
-                    uiText(Res.string.session_conflict_split_child)
-                } else {
-                    uiText(Res.string.session_conflict_kept_previous)
-                }
+                val message =
+                    if (resolvedWrite.lastErrorCode == SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE) {
+                        uiText(Res.string.session_conflict_split_child)
+                    } else {
+                        uiText(Res.string.session_conflict_kept_previous)
+                    }
+                ConflictResolutionOutcome(message, saved = false)
             }
 
             else -> {
-                if (summary == null) {
-                    uiText(Res.string.session_conflict_unconfirmed)
-                } else {
-                    uiText(Res.string.session_conflict_unconfirmed)
-                }
+                val message =
+                    if (summary == null) {
+                        uiText(Res.string.session_conflict_unconfirmed)
+                    } else {
+                        uiText(Res.string.session_conflict_unconfirmed)
+                    }
+                ConflictResolutionOutcome(message, saved = false)
             }
         }
 }
