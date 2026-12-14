@@ -7,10 +7,12 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import java.math.BigInteger
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.experimental.xor
 import kotlin.io.encoding.Base64
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -78,6 +80,7 @@ class FakeHandler : LinkServerHandler {
 class MemoryKeys : LinkKeyStore {
     val stored = mutableMapOf<String, ByteArray>()
     var failure: Exception? = null
+    var storing: CompletableDeferred<Unit>? = null
 
     override suspend fun key(linkId: String): ByteArray? {
         failure?.let { throw it }
@@ -85,8 +88,28 @@ class MemoryKeys : LinkKeyStore {
     }
 
     override suspend fun store(credentials: LinkCredentials) {
+        storing?.await()
         failure?.let { throw it }
         stored[credentials.linkId] = credentials.key
+    }
+}
+
+/** Carries what the watch shows to the phone's prompt, as the user would; [edit] changes it on the way. */
+class Relay(
+    var edit: (String) -> String = { it },
+) {
+    private val shown = Channel<String>(Channel.UNLIMITED)
+    val seen = mutableListOf<String>()
+    val methods = mutableListOf<PairingMethod>()
+
+    fun show(text: String) {
+        seen += text
+        shown.trySend(text)
+    }
+
+    suspend fun proof(method: PairingMethod): String {
+        methods += method
+        return edit(shown.receive())
     }
 }
 
@@ -116,13 +139,14 @@ class Rig(
     val loopback = LoopbackTransport()
     val handler = FakeHandler()
     val keys = MemoryKeys()
-    val server = LinkServer(handler, keys, FixedEntropy(phoneSeed), phoneVersions)
+    val server = LinkServer(handler, keys, FixedEntropy(phoneSeed), phoneVersions, EmptyCoroutineContext)
     val transport =
         object : LinkTransport {
             override suspend fun open(): LinkConnection = EditedConnection(loopback.open(), watchSide)
         }
-    val client = LinkClient(transport, FixedEntropy(watchSeed), watchVersions)
+    val client = LinkClient(transport, FixedEntropy(watchSeed), watchVersions, EmptyCoroutineContext)
     val outcomes = Channel<LinkFailure?>(Channel.UNLIMITED)
+    val relay = Relay()
 
     init {
         scope.backgroundScope.launch {
@@ -130,9 +154,13 @@ class Rig(
         }
     }
 
-    suspend fun pair(): LinkCredentials {
-        server.openPairing { true }
-        return client.pair { true }
+    fun openPairing(): PairingWindow = server.openPairing(relay::proof)
+
+    suspend fun pairWatch(method: PairingMethod = PairingMethod.QR_CODE): LinkCredentials = client.pair(method, relay::show)
+
+    suspend fun pair(method: PairingMethod = PairingMethod.QR_CODE): LinkCredentials {
+        openPairing()
+        return pairWatch(method)
     }
 }
 

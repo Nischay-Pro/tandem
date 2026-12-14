@@ -1,7 +1,9 @@
 package app.tandemforactual.watch.link
 
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,13 +21,18 @@ internal sealed interface ServerEvent {
     ) : ServerEvent
 }
 
-/** The phone's end of the link: pairs new watches, authenticates linked ones and hands their requests to [handler]. */
+/**
+ * The phone's end of the link: pairs new watches, authenticates linked ones and hands their requests to [handler]. A
+ * typed-code pairing runs its J-PAKE arithmetic on [pakeContext].
+ */
 class LinkServer(
     private val handler: LinkServerHandler,
     private val keys: LinkKeyStore,
     private val entropy: LinkEntropy,
     private val versions: VersionRange,
+    pakeContext: CoroutineContext = Dispatchers.Default,
 ) {
+    private val environment = PairingEnvironment(entropy, pakeContext)
     private val events =
         MutableSharedFlow<ServerEvent>(extraBufferCapacity = SERVER_EVENT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val pairing = MutableStateFlow<PairingWindow?>(null)
@@ -53,8 +60,11 @@ class LinkServer(
      */
     suspend fun serve(connection: LinkConnection): LinkFailure? = contained(connection) { route(it) }
 
-    /** Lets one new watch pair until it links, the window closes or [MAX_PAIRING_ATTEMPTS] attempts fail. */
-    fun openPairing(approve: suspend (String) -> Boolean): PairingWindow = PairingWindow(approve).also { pairing.value = it }
+    /**
+     * Lets one new watch pair until it links, the window closes or [MAX_PAIRING_ATTEMPTS] attempts fail. [proof] asks the
+     * user for the watch's QR code or code; see [PairingWindow].
+     */
+    fun openPairing(proof: suspend (PairingMethod) -> String?): PairingWindow = PairingWindow(proof).also { pairing.value = it }
 
     /** Pushes the current summary to every subscribed watch whose copy is out of date. */
     fun summaryChanged() {
@@ -89,12 +99,13 @@ class LinkServer(
                 ?: reject(channel, ErrorCode.BUSY)
         var linked = false
         try {
-            val credentials = phonePairing(channel, hello, version, entropy) { window.approve(it) && window.isOpen }
-            if (!window.isOpen) linkFailure(LinkFailure.REJECTED)
-            keys.store(credentials)
-            linked = window.linked()
+            channel.phonePairing(hello, version, environment, window.proof) { credentials ->
+                if (!window.claim()) linkFailure(LinkFailure.REJECTED)
+                keys.store(credentials)
+                linked = true
+            }
         } finally {
-            if (!linked) window.failed()
+            if (linked) window.linked() else window.failed()
             window.attempt.unlock()
         }
     }
