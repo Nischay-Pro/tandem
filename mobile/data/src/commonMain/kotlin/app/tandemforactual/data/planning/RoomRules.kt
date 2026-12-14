@@ -65,7 +65,7 @@ internal object RoomRules {
     ): Boolean =
         year !in profile.limitOverrides &&
             plan == AuSuperNonConcessional &&
-            superBalance?.let { AuSuperNonConcessional.bringForward(year, it) } == BringForward.NIL_CAP
+            superBalance?.let { AuSuperNonConcessional.bringForward(year, it, profile.ageIn(year)) } == BringForward.NIL_CAP
 
     fun fhsaYear(
         profile: RetirementProfile,

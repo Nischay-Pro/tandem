@@ -50,7 +50,9 @@ object AuSuperNonConcessional : RetirementPlan() {
     fun bringForward(
         year: Int,
         balanceMinor: Long,
+        age: Int? = null,
     ): BringForward {
+        if (age != null && !canPayIn(age)) return BringForward.NIL_CAP
         val cap = limitFor(year).limit.standardMinor
         val transferCap = transferBalanceCap(year)
         return when {
@@ -65,7 +67,8 @@ object AuSuperNonConcessional : RetirementPlan() {
     fun bringForwardCap(
         year: Int,
         balanceMinor: Long,
-    ): Long = limitFor(year).limit.standardMinor * bringForward(year, balanceMinor).years
+        age: Int? = null,
+    ): Long = limitFor(year).limit.standardMinor * bringForward(year, balanceMinor, age).years
 
     /**
      * Whether you can still pay in during a financial year starting in the calendar year you reach [age]: a fund can accept
