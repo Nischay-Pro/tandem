@@ -59,7 +59,7 @@ internal fun monthlyMoneyPoints(
             monthId,
             month?.let { formatMonth(it.year, it.month) } ?: monthId,
             total?.incomeMinor ?: 0,
-            (total?.spendingMinor ?: 0).coerceAtLeast(0L),
+            total?.spendingMinor ?: 0L,
         )
     }
 }

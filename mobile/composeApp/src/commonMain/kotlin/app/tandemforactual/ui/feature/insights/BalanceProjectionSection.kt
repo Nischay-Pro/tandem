@@ -159,7 +159,7 @@ private fun rememberProjectionModel(
     return remember(history, events, start, months, today) {
         history?.let { nets ->
             val yearAhead = ActualDates.addDays(today, 365)
-            val scheduled = events.filter { it.overdueSince == null && it.date <= yearAhead }.sumOf { it.amountMinor } / 12
+            val scheduled = events.filter { it.overdueSince == null && it.date < yearAhead }.sumOf { it.amountMinor } / 12
             val flow = BalanceProjections.unscheduled(nets, scheduled)
             val dated = events.map { it.date to it.amountMinor }
             ProjectionModel(BalanceProjections.project(start, today, BalanceProjections.daysIn(months), dated, flow), flow)
