@@ -20,7 +20,7 @@ fun ActualScheduleEdits.restore(id: String) =
         val deleted = db.lastWriteTo("schedules", id, "tombstone")?.let(ActualTimestamp::parse)
         val ruleDeleted = db.lastWriteTo("rules", ruleId, "tombstone")?.let(ActualTimestamp::parse)
         val node = writer.clock.clock.timestamp.node
-        val together = deleted?.node == node && ruleDeleted?.node == node && deleted?.millis == ruleDeleted?.millis
+        val together = deleted?.node == node && ruleDeleted?.node == node && deleted.millis == ruleDeleted.millis
         if (!truthy(schedule["tombstone"]) || !truthy(rule?.get("tombstone")) || !together) fail(NOT_RESTORABLE, SCHEDULE_RESTORE_CHANGED)
         val name = (schedule["name"] as String?)?.trim()
         if (name != null && schedules().nameTaken(id, name)) fail(SCHEDULE_NAME_TAKEN, SCHEDULE_RESTORE_NAME_TAKEN)
