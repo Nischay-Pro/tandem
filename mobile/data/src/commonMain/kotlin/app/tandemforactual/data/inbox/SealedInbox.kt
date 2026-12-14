@@ -2,8 +2,11 @@ package app.tandemforactual.data.inbox
 
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** A budget's inbox on this device: one line per sealed entry or withdrawal, each appended whole. */
 interface InboxFile {
@@ -30,6 +33,7 @@ class SealedInbox(
     private val file: InboxFile,
     private val budgetId: String,
     private val kem: MlKem? = platformMlKem(),
+    private val cryptoDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     suspend fun seal(
         publicKey: ByteArray,
@@ -37,7 +41,8 @@ class SealedInbox(
     ): String =
         lock.withLock {
             val entryId = SealedBox.newEntryId()
-            file.append(ENTRY + Base64.encode(SealedBox.seal(publicKey, budgetId, entryId, payload, kem)))
+            val sealed = withContext(cryptoDispatcher) { SealedBox.seal(publicKey, budgetId, entryId, payload, kem) }
+            file.append(ENTRY + Base64.encode(sealed))
             entryId
         }
 
@@ -73,7 +78,7 @@ class SealedInbox(
                 if (header != null && (header.entryId in withdrawn || keyring.isApplied(header.entryId))) return@forEach
                 val opened =
                     try {
-                        sealed?.let { open(keys[header?.keyId], it) }
+                        sealed?.let { withContext(cryptoDispatcher) { open(keys[header?.keyId], it) } }
                     } catch (_: MlKemUnavailableException) {
                         waiting = true
                         return@forEach
