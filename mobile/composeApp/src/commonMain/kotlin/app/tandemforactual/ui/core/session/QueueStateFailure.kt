@@ -21,6 +21,14 @@ internal fun BudgetReorderQueueState.withdraw(move: QueuedBudgetReorder): Budget
     return copy(moves = remainingMoves, statuses = statuses + withdrawn).clearFailedCategoryOverrides(listOf(move), remainingMoves)
 }
 
+/** Drops the undo queued behind a category delete that Actual rejected: with nothing deleted, there's nothing to undo. */
+internal fun BudgetReorderQueueState.withoutUndoOf(delete: QueuedBudgetReorder): BudgetReorderQueueState {
+    if (delete.kind != BudgetReorderKind.DELETE_CATEGORY) return this
+    return moves
+        .filter { it.kind == BudgetReorderKind.RESTORE_CATEGORY && it.budgetId == delete.budgetId && it.itemId == delete.itemId }
+        .fold(this) { queue, restore -> queue.withdraw(restore) }
+}
+
 internal fun BudgetReorderQueueState.clearCompletedVisibilityOverrides(budgetId: String): BudgetReorderQueueState {
     val pendingCategoryIds =
         moves
@@ -106,11 +114,6 @@ private fun BudgetReorderQueueState.failedMovesFor(move: QueuedBudgetReorder): L
                     queued.parentGroupId == move.itemId ||
                     move.itemId in queued.desiredOrder
             queued == move || (queued.budgetId == move.budgetId && related)
-        }
-    } else if (move.kind == BudgetReorderKind.DELETE_CATEGORY) {
-        moves.filter { queued ->
-            queued == move ||
-                (queued.kind == BudgetReorderKind.RESTORE_CATEGORY && queued.budgetId == move.budgetId && queued.itemId == move.itemId)
         }
     } else {
         listOf(move)

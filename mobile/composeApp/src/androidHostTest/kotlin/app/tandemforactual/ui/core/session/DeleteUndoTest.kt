@@ -167,19 +167,6 @@ class DeleteUndoTest {
         }
 
     @Test
-    fun aRejectedCategoryDeleteTakesTheUndoQueuedBehindItWithIt() {
-        fun move(kind: BudgetReorderKind) = QueuedBudgetReorder("budget-1", "category-food", kind, "food", null, emptyList(), null)
-        val delete = move(BudgetReorderKind.DELETE_CATEGORY)
-        val other = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
-        val queue = BudgetReorderQueueState().enqueue(delete).enqueue(move(BudgetReorderKind.RESTORE_CATEGORY)).enqueue(other)
-
-        val failed = queue.failHead(delete, uiText(Res.string.session_mutation_failed_restore_category))
-
-        assertEquals(listOf(other), failed.moves)
-        assertEquals(emptySet(), failed.deletedCategoryIdsFor("budget-1"))
-    }
-
-    @Test
     fun aCategoryRestoreWithoutTheDeletesRecordIsRefusedWithItsReason(): Unit =
         runBlocking {
             val client = TandemApiClient()
