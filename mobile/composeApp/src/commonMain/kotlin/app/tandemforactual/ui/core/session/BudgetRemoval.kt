@@ -33,6 +33,15 @@ internal suspend fun TandemMobileSession.removeBudgetFromDevice(
     vault: EncryptedBudgetVault?,
 ): UiText? {
     removeBudgetBlocker(budgetId)?.let { return it }
+    eraseBudgetFromDevice(budgetId, vault)
+    return null
+}
+
+/** Erases everything this device holds for [budgetId]: its records, edits, planning, keys and encrypted copy. */
+internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
+    budgetId: String,
+    vault: EncryptedBudgetVault?,
+) {
     listOfNotNull(
         mainStorage?.database,
         budgetStorage?.takeIf { it.budgetId == budgetId }?.database,
@@ -46,7 +55,6 @@ internal suspend fun TandemMobileSession.removeBudgetFromDevice(
     planning.keyring.forget(budgetId)
     cachedBudgets = cachedBudgets.filterNot { it.budgetId == budgetId }
     loadLocalRecords(budgetId)
-    return null
 }
 
 /**

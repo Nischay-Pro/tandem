@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
@@ -39,6 +40,7 @@ import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_read_only_actual
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
+import app.tandemforactual.ui.generated.resources.session_read_only_other_server
 import app.tandemforactual.ui.generated.resources.session_read_only_sample
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +61,7 @@ internal class TandemMobileSession(
     internal val revokeCurrentDeviceForSignOut: suspend () -> Unit = { apiClient.revokeCurrentDevice() },
     override val writeLock: SessionWriteLock = SessionWriteLock(database),
     internal val savedServerStore: DeviceCredentialStore? = null,
-    internal val newServerClient: () -> TandemApiClient = { TandemApiClient() },
+    internal val newServerClient: () -> TandemApiClient = { TandemApiClient(writeLock = ReadingOnly) },
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -203,6 +205,21 @@ internal class TandemMobileSession(
     var serverSwitchError by mutableStateOf<UiText?>(null)
         internal set
 
+    /** Budgets on this device from another server than the signed-in one, which stay out of its list. */
+    var otherServerBudgetIds by mutableStateOf<Set<String>>(emptySet())
+        internal set
+
+    var isSwitchingServer by mutableStateOf(false)
+        internal set
+
+    internal val serverSwitchMutex = Mutex()
+
+    /** True from "Add another server" until its sign-in ends. It and [addServerHeaders] are kept in [savedServerStore]. */
+    var addingServer by mutableStateOf(false)
+        internal set
+
+    internal var addServerHeaders: Map<String, String> = emptyMap()
+
     var signInError by mutableStateOf<UiText?>(null)
         internal set
 
@@ -293,6 +310,7 @@ internal class TandemMobileSession(
                 ReadOnlyReason.SAMPLE_BUDGET -> uiText(Res.string.session_read_only_sample)
                 ReadOnlyReason.ACTUAL_UNSUPPORTED -> uiText(Res.string.session_read_only_actual)
                 ReadOnlyReason.LOCKED -> uiText(Res.string.session_read_only_mode)
+                ReadOnlyReason.OTHER_SERVER -> uiText(Res.string.session_read_only_other_server)
             }
         transactions.showReadOnlyNotice(reason)
         return true

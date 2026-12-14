@@ -7,7 +7,7 @@ import kotlinx.serialization.json.put
 /** False while the budget is read-only, so the mutation waits on this device until it's unlocked. */
 suspend fun LocalBudgetRepository.beginBudgetMutation(operationId: String): Boolean {
     requireIdentifier(operationId, "operationId")
-    if (writeLock.isLocked()) return false
+    if (!canSendOperation(operationId)) return false
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: return@withWriteTransaction false
@@ -77,7 +77,7 @@ suspend fun LocalBudgetRepository.returnBudgetMutationToQueue(
     )
 
 suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(operationId: String): OutboxOperationEntity {
-    writeLock.requireWritable()
+    requireWritableOperation(operationId)
     return updateBudgetMutationStatus(
         operationId = operationId,
         fromStatuses = setOf("uncertain", "conflict"),

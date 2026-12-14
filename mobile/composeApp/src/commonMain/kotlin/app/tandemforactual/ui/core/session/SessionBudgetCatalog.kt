@@ -121,8 +121,9 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
         cachedBudgets = emptyList()
         return emptyList()
     }
+    val otherServers = budgetsFromOtherServers().also { otherServerBudgetIds = it }
     val cached =
-        localRepository.findCachedBudgetIds().map { budgetId ->
+        localRepository.findCachedBudgetIds().filterNot { it in otherServers }.map { budgetId ->
             val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode
             BudgetCatalogItem(
                 budgetId = budgetId,
@@ -141,6 +142,7 @@ internal suspend fun TandemMobileSession.hasCachedBudgetSnapshot(budgetId: Strin
     budgetId.isNotBlank() &&
         budgetId == budgetId.trim() &&
         isCurrentIdentityCacheOwner() &&
+        budgetId !in budgetsFromOtherServers() &&
         repository?.hasCachedSnapshot(budgetId) == true
 
 internal suspend fun TandemMobileSession.refreshServerCapabilities(force: Boolean = false) {

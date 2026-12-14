@@ -1,57 +1,49 @@
 package app.tandemforactual.ui.core.session
 
-import app.tandemforactual.api.client.AuthenticatedDevice
-import app.tandemforactual.api.client.TandemApiClient
-import app.tandemforactual.api.client.TandemApiException
-import app.tandemforactual.api.client.exportStoredSession
-import app.tandemforactual.api.client.listBudgets
-import app.tandemforactual.api.client.signInWithPassword
-import app.tandemforactual.api.client.signInWithToken
-import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
-import app.tandemforactual.ui.core.format.serverAddressHost
-import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.session_add_server_already_signed_in
-import app.tandemforactual.ui.generated.resources.session_saved_servers_save_failed
-import app.tandemforactual.ui.generated.resources.session_sign_in_expired
-import app.tandemforactual.ui.generated.resources.session_sign_in_failed
-import app.tandemforactual.ui.generated.resources.session_sign_in_finish_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.StringResource
 
 internal suspend fun TandemMobileSession.loadSavedServers() {
     val store = savedServerStore ?: return
-    savedServers =
+    val state =
         try {
             decodeSavedServers(withContext(Dispatchers.Default) { store.read() })
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            emptyList()
+            SavedServerState()
         }
+    useSavedServerState(state)
 }
 
-internal suspend fun TandemMobileSession.saveSavedServers(servers: List<SavedServer>): Boolean {
+private fun TandemMobileSession.useSavedServerState(state: SavedServerState) {
+    savedServers = state.servers
+    addingServer = state.addingServerHeaders != null
+    addServerHeaders = state.addingServerHeaders.orEmpty()
+}
+
+/** Writes [state] to the saved-servers store, and uses it once it's saved. False when it couldn't be saved. */
+private suspend fun TandemMobileSession.writeSavedServerState(state: SavedServerState): Boolean {
     val store = savedServerStore
     try {
         if (store != null) {
-            withContext(Dispatchers.Default) { if (servers.isEmpty()) store.clear() else store.write(encodeSavedServers(servers)) }
+            withContext(Dispatchers.Default) { if (state == SavedServerState()) store.clear() else store.write(encodeSavedServers(state)) }
         }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
         return false
     }
-    savedServers = servers
+    useSavedServerState(state)
     return true
 }
 
-/** Forgets every saved server, as signing out of the device does. */
-internal suspend fun TandemMobileSession.forgetSavedServers() {
-    saveSavedServers(emptyList())
-}
+internal suspend fun TandemMobileSession.saveSavedServers(servers: List<SavedServer>): Boolean =
+    writeSavedServerState(SavedServerState(servers, addServerHeaders.takeIf { addingServer }))
+
+/** Forgets every saved server, as signing out of the device does. False when their sign-ins are still stored. */
+internal suspend fun TandemMobileSession.forgetSavedServers(): Boolean = writeSavedServerState(SavedServerState())
 
 /** The signed-in server no longer needs a saved entry once it is the one in use. */
 internal suspend fun TandemMobileSession.dropSavedServer(serverUrl: String?) {
@@ -59,85 +51,25 @@ internal suspend fun TandemMobileSession.dropSavedServer(serverUrl: String?) {
     if (remaining.size != savedServers.size) saveSavedServers(remaining)
 }
 
-internal suspend fun TandemMobileSession.addServerWithPassword(
-    serverUrl: String,
-    password: String,
-    deviceName: String,
-    headers: Map<String, String>,
-): Boolean = addServer(serverUrl, headers) { signInWithPassword(serverUrl, password, deviceName) }
-
-internal suspend fun TandemMobileSession.addServerWithApiKey(
-    serverUrl: String,
-    key: String,
-    headers: Map<String, String>,
-): Boolean = addServer(serverUrl, headers, usingApiKey = true) { signInWithToken(serverUrl, key) }
-
-internal suspend fun TandemMobileSession.completeAddServerOpenId(
-    serverUrl: String,
-    code: String,
-    callbackState: String,
-    headers: Map<String, String>,
-): Boolean {
-    val verifier = openIdLoginProofState.takeVerifierForCallback(serverUrl, callbackState)
-    openIdLoginProofState.clear()
-    if (verifier == null) {
-        signInError = uiText(Res.string.session_sign_in_expired)
-        return false
+/** Starts "Add another server". Its sign-in uses a client of its own, so the signed-in server keeps its headers. */
+internal suspend fun TandemMobileSession.beginAddingServer() {
+    if (!writeSavedServerState(SavedServerState(savedServers, emptyMap()))) {
+        addingServer = true
+        addServerHeaders = emptyMap()
     }
-    return addServer(serverUrl, headers, failure = Res.string.session_sign_in_finish_failed) { signInWithToken(serverUrl, code) }
 }
 
-/**
- * Signs in to another server with a client of its own, so the signed-in server, its open budget and its local data stay
- * as they are. The new server is saved with its budgets and is switched to only when one of them is opened.
- */
-private suspend fun TandemMobileSession.addServer(
-    serverUrl: String,
-    headers: Map<String, String>,
-    usingApiKey: Boolean = false,
-    failure: StringResource = Res.string.session_sign_in_failed,
-    attempt: suspend TandemApiClient.() -> AuthenticatedDevice,
-): Boolean {
-    signInError = null
-    isSigningIn = true
-    val host = serverAddressHost(serverUrl)
-    return try {
-        val server =
-            newServerClient().use { client ->
-                client.customHeaders = headers
-                val device = client.attempt()
-                val url = client.currentServerUrl ?: serverUrl
-                SavedServer(url, client.exportStoredSession().orEmpty(), budgetCacheOwner(url, device.principalId), client.listBudgets())
-            }
-        when {
-            isAuthenticated && sameServer(server.serverUrl, apiClient.currentServerUrl) -> {
-                signInError = uiText(Res.string.session_add_server_already_signed_in)
-                false
-            }
+/** Keeps the headers typed for the server being added, so a browser sign-in that restarts the app still sends them. */
+internal suspend fun TandemMobileSession.rememberAddServerHeaders(headers: Map<String, String>) {
+    if (!addingServer || headers == addServerHeaders) return
+    if (!writeSavedServerState(SavedServerState(savedServers, headers))) addServerHeaders = headers
+}
 
-            !saveSavedServers(savedServers.filterNot { sameServer(it.serverUrl, server.serverUrl) } + server) -> {
-                signInError = uiText(Res.string.session_saved_servers_save_failed)
-                false
-            }
-
-            else -> {
-                true
-            }
-        }
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: TandemApiException) {
-        signInError =
-            if (failure == Res.string.session_sign_in_failed) {
-                signInFailureMessage(error.errorCode, error.httpStatus, host, usingApiKey)
-            } else {
-                error.userFacingMessage(uiText(failure), ApiFailureContext.SIGN_IN, host)
-            }
-        false
-    } catch (_: Exception) {
-        signInError = apiFailureMessage(NETWORK_ERROR_CODE, null, ApiFailureContext.SIGN_IN, uiText(failure), host)
-        false
-    } finally {
-        isSigningIn = false
+/** Ends "Add another server", whether it signed in or was left. */
+internal suspend fun TandemMobileSession.finishAddingServer() {
+    if (!addingServer) return
+    if (!writeSavedServerState(SavedServerState(savedServers))) {
+        addingServer = false
+        addServerHeaders = emptyMap()
     }
 }

@@ -39,6 +39,7 @@ import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
+import app.tandemforactual.data.store.ownedByAnotherServer
 import app.tandemforactual.data.store.priceRiseAlert
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
@@ -177,7 +178,10 @@ class BackgroundBudgetSyncWorker(
         val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
         attempt.preferences = preferences
         val requested = inputData.getBoolean(BackgroundBudgetSyncScheduler.AFTER_AUTOMATION, false)
-        val budgetId = if (preferences["backgroundSyncEnabled"] == "true" || requested) sharedBudgetId(preferences) else null
+        val budgetId =
+            sharedBudgetId(preferences)
+                ?.takeIf { preferences["backgroundSyncEnabled"] == "true" || requested }
+                ?.takeUnless { ownedByAnotherServer(preferences, it) }
         val storedSession = budgetId?.let { credentialStore.read() }
         if (budgetId != null && storedSession != null) {
             syncBudget(database, budgetId, storedSession, preferences, progress, attempt)

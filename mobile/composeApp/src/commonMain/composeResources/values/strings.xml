@@ -656,6 +656,7 @@
     <string name="automation_error_needs_background_sync">This encrypted budget is locked. In Tandem, turn on Schedule background sync for it so automation apps can use it while it’s locked.</string>
     <string name="automation_error_no_budget">No budget is open. Open a budget in Tandem first.</string>
     <string name="automation_error_not_on_device">Tandem couldn’t find this transaction on this device.</string>
+    <string name="automation_error_other_server">The open budget came from another server than the one Tandem is signed in to. Switch to that server in Tandem to add transactions.</string>
     <string name="automation_error_read_only">Lock editing is on in Tandem. Turn it off under Settings → Privacy and security to add transactions.</string>
     <string name="automation_error_reads_off">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation.</string>
     <string name="automation_error_sample_budget">The sample budget stays inside Tandem. Open one of your own budgets to use it from other apps.</string>
@@ -4499,6 +4500,7 @@
     <string name="session_activity_older_failed">Couldn’t load older transactions. Try again.</string>
     <string name="session_activity_refresh_failed">Couldn’t refresh transactions. Try again.</string>
     <string name="session_add_server_already_signed_in">You’re already signed in to this server.</string>
+    <string name="session_add_server_same_budgets">This server has a budget that’s already on this device from another server. It may be the same server at another address. Use the server you already have instead.</string>
     <string name="session_add_transaction_wrong_account">Sign in to the server and account that own this budget before adding a transaction.</string>
     <string name="session_amount_above_zero">Enter an amount greater than zero.</string>
     <string name="session_amount_largest">Largest amount is %1$s.</string>
@@ -4843,6 +4845,7 @@
     <string name="session_read_only_actual">Tandem no longer supports this Actual server’s version. Update Actual to make changes again.</string>
     <string name="session_read_only_mode">Read-only mode is on. Turn it off before changing this data.</string>
     <string name="session_read_only_mode_short">Read-only mode is on.</string>
+    <string name="session_read_only_other_server">This budget came from another server. Switch to that server under Switch budget to change it.</string>
     <string name="session_read_only_sample">The sample budget can’t be changed. Sign in to your own budget to make changes.</string>
     <plurals name="session_receipts_removed">
         <item quantity="one">Deleted %1$d old receipt photo to keep within your receipt photo settings. Its transaction is unchanged.</item>
@@ -4858,6 +4861,7 @@
     <string name="session_reconcile_sync_pending_first">Sync pending edits before reconciling this account.</string>
     <string name="session_redo">Redo</string>
     <string name="session_remove_budget_blocked">Sync or resolve this budget’s changes before removing it from this device.</string>
+    <string name="session_remove_server_blocked">Some changes to this server’s budgets haven’t been sent yet. Switch to the server to send them, then remove it.</string>
     <string name="session_reorder_failed">Couldn’t reorder this item. The original order was restored.</string>
     <string name="session_reorder_show_controls">Show reorder controls for %1$s</string>
     <string name="session_rule_add_failed">Couldn’t add this rule. Try again.</string>
@@ -4903,6 +4907,7 @@
     <string name="session_sentence_pair">%1$s %2$s</string>
     <string name="session_server_switch_blocked_busy">Wait for the current sync or change to finish before switching servers.</string>
     <string name="session_server_switch_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before switching servers.</string>
+    <string name="session_server_switch_blocked_other_account">This device has changes for a server it’s no longer signed in to. Sign in to that server again to send them before switching.</string>
     <string name="session_server_switch_blocked_pending">Sync or resolve pending changes before switching servers.</string>
     <string name="session_server_switch_blocked_unverified">Couldn’t verify pending changes. Try again before switching servers.</string>
     <string name="session_server_switch_failed">Couldn’t switch to this server. Try again.</string>
@@ -5429,6 +5434,11 @@
     <string name="swipe_delete">Delete</string>
     <string name="switch_budget_add_server">Add another server</string>
     <string name="switch_budget_add_server_detail">Sign in to another Actual server and stay signed in to this one.</string>
+    <string name="switch_budget_remove_server">Remove server</string>
+    <string name="switch_budget_remove_server_confirm">Remove</string>
+    <string name="switch_budget_remove_server_dismiss">Cancel</string>
+    <string name="switch_budget_remove_server_message">Tandem signs out of this server and erases its budgets from this device. They stay on the server.</string>
+    <string name="switch_budget_remove_server_title">Remove %1$s?</string>
     <string name="sync_action_required">Action required</string>
     <string name="sync_back_to_sync_center">Back to Sync Center</string>
     <string name="sync_caption_failed">Couldn’t sync</string>

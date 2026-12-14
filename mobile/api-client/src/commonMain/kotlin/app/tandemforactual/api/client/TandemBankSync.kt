@@ -2,7 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ImportRow
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.reasonFor
 
 /** Minutes between automatic bank syncs, as Actual's Automatic syncing setting stores them; 0 is off. */
 suspend fun TandemApiClient.budgetBankSyncInterval(
@@ -46,7 +46,9 @@ suspend fun TandemApiClient.claimDueBankSync(
     now: Long,
 ): Boolean {
     val key = "$LAST_AUTOMATIC_BANK_SYNC_KEY:$budgetId"
-    val due = !writeLock.isLocked() && automaticBankSyncDue(budgetId, encryptionPassword, now, preferences.read()[key]?.toLongOrNull())
+    val due =
+        writeLock.reasonFor(budgetId) == null &&
+            automaticBankSyncDue(budgetId, encryptionPassword, now, preferences.read()[key]?.toLongOrNull())
     if (due) preferences.putValue(key, now.toString())
     return due
 }

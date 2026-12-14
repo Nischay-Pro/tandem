@@ -167,9 +167,15 @@ You can stay signed in to more than one Actual server and switch between their b
 2. Enter the server's address and sign in, the same way as the first time. To cancel, go back. The server you're signed in to isn't changed.
 3. Back on **Switch budget**, budgets are grouped by server. Tap a budget on the other server to switch to that server and open it.
 
-Each server's budgets stay saved on this device, so switching back doesn't download them again. Tandem switches only once the current server has every change made on this device. If changes are still waiting, sync or resolve them first. A [local address](#local-server-address) belongs to one server, so switching servers clears it.
+Each server's budgets stay saved on this device, so switching back doesn't download them again. A budget only ever syncs with the server it came from. Budgets from the other servers stay read-only until you switch to their server, and widgets, notification capture and automation apps can't add to them either.
 
-**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. **Sign out and erase data** signs this device out of every server and removes all their budgets.
+Tandem switches only once the current server has every change made on this device. If changes are still waiting, sync or resolve them first. If the app closes during a switch, it opens signed in to one of the two servers, with both still saved and nothing erased. A [local address](#local-server-address) belongs to one server, so switching servers clears it.
+
+Tandem refuses to add a server that lists a budget this device already has from another server. That's usually the same server at a second address, such as a home network address and a public one. Use the server you already have, and set the second address as its [local address](#local-server-address) instead.
+
+To remove a saved server, tap **Remove server** under its budgets, then **Remove**. Tandem signs out of it and erases its budgets from this device. They stay on the server. If one of them has changes the server doesn't have yet, switch to that server to send them first.
+
+**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. If you then sign in to a server that isn't saved, Tandem erases the budgets from the server you signed out of, as it does when you change accounts. **Sign out and erase data** signs this device out of every server and removes all their budgets.
 
 ### Create a budget
 

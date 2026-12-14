@@ -2,7 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
-import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.requireWritable
 
 /** One page of the service's message feed, with the service's hash once the feed is read to the end. */
@@ -99,7 +99,7 @@ class PlanningSync(
         val shared = transport.key()
         return when {
             shared != null -> PlanningKeys.unwrap(shared.also { agreed = it }, secret, budgetId)
-            writeLock.isLocked() -> localKey
+            writeLock.reasonFor(budgetId) != null -> localKey
             else -> shareKey(localKey, secret, wrapping)
         }
     }
@@ -134,7 +134,7 @@ class PlanningSync(
     ): Boolean {
         val shared = agreed ?: transport.key() ?: return false
         if (opens(shared, secret, budgetId)) return true
-        if (writeLock.isLocked() || !holds(shared, planningKey)) return false
+        if (writeLock.reasonFor(budgetId) != null || !holds(shared, planningKey)) return false
         val rewrapped = PlanningKeys.wrap(planningKey, secret, budgetId, wrapping)
         if (!opens(rewrapped, secret, budgetId) || !transport.putKey(rewrapped, shared.keyId)) return false
         agreed = rewrapped
@@ -223,7 +223,7 @@ class PlanningSync(
     }
 
     suspend fun sync(cipher: PlanningCipher): PlanningSyncResult {
-        val sending = !writeLock.isLocked()
+        val sending = writeLock.reasonFor(budgetId) == null
         var uploaded = if (sending) exchange.upload(cipher) else 0
         val (received, hash) = exchange.download(cipher)
         var downloaded = received

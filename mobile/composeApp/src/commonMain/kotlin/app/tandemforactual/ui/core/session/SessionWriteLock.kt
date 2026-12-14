@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.BudgetServerLock
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
@@ -11,13 +12,18 @@ import app.tandemforactual.data.store.WriteLock
  */
 class SessionWriteLock(
     database: TandemDatabase?,
-) : WriteLock {
+) : WriteLock,
+    BudgetServerLock {
     private val saved = database?.let(::PreferenceWriteLock)
 
     var current: ReadOnlyReason? = null
         internal set
 
     override suspend fun reason(): ReadOnlyReason? = current ?: saved?.reason()
+
+    override suspend fun serverReason(budgetId: String): ReadOnlyReason? = saved?.serverReason(budgetId)
+
+    override suspend fun claim(budgetId: String): Boolean = saved?.claim(budgetId) ?: true
 }
 
 /**

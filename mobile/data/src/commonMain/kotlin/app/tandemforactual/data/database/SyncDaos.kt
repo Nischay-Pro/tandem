@@ -30,6 +30,21 @@ interface BudgetSyncStateDao {
     )
     suspend fun hasAnyBudgetData(): Boolean
 
+    @Query(
+        """
+        SELECT budgetId FROM budget_sync_state
+        UNION SELECT budgetId FROM budget_records
+        UNION SELECT budgetId FROM sync_outbox
+        UNION SELECT budgetId FROM planning_records
+        """,
+    )
+    suspend fun localBudgetIds(): List<String>
+
+    @Query(
+        "SELECT DISTINCT budgetId FROM sync_outbox WHERE status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected')",
+    )
+    suspend fun budgetsWithUnresolvedWrites(): List<String>
+
     @Query("SELECT * FROM budget_sync_state WHERE budgetId = :budgetId")
     suspend fun find(budgetId: String): BudgetSyncStateEntity?
 

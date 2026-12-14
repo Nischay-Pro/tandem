@@ -5,8 +5,8 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
 import app.tandemforactual.data.planning.unsyncedPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
-import app.tandemforactual.data.store.hasUnresolvedWrites
 import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.UiText
@@ -126,7 +126,8 @@ private suspend fun TandemMobileSession.purgeLocalData(
             budgetQueue.budgetQueueLoaded = true
         }
         planning.keyring.forgetAll()
-        forgetSavedServers()
+        preferencesStore?.remove(AppPreferencesStore.BUDGET_SERVERS_KEY)
+        check(forgetSavedServers()) { "Saved servers could not be forgotten" }
         true
     } catch (error: CancellationException) {
         withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked) }
@@ -159,27 +160,34 @@ private val signOutMessages =
 /** Why signing out and erasing can't start yet, or null when it can. */
 internal suspend fun TandemMobileSession.signOutBlocker(): UiText? = pendingWorkBlocker(signOutMessages)
 
-/** Why work this server doesn't have yet holds up leaving it, or null when nothing does. */
-internal suspend fun TandemMobileSession.pendingWorkBlocker(messages: PendingWorkMessages): UiText? {
+/**
+ * Why work this server doesn't have yet holds up leaving it, or null when nothing does. Work on [ignoring], budgets from
+ * other servers, waits for its own server and holds nothing up here.
+ */
+internal suspend fun TandemMobileSession.pendingWorkBlocker(
+    messages: PendingWorkMessages,
+    ignoring: Set<String> = emptySet(),
+): UiText? {
     if (isBusyForSignOut) {
         return uiText(messages.busy)
     }
     if (!budgetQueue.restoreBudgetReorderQueue()) {
         return uiText(messages.unverified)
     }
-    if (budgetQueue.budgetReorderQueue.moves.isNotEmpty()) {
+    if (budgetQueue.budgetReorderQueue.moves.any { it.budgetId !in ignoring }) {
         return uiText(messages.pending)
     }
-    if (listOfNotNull(mainStorage, budgetStorage).any { it.repository.hasUnresolvedWrites() }) {
+    val unsentWrites = listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() }
+    if ((unsentWrites - ignoring).isNotEmpty()) {
         return uiText(messages.pending)
     }
-    if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId)).isNotEmpty()) {
+    if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId) - ignoring).isNotEmpty()) {
         return uiText(messages.lockedVault)
     }
     return null
 }
 
-private val TandemMobileSession.isBusyForSignOut: Boolean
+internal val TandemMobileSession.isBusyForSignOut: Boolean
     get() = isSyncing || isSavingTransaction || isPerformingBudgetAction || isLoadingBudgets
 
 private suspend fun TandemMobileSession.revokeDeviceForSignOut(): Boolean {

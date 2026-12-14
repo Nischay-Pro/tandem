@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.ReportFullyDrawnWhen
@@ -58,7 +59,7 @@ internal fun rememberShellSession(env: ShellEnvironment): TandemMobileSession {
             openIdLoginProofState = openIdLoginProofState,
             writeLock = writeLock,
             savedServerStore = env.savedServerStore,
-            newServerClient = { TandemApiClient(env.allowInsecurePrivateNetwork, today = ::platformTodayIsoDate) },
+            newServerClient = { TandemApiClient(env.allowInsecurePrivateNetwork, today = ::platformTodayIsoDate, writeLock = ReadingOnly) },
         ).apply { planning.keyring = PlanningKeyring(env.planningKeyStore) }
     }
 }

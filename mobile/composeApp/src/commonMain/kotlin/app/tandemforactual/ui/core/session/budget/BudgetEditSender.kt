@@ -3,8 +3,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
-import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_STATUS
@@ -96,7 +96,7 @@ private suspend fun BudgetEditQueue.sendWhenReady(
         } else {
             budgetReorderRetrySignal
         }
-    val readOnly = host.writeLock.isLocked()
+    val readOnly = host.writeLock.reasonFor(request.budgetId) != null
     val waitReason =
         when {
             readOnly -> Res.string.session_queue_waiting_read_only
@@ -111,7 +111,7 @@ private suspend fun BudgetEditQueue.sendWhenReady(
     }
     updateBudgetReorderQueue { it.waitForConnection(request, uiText(waitReason)) }
     if (readOnly) {
-        while (host.writeLock.isLocked()) delay(READ_ONLY_RECHECK_MILLIS)
+        while (host.writeLock.reasonFor(request.budgetId) != null) delay(READ_ONLY_RECHECK_MILLIS)
     } else {
         observed = snapshotFlow { budgetReorderRetrySignal }.first { it != observed }
     }

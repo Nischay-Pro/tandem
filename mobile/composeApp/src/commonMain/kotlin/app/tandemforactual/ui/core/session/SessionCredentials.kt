@@ -68,18 +68,21 @@ internal suspend fun TandemMobileSession.updateCustomHeaders(headers: Map<String
     persistCurrentSession()
 }
 
-internal suspend fun TandemMobileSession.persistCurrentSession() {
-    val store = credentialStore ?: return
-    val storedSession = apiClient.exportStoredSession() ?: return
+/** Saves the signed-in session for the next launch. False when it couldn't be saved. */
+internal suspend fun TandemMobileSession.persistCurrentSession(): Boolean {
+    val store = credentialStore ?: return true
+    val storedSession = apiClient.exportStoredSession() ?: return true
     credentialStorageError = null
-    try {
+    return try {
         withContext(Dispatchers.Default) { store.write(storedSession) }
         isCredentialStored = true
+        true
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
         isCredentialStored = false
         credentialStorageError = uiText(Res.string.session_credential_session_only)
+        false
     }
 }
 

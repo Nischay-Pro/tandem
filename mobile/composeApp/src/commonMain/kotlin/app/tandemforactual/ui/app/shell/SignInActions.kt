@@ -38,10 +38,11 @@ internal class SignInActions(
     fun signIn() {
         if (!mobileSession.isSigningIn) {
             coroutineScope.launch {
-                val signedIn = if (state.addingServer) addServer() else signInToServer()
+                val adding = mobileSession.addingServer
+                val signedIn = if (adding) addServer() else signInToServer()
                 if (signedIn) {
                     state.actualPassword = ""
-                    finishSignIn(state, navigation)
+                    finishSignIn(state, navigation, adding)
                 }
             }
         }

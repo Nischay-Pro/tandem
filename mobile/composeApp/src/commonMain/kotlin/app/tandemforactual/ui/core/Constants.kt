@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core
 
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.watch.HIDDEN_AMOUNT as WATCH_HIDDEN_AMOUNT
 
 internal const val MONTHS_PER_YEAR = 12
@@ -178,7 +179,7 @@ internal const val HIDDEN_CATEGORY_SCOPE_SUFFIX = "::hidden"
 /** How long reorders wait on the device before they are sent together, unless Sync now is tapped. */
 internal const val BUDGET_ORDER_FLUSH_INTERVAL_MS = MILLIS_PER_MINUTE
 
-internal const val BUDGET_CACHE_OWNER_KEY = "internal:budget-cache-owner-v1"
+internal const val BUDGET_CACHE_OWNER_KEY = AppPreferencesStore.ACTIVE_SERVER_KEY
 
 internal const val BUDGET_PASSWORD_ATTEMPTS_EXCEEDED = "budget_password_attempts_exceeded"
 
@@ -189,6 +190,11 @@ internal const val VAULTS_WITH_UNSENT_EDITS_KEY = "internal:vaults-with-unsent-e
 internal const val SAVED_SERVER_SESSION_FIELD = "session"
 internal const val SAVED_SERVER_OWNER_FIELD = "owner"
 internal const val SAVED_SERVER_BUDGETS_FIELD = "budgets"
+internal const val SAVED_SERVERS_FIELD = "servers"
+internal const val ADDING_SERVER_HEADERS_FIELD = "addingServerHeaders"
+
+/** How often a server switch checks whether a refresh or edit in progress has finished. */
+internal const val SERVER_SWITCH_RECHECK_MILLIS = 100L
 
 internal const val DELETED_RECORD_REVISION = "deleted"
 

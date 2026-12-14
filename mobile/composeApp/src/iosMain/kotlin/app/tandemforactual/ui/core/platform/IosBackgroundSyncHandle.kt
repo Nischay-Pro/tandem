@@ -24,6 +24,7 @@ import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
+import app.tandemforactual.data.store.ownedByAnotherServer
 import app.tandemforactual.data.store.priceRiseAlert
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
@@ -153,7 +154,7 @@ private class BackgroundSyncRun(
         preferences: Map<String, String>,
         policy: NotificationPolicy,
     ): IosBackgroundSyncAlerts {
-        val budgetId = sharedBudgetId(preferences) ?: return skipped()
+        val budgetId = sharedBudgetId(preferences)?.takeUnless { ownedByAnotherServer(preferences, it) } ?: return skipped()
         val storedSession = credentialStore.read() ?: return skipped()
         val sessionClient =
             TandemApiClient(

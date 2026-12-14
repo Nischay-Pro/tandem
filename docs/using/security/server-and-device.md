@@ -34,7 +34,7 @@ Your Actual password is only used to sign in and isn't saved on this device.
 
 Signing out never changes your budgets in Actual.
 
-- **Sign out**: unlinks this device. Your saved budgets and unsynced edits stay here for when you sign in again. Tandem asks **Sign out?** first and reminds you that changes waiting to sync stay on this device until you sign in to the same server and account.
+- **Sign out**: unlinks this device from the server you're using. Your saved budgets and unsynced edits stay here for when you sign in again. Other servers you've [added](../install/connect.md#add-another-server) stay signed in. Tandem asks **Sign out?** first and reminds you that changes waiting to sync stay on this device until you sign in to the same server and account.
 - **Sign out on this device only**: shows when the server can't be reached. It clears the sign-in saved here, but the server keeps the device linked until you unlink it from another signed-in device. Confirm with **Sign out here**.
 - **Sign in to this server**: shows after you've signed out, to link this device again.
 - **Sign out and erase data**: signs out of every server this device is signed in to and deletes every saved budget from this device, along with saved budget passwords, the background sync key and backup passwords. Confirm with **Erase**.

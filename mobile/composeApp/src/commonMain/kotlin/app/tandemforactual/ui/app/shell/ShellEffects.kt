@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.format.readSharedTransactionText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.actualUnsupported
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.finishAddingServer
 import app.tandemforactual.ui.core.session.restoreConnectedServerHeaders
 import app.tandemforactual.ui.core.session.scheduleOpenIdProofExpiry
 import app.tandemforactual.ui.core.session.setReadOnlyMode
@@ -140,7 +141,7 @@ internal fun NavigationEffects(ctx: ShellContext) {
         val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
         abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }
         if (route != AppRoute.SERVER_ADDRESS && route != AppRoute.SIGN_IN) {
-            state.addingServer = false
+            mobileSession.finishAddingServer()
             mobileSession.restoreConnectedServerHeaders()
         }
     }

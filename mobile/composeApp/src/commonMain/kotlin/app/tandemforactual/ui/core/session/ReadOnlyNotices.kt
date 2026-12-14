@@ -30,6 +30,7 @@ import app.tandemforactual.ui.generated.resources.read_only_confirm_pending
 import app.tandemforactual.ui.generated.resources.read_only_confirm_schedules
 import app.tandemforactual.ui.generated.resources.read_only_turn_off
 import app.tandemforactual.ui.generated.resources.session_read_only_actual
+import app.tandemforactual.ui.generated.resources.session_read_only_other_server
 import app.tandemforactual.ui.generated.resources.session_read_only_sample
 import org.jetbrains.compose.resources.getString
 
@@ -39,6 +40,7 @@ internal fun readOnlyRefusalText(reason: ReadOnlyReason): UiText =
         ReadOnlyReason.SAMPLE_BUDGET -> uiText(Res.string.session_read_only_sample)
         ReadOnlyReason.ACTUAL_UNSUPPORTED -> uiText(Res.string.session_read_only_actual)
         ReadOnlyReason.LOCKED -> uiText(Res.string.read_only_change_not_saved)
+        ReadOnlyReason.OTHER_SERVER -> uiText(Res.string.session_read_only_other_server)
     }
 
 /** The notice for a refused change; only "Lock editing" can be turned off, so only it offers the setting. */

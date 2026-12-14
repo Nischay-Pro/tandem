@@ -204,9 +204,6 @@ internal class AppState :
 
     /** The sign-in field holds an API key from Actual instead of the server password. */
     var signInWithApiKey by mutableStateOf(false)
-
-    /** The server address and sign-in steps add another server and keep the signed-in one. */
-    var addingServer by mutableStateOf(false)
     var encryptedPassword by mutableStateOf("")
     var transactionAmount by mutableStateOf(formatAmount(0))
     var transactionAccount by mutableStateOf("")
@@ -595,7 +592,6 @@ internal class AppState :
                         "selectedTransactionIsTransfer" to state.selectedTransactionIsTransfer,
                         "selectedConflictOperationId" to state.selectedConflictOperationId,
                         SERVER_URL_KEY to state.serverUrl,
-                        "addingServer" to state.addingServer,
                         "transactionAmount" to state.transactionAmount,
                         "transactionAccount" to state.transactionAccount,
                         "newTransactionAccountId" to state.newTransactionAccountId,
@@ -682,7 +678,6 @@ internal class AppState :
                             (saved[SERVER_URL_KEY] as? String)
                                 ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }
                                 ?: serverUrl
-                        addingServer = saved["addingServer"] as? Boolean ?: addingServer
                         transactionAmount = saved["transactionAmount"] as? String ?: transactionAmount
                         transactionAccount = saved["transactionAccount"] as? String ?: transactionAccount
                         newTransactionAccountId = saved["newTransactionAccountId"] as? String ?: newTransactionAccountId

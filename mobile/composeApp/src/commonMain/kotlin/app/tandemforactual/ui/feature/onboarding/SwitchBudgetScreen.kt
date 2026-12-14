@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.SavedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.beginAddingServer
 import app.tandemforactual.ui.core.session.clearServerSwitchError
 import app.tandemforactual.ui.core.session.savedServerBudgetIds
 import app.tandemforactual.ui.core.session.switchToSavedServer
@@ -206,30 +207,6 @@ private fun signedInServerTitle(mobileSession: TandemMobileSession): String {
     return server?.let(::serverAddressHost) ?: stringResource(Res.string.setup_budgets)
 }
 
-/** The budgets on each other server this device is signed in to; opening one switches to its server. */
-@Composable
-private fun SavedServerSections(
-    mobileSession: TandemMobileSession,
-    onOpen: (SavedServer, BudgetCatalogItem) -> Unit,
-) {
-    mobileSession.savedServers.forEach { server ->
-        SectionCard(serverAddressHost(server.serverUrl)) {
-            if (server.budgets.isEmpty()) {
-                BodyText(stringResource(Res.string.setup_no_budgets_available))
-            }
-            server.budgets.forEachIndexed { index, budget ->
-                if (index > 0) DividerLine()
-                ListRow(
-                    budget.name,
-                    stringResource(if (budget.isEncrypted) Res.string.setup_encrypted else Res.string.setup_on_this_server),
-                    leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards),
-                    onClick = { if (!mobileSession.isSigningIn) onOpen(server, budget) },
-                )
-            }
-        }
-    }
-}
-
 /** Signs in to another server without signing out of this one. */
 @Composable
 private fun AddServerCard(
@@ -238,15 +215,18 @@ private fun AddServerCard(
     navigation: AppNavigation,
 ) {
     if (!mobileSession.isAuthenticated) return
+    val scope = rememberCoroutineScope()
     SurfaceCard {
         ListRow(
             stringResource(Res.string.switch_budget_add_server),
             stringResource(Res.string.switch_budget_add_server_detail),
             leading = RowLeading.Icon(Lucide.Server),
             onClick = {
-                state.addingServer = true
-                changeServerAddress(state, "")
-                navigation.open(AppRoute.SERVER_ADDRESS)
+                scope.launch {
+                    mobileSession.beginAddingServer()
+                    changeServerAddress(state, "")
+                    navigation.open(AppRoute.SERVER_ADDRESS)
+                }
             },
         )
     }
@@ -268,6 +248,12 @@ private fun rememberServerBudgetOpener(
                 state.serverUrl = cleanServerAddress(server.serverUrl)
                 state.serverHeaders = ""
                 state.localServerUrl = ""
+                state.pendingBudgetSelectionOrigin = null
+                state.selectedBudget = ""
+                state.selectedBudgetId = ""
+                state.selectedBudgetEncrypted = false
+                state.encryptedPassword = ""
+                state.budgetDisplaySettings = null
                 if (switchAction(budget, false, "", vaultAvailable) == SwitchAction.UNLOCK) {
                     onPrepareBudgetUnlock(budget)
                 } else {

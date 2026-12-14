@@ -85,7 +85,7 @@ A change you try in the app shows **Read-only is on — this change wasn't saved
 
 > **Note:** Banks only keep a limited history for bank sync (GoCardless access lasts 90 days). If read-only stays on for a long time, the oldest missed bank transactions may not be fetchable afterwards.
 
-The sample budget is always read-only. So is a budget on an Actual server release Tandem no longer supports; **Lock editing** then reads **Locked until your Actual server is updated**.
+The sample budget is always read-only. So is a budget on an Actual server release Tandem no longer supports; **Lock editing** then reads **Locked until your Actual server is updated**. A budget from another server you've [added](../install/connect.md#add-another-server) is read-only until you switch to that server.
 
 ## Planning recovery key
 

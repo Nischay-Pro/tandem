@@ -178,8 +178,13 @@ class OnboardingWordingTest {
             .performClick()
         composeTestRule.waitForIdle()
         assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
-        assertTrue(state.addingServer)
+        assertTrue(session.addingServer)
         assertEquals("", state.serverUrl)
+        composeTestRule
+            .onNodeWithText("Remove server")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText("Remove work.example.test?").assertExists()
     }
 
     @Test

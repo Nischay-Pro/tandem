@@ -58,7 +58,7 @@ suspend fun ActualDirectBudget.changeHistory(limit: Int): List<ChangeSet> {
 /** Reverts one edit from the change history against freshly synced state, then uploads the reversal. */
 suspend fun ActualDirectBudget.undoChange(id: String): UndoResult =
     locked {
-        writeLock.requireWritable()
+        writeLock.requireWritable(groupId)
         synchronize()
         val history = ActualChangeHistory(writer)
         val set =

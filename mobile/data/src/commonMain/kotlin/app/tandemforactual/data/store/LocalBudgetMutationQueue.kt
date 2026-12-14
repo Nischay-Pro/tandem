@@ -60,12 +60,14 @@ suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
         requireIdentifier(item.action, "action")
         requireIdentifier(item.recordId, "recordId")
     }
-    val locked = writeLock.reason()
+    val reasons = items.map { it.budgetId }.distinct().associateWith { writeLock.reasonFor(it) }
     database.withWriteTransaction {
         val outbox = database.outboxDao()
         val existing = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
         val requestedIds = items.mapTo(mutableSetOf()) { it.operationId }
-        if (locked != null && items.any { outbox.find(it.operationId) == null }) throw BudgetReadOnlyException(locked)
+        items
+            .firstNotNullOfOrNull { item -> reasons[item.budgetId]?.takeIf { outbox.find(item.operationId) == null } }
+            ?.let { throw BudgetReadOnlyException(it) }
         items.forEach { item ->
             val previous = outbox.find(item.operationId)
             val operation = queuedBudgetMutationOperation(item)
