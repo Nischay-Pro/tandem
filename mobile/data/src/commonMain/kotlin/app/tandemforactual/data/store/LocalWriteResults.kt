@@ -2,9 +2,6 @@ package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.OutboxOperationEntity
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 
 suspend fun LocalBudgetRepository.markWriteUncertain(
     operationId: String,
@@ -113,6 +110,12 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
             operation.recordType,
             operation.recordId,
         )
+        clearSyntheticSplitChildren(
+            database.budgetRecordDao(),
+            operation.budgetId,
+            operation.recordType,
+            operation.recordId,
+        )
         val updated =
             operation.copy(
                 status = LocalWriteStatus.COMMITTED.name.lowercase(),
@@ -156,35 +159,11 @@ private suspend fun LocalBudgetRepository.updateOperationStatus(
 
 internal suspend fun LocalBudgetRepository.restoreRemoteOverlay(operation: OutboxOperationEntity) {
     val records = database.budgetRecordDao()
-    val current = records.find(operation.budgetId, operation.recordType, operation.recordId) ?: return
-    val remoteMetadata = parseDisplayMetadata(current.remoteJson)
-    val searchMetadata = parseTransactionSearchMetadata(current.remoteJson)
-    val projection =
-        if (current.remoteDeleted) {
-            null
-        } else {
-            current.remoteJson?.let { Json.parseToJsonElement(it).jsonObject.toProjection() }
-        }
-    records.put(
-        current.copy(
-            localJson = null,
-            localDeleted = false,
-            recordDate = projection?.recordDate,
-            accountId = projection?.accountId,
-            categoryId = projection?.categoryId,
-            payeeId = projection?.payeeId,
-            amountMinor = projection?.amountMinor,
-            budgetMonth = projection?.budgetMonth,
-            displayName = remoteMetadata?.displayName,
-            notes = remoteMetadata?.notes,
-            cleared = searchMetadata?.cleared,
-            reconciled = searchMetadata?.reconciled,
-            approved = searchMetadata?.approved,
-            matched = searchMetadata?.matched,
-            transfer = searchMetadata?.transfer,
-            isParent = searchMetadata?.isParent ?: false,
-        ),
-    )
+    val current = records.find(operation.budgetId, operation.recordType, operation.recordId)
+    if (current != null) {
+        records.put(current.restoredFromRemote())
+    }
+    restoreSplitChildOverlays(records, operation.budgetId, operation.recordType, operation.recordId)
 }
 
 private fun LocalBudgetRepository.requireInFlight(operation: OutboxOperationEntity) {

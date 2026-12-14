@@ -10,10 +10,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 
 class LinkEndToEndTest {
     private val entry = WatchQuickAdd("entry-1", -1_250, "category", "Café", 42)
@@ -117,7 +119,7 @@ class LinkEndToEndTest {
                     currentLinkVersions,
                 )
 
-            assertEquals(LinkFailure.TIMEOUT, failureAfter(CONNECT_TIMEOUT_MS) { unreachable.pair { true } })
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(CONNECT_TIMEOUT_MS) { unreachable.pair(PairingMethod.QR_CODE) {} })
         }
 
     @Test
@@ -137,19 +139,28 @@ class LinkEndToEndTest {
         }
 
     @Test
-    fun theServerAcceptsEveryConnection() =
+    fun watchesPairedEitherWayConnectThroughTheServer() =
         runTest {
-            val loopback = LoopbackTransport()
-            val handler = FakeHandler()
-            val keys = MemoryKeys()
-            val server = LinkServer(handler, keys, FixedEntropy(nextSeed()), currentLinkVersions)
-            val client = LinkClient(loopback, SystemLinkEntropy, currentLinkVersions)
-            backgroundScope.launch { server.accept(loopback.incoming) }
-            server.openPairing { true }
+            withContext(Dispatchers.Default) {
+                val loopback = LoopbackTransport()
+                val keys = MemoryKeys()
+                val server = LinkServer(FakeHandler(), keys, SystemLinkEntropy, currentLinkVersions)
+                val client = LinkClient(loopback, SystemLinkEntropy, currentLinkVersions)
+                val relay = Relay()
+                val serving = launch { server.accept(loopback.incoming) }
 
-            val credentials = client.pair { true }
-            val tags = List(2) { client.connect(credentials) { assertIs<SummaryReply.Changed>(summary(null)).tag } }
+                PairingMethod.entries.forEach { method ->
+                    val window = server.openPairing(relay::proof)
+                    val credentials = client.pair(method, relay::show)
+                    val tags = List(2) { client.connect(credentials) { assertIs<SummaryReply.Changed>(summary(null)).tag } }
 
-            assertContentEquals(tags[0], tags[1])
+                    assertEquals(PairingStatus.LINKED, window.status.value)
+                    assertContentEquals(tags[0], tags[1])
+                    assertContentEquals(credentials.key, keys.stored.getValue(credentials.linkId))
+                }
+                serving.cancel()
+                assertEquals(PairingMethod.entries.toList(), relay.methods.toList())
+                assertEquals(2, keys.stored.size)
+            }
         }
 }

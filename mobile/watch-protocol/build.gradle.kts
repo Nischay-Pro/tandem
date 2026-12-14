@@ -33,6 +33,7 @@ kotlin {
           api(libs.coroutinesCore)
           implementation(libs.cryptographyCore)
           implementation(libs.cryptographyOptimal)
+          implementation(libs.bouncyCastle)
         }
       }
     jvmMain.get().dependsOn(jvmAndAndroidMain)

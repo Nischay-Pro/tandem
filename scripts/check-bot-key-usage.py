@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Keeps the bot App's key confined to the checksum regeneration's commit job.
+"""Keeps the bot App's key confined to the checksum regeneration's commit job and the baseline profile refresh job.
 
 Every workflow and action file is parsed as YAML; one that doesn't parse, repeats a key or uses a tag outside the YAML
 core schema fails. The raw text of any other file under .github/ is scanned too. These fail:
 
 - TANDEM_BOT_ (secrets.TANDEM_BOT_KEY, vars.TANDEM_BOT_CLIENT_ID or any other form) or tandem-bot, in any case, in a
-  key or string anywhere but jobs.commit of .github/workflows/gradle-verification.yml;
+  key or string anywhere but an allowed job (ALLOWED_JOBS);
 - inside ${{ }}, any use of secrets or vars other than secrets.NAME or vars.NAME, even in that job;
 - a ${{ that never ends, found the way the runner finds it: a }} inside a quoted string doesn't end it;
 - an environment name that isn't a string, or that isn't either plain text or one ${{ }} making up the whole name;
 - an environment expression that does more than choose between string literals by comparing github.actor,
-  github.event_name or github.ref with a string literal, or any of whose literals mentions the bot App outside
-  jobs.commit;
+  github.event_name or github.ref with a string literal, or any of whose literals mentions the bot App outside an
+  allowed job;
 - secrets: inherit, unless the called workflow is a local ./.github/workflows/ file, which is scanned itself;
 - environment or secrets keys, or an inherit value, in any other case.
 
@@ -28,8 +28,10 @@ from pathlib import Path
 
 import yaml
 
-ALLOWED_FILE = ".github/workflows/gradle-verification.yml"
-ALLOWED_JOB = ("jobs", "commit")
+ALLOWED_JOBS = {
+    ".github/workflows/gradle-verification.yml": ("jobs", "commit"),
+    ".github/workflows/baseline-profile.yml": ("jobs", "refresh"),
+}
 MENTION = re.compile(r"TANDEM_BOT_|tandem-bot", re.IGNORECASE)
 SECRETS_BY_NAME = re.compile(r"\b(?:secrets|vars)\b(?!\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*)", re.IGNORECASE)
 LITERAL = re.compile(r"'((?:[^']|'')*)'")
@@ -167,10 +169,11 @@ def yaml_violations(relative, text):
         document = yaml.load(text, Loader=StrictLoader)  # noqa: S506 - a SafeLoader subclass
     except (yaml.YAMLError, TypeError, ValueError, RecursionError) as error:
         return [f"{relative}: does not parse as strict YAML ({error.__class__.__name__}: {error})"]
-    allowed = relative == ALLOWED_FILE and isinstance(document, dict) and isinstance(document.get("jobs"), dict)
+    allowed_job = ALLOWED_JOBS.get(relative)
+    allowed = allowed_job is not None and isinstance(document, dict) and isinstance(document.get("jobs"), dict)
     found = []
     for path, value in strings(document):
-        inside = allowed and tuple(path[:2]) == ALLOWED_JOB
+        inside = allowed and tuple(path[:2]) == allowed_job
         if MENTION.search(value) and not inside:
             found.append(f"{relative}: {show(path)} mentions the bot App")
         if reads_secrets_by_more_than_name(value):
@@ -178,12 +181,16 @@ def yaml_violations(relative, text):
     for path, node in walk(document):
         if isinstance(node, dict):
             found += [f"{relative}: {show(path)} {problem}" for problem in odd_case(node)]
-        inside = allowed and tuple(path[:2]) == ALLOWED_JOB
+        inside = allowed and tuple(path[:2]) == allowed_job
         if path and path[-1] == "environment" and (problem := environment_problem(node, inside)):
             found.append(f"{relative}: {show(path)} {problem}")
         if isinstance(node, dict) and node.get("secrets") == "inherit" and not local_workflow(node.get("uses")):
             found.append(f"{relative}: {show((*path, 'secrets'))} passes every secret to a workflow outside this repository")
     return list(dict.fromkeys(found))
+
+
+def allowed_jobs():
+    return " and ".join(f"{show(job)} of {name}" for name, job in ALLOWED_JOBS.items())
 
 
 def violations(root):
@@ -203,11 +210,11 @@ def main(argv=None):
     found = violations(args[0] if args else ".")
     if found:
         sys.exit(
-            f"::error::Only jobs > commit of {ALLOWED_FILE} may use the bot App's key, client ID or the tandem-bot "
+            f"::error::Only {allowed_jobs()} may use the bot App's key, client ID or the tandem-bot "
             "environment; secrets and vars are read only by name, and an environment name is plain text or one whole "
             "expression choosing a literal by comparing github.actor, github.event_name or github.ref with one.\n" + "\n".join(found)
         )
-    print(f"Only jobs > commit of {ALLOWED_FILE} can reach the bot App's key.")
+    print(f"Only {allowed_jobs()} can reach the bot App's key.")
 
 
 if __name__ == "__main__":
