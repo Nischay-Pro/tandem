@@ -2,10 +2,8 @@
 
 package app.tandemforactual.ui.core.platform
 
-import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
-import android.content.ContextWrapper
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.DragAndDropPermissions
@@ -120,13 +118,6 @@ internal fun ContentResolver.displayName(uri: Uri): String? =
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
     }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
-
-private tailrec fun Context.findActivity(): Activity? =
-    when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findActivity()
-        else -> null
-    }
 
 /**
  * Only another app's content link is read: a file path or a link to one of Tandem's own providers would be opened
