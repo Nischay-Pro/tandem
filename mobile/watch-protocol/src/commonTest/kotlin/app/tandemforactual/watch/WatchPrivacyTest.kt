@@ -20,6 +20,7 @@ class WatchPrivacyTest {
         assertEquals("−0,05 €", summary(WatchState.VISIBLE).money(-5))
         assertEquals("$1,000", WatchMoneyFormat(fractionDigits = 0).format(99_960))
         assertEquals("$0.00", WatchMoneyFormat().format(0))
+        assertEquals("$12.3", WatchMoneyFormat(fractionDigits = 1).format(1_234))
     }
 
     @Test

@@ -3,9 +3,11 @@ plugins {
   alias(libs.plugins.kotlinSerialization)
   alias(libs.plugins.androidKmpLibrary)
   alias(libs.plugins.ktlint)
+  alias(libs.plugins.kover)
 }
 
 kotlin {
+  applyDefaultHierarchyTemplate()
   jvm()
   android {
     namespace = "app.tandemforactual.watch"
@@ -24,6 +26,21 @@ kotlin {
     commonTest.dependencies {
       implementation(kotlin("test"))
     }
+    val jvmAndAndroidMain =
+      create("jvmAndAndroidMain") {
+        dependsOn(commonMain.get())
+        dependencies {
+          api(libs.coroutinesCore)
+          implementation(libs.cryptographyCore)
+          implementation(libs.cryptographyOptimal)
+        }
+      }
+    jvmMain.get().dependsOn(jvmAndAndroidMain)
+    getByName("androidMain").dependsOn(jvmAndAndroidMain)
+    jvmTest.dependencies {
+      implementation(kotlin("test"))
+      implementation(libs.coroutinesTest)
+    }
     getByName("androidHostTest") {
       dependencies {
         implementation(kotlin("test"))
@@ -35,5 +52,15 @@ kotlin {
 ktlint {
   filter {
     include("**/src/**/*.kt", "**/*.kts")
+  }
+}
+
+kover {
+  reports {
+    verify {
+      rule {
+        minBound(100)
+      }
+    }
   }
 }

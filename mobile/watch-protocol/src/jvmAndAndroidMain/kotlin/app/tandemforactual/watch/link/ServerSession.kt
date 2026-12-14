@@ -1,0 +1,97 @@
+package app.tandemforactual.watch.link
+
+import app.tandemforactual.watch.WatchCodec
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
+
+/** One authenticated watch: answers its requests, pushes summaries once it subscribes, and drops it when idle. */
+internal class ServerSession(
+    private val channel: SecureChannel,
+    private val linkId: String,
+    private val handler: LinkServerHandler,
+    private val events: SharedFlow<ServerEvent>,
+) {
+    @Volatile private var subscription = 0
+
+    @Volatile private var lastTag: ByteArray? = null
+
+    suspend fun run(): Unit =
+        coroutineScope {
+            val listener = launch(start = CoroutineStart.UNDISPATCHED) { events.collect(::onEvent) }
+            try {
+                do {
+                    val envelope = if (subscription == 0) timed(IDLE_TIMEOUT_MS) { channel.receive() } else channel.receive()
+                    val more = envelope.message?.let { dispatch(envelope.id, it) } ?: true
+                } while (more)
+            } finally {
+                listener.cancel()
+            }
+        }
+
+    private suspend fun dispatch(
+        id: Int,
+        message: LinkMessage,
+    ): Boolean {
+        when (message) {
+            is SummaryRequest -> answer(id, message.since)
+            is QuickAdd -> channel.send(id, QuickAddResult(handler.quickAdd(message.entry)))
+            is Subscribe -> subscribe(id, message.since)
+            Ping -> channel.send(id, Pong)
+            Unlink -> unlink(id)
+            else -> Unit
+        }
+        return message != Unlink
+    }
+
+    private suspend fun answer(
+        id: Int,
+        since: ByteArray?,
+    ) {
+        val now = current()
+        lastTag = now.tag
+        channel.send(id, if (since != null && now.tag.sameAs(since)) NotModified else now)
+    }
+
+    private suspend fun subscribe(
+        id: Int,
+        since: ByteArray?,
+    ) {
+        subscription = id
+        answer(id, since)
+    }
+
+    private suspend fun unlink(id: Int) {
+        handler.unlink(linkId)
+        channel.send(id, Unlink)
+    }
+
+    private suspend fun onEvent(event: ServerEvent) {
+        when (event) {
+            ServerEvent.SummaryChanged -> push()
+            is ServerEvent.Unlinked -> if (event.linkId == linkId) unlinkedByPhone()
+        }
+    }
+
+    private suspend fun push() {
+        val id = subscription
+        if (id == 0) return
+        val now = current()
+        if (lastTag?.sameAs(now.tag) == true) return
+        lastTag = now.tag
+        channel.send(id, now)
+    }
+
+    private suspend fun unlinkedByPhone(): Nothing {
+        channel.send(0, Unlink)
+        linkFailure(LinkFailure.UNLINKED)
+    }
+
+    private suspend fun current(): Summary {
+        val summary = handler.summary()?.let(WatchCodec::fitted)
+        return Summary(summary, summaryTag(summary?.let(WatchCodec::encode)))
+    }
+}
+
+internal fun summaryTag(encoded: ByteArray?): ByteArray = sha256(SUMMARY_TAG_LABEL.encodeToByteArray() + (encoded ?: ByteArray(0)))
