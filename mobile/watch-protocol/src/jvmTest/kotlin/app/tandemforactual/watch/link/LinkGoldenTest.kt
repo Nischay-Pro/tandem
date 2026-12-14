@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
 /** Pins every derived value for fixed keys and nonces, so a change to any label, order or size shows up here. */
@@ -26,20 +28,68 @@ class LinkGoldenTest {
     @Test
     fun pairingValuesArePinned() {
         val shared = sharedSecret(watchKeys, phoneKeys.publicKey)
-        val hello = PairHello(listOf(1, 1), pairingCommit(watchShare))
         val offer = PairKey(LINK_VERSION, phoneShare.key, phoneShare.nonce, linkId)
-        val secrets = pairingSecrets(shared, hello, offer, watchShare)
+        val code = pairingCode(watchShare, phoneShare)
+        val scanned = PairingQr(ByteArray(PAIRING_SECRET_BYTES) { 0x33 }, pairingCommit(watchShare))
+        val byQr = pairingSecrets(shared, PairHello(listOf(1, 1), scanned.commit, PairingMethod.QR_CODE), offer, watchShare, scanned.secret)
+        val byCode =
+            pairingSecrets(
+                shared,
+                PairHello(listOf(1, 1), scanned.commit, PairingMethod.TYPED_CODE),
+                offer,
+                watchShare,
+                code.encodeToByteArray(),
+            )
 
         assertContentEquals(shared, sharedSecret(phoneKeys, watchKeys.publicKey))
         assertEquals(
             "045409addd535bac6cf2df1a6ecfc913b28fc6c8f05616a217067269799d2a2b9a3600a2f038d7e1917dcefe1606b3f46a177c31c65caf2207b5b787d6c4ee1d6f",
             watchKeys.publicKey.hex(),
         )
-        assertEquals("2ec112cfb0495bc12a8ce33c5ad4aedd1d641354a6ba1a833858ef7367960898", pairingCommit(watchShare).hex())
-        assertEquals("271667", secrets.code)
-        assertEquals("3c9259050f2c8dbd51e99be126a4dac81b7ffcf4e04330e4d3ad8d9bb05dcc15", secrets.linkKey.hex())
-        assertEquals("db9a1bde8dd6a259a785b7fda97280c690e10b27b2cd1dd97b3f83d581165077", secrets.confirmation(WATCH_CONFIRM_LABEL).hex())
-        assertEquals("d4240e88564382b0280861f866242beac4c691c8a70e9d6ba40249bb8c7a90ea", secrets.confirmation(PHONE_CONFIRM_LABEL).hex())
+        assertEquals("2ec112cfb0495bc12a8ce33c5ad4aedd1d641354a6ba1a833858ef7367960898", scanned.commit.hex())
+        assertEquals("tandemlink:1.MzMzMzMzMzMzMzMzMzMzMw.LsESz7BJW8EqjOM8WtSu3R1kE1SmuhqDOFjvc2eWCJg", scanned.encode())
+        assertEquals("6MZ3WWZE", code)
+        assertEquals("66459aa5a74e0ca1df8dfba0621d8f44a453356692d2526ff00ad105b2d8d99f", byQr.linkKey.hex())
+        assertEquals("ec92722e7bef001d2abad5582ac5c2281eb56765cbd55480d7027268023bcbfe", byQr.confirmation(WATCH_CONFIRM_LABEL).hex())
+        assertEquals("ac92e41c2c21b03d0f5c88373105e775e6d31b114e5da3119e3c62c717884ef5", byQr.confirmation(PHONE_CONFIRM_LABEL).hex())
+        assertEquals("ee18383aa88629e37902bf690227661144d3d5ea666fcf3345510a03b1051e1d", byCode.linkKey.hex())
+        assertEquals("7fc2b06806476b04921cb70b641ffb3daa0072190b6eba181cb39847addc5a6c", byCode.confirmation(WATCH_CONFIRM_LABEL).hex())
+        assertEquals("1cbc3ea00bcd197ceb233c5ea5b02df015bbe0a93a6fd838f3e74a2879cd73b7", byCode.confirmation(PHONE_CONFIRM_LABEL).hex())
+    }
+
+    @Test
+    fun theQrPayloadReadsBackOnlyExactly() {
+        val qr = PairingQr(ByteArray(PAIRING_SECRET_BYTES) { it.toByte() }, ByteArray(SHA256_BYTES) { (0xff - it).toByte() })
+        val text = qr.encode()
+        val decoded = assertNotNull(decodePairingQr(text))
+        val fields = text.removePrefix(PAIRING_QR_HEADER).split(PAIRING_QR_SEPARATOR)
+
+        assertEquals("tandemlink:1.AAECAwQFBgcICQoLDA0ODw.__79_Pv6-fj39vX08_Lx8O_u7ezr6uno5-bl5OPi4eA", text)
+        assertContentEquals(qr.secret, decoded.secret)
+        assertContentEquals(qr.commit, decoded.commit)
+        listOf(
+            "",
+            text.uppercase(),
+            text.replace("tandemlink:1", "tandemlink:2"),
+            text.removePrefix("tandemlink:"),
+            "$text.",
+            "$text=",
+            text.dropLast(1),
+            text.dropLast(1) + "B",
+            "$PAIRING_QR_HEADER${fields[1]}$PAIRING_QR_SEPARATOR${fields[0]}",
+            "$PAIRING_QR_HEADER${fields[0]}",
+            "$PAIRING_QR_HEADER${fields[0]}+$PAIRING_QR_SEPARATOR${fields[1]}",
+            "$PAIRING_QR_HEADER${fields[0]}$PAIRING_QR_SEPARATOR${fields[1]}$PAIRING_QR_SEPARATOR${fields[1]}",
+        ).forEach { assertNull(decodePairingQr(it), it) }
+        assertFailsWith<IllegalArgumentException> { PairingQr(ByteArray(1), qr.commit) }
+    }
+
+    @Test
+    fun theCodeUsesEveryLetterOfItsAlphabetOnce() {
+        assertEquals(1 shl CODE_SYMBOL_BITS, CODE_ALPHABET.toSet().size)
+        assertEquals(CODE_LENGTH * CODE_SYMBOL_BITS, CODE_HASH_BYTES * Byte.SIZE_BITS)
+        assertEquals("01ABC1XZ", typedCode(" oIabc-lxz "))
+        assertEquals("ABCDEFGH", typedCode("abcd efgh"))
     }
 
     @Test
@@ -61,23 +111,27 @@ class LinkGoldenTest {
     @Test
     fun theWholePairingIsPinnedForFixedEntropy() =
         runTest {
-            val rig = Rig(this, watchSeed = 1, phoneSeed = 2)
-            val codes = mutableListOf<String>()
-            rig.server.openPairing {
-                codes += it
-                true
-            }
-            val credentials =
-                rig.client.pair {
-                    codes += it
-                    true
+            val pinned =
+                PairingMethod.entries.map { method ->
+                    val rig = Rig(this, watchSeed = 1, phoneSeed = 2)
+                    rig.openPairing()
+                    val credentials = rig.pairWatch(method)
+                    assertContentEquals(credentials.key, rig.keys.stored.getValue(credentials.linkId))
+                    listOf(rig.relay.seen.single(), credentials.linkId, credentials.key.hex())
                 }
 
-            assertEquals(codes[0], codes[1])
-            assertEquals("674610", codes[0])
-            assertEquals("4c4d4e4f505152535455565758595a5b", credentials.linkId)
-            assertEquals("6f7af6168465e68c81e9d15a609d48ea4621415be3b7dc47366576022c8301fd", credentials.key.hex())
-            assertContentEquals(credentials.key, rig.keys.stored.getValue(credentials.linkId))
+            assertEquals(
+                listOf(
+                    "tandemlink:1.LS4vMDEyMzQ1Njc4OTo7PA.jgB9pFbFilYE2RzpMUrK8IMkwXLCV6wbg7k98JTdaww",
+                    "4c4d4e4f505152535455565758595a5b",
+                    "ae10b50036b954d2c62eaed4a5904052873c4e0c77b02d966622a8e17531bcce",
+                ),
+                pinned[0],
+            )
+            assertEquals(
+                listOf("KX6WECK0", "4c4d4e4f505152535455565758595a5b", "79a1742c3334bf827b2adb02eb6d5c334802179470751a5402571597986255c6"),
+                pinned[1],
+            )
         }
 
     @Test

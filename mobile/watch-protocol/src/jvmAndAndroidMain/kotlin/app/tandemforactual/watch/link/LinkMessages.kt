@@ -34,9 +34,10 @@ internal enum class ErrorCode(
 internal class PairHello(
     @SerialName("v") val versions: List<Int>,
     @SerialName("c") val commit: ByteArray,
+    @SerialName("m") val method: PairingMethod,
 ) : LinkMessage {
     init {
-        require(isVersionList(versions))
+        require(isVersionList(versions) && commit.size == SHA256_BYTES)
     }
 }
 

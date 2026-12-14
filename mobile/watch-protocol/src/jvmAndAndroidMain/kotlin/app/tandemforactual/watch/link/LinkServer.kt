@@ -53,8 +53,11 @@ class LinkServer(
      */
     suspend fun serve(connection: LinkConnection): LinkFailure? = contained(connection) { route(it) }
 
-    /** Lets one new watch pair until it links, the window closes or [MAX_PAIRING_ATTEMPTS] attempts fail. */
-    fun openPairing(approve: suspend (String) -> Boolean): PairingWindow = PairingWindow(approve).also { pairing.value = it }
+    /**
+     * Lets one new watch pair until it links, the window closes or [MAX_PAIRING_ATTEMPTS] attempts fail. [proof] asks the
+     * user for the watch's QR code or code; see [PairingWindow].
+     */
+    fun openPairing(proof: suspend (PairingMethod) -> String?): PairingWindow = PairingWindow(proof).also { pairing.value = it }
 
     /** Pushes the current summary to every subscribed watch whose copy is out of date. */
     fun summaryChanged() {
@@ -89,12 +92,13 @@ class LinkServer(
                 ?: reject(channel, ErrorCode.BUSY)
         var linked = false
         try {
-            val credentials = phonePairing(channel, hello, version, entropy) { window.approve(it) && window.isOpen }
-            if (!window.isOpen) linkFailure(LinkFailure.REJECTED)
-            keys.store(credentials)
-            linked = window.linked()
+            channel.phonePairing(hello, version, entropy, window.proof) { credentials ->
+                if (!window.claim()) linkFailure(LinkFailure.REJECTED)
+                keys.store(credentials)
+                linked = true
+            }
         } finally {
-            if (!linked) window.failed()
+            if (linked) window.linked() else window.failed()
             window.attempt.unlock()
         }
     }

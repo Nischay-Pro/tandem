@@ -27,8 +27,10 @@ class LinkEnvelopeTest {
 
     @Test
     fun pairingMessagesRoundTrip() {
-        assertEquals(listOf(1, 2), roundTrip(PairHello(listOf(1, 2), mac)).versions)
-        assertContentEquals(mac, roundTrip(PairHello(listOf(1, 2), mac)).commit)
+        val hello = roundTrip(PairHello(listOf(1, 2), mac, PairingMethod.TYPED_CODE))
+        assertEquals(listOf(1, 2), hello.versions)
+        assertContentEquals(mac, hello.commit)
+        assertEquals(PairingMethod.TYPED_CODE, hello.method)
         val offer = roundTrip(PairKey(1, key, nonce, linkId))
         assertEquals(1, offer.version)
         assertContentEquals(key, offer.key)
@@ -103,7 +105,9 @@ class LinkEnvelopeTest {
         assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":5}"""))
         assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"finished","b":{"m":"%%%"}}"""))
         assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pair_reveal","b":{"k":"AAAA","n":"AAAA"}}"""))
-        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pair_hello","b":{"v":[2,1],"c":"AAAA"}}"""))
+        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pair_hello","b":{"v":[2,1],"c":"AAAA","m":"qr"}}"""))
+        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pair_hello","b":{"v":[1,1],"c":"AAAA","m":"qr"}}"""))
+        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pair_hello","b":{"v":[1,1],"c":"AAAA","m":"compare"}}"""))
         assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"error","b":{"c":"later"}}"""))
         assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"ping","b":[]}"""))
     }

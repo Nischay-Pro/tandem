@@ -9,9 +9,14 @@ class LinkClient(
     private val entropy: LinkEntropy,
     private val versions: VersionRange,
 ) {
-    /** Pairs with a phone that has pairing open; [confirm] shows the code and returns whether the user saw it on the phone too. */
-    suspend fun pair(confirm: suspend (String) -> Boolean): LinkCredentials =
-        open().use { watchPairing(PlainChannel(it), entropy, versions, confirm) }
+    /**
+     * Pairs with a phone that has pairing open. [show] puts up what the user gives the phone: by [method], the text to
+     * draw as a QR code or the code to type.
+     */
+    suspend fun pair(
+        method: PairingMethod,
+        show: (String) -> Unit,
+    ): LinkCredentials = open().use { PlainChannel(it).watchPairing(entropy, versions, method, show) }
 
     /** Runs [block] in an authenticated session; a link failure ends it with [LinkException]. */
     suspend fun <T> connect(

@@ -15,9 +15,21 @@ internal const val UNCOMPRESSED_POINT: Byte = 4
 internal const val WATCH_TO_PHONE = 1
 internal const val PHONE_TO_WATCH = 2
 
-internal const val CODE_HASH_BYTES = 4
-internal const val CODE_MODULUS = 1_000_000L
+internal const val SHA256_BYTES = 32
+internal const val PAIRING_SECRET_BYTES = 16
 internal const val MAX_PAIRING_ATTEMPTS = 3
+
+internal const val CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+internal const val CODE_SYMBOL_BITS = 5
+internal const val CODE_SYMBOL_MASK = (1 shl CODE_SYMBOL_BITS) - 1
+internal const val CODE_LENGTH = 8
+internal const val CODE_HASH_BYTES = CODE_LENGTH * CODE_SYMBOL_BITS / Byte.SIZE_BITS
+internal const val CODE_SEPARATORS = " -"
+internal val CODE_LOOKALIKES = mapOf('O' to '0', 'I' to '1', 'L' to '1')
+
+internal const val PAIRING_QR_VERSION = 1
+internal const val PAIRING_QR_SEPARATOR = '.'
+internal const val PAIRING_QR_HEADER = "tandemlink:$PAIRING_QR_VERSION$PAIRING_QR_SEPARATOR"
 
 internal const val CONNECT_TIMEOUT_MS = 6_000L
 internal const val HANDSHAKE_TIMEOUT_MS = 3_000L
@@ -28,7 +40,8 @@ internal const val PONG_TIMEOUT_MS = SUMMARY_TIMEOUT_MS
 internal const val PING_INTERVAL_MS = 45_000L
 internal const val IDLE_TIMEOUT_MS = 10_000L
 internal const val SUBSCRIBED_IDLE_TIMEOUT_MS = PING_INTERVAL_MS + PONG_TIMEOUT_MS
-internal const val PAIRING_CONFIRM_TIMEOUT_MS = 60_000L
+internal const val PAIRING_PROOF_TIMEOUT_MS = 60_000L
+internal const val PAIRING_ANSWER_TIMEOUT_MS = PAIRING_PROOF_TIMEOUT_MS + HANDSHAKE_TIMEOUT_MS
 internal const val SERVER_EVENT_BUFFER = 16
 internal const val MAX_CONNECTIONS = 4
 

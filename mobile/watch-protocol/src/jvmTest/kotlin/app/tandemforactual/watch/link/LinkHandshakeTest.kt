@@ -198,7 +198,7 @@ class LinkHandshakeTest {
         runTest {
             val rig = Rig(this)
             rig.server.openPairing { awaitCancellation() }
-            PlainChannel(rig.loopback.open()).send(PairHello(listOf(1, 1), ByteArray(KEY_BYTES)))
+            PlainChannel(rig.loopback.open()).send(PairHello(listOf(1, 1), ByteArray(SHA256_BYTES), PairingMethod.QR_CODE))
 
             assertEquals(LinkFailure.TIMEOUT, rig.outcomes.receive())
         }

@@ -117,7 +117,7 @@ class LinkEndToEndTest {
                     currentLinkVersions,
                 )
 
-            assertEquals(LinkFailure.TIMEOUT, failureAfter(CONNECT_TIMEOUT_MS) { unreachable.pair { true } })
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(CONNECT_TIMEOUT_MS) { unreachable.pair(PairingMethod.QR_CODE) {} })
         }
 
     @Test
@@ -137,19 +137,26 @@ class LinkEndToEndTest {
         }
 
     @Test
-    fun theServerAcceptsEveryConnection() =
+    fun watchesPairedEitherWayConnectThroughTheServer() =
         runTest {
             val loopback = LoopbackTransport()
             val handler = FakeHandler()
             val keys = MemoryKeys()
-            val server = LinkServer(handler, keys, FixedEntropy(nextSeed()), currentLinkVersions)
+            val server = LinkServer(handler, keys, SystemLinkEntropy, currentLinkVersions)
             val client = LinkClient(loopback, SystemLinkEntropy, currentLinkVersions)
+            val relay = Relay()
             backgroundScope.launch { server.accept(loopback.incoming) }
-            server.openPairing { true }
 
-            val credentials = client.pair { true }
-            val tags = List(2) { client.connect(credentials) { assertIs<SummaryReply.Changed>(summary(null)).tag } }
+            PairingMethod.entries.forEach { method ->
+                val window = server.openPairing(relay::proof)
+                val credentials = client.pair(method, relay::show)
+                val tags = List(2) { client.connect(credentials) { assertIs<SummaryReply.Changed>(summary(null)).tag } }
 
-            assertContentEquals(tags[0], tags[1])
+                assertEquals(PairingStatus.LINKED, window.status.value)
+                assertContentEquals(tags[0], tags[1])
+                assertContentEquals(credentials.key, keys.stored.getValue(credentials.linkId))
+            }
+            assertEquals(PairingMethod.entries.toList(), relay.methods.toList())
+            assertEquals(2, keys.stored.size)
         }
 }
