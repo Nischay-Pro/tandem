@@ -12,6 +12,7 @@ import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.watch.link.PairingWindow
 import app.tandemforactual.watch.link.SystemLinkEntropy
 import app.tandemforactual.watch.link.currentLinkVersions
+import app.tandemforactual.watch.link.linkServiceUuid
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +51,7 @@ internal class WatchLinkParts(
             SystemLinkEntropy,
             currentLinkVersions,
         )
-    val serviceUuid = watchLinkServiceUuid(context.packageName)
+    val serviceUuid = linkServiceUuid(context.packageName)
 }
 
 /**

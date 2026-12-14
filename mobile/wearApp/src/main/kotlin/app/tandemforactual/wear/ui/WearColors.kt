@@ -14,4 +14,6 @@ object WearColors {
     val over = Color(0xFFFFB4A9)
     val overContainer = Color(0xFF5C1A13)
     val track = Color(0xFF332E45)
+    val qrBackground = Color(0xFFFFFFFF)
+    val qrModules = Color(0xFF000000)
 }

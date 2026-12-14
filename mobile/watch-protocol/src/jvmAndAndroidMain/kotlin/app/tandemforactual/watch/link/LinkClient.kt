@@ -1,9 +1,11 @@
 package app.tandemforactual.watch.link
 
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The watch's end of the link. Every call opens its own connection and closes it when done. A typed-code pairing runs
@@ -44,5 +46,22 @@ class LinkClient(
             }
         }
 
-    private suspend fun open(): LinkConnection = timed(CONNECT_TIMEOUT_MS) { transport.open() }
+    /** A connection from [transport], closed again if the time to connect runs out or the caller gives up as it opens. */
+    private suspend fun open(): LinkConnection {
+        var opened: LinkConnection? = null
+        try {
+            return withTimeoutOrNull(CONNECT_TIMEOUT_MS) { transport.open().also { opened = it } }
+                ?: linkFailure(LinkFailure.TIMEOUT)
+        } catch (cancelled: CancellationException) {
+            closeAndThrow(opened, cancelled)
+        } catch (timedOut: LinkException) {
+            closeAndThrow(opened, timedOut)
+        }
+    }
 }
+
+/** Closes [opened], if any, then throws [error], with any failure to close added to it as suppressed. */
+private fun closeAndThrow(
+    opened: LinkConnection?,
+    error: Throwable,
+): Nothing = opened?.use { throw error } ?: throw error

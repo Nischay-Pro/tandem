@@ -591,6 +591,12 @@ surfaces:
   wear-screen:GLANCE:
     docs: using/widgets/wear-os.md#glance-view-and-quick-add
     label: Glance view
+  wear-screen:LINK:
+    docs: using/widgets/wear-os.md#link-your-phone
+    label: Link your phone
+  wear-screen:LINK_CODE:
+    docs: using/widgets/wear-os.md#link-your-phone
+    label: Show a code instead
   wear-screen:PAYEE:
     docs: using/widgets/wear-os.md#glance-view-and-quick-add
     label: recent payee

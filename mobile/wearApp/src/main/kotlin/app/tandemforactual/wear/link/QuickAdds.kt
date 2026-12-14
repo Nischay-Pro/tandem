@@ -10,16 +10,17 @@ import androidx.work.WorkerParameters
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchState
+import app.tandemforactual.watch.link.LinkSession
+import app.tandemforactual.wear.QUICK_ADD_WORK
+import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
 
-/** Quick adds go into the watch's queue first and leave it only when the phone answers. */
+/** Quick adds go into the watch's queue first and leave it only when the phone answers over the link. */
 object QuickAdds {
-    private const val WORK = "tandem-quick-add-send"
-
     /** Queues a new entry and tries to send it now. */
     suspend fun add(
         context: Context,
@@ -28,45 +29,60 @@ object QuickAdds {
         payee: String?,
     ): QuickAddDelivery {
         val entry = WatchQuickAdd(UUID.randomUUID().toString(), amountMinor, categoryId, payee, System.currentTimeMillis())
-        val queue = WatchStore.load(context).updateQueue { it.enqueue(entry) }
+        val store = WatchStore.load(context)
+        val queue = store.updateQueue { it.enqueue(entry) }
         if (queue.items.none { it.entry.entryId == entry.entryId }) return QuickAddDelivery.FULL
-        return if (send(context) > 0) QuickAddDelivery.SENT else QuickAddDelivery.SAVED
+        send(context)
+        return if (store.queue.value.items
+                .any { it.entry.entryId == entry.entryId }
+        ) {
+            QuickAddDelivery.SAVED
+        } else {
+            QuickAddDelivery.SENT
+        }
     }
 
-    /** Sends every entry that's due, and plans the next attempt for the rest; returns how many a phone took. */
+    /** Sends every entry that's due, and plans the next attempt for the rest; returns how many the phone answered. */
     suspend fun send(context: Context): Int {
         val store = WatchStore.load(context)
-        val link = PhoneLink(context)
+        val due = store.queue.value.due(System.currentTimeMillis())
+        val delivered =
+            if (due.isEmpty() || store.linkStatus.value == LinkStatus.UNLINKED) {
+                0
+            } else {
+                try {
+                    WatchLink.session(context) { sendOn(this, context) }
+                } catch (_: IOException) {
+                    0
+                }
+            }
+        schedule(context)
+        return delivered
+    }
+
+    /** Sends every due entry on [session], each counted as an attempt before it leaves; returns how many the phone answered. */
+    internal suspend fun sendOn(
+        session: LinkSession,
+        context: Context,
+    ): Int {
+        val store = WatchStore.load(context)
         var delivered = 0
         for (entry in store.queue.value.due(System.currentTimeMillis())) {
-            val sent =
-                try {
-                    link.send(entry)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    false
-                }
             store.updateQueue { it.sent(entry.entryId, System.currentTimeMillis()) }
-            if (sent) delivered++ else break
+            val result = session.quickAdd(entry)
+            store.updateQueue { it.resolved(result) }
+            delivered++
         }
-        schedule(context)
         return delivered
     }
 
     /** Sends every waiting entry now, including ones held for an unlock, and asks the phone for a fresh summary. */
     suspend fun sendNow(context: Context) {
         WatchStore.load(context).updateQueue { it.unlocked() }
-        send(context)
-        try {
-            PhoneLink(context).requestSummary()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            return
-        }
+        WatchLink.pull(context, force = true)
     }
 
+    /** An answer that came the old way, through the Data Layer. */
     fun answered(
         context: Context,
         result: WatchQuickAddResult,
@@ -76,18 +92,17 @@ object QuickAdds {
 
     /** A new summary that isn't locked frees entries held for an unlock, and sends them. */
     suspend fun summaryArrived(context: Context) {
-        val store = WatchStore.load(context)
-        val state = store.summary.value?.state ?: return
-        if (state != WatchState.LOCKED &&
-            store.queue.value.items
-                .any { it.waitingForUnlock }
-        ) {
-            store.updateQueue { it.unlocked() }
-        }
+        unlockIfOpen(context)
         send(context)
     }
 
-    private fun schedule(context: Context) {
+    internal fun unlockIfOpen(context: Context) {
+        val store = WatchStore.load(context)
+        val state = store.summary.value?.state ?: return
+        if (state != WatchState.LOCKED && store.queue.value.waitingForUnlock > 0) store.updateQueue { it.unlocked() }
+    }
+
+    internal fun schedule(context: Context) {
         val next =
             WatchStore
                 .load(context)
@@ -99,10 +114,11 @@ object QuickAdds {
                 .setInitialDelay(delay, TimeUnit.MILLISECONDS)
                 .setConstraints(Constraints.NONE)
                 .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(QUICK_ADD_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 }
 
+/** Sends quick adds that are due once the pause after a failed attempt is over. */
 class QuickAddWorker(
     context: Context,
     parameters: WorkerParameters,

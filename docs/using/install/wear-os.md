@@ -1,8 +1,9 @@
 # Wear OS
 
-The watch app signs in through the phone app, so install Tandem on the phone
+The watch app works through the phone app, so install Tandem on the phone
 first. If the phone app came from Google Play, open the Play Store on the watch
-and install Tandem there.
+and install Tandem there. Once both are installed,
+[link the watch to the phone](../widgets/wear-os.md#link-your-phone).
 
 For the nightly, the watch app is the `-wear.apk` in the same nightly release:
 
@@ -21,7 +22,8 @@ For the nightly, the watch app is the `-wear.apk` in the same nightly release:
 
    :::tip[Check]
 
-   Tandem appears in the watch's app list and shows the phone's budget. If it
-   asks to open the phone app, open Tandem on the phone once.
+   Tandem appears in the watch's app list and offers **Link phone**. Link it
+   from **Settings → Watch** on the phone, and the watch shows the phone's
+   budget.
 
    :::
