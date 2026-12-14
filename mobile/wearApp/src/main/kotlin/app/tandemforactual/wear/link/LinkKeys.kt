@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.core.content.edit
 import app.tandemforactual.watch.link.LinkCredentials
 import app.tandemforactual.wear.LINK_FILE
 import app.tandemforactual.wear.LINK_ID
@@ -125,7 +126,7 @@ internal class WatchLinkStore(
     /** Which of the other bonded phones goes first this time; it moves on with every call and survives restarts. */
     fun takeTurn(): Int {
         val turn = preferences.getInt(LINK_PHONE_TURN, 0)
-        preferences.edit().putInt(LINK_PHONE_TURN, turn + 1).apply()
+        preferences.edit { putInt(LINK_PHONE_TURN, turn + 1) }
         return turn
     }
 
