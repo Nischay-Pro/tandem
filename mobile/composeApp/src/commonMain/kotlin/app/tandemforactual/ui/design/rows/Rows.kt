@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -228,12 +230,17 @@ internal fun SectionCard(
 /** Fields, messages and buttons inside a [SectionCard], inset like its title; rows go straight in the card instead. */
 @Composable
 internal fun SectionCardBody(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(TandemSpacing.large),
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-        content = content,
-    )
+    CompositionLocalProvider(LocalRowsFillCard provides false) {
+        Column(
+            Modifier.fillMaxWidth().padding(TandemSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+            content = content,
+        )
+    }
 }
+
+/** True for rows placed straight in a card, which span it edge to edge and are clipped by its corners. */
+internal val LocalRowsFillCard = staticCompositionLocalOf { false }
 
 private data class SectionCollapse(
     val expanded: Boolean,
