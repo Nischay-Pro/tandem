@@ -160,8 +160,11 @@ private fun LisaNotes(
 }
 
 @Composable
-internal fun PlanNote(text: String) {
-    InlineMessage(text, InlineMessageKind.INFO)
+internal fun PlanNote(
+    text: String,
+    kind: InlineMessageKind = InlineMessageKind.INFO,
+) {
+    InlineMessage(text, kind)
 }
 
 @Composable

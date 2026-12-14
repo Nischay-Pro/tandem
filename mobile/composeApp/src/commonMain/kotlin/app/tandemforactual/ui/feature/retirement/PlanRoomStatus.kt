@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.AgeCutoff
 import app.tandemforactual.data.planning.RoomStatus
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -68,7 +69,7 @@ internal fun PlanRoomStatus(
             if (figures != null) {
                 PlanRoomHeader(stringResource(Res.string.retirement_over_limit_in, figures.label), figures.over, figures.allowance, true)
                 ProgressBar(1f, palette.negative)
-                PlanNote(stringResource(Res.string.retirement_over_limit_tax))
+                PlanNote(stringResource(Res.string.retirement_over_limit_tax), InlineMessageKind.WARNING)
             }
         }
     }

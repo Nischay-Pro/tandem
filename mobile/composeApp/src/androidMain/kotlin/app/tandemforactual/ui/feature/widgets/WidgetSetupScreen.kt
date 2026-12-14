@@ -26,6 +26,8 @@ import app.tandemforactual.ui.core.REDUCE_MOTION_ON
 import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.CheckBoxRow
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
@@ -97,8 +99,11 @@ private fun WidgetSetupPage(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         TandemModalHeader(content.title, onClose = onClose)
-        val message = if (options?.isEmpty() == true) content.emptyMessage else content.intro
-        Text(message, color = palette.muted, fontSize = TandemTypography.body)
+        if (options?.isEmpty() == true) {
+            Text(content.emptyMessage, color = palette.muted, fontSize = TandemTypography.body)
+        } else {
+            InlineMessage(content.intro, InlineMessageKind.INFO)
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(vertical = TandemSpacing.small),

@@ -22,6 +22,8 @@ import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -202,7 +204,7 @@ internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
         { drafts.carried = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
         pounds,
     )
-    Text(stringResource(Res.string.retirement_limits_au_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    InlineMessage(stringResource(Res.string.retirement_limits_au_note), InlineMessageKind.INFO)
 }
 
 /** Personal super contributions claimed as a tax deduction for last and this financial year, which count as concessional. */
@@ -216,7 +218,7 @@ internal fun SuperDeductionFields(drafts: AllowanceDrafts) {
             pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
         )
     }
-    Text(stringResource(Res.string.retirement_limits_au_deduction_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    InlineMessage(stringResource(Res.string.retirement_limits_au_deduction_note), InlineMessageKind.INFO)
 }
 
 /** The total super balance on the 30 June before this financial year, used over the linked accounts' balance. */
@@ -228,5 +230,5 @@ internal fun SuperBalanceField(drafts: AllowanceDrafts) {
         { drafts.balance = it.filter(Char::isDigit).take(MAX_BALANCE_DIGITS) },
         pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
     )
-    Text(stringResource(Res.string.retirement_limits_au_balance_note), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    InlineMessage(stringResource(Res.string.retirement_limits_au_balance_note), InlineMessageKind.INFO)
 }

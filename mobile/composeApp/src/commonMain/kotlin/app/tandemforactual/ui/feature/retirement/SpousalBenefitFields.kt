@@ -19,6 +19,8 @@ import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.MAX_MONTHLY_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.YEAR_LENGTH
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -75,7 +77,7 @@ internal fun SpousalBenefitFields(
         fontSize = TandemTypography.body,
         fontWeight = FontWeight.Medium,
     )
-    Text(stringResource(Res.string.retirement_spousal_intro), color = palette.muted, fontSize = TandemTypography.label)
+    InlineMessage(stringResource(Res.string.retirement_spousal_intro), InlineMessageKind.INFO)
     TextFieldCard(
         stringResource(Res.string.retirement_spousal_spouse_monthly),
         draft.monthly,
@@ -114,7 +116,7 @@ internal fun SpousalBenefitFields(
             style = tabularTextStyle,
         )
     }
-    Text(stringResource(Res.string.retirement_spousal_file_note), color = palette.muted, fontSize = TandemTypography.label)
+    InlineMessage(stringResource(Res.string.retirement_spousal_file_note), InlineMessageKind.INFO)
 }
 
 @Composable

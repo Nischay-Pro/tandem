@@ -9,6 +9,7 @@ import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNon
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.BringForward
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_au_balance_entered
 import app.tandemforactual.ui.generated.resources.retirement_au_balance_missing
@@ -46,14 +47,17 @@ internal fun SuperNotes(
     val balance = figures?.balance
     when {
         card?.load == HistoryLoad.FAILED -> {
-            PlanNote(stringResource(Res.string.retirement_au_history_failed))
+            PlanNote(stringResource(Res.string.retirement_au_history_failed), InlineMessageKind.WARNING)
         }
 
         figures == null -> {}
 
         balance != null && !AuSuper.canCarryForward(balance.minor) -> {
             val limit = planMoney(AuSuper.CARRY_FORWARD_BALANCE_LIMIT, AuSuper.currency)
-            PlanNote(stringResource(Res.string.retirement_au_carry_balance_too_high, year, money(balance.minor), limit))
+            PlanNote(
+                stringResource(Res.string.retirement_au_carry_balance_too_high, year, money(balance.minor), limit),
+                InlineMessageKind.WARNING,
+            )
         }
 
         room.carriesForward -> {
@@ -76,12 +80,13 @@ internal fun SuperNonConcessionalNotes(
     money: (Long) -> String,
     onOpenLimits: () -> Unit,
 ) {
-    if (card?.load == HistoryLoad.FAILED) PlanNote(stringResource(Res.string.retirement_au_history_failed))
+    if (card?.load == HistoryLoad.FAILED) PlanNote(stringResource(Res.string.retirement_au_history_failed), InlineMessageKind.WARNING)
     val balance = card?.year?.balance
     if (balance != null) {
         val amount = money(balance.minor)
+        val band = AuSuperNonConcessional.bringForward(year, balance.minor)
         val note =
-            when (val band = AuSuperNonConcessional.bringForward(year, balance.minor)) {
+            when (band) {
                 BringForward.NIL_CAP -> {
                     val cap = planMoney(AuSuperNonConcessional.transferBalanceCap(year), AuSuperNonConcessional.currency)
                     stringResource(Res.string.retirement_au_nil_cap, amount, year, cap)
@@ -96,7 +101,7 @@ internal fun SuperNonConcessionalNotes(
                     stringResource(Res.string.retirement_au_bring_forward_years, amount, year, cap, band.years)
                 }
             }
-        PlanNote(note)
+        PlanNote(note, if (band == BringForward.NIL_CAP) InlineMessageKind.WARNING else InlineMessageKind.INFO)
     }
     YearFigureNotes(year, card, money, onOpenLimits)
 }
