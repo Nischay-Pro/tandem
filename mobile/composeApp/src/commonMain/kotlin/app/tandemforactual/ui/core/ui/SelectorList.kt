@@ -239,7 +239,6 @@ private fun SelectorChoice(
                 null
             },
         contentDescription = listOfNotNull(item.label, spokenBalance).joinToString(", "),
-        embedded = true,
         onClick = { onSelect(item) },
     )
 }

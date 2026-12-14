@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,10 +31,12 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.homeLayout
+import app.tandemforactual.ui.design.inputs.TandemRadio
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -93,7 +94,7 @@ internal fun AppearanceScreen(state: AppState) {
         SectionCard(stringResource(Res.string.appearance_theme)) {
             ThemeMode.entries.forEachIndexed { index, mode ->
                 if (index > 0) DividerLine()
-                AppearanceChoiceRow(
+                ChoiceRow(
                     stringResource(mode.labelRes),
                     selected = state.theme == mode,
                     onClick = { state.theme = mode },
@@ -132,7 +133,7 @@ internal fun AppearanceScreen(state: AppState) {
         SectionCard(stringResource(Res.string.appearance_budget_layout)) {
             homeLayouts.forEachIndexed { index, (layout, label) ->
                 if (index > 0) DividerLine()
-                AppearanceChoiceRow(
+                ChoiceRow(
                     stringResource(label),
                     selected = state.homeLayout == layout,
                     onClick = { state.homeLayout = layout },
@@ -148,7 +149,7 @@ private fun BackgroundAndMotionSection(state: AppState) {
     SectionCard(stringResource(Res.string.appearance_background_and_motion)) {
         backgroundStyles.forEachIndexed { index, (style, label) ->
             if (index > 0) DividerLine()
-            AppearanceChoiceRow(
+            ChoiceRow(
                 stringResource(label),
                 selected = state.backgroundStyle == style,
                 onClick = { state.backgroundStyle = style },
@@ -232,52 +233,6 @@ private val homeLayouts =
     )
 
 @Composable
-private fun AppearanceChoiceRow(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = tandemPalette
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = TandemLayout.listRowMinHeight)
-            .semantics(mergeDescendants = true) { contentDescription = title }
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
-    ) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f),
-            color = palette.text,
-            fontSize = TandemTypography.body,
-            fontWeight = FontWeight.Medium,
-        )
-        AppearanceSelectionIndicator(selected)
-    }
-}
-
-@Composable
-private fun AppearanceSelectionIndicator(selected: Boolean) {
-    val palette = tandemPalette
-    Box(
-        Modifier
-            .size(22.dp)
-            .border(2.dp, if (selected) palette.accent else palette.muted, CircleShape)
-            .padding(TandemSpacing.extraSmall),
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(if (selected) palette.accent else palette.surface),
-        )
-    }
-}
-
-@Composable
 private fun AccentChoiceRow(
     title: String,
     description: String?,
@@ -289,13 +244,11 @@ private fun AccentChoiceRow(
 ) {
     val palette = tandemPalette
     val previewPalette = tandemPaletteFor(theme, systemIsDark, accent)
-    val rowShape = RoundedCornerShape(TandemShapes.medium)
     val accentDescription = stringResource(Res.string.appearance_color_theme_description, title)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = if (description == null) TandemLayout.listRowMinHeight else 76.dp)
-            .clip(rowShape)
             .background(if (selected) previewPalette.accentSurface else Color.Transparent)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOfNotNull(accentDescription, description).joinToString(", ")
@@ -305,7 +258,7 @@ private fun AccentChoiceRow(
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
         if (description == null) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(previewPalette.accent))
+            Box(Modifier.size(TandemLayout.radioSize).clip(CircleShape).background(previewPalette.accent))
         } else {
             Row(
                 Modifier
@@ -335,6 +288,6 @@ private fun AccentChoiceRow(
                 )
             }
         }
-        AppearanceSelectionIndicator(selected)
+        TandemRadio(selected)
     }
 }

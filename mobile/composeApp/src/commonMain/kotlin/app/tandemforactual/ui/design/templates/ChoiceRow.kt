@@ -3,37 +3,33 @@
 package app.tandemforactual.ui.design.templates
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.design.buttons.SelectableTile
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.inputs.TandemRadio
+import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.rows.LocalRowsFillCard
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
+/**
+ * A radio choice. Among a card's rows it spans the card and the card's corners clip its selected wash; anywhere else
+ * the wash is rounded. It never draws a tile of its own.
+ */
 @Composable
 internal fun ChoiceRow(
     title: String,
@@ -41,87 +37,36 @@ internal fun ChoiceRow(
     selected: Boolean,
     trailing: (@Composable () -> Unit)? = null,
     contentDescription: String = listOfNotNull(title, subtitle).joinToString(", "),
-    embedded: Boolean = false,
     subtitleIsAmount: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val selectionColor by
+    val reduceMotion = tandemReduceMotion
+    val shape = if (LocalRowsFillCard.current) RectangleShape else RoundedCornerShape(TandemShapes.medium)
+    val wash by
         animateColorAsState(
-            targetValue = if (selected) palette.accent else palette.muted,
-            animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
-            label = "choice-selection-color",
+            targetValue = if (selected) palette.accentSurface else Color.Transparent,
+            animationSpec = tandemMotionSpec(reduceMotion, TandemMotion.COLOR_MILLIS),
+            label = "choice-row-wash",
         )
-    val selectionProgress by
-        animateFloatAsState(
-            targetValue = if (selected) 1f else 0f,
-            animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
-            label = "choice-selection-progress",
-        )
-    val rowContent: @Composable () -> Unit = {
-        SettingRowLayout(
-            title = title,
-            subtitle = subtitle,
-            enabled = true,
-            semiboldTitle = !embedded,
-            subtitleIsAmount = subtitleIsAmount,
-        ) {
-            trailing?.invoke()
-            ChoiceRadio(selectionColor) { selectionProgress }
-        }
-    }
-    if (embedded) {
-        Box(
+    val haptics = rememberTandemHaptics()
+    SettingRowLayout(
+        title = title,
+        subtitle = subtitle,
+        enabled = true,
+        subtitleIsAmount = subtitleIsAmount,
+        interactionModifier =
             Modifier
-                .fillMaxWidth()
-                .background(if (selected) palette.accentSurface else Color.Transparent)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .semantics { this.contentDescription = contentDescription },
-        ) {
-            rowContent()
-        }
-    } else {
-        SelectableTile(
-            selected = selected,
-            contentDescription = contentDescription,
-            onSelect = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(TandemShapes.large),
-            selectedBackground = palette.surface,
-            unselectedBackground = palette.surface,
-            selectedBorder = palette.border,
-            unselectedBorder = palette.border,
-        ) {
-            rowContent()
-        }
-    }
-}
-
-private const val DOT_RESTING_SCALE = 0.75f
-private const val DOT_SCALE_GROWTH = 0.25f
-
-@Composable
-private fun ChoiceRadio(
-    ringColor: Color,
-    progress: () -> Float,
-) {
-    Box(
-        Modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .border(1.5.dp, ringColor, CircleShape)
-            .padding(TandemSpacing.extraSmall),
+                .clip(shape)
+                .background(wash)
+                .semantics { this.contentDescription = contentDescription }
+                .pointerHighlight(palette.text, shape, reduceMotion)
+                .selectable(selected = selected, role = Role.RadioButton) {
+                    haptics.perform(HapticEvent.SELECTION)
+                    onClick()
+                },
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val shown = progress()
-                    alpha = shown
-                    scaleX = DOT_RESTING_SCALE + DOT_SCALE_GROWTH * shown
-                    scaleY = DOT_RESTING_SCALE + DOT_SCALE_GROWTH * shown
-                }.clip(CircleShape)
-                .background(tandemPalette.accent),
-        )
+        trailing?.invoke()
+        TandemRadio(selected)
     }
 }

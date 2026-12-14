@@ -155,6 +155,9 @@ internal object TandemLayout {
     val compactListRowLogoSize = 28.dp
     val listRowFlagSize = 26.dp
     val compactListRowFlagSize = 22.dp
+    val radioSize = TandemIconSize.medium
+    val radioRingWidth = 2.dp
+    val radioDotSize = 10.dp
     val dashboardContentWidth = 1_360.dp
     val dashboardMinColumnWidth = 320.dp
 }
