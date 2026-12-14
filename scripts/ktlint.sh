@@ -71,21 +71,37 @@ gnupg=$(mktemp -d)
 trap 'rm -rf "$gnupg"' EXIT
 
 byte() {
-  od -An -tu1 -j "$2" -N 1 "$1" | tr -d ' '
+  value=$(od -An -tu1 -j "$2" -N 1 "$1" | tr -d ' ')
+  [ -n "$value" ] || fail "Couldn't read byte $2 of $1."
+  printf '%s' "$value"
+}
+
+keys=mobile/gradle/verification-keyring.keys
+expected_keys=$(awk '$1 == "pub" { print $2 }' "$keys" | sort)
+[ -n "$expected_keys" ] || fail "$keys lists no keys."
+
+imports() {
+  mkdir -m 700 "$1"
+  import_output=$(gpg --homedir "$1" --batch --allow-non-selfsigned-uid --import "$2" 2>&1) || return 1
+  [ "$(gpg --homedir "$1" --batch --with-colons --list-keys | awk -F: '$1 == "pub" { print $5 }' | sort)" = \
+    "$expected_keys" ]
 }
 
 # Gradle exports keys without user IDs, which gpg won't import; give each an unsigned placeholder one.
-keys=mobile/gradle/verification-keyring.keys
 keyring="$cache_dir/keyring-$(sha256sum "$keys" | cut -c1-64).gpg"
-if [ ! -f "$keyring" ]; then
-  awk -v dir="$gnupg" '
+home="$gnupg/cached"
+if [ ! -f "$keyring" ] || ! imports "$home" "$keyring"; then
+  rm -f "$cache_dir"/keyring-*.gpg
+  build="$gnupg/build"
+  mkdir -p "$build"
+  awk -v dir="$build" '
     /-----BEGIN PGP PUBLIC KEY BLOCK-----/ { n++; file = dir "/" n ".asc" }
     file { print > file }
     /-----END PGP PUBLIC KEY BLOCK-----/ { close(file); file = "" }
   ' "$keys"
-  for armored in "$gnupg"/*.asc; do
+  for armored in "$build"/*.asc; do
     key=${armored%.asc}.key
-    gpg --batch --dearmor <"$armored" >"$key"
+    gpg --batch --dearmor <"$armored" >"$key" || fail "Couldn't read a key in $keys."
     tag=$(byte "$key" 0)
     if [ $((tag & 64)) -ne 0 ]; then
       length=$(byte "$key" 1)
@@ -107,12 +123,14 @@ if [ ! -f "$keyring" ]; then
       head -c "$end" "$key"
       printf '\315\001x'
       tail -c +$((end + 1)) "$key"
-    } >>"$gnupg/keyring.gpg"
+    } >>"$build/keyring.gpg"
   done
-  rm -f "$cache_dir"/keyring-*.gpg
-  mv "$gnupg/keyring.gpg" "$keyring"
+  home="$gnupg/fresh"
+  imports "$home" "$build/keyring.gpg" || fail "$(printf '%s\n' "$import_output" | tail -n 5)
+gpg couldn't import every key in $keys."
+  mv "$build/keyring.gpg" "$keyring.partial"
+  mv "$keyring.partial" "$keyring"
 fi
-gpg --homedir "$gnupg" --batch --quiet --allow-non-selfsigned-uid --import "$keyring" 2>/dev/null
 
 listed_sha256() {
   awk -v group="$1" -v name="$2" -v version="$3" -v file="$2-$3.jar" '
@@ -125,17 +143,22 @@ listed_sha256() {
 }
 
 trusted() {
-  awk -v key="$1" -v group="$2" -v name="$3" -v version="$4" '
+  awk -v key="$1" -v group="$2" -v name="$3" -v version="$4" -v file="$3-$4.jar" '
     function attr(a) {
       return match($0, " " a "=\"[^\"]*\"") ? substr($0, RSTART + length(a) + 3, RLENGTH - length(a) - 4) : ""
+    }
+    function matches(value, pattern, regex) {
+      if (pattern == "") return 1
+      return regex ? value ~ ("^(" pattern ")$") : value == pattern
     }
     /<\/trusted-keys>/ { exit }
     /<trusted-key / { current = attr("id") }
     (/<trusted-key / || /<trusting /) && current == key && attr("group") != "" {
-      g = attr("group")
-      if (attr("regex") == "true" ? group !~ g : group != g) next
-      if (attr("name") != "" && attr("name") != name) next
-      if (attr("version") != "" && attr("version") != version) next
+      regex = attr("regex") == "true"
+      if (!matches(group, attr("group"), regex)) next
+      if (!matches(name, attr("name"), regex)) next
+      if (!matches(version, attr("version"), regex)) next
+      if (!matches(file, attr("file"), regex)) next
       found = 1
       exit
     }
@@ -143,7 +166,6 @@ trusted() {
   ' "$metadata"
 }
 
-# verify group name version file
 verify() {
   expected=$(listed_sha256 "$1" "$2" "$3")
   if [ -n "$expected" ]; then
@@ -151,7 +173,7 @@ verify() {
     return
   fi
   [ -f "$4.asc" ] || return 1
-  signers=$(gpg --homedir "$gnupg" --batch --allow-non-selfsigned-uid --status-fd 1 --verify "$4.asc" "$4" 2>/dev/null |
+  signers=$(gpg --homedir "$home" --batch --allow-non-selfsigned-uid --status-fd 1 --verify "$4.asc" "$4" 2>/dev/null |
     awk '$2 == "VALIDSIG" { print $3; print $NF }')
   for signer in $signers; do
     trusted "$signer" "$1" "$2" "$3" && return 0
