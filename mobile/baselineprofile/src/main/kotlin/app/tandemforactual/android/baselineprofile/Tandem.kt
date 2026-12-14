@@ -9,6 +9,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
+import java.io.IOException
 import java.util.regex.Pattern
 
 /** The app under test, its demo server and the UI journeys the profile generator and the benchmarks share. */
@@ -36,19 +37,6 @@ object Tandem {
     fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 }
 
-internal const val ACTIVITY_CLASS = "app.tandemforactual.android.MainActivity"
-internal const val SHORT_WAIT_MS = 2_000L
-private const val CONTENT_WAIT_MS = 15_000L
-internal const val SIGN_IN_WAIT_MS = 600_000L
-internal const val IDLE_WAIT_MS = 1_000L
-internal const val POLL_MS = 500L
-internal const val LOG_TAG = "TandemJourneys"
-private const val STALE_RETRIES = 3
-internal const val SWIPE_STEPS = 20
-internal const val SIGN_IN_WAIT_SLICES = 10
-internal const val SCROLL_TRIES = 4
-internal const val BROWSE_SCROLLS = 3
-
 internal fun label(text: String): Pattern = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE)
 
 internal fun tab(label: String): BySelector = By.desc(label)
@@ -75,16 +63,23 @@ internal fun UiDevice.findOrFail(
     timeout: Long = CONTENT_WAIT_MS,
 ): UiObject2 = find(selector, timeout) ?: fail("Could not find $what.")
 
-/** Fails with what the screen showed, and saves its hierarchy and a screenshot with the test output. */
+/** Fails with what the screen showed, and saves its hierarchy, a screenshot and the app's thread stacks with the test output. */
 fun UiDevice.fail(message: String): Nothing {
     val name = "failure-${System.currentTimeMillis()}"
     val context = InstrumentationRegistry.getInstrumentation().context
     val given = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
     val dir = given?.let(::File) ?: File(context.getExternalFilesDir(null) ?: context.filesDir, "additional_test_output")
-    runCatching {
-        dir.mkdirs()
+    dir.mkdirs()
+    try {
         dumpWindowHierarchy(File(dir, "$name.xml"))
         takeScreenshot(File(dir, "$name.png"))
+    } catch (problem: IOException) {
+        Log.w(LOG_TAG, "Could not save the screen of $name", problem)
+    }
+    try {
+        saveAppStacks(File(dir, "$name-threads.txt"))
+    } catch (problem: IOException) {
+        Log.w(LOG_TAG, "Could not save the app's thread stacks for $name", problem)
     }
     error("$message Saved $name. Foreground: $currentPackageName. Screen: ${screenText()}")
 }
@@ -98,8 +93,6 @@ internal fun UiDevice.screenText(): String =
             .take(SCREEN_TEXT_LIMIT)
             .joinToString(" | ")
     }.getOrDefault("unavailable")
-
-private const val SCREEN_TEXT_LIMIT = 40
 
 internal fun UiDevice.shows(text: String): Boolean = hasObject(By.text(label(text))) || hasObject(By.desc(label(text)))
 
