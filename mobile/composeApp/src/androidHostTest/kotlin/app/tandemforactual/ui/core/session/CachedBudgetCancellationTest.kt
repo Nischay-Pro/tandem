@@ -10,12 +10,16 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -26,9 +30,8 @@ class CachedBudgetCancellationTest {
     @Test
     fun aCancelledCacheReadKeepsTheSignedInUsersBudgets() =
         runBlocking {
-            withSignedInSession { session ->
-                val reading = launch(start = CoroutineStart.UNDISPATCHED) { session.loadCachedBudgets() }
-                reading.cancelAndJoin()
+            withSignedInSession { session, queries ->
+                val reading = cancelWhileQueriesAreHeld(queries) { session.loadCachedBudgets() }
 
                 assertTrue(reading.isCancelled)
                 assertEquals(listOf(BUDGET), session.cachedBudgets.map { it.budgetId })
@@ -38,20 +41,34 @@ class CachedBudgetCancellationTest {
     @Test
     fun aCancelledObservationKeepsTheSignedInUsersBudgets() =
         runBlocking {
-            withSignedInSession { session ->
-                val observing = launch(start = CoroutineStart.UNDISPATCHED) { session.observeLocalRecords(BUDGET) }
-                observing.cancelAndJoin()
+            withSignedInSession { session, queries ->
+                val observing = cancelWhileQueriesAreHeld(queries) { session.observeLocalRecords(BUDGET) }
 
+                assertTrue(observing.isCancelled)
                 assertEquals(listOf(BUDGET), session.cachedBudgets.map { it.budgetId })
             }
         }
 
-    private suspend fun withSignedInSession(test: suspend (TandemMobileSession) -> Unit) {
+    private suspend fun CoroutineScope.cancelWhileQueriesAreHeld(
+        queries: ExecutorCoroutineDispatcher,
+        work: suspend () -> Unit,
+    ): Job {
+        val held = CountDownLatch(1)
+        queries.executor.execute { held.await() }
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { work() }
+        job.cancel()
+        held.countDown()
+        job.join()
+        return job
+    }
+
+    private suspend fun withSignedInSession(test: suspend (TandemMobileSession, ExecutorCoroutineDispatcher) -> Unit) {
+        val queries = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
         val database =
             Room
                 .inMemoryDatabaseBuilder<TandemDatabase>()
                 .setDriver(AndroidSQLiteDriver())
-                .setQueryCoroutineContext(Dispatchers.IO)
+                .setQueryCoroutineContext(queries)
                 .build()
         try {
             LocalBudgetRepository(database) { 1_000L }.applyFullSnapshot(
@@ -84,9 +101,10 @@ class CachedBudgetCancellationTest {
             val session = TandemMobileSession(TandemApiClient(), database, { 1_000L }, credentials)
             session.restoreStoredSession()
             assertEquals(listOf(BUDGET), session.cachedBudgets.map { it.budgetId })
-            test(session)
+            test(session, queries)
         } finally {
             database.close()
+            queries.close()
         }
     }
 
