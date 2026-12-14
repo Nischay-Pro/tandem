@@ -308,6 +308,12 @@ function sourceVersion(file, text, pattern, errors) {
   return match?.[1];
 }
 
+export function pinnedPnpmVersion(packageManager) {
+  return typeof packageManager === "string"
+    ? packageManager.match(/^pnpm@(\d+\.\d+\.\d+)\+sha512\.[0-9a-f]{128}$/)?.[1]
+    : undefined;
+}
+
 export function checkVersions(repoRoot = root) {
   const get = (file) => readFileSync(join(repoRoot, file), "utf8");
   const packageJson = JSON.parse(get("package.json"));
@@ -328,7 +334,7 @@ export function checkVersions(repoRoot = root) {
     );
   const versions = {
     node: getSource("mise.toml", get("mise.toml"), /^node\s*=\s*"([^"]+)"/m),
-    pnpm: packageJson.packageManager?.match(/^pnpm@(.+)$/)?.[1],
+    pnpm: pinnedPnpmVersion(packageJson.packageManager),
     postgres: getSource(
       "deploy/docker-compose.yml",
       production,
@@ -365,7 +371,9 @@ export function checkVersions(repoRoot = root) {
     ),
   };
   if (!versions.pnpm)
-    errors.push("Could not read pnpm version from package.json.");
+    errors.push(
+      "package.json packageManager must pin pnpm as pnpm@<version>+sha512.<hex>.",
+    );
   if (!versions.actualApi)
     errors.push(
       "Could not read @actual-app/api version from its package manifest.",
@@ -380,8 +388,6 @@ export function checkVersions(repoRoot = root) {
     [".node-version", /^([\d.]+)/, versions.node],
     ["services/api/Dockerfile", /^FROM node:([\d.]+)-/m, versions.node],
     ["services/api/Dockerfile.dev", /^FROM node:([\d.]+)-/m, versions.node],
-    ["services/api/Dockerfile", /pnpm@([\d.]+)/, versions.pnpm],
-    ["services/api/Dockerfile.dev", /pnpm@([\d.]+)/, versions.pnpm],
     [
       ".github/actions/setup-mobile-build/action.yml",
       /version:\s*([\d.]+)/,

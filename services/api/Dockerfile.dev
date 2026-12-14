@@ -6,7 +6,9 @@ RUN apt-get update \
     && apt-get install --no-install-recommends -y procps \
     && rm -rf /var/lib/apt/lists/*
 
-RUN npm install --global --allow-scripts=pnpm pnpm@12.16.1 \
+COPY scripts/install-corepack.sh /tmp/install-corepack.sh
+RUN sh /tmp/install-corepack.sh \
+    && rm /tmp/install-corepack.sh \
     && chown node:node /workspace
 
 COPY --chown=node:node package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./

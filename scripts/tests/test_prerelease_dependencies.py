@@ -97,6 +97,10 @@ class PrereleaseFileTests(unittest.TestCase):
             ],
         )
 
+    def test_ignores_the_package_manager_hash(self) -> None:
+        root = self.tree({"package.json": '{"packageManager": "pnpm@12.16.1+sha512.091d1dee3a"}'})
+        self.assertEqual(CHECK.violations(root), [])
+
     def test_reads_versions_written_in_gradle_scripts(self) -> None:
         root = self.tree(
             {
