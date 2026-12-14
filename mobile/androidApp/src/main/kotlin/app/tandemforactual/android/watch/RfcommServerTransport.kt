@@ -35,7 +35,7 @@ internal class RfcommServerTransport(
 ) {
     /**
      * Listens until [scope] ends, or returns null without the Bluetooth permission. Failing to listen throws at once, and
-     * a listener that breaks fails the channel.
+     * a listener that breaks fails the channel with an IOException or IllegalStateException.
      */
     fun connections(
         context: Context,
@@ -52,10 +52,22 @@ internal class RfcommServerTransport(
         scope
             .launch(Dispatchers.IO) {
                 server.use { listening ->
-                    while (true) connections.send(RfcommConnection(closingOnCancel(listening) { listening.accept() }))
+                    while (true) handOver(connections, closingOnCancel(listening) { phoneFailures { listening.accept() } })
                 }
             }.invokeOnCompletion { connections.close(it) }
         return connections
+    }
+}
+
+private suspend fun handOver(
+    connections: Channel<LinkConnection>,
+    socket: BluetoothSocket,
+) {
+    try {
+        connections.send(RfcommConnection(socket))
+    } catch (cancelled: CancellationException) {
+        closeQuietly(socket)
+        throw cancelled
     }
 }
 

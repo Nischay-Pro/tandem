@@ -20,6 +20,7 @@ import org.junit.Test
 class MemorySecrets : DeviceCredentialStore {
     var value: String? = null
     var failure: Exception? = null
+    var writeFailure: Exception? = null
     var writes = 0
     var clears = 0
 
@@ -29,7 +30,7 @@ class MemorySecrets : DeviceCredentialStore {
     }
 
     override fun write(value: String) {
-        failure?.let { throw it }
+        (failure ?: writeFailure)?.let { throw it }
         writes++
         this.value = value
     }
@@ -68,14 +69,29 @@ class WatchLinkStoreTest {
     }
 
     @Test
-    fun aKeyLookupRecordsTheConnection() {
+    fun aKeyLookupWritesNothing() {
+        val store = store()
+        runBlocking { store.store(LinkCredentials("link-1", key)) }
+
+        runBlocking { store.key("link-1") }
+
+        assertEquals(1, secrets.writes)
+        assertNull(runBlocking { store.watches() }.single().lastConnectedAtEpochMs)
+    }
+
+    @Test
+    fun aConnectionIsRecorded() {
         val store = store()
         runBlocking { store.store(LinkCredentials("link-1", key)) }
         now = 5_000L
 
-        runBlocking { store.key("link-1") }
+        runBlocking {
+            store.connected("link-1")
+            store.connected("link-2")
+        }
 
         assertEquals(5_000L, runBlocking { store.watches() }.single().lastConnectedAtEpochMs)
+        assertEquals(2, secrets.writes)
     }
 
     @Test

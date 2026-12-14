@@ -18,7 +18,7 @@ class PhoneFailuresTest {
     private val store = WatchLinkStore(MemorySecrets(), { 0L }, { "Watch" }, Dispatchers.Unconfined)
     private val link = BluetoothWatchLink(store) {}
 
-    private fun handler(add: () -> Nothing) = BluetoothLinkHandler(link, store, refresh = {}, add = { add() })
+    private fun handler(add: () -> Nothing) = BluetoothLinkHandler(link, store, refresh = {}, add = { add() }, unlinked = {})
 
     @Test
     fun platformFailuresBecomeIllegalState() {

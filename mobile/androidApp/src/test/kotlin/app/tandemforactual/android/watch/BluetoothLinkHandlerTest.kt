@@ -7,6 +7,7 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.link.LinkClient
 import app.tandemforactual.watch.link.LinkCredentials
+import app.tandemforactual.watch.link.LinkException
 import app.tandemforactual.watch.link.LinkServer
 import app.tandemforactual.watch.link.LoopbackTransport
 import app.tandemforactual.watch.link.PairingMethod
@@ -21,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -33,10 +36,12 @@ private fun summaryNamed(name: String) =
 private class Rig {
     val loopback = LoopbackTransport()
     val secrets = MemorySecrets()
-    val store = WatchLinkStore(secrets, { 1_000L }, { "Pixel Watch" }, Dispatchers.Unconfined)
+    val store = WatchLinkStore(secrets, { now }, { "Pixel Watch" }, Dispatchers.Unconfined)
     var refreshes = 0
     var refreshed: WatchSummary? = summaryNamed("Home")
     val added = mutableListOf<String>()
+    var unlinkedCalls = 0
+    var now = 1_000L
     val link: BluetoothWatchLink = BluetoothWatchLink(store) { server.summaryChanged() }
     val handler =
         BluetoothLinkHandler(
@@ -51,6 +56,7 @@ private class Rig {
                 added += entry.entryId
                 WatchQuickAddResult(entry.entryId, status)
             },
+            unlinked = { unlinkedCalls++ },
         )
     val server = LinkServer(handler, store, SystemLinkEntropy, currentLinkVersions)
     val client = LinkClient(loopback, SystemLinkEntropy, currentLinkVersions)
@@ -165,6 +171,56 @@ class BluetoothLinkHandlerTest {
 
             assertTrue(store.watches().isEmpty())
             assertNull(secrets.value)
+            assertEquals(1, unlinkedCalls)
+        }
+
+    @Test
+    fun anAuthenticatedSessionRecordsTheConnection() =
+        withRig {
+            val credentials = pair()
+            now = 5_000L
+
+            client.connect(credentials) { summary(null) }
+
+            assertEquals(5_000L, store.watches().single().lastConnectedAtEpochMs)
+        }
+
+    @Test
+    fun aWrongKeyRecordsNothing() =
+        withRig {
+            val credentials = pair()
+
+            val failure =
+                try {
+                    client.connect(LinkCredentials(credentials.linkId, ByteArray(32))) { summary(null) }
+                    null
+                } catch (error: LinkException) {
+                    error
+                }
+
+            assertNotNull(failure)
+            assertNull(store.watches().single().lastConnectedAtEpochMs)
+        }
+
+    @Test
+    fun aFailedConnectionRecordStillServesTheWatch() =
+        withRig {
+            val credentials = pair()
+            link.publish(summaryNamed("Trip"))
+            secrets.writeFailure = IllegalStateException("Could not save device credential")
+
+            val reply = client.connect(credentials) { summary(null) }
+
+            assertEquals("Trip", (reply as SummaryReply.Changed).summary?.budgetName)
+        }
+
+    @Test
+    fun anUnreadableStoreMeansNoWatch() =
+        withRig {
+            pair()
+            secrets.failure = IllegalArgumentException("bad iv")
+
+            assertFalse(link.hasWatch())
         }
 }
 

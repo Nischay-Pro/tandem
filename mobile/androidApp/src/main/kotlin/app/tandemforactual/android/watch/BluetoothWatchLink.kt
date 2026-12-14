@@ -6,6 +6,7 @@ import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.link.LinkServerHandler
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CancellationException
 
 /** A summary the phone published; [summary] null means the watch should show nothing. */
 internal class PublishedSummary(
@@ -27,19 +28,40 @@ internal class BluetoothWatchLink(
         changed()
     }
 
-    override suspend fun hasWatch(): Boolean = store.watches().isNotEmpty()
+    /** Whether any watch is linked; a store that can't be read counts as none. */
+    override suspend fun hasWatch(): Boolean =
+        try {
+            store.watches().isNotEmpty()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            false
+        }
 }
 
 /**
  * Answers linked watches with what the Play Services path already does: [refresh] publishes a fresh summary when none
- * was published in this process, and [add] adds a quick add. Platform failures surface as IllegalStateException.
+ * was published in this process, and [add] adds a quick add. [unlinked] runs after a watch unlinked itself. Platform
+ * failures surface as IllegalStateException.
  */
 internal class BluetoothLinkHandler(
     private val link: BluetoothWatchLink,
     private val store: WatchLinkStore,
     private val refresh: suspend () -> Unit,
     private val add: suspend (WatchQuickAdd) -> WatchQuickAddResult,
+    private val unlinked: () -> Unit,
 ) : LinkServerHandler {
+    /** Records the connection, best effort: a failed write never turns the watch away. */
+    override suspend fun connected(linkId: String) {
+        try {
+            store.connected(linkId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            return
+        }
+    }
+
     override suspend fun summary(): WatchSummary? =
         phoneFailures {
             val published = link.published ?: refreshed()
@@ -50,6 +72,7 @@ internal class BluetoothLinkHandler(
 
     override suspend fun unlink(linkId: String) {
         store.remove(linkId)
+        unlinked()
     }
 
     private suspend fun refreshed(): PublishedSummary? {

@@ -44,12 +44,14 @@ internal class WatchLinkStore(
 ) : LinkKeyStore {
     private val lock = Mutex()
 
-    /** [linkId]'s key, or null when it isn't linked; a hit counts as the watch connecting now. */
-    override suspend fun key(linkId: String): ByteArray? =
+    override suspend fun key(linkId: String): ByteArray? = withLinks { links -> links.find { it.watch.linkId == linkId }?.key?.copyOf() }
+
+    /** Records that [linkId]'s watch connected now. */
+    suspend fun connected(linkId: String) =
         withLinks { links ->
-            val found = links.find { it.watch.linkId == linkId }
-            if (found != null) write(links.map { if (it === found) it.connectedAt(clock()) else it })
-            found?.key?.copyOf()
+            if (links.any { it.watch.linkId == linkId }) {
+                write(links.map { if (it.watch.linkId == linkId) it.connectedAt(clock()) else it })
+            }
         }
 
     override suspend fun store(credentials: LinkCredentials) =

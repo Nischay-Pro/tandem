@@ -1,9 +1,7 @@
 package app.tandemforactual.android.watch
 
 import android.bluetooth.BluetoothManager
-import android.companion.CompanionDeviceManager
 import android.content.Context
-import android.os.Build
 import app.tandemforactual.android.AndroidDeviceCredentialStore
 import app.tandemforactual.android.R
 import app.tandemforactual.ui.core.watch.WatchPairing
@@ -43,6 +41,7 @@ internal class WatchLinkParts(
                 store,
                 refresh = { PhoneWatch.publish(context, afterUnlock = WatchPairing.phoneBudgetOpen.value) },
                 add = { PhoneWatch.quickAdd(context, it) },
+                unlinked = { WatchLinkHost.stopWhenUnlinked(context) },
             ),
             store,
             SystemLinkEntropy,
@@ -51,7 +50,10 @@ internal class WatchLinkParts(
     val serviceUuid = watchLinkServiceUuid(context.packageName)
 }
 
-/** Runs the RFCOMM listener while anything holds it, retrying while Bluetooth is off. */
+/**
+ * Runs the RFCOMM listener while anything holds it, retrying while Bluetooth is off. When it can't listen at all, with
+ * no adapter, no grant or a platform failure, it stops [WatchLinkService] too.
+ */
 internal object WatchLinkHost {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val holders = mutableSetOf<WatchLinkHolder>()
@@ -104,31 +106,25 @@ internal object WatchLinkHost {
     ) {
         val parts = parts(context)
         if (parts.store.remove(linkId)) parts.server.unlinked(linkId)
+        stopWhenUnlinked(context)
     }
 
-    /**
-     * Keeps serving linked watches while Tandem is in the background: an associated watch nearby binds
-     * [WatchCompanionService] on Android 13 and later; otherwise [WatchLinkService] runs.
-     */
+    /** Keeps serving linked watches while Tandem is in the background, through [WatchLinkService]. */
     fun keepServing(context: Context) {
         val appContext = context.applicationContext
         scope.launch {
-            if (hasLinks(appContext) && !companionServes(appContext)) startWatchLinkService(appContext)
+            if (hasLinks(parts(appContext))) startWatchLinkService(appContext)
         }
     }
 
-    private suspend fun hasLinks(context: Context): Boolean =
-        try {
-            parts(context).store.watches().isNotEmpty()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: IllegalStateException) {
-            false
+    /** Stops [WatchLinkService] unless a watch is linked, after a last watch's goodbye has had time to go out. */
+    fun stopWhenUnlinked(context: Context) {
+        val appContext = context.applicationContext
+        scope.launch {
+            delay(UNLINK_GRACE_MS)
+            if (!hasLinks(parts(appContext))) stopWatchLinkService(appContext)
         }
-
-    private fun companionServes(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            context.getSystemService(CompanionDeviceManager::class.java)?.myAssociations?.isNotEmpty() == true
+    }
 
     private fun create(context: Context) = WatchLinkParts(context) { pairingName ?: context.getString(R.string.watch_link_default_name) }
 
@@ -138,6 +134,7 @@ internal object WatchLinkHost {
             again = listenOnce(context)
             if (again) delay(LISTEN_RETRY_MS)
         }
+        stopWatchLinkService(context)
     }
 
     private suspend fun listenOnce(context: Context): Boolean {
@@ -152,9 +149,25 @@ internal object WatchLinkHost {
             }
         } catch (_: IOException) {
             true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            false
         }
     }
 }
 
+private suspend fun hasLinks(parts: WatchLinkParts): Boolean =
+    try {
+        parts.store.watches().isNotEmpty()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IllegalStateException) {
+        false
+    } catch (_: IOException) {
+        false
+    }
+
 private const val STORE_NAME = "watch_links"
 private const val LISTEN_RETRY_MS = 30_000L
+private const val UNLINK_GRACE_MS = 2_000L

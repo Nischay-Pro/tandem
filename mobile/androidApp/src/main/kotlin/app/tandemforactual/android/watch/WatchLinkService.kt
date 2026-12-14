@@ -17,8 +17,8 @@ import androidx.core.content.ContextCompat
 import app.tandemforactual.android.R
 
 /**
- * Bound by the system while an associated watch is nearby, on Android 12 and later; the phone listens for watches for
- * as long as the binding lasts.
+ * On Android 12 and later, bound by the system while an associated watch whose presence Tandem observes is nearby; the
+ * phone listens for watches for as long as the binding lasts. Linking a watch starts that observation.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 class WatchCompanionService : CompanionDeviceService() {
@@ -39,10 +39,7 @@ class WatchCompanionService : CompanionDeviceService() {
     override fun onDeviceDisappeared(address: String) = Unit
 }
 
-/**
- * Keeps the phone listening for linked watches under a silent notification, where no nearby-watch binding does: before
- * Android 13, or with no associated watch.
- */
+/** Keeps the phone listening for linked watches under a silent notification, and stops itself when none is linked. */
 class WatchLinkService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,11 +53,13 @@ class WatchLinkService : Service() {
             return START_NOT_STICKY
         }
         WatchLinkHost.hold(this, WatchLinkHolder.FOREGROUND)
+        WatchLinkHost.stopWhenUnlinked(this)
         return START_STICKY
     }
 
     override fun onDestroy() {
         WatchLinkHost.release(WatchLinkHolder.FOREGROUND)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
@@ -103,6 +102,11 @@ internal fun startWatchLinkService(context: Context) {
     } catch (_: IllegalStateException) {
         return
     }
+}
+
+/** Stops [WatchLinkService] and its notification, if it runs. */
+internal fun stopWatchLinkService(context: Context) {
+    context.stopService(Intent(context, WatchLinkService::class.java))
 }
 
 private const val CHANNEL_ID = "tandem-watch-link"
