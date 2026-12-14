@@ -7,7 +7,6 @@ import app.tandemforactual.data.planning.unsyncedPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -44,7 +43,7 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     return try {
         val blocker = signOutBlocker()
         if (blocker != null) signOutError = blocker
-        blocker == null && signOutAndPurge(progress)
+        blocker == null && forgetOtherServers() && signOutAndPurge(progress)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
@@ -120,14 +119,13 @@ private suspend fun TandemMobileSession.purgeLocalData(
             mainStorage?.repository?.clearAllLocalData()
             progress.cacheTablesCleared = true
             preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
-            preferencesStore?.putValue(BUDGET_CACHE_OWNER_KEY, "")
+            preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "")
             preferencesStore?.putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "")
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             budgetQueue.budgetQueueLoaded = true
         }
         planning.keyring.forgetAll()
         preferencesStore?.remove(AppPreferencesStore.BUDGET_SERVERS_KEY)
-        check(forgetSavedServers()) { "Saved servers could not be forgotten" }
         true
     } catch (error: CancellationException) {
         withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked) }

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_add_server_already_signed_in
 import app.tandemforactual.ui.generated.resources.session_add_server_same_budgets
 import app.tandemforactual.ui.generated.resources.session_remove_server_blocked
+import app.tandemforactual.ui.generated.resources.session_sign_out_saved_servers_failed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -130,6 +131,23 @@ class SavedServersTest {
         }
 
     @Test
+    fun theAddedServersHeadersStayWhileItsBrowserSignInIsWaiting() =
+        runBlocking {
+            val rig = SavedServerRig()
+            rig.session.beginAddingServer()
+            rig.session.rememberAddServerHeaders(mapOf("X-Gate" to "b"))
+            rig.session.openIdLoginProofState.begin(SECOND_SERVER, addsServer = true)
+
+            rig.session.finishAddingServer()
+            assertEquals(mapOf("X-Gate" to "b"), decodeSavedServers(rig.savedStore.read()).addingServerHeaders)
+
+            rig.session.openIdLoginProofState.clear()
+            rig.session.finishAddingServer()
+            assertFalse(rig.session.addingServer)
+            assertNull(rig.savedStore.read())
+        }
+
+    @Test
     fun signingInAgainToASavedServerDropsItsSavedEntry() =
         runBlocking {
             val session = SavedServerRig().session
@@ -151,6 +169,21 @@ class SavedServersTest {
             assertFalse(session.forgetSavedServers())
 
             assertEquals(listOf(SECOND_SERVER), session.savedServers.map { it.serverUrl })
+        }
+
+    @Test
+    fun signingOutStopsBeforeAnythingGoesWhenSavedServersCantBeForgotten() =
+        runBlocking {
+            val store = FlakyStore()
+            val rig = SavedServerRig(savedStore = store)
+            rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
+            store.failing = true
+
+            assertFalse(rig.session.signOutAndClearLocalData())
+
+            assertEquals(uiText(Res.string.session_sign_out_saved_servers_failed), rig.session.signOutError)
+            assertEquals(storedSession(FIRST_SERVER, FIRST_PRINCIPAL), rig.credentials.read())
+            assertEquals(listOf(SECOND_SERVER), rig.session.savedServers.map { it.serverUrl })
         }
 
     @Test

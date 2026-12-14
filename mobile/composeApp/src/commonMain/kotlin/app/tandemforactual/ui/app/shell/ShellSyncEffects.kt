@@ -11,8 +11,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
-import app.tandemforactual.ui.core.session.configureLocalServer
 import app.tandemforactual.ui.core.session.loadBudgets
+import app.tandemforactual.ui.core.session.refreshLocalServerRoute
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.shouldTriggerAutomaticSync
@@ -28,7 +28,7 @@ internal fun rememberAutomaticSync(ctx: ShellContext): State<() -> Unit> {
     val mobileSession = ctx.mobileSession
     val currentNetworkKind by env.currentNetwork.collectAsState()
     LaunchedEffect(state.localServerUrl, mobileSession.authenticatedDevice?.deviceId, currentNetworkKind) {
-        mobileSession.configureLocalServer(state.localServerUrl.ifBlank { null })
+        mobileSession.refreshLocalServerRoute()
         if (currentNetworkKind != null && mobileSession.budgetError != null && mobileSession.isAuthenticated) {
             mobileSession.loadBudgets()
         }

@@ -3,13 +3,11 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.restoreStoredSession
-import app.tandemforactual.data.planning.deleteBudget
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.forgetBudgetServers
-import app.tandemforactual.data.store.removeBudget
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
+import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.generated.resources.Res
@@ -46,54 +44,59 @@ private suspend fun TandemMobileSession.claimBudgetCache(
     if (serverUrl.isNullOrBlank() || !apiClient.isAuthenticated) return Res.string.session_sign_in_verify_failed
     if (!budgetQueue.restoreBudgetReorderQueue()) return Res.string.session_sign_in_pending_check_failed
     removeSampleBudgets()
-    val owner = budgetCacheOwner(serverUrl, device.principalId)
+    val owner = serverIdentity(serverUrl, device.principalId)
     if (!adoptLocalBudgets(store, owner)) return Res.string.session_sign_in_pending_other_account
-    store.putValue(BUDGET_CACHE_OWNER_KEY, owner)
+    store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner)
     return null
 }
 
-/**
- * Readies this device's budgets for [owner] to become the signed-in server. Budgets from a saved server, or from [owner]
- * itself, stay and only their own server can change them. Any other server's budgets are erased, as signing in to
- * another account always did, unless they hold edits that server doesn't have yet: then nothing changes and this is
- * false.
- */
+/** Readies the budgets for [owner] to sign in: [budgetsToErase] go. False when one has changes its server lacks. */
 internal suspend fun TandemMobileSession.adoptLocalBudgets(
     store: AppPreferencesStore,
     owner: String,
 ): Boolean {
+    val erase = budgetsToErase(store, owner) ?: return false
+    eraseBudgets(store, erase)
+    return true
+}
+
+/**
+ * Budgets from a server that is neither [owner] nor saved, as signing in to another account always erased. Null when
+ * one has changes its server doesn't have yet. None while the saved servers can't be read.
+ */
+internal suspend fun TandemMobileSession.budgetsToErase(
+    store: AppPreferencesStore,
+    owner: String,
+): Set<String>? {
     val previous = store.activeServer()
     previous?.let { claimLocalBudgets(it) }
+    if (!savedServersReadable) return emptySet()
     val kept = savedServers.mapTo(mutableSetOf()) { it.owner } + owner
     val servers = budgetServerMap()
-    val local = localBudgetIdsOnDevice()
     val erase =
-        local.filterTo(mutableSetOf()) { budgetId ->
+        (localBudgetIdsOnDevice() + servers.keys).filterTo(mutableSetOf()) { budgetId ->
             val server = servers[budgetId] ?: previous
             server == null || server !in kept
         }
-    val blocked = erase.isNotEmpty() && hasUnsentChanges(erase)
-    if (erase.isNotEmpty() && !blocked) eraseBudgets(store, erase, everything = erase == local && savedServers.isEmpty())
-    return !blocked
+    return erase.takeUnless { hasUnsentChanges(it) }
 }
 
-private suspend fun TandemMobileSession.eraseBudgets(
+/** Erases [erase] here, encrypted copies included. */
+internal suspend fun TandemMobileSession.eraseBudgets(
     store: AppPreferencesStore,
     erase: Set<String>,
-    everything: Boolean,
 ) {
-    budgetQueue.budgetQueuePersistenceMutex.withLock {
-        if (everything) {
+    if (erase.isEmpty()) return
+    if (savedServers.isEmpty() && erase.containsAll(localBudgetIdsOnDevice())) {
+        budgetQueue.budgetQueuePersistenceMutex.withLock {
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             budgetQueue.budgetQueueLoaded = true
             listOfNotNull(mainStorage?.repository, repository).distinct().forEach { it.clearAllLocalData() }
             store.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
-        } else {
-            val storages = listOfNotNull(mainStorage, budgetStorage).distinct()
-            erase.forEach { budgetId -> storages.forEach { it.eraseBudget(budgetId) } }
         }
-        store.forgetBudgetServers(erase)
     }
+    erase.forEach { eraseBudgetFromDevice(it, budgetVault) }
+    store.forgetBudgetServers(erase)
     clearCachedBudgetPresentation()
 }
 
@@ -103,11 +106,6 @@ private suspend fun TandemMobileSession.hasUnsentChanges(budgetIds: Set<String>)
             repository.budgetsWithUnresolvedWrites().any { it in budgetIds }
         } ||
         vaultsWithUnsentEdits().any { it in budgetIds }
-
-private suspend fun TandemMobileSession.BudgetStorage.eraseBudget(budgetId: String) {
-    database.planningRecordDao().deleteBudget(budgetId)
-    repository.removeBudget(budgetId)
-}
 
 /** A sign-in that worked answers every earlier "sign in again", so those go until a sync says otherwise. */
 internal fun TandemMobileSession.clearSignInFailures() {

@@ -19,6 +19,11 @@ class BudgetServersTest : BudgetSyncCoordinatorFixtures() {
     }
 
     @Test
+    fun aServerIsNamedByItsAddressAndAccount() {
+        assertEquals("""{"serverUrl":"https://a.example","principalId":"p"}""", serverIdentity(" https://a.example/ ", "p"))
+    }
+
+    @Test
     fun aBudgetBelongsElsewhereOnlyWhenItsServerIsntTheSignedInOne() {
         val preferences = mapOf(ACTIVE to "one", SERVERS to """{"a":"one","b":"two"}""")
 

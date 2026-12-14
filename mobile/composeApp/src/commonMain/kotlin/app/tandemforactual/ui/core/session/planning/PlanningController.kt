@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.claimForSync
 import app.tandemforactual.ui.core.session.HttpStatus
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.StartOverMark
@@ -105,9 +106,11 @@ internal class PlanningController private constructor(
     /**
      * Shares planning records through the backend this device chose: Tandem's extension service when the server runs
      * it, or a shared folder. It never blocks budget sync: any failure leaves the records on this device to try again.
+     * A budget from another server is left alone, so its records never reach this one.
      */
     suspend fun sync(budgetId: String) {
         val database = database() ?: return
+        if (!writeLock.claimForSync(budgetId)) return
         val dao = database.planningRecordDao()
         syncStatus =
             planningSyncOutcome {

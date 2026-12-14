@@ -62,6 +62,7 @@ internal class TandemMobileSession(
     override val writeLock: SessionWriteLock = SessionWriteLock(database),
     internal val savedServerStore: DeviceCredentialStore? = null,
     internal val newServerClient: () -> TandemApiClient = { TandemApiClient(writeLock = ReadingOnly) },
+    internal val budgetVault: EncryptedBudgetVault? = null,
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -214,11 +215,17 @@ internal class TandemMobileSession(
 
     internal val serverSwitchMutex = Mutex()
 
+    /** Points the app's settings at the server a switch signed in to, as part of the switch, whoever asked for it. */
+    internal var onServerSwitched: (SwitchedServer) -> Unit = {}
+
     /** True from "Add another server" until its sign-in ends. It and [addServerHeaders] are kept in [savedServerStore]. */
     var addingServer by mutableStateOf(false)
         internal set
 
     internal var addServerHeaders: Map<String, String> = emptyMap()
+
+    /** False after the saved-servers store couldn't be read, so they're unknown rather than none. */
+    internal var savedServersReadable = true
 
     var signInError by mutableStateOf<UiText?>(null)
         internal set

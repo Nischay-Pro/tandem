@@ -137,7 +137,7 @@ internal fun NavigationEffects(ctx: ShellContext) {
         }
     }
     SideEffect { mobileSession.feedback.setBudgetActionRoute(ctx.routeEntry) }
-    LaunchedEffect(route, mobileSession.isAuthenticated) {
+    LaunchedEffect(route, mobileSession.isAuthenticated, mobileSession.openIdLoginProofState.addsServer) {
         val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
         abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }
         if (route != AppRoute.SERVER_ADDRESS && route != AppRoute.SIGN_IN) {

@@ -4,7 +4,19 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+
+/** How a server and the account signed in to it are named in this device's settings. */
+fun serverIdentity(
+    serverUrl: String,
+    principalId: String,
+): String =
+    buildJsonObject {
+        put("serverUrl", serverUrl.trim().trimEnd('/'))
+        put("principalId", principalId)
+    }.toString()
 
 /** Which server each budget on this device came from, by budget id. */
 fun budgetServers(preferences: Map<String, String?>): Map<String, String> {

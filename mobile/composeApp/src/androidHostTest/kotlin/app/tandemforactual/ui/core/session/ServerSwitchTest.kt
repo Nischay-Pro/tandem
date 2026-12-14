@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.api.client.setLocalServerUrl
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetReadOnlyException
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -13,7 +14,6 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.readOnlyReason
 import app.tandemforactual.data.store.reasonFor
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_pending
@@ -36,6 +36,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+private const val LAN_SERVER = "https://lan.example.test"
+
 @RunWith(RobolectricTestRunner::class)
 class ServerSwitchTest {
     @Test
@@ -50,7 +52,7 @@ class ServerSwitchTest {
 
             assertEquals(SECOND_SERVER, session.apiClient.currentServerUrl)
             assertEquals(listOf(FIRST_SERVER), session.savedServers.map { it.serverUrl })
-            assertEquals(secondOwner, preferences.read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(secondOwner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
             assertEquals(mapOf("budget-1" to firstOwner), budgetServers(preferences.read()))
             assertEquals(SECOND_SERVER, rig.credentials.read()?.let(::serverOf))
             assertEquals(listOf("budget-1"), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
@@ -99,7 +101,7 @@ class ServerSwitchTest {
             val (rig, preferences) = rigWithBudget(withPendingWrite = true)
             rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
             val second = rig.session.savedServers.single()
-            preferences.putValue(BUDGET_CACHE_OWNER_KEY, second.owner)
+            preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, second.owner)
             rig.session.authenticatedDevice = rig.session.apiClient.restoreStoredSession(second.session)
             rig.session.saveSavedServers(
                 listOf(SavedServer(FIRST_SERVER, storedSession(FIRST_SERVER, FIRST_PRINCIPAL), firstOwner, emptyList())),
@@ -145,7 +147,7 @@ class ServerSwitchTest {
             assertEquals(uiText(Res.string.session_server_switch_failed), rig.session.serverSwitchError)
             assertEquals(FIRST_SERVER, rig.session.apiClient.currentServerUrl)
             assertEquals(FIRST_SERVER, credentials.read()?.let(::serverOf))
-            assertEquals(firstOwner, AppPreferencesStore(database).read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(firstOwner, AppPreferencesStore(database).read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
             assertEquals(listOf(SECOND_SERVER), rig.session.savedServers.map { it.serverUrl })
         }
 
@@ -164,7 +166,7 @@ class ServerSwitchTest {
 
             assertEquals(FIRST_SERVER, restarted.apiClient.currentServerUrl)
             assertEquals(listOf(SECOND_SERVER), restarted.savedServers.map { it.serverUrl })
-            assertEquals(firstOwner, preferences.read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(firstOwner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
             assertEquals(listOf("budget-1"), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
         }
 
@@ -184,7 +186,7 @@ class ServerSwitchTest {
 
             assertEquals(SECOND_SERVER, restarted.apiClient.currentServerUrl)
             assertEquals(listOf(FIRST_SERVER), restarted.savedServers.map { it.serverUrl })
-            assertEquals(second.owner, preferences.read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(second.owner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
             assertEquals(mapOf("budget-1" to firstOwner), budgetServers(preferences.read()))
             assertEquals(listOf("budget-1"), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
         }
@@ -223,7 +225,7 @@ class ServerSwitchTest {
             assertTrue(rig.session.acceptAuthenticatedIdentity(device, previousSession = null))
 
             assertEquals(emptyList(), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
-            assertEquals(second.owner, preferences.read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(second.owner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
             assertEquals(emptyList(), rig.session.savedServers)
         }
 
@@ -240,7 +242,7 @@ class ServerSwitchTest {
 
             assertEquals(uiText(Res.string.session_sign_in_pending_other_account), rig.session.signInError)
             assertEquals(listOf("budget-1"), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
-            assertEquals(firstOwner, preferences.read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(firstOwner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
         }
 
     @Test
@@ -255,8 +257,101 @@ class ServerSwitchTest {
 
             assertEquals(SECOND_SERVER, rig.session.apiClient.currentServerUrl)
             assertEquals(emptyList(), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
-            assertEquals(second.owner, preferences.read()[BUDGET_CACHE_OWNER_KEY])
+            assertEquals(second.owner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
             assertEquals(emptyList(), rig.session.savedServers)
+        }
+
+    @Test
+    fun aBrowserSignInAddingAServerFinishesAfterTheAppIsClosedWithTheFirstServerUntouched() =
+        runBlocking {
+            val (rig, preferences) = rigWithBudget(withPendingWrite = false)
+            rig.session.beginAddingServer()
+            rig.session.loadActualLoginMethods(SECOND_SERVER, mapOf("X-Gate" to "b"))
+            assertTrue(rig.session.startActualOpenIdSignIn(SECOND_SERVER, "Phone") != null)
+            val snapshot = rig.session.openIdLoginProofState.saveTransientSnapshot()
+            val proof = OpenIdLoginProofState.restoreTransientSnapshot(snapshot, { 1_000L })
+            val restarted = SavedServerRig(rig.database, rig.savedStore, rig.credentials, proof = proof)
+
+            restarted.session.restoreStoredSession()
+            restarted.session.finishAddingServer()
+            assertEquals(mapOf("X-Gate" to "b"), restarted.session.addServerHeaders)
+            val outcome = restarted.session.completeOpenIdReturn(FIRST_SERVER, "token", snapshot[2])
+
+            assertEquals(OpenIdReturn.ADDED_SERVER, outcome)
+            assertEquals(FIRST_SERVER, restarted.session.apiClient.currentServerUrl)
+            assertEquals(FIRST_SERVER, rig.credentials.read()?.let(::serverOf))
+            assertEquals(firstOwner, preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
+            assertEquals(listOf("budget-1"), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
+            assertEquals(listOf(SECOND_SERVER), restarted.session.savedServers.map { it.serverUrl })
+            assertTrue(
+                """"X-Gate":"b"""" in
+                    restarted.session.savedServers
+                        .single()
+                        .session,
+            )
+            assertFalse(restarted.session.addingServer)
+            assertNull(decodeSavedServers(rig.savedStore.read()).addingServerHeaders)
+            val toSecond = restarted.requests.filter { it.url.host == "second.example.test" }
+            assertTrue(toSecond.isNotEmpty() && toSecond.all { it.headers["X-Gate"] == "b" })
+            assertEquals(OpenIdReturn.FAILED, restarted.session.completeOpenIdReturn(FIRST_SERVER, "token", snapshot[2]))
+        }
+
+    @Test
+    fun aSwitchPointsTheAppAtTheNewServerEvenWhenTheScreenHasGone() =
+        runBlocking {
+            val (rig, _) = rigWithBudget(withPendingWrite = false)
+            val switched = mutableListOf<SwitchedServer>()
+            rig.session.onServerSwitched = { switched += it }
+            rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) { rig.session.switchToSavedServer(rig.session.savedServers.single()) }
+
+            caller.cancel()
+
+            withTimeout(5_000) { while (switched.isEmpty()) delay(10) }
+            assertEquals(listOf(SwitchedServer(SECOND_SERVER, "")), switched)
+        }
+
+    @Test
+    fun aServersLocalAddressNeverReceivesAnotherServersSignIn() =
+        runBlocking {
+            val database = newDatabase()
+            val credentials = FlakyStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL))
+            val rig = SavedServerRig(database, credentials = credentials)
+            rig.session.apiClient.setLocalServerUrl(LAN_SERVER)
+            rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
+            credentials.failing = true
+
+            assertFalse(rig.session.switchToSavedServer(rig.session.savedServers.single()))
+            assertEquals(LAN_SERVER, rig.session.apiClient.localServerAddress)
+
+            credentials.failing = false
+            assertTrue(rig.session.switchToSavedServer(rig.session.savedServers.single()))
+            rig.requests.clear()
+            rig.session.refreshLocalServerRoute()
+
+            assertNull(rig.session.apiClient.localServerAddress)
+            assertTrue(rig.requests.none { it.url.host == "lan.example.test" })
+            assertTrue(rig.session.switchToSavedServer(rig.session.savedServers.single()))
+            assertEquals(LAN_SERVER, rig.session.apiClient.localServerAddress)
+        }
+
+    @Test
+    fun savedServersThatCantBeReadAreNeverTakenForNone() =
+        runBlocking {
+            val database = newDatabase()
+            val store = UnreadableStore()
+            val rig = SavedServerRig(database, savedStore = store)
+            val preferences = AppPreferencesStore(database)
+            seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, false, saveOwner = false)
+
+            assertFalse(rig.session.loadSavedServers())
+            assertTrue(rig.session.adoptLocalBudgets(preferences, "another"))
+            assertFalse(rig.session.saveSavedServers(emptyList()))
+            assertFalse(rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap()))
+
+            assertEquals(listOf("budget-1"), LocalBudgetRepository(database) { 1_000L }.findCachedBudgetIds())
+            assertNull(store.written)
+            assertTrue(rig.session.forgetSavedServers())
         }
 
     private suspend fun rigWithBudget(withPendingWrite: Boolean): Pair<SavedServerRig, AppPreferencesStore> {

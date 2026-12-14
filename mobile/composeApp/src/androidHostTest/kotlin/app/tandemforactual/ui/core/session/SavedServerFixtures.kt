@@ -4,7 +4,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
+import app.tandemforactual.data.store.serverIdentity
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -19,7 +19,7 @@ internal const val SECOND_SERVER = "https://second.example.test"
 internal const val THIRD_SERVER = "https://third.example.test"
 internal const val FIRST_PRINCIPAL = "actual:first.example.test"
 
-internal val firstOwner = budgetCacheOwner(FIRST_SERVER, FIRST_PRINCIPAL)
+internal val firstOwner = serverIdentity(FIRST_SERVER, FIRST_PRINCIPAL)
 
 /** A session signed in to [FIRST_SERVER] whose added servers each list [addedBudgets] and record their requests. */
 internal class SavedServerRig(
@@ -27,6 +27,7 @@ internal class SavedServerRig(
     val savedStore: DeviceCredentialStore = memoryCredentialStore(),
     val credentials: DeviceCredentialStore = memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
     var addedBudgets: List<String> = listOf("trip"),
+    proof: OpenIdLoginProofState = OpenIdLoginProofState { 1_000L },
 ) {
     val requests: MutableList<HttpRequestData> = Collections.synchronizedList(mutableListOf())
     val session: TandemMobileSession
@@ -41,9 +42,10 @@ internal class SavedServerRig(
                 { 1_000L },
                 credentialStore = credentials,
                 savedServerStore = savedStore,
+                openIdLoginProofState = proof,
                 newServerClient = { TandemApiClient(http = fakeServer(addedBudgets, requests)) },
             ).also { it.authenticatedDevice = device }
-        if (database != null) runBlocking { AppPreferencesStore(database).putValue(BUDGET_CACHE_OWNER_KEY, firstOwner) }
+        if (database != null) runBlocking { AppPreferencesStore(database).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner) }
     }
 
     fun preferences(): AppPreferencesStore = AppPreferencesStore(checkNotNull(database))
@@ -59,9 +61,14 @@ internal fun fakeServer(
         val files = budgetIds.joinToString(",") { """{"fileId":"f-$it","groupId":"$it","name":"Trip","encryptKeyId":null}""" }
         val body =
             when {
-                path.endsWith("/account/login") -> """{"status":"ok","data":{"token":"new-token"}}"""
+                path.endsWith(
+                    "/account/login",
+                ) -> """{"status":"ok","data":{"token":"new-token","returnUrl":"https://idp.example.test/authorize"}}"""
+
                 path.endsWith("/account/validate") -> """{"status":"ok","data":{"validated":true}}"""
+
                 path.endsWith("/sync/list-user-files") -> """{"status":"ok","data":[$files]}"""
+
                 else -> """{"status":"ok","data":{}}"""
             }
         respond(body, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
@@ -85,5 +92,20 @@ internal class FlakyStore(
     override fun clear() {
         check(!failing) { "Keychain write failed" }
         value = null
+    }
+}
+
+/** A store that can't be read, as a keychain is before the device is first unlocked. */
+internal class UnreadableStore : DeviceCredentialStore {
+    var written: String? = null
+
+    override fun read(): String? = error("Keychain locked")
+
+    override fun write(value: String) {
+        written = value
+    }
+
+    override fun clear() {
+        written = null
     }
 }

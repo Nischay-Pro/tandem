@@ -1,9 +1,12 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.serverIdentity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -283,5 +286,29 @@ class LocalServerAddressTest {
             check.join()
             assertTrue(check.isCancelled)
             assertFalse(client.isUsingLocalServer)
+        }
+
+    @Test
+    fun theLocalAddressBelongsToItsServerAndTravelsWithItsSignIn() =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = signedIn(server)
+            client.setLocalServerUrl(lan)
+            val stored = checkNotNull(client.exportStoredSession())
+            val identity = serverIdentity(url, "actual:$main")
+            assertEquals(identity, storedSessionServer(stored))
+            assertTrue(storedSessionIsActive(stored, emptyMap()))
+            assertTrue(storedSessionIsActive(stored, mapOf(AppPreferencesStore.ACTIVE_SERVER_KEY to identity)))
+            assertFalse(storedSessionIsActive(stored, mapOf(AppPreferencesStore.ACTIVE_SERVER_KEY to "other")))
+            assertNull(storedSessionServer("nope"))
+            assertNull(storedSessionServer("[]"))
+            assertNull(storedSessionServer("""{"serverUrl":"$url"}"""))
+
+            val restored = TandemApiClient(false, server.http, TempBudgetFiles(), today = { "2026-11-21" })
+            restored.restoreStoredSession(stored)
+            assertEquals(lan, restored.localServerAddress)
+            restored.signInWithToken("https://other.example", "session")
+            assertNull(restored.localServerAddress)
+            assertFalse("localServerUrl" in checkNotNull(restored.exportStoredSession()))
         }
 }

@@ -3,9 +3,9 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.restoreStoredSession
-import app.tandemforactual.api.client.setLocalServerUrl
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.SERVER_SWITCH_RECHECK_MILLIS
+import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -23,13 +23,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * Makes [server] the signed-in server, keeping the one it replaces saved. Each budget stays tied to the server it came
- * from, so only that server ever syncs or changes it. One switch runs at a time, outside the screen that asked for it,
- * and once it starts writing it finishes, whatever happens to the caller. Its writes are ordered so a restart at any
- * point signs in to one of the two servers with nothing erased.
- */
+/** Signs in to saved [server], keeping the current one saved. Runs one at a time and finishes even if the caller goes. */
 internal suspend fun TandemMobileSession.switchToSavedServer(server: SavedServer): Boolean =
     sessionScope.async { serverSwitchMutex.withLock { switchUnderLock(server) } }.await()
 
@@ -39,6 +35,7 @@ internal fun TandemMobileSession.clearServerSwitchError() {
 
 private suspend fun TandemMobileSession.switchUnderLock(server: SavedServer): Boolean {
     serverSwitchError = null
+    rereadSavedServersIfNeeded()
     val target = savedServers.firstOrNull { sameServer(it.serverUrl, server.serverUrl) }
     return when {
         isAuthenticated && sameServer(apiClient.currentServerUrl, server.serverUrl) -> true
@@ -47,22 +44,19 @@ private suspend fun TandemMobileSession.switchUnderLock(server: SavedServer): Bo
     }
 }
 
-/** Lets a refresh or edit in progress finish, then swaps with no sync able to start part way. */
+/** Lets a refresh or edit in progress finish, for a while, then swaps with no sync able to start part way. */
 private suspend fun TandemMobileSession.switchWhenIdle(target: SavedServer): Boolean {
     isSwitchingServer = true
     return try {
-        while (isBusyForSignOut) delay(SERVER_SWITCH_RECHECK_MILLIS)
-        synchronizationMutex.withLock { withContext(NonCancellable) { swapServers(target) } }
+        val idle = withTimeoutOrNull(SERVER_SWITCH_WAIT_MILLIS) { while (isBusyForSignOut) delay(SERVER_SWITCH_RECHECK_MILLIS) } != null
+        if (!idle) serverSwitchError = uiText(Res.string.session_server_switch_blocked_busy)
+        idle && synchronizationMutex.withLock { withContext(NonCancellable) { swapServers(target) } }
     } finally {
         isSwitchingServer = false
     }
 }
 
-/**
- * Saves both sign-ins, readies the budgets, then saves the new sign-in, and only then marks the new server as the one
- * the budgets answer to. A restart before the sign-in is saved comes back to the first server, and one after it finishes
- * the switch: either way both stay saved and nothing is erased.
- */
+/** Saves both sign-ins, then the new one, then erases and marks the new server active, so a restart loses neither. */
 private suspend fun TandemMobileSession.swapServers(target: SavedServer): Boolean {
     val original = savedServers
     val previousSession = apiClient.exportStoredSession()?.takeIf { isAuthenticated }
@@ -87,7 +81,7 @@ private suspend fun TandemMobileSession.keepBothServers(
     val store = preferencesStore
     return when {
         !saveSavedServers(keeping) -> uiText(Res.string.session_saved_servers_save_failed)
-        store != null && !adoptLocalBudgets(store, target.owner) -> uiText(Res.string.session_server_switch_blocked_other_account)
+        store != null && budgetsToErase(store, target.owner) == null -> uiText(Res.string.session_server_switch_blocked_other_account)
         else -> null
     }
 }
@@ -99,12 +93,17 @@ private suspend fun TandemMobileSession.signInTo(
     val device = restoreSavedSession(target.session)
     if (device == null || !persistCurrentSession()) {
         restorePreviousSessionAfterSignIn(previousSession)
-        if (previousSession != null) persistCurrentSession()
+        if (previousSession != null) {
+            persistCurrentSession()
+            refreshLocalServerRoute()
+        }
         return uiText(Res.string.session_server_switch_failed)
     }
-    preferencesStore?.putValue(BUDGET_CACHE_OWNER_KEY, target.owner)
+    preferencesStore?.let { store -> eraseBudgets(store, budgetsToErase(store, target.owner).orEmpty()) }
+    preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, target.owner)
     useSavedServer(target, device)
     saveSavedServers(savedServers.filterNot { sameServer(it.serverUrl, target.serverUrl) })
+    onServerSwitched(SwitchedServer(target.serverUrl, apiClient.localServerAddress.orEmpty()))
     return null
 }
 
@@ -115,7 +114,7 @@ private fun TandemMobileSession.currentAsSavedServer(session: String): SavedServ
 
 private suspend fun TandemMobileSession.restoreSavedSession(session: String): AuthenticatedDevice? =
     try {
-        apiClient.restoreStoredSession(session).also { apiClient.setLocalServerUrl(null) }
+        apiClient.restoreStoredSession(session)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
@@ -133,6 +132,7 @@ private suspend fun TandemMobileSession.useSavedServer(
     budgets = server.budgets
     budgetCatalogLoaded = true
     budgetCatalogVersion += 1
+    isUsingLocalServer = false
     clearSignInFailures()
     loadCachedBudgets()
     sessionScope.launch { loadBudgets() }

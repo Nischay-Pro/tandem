@@ -164,8 +164,16 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
         isUsingLocalServer = false
         return false
     }
+    return refreshLocalServerRoute()
+}
+
+/**
+ * Re-checks the signed-in server's own local address. An address in the app's settings is never applied here, so one
+ * saved for another server never receives this server's sign-in.
+ */
+internal suspend fun TandemMobileSession.refreshLocalServerRoute(): Boolean {
     val stored = apiClient.exportStoredSession()
-    isUsingLocalServer = !url.isNullOrBlank() && apiClient.refreshLocalServer()
+    isUsingLocalServer = apiClient.localServerAddress != null && apiClient.refreshLocalServer()
     if (apiClient.exportStoredSession() != stored) persistCurrentSession()
     return isUsingLocalServer
 }

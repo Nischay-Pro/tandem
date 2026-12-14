@@ -10,11 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/**
- * Signs this device out of saved [server] and erases its budgets here, encrypted ones from [vault] too. Its sign-in goes
- * first, so a restart part way leaves budgets no saved server holds, which the next sign-in erases. Refused while one of
- * its budgets has edits it doesn't have yet. False with [TandemMobileSession.serverSwitchError] set when refused.
- */
+/** Forgets saved [server], then erases its budgets here, [vault] copies too. Refused while one has unsent edits. */
 internal suspend fun TandemMobileSession.removeSavedServer(
     server: SavedServer,
     vault: EncryptedBudgetVault?,
@@ -28,6 +24,7 @@ private suspend fun TandemMobileSession.removeUnderLock(
     server: SavedServer,
     vault: EncryptedBudgetVault?,
 ): Boolean {
+    rereadSavedServersIfNeeded()
     val target = savedServers.firstOrNull { sameServer(it.serverUrl, server.serverUrl) }
     val budgetIds = target?.let { saved -> budgetServerMap().filterValues { it == saved.owner }.keys }.orEmpty()
     val unsentVaults = vaultsWithUnsentEdits()

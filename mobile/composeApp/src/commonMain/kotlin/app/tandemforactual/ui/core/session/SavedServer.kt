@@ -88,3 +88,9 @@ internal fun sameServer(
 /** Budget ids that belong to another server, so the signed-in server's list leaves them out. */
 internal fun TandemMobileSession.savedServerBudgetIds(): Set<String> =
     savedServers.flatMapTo(otherServerBudgetIds.toMutableSet()) { server -> server.budgets.map { it.budgetId } }
+
+/** The server a switch signed in to, and its own address on the home network or VPN, blank when it has none. */
+internal data class SwitchedServer(
+    val serverUrl: String,
+    val localServerUrl: String,
+)

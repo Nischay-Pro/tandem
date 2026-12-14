@@ -24,6 +24,7 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.api.client.runBudgetBankSync
+import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AlertKind
@@ -182,7 +183,7 @@ class BackgroundBudgetSyncWorker(
             sharedBudgetId(preferences)
                 ?.takeIf { preferences["backgroundSyncEnabled"] == "true" || requested }
                 ?.takeUnless { ownedByAnotherServer(preferences, it) }
-        val storedSession = budgetId?.let { credentialStore.read() }
+        val storedSession = budgetId?.let { credentialStore.read() }?.takeIf { storedSessionIsActive(it, preferences) }
         if (budgetId != null && storedSession != null) {
             syncBudget(database, budgetId, storedSession, preferences, progress, attempt)
         }

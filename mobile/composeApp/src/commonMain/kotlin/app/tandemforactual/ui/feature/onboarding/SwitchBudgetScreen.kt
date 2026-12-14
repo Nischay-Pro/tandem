@@ -245,15 +245,6 @@ private fun rememberServerBudgetOpener(
     return { server, budget ->
         scope.launch {
             if (mobileSession.switchToSavedServer(server)) {
-                state.serverUrl = cleanServerAddress(server.serverUrl)
-                state.serverHeaders = ""
-                state.localServerUrl = ""
-                state.pendingBudgetSelectionOrigin = null
-                state.selectedBudget = ""
-                state.selectedBudgetId = ""
-                state.selectedBudgetEncrypted = false
-                state.encryptedPassword = ""
-                state.budgetDisplaySettings = null
                 if (switchAction(budget, false, "", vaultAvailable) == SwitchAction.UNLOCK) {
                     onPrepareBudgetUnlock(budget)
                 } else {

@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.signInWithPassword
 import app.tandemforactual.api.client.signInWithToken
+import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
@@ -54,6 +55,22 @@ internal suspend fun TandemMobileSession.completeAddServerOpenId(
     return addServer(serverUrl, failure = Res.string.session_sign_in_finish_failed) { signInWithToken(serverUrl, code) }
 }
 
+internal enum class OpenIdReturn { FAILED, SIGNED_IN, ADDED_SERVER }
+
+/** Finishes a browser sign-in. One started by "Add another server" adds that server, even after the app restarted. */
+internal suspend fun TandemMobileSession.completeOpenIdReturn(
+    serverUrl: String,
+    code: String,
+    callbackState: String,
+): OpenIdReturn {
+    val added = openIdLoginProofState.addedServerFor(callbackState)
+    return when {
+        added != null -> if (completeAddServerOpenId(added, code, callbackState)) OpenIdReturn.ADDED_SERVER else OpenIdReturn.FAILED
+        completeActualOpenIdSignIn(serverUrl, code, callbackState) -> OpenIdReturn.SIGNED_IN
+        else -> OpenIdReturn.FAILED
+    }
+}
+
 /** A client of its own for the server being added, so the signed-in server never sees its headers. */
 internal fun TandemMobileSession.addServerClient(): TandemApiClient = newServerClient().also { it.customHeaders = addServerHeaders }
 
@@ -69,13 +86,14 @@ private suspend fun TandemMobileSession.addServer(
 ): Boolean {
     signInError = null
     isSigningIn = true
+    rereadSavedServersIfNeeded()
     val host = serverAddressHost(serverUrl)
     return try {
         val server =
             addServerClient().use { client ->
                 val device = client.attempt()
                 val url = client.currentServerUrl ?: serverUrl
-                SavedServer(url, client.exportStoredSession().orEmpty(), budgetCacheOwner(url, device.principalId), client.listBudgets())
+                SavedServer(url, client.exportStoredSession().orEmpty(), serverIdentity(url, device.principalId), client.listBudgets())
             }
         val refusal = addServerRefusal(server) ?: saveAddedServer(server)
         refusal?.let { signInError = uiText(it) }

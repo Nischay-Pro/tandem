@@ -1,6 +1,9 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.serverIdentity
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -27,7 +30,30 @@ fun TandemApiClient.exportStoredSession(): String? {
         put("budgetIds", JsonArray(current.budgetIds.map(::JsonPrimitive)))
         if (customHeaders.isNotEmpty()) put("headers", JsonObject(customHeaders.mapValues { JsonPrimitive(it.value) }))
         savedServerAnswers?.let { put("serverAnswers", it) }
+        localServerUrl?.let { put("localServerUrl", it) }
     }.toString()
+}
+
+/** The server and account a stored session signs in to, named as [serverIdentity] names them; null when unreadable. */
+fun storedSessionServer(value: String): String? {
+    val root =
+        try {
+            Json.parseToJsonElement(value) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        }
+    val serverUrl = (root?.get("serverUrl") as? JsonPrimitive)?.contentOrNull
+    val principalId = (root?.get("principalId") as? JsonPrimitive)?.contentOrNull
+    return if (serverUrl == null || principalId == null) null else serverIdentity(serverUrl, principalId)
+}
+
+/** False while a server switch has saved the new sign-in but not yet moved the budgets to it, so background work waits. */
+fun storedSessionIsActive(
+    value: String,
+    preferences: Map<String, String>,
+): Boolean {
+    val active = preferences[AppPreferencesStore.ACTIVE_SERVER_KEY].orEmpty()
+    return active.isBlank() || storedSessionServer(value) == active
 }
 
 suspend fun TandemApiClient.restoreStoredSession(value: String): AuthenticatedDevice {
@@ -47,6 +73,7 @@ suspend fun TandemApiClient.restoreStoredSession(value: String): AuthenticatedDe
         customHeaders = (root["headers"] as? JsonObject)?.mapValues { (it.value as? JsonPrimitive)?.contentOrNull.orEmpty() }.orEmpty()
         connect(text("serverUrl")).token = text("token")
         savedServerAnswers = root["serverAnswers"] as? JsonArray
+        localServerUrl = (root["localServerUrl"] as? JsonPrimitive)?.contentOrNull
         device = restored
         restored
     }

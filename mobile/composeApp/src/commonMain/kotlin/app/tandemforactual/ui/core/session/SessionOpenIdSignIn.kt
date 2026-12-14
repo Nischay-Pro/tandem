@@ -21,7 +21,7 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
     openIdLoginProofState.clear()
     var redirectReady = false
     try {
-        val requestProof = openIdLoginProofState.begin(serverUrl)
+        val requestProof = openIdLoginProofState.begin(serverUrl, addsServer = addingServer)
         scheduleOpenIdProofExpiry()
         val client = if (addingServer) addServerClient() else apiClient
         val redirect =

@@ -3,38 +3,66 @@
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.app.AuthReturnEvents
+import app.tandemforactual.ui.core.session.OpenIdReturn
+import app.tandemforactual.ui.core.session.SwitchedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.actualOpenIdReturn
-import app.tandemforactual.ui.core.session.completeActualOpenIdSignIn
-import app.tandemforactual.ui.core.session.completeAddServerOpenId
+import app.tandemforactual.ui.core.session.completeOpenIdReturn
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
+import kotlinx.coroutines.flow.first
 
-/** Finishes an OpenID sign-in when the browser hands the auth callback back to the app. */
+/** Points the app's settings at the server a switch signed in to, from inside the switch, so a closed screen can't skip it. */
+@Composable
+internal fun ServerSwitchEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    DisposableEffect(state, mobileSession) {
+        mobileSession.onServerSwitched = { switched -> useSwitchedServer(state, switched) }
+        onDispose { mobileSession.onServerSwitched = {} }
+    }
+}
+
+internal fun useSwitchedServer(
+    state: AppState,
+    switched: SwitchedServer,
+) {
+    state.serverUrl = cleanServerAddress(switched.serverUrl)
+    state.serverHeaders = ""
+    state.localServerUrl = switched.localServerUrl
+    state.pendingBudgetSelectionOrigin = null
+    state.selectedBudget = ""
+    state.selectedBudgetId = ""
+    state.selectedBudgetEncrypted = false
+    state.encryptedPassword = ""
+    state.budgetDisplaySettings = null
+}
+
+/** Finishes an OpenID sign-in when the browser hands the auth callback back to the app, once the session is restored. */
 @Composable
 internal fun OpenIdReturnEffect(
     state: AppState,
+    shell: AppShellState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
 ) {
     LaunchedEffect(mobileSession, state.serverUrl) {
+        snapshotFlow { shell.sessionRestoreComplete }.first { it }
         AuthReturnEvents.uri.collect { returnUri ->
             if (returnUri != null) {
                 AuthReturnEvents.clear(returnUri)
                 val callback = actualOpenIdReturn(returnUri)
                 if (callback != null) {
-                    val adding = mobileSession.addingServer
-                    val signedIn =
-                        if (adding) {
-                            mobileSession.completeAddServerOpenId(state.serverUrl, callback.code, callback.state)
-                        } else {
-                            mobileSession.completeActualOpenIdSignIn(state.serverUrl, callback.code, callback.state)
-                        }
-                    if (signedIn) finishSignIn(state, navigation, adding)
+                    val outcome = mobileSession.completeOpenIdReturn(state.serverUrl, callback.code, callback.state)
+                    if (outcome != OpenIdReturn.FAILED) finishSignIn(state, navigation, added = outcome == OpenIdReturn.ADDED_SERVER)
                 }
             }
         }
