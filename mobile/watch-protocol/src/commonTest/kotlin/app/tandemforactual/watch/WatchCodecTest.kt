@@ -90,6 +90,7 @@ class WatchCodecTest {
         assertTrue(fitted.bills.isEmpty())
         assertNull(fitted.accountName)
         assertEquals(18, fitted.budgetName.length)
+        assertTrue(WatchCodec.encode(oversized).size <= WatchCodec.MAX_SUMMARY_BYTES)
     }
 
     @Test

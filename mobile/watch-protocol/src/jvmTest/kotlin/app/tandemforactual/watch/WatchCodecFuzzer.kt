@@ -5,7 +5,9 @@ object WatchCodecFuzzer {
     @JvmStatic
     fun fuzzerTestOneInput(data: ByteArray) {
         WatchCodec.decodeSummary(data)?.let { summary ->
-            checkNotNull(WatchCodec.decodeSummary(WatchCodec.encode(summary))) { "An encoded summary didn't decode" }
+            val encoded = WatchCodec.encode(summary)
+            check(encoded.size <= WatchCodec.MAX_SUMMARY_BYTES) { "Encoded a summary in ${encoded.size} bytes" }
+            checkNotNull(WatchCodec.decodeSummary(encoded)) { "An encoded summary didn't decode" }
         }
         WatchCodec.decodeQuickAdd(data)?.let { checkStable(it, WatchCodec::encodeQuickAdd, WatchCodec::decodeQuickAdd) }
         WatchCodec.decodeResult(data)?.let { checkStable(it, WatchCodec::encodeResult, WatchCodec::decodeResult) }
