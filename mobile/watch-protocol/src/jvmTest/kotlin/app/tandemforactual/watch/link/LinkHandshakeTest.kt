@@ -23,6 +23,22 @@ class LinkHandshakeTest {
 
             assertEquals(LinkFailure.AUTHENTICATION, rig.failedSession(LinkCredentials(credentials.linkId, ByteArray(KEY_BYTES))))
             assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
+            assertEquals(emptyList(), rig.handler.connected)
+        }
+
+    @Test
+    fun theHandlerHearsOfEachAuthenticatedSessionBeforeItsRequests() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+
+            rig.client.connect(credentials) {
+                summary(null)
+                assertEquals(listOf(credentials.linkId), rig.handler.connected)
+            }
+            rig.client.connect(credentials) { summary(null) }
+
+            assertEquals(listOf(credentials.linkId, credentials.linkId), rig.handler.connected)
         }
 
     @Test

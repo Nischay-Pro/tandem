@@ -127,6 +127,14 @@ class MobileUiVocabularyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("old product name", result.stderr)
 
+    def test_checker_allows_the_android_platform_package_only(self) -> None:
+        word = "com" + "panion"
+        allowed = self.run_checker([f"android.{word}.CompanionDeviceManager"])
+        self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+        rejected = self.run_checker([f"Open the {word} app."])
+        self.assertEqual(rejected.returncode, 1, rejected.stdout + rejected.stderr)
+        self.assertIn("old product name", rejected.stderr)
+
     def test_checker_rejects_internal_ticket_identifiers_in_public_docs(self) -> None:
         identifier = "ABC" + "-" + "42"
         result = self.run_checker([], documentation=[f"See {identifier} for the change."])
