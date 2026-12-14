@@ -146,9 +146,11 @@ no job can read a key it doesn't use. Every environment can be used only from
 The switches `PLAY_UPLOAD`, `PLAY_PRODUCTION`, `APP_STORE_SUBMIT` and
 `RELEASE_HOLD` are repository variables, read by gate jobs that have no
 environment. Jobs without secrets get no environment. Jobs that also run on
-pull requests take `gradle-cache` only when they run on `main`, so pull
-requests, Dependabot branches and runs a workflow starts on them never get the
-Gradle cache key and only read the cache. A job that would need
+pull requests take `gradle-cache` only when they run on `main`, and read the
+key only there. The key has no repository-level copy, so pull requests, the
+merge queue, Dependabot branches and runs a workflow starts on them never get
+it: they only read the Gradle cache and build the configuration cache afresh.
+A job that would need
 two environments is split, with artifacts passed between the parts.
 
 The phone app's Play track comes from the optional `PLAY_TRACK` variable and

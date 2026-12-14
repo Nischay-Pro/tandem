@@ -260,7 +260,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ github.ref == 'refs/heads/main' && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
           setup_node: "true"
 
@@ -317,7 +317,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ github.ref == 'refs/heads/main' && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
           setup_node: "true"
 
@@ -466,7 +466,7 @@ jobs:
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ github.ref == 'refs/heads/main' && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
           setup_node: "true"
 
