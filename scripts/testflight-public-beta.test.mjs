@@ -27,7 +27,7 @@ function appStoreConnect(routes) {
     if (!route) {
       throw new Error(`Unexpected ${key}`);
     }
-    const reply = typeof route === "function" ? route(body) : route;
+    const reply = typeof route === "function" ? route(body, path) : route;
     return {
       status: reply.status,
       text: async () => (reply.json ? JSON.stringify(reply.json) : ""),
@@ -182,16 +182,142 @@ test("updates an existing en-US What to Test text", async () => {
   assert.match(patched.body.data.attributes.whatsNew, /^• Faster sync/);
 });
 
-test("treats an already added or submitted build as done", async () => {
+function refused(code, detail) {
+  return { status: 409, json: { errors: [{ status: "409", code, detail }] } };
+}
+
+function groupLookup(alreadyMember) {
+  return (_, path) => ({
+    status: 200,
+    json: {
+      data:
+        path.includes("filter[builds]") && !alreadyMember
+          ? []
+          : [{ id: "group-1" }],
+    },
+  });
+}
+
+function reviewState(betaReviewState) {
+  return betaReviewState
+    ? {
+        status: 200,
+        json: { data: { id: "review-1", attributes: { betaReviewState } } },
+      }
+    : refused("NOT_FOUND", "There is no resource with this id.");
+}
+
+test("submits the build for beta review and adds it to the group", async () => {
+  const { calls, fetch } = appStoreConnect(happyRoutes());
+  const logs = await run(fetch);
+  const review = calls.find(
+    (call) => call.path === "/betaAppReviewSubmissions",
+  );
+  assert.equal(review.body.data.relationships.build.data.id, "build-1");
+  assert.ok(logs.includes("Submitted iOS build 2026.12.1 for beta review."));
+  assert.match(logs.at(-1), /Added iOS build 2026\.12\.1/);
+});
+
+test("accepts a build that is already in the group", async () => {
   const { calls, fetch } = appStoreConnect(
     happyRoutes({
-      "POST /betaGroups/group-1/relationships/builds": { status: 409 },
-      "POST /betaAppReviewSubmissions": { status: 409 },
+      "GET /betaGroups": groupLookup(true),
+      "POST /betaGroups/group-1/relationships/builds": refused(
+        "ENTITY_ERROR.RELATIONSHIP.INVALID",
+        "The build is already in this group.",
+      ),
     }),
   );
   const logs = await run(fetch);
+  assert.ok(
+    calls.some((call) =>
+      call.path.includes("filter[id]=group-1&filter[builds]=build-1"),
+    ),
+  );
+  assert.ok(
+    logs.includes("iOS build 2026.12.1 was already in the Public beta group."),
+  );
   assert.equal(calls.at(-1).path, "/betaAppReviewSubmissions");
-  assert.match(logs.at(-1), /Added iOS build 2026\.12\.1/);
+});
+
+test("fails when Apple refuses to add the build to the group", async () => {
+  const { calls, fetch } = appStoreConnect(
+    happyRoutes({
+      "GET /betaGroups": groupLookup(false),
+      "POST /betaGroups/group-1/relationships/builds": refused(
+        "ENTITY_ERROR.RELATIONSHIP.INVALID",
+        "The build has expired.",
+      ),
+    }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /iOS build 2026\.12\.1 \(build-1\) to the Public beta group failed with 409: ENTITY_ERROR\.RELATIONSHIP\.INVALID: The build has expired\./,
+  );
+  assert.ok(!calls.some((call) => call.path === "/betaAppReviewSubmissions"));
+});
+
+for (const state of ["WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"]) {
+  test(`accepts a build whose beta review is already ${state}`, async () => {
+    const { fetch } = appStoreConnect(
+      happyRoutes({
+        "POST /betaAppReviewSubmissions": refused(
+          "ENTITY_ERROR",
+          "This build is already submitted.",
+        ),
+        "GET /builds/build-1/betaAppReviewSubmission": reviewState(state),
+      }),
+    );
+    const logs = await run(fetch);
+    assert.ok(
+      logs.includes(
+        `iOS build 2026.12.1 was already submitted for beta review (${state}).`,
+      ),
+    );
+    assert.match(logs.at(-1), /Added iOS build 2026\.12\.1/);
+  });
+}
+
+test("fails when another build is already in beta review", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({
+      "POST /betaAppReviewSubmissions": refused(
+        "ENTITY_ERROR.STATE_ERROR",
+        "Another build is in review.",
+      ),
+      "GET /builds/build-1/betaAppReviewSubmission": reviewState(null),
+    }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /beta review of iOS build 2026\.12\.1 \(build-1\), whose review state is unknown: ENTITY_ERROR\.STATE_ERROR: Another build is in review\./,
+  );
+});
+
+test("fails when the build's beta review was rejected", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({
+      "POST /betaAppReviewSubmissions": refused(
+        "ENTITY_ERROR.STATE_ERROR",
+        "The build can't be submitted.",
+      ),
+      "GET /builds/build-1/betaAppReviewSubmission": reviewState("REJECTED"),
+    }),
+  );
+  await assert.rejects(
+    run(fetch),
+    /review state is REJECTED: ENTITY_ERROR\.STATE_ERROR: The build can't be submitted\./,
+  );
+});
+
+test("fails on a conflict without error details", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({
+      "POST /betaAppReviewSubmissions": { status: 409 },
+      "GET /builds/build-1/betaAppReviewSubmission": reviewState(null),
+    }),
+  );
+  await assert.rejects(run(fetch), /no error details/);
 });
 
 test("fails on other errors from the group or review", async () => {
@@ -205,6 +331,22 @@ test("fails on other errors from the group or review", async () => {
     happyRoutes({ "POST /betaAppReviewSubmissions": { status: 500 } }),
   );
   await assert.rejects(run(review.fetch), /failed with 500/);
+});
+
+test("never logs or throws the token", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({
+      "POST /betaAppReviewSubmissions": refused("ENTITY_ERROR", "Refused."),
+      "GET /builds/build-1/betaAppReviewSubmission": reviewState(null),
+    }),
+  );
+  const logs = [];
+  const error = await run(fetch, {
+    getToken: () => "secret-token",
+    log: (line) => logs.push(line),
+  }).catch((caught) => caught);
+  assert.ok(!error.message.includes("secret-token"));
+  assert.ok(!logs.join("\n").includes("secret-token"));
 });
 
 test("stops with a notice when the app or group is missing", async () => {

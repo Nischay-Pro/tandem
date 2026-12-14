@@ -111,6 +111,76 @@ async function setWhatsNew(call, buildId, text) {
   }
 }
 
+const IN_REVIEW_OR_APPROVED = ["WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"];
+
+function conflict(result) {
+  const errors = (result.json?.errors ?? [])
+    .map((error) =>
+      [error.code, error.detail ?? error.title].filter(Boolean).join(": "),
+    )
+    .filter(Boolean);
+  return errors.length ? errors.join("; ") : "no error details";
+}
+
+async function addToGroup(call, group, groupName, build, version, log) {
+  const added = await call(
+    "POST",
+    `/betaGroups/${group.id}/relationships/builds`,
+    { data: [{ type: "builds", id: build.id }] },
+  );
+  if (added.status === 204) {
+    return;
+  }
+  if (added.status === 409) {
+    const member = await find(
+      call,
+      `/betaGroups?filter[id]=${group.id}&filter[builds]=${build.id}&limit=1`,
+    );
+    if (member) {
+      log(`iOS build ${version} was already in the ${groupName} group.`);
+      return;
+    }
+  }
+  throw new Error(
+    `Adding iOS build ${version} (${build.id}) to the ${groupName} group failed with ${added.status}: ${conflict(added)}.`,
+  );
+}
+
+async function submitForReview(call, build, version, log) {
+  const review = await call("POST", "/betaAppReviewSubmissions", {
+    data: {
+      type: "betaAppReviewSubmissions",
+      relationships: { build: { data: { type: "builds", id: build.id } } },
+    },
+  });
+  if (review.status === 201) {
+    log(`Submitted iOS build ${version} for beta review.`);
+    return;
+  }
+  if (review.status === 409) {
+    const existing = await call(
+      "GET",
+      `/builds/${build.id}/betaAppReviewSubmission`,
+    );
+    const state =
+      existing.status === 200
+        ? existing.json?.data?.attributes?.betaReviewState
+        : undefined;
+    if (IN_REVIEW_OR_APPROVED.includes(state)) {
+      log(
+        `iOS build ${version} was already submitted for beta review (${state}).`,
+      );
+      return;
+    }
+    throw new Error(
+      `Apple refused the beta review of iOS build ${version} (${build.id}), whose review state is ${state ?? "unknown"}: ${conflict(review)}.`,
+    );
+  }
+  throw new Error(
+    `Submitting iOS build ${version} (${build.id}) for beta review failed with ${review.status}: ${conflict(review)}.`,
+  );
+}
+
 export async function publishPublicBeta({
   version,
   groupName = "Public beta",
@@ -149,27 +219,8 @@ export async function publishPublicBeta({
   });
   await declareExportCompliance(call, build, declaresNoEncryption);
   await setWhatsNew(call, build.id, whatsNew(changes));
-  const added = await call(
-    "POST",
-    `/betaGroups/${group.id}/relationships/builds`,
-    { data: [{ type: "builds", id: build.id }] },
-  );
-  if (added.status !== 204 && added.status !== 409) {
-    throw new Error(
-      `Adding the build to ${groupName} failed with ${added.status}.`,
-    );
-  }
-  const review = await call("POST", "/betaAppReviewSubmissions", {
-    data: {
-      type: "betaAppReviewSubmissions",
-      relationships: { build: { data: { type: "builds", id: build.id } } },
-    },
-  });
-  if (review.status !== 201 && review.status !== 409) {
-    throw new Error(
-      `Submitting the build for beta review failed with ${review.status}.`,
-    );
-  }
+  await addToGroup(call, group, groupName, build, version, log);
+  await submitForReview(call, build, version, log);
   log(`Added iOS build ${version} to the ${groupName} group.`);
 }
 
