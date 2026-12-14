@@ -201,7 +201,6 @@
     <string name="settings_local_data">Dati locali e archiviazione</string>
     <string name="settings_local_data_detail">Dati in cache e modifiche in sospeso</string>
     <string name="settings_manage_payees">Gestisci beneficiari</string>
-    <string name="settings_manage_payees_detail">Rinominare, unire o eliminare i beneficiari e impostare le categorie predefinite</string>
     <string name="settings_notifications">Notifiche</string>
     <string name="settings_notifications_detail">Problemi di sincronizzazione e modifiche da rivedere</string>
     <string name="settings_personalize_detail">Sezioni, ordine e obiettivi</string>
@@ -342,7 +341,6 @@
     <string name="watch_bill_on_glance">Prossima scadenza nel riepilogo</string>
     <string name="watch_bill_on_glance_detail">Mostra la prossima scadenza sotto quanto resta da spendere, oltre che nella pagina delle scadenze.</string>
     <string name="watch_categories_on_glance">Categorie nel riepilogo</string>
-    <string name="watch_categories_on_glance_detail">Elenca le categorie fissate sotto quanto resta da spendere. Disattiva per mostrare solo l’importo principale; le complicazioni possono comunque seguire una categoria.</string>
     <string name="watch_detail">Lo smartwatch mostra quanto resta da spendere e le prossime scadenze, e aggiunge transazioni tramite Tandem su questo dispositivo. Non effettua l’accesso e non conserva copie del budget.</string>
     <string name="watch_per_day_first">Importo giornaliero in evidenza</string>
     <string name="watch_per_day_first_detail">Lo smartwatch mostra per primo quanto resta diviso per i giorni rimanenti del mese, ad esempio 93 € al giorno. Disattiva per mostrare prima il totale del mese.</string>

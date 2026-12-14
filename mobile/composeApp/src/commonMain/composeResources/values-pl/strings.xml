@@ -213,7 +213,6 @@
     <string name="settings_local_data">Dane lokalne i pamięć</string>
     <string name="settings_local_data_detail">Dane zapisane lokalnie i oczekujące zmiany</string>
     <string name="settings_manage_payees">Zarządzaj kontrahentami</string>
-    <string name="settings_manage_payees_detail">Zmieniaj nazwy i łącz kontrahentów, usuwaj ich oraz ustawiaj domyślne kategorie</string>
     <string name="settings_notifications">Powiadomienia</string>
     <string name="settings_notifications_detail">Problemy z synchronizacją i zmiany do przejrzenia</string>
     <string name="settings_personalize_detail">Sekcje, kolejność i cele</string>
@@ -360,7 +359,6 @@
     <string name="watch_bill_on_glance">Najbliższy rachunek na podglądzie</string>
     <string name="watch_bill_on_glance_detail">Pokazuje najbliższy rachunek pod kwotą do wydania oraz na ekranie rachunków.</string>
     <string name="watch_categories_on_glance">Kategorie na podglądzie</string>
-    <string name="watch_categories_on_glance_detail">Wyświetla przypięte kategorie pod kwotą do wydania. Wyłącz, aby widzieć sam nagłówek — komplikacje nadal mogą śledzić wybraną kategorię.</string>
     <string name="watch_detail">Zegarek pokazuje kwotę do wydania i najbliższe rachunki, a transakcje dodaje przez Tandem na tym urządzeniu. Nie loguje się osobno ani nie przechowuje kopii budżetu.</string>
     <string name="watch_per_day_first">Najpierw kwota dzienna</string>
     <string name="watch_per_day_first_detail">Zegarek najpierw pokazuje pozostałą kwotę podzieloną na resztę miesiąca, np. 93 zł dziennie. Wyłącz tę opcję, aby na górze widzieć sumę za cały miesiąc.</string>

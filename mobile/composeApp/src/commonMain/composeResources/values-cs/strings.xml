@@ -208,7 +208,6 @@
     <string name="settings_local_data">Místní data a úložiště</string>
     <string name="settings_local_data_detail">Uložené záznamy a neodeslané úpravy</string>
     <string name="settings_manage_payees">Správa příjemců</string>
-    <string name="settings_manage_payees_detail">Přejmenování, slučování nebo mazání příjemců a nastavení výchozích kategorií</string>
     <string name="settings_notifications">Oznámení</string>
     <string name="settings_notifications_detail">Chyby synchronizace a změny ke kontrole</string>
     <string name="settings_personalize_detail">Sekce, pořadí a cíle</string>
@@ -353,7 +352,6 @@
     <string name="watch_bill_on_glance">Další platba v přehledu</string>
     <string name="watch_bill_on_glance_detail">Zobrazí nadcházející platbu pod zbývající částkou k utracení i na obrazovce plateb.</string>
     <string name="watch_categories_on_glance">Kategorie v přehledu</string>
-    <string name="watch_categories_on_glance_detail">Zobrazí připnuté kategorie pod zbývající částkou k utracení. Po vypnutí uvidíte jen hlavní údaj; komplikace mohou kategorii sledovat dál.</string>
     <string name="watch_detail">Hodinky ukazují, kolik zbývá k utracení a jaké platby vás čekají, a přidávají transakce přes Tandem v tomto zařízení. V hodinkách se nic nepřihlašuje ani se tam neukládá kopie rozpočtu.</string>
     <string name="watch_per_day_first">Nejprve částka na den</string>
     <string name="watch_per_day_first_detail">Hodinky nejdřív ukážou zbývající částku rozpočítanou do konce měsíce, například 93 Kč na den. Po vypnutí zobrazí jako první celkovou částku za měsíc.</string>

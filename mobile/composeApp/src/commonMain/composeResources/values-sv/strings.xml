@@ -202,7 +202,6 @@
     <string name="settings_local_data">Lokal data och lagring</string>
     <string name="settings_local_data_detail">Cachade poster och väntande ändringar</string>
     <string name="settings_manage_payees">Hantera betalningsmottagare</string>
-    <string name="settings_manage_payees_detail">Byt namn på, slå ihop eller ta bort betalningsmottagare och ange standardkategorier</string>
     <string name="settings_notifications">Notiser</string>
     <string name="settings_notifications_detail">Synkproblem och ändringar att granska</string>
     <string name="settings_personalize_detail">Avsnitt, ordning och mål</string>
@@ -342,7 +341,6 @@
     <string name="watch_bill_on_glance">Nästa räkning i översikten</string>
     <string name="watch_bill_on_glance_detail">Visar nästa räkning under kvar att spendera, samt på räkningssidan.</string>
     <string name="watch_categories_on_glance">Kategorier i översikten</string>
-    <string name="watch_categories_on_glance_detail">Visar dina fästa kategorier under kvar att spendera. Stäng av om du bara vill se rubriken – komplikationer kan ändå följa en kategori.</string>
     <string name="watch_detail">Klockan visar vad som finns kvar att spendera och dina kommande räkningar, och lägger till transaktioner via Tandem på den här enheten. Klockan loggar aldrig in och sparar ingen kopia av din budget.</string>
     <string name="watch_per_day_first">Visa belopp per dag först</string>
     <string name="watch_per_day_first_detail">Klockan visar först vad som finns kvar fördelat på resten av månaden, till exempel 93 kr om dagen. Stäng av för att visa månadens totalsumma först.</string>

@@ -237,6 +237,6 @@ class MoneyFlowChartTest {
         assertEquals(listOf("2026-01", "2026-02", "2026-03"), sankeyCardWindow(drawn).monthIds)
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(flow = null) }
-        composeTestRule.onNodeWithText("Uses a filter Tandem can’t apply yet; see this card in Actual").assertExists()
+        composeTestRule.onNodeWithText("This card uses a filter Tandem can’t apply yet. See it in Actual.").assertExists()
     }
 }

@@ -195,7 +195,6 @@
     <string name="settings_local_data">Données locales et stockage</string>
     <string name="settings_local_data_detail">Données en cache et modifications en attente</string>
     <string name="settings_manage_payees">Gérer les bénéficiaires</string>
-    <string name="settings_manage_payees_detail">Renommer, fusionner ou supprimer des bénéficiaires et définir leurs catégories par défaut</string>
     <string name="settings_notifications_detail">Erreurs de synchronisation et éléments à vérifier</string>
     <string name="settings_personalize_detail">Sections, ordre et objectifs</string>
     <string name="settings_reset_personalization">Réinitialiser la personnalisation</string>
@@ -337,7 +336,6 @@
     <string name="watch_bill_on_glance">Prochaine facture dans l’aperçu</string>
     <string name="watch_bill_on_glance_detail">Affiche la prochaine facture sous le reste à dépenser, en plus de la page des factures.</string>
     <string name="watch_categories_on_glance">Catégories dans l’aperçu</string>
-    <string name="watch_categories_on_glance_detail">Affiche vos catégories épinglées sous le reste à dépenser. Désactivez cette option pour ne garder que le chiffre principal ; les complications peuvent toujours suivre une catégorie.</string>
     <string name="watch_detail">Votre montre affiche le reste à dépenser et vos prochaines factures, et ajoute des transactions via Tandem sur cet appareil. Elle ne se connecte pas et ne stocke aucune copie de votre budget.</string>
     <string name="watch_per_day_first">Afficher d’abord le budget par jour</string>
     <string name="watch_per_day_first_detail">La montre affiche en priorité le montant disponible réparti sur la fin du mois, par exemple 93 € par jour. Désactivez cette option pour afficher d’abord le total du mois.</string>

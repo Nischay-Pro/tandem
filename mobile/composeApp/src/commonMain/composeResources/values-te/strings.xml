@@ -79,7 +79,6 @@
     <string name="settings_local_data">లోకల్ డేటా మరియు నిల్వ</string>
     <string name="settings_local_data_detail">తాత్కాలికంగా నిల్వ చేసిన రికార్డులు, పెండింగ్‌లో ఉన్న మార్పులు</string>
     <string name="settings_manage_payees">లావాదేవీ భాగస్వాములను నిర్వహించండి</string>
-    <string name="settings_manage_payees_detail">పేరు మార్చండి, విలీనం చేయండి లేదా తొలగించండి; డిఫాల్ట్ వర్గాలను సెట్ చేయండి</string>
     <string name="settings_notifications">నోటిఫికేషన్‌లు</string>
     <string name="settings_notifications_detail">సింక్ సమస్యలు, సమీక్షించాల్సిన మార్పులు</string>
     <string name="settings_section_budget">బడ్జెట్</string>

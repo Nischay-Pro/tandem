@@ -83,7 +83,7 @@ Automatic backups can also be copied to a WebDAV folder, such as one on Nextclou
 
 Each automatic backup is then uploaded to that folder too, and older copies there are removed the same way, keeping the newest seven per budget. You can use WebDAV without a device folder. Turn on **Encrypt backups** so your WebDAV server only ever receives encrypted files.
 
-Under **Back up using**, choose **Wi-Fi only** or **Wi-Fi or mobile data** for WebDAV uploads. Hotspots and metered Wi-Fi count as mobile data, and on iPhone and iPad so does Wi-Fi in Low Data Mode. Until a suitable network is there, the status says the upload is waiting, for example _Saved to the folder; WebDAV upload waiting for Wi-Fi_. Backups saved to a folder on the device don't use the network.
+Under **Back up using**, choose **Wi-Fi only** or **Wi-Fi or mobile data** for WebDAV uploads. Hotspots and metered Wi-Fi count as mobile data, and on iPhone and iPad so does Wi-Fi in Low Data Mode. Until a suitable network is there, the status says the upload is waiting, for example _Saved to the folder, and the WebDAV upload is waiting for Wi-Fi_. Backups saved to a folder on the device don't use the network.
 
 To stop, open **Upload to WebDAV** and tap **Stop uploading**. Tandem forgets the folder and its password. Copies already on the server stay there.
 
