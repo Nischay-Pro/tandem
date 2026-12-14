@@ -1,4 +1,4 @@
-"""Tests for the guard that keeps the bot App's key in the checksum regeneration's commit job."""
+"""Tests for the guard that keeps the bot App's key in its allowed jobs."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ if SPEC is None or SPEC.loader is None:
 GUARD = importlib.util.module_from_spec(SPEC)
 sys.modules["check_bot_key_usage"] = GUARD
 SPEC.loader.exec_module(GUARD)
+
+REGEN = ".github/workflows/gradle-verification.yml"
+REFRESH = ".github/workflows/baseline-profile.yml"
 
 ALLOWED = """name: regen
 on: pull_request
@@ -62,16 +65,26 @@ def workflow(body):
 
 
 class BotKeyUsageTest(unittest.TestCase):
+    def test_the_baseline_refresh_job_may_use_the_key(self):
+        refresh = ALLOWED.replace("  commit:\n", "  refresh:\n")
+        self.assertEqual(check({REFRESH: refresh}), [])
+
+    def test_only_the_named_job_of_each_allowed_file_may_use_the_key(self):
+        self.assertIn("jobs > commit > environment", locations(check({REFRESH: ALLOWED})))
+        refresh = ALLOWED.replace("  commit:\n", "  refresh:\n")
+        self.assertIn("jobs > refresh > environment", locations(check({REGEN: refresh})))
+        self.assertIn("jobs > refresh > environment", locations(check({".github/workflows/ci.yml": refresh})))
+
     def test_the_commit_job_may_use_the_key(self):
-        self.assertEqual(check({GUARD.ALLOWED_FILE: ALLOWED}), [])
+        self.assertEqual(check({REGEN: ALLOWED}), [])
 
     def test_another_job_in_the_same_file_fails(self):
         text = ALLOWED.replace("      - run: echo done", "      - run: echo ${{ secrets.TANDEM_BOT_KEY }}")
-        self.assertEqual(locations(check({GUARD.ALLOWED_FILE: text})), ["jobs > relabel > steps > 0 > run"])
+        self.assertEqual(locations(check({REGEN: text})), ["jobs > relabel > steps > 0 > run"])
 
     def test_outside_the_jobs_fails(self):
         text = "env:\n  KEY: ${{ secrets.TANDEM_BOT_KEY }}\n" + ALLOWED
-        self.assertEqual(locations(check({GUARD.ALLOWED_FILE: text})), ["env > KEY"])
+        self.assertEqual(locations(check({REGEN: text})), ["env > KEY"])
 
     def test_flow_style_quoted_and_anchored_jobs_are_not_the_commit_job(self):
         flow = "  evil: {runs-on: ubuntu-latest, environment: tandem-bot, steps: [{run: echo}]}\n"
@@ -79,17 +92,17 @@ class BotKeyUsageTest(unittest.TestCase):
         anchored = "  evil: &x\n    environment: tandem-bot\n    steps:\n      - run: echo\n"
         for job in (flow, quoted, anchored):
             text = ALLOWED.replace("  relabel:\n", job + "  relabel:\n")
-            self.assertIn("jobs > evil > environment", locations(check({GUARD.ALLOWED_FILE: text})), job)
+            self.assertIn("jobs > evil > environment", locations(check({REGEN: text})), job)
 
     def test_an_alias_of_the_commit_job_elsewhere_fails(self):
         text = ALLOWED.replace("  commit:\n", "  commit: &c\n") + "  copy: *c\n"
-        self.assertIn("jobs > copy > environment", locations(check({GUARD.ALLOWED_FILE: text})))
+        self.assertIn("jobs > copy > environment", locations(check({REGEN: text})))
 
     def test_a_key_with_a_dot_cannot_pose_as_the_commit_job(self):
         text = ALLOWED.replace("  relabel:\n", '  "commit.x":\n    environment: tandem-bot\n  relabel:\n')
-        self.assertIn("jobs > commit.x > environment", locations(check({GUARD.ALLOWED_FILE: text})))
+        self.assertIn("jobs > commit.x > environment", locations(check({REGEN: text})))
         top = '"jobs.commit":\n  environment: tandem-bot\n' + ALLOWED
-        self.assertIn("jobs.commit > environment", locations(check({GUARD.ALLOWED_FILE: top})))
+        self.assertIn("jobs.commit > environment", locations(check({REGEN: top})))
 
     def test_repeated_keys_fail_at_any_level(self):
         for body in (
@@ -154,7 +167,7 @@ class BotKeyUsageTest(unittest.TestCase):
         ):
             text = ALLOWED.replace("          private-key: ${{ secrets.TANDEM_BOT_KEY }}", f"          private-key: {expression}")
             self.assertEqual(
-                locations(check({GUARD.ALLOWED_FILE: text})), ["jobs > commit > steps > 0 > with > private-key"], expression
+                locations(check({REGEN: text})), ["jobs > commit > steps > 0 > with > private-key"], expression
             )
 
     def test_a_secrets_key_outside_an_expression_is_fine(self):
@@ -200,7 +213,7 @@ class BotKeyUsageTest(unittest.TestCase):
         body = "jobs:\n  a:\n    environment: ${{ github.ref == 'x' && 'TANDEM-BOT' || 'other' }}\n"
         found = check(workflow(body))
         self.assertIn("jobs > a > environment can choose the bot App's environment", " ".join(found))
-        self.assertEqual(check({GUARD.ALLOWED_FILE: ALLOWED}), [])
+        self.assertEqual(check({REGEN: ALLOWED}), [])
 
     def test_vars_are_read_only_by_name(self):
         self.assertEqual(check(workflow("jobs:\n  a:\n    env:\n      X: ${{ vars.X }}\n")), [])
