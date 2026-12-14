@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -258,6 +261,151 @@ class SignersTest(unittest.TestCase):
         primaries = METADATA.keyring_primaries(KEYRING)
         self.assertEqual(primaries[SIGNING_FINGERPRINT], PRIMARY)
         self.assertEqual(primaries[PRIMARY[-16:]], PRIMARY)
+
+
+IGNORED = "FEDCBA9876543210" * 2 + "FEDCBA98"
+
+
+def trust_metadata(keys, ignored="", components=""):
+    ignored_block = f"      <ignored-keys>\n{ignored}      </ignored-keys>\n" if ignored else ""
+    body = f"   <components>\n{components}   </components>\n" if components else "   <components/>\n"
+    return METADATA.parse(
+        f"{HEADER}{SETTINGS}{ignored_block}      <trusted-keys>\n{keys}      </trusted-keys>\n   </configuration>\n"
+        f"{body}</verification-metadata>\n"
+    )
+
+
+def signer(metadata, group="com.github.ajalt.clikt", name="clikt-jvm", version="5.0.3", pairs=None):
+    pairs = pairs if pairs is not None else [(SIGNING_FINGERPRINT, PRIMARY)]
+    return METADATA.trusted_signer(metadata, group, name, version, f"{name}-{version}.jar", pairs)
+
+
+class TrustTest(unittest.TestCase):
+    def test_a_key_trusted_for_the_group_is_returned(self):
+        metadata = trust_metadata(f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt"/>\n')
+        self.assertEqual(signer(metadata), PRIMARY)
+
+    def test_a_key_trusted_for_another_group_or_name_is_not(self):
+        other_group = trust_metadata(f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.mordant"/>\n')
+        other_name = trust_metadata(
+            f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt" name="clikt-core-jvm"/>\n'
+        )
+        self.assertIsNone(signer(other_group))
+        self.assertIsNone(signer(other_name))
+
+    def test_a_trusting_entry_on_several_lines_keeps_its_scope(self):
+        metadata = trust_metadata(
+            f'         <trusted-key id="{PRIMARY}">\n'
+            '            <trusting group="com.github.ajalt.clikt"\n'
+            '                      name="clikt-core-jvm"/>\n'
+            "         </trusted-key>\n"
+        )
+        self.assertIsNone(signer(metadata))
+        self.assertEqual(signer(metadata, name="clikt-core-jvm"), PRIMARY)
+
+    def test_a_group_pattern_must_match_the_whole_group(self):
+        metadata = trust_metadata(f'         <trusted-key id="{PRIMARY}" group="^ajalt[.]clikt($|([.].*))" regex="true"/>\n')
+        self.assertIsNone(signer(metadata))
+        anchored = trust_metadata(f'         <trusted-key id="{PRIMARY}" group="^com[.]github($|([.].*))" regex="true"/>\n')
+        self.assertEqual(signer(anchored), PRIMARY)
+
+    def test_an_unanchored_pattern_comment_or_file_scope_fails_to_parse(self):
+        for keys in (
+            f'         <trusted-key id="{PRIMARY}" group="ajalt[.]clikt" regex="true"/>\n',
+            f'         <!-- <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt"/> -->\n',
+            f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt" file="clikt-jvm-5.0.3.jar"/>\n',
+        ):
+            with self.subTest(keys=keys), self.assertRaises(METADATA.MetadataError):
+                trust_metadata(keys)
+
+    def test_a_file_scope_must_name_the_file(self):
+        scope = (("group", "com.github.ajalt.clikt"), ("file", "clikt-jvm-5.0.3.jar"))
+        self.assertTrue(METADATA.scope_covers(scope, "com.github.ajalt.clikt", "clikt-jvm", "5.0.3", "clikt-jvm-5.0.3.jar"))
+        self.assertFalse(METADATA.scope_covers(scope, "com.github.ajalt.clikt", "clikt-jvm", "5.0.3", "clikt-jvm-5.0.4.jar"))
+        self.assertFalse(METADATA.scope_covers((("group", "a"), ("unknown", "b")), "a", "b", "1", "b-1.jar"))
+
+    def test_ignored_keys_are_not_trusted(self):
+        keys = f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt"/>\n'
+        for ignored in (PRIMARY, PRIMARY[-16:], SIGNING_FINGERPRINT[-16:]):
+            with self.subTest(ignored=ignored):
+                metadata = trust_metadata(keys, ignored=f'         <ignored-key id="{ignored}" reason="test"/>\n')
+                self.assertIsNone(signer(metadata))
+        unrelated = trust_metadata(keys, ignored=f'         <ignored-key id="{IGNORED}" reason="test"/>\n')
+        self.assertEqual(signer(unrelated), PRIMARY)
+
+    def test_malformed_signer_fingerprints_are_not_trusted(self):
+        metadata = trust_metadata(f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt"/>\n')
+        self.assertIsNone(signer(metadata, pairs=[(PRIMARY[-16:], PRIMARY + "0")]))
+        self.assertIsNone(signer(metadata, pairs=[]))
+
+    def test_recorded_checksums_are_found_by_artifact(self):
+        metadata = trust_metadata(
+            f'         <trusted-key id="{PRIMARY}" group="com.github.ajalt.clikt"/>\n',
+            components=component("org.jdom", "jdom2", "2.0.6.1", "ab" * 32),
+        )
+        self.assertEqual(METADATA.checksums(metadata, "org.jdom", "jdom2", "2.0.6.1", "jdom2-2.0.6.1.jar"), ["ab" * 32])
+        self.assertEqual(METADATA.checksums(metadata, "org.jdom", "jdom2", "2.0.6.1", "jdom2-2.0.6.1.pom"), [])
+
+    def test_the_gpg_keyring_adds_a_user_id_after_each_primary_key(self):
+        tags = [tag for tag, _ in METADATA.packets(METADATA.gpg_keyring(KEYRING))]
+        self.assertEqual(tags[:2], [6, 13])
+        self.assertEqual(METADATA.keyring_fingerprints(KEYRING), [PRIMARY])
+
+
+@unittest.skipUnless(shutil.which("gpg"), "needs gpg")
+class VerifyTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        home = Path(self.directory.name, "signer")
+        home.mkdir(mode=0o700)
+        self.addCleanup(subprocess.run, ["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True)
+
+        def gpg(*arguments):
+            return subprocess.run(
+                ["gpg", "--homedir", str(home), "--batch", "--passphrase", "", "--pinentry-mode", "loopback", *arguments],
+                check=True,
+                capture_output=True,
+            ).stdout
+
+        gpg("--quick-gen-key", "Test Signer <signer@example.invalid>", "ed25519", "sign", "never")
+        self.fingerprint = next(
+            line.split(":")[9] for line in gpg("--with-colons", "--list-keys").decode().splitlines() if line.startswith("fpr:")
+        )
+        armored = gpg("--armor", "--export", self.fingerprint).decode()
+        self.keyring = f"pub    {self.fingerprint[-16:]}\n\n{armored.strip()}\n"
+        self.jar = Path(self.directory.name, "lib-1.0.jar")
+        self.jar.write_bytes(b"jar")
+        gpg("--armor", "--detach-sign", "--output", f"{self.jar}.asc", str(self.jar))
+        self.gpg = gpg
+
+    def failed(self, keys, components=""):
+        return METADATA.verify(
+            trust_metadata(keys, components=components),
+            self.keyring,
+            [("com.example", "lib", "1.0", "lib-1.0.jar", str(self.jar))],
+        )
+
+    def test_a_signature_by_a_trusted_key_passes(self):
+        self.assertEqual(self.failed(f'         <trusted-key id="{self.fingerprint}" group="com.example"/>\n'), [])
+
+    def test_an_untrusted_key_tampered_jar_or_swapped_signature_fails(self):
+        trusted = f'         <trusted-key id="{self.fingerprint}" group="com.example"/>\n'
+        self.assertEqual(self.failed(f'         <trusted-key id="{self.fingerprint}" group="com.other"/>\n'), [str(self.jar)])
+        other = Path(self.directory.name, "other.jar")
+        other.write_bytes(b"other")
+        self.gpg("--armor", "--detach-sign", "--output", f"{other}.asc", str(other))
+        os.replace(f"{other}.asc", f"{self.jar}.asc")
+        self.assertEqual(self.failed(trusted), [str(self.jar)])
+        self.jar.write_bytes(b"tampered")
+        self.assertEqual(self.failed(trusted), [str(self.jar)])
+
+    def test_a_recorded_checksum_decides_over_the_signature(self):
+        trusted = f'         <trusted-key id="{self.fingerprint}" group="com.example"/>\n'
+        wrong = component("com.example", "lib", "1.0", "00" * 32)
+        right = component("com.example", "lib", "1.0", METADATA.sha256_of(self.jar))
+        self.assertEqual(self.failed(trusted, wrong), [str(self.jar)])
+        self.assertEqual(self.failed(trusted, right), [])
 
 
 if __name__ == "__main__":

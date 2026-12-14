@@ -179,7 +179,8 @@ request update each other. Uninstall another pull request's test app first.
    missing. Kotlin style is still checked: both hooks run
    `scripts/ktlint.sh`, which downloads the pinned ktlint and its
    dependencies once, verifies them against Gradle's dependency verification
-   metadata and needs only Java and gpg. CI still builds and tests every change.
+   metadata and needs only Java, Python and gpg. CI still builds and tests every
+   change.
 
 ## Secret and personal details checks
 

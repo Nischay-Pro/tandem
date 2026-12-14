@@ -64,148 +64,66 @@ grep -qx "ktlint = \"$version\"" "$catalog" ||
 grep -qx "logback = \"$logback\"" "$catalog" ||
   fail "$catalog doesn't use logback $logback; update it and this script together."
 command -v gpg >/dev/null 2>&1 || fail "scripts/ktlint.sh needs gpg to verify the ktlint jars."
+command -v python3 >/dev/null 2>&1 || fail "scripts/ktlint.sh needs python3 to verify the ktlint jars."
 
 cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/tandem/ktlint-$version
 mkdir -p "$cache_dir"
-gnupg=$(mktemp -d)
-trap 'rm -rf "$gnupg"' EXIT
 
-byte() {
-  value=$(od -An -tu1 -j "$2" -N 1 "$1" | tr -d ' ')
-  [ -n "$value" ] || fail "Couldn't read byte $2 of $1."
-  printf '%s' "$value"
-}
-
-keys=mobile/gradle/verification-keyring.keys
-expected_keys=$(awk '$1 == "pub" { print $2 }' "$keys" | sort)
-[ -n "$expected_keys" ] || fail "$keys lists no keys."
-
-imports() {
-  mkdir -m 700 "$1"
-  import_output=$(gpg --homedir "$1" --batch --allow-non-selfsigned-uid --import "$2" 2>&1) || return 1
-  [ "$(gpg --homedir "$1" --batch --with-colons --list-keys | awk -F: '$1 == "pub" { print $5 }' | sort)" = \
-    "$expected_keys" ]
-}
-
-# Gradle exports keys without user IDs, which gpg won't import; give each an unsigned placeholder one.
-keyring="$cache_dir/keyring-$(sha256sum "$keys" | cut -c1-64).gpg"
-home="$gnupg/cached"
-if [ ! -f "$keyring" ] || ! imports "$home" "$keyring"; then
-  rm -f "$cache_dir"/keyring-*.gpg
-  build="$gnupg/build"
-  mkdir -p "$build"
-  awk -v dir="$build" '
-    /-----BEGIN PGP PUBLIC KEY BLOCK-----/ { n++; file = dir "/" n ".asc" }
-    file { print > file }
-    /-----END PGP PUBLIC KEY BLOCK-----/ { close(file); file = "" }
-  ' "$keys"
-  for armored in "$build"/*.asc; do
-    key=${armored%.asc}.key
-    gpg --batch --dearmor <"$armored" >"$key" || fail "Couldn't read a key in $keys."
-    tag=$(byte "$key" 0)
-    if [ $((tag & 64)) -ne 0 ]; then
-      length=$(byte "$key" 1)
-      if [ "$length" -lt 192 ]; then
-        end=$((2 + length))
-      elif [ "$length" -lt 224 ]; then
-        end=$((3 + ((length - 192) << 8) + $(byte "$key" 2) + 192))
-      else
-        end=$((6 + ($(byte "$key" 2) << 24) + ($(byte "$key" 3) << 16) + ($(byte "$key" 4) << 8) + $(byte "$key" 5)))
-      fi
-    else
-      case $((tag & 3)) in
-        0) end=$((2 + $(byte "$key" 1))) ;;
-        1) end=$((3 + ($(byte "$key" 1) << 8) + $(byte "$key" 2))) ;;
-        *) end=$((5 + ($(byte "$key" 1) << 24) + ($(byte "$key" 2) << 16) + ($(byte "$key" 3) << 8) + $(byte "$key" 4))) ;;
-      esac
-    fi
-    {
-      head -c "$end" "$key"
-      printf '\315\001x'
-      tail -c +$((end + 1)) "$key"
-    } >>"$build/keyring.gpg"
+requests() {
+  for coordinate in $2; do
+    group=${coordinate%%:*}
+    rest=${coordinate#*:}
+    name=${rest%%:*}
+    jar_version=${rest#*:}
+    file="$name-$jar_version.jar"
+    case $1 in
+      cached) [ ! -f "$cache_dir/$file" ] || printf '%s %s %s %s %s\n' "$group" "$name" "$jar_version" "$file" "$cache_dir/$file" ;;
+      *) printf '%s %s %s %s %s\n' "$group" "$name" "$jar_version" "$file" "$cache_dir/$file.partial" ;;
+    esac
   done
-  home="$gnupg/fresh"
-  imports "$home" "$build/keyring.gpg" || fail "$(printf '%s\n' "$import_output" | tail -n 5)
-gpg couldn't import every key in $keys."
-  mv "$build/keyring.gpg" "$keyring.partial"
-  mv "$keyring.partial" "$keyring"
-fi
-
-listed_sha256() {
-  awk -v group="$1" -v name="$2" -v version="$3" -v file="$2-$3.jar" '
-    index($0, "<component group=\"" group "\" name=\"" name "\" version=\"" version "\">") { inside = 1 }
-    inside && /<\/component>/ { inside = 0 }
-    inside && index($0, "<artifact name=\"" file "\">") { artifact = 1; next }
-    artifact && match($0, /<sha256 value="[0-9a-f]+"/) { print substr($0, RSTART + 15, RLENGTH - 16); exit }
-    artifact { artifact = 0 }
-  ' "$metadata"
-}
-
-trusted() {
-  awk -v key="$1" -v group="$2" -v name="$3" -v version="$4" -v file="$3-$4.jar" '
-    function attr(a) {
-      return match($0, " " a "=\"[^\"]*\"") ? substr($0, RSTART + length(a) + 3, RLENGTH - length(a) - 4) : ""
-    }
-    function matches(value, pattern, regex) {
-      if (pattern == "") return 1
-      return regex ? value ~ ("^(" pattern ")$") : value == pattern
-    }
-    /<\/trusted-keys>/ { exit }
-    /<trusted-key / { current = attr("id") }
-    (/<trusted-key / || /<trusting /) && current == key && attr("group") != "" {
-      regex = attr("regex") == "true"
-      if (!matches(group, attr("group"), regex)) next
-      if (!matches(name, attr("name"), regex)) next
-      if (!matches(version, attr("version"), regex)) next
-      if (!matches(file, attr("file"), regex)) next
-      found = 1
-      exit
-    }
-    END { exit !found }
-  ' "$metadata"
 }
 
 verify() {
-  expected=$(listed_sha256 "$1" "$2" "$3")
-  if [ -n "$expected" ]; then
-    printf '%s  %s\n' "$expected" "$4" | sha256sum -c --status
-    return
-  fi
-  [ -f "$4.asc" ] || return 1
-  signers=$(gpg --homedir "$home" --batch --allow-non-selfsigned-uid --status-fd 1 --verify "$4.asc" "$4" 2>/dev/null |
-    awk '$2 == "VALIDSIG" { print $3; print $NF }')
-  for signer in $signers; do
-    trusted "$signer" "$1" "$2" "$3" && return 0
-  done
-  return 1
+  python3 -I scripts/gradle-verification-metadata.py verify "$metadata" mobile/gradle/verification-keyring.keys
 }
 
-classpath=
+status=0
+failed=$(requests cached "$jars" | verify) || status=$?
+[ "$status" -eq 0 ] || [ "$status" -eq 3 ] || fail "Couldn't verify the ktlint jars against $metadata."
+
+downloads=
 for coordinate in $jars; do
   group=${coordinate%%:*}
   rest=${coordinate#*:}
   name=${rest%%:*}
   jar_version=${rest#*:}
   jar="$cache_dir/$name-$jar_version.jar"
-  if [ ! -f "$jar" ] || ! verify "$group" "$name" "$jar_version" "$jar"; then
-    url="https://repo1.maven.org/maven2/$(printf '%s' "$group" | tr . /)/$name/$jar_version/$name-$jar_version.jar"
-    partial="$jar.partial"
-    rm -f "$jar" "$jar.asc" "$partial" "$partial.asc"
-    curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$partial" "$url"
-    if [ -z "$(listed_sha256 "$group" "$name" "$jar_version")" ]; then
-      curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$partial.asc" "$url.asc"
-    fi
-    if ! verify "$group" "$name" "$jar_version" "$partial"; then
-      rm -f "$partial" "$partial.asc"
-      fail "$coordinate matches no sha256 or trusted signature in $metadata."
-    fi
-    [ ! -f "$partial.asc" ] || mv "$partial.asc" "$jar.asc"
-    mv "$partial" "$jar"
+  if [ -f "$jar" ] && ! printf '%s\n' "$failed" | grep -qxF "$jar"; then
+    continue
   fi
-  classpath="$classpath${classpath:+:}$jar"
+  url="https://repo1.maven.org/maven2/$(printf '%s' "$group" | tr . /)/$name/$jar_version/$name-$jar_version.jar"
+  rm -f "$jar" "$jar.asc" "$jar.partial" "$jar.partial.asc"
+  curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$jar.partial" "$url"
+  curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$jar.partial.asc" "$url.asc"
+  downloads="$downloads $coordinate"
 done
-rm -rf "$gnupg"
+
+if [ -n "$downloads" ]; then
+  failed=$(requests partial "$downloads" | verify) ||
+    fail "$(printf '%s\n' "$failed" | sed 's/[.]partial$//') matched no sha256 or trusted signature in $metadata."
+  for coordinate in $downloads; do
+    rest=${coordinate#*:}
+    jar="$cache_dir/${rest%%:*}-${rest#*:}.jar"
+    mv "$jar.partial.asc" "$jar.asc"
+    mv "$jar.partial" "$jar"
+  done
+fi
+
+classpath=
+for coordinate in $jars; do
+  rest=${coordinate#*:}
+  classpath="$classpath${classpath:+:}$cache_dir/${rest%%:*}-${rest#*:}.jar"
+done
 
 has_files=false
 for argument in "$@"; do
