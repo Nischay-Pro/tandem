@@ -11,17 +11,36 @@ For anyone checking budget balances from their Home Screen, Lock Screen, cover d
 
 ## Watch settings
 
-**Settings → Watch** shows only when a watch is paired, and the same page serves Wear OS and Apple Watch. Your watch shows what's left to spend and your next bills, and adds transactions through Tandem on this device. Nothing on the watch signs in or keeps a copy of your budget.
+**Settings → Watch** shows on any Android device with Bluetooth, linked or not, and on iPhone once an Apple Watch is paired. The same page serves Wear OS and Apple Watch. On Android, its row in Settings reads **Link a watch** until a watch is linked, then how many are linked. Your watch shows what's left to spend and your next bills, and adds transactions through Tandem on this device. Nothing on the watch signs in or keeps a copy of your budget.
 
-- **Quick add from the watch** (on by default): the watch can add an amount, a category and optionally a recent payee, to the account you used last. Each one goes to the open budget like any other new transaction, and Change History names the watch. An encrypted budget takes them only after you unlock it in Tandem; until then the watch says **Saved · added when you unlock**. While this is off, the watch says **Quick add is off. Turn it on in Tandem under Settings › Watch.** While **Lock editing** is on, it says **Lock editing is on in Tandem. Turn it off to add from your watch.**
+- **Quick add from the watch** (on by default): the watch can add an amount, a category and optionally a recent payee, to the account you used last. Each one goes to the open budget like any other new transaction, and Change History names the watch. An encrypted budget takes them only after you unlock it in Tandem. Until then the watch says **Saved · added when you unlock**. While this is off, the watch says **Quick add is off. Turn it on in Tandem under Settings › Watch.** While **Lock editing** is on, it says **Lock editing is on in Tandem. Turn it off to add from your watch.**
 - **Send summary only after unlock** (on by default): with **Biometric unlock** on, the watch gets new numbers only after you unlock Tandem on your phone and shows **Locked** until then. Turn this off to let background syncs update the watch too. An encrypted budget always waits for you to unlock it.
 - **Lead with an amount a day** (on by default): the watch leads with what's left split over the rest of the month, such as `$93 a day`. The days counted include today. When nothing is left, the amount isn't split across days. Turn this off to lead with the month's total.
 - **Next bill on the glance** (off by default): shows the next bill under left to spend, as well as on the bills page.
 - **Categories on the glance** (on by default): lists your pinned categories under left to spend. Turn this off to show only the headline. Complications can still show a category.
 
+### Linked watches
+
+On Android, **Linked watches** lists each Wear OS watch linked to this device, with when it was linked and when it last connected, or **Not connected yet**. Watches are named **Watch 1**, **Watch 2** and so on, each taking the lowest number not in use. To stop a watch getting your budget, tap **Unlink**, then **Unlink** again to confirm. The watch needs linking again before it shows anything.
+
+To link a watch, choose **Link a watch**:
+
+1. Allow **Nearby devices** when asked. Tandem says why first, and uses it only to talk to your watch over Bluetooth. Once Android won't ask again, the first tap on **Allow Nearby devices** goes straight to App info, and **Open settings** does the same after that. If Bluetooth is off, **Turn on Bluetooth** opens Bluetooth settings, and linking carries on once it's on.
+2. On the watch, open Tandem and tap **Link phone**. It shows a QR code.
+3. Point this device's camera at the QR code. If the watch shows a code instead, or the camera can't be used, tap **Enter code instead** and type the 8 characters, which come in two groups of 4. A code typed before the watch asks for it is kept, and Tandem sends it as soon as the watch asks.
+4. Tandem shows **Checking with your watch…**, then **Watch linked.** Tap **Done**.
+
+Tandem takes a QR code only while the watch is asking for one, and never takes the same QR code twice, as the watch shows a new one for every try. If something goes wrong, Tandem says what to do next, such as checking the code or keeping the watch close. After 3 tries that don't link, tap **Try again** on the watch, then **Start again** here. If this device shows **Watch linked.** but the watch says linking failed, unlink the watch here, then link it again.
+
+:::note
+
+Tandem never scans for devices and doesn't use your location. A watch links only after you show its QR code or type its code here.
+
+:::
+
 ### Pinned categories
 
-Under **Pinned categories**, tick up to 6 categories, in the order you pick them; once 6 are ticked, the rest are unavailable until you untick one. The list shows the open budget's categories for this month, without income or hidden categories. If it says **Open the budget once to pick its categories.**, open the budget so this device has the month.
+Under **Pinned categories**, tick up to 6 categories, in the order you pick them. Once 6 are ticked, the rest are unavailable until you untick one. The list shows the open budget's categories for this month, without income or hidden categories. If it says **Open the budget once to pick its categories.**, open the budget so this device has the month.
 
 With none picked, the watch shows your [Essentials](../features/categories.md#essentials), or else up to 6 categories with money budgeted this month.
 

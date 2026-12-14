@@ -34,12 +34,13 @@ private class StoredLink(
 
 /**
  * The linked watches and their keys, kept as one value that [secrets] seals with an Android Keystore key. A new link is
- * named by [newName]. Every failure surfaces as IOException or IllegalStateException, the only ones the link contains.
+ * named by [numberedName] with the lowest number no other watch's name uses. Every failure surfaces as IOException or
+ * IllegalStateException, the only ones the link contains.
  */
 internal class WatchLinkStore(
     private val secrets: DeviceCredentialStore,
     private val clock: () -> Long,
-    private val newName: () -> String,
+    private val numberedName: (Int) -> String,
     private val io: CoroutineContext = Dispatchers.IO,
 ) : LinkKeyStore {
     private val lock = Mutex()
@@ -56,8 +57,11 @@ internal class WatchLinkStore(
 
     override suspend fun store(credentials: LinkCredentials) =
         withLinks { links ->
-            val watch = LinkedWatch(credentials.linkId, newName(), clock(), lastConnectedAtEpochMs = null)
-            write(links.filterNot { it.watch.linkId == credentials.linkId } + StoredLink(watch, credentials.key.copyOf()))
+            val others = links.filterNot { it.watch.linkId == credentials.linkId }
+            val taken = others.map { it.watch.name }.toSet()
+            val name = generateSequence(1) { it + 1 }.map(numberedName).first { it !in taken }
+            val watch = LinkedWatch(credentials.linkId, name, clock(), lastConnectedAtEpochMs = null)
+            write(others + StoredLink(watch, credentials.key.copyOf()))
         }
 
     /** The linked watches, oldest first. */

@@ -61,7 +61,9 @@ internal object PhoneWatch {
     fun checkPairing(context: Context) {
         val appContext = context.applicationContext
         scope.launch {
-            WatchPairing.available.value = runCatching { withTimeoutOrNull(PUBLISH_MS) { link(appContext).hasWatch() } }.getOrNull() == true
+            LinkedWatchCount.pairedElsewhere =
+                runCatching { withTimeoutOrNull(PUBLISH_MS) { PlayWatchLink(appContext).hasWatch() } }.getOrNull() == true
+            WatchLinkHost.recount(appContext)
         }
     }
 

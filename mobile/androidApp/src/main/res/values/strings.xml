@@ -53,7 +53,7 @@
   <string name="undo_deleting">Transaction removed. Tandem deletes it in Actual on the next sync.</string>
   <string name="undo_removed">Transaction removed</string>
   <string name="watch_add_failed">Tandem couldn’t add it. Open Tandem and try again.</string>
-  <string name="watch_link_default_name">Watch</string>
+  <string name="watch_link_numbered_name">Watch %1$d</string>
   <string name="widget_accounts_description">See the balances of the accounts you pick.</string>
   <string name="widget_accounts_label">Account balances</string>
   <string name="widget_accounts_title">Accounts</string>

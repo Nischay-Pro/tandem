@@ -20,6 +20,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.tandemforactual.android.capture.AndroidNotificationAccess
 import app.tandemforactual.android.tasker.TaskerApps
+import app.tandemforactual.android.watch.AndroidWatchLinking
 import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.ui.app.AuthReturnEvents
 import app.tandemforactual.ui.app.QuickActionEvents
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.app.receiveSharedFile
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.automation.LocalNotificationAccess
 import app.tandemforactual.ui.core.platform.LocalWatchLink
+import app.tandemforactual.ui.core.platform.LocalWatchLinking
 import app.tandemforactual.ui.core.platform.preloadStringTables
 import app.tandemforactual.ui.core.platform.stringTablesProvided
 import app.tandemforactual.ui.core.session.BackupSecrets
@@ -107,6 +109,7 @@ internal fun ProvideDeviceServices(
         LocalCryptoMarket provides remember { cryptoMarket(applicationContext.cacheDir.resolve("coinlore-coins.json").path) },
         LocalLanAccess provides lanAccess,
         LocalWatchLink provides WatchPairing,
+        LocalWatchLinking provides remember { AndroidWatchLinking(applicationContext) },
         LocalAutomationApps provides remember { TaskerApps(applicationContext) },
         LocalNotificationAccess provides remember { AndroidNotificationAccess(applicationContext) },
         content = content,

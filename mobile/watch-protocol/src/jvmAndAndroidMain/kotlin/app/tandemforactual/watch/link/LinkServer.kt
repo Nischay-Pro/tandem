@@ -97,17 +97,23 @@ class LinkServer(
         val window =
             pairing.value?.takeIf { it.isOpen && it.attempt.tryLock() }
                 ?: reject(channel, ErrorCode.BUSY)
-        var linked = false
+        var linked: String? = null
+        var failure: LinkFailure? = LinkFailure.CLOSED
         try {
-            channel.phonePairing(hello, version, environment, window.proof) { credentials ->
-                if (!window.claim()) linkFailure(LinkFailure.REJECTED)
-                keys.store(credentials)
-                linked = true
-            }
+            failure =
+                failureOf {
+                    channel.phonePairing(hello, version, environment, window.proof) { credentials ->
+                        if (!window.claim()) linkFailure(LinkFailure.REJECTED)
+                        keys.store(credentials)
+                        linked = credentials.linkId
+                    }
+                }
         } finally {
-            if (linked) window.linked() else window.failed()
+            if (linked != null) window.linked() else window.failed(failure ?: LinkFailure.CLOSED)
             window.attempt.unlock()
         }
+        linked?.let(handler::paired)
+        failure?.let { linkFailure(it) }
     }
 
     private suspend fun session(
@@ -139,18 +145,19 @@ class LinkServer(
 private suspend fun contained(
     connection: LinkConnection,
     block: suspend (PlainChannel) -> Unit,
-): LinkFailure? =
-    connection.use {
-        try {
-            block(PlainChannel(it))
-            null
-        } catch (e: LinkException) {
-            e.failure
-        } catch (ignored: IOException) {
-            LinkFailure.CLOSED
-        } catch (e: CancellationException) {
-            throw e
-        } catch (ignored: IllegalStateException) {
-            LinkFailure.PHONE_FAILED
-        }
+): LinkFailure? = connection.use { failureOf { block(PlainChannel(it)) } }
+
+/** Runs [block], returning why it failed, or null when it didn't. */
+private suspend fun failureOf(block: suspend () -> Unit): LinkFailure? =
+    try {
+        block()
+        null
+    } catch (e: LinkException) {
+        e.failure
+    } catch (ignored: IOException) {
+        LinkFailure.CLOSED
+    } catch (e: CancellationException) {
+        throw e
+    } catch (ignored: IllegalStateException) {
+        LinkFailure.PHONE_FAILED
     }

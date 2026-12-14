@@ -14,14 +14,22 @@ import app.tandemforactual.watch.link.SystemLinkEntropy
 import app.tandemforactual.watch.link.currentLinkVersions
 import app.tandemforactual.watch.link.linkServiceUuid
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What keeps the phone listening for watches: one nearby, the fallback service, or Settings pairing a new one. */
 internal enum class WatchLinkHolder {
@@ -30,13 +38,14 @@ internal enum class WatchLinkHolder {
     PAIRING,
 }
 
-/** The link store, the Bluetooth link and its server for one process. */
+/** The link store, the Bluetooth link and its server for one process; [numberedName] names the nth watch. */
 internal class WatchLinkParts(
     context: Context,
     secrets: DeviceCredentialStore,
-    newName: () -> String,
+    io: CoroutineContext,
+    numberedName: (Int) -> String,
 ) {
-    val store = WatchLinkStore(secrets, System::currentTimeMillis, newName)
+    val store = WatchLinkStore(secrets, System::currentTimeMillis, numberedName, io)
     val link: BluetoothWatchLink = BluetoothWatchLink(store) { server.summaryChanged() }
     val server: LinkServer =
         LinkServer(
@@ -46,6 +55,7 @@ internal class WatchLinkParts(
                 refresh = { PhoneWatch.publish(context, afterUnlock = WatchPairing.phoneBudgetOpen.value) },
                 add = { PhoneWatch.quickAdd(context, it) },
                 unlinked = { WatchLinkHost.stopWhenUnlinked(context) },
+                paired = { WatchLinkHost.linked(context) },
             ),
             store,
             SystemLinkEntropy,
@@ -54,24 +64,53 @@ internal class WatchLinkParts(
     val serviceUuid = linkServiceUuid(context.packageName)
 }
 
+/** How many watches are linked, as last read. */
+internal object LinkedWatchCount {
+    private val count = MutableStateFlow(0)
+
+    val linked: StateFlow<Int> = count.asStateFlow()
+
+    /** Whether a watch is paired some other way, which also counts as having a watch. */
+    @Volatile var pairedElsewhere = false
+
+    fun counted(linked: Int) {
+        count.value = linked
+        WatchPairing.available.value = linked > 0 || pairedElsewhere
+    }
+}
+
 /**
  * Runs the RFCOMM listener while anything holds it, retrying while Bluetooth is off. When it can't listen at all, with
- * no adapter, no grant or a platform failure, it stops [WatchLinkService] too.
+ * no adapter, no grant or a platform failure, it stops [WatchLinkService] too. Every start and stop of the service, and
+ * every read of [LinkedWatchCount], is decided in turn by [decisions], so a stop can never land after a later start.
  */
 internal object WatchLinkHost {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile private var decisions = ServiceDecisions(Dispatchers.IO)
+
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     private val holders = mutableSetOf<WatchLinkHolder>()
+    private var pairings = 0
     private var listener: Job? = null
 
     @Volatile private var parts: WatchLinkParts? = null
 
-    @Volatile private var pairingName: String? = null
+    /** Listens once, returning whether to try again after a wait; reset puts the RFCOMM listener back. */
+    @VisibleForTesting
+    @Volatile
+    var listen: suspend (Context) -> Boolean = ::listenOnce
+
+    /** Whether the listener runs. */
+    @VisibleForTesting
+    val listening: Boolean get() = synchronized(this) { listener?.isActive == true }
 
     fun parts(context: Context): WatchLinkParts =
         parts ?: synchronized(this) {
-            parts ?: create(context.applicationContext).also { parts = it }
+            parts ?: newParts(context.applicationContext).also { parts = it }
         }
 
+    /** Keeps the listener running for [holder]; pairing also cuts short a wait for Bluetooth to come back. */
     fun hold(
         context: Context,
         holder: WatchLinkHolder,
@@ -79,12 +118,18 @@ internal object WatchLinkHost {
         val appContext = context.applicationContext
         synchronized(this) {
             holders += holder
+            if (holder == WatchLinkHolder.PAIRING) {
+                pairings++
+                wake.trySend(Unit)
+            }
             if (listener?.isActive != true) listener = scope.launch { serve(appContext) }
         }
     }
 
+    /** Lets go of [holder]; pairing is let go of once every window that held it has. */
     fun release(holder: WatchLinkHolder) {
         synchronized(this) {
+            if (holder == WatchLinkHolder.PAIRING && --pairings > 0) return
             holders -= holder
             if (holders.isEmpty()) {
                 listener?.cancel()
@@ -93,100 +138,133 @@ internal object WatchLinkHost {
         }
     }
 
-    /** Lets one new watch link while the caller holds [WatchLinkHolder.PAIRING]; it is listed as [name]. */
+    /** Lets one new watch link while the caller holds [WatchLinkHolder.PAIRING]. */
     fun openPairing(
         context: Context,
-        name: String,
         proof: suspend (PairingMethod) -> String?,
-    ): PairingWindow {
-        pairingName = name
-        return parts(context).server.openPairing(proof)
-    }
+    ): PairingWindow = parts(context).server.openPairing(proof)
 
-    /** Forgets [linkId] and tells the watch if it is connected. */
+    /** Forgets [linkId] and tells the watch if it is connected, finishing even if the caller is cancelled meanwhile. */
     suspend fun unlink(
         context: Context,
         linkId: String,
-    ) {
+    ) = withContext(NonCancellable) {
         val parts = parts(context)
         if (parts.store.remove(linkId)) parts.server.unlinked(linkId)
         stopWhenUnlinked(context)
     }
 
+    /** Reads how many watches are linked into [LinkedWatchCount], in turn with the service decisions. */
+    fun recount(context: Context) {
+        val appContext = context.applicationContext
+        decisions.decide { countLinks(appContext) }
+    }
+
     /** Keeps serving linked watches while Tandem is in the background, through [WatchLinkService]. */
     fun keepServing(context: Context) {
         val appContext = context.applicationContext
-        scope.launch {
-            if (hasLinks(parts(appContext))) startWatchLinkService(appContext)
-        }
+        decisions.decide { if ((countLinks(appContext) ?: 0) > 0) startWatchLinkService(appContext) }
+    }
+
+    /** A new watch finished linking: serve it from now on and watch for it nearby. */
+    fun linked(context: Context) {
+        keepServing(context)
+        observeNearbyWatches(context.applicationContext)
     }
 
     /** Stops [WatchLinkService] unless a watch is linked, after a last watch's goodbye has had time to go out. */
     fun stopWhenUnlinked(context: Context) {
         val appContext = context.applicationContext
-        scope.launch {
-            delay(UNLINK_GRACE_MS)
-            if (!hasLinks(parts(appContext))) stopWatchLinkService(appContext)
-        }
+        recount(appContext)
+        decisions.decide(UNLINK_GRACE_MS) { if ((countLinks(appContext) ?: 0) == 0) stopWatchLinkService(appContext) }
     }
 
-    /** Forgets this process's listener, holders and parts; the next use builds [replacement] or fresh parts. */
+    /**
+     * Forgets this process's listener, holders, pending service decisions, count and parts; the next use builds
+     * [replacement] or fresh parts, and runs its work on [work].
+     */
     @VisibleForTesting
-    fun reset(replacement: WatchLinkParts?) {
+    fun reset(
+        replacement: WatchLinkParts?,
+        work: CoroutineContext,
+    ) {
+        decisions.cancelPending()
         synchronized(this) {
+            scope.cancel()
+            scope = CoroutineScope(SupervisorJob() + work)
+            decisions = ServiceDecisions(work)
             listener?.cancel()
             listener = null
             holders.clear()
-            pairingName = null
+            pairings = 0
+            wake.tryReceive()
             parts = replacement
+            listen = ::listenOnce
+            LinkedWatchCount.pairedElsewhere = false
+            LinkedWatchCount.counted(0)
         }
     }
-
-    private fun create(context: Context) =
-        WatchLinkParts(context, AndroidDeviceCredentialStore(context, STORE_NAME)) {
-            pairingName ?: context.getString(R.string.watch_link_default_name)
-        }
 
     private suspend fun serve(context: Context) {
         var again = true
         while (again) {
-            again = listenOnce(context)
-            if (again) delay(LISTEN_RETRY_MS)
+            wake.tryReceive()
+            again = listen(context)
+            if (again) withTimeoutOrNull(LISTEN_RETRY_MS) { wake.receive() }
         }
-        stopWatchLinkService(context)
-    }
-
-    private suspend fun listenOnce(context: Context): Boolean {
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return false
-        val parts = parts(context)
-        val transport = RfcommServerTransport(adapter, parts.serviceUuid)
-        return try {
-            coroutineScope {
-                val connections = transport.connections(context, this)
-                connections?.let { parts.server.accept(it) }
-                connections != null
-            }
-        } catch (_: IOException) {
-            true
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: IllegalStateException) {
-            false
-        }
+        decisions.decide { stopWatchLinkService(context) }
     }
 }
 
-private suspend fun hasLinks(parts: WatchLinkParts): Boolean =
-    try {
-        parts.store.watches().isNotEmpty()
+private fun newParts(context: Context) =
+    WatchLinkParts(context, AndroidDeviceCredentialStore(context, STORE_NAME), Dispatchers.IO) { number ->
+        context.getString(R.string.watch_link_numbered_name, number)
+    }
+
+private suspend fun listenOnce(context: Context): Boolean {
+    val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return false
+    val parts = WatchLinkHost.parts(context)
+    val transport = RfcommServerTransport(adapter, parts.serviceUuid)
+    return try {
+        coroutineScope {
+            val connections = transport.connections(context, this)
+            connections?.let { parts.server.accept(it) }
+            connections != null
+        }
+    } catch (_: IOException) {
+        true
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: IllegalStateException) {
         false
+    }
+}
+
+/**
+ * Counts the linked watches into [LinkedWatchCount]. A store that can't be read keeps the last count, still updating
+ * whether a watch paired elsewhere counts, and gives null.
+ */
+private suspend fun countLinks(context: Context): Int? {
+    val linked = readCount(context)
+    LinkedWatchCount.counted(linked ?: LinkedWatchCount.linked.value)
+    return linked
+}
+
+private suspend fun readCount(context: Context): Int? =
+    try {
+        WatchLinkHost
+            .parts(context)
+            .store
+            .watches()
+            .size
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IllegalStateException) {
+        null
     } catch (_: IOException) {
-        false
+        null
     }
 
 private const val STORE_NAME = "watch_links"
-private const val LISTEN_RETRY_MS = 30_000L
+internal const val LISTEN_RETRY_MS = 30_000L
 private const val UNLINK_GRACE_MS = 2_000L

@@ -24,6 +24,9 @@ internal fun decodePairingQr(text: String): PairingQr? {
     return if (secret != null && commit != null) PairingQr(secret, commit) else null
 }
 
+/** Whether [text] is a watch's pairing QR code, so a phone can pass over any other code it scans. */
+fun isPairingQr(text: String): Boolean = decodePairingQr(text) != null
+
 private fun qrField(
     text: String,
     size: Int,
