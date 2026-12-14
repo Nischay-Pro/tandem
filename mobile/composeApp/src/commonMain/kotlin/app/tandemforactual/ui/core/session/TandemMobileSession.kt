@@ -58,6 +58,8 @@ internal class TandemMobileSession(
     internal val openIdLoginProofState: OpenIdLoginProofState = OpenIdLoginProofState(nowEpochMillis),
     internal val revokeCurrentDeviceForSignOut: suspend () -> Unit = { apiClient.revokeCurrentDevice() },
     override val writeLock: SessionWriteLock = SessionWriteLock(database),
+    internal val savedServerStore: DeviceCredentialStore? = null,
+    internal val newServerClient: () -> TandemApiClient = { TandemApiClient() },
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -192,6 +194,13 @@ internal class TandemMobileSession(
     internal var connectedServerHeaders: Map<String, String> = emptyMap()
 
     var isSigningIn by mutableStateOf(false)
+        internal set
+
+    /** Other servers this device stays signed in to, newest last. */
+    var savedServers by mutableStateOf<List<SavedServer>>(emptyList())
+        internal set
+
+    var serverSwitchError by mutableStateOf<UiText?>(null)
         internal set
 
     var signInError by mutableStateOf<UiText?>(null)

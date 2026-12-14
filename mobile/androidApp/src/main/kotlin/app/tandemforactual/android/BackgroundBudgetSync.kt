@@ -59,6 +59,7 @@ import java.util.concurrent.TimeUnit
 
 internal const val BACKGROUND_KEY_STORE = "background_budget_key"
 internal const val PLANNING_KEY_STORE = "planning_keys"
+internal const val SAVED_SERVERS_STORE = "saved_servers"
 
 private const val MINUTES_PER_HOUR = 60
 private const val HTTP_UNAUTHORIZED = 401

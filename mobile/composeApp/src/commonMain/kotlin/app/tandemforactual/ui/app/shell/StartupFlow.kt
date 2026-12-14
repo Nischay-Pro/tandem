@@ -57,6 +57,8 @@ internal fun rememberShellSession(env: ShellEnvironment): TandemMobileSession {
             env.deviceCredentialStore,
             openIdLoginProofState = openIdLoginProofState,
             writeLock = writeLock,
+            savedServerStore = env.savedServerStore,
+            newServerClient = { TandemApiClient(env.allowInsecurePrivateNetwork, today = ::platformTodayIsoDate) },
         ).apply { planning.keyring = PlanningKeyring(env.planningKeyStore) }
     }
 }

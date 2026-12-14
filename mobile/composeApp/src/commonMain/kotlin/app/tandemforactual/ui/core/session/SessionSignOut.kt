@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 
 internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     if (isSigningOut) return false
@@ -125,6 +126,7 @@ private suspend fun TandemMobileSession.purgeLocalData(
             budgetQueue.budgetQueueLoaded = true
         }
         planning.keyring.forgetAll()
+        forgetSavedServers()
         true
     } catch (error: CancellationException) {
         withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked) }
@@ -138,22 +140,41 @@ private suspend fun TandemMobileSession.purgeLocalData(
 internal suspend fun TandemMobileSession.unsyncedPlanningRecords(): List<UnsyncedPlanningRecord> =
     listOfNotNull(mainStorage, budgetStorage).flatMap { it.database.planningRecordDao().unsyncedPlanningRecords() }
 
+/** What to tell the person when unsent work holds up signing out or switching servers. */
+internal class PendingWorkMessages(
+    val busy: StringResource,
+    val unverified: StringResource,
+    val pending: StringResource,
+    val lockedVault: StringResource,
+)
+
+private val signOutMessages =
+    PendingWorkMessages(
+        busy = Res.string.session_sign_out_blocked_busy,
+        unverified = Res.string.session_sign_out_blocked_unverified,
+        pending = Res.string.session_sign_out_blocked_pending,
+        lockedVault = Res.string.session_sign_out_blocked_locked_vault,
+    )
+
 /** Why signing out and erasing can't start yet, or null when it can. */
-internal suspend fun TandemMobileSession.signOutBlocker(): UiText? {
+internal suspend fun TandemMobileSession.signOutBlocker(): UiText? = pendingWorkBlocker(signOutMessages)
+
+/** Why work this server doesn't have yet holds up leaving it, or null when nothing does. */
+internal suspend fun TandemMobileSession.pendingWorkBlocker(messages: PendingWorkMessages): UiText? {
     if (isBusyForSignOut) {
-        return uiText(Res.string.session_sign_out_blocked_busy)
+        return uiText(messages.busy)
     }
     if (!budgetQueue.restoreBudgetReorderQueue()) {
-        return uiText(Res.string.session_sign_out_blocked_unverified)
+        return uiText(messages.unverified)
     }
     if (budgetQueue.budgetReorderQueue.moves.isNotEmpty()) {
-        return uiText(Res.string.session_sign_out_blocked_pending)
+        return uiText(messages.pending)
     }
     if (listOfNotNull(mainStorage, budgetStorage).any { it.repository.hasUnresolvedWrites() }) {
-        return uiText(Res.string.session_sign_out_blocked_pending)
+        return uiText(messages.pending)
     }
     if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId)).isNotEmpty()) {
-        return uiText(Res.string.session_sign_out_blocked_locked_vault)
+        return uiText(messages.lockedVault)
     }
     return null
 }

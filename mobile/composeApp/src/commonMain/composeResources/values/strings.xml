@@ -4498,6 +4498,7 @@
     <string name="session_action_refresh">Refresh</string>
     <string name="session_activity_older_failed">Couldn’t load older transactions. Try again.</string>
     <string name="session_activity_refresh_failed">Couldn’t refresh transactions. Try again.</string>
+    <string name="session_add_server_already_signed_in">You’re already signed in to this server.</string>
     <string name="session_add_transaction_wrong_account">Sign in to the server and account that own this budget before adding a transaction.</string>
     <string name="session_amount_above_zero">Enter an amount greater than zero.</string>
     <string name="session_amount_largest">Largest amount is %1$s.</string>
@@ -4879,6 +4880,7 @@
     <string name="session_saved_budget">Saved budget</string>
     <string name="session_saved_budget_currency">Saved budget · %1$s</string>
     <string name="session_saved_not_refreshed">Actual saved this change, but Tandem hasn’t refreshed the budget. Sync the budget to update this device.</string>
+    <string name="session_saved_servers_save_failed">Couldn’t keep the other server’s sign-in on this device. Try again.</string>
     <string name="session_saved_will_sync">Saved on this device. It will sync when Actual is reachable.</string>
     <string name="session_schedule_action_delete">Delete</string>
     <string name="session_schedule_action_other">Schedule change</string>
@@ -4899,6 +4901,11 @@
     <string name="session_schedule_storage_unavailable">Tandem can’t save this action on this device.</string>
     <string name="session_sentence">%1$s.</string>
     <string name="session_sentence_pair">%1$s %2$s</string>
+    <string name="session_server_switch_blocked_busy">Wait for the current sync or change to finish before switching servers.</string>
+    <string name="session_server_switch_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before switching servers.</string>
+    <string name="session_server_switch_blocked_pending">Sync or resolve pending changes before switching servers.</string>
+    <string name="session_server_switch_blocked_unverified">Couldn’t verify pending changes. Try again before switching servers.</string>
+    <string name="session_server_switch_failed">Couldn’t switch to this server. Try again.</string>
     <string name="session_sign_flip_failed">Couldn’t reverse these amounts. Try again.</string>
     <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
@@ -5420,6 +5427,8 @@
     <string name="skeleton_loading">Loading</string>
     <string name="splash_opening_budget">Opening budget</string>
     <string name="swipe_delete">Delete</string>
+    <string name="switch_budget_add_server">Add another server</string>
+    <string name="switch_budget_add_server_detail">Sign in to another Actual server and stay signed in to this one.</string>
     <string name="sync_action_required">Action required</string>
     <string name="sync_back_to_sync_center">Back to Sync Center</string>
     <string name="sync_caption_failed">Couldn’t sync</string>

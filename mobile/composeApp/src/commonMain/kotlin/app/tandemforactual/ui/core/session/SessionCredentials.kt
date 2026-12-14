@@ -19,6 +19,7 @@ internal suspend fun TandemMobileSession.restoreStoredSession(): String? {
     isRestoringStoredSession = true
     try {
         credentialStorageError = null
+        loadSavedServers()
         val storedSession = readStoredCredential(store) ?: return null
         return restoreSignedInDevice(storedSession)
     } finally {

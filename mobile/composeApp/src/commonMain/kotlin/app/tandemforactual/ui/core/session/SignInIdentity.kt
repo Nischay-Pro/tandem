@@ -32,6 +32,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     } else {
         connectedServerHeaders = apiClient.customHeaders
         if (store != null) clearSignInFailures()
+        dropSavedServer(apiClient.currentServerUrl)
     }
     return refusal == null
 }
@@ -78,6 +79,7 @@ private suspend fun TandemMobileSession.cacheOwnerChange(
     return when {
         !changingOwner && !ownerUnknownWithLocalData -> CacheOwnerChange.KEEP
         hasUnsentChanges -> CacheOwnerChange.BLOCKED_BY_UNSENT_CHANGES
+        savedServers.any { it.owner == owner } -> CacheOwnerChange.KEEP
         else -> CacheOwnerChange.REPLACE
     }
 }

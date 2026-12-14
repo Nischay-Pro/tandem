@@ -2,8 +2,11 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.ui.platform.UriHandler
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.addServerWithApiKey
+import app.tandemforactual.ui.core.session.addServerWithPassword
 import app.tandemforactual.ui.core.session.cancelActualOpenIdSignIn
 import app.tandemforactual.ui.core.session.hasCachedBudgetSnapshot
 import app.tandemforactual.ui.core.session.loadBudgets
@@ -17,7 +20,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
-import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_page_open_failed
 import kotlinx.coroutines.CoroutineScope
@@ -36,18 +38,28 @@ internal class SignInActions(
     fun signIn() {
         if (!mobileSession.isSigningIn) {
             coroutineScope.launch {
-                val signedIn =
-                    if (state.signInWithApiKey) {
-                        mobileSession.signInWithApiKey(state.serverUrl, state.actualPassword)
-                    } else {
-                        mobileSession.signInWithPassword(state.serverUrl, state.actualPassword, env.deviceName)
-                    }
+                val signedIn = if (state.addingServer) addServer() else signInToServer()
                 if (signedIn) {
-                    state.recentServerUrls = rememberRecentServerAddress(state.recentServerUrls, state.serverUrl)
                     state.actualPassword = ""
-                    navigation.reset(AppRoute.BUDGET_CHOOSER)
+                    finishSignIn(state, navigation)
                 }
             }
+        }
+    }
+
+    private suspend fun signInToServer(): Boolean =
+        if (state.signInWithApiKey) {
+            mobileSession.signInWithApiKey(state.serverUrl, state.actualPassword)
+        } else {
+            mobileSession.signInWithPassword(state.serverUrl, state.actualPassword, env.deviceName)
+        }
+
+    private suspend fun addServer(): Boolean {
+        val headers = parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap())
+        return if (state.signInWithApiKey) {
+            mobileSession.addServerWithApiKey(state.serverUrl, state.actualPassword, headers)
+        } else {
+            mobileSession.addServerWithPassword(state.serverUrl, state.actualPassword, env.deviceName, headers)
         }
     }
 

@@ -159,6 +159,18 @@ When this device isn't signed in, **Connect to Actual** appears under the list. 
 
 To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**. Your budget in Actual isn't changed.
 
+### Add another server
+
+You can stay signed in to more than one Actual server and switch between their budgets.
+
+1. On **Switch budget**, tap **Add another server**. It shows while this device is signed in.
+2. Enter the server's address and sign in, the same way as the first time. To cancel, go back. The server you're signed in to isn't changed.
+3. Back on **Switch budget**, budgets are grouped by server. Tap a budget on the other server to switch to that server and open it.
+
+Each server's budgets stay saved on this device, so switching back doesn't download them again. Tandem switches only once the current server has every change made on this device. If changes are still waiting, sync or resolve them first. A [local address](#local-server-address) belongs to one server, so switching servers clears it.
+
+**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. **Sign out and erase data** signs this device out of every server and removes all their budgets.
+
 ### Create a budget
 
 On **Switch budget**, tap **New budget**. It isn't offered in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
