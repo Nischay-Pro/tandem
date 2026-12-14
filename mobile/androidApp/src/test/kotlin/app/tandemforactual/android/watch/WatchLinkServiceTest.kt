@@ -94,9 +94,12 @@ class WatchLinkServiceTest {
         settle()
         assertEquals(1, LinkedWatchCount.linked.value)
 
-        val caller = Job()
+        lateinit var caller: Job
         secrets.onClear = { caller.cancel() }
-        runBlocking { launch(caller) { WatchLinkHost.unlink(context, "link-1") }.join() }
+        runBlocking {
+            caller = launch { WatchLinkHost.unlink(context, "link-1") }
+            caller.join()
+        }
         settle()
 
         assertTrue(caller.isCancelled)
