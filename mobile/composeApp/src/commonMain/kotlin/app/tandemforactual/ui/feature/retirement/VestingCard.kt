@@ -37,6 +37,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -102,7 +104,6 @@ internal fun AdvancedMatchCard(
     steps: MutableList<StepDraft>,
     joined: JoinedDate,
 ) {
-    val palette = tandemPalette
     var open by remember { mutableStateOf(steps.isNotEmpty()) }
     SurfaceCard {
         AdvancedMatchHeader(open) { open = !open }
@@ -111,11 +112,7 @@ internal fun AdvancedMatchCard(
                 Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.large),
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
             ) {
-                Text(
-                    stringResource(Res.string.retirement_vesting_intro),
-                    color = palette.muted,
-                    fontSize = TandemTypography.compactBody,
-                )
+                InlineMessage(stringResource(Res.string.retirement_vesting_intro), InlineMessageKind.INFO)
                 val current = Vesting(steps.mapNotNull { it.toStep() })
                 FilterPills(
                     vestingPresets.mapIndexed { index, (label, _) -> index to stringResource(label) },

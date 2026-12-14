@@ -30,6 +30,8 @@ import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
 import app.tandemforactual.data.regions.us.retirement.k401.K401
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -158,8 +160,11 @@ private fun LisaNotes(
 }
 
 @Composable
-internal fun PlanNote(text: String) {
-    Text(text, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+internal fun PlanNote(
+    text: String,
+    kind: InlineMessageKind = InlineMessageKind.INFO,
+) {
+    InlineMessage(text, kind)
 }
 
 @Composable

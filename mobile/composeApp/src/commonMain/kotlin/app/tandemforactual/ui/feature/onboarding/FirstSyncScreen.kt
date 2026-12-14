@@ -174,7 +174,7 @@ private fun FirstSyncStatusText(
             mobileSession.hasCachedSnapshot &&
             !state.selectedBudgetEncrypted
         ) {
-            BodyText(stringResource(Res.string.setup_your_last_saved_copy_is))
+            InlineMessage(stringResource(Res.string.setup_your_last_saved_copy_is), InlineMessageKind.INFO)
             SecondaryButton(stringResource(Res.string.setup_open_saved_copy)) {
                 state.pendingBudgetSelectionOrigin = null
                 selectLatestCachedMonth(state, mobileSession.budgetMonthIds, mobileSession.transactionRecords)

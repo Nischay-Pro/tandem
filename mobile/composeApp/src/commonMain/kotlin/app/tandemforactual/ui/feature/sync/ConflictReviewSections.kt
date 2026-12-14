@@ -43,6 +43,8 @@ import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -220,17 +222,17 @@ internal fun ConflictReviewStatus(
 ) {
     when {
         mobileSession.isSyncing -> {
-            BodyText(stringResource(Res.string.sync_conflict_checking_latest))
+            InlineMessage(stringResource(Res.string.sync_conflict_checking_latest), InlineMessageKind.INFO)
         }
 
         serverConfirmed -> {}
 
         hasActualVersion -> {
-            BodyText(stringResource(Res.string.sync_conflict_showing_cached))
+            InlineMessage(stringResource(Res.string.sync_conflict_showing_cached), InlineMessageKind.INFO)
         }
 
         else -> {
-            BodyText(stringResource(Res.string.sync_conflict_no_actual_version))
+            InlineMessage(stringResource(Res.string.sync_conflict_no_actual_version), InlineMessageKind.INFO)
             SecondaryButton(
                 stringResource(Res.string.sync_check_again),
                 enabled = !mobileSession.isSavingTransaction,

@@ -42,6 +42,8 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -151,10 +153,9 @@ internal fun MatchEditorScreen(
     val edits = Triple(match, salaryMinor, percent)
     val baseline = remember { edits }
     UnsavedChangesGuard(state, AppRoute.RETIREMENT_MATCH, edits != baseline)
-    val palette = tandemPalette
     val year = yearOf(platformTodayIsoDate()).toInt()
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        Text(stringResource(Res.string.retirement_match_intro), color = palette.muted, fontSize = TandemTypography.compactBody)
+        InlineMessage(stringResource(Res.string.retirement_match_intro), InlineMessageKind.INFO)
         MatchPresetPills(tiers, match)
         MatchTiersCard(tiers)
         TextFieldCard(stringResource(Res.string.retirement_match_cap), cap, {

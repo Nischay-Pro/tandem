@@ -59,6 +59,8 @@ import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
@@ -95,7 +97,6 @@ internal fun RetirementScreen(
     liveAccounts: List<LiveAccountSummary>,
 ) {
     val profiles = mobileSession.planning.retirementProfiles.filter { RetirementPlans.byId(it.planId) != null }
-    val palette = tandemPalette
     if (profiles.isEmpty()) {
         RetirementEmpty(navigation)
         return
@@ -135,11 +136,7 @@ internal fun RetirementScreen(
             navigation.open(AppRoute.PUBLIC_PENSIONS)
         }
         RetirementLink(Res.string.route_relocation, Lucide.Plane) { navigation.open(AppRoute.RELOCATION) }
-        Text(
-            stringResource(Res.string.retirement_limits_note),
-            color = palette.muted,
-            fontSize = TandemTypography.label,
-        )
+        InlineMessage(stringResource(Res.string.retirement_limits_note), InlineMessageKind.INFO)
     }
 }
 
@@ -293,11 +290,7 @@ private fun RegionPlans(
         Text(region.displayName().uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
     }
     if (livesOutside) {
-        Text(
-            stringResource(Res.string.retirement_not_living_here),
-            color = palette.muted,
-            fontSize = TandemTypography.label,
-        )
+        InlineMessage(stringResource(Res.string.retirement_not_living_here), InlineMessageKind.INFO)
     }
     val profiles = context.profiles
     val setUp = profiles.map { it.planId }.toSet()

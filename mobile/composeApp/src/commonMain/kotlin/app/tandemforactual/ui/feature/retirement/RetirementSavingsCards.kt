@@ -43,6 +43,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -263,7 +265,7 @@ private fun SavingsRateBody(
         fontSize = TandemTypography.caption,
         style = tabularTextStyle,
     )
-    Text(stringResource(Res.string.retirement_rate_rule), color = palette.muted, fontSize = TandemTypography.caption)
+    InlineMessage(stringResource(Res.string.retirement_rate_rule), InlineMessageKind.INFO)
 }
 
 /** Savings as a multiple of salary, with a bar toward the rule-of-thumb multiple for the person's age. */
@@ -307,7 +309,7 @@ internal fun MilestoneCard(
                 fontSize = TandemTypography.caption,
                 style = tabularTextStyle,
             )
-            Text(stringResource(Res.string.retirement_milestone_rule), color = palette.muted, fontSize = TandemTypography.caption)
+            InlineMessage(stringResource(Res.string.retirement_milestone_rule), InlineMessageKind.INFO)
             TextLink(stringResource(Res.string.retirement_milestone_hide), onHide)
         }
     }

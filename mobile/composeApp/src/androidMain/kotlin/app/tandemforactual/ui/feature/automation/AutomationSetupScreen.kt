@@ -23,6 +23,8 @@ import app.tandemforactual.ui.core.REDUCE_MOTION_OVERRIDE_KEY
 import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -107,7 +109,7 @@ private fun AutomationSetupPage(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            Text(content.intro, color = palette.muted, fontSize = TandemTypography.body)
+            InlineMessage(content.intro, InlineMessageKind.INFO)
             content.notice?.let { Text(it, color = palette.warning, fontSize = TandemTypography.body) }
             content.fields.forEach { field ->
                 val value = values[field.key].orEmpty()

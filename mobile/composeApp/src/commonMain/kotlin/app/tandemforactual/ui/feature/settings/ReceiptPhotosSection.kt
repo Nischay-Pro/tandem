@@ -210,7 +210,7 @@ private fun ReceiptPhotosSection(
                 onClick = if (state.readOnlyMode) null else ({ confirmingDelete = true }),
             )
         }
-        ListRow(stringResource(Res.string.settings_receipts_detail), leading = RowLeading.None, options = ListRowOptions(muted = true))
+        SectionCardBody { InlineMessage(stringResource(Res.string.settings_receipts_detail), InlineMessageKind.INFO) }
     }
     if (confirmingDelete) {
         DestructiveConfirmationDialog(

@@ -16,6 +16,8 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
 import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -69,7 +71,7 @@ internal fun MaritalStatusFields(
         onStatusChange,
         columns = 1,
     )
-    Text(stringResource(Res.string.retirement_setup_marital_detail), color = palette.muted, fontSize = TandemTypography.caption)
+    InlineMessage(stringResource(Res.string.retirement_setup_marital_detail), InlineMessageKind.INFO)
     if (!showHsaShare) return
     TextFieldCard(
         stringResource(Res.string.retirement_setup_hsa_share),

@@ -47,6 +47,8 @@ import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.ErrorState
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -118,12 +120,7 @@ internal fun AgeOfMoneyCardView(
         ) {
             AgeOfMoneyHeader(explained) { explained = !explained }
             AnimatedReveal(visible = explained) {
-                Text(
-                    stringResource(Res.string.reports_age_of_money_help),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.label,
-                    lineHeight = TandemTypography.compactLineHeight,
-                )
+                InlineMessage(stringResource(Res.string.reports_age_of_money_help), InlineMessageKind.INFO)
             }
             LoadingContent(
                 load,

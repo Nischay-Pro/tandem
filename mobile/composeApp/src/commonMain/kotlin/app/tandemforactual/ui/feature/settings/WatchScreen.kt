@@ -16,7 +16,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.settingsSwitchStatus
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -56,7 +57,7 @@ internal fun WatchScreen(
 ) {
     val settings = state.watchSettings
     PageColumn {
-        BodyText(stringResource(Res.string.watch_detail))
+        InlineMessage(stringResource(Res.string.watch_detail), InlineMessageKind.INFO)
         SurfaceCard {
             ToggleRow(
                 stringResource(Res.string.watch_quick_add),

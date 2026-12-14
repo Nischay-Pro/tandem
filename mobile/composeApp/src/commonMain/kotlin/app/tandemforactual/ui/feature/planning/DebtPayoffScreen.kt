@@ -37,6 +37,8 @@ import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -137,11 +139,7 @@ internal fun DebtPayoffScreen(
             }
             YourDebts(debts, ::termsFor, state) { editors.debtAccount = it }
             MissingRatesMessage(missingRates)
-            Text(
-                stringResource(Res.string.planning_debt_note),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.label,
-            )
+            InlineMessage(stringResource(Res.string.planning_debt_note), InlineMessageKind.INFO)
         },
     )
 }

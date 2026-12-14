@@ -101,11 +101,7 @@ internal fun SharedBillPaymentScreen(
     var source by rememberSaveable { mutableStateOf(PaymentSource.ACCOUNTS) }
     val error = mobileSession.transactionWriteMessage?.resolve()
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        Text(
-            stringResource(Res.string.shared_bills_payment_intro, member.name),
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.compactBody,
-        )
+        InlineMessage(stringResource(Res.string.shared_bills_payment_intro, member.name), InlineMessageKind.INFO)
         FilterPills(
             listOf(
                 PaymentSource.ACCOUNTS to stringResource(Res.string.shared_bills_source_account),

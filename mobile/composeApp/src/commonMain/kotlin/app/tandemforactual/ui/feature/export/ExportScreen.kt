@@ -71,7 +71,7 @@ internal fun ExportScreen(
     val encryption = rememberBackupEncryption(LocalBackupSecrets.current, state.selectedBudgetEncrypted)
     val backup = rememberBackupFlow(state, mobileSession, encryption, share, { message = it }, openBudget)
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        BodyText(stringResource(Res.string.backup_intro))
+        InlineMessage(stringResource(Res.string.backup_intro), InlineMessageKind.INFO)
         message?.let { (text, kind) -> InlineMessage(text.resolve(), kind, onDismiss = { message = null }) }
         BackupNowCard(state, encryption, backup.backingUp, backup::backUpNow)
         AutomaticBackupsSection(state, mobileSession.preferencesStore, encryption)

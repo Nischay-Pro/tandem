@@ -10,7 +10,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowBadge
@@ -89,7 +90,7 @@ internal fun PlanningRecoveryKeyScreen(
             }
         } else {
             SectionCard(stringResource(Res.string.recovery_key_section)) {
-                SectionCardBody { BodyText(stringResource(Res.string.recovery_key_not_needed)) }
+                SectionCardBody { InlineMessage(stringResource(Res.string.recovery_key_not_needed), InlineMessageKind.INFO) }
             }
         }
     }

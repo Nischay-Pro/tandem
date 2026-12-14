@@ -22,6 +22,8 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -90,7 +92,7 @@ internal fun LoanCard(
     val money = { minor: Long -> state.maskedCurrency(minor) }
     SectionCard(stringResource(Res.string.accounts_loan), detail = stringResource(Res.string.accounts_loan_detail)) {
         if (base == null) {
-            SectionCardBody { BodyText(stringResource(Res.string.accounts_loan_never_paid_off)) }
+            SectionCardBody { InlineMessage(stringResource(Res.string.accounts_loan_never_paid_off), InlineMessageKind.WARNING) }
             return@SectionCard
         }
         val today = platformTodayIsoDate()

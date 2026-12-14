@@ -45,6 +45,8 @@ import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -108,7 +110,6 @@ internal fun GoalTimelineScreen(
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
 ) {
-    val palette = tandemPalette
     val editors = rememberPlanningEditors(state, mobileSession, month)
     val goals = mobileSession.planning.savingsGoals
     val today = platformTodayIsoDate()
@@ -151,11 +152,7 @@ internal fun GoalTimelineScreen(
                 onEdit = { editors.editGoal(it) },
                 onMoveUp = { index -> order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) } },
             )
-            Text(
-                stringResource(Res.string.planning_goals_note),
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-            )
+            InlineMessage(stringResource(Res.string.planning_goals_note), InlineMessageKind.INFO)
         },
     )
 }

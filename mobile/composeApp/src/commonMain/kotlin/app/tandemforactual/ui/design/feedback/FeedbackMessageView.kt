@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TANDEM_BADGE_OUTLINE_WIDTH
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -196,9 +197,10 @@ private fun RowScope.BannerFeedbackText(
             color = if (message.title != null) palette.muted else palette.text,
             fontSize = TandemTypography.compactBody,
             lineHeight = TandemTypography.bodyLineHeight,
+            style = tabularTextStyle,
         )
         message.detail?.let {
-            Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.caption)
+            Text(amountAnnotatedString(it), color = palette.muted, fontSize = TandemTypography.caption, style = tabularTextStyle)
         }
         if (hasAction) {
             FlowRow(

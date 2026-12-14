@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.session.LocalCrashReports
@@ -26,6 +25,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.Badge
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -90,19 +91,8 @@ internal fun AboutScreen(
                     fontFamily = tandemAlloFamily(),
                 )
                 Badge(stringResource(Res.string.about_version, platformAppVersionName()))
-                Text(
-                    stringResource(Res.string.about_offline_note),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.compactBody,
-                    lineHeight = TandemTypography.bodyLineHeight,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(Res.string.about_disclaimer),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.caption,
-                    textAlign = TextAlign.Center,
-                )
+                InlineMessage(stringResource(Res.string.about_offline_note), InlineMessageKind.INFO)
+                InlineMessage(stringResource(Res.string.about_disclaimer), InlineMessageKind.INFO)
             }
         }
         SectionCard(stringResource(Res.string.about_project)) {

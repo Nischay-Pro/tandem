@@ -134,7 +134,6 @@ private fun ForecastPage(
     forecast: SpendingForecast,
     names: RecordNames,
 ) {
-    val palette = tandemPalette
     val atRisk = forecast.categories.filter { it.status != ForecastStatus.ON_TRACK }.sortedBy { it.runOutDate ?: "" }
     val shown = forecast.categories.sortedByDescending { it.projectedMinor }
     PageColumns(
@@ -162,11 +161,7 @@ private fun ForecastPage(
                     }
                 }
             }
-            Text(
-                stringResource(Res.string.insights_forecast_note),
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-            )
+            InlineMessage(stringResource(Res.string.insights_forecast_note), InlineMessageKind.INFO)
         },
     )
 }

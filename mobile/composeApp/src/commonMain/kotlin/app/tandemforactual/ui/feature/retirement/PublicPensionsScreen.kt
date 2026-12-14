@@ -31,6 +31,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -65,11 +66,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 private fun PensionsIntro() {
     RetirementBetaNotice()
-    Text(
-        stringResource(Res.string.retirement_pensions_intro),
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.compactBody,
-    )
+    InlineMessage(stringResource(Res.string.retirement_pensions_intro), InlineMessageKind.INFO)
 }
 
 /** Monthly estimates for the public pensions where you've lived, as income to expect rather than money you hold. */

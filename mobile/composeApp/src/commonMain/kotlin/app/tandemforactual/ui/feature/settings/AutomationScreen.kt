@@ -19,7 +19,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.settingsSwitchStatus
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -80,7 +81,7 @@ internal fun AutomationScreen(
     val sample = isDemoBudgetId(state.selectedBudgetId)
     val setupTitle = stringResource(automationSetupTitle())
     PageColumn {
-        BodyText(stringResource(automationIntro()))
+        InlineMessage(stringResource(automationIntro()), InlineMessageKind.INFO)
         SurfaceCard {
             ToggleRow(
                 stringResource(Res.string.automation_writes),
