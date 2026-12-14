@@ -1,10 +1,10 @@
 package app.tandemforactual.watch.link
 
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -17,89 +17,52 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 class LinkPairingTest {
-    private suspend fun Rig.failedPairing(confirm: Boolean = true): LinkFailure =
-        assertFailsWith<LinkException> { client.pair { confirm } }.failure
+    private suspend fun Rig.failedPairing(): LinkFailure = assertFailsWith<LinkException> { pairWatch() }.failure
 
     @Test
-    fun bothSidesShowTheSameCodeAndKeepTheSameKey() =
+    fun aWatchConfirmationThatDoesNotVerifyStoresNothing() =
         runTest {
-            val rig = Rig(this)
-            var phoneCode = ""
-            var watchCode = ""
-            val window =
-                rig.server.openPairing {
-                    phoneCode = it
-                    true
-                }
-            val credentials =
-                rig.client.pair {
-                    watchCode = it
-                    true
-                }
+            val rig = Rig(this, watchSide = editBody("pair_confirm", flip("m")))
+            val window = rig.openPairing()
 
-            assertEquals(6, watchCode.length)
-            assertEquals(phoneCode, watchCode)
-            assertContentEquals(credentials.key, rig.keys.stored.getValue(credentials.linkId))
-            assertEquals(KEY_BYTES, credentials.key.size)
-            assertEquals(PairingStatus.LINKED, window.status.value)
-            assertNull(rig.outcomes.receive())
-            window.close()
-            assertEquals(PairingStatus.LINKED, window.status.value)
-        }
-
-    @Test
-    fun aKeySwappedInTheMiddleChangesTheCodeAndFailsTheConfirmation() =
-        runTest {
-            val attacker = testKeyPair(ByteArray(32) { if (it == 0) 1 else 0x55 })
-            val rig = Rig(this, phoneSide = editBody("pair_key", replace("k", attacker.publicKey)))
-            var phoneCode = ""
-            var watchCode = ""
-            val window =
-                rig.server.openPairing {
-                    phoneCode = it
-                    true
-                }
-
-            val failure =
-                assertFailsWith<LinkException> {
-                    rig.client.pair {
-                        watchCode = it
-                        true
-                    }
-                }.failure
-
-            assertNotEquals(phoneCode, watchCode)
-            assertEquals(LinkFailure.AUTHENTICATION, failure)
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
             assertEquals(LinkFailure.AUTHENTICATION, rig.outcomes.receive())
             assertTrue(rig.keys.stored.isEmpty())
             assertEquals(PairingStatus.WAITING, window.status.value)
         }
 
     @Test
-    fun aRevealThatDoesNotMatchTheCommitmentIsRefused() =
+    fun aPhoneConfirmationThatDoesNotVerifyFailsOnTheWatch() =
         runTest {
-            val rig = Rig(this, watchSide = editBody("pair_reveal", flip("n")))
-            val approvals = mutableListOf<String>()
-            rig.server.openPairing {
-                approvals += it
-                true
-            }
+            val rig = Rig(this, phoneSide = editBody("pair_confirm", flip("m")))
+            rig.openPairing()
 
-            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
-            assertEquals(LinkFailure.AUTHENTICATION, rig.outcomes.receive())
-            assertTrue(approvals.isEmpty())
+            assertEquals(LinkFailure.AUTHENTICATION, rig.failedPairing())
+            assertNull(rig.outcomes.receive())
         }
 
     @Test
-    fun threeFailedAttemptsCloseTheWindow() =
+    fun aRevealThatDoesNotMatchTheCommitmentIsRefused() =
+        runTest {
+            val rig = Rig(this, watchSide = editBody("pair_reveal", flip("n")))
+            rig.openPairing()
+
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
+            assertEquals(LinkFailure.AUTHENTICATION, rig.outcomes.receive())
+            assertTrue(rig.relay.methods.isEmpty())
+        }
+
+    @Test
+    fun aUserWhoGivesUpUsesAnAttemptAndThreeCloseTheWindow() =
         runTest {
             val rig = Rig(this)
-            val window = rig.server.openPairing { true }
+            val answers = mutableListOf<String?>(null, "")
+            val window = rig.server.openPairing { answers.removeFirstOrNull() }
 
             repeat(MAX_PAIRING_ATTEMPTS) {
                 assertEquals(PairingStatus.WAITING, window.status.value)
-                assertEquals(LinkFailure.REJECTED, rig.failedPairing(confirm = false))
-                assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
+                assertEquals(LinkFailure.CLOSED, rig.failedPairing())
+                assertEquals(LinkFailure.REJECTED, rig.outcomes.receive())
             }
 
             assertEquals(PairingStatus.TOO_MANY_ATTEMPTS, window.status.value)
@@ -108,30 +71,23 @@ class LinkPairingTest {
         }
 
     @Test
-    fun theUserOnThePhoneCanSayTheCodesDiffer() =
-        runTest {
-            val rig = Rig(this)
-            rig.server.openPairing { false }
-
-            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
-            assertEquals(LinkFailure.REJECTED, rig.outcomes.receive())
-        }
-
-    @Test
     fun pairingNeedsAnOpenWindowAndOneWatchAtATime() =
         runTest {
             val rig = Rig(this)
             assertEquals(LinkFailure.BUSY, rig.failedPairing())
 
-            rig.server.openPairing { true }.close()
+            rig.openPairing().close()
             assertEquals(LinkFailure.BUSY, rig.failedPairing())
 
-            val approved = CompletableDeferred<Boolean>()
-            rig.server.openPairing { approved.await() }
-            val first = async { rig.client.pair { true } }
+            val scanned = CompletableDeferred<Unit>()
+            rig.server.openPairing {
+                scanned.await()
+                rig.relay.proof(it)
+            }
+            val first = async { rig.pairWatch() }
             delay(1)
             assertEquals(LinkFailure.BUSY, rig.failedPairing())
-            approved.complete(true)
+            scanned.complete(Unit)
             assertEquals(KEY_BYTES, first.await().key.size)
         }
 
@@ -139,7 +95,7 @@ class LinkPairingTest {
     fun aWatchNewerThanThePhoneIsToldToUpdateThePhone() =
         runTest {
             val rig = Rig(this, watchVersions = VersionRange(2, 2))
-            rig.server.openPairing { true }
+            rig.openPairing()
 
             assertEquals(LinkFailure.UPDATE_PHONE, rig.failedPairing())
             assertEquals(LinkFailure.UPDATE_PHONE, rig.outcomes.receive())
@@ -149,55 +105,68 @@ class LinkPairingTest {
     fun aPhoneOfferingAVersionTheWatchNeverSentIsMalformed() =
         runTest {
             val rig = Rig(this, phoneSide = editBody("pair_key") { JsonObject(it + ("v" to JsonPrimitive(9))) })
-            rig.server.openPairing { true }
+            rig.openPairing()
 
             assertEquals(LinkFailure.MALFORMED, rig.failedPairing())
         }
 
     @Test
-    fun anUnansweredCodeTimesOutOnBothSides() =
+    fun anUnansweredPromptTimesOutOnThePhone() =
         runTest {
             val rig = Rig(this)
             rig.server.openPairing { awaitCancellation() }
 
-            assertEquals(LinkFailure.TIMEOUT, failureAfter(PAIRING_CONFIRM_TIMEOUT_MS) { rig.client.pair { true } })
+            assertEquals(LinkFailure.CLOSED, failureAfter(PAIRING_PROOF_TIMEOUT_MS) { rig.pairWatch() })
             assertEquals(LinkFailure.TIMEOUT, rig.outcomes.receive())
         }
 
     @Test
-    fun everyAttemptThatDoesNotLinkCounts() =
+    fun aPhoneThatNeverConfirmsTimesOutOnTheWatch() =
         runTest {
             val rig = Rig(this)
-            var approvals = 0
+            rig.keys.storing = CompletableDeferred()
+            rig.openPairing()
+
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(PAIRING_ANSWER_TIMEOUT_MS) { rig.pairWatch() })
+        }
+
+    @Test
+    fun everyAttemptThatDoesNotLinkCountsAndAFailedStoreSendsNoConfirmation() =
+        runTest {
+            val rig = Rig(this)
+            var prompts = 0
             val window =
-                rig.server.openPairing {
-                    approvals++
-                    check(approvals > 1) { "screen gone" }
-                    true
+                rig.server.openPairing { method ->
+                    rig.relay.proof(method).also { check(++prompts > 1) { "screen gone" } }
                 }
 
             assertEquals(LinkFailure.CLOSED, rig.failedPairing())
             assertEquals(LinkFailure.PHONE_FAILED, rig.outcomes.receive())
             rig.keys.failure = IllegalStateException("keystore full")
-            rig.client.pair { true }
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
             assertEquals(LinkFailure.PHONE_FAILED, rig.outcomes.receive())
-            rig.keys.failure = java.io.IOException("keystore locked")
-            rig.client.pair { true }
+            rig.keys.failure = IOException("keystore locked")
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
             assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
 
             assertEquals(PairingStatus.TOO_MANY_ATTEMPTS, window.status.value)
+            assertTrue(rig.keys.stored.isEmpty())
         }
 
     @Test
-    fun closingTheWindowDuringAnAttemptWins() =
+    fun closingTheWindowBeforeTheKeyIsStoredWins() =
         runTest {
             val rig = Rig(this)
-            val approved = CompletableDeferred<Boolean>()
-            val window = rig.server.openPairing { approved.await() }
-            val attempt = async { assertFailsWith<LinkException> { rig.client.pair { true } }.failure }
+            val scanned = CompletableDeferred<Unit>()
+            val window =
+                rig.server.openPairing {
+                    scanned.await()
+                    rig.relay.proof(it)
+                }
+            val attempt = async { rig.failedPairing() }
             delay(1)
             window.close()
-            approved.complete(true)
+            scanned.complete(Unit)
 
             assertEquals(LinkFailure.CLOSED, attempt.await())
             assertEquals(LinkFailure.REJECTED, rig.outcomes.receive())
@@ -206,19 +175,39 @@ class LinkPairingTest {
         }
 
     @Test
-    fun aWindowClosedDuringTheLastConfirmationStoresNothing() =
+    fun aCloseWhileTheKeyIsStoredStillLinks() =
         runTest {
             val rig = Rig(this)
-            val watchConfirmed = CompletableDeferred<Boolean>()
-            val window = rig.server.openPairing { true }
-            val attempt = async { rig.client.pair { watchConfirmed.await() } }
+            val stored = CompletableDeferred<Unit>()
+            rig.keys.storing = stored
+            val window = rig.openPairing()
+            val attempt = async { rig.pairWatch() }
+            delay(1)
+            assertEquals(PairingStatus.LINKING, window.status.value)
+            window.close()
+            stored.complete(Unit)
+
+            val credentials = attempt.await()
+            assertContentEquals(credentials.key, rig.keys.stored.getValue(credentials.linkId))
+            assertEquals(PairingStatus.LINKED, window.status.value)
+        }
+
+    @Test
+    fun aCloseWhileAStoreFailsLeavesTheWindowClosed() =
+        runTest {
+            val rig = Rig(this)
+            val stored = CompletableDeferred<Unit>()
+            rig.keys.storing = stored
+            rig.keys.failure = IllegalStateException("keystore full")
+            val window = rig.openPairing()
+            val attempt = async { rig.failedPairing() }
             delay(1)
             window.close()
-            watchConfirmed.complete(true)
+            stored.complete(Unit)
 
-            assertEquals(KEY_BYTES, attempt.await().key.size)
-            assertEquals(LinkFailure.REJECTED, rig.outcomes.receive())
-            assertTrue(rig.keys.stored.isEmpty())
+            assertEquals(LinkFailure.CLOSED, attempt.await())
+            assertEquals(LinkFailure.PHONE_FAILED, rig.outcomes.receive())
+            assertEquals(PairingStatus.CLOSED, window.status.value)
         }
 
     @Test
@@ -232,9 +221,9 @@ class LinkPairingTest {
                     watchVersions = wide,
                     watchSide = editBody("pair_hello") { JsonObject(it + ("v" to JsonArray(listOf(JsonPrimitive(1), JsonPrimitive(1))))) },
                 )
-            rig.server.openPairing { true }
+            rig.openPairing()
 
-            assertEquals(LinkFailure.AUTHENTICATION, rig.failedPairing())
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
             assertEquals(LinkFailure.AUTHENTICATION, rig.outcomes.receive())
         }
 }
