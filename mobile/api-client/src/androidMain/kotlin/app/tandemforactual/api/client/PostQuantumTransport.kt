@@ -6,21 +6,22 @@ import java.util.concurrent.ConcurrentHashMap
 import okhttp3.Interceptor
 import okhttp3.Response
 
-/** How requests reach a server: through Cronet with hybrid post-quantum key exchange, or through standard TLS. */
+/** How requests reach a server: with hybrid post-quantum key exchange, or with standard TLS. */
 enum class NetworkPath { POST_QUANTUM, STANDARD }
 
 /**
- * Sends a request through Cronet only when it's HTTPS to a public host whose certificate the device trusts on its own,
- * and Cronet is ready. Anything else, and a host Cronet couldn't complete a handshake with, stays on OkHttp.
+ * Sends a request through the platform engine only when it's HTTPS to a public host whose certificate the device trusts
+ * on its own, and the engine is ready. Anything else, and a host the engine couldn't complete a handshake with, stays
+ * on OkHttp.
  */
 internal fun networkPath(
     scheme: String,
     host: String,
-    cronetReady: Boolean,
+    engineReady: Boolean,
     handshakeRefused: Boolean,
 ): NetworkPath =
     when {
-        !cronetReady || handshakeRefused || scheme != "https" -> NetworkPath.STANDARD
+        !engineReady || handshakeRefused || scheme != "https" -> NetworkPath.STANDARD
         isLocalNetworkName(host) || TrustedCertificates.hasTrusted(host) -> NetworkPath.STANDARD
         else -> NetworkPath.POST_QUANTUM
     }
@@ -30,57 +31,63 @@ private fun isLocalNetworkName(host: String): Boolean {
     return isLocalHttpHost(name) || '.' !in name || name.endsWith(".local") || name.endsWith(".home.arpa")
 }
 
-private class Cronet(
+private class Engine(
     val interceptor: Interceptor,
     val isHandshakeFailure: (IOException) -> Boolean,
+    val offersPostQuantum: Boolean,
 )
 
-/** Routes each request of the platform client through Cronet when [networkPath] allows it. */
+/** Routes each request of the platform client through the platform engine when [networkPath] allows it. */
 object PostQuantumTransport {
     @Volatile
-    private var cronet: Cronet? = null
+    private var engine: Engine? = null
     private val refusedHosts = ConcurrentHashMap.newKeySet<String>()
 
-    /** Starts sending eligible requests through [interceptor]; a failure [isHandshakeFailure] accepts is sent again on OkHttp. */
+    /**
+     * Starts sending eligible requests through [interceptor]; a failure [isHandshakeFailure] accepts is sent again on
+     * OkHttp. Those requests count as post-quantum only when [offersPostQuantum] is set.
+     */
     fun use(
         interceptor: Interceptor,
         isHandshakeFailure: (IOException) -> Boolean,
+        offersPostQuantum: Boolean,
     ) {
-        cronet = Cronet(interceptor, isHandshakeFailure)
+        engine = Engine(interceptor, isHandshakeFailure, offersPostQuantum)
     }
 
-    /** The path requests to [serverUrl] take right now. */
+    /** The path requests to [serverUrl] take right now, post-quantum only when the engine offers it. */
     fun pathFor(serverUrl: String): NetworkPath {
         val url = runCatching { URI(serverUrl.trim()) }.getOrNull()
-        return path(url?.scheme?.lowercase().orEmpty(), url?.host.orEmpty())
+        val routed = path(url?.scheme?.lowercase().orEmpty(), url?.host.orEmpty())
+        return if (engine?.offersPostQuantum == true) routed else NetworkPath.STANDARD
     }
 
     internal fun reset() {
-        cronet = null
+        engine = null
         refusedHosts.clear()
     }
 
     private fun path(
         scheme: String,
         host: String,
-    ) = networkPath(scheme, host, cronet != null, host.lowercase() in refusedHosts)
+    ) = networkPath(scheme, host, engine != null, host.lowercase() in refusedHosts)
 
     internal val interceptor =
         Interceptor { chain ->
             val url = chain.request().url
-            val cronet = cronet
-            if (cronet == null || path(url.scheme, url.host) == NetworkPath.STANDARD) return@Interceptor chain.proceed(chain.request())
-            sendThrough(cronet, chain)
+            val engine = engine
+            if (engine == null || path(url.scheme, url.host) == NetworkPath.STANDARD) return@Interceptor chain.proceed(chain.request())
+            sendThrough(engine, chain)
         }
 
     private fun sendThrough(
-        cronet: Cronet,
+        engine: Engine,
         chain: Interceptor.Chain,
     ): Response =
         try {
-            cronet.interceptor.intercept(chain)
+            engine.interceptor.intercept(chain)
         } catch (failure: IOException) {
-            if (!cronet.isHandshakeFailure(failure)) throw failure
+            if (!engine.isHandshakeFailure(failure)) throw failure
             val request = chain.request()
             refusedHosts += request.url.host.lowercase()
             chain.proceed(request)

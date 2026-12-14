@@ -83,8 +83,8 @@ limit, turning a rule off, adding a baseline or excluding a file.
   rebasing that pull request; comment `@dependabot recreate` to rebuild it, and
   the workflow runs again. CI runs on `dependabot/` branches, including ones a
   workflow starts, only read the Gradle cache and never get its encryption key:
-  the key lives only in GitHub environments, and the `gradle-cache` one serves
-  only `main`.
+  the key lives only in GitHub environments, with no repository-level copy,
+  and the `gradle-cache` one serves only `main`.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
   changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
   default limits stay. The only exceptions are the two `@Guide` descriptions

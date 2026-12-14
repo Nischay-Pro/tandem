@@ -4463,7 +4463,7 @@
     <string name="server_local_http_unencrypted">This address starts with http://, so the connection isn’t encrypted. On other networks, people nearby could read your sign-in.</string>
     <string name="server_local_in_use">In use</string>
     <string name="server_local_not_in_use">Not in use</string>
-    <string name="server_network_cronet">Cronet (post-quantum TLS)</string>
+    <string name="server_network_post_quantum">Post-quantum TLS</string>
     <string name="server_network_security">Connection security</string>
     <string name="server_network_standard">Standard</string>
     <string name="server_no_device_signed_in">No device is signed in</string>

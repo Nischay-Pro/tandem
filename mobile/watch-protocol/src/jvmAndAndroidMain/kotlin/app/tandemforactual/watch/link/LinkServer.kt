@@ -117,6 +117,7 @@ class LinkServer(
         val version = negotiate(channel, hello.versions.toVersionRange())
         val key = keys.key(hello.linkId) ?: reject(channel, ErrorCode.UNKNOWN_LINK)
         val secure = phoneHandshake(channel, hello, version, key, entropy)
+        handler.connected(hello.linkId)
         ServerSession(secure, hello.linkId, handler, events).run()
     }
 

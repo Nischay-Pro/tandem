@@ -132,7 +132,7 @@ internal class ConflictController(
                         store = RepositoryConflictResolutionStore(localRepository),
                         sync = resolutionSync,
                         nowEpochMillis = host.nowEpochMillis,
-                    ).resolve(budgetId, operationId, keepDeviceVersion, encryptionPassword, reviewedRevision)
+                    ).resolveOutcome(budgetId, operationId, keepDeviceVersion, encryptionPassword, reviewedRevision)
                 }
             }
         }
@@ -141,13 +141,14 @@ internal class ConflictController(
     private suspend fun resolveAndReport(
         budgetId: String,
         operationId: String,
-        resolve: suspend () -> UiText,
+        resolve: suspend () -> ConflictResolutionOutcome,
     ) {
         host.markSavingTransaction(true)
         try {
             recoverExpected(
                 {
-                    reportConflictResolution(operationId, resolve(), saved = true)
+                    val outcome = resolve()
+                    reportConflictResolution(operationId, outcome.message, saved = outcome.saved)
                     host.loadLocalRecords(budgetId)
                 },
                 {

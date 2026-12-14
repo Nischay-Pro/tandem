@@ -50,6 +50,22 @@ describe("extension store", () => {
     );
   });
 
+  it("caps a messages page by byte budget while always returning at least one message", async () => {
+    const store = new InMemoryExtensionStore(undefined, 10);
+    await store.send("s", [
+      { cell: "a", timestamp: at(0), iv: "1234", ciphertext: "12345678" },
+      { cell: "b", timestamp: at(1), iv: "1234", ciphertext: "1234" },
+    ]);
+    const first = await store.messages("s", 0, 10);
+    expect(first.messages).toHaveLength(1);
+    expect(first.messages[0]!.cell).toBe("a");
+    expect(first.hasMore).toBe(true);
+    const second = await store.messages("s", first.cursor, 10);
+    expect(second.messages).toHaveLength(1);
+    expect(second.messages[0]!.cell).toBe("b");
+    expect(second.hasMore).toBe(false);
+  });
+
   it("discards a connection whose rollback failed and keeps the original error", async () => {
     const release = vi.fn();
     const client = {

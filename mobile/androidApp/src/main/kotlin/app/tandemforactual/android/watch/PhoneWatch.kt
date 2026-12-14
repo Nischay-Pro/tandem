@@ -34,7 +34,7 @@ internal object PhoneWatch {
     private const val PUBLISH_MS = 15_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun link(context: Context): WatchLink = PlayWatchLink(context)
+    fun link(context: Context): WatchLink = WatchLinks(listOf(WatchLinkHost.parts(context).link, PlayWatchLink(context)))
 
     /** Lets Settings ask for a fresh summary; [checkPairing] finds out whether a watch with Tandem is paired. */
     fun start(context: Context) {
@@ -55,6 +55,7 @@ internal object PhoneWatch {
             }
         }
         WatchPairing.refresh = { scope.launch { publish(appContext, afterUnlock = true) } }
+        WatchLinkHost.keepServing(appContext)
     }
 
     fun checkPairing(context: Context) {

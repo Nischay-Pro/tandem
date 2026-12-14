@@ -7,8 +7,16 @@
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+  <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
   <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
   <queries>
     <package android:name="net.dinglisch.android.taskerm" />
     <package android:name="net.dinglisch.android.tasker" />
@@ -103,6 +111,19 @@
         <data android:scheme="wear" android:host="*" android:path="/tandem_watch" />
       </intent-filter>
     </service>
+    <service
+      android:name=".watch.WatchCompanionService"
+      android:exported="true"
+      android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE"
+      tools:targetApi="31">
+      <intent-filter>
+        <action android:name="android.companion.CompanionDeviceService" />
+      </intent-filter>
+    </service>
+    <service
+      android:name=".watch.WatchLinkService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
     <provider
       android:name="androidx.core.content.FileProvider"
       android:authorities="${applicationId}.receipts"

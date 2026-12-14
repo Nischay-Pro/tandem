@@ -45,7 +45,7 @@ jobs:
         if: ${{ steps.kvm.outputs.available == 'true' }}
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ github.ref == 'refs/heads/main' && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
 
       - name: Run Android database persistence test on emulator
@@ -92,7 +92,7 @@ jobs:
         if: ${{ steps.kvm.outputs.available == 'true' }}
         uses: ./.github/actions/setup-mobile-build
         with:
-          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_encryption_key: ${{ github.ref == 'refs/heads/main' && secrets.GRADLE_ENCRYPTION_KEY || '' }}
           setup_android: "true"
 
       - name: Run the watch app launch test on a Wear OS emulator
