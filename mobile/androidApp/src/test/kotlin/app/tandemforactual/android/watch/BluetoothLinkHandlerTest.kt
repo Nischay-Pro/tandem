@@ -14,6 +14,7 @@ import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.watch.link.SummaryReply
 import app.tandemforactual.watch.link.SystemLinkEntropy
 import app.tandemforactual.watch.link.currentLinkVersions
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -207,20 +208,26 @@ class BluetoothLinkHandlerTest {
         withRig {
             val credentials = pair()
             link.publish(summaryNamed("Trip"))
-            secrets.writeFailure = IllegalStateException("Could not save device credential")
 
-            val reply = client.connect(credentials) { summary(null) }
+            listOf(IllegalStateException("Could not save device credential"), IOException("keystore unavailable")).forEach { failure ->
+                secrets.writeFailure = failure
 
-            assertEquals("Trip", (reply as SummaryReply.Changed).summary?.budgetName)
+                val reply = client.connect(credentials) { summary(null) }
+
+                assertEquals("Trip", (reply as SummaryReply.Changed).summary?.budgetName)
+            }
         }
 
     @Test
     fun anUnreadableStoreMeansNoWatch() =
         withRig {
             pair()
-            secrets.failure = IllegalArgumentException("bad iv")
 
-            assertFalse(link.hasWatch())
+            listOf(IllegalArgumentException("bad iv"), IOException("keystore unavailable")).forEach { failure ->
+                secrets.failure = failure
+
+                assertFalse(link.hasWatch())
+            }
         }
 }
 

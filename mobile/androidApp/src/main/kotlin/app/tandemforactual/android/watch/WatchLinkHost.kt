@@ -2,8 +2,10 @@ package app.tandemforactual.android.watch
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import app.tandemforactual.android.AndroidDeviceCredentialStore
 import app.tandemforactual.android.R
+import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.watch.link.LinkServer
 import app.tandemforactual.watch.link.PairingMethod
@@ -30,9 +32,10 @@ internal enum class WatchLinkHolder {
 /** The link store, the Bluetooth link and its server for one process. */
 internal class WatchLinkParts(
     context: Context,
+    secrets: DeviceCredentialStore,
     newName: () -> String,
 ) {
-    val store = WatchLinkStore(AndroidDeviceCredentialStore(context, STORE_NAME), System::currentTimeMillis, newName)
+    val store = WatchLinkStore(secrets, System::currentTimeMillis, newName)
     val link: BluetoothWatchLink = BluetoothWatchLink(store) { server.summaryChanged() }
     val server: LinkServer =
         LinkServer(
@@ -126,7 +129,22 @@ internal object WatchLinkHost {
         }
     }
 
-    private fun create(context: Context) = WatchLinkParts(context) { pairingName ?: context.getString(R.string.watch_link_default_name) }
+    /** Forgets this process's listener, holders and parts; the next use builds [replacement] or fresh parts. */
+    @VisibleForTesting
+    fun reset(replacement: WatchLinkParts?) {
+        synchronized(this) {
+            listener?.cancel()
+            listener = null
+            holders.clear()
+            pairingName = null
+            parts = replacement
+        }
+    }
+
+    private fun create(context: Context) =
+        WatchLinkParts(context, AndroidDeviceCredentialStore(context, STORE_NAME)) {
+            pairingName ?: context.getString(R.string.watch_link_default_name)
+        }
 
     private suspend fun serve(context: Context) {
         var again = true

@@ -5,6 +5,7 @@ import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.link.LinkServerHandler
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 
@@ -36,6 +37,8 @@ internal class BluetoothWatchLink(
             throw cancelled
         } catch (_: IllegalStateException) {
             false
+        } catch (_: IOException) {
+            false
         }
 }
 
@@ -58,6 +61,8 @@ internal class BluetoothLinkHandler(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IllegalStateException) {
+            return
+        } catch (_: IOException) {
             return
         }
     }
