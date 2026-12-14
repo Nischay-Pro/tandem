@@ -206,7 +206,7 @@ class UncertainWriteScreenTest {
         composeTestRule.waitForIdle()
 
         assertTrue(warning.contains("Actual may already have saved it"))
-        assertTrue(warning.contains("won’t undo a change already stored there"))
+        assertTrue(warning.contains("Removing it here won’t undo it in Actual."))
     }
 
     private fun uncertainWrite() =
