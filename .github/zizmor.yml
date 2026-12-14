@@ -9,6 +9,7 @@ rules:
       - ci.yml
       - codeql.yml
       - dependency-graph.yml
+      - fuzz.yml
       - gradle-verification.yml
       - ios-device-build.yml
       - ios-testflight.yml

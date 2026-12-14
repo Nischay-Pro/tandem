@@ -52,6 +52,7 @@ object WatchCodec {
 }
 
 private const val MAX_SYMBOL_LENGTH = 4
+private const val MAX_SEPARATOR_LENGTH = 1
 private const val SHORT_NAME = 18
 
 internal val watchJson =
@@ -94,7 +95,7 @@ private fun WatchSummary.shortened(): WatchSummary =
         accountName = accountName?.short(),
         categories = categories.map { it.copy(name = it.name.short()) },
         bills = bills.map { it.copy(name = it.name.short()) },
-        money = money.copy(symbol = money.symbol.take(MAX_SYMBOL_LENGTH)),
+        money = money.capped(),
     )
 
 private fun emptied(summary: WatchSummary): WatchSummary =
@@ -105,6 +106,10 @@ private fun emptied(summary: WatchSummary): WatchSummary =
         quickCategories = emptyList(),
         recentPayees = emptyList(),
         bills = emptyList(),
+        money = summary.money.capped(),
     )
+
+private fun WatchMoneyFormat.capped(): WatchMoneyFormat =
+    copy(symbol = symbol.take(MAX_SYMBOL_LENGTH), group = group.take(MAX_SEPARATOR_LENGTH), decimal = decimal.take(MAX_SEPARATOR_LENGTH))
 
 private fun String.short(): String = if (length <= SHORT_NAME) this else take(SHORT_NAME - 1).trimEnd() + "…"

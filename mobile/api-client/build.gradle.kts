@@ -46,6 +46,7 @@ kotlin {
       implementation(libs.sqliteBundled)
       implementation(libs.coroutinesCore)
       implementation(libs.serializationJson)
+      runtimeOnly(libs.jazzer)
     }
     getByName("androidHostTest") {
       dependencies {

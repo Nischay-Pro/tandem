@@ -82,7 +82,11 @@ class WatchCodecTest {
 
     @Test
     fun aSummaryThatCannotFitKeepsOnlyItsShortenedName() {
-        val oversized = summary(nameLength = 40).copy(money = WatchMoneyFormat(group = "g".repeat(WatchCodec.MAX_SUMMARY_BYTES)))
+        val oversized =
+            summary(nameLength = 40).copy(
+                bills = listOf(WatchBill("Rent", "d".repeat(WatchCodec.MAX_SUMMARY_BYTES))),
+                money = WatchMoneyFormat(group = "g".repeat(WatchCodec.MAX_SUMMARY_BYTES)),
+            )
 
         val fitted = WatchCodec.fitted(oversized)
 
@@ -90,6 +94,7 @@ class WatchCodecTest {
         assertTrue(fitted.bills.isEmpty())
         assertNull(fitted.accountName)
         assertEquals(18, fitted.budgetName.length)
+        assertTrue(WatchCodec.encode(oversized).size <= WatchCodec.MAX_SUMMARY_BYTES)
     }
 
     @Test

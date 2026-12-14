@@ -17,7 +17,29 @@ plugins {
   alias(libs.plugins.cyclonedx) apply false
 }
 
+val fuzzTestTasks =
+  mapOf(
+    "api-client" to "jvmTest",
+    "composeApp" to "testAndroidHostTest",
+    "data" to "jvmTest",
+    "watch-protocol" to "jvmTest",
+  )
+
 subprojects {
+  fuzzTestTasks[name]?.let { testTask ->
+    tasks.register<Sync>("fuzzBundle") {
+      group = "verification"
+      description = "Collects the fuzz targets and the classpath they run on, for scripts/fuzz-parsers.sh."
+      val classpath = tasks.named<Test>(testTask).get().classpath
+      from(classpath.filter { it.isFile }) {
+        into("lib")
+        eachFile { name = "${Integer.toHexString(file.path.hashCode())}-$name" }
+      }
+      from(classpath.filter { it.isDirectory }) { into("classes") }
+      duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+      into(layout.buildDirectory.dir("fuzz-bundle"))
+    }
+  }
   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
     compilerOptions {
       allWarningsAsErrors.set(true)

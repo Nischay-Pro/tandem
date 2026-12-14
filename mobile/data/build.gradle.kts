@@ -97,6 +97,7 @@ kotlin {
     }
     jvmTest.dependencies {
       implementation(kotlin("test"))
+      runtimeOnly(libs.jazzer)
     }
   }
 }

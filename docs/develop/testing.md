@@ -140,6 +140,36 @@ API (`pnpm api:openapi:check`).
   show the job as skipped. App code changes are left to the weekly run, because
   the job takes over an hour.
 
+## Fuzz testing
+
+[Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzzes the parsers
+that read outside input: watch link frames and envelopes, the watch's Data
+Layer messages, statement files (CSV, OFX and QIF), order history files, server
+addresses and recovery key QR codes. Each target is a `*Fuzzer` object with a
+`fuzzerTestOneInput` function in a module's JVM or Android-host tests. A parser
+may fail only with its own documented exception, and where it has an encoder
+the target also checks the round trip.
+
+- **Seeds run as tests:** each target's seeds are in
+  `src/<test source set>/resources/fuzz/<target>/`, and `FuzzSeedsTest` runs
+  them with the ordinary tests. Add a crashing input to that folder to keep the
+  fix covered.
+- **CI:** `fuzz.yml` fuzzes for 10 minutes on Monday, Wednesday and Friday,
+  and for 5 minutes on pull requests that change a fuzzed parser. Gradle
+  compiles the targets and collects the classpath it verified, and
+  `scripts/fuzz-parsers.sh` runs Jazzer on each target in turn, starting from
+  its seeds. A crash fails the job and keeps its input and a Java reproducer as
+  the `fuzz-crashes` artifact for 5 days. A new target needs a line in the
+  script and a seed folder.
+- **Locally:** with Java 25, build the classpaths from `mobile/`, then run the
+  script from the repository root with a total time in seconds and, if you
+  like, the targets to fuzz. Crashing inputs land in `fuzz-crashes/`.
+
+  ```sh
+  (cd mobile && ./gradlew :watch-protocol:fuzzBundle)
+  scripts/fuzz-parsers.sh 120 link_frame link_envelope
+  ```
+
 ## Test APK for pull requests
 
 When a pull request changes `mobile/`, CI also builds a debug APK of the phone
