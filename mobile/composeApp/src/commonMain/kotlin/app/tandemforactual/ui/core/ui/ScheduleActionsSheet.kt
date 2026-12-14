@@ -6,13 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import kotlinx.coroutines.launch
 
 /** Posts, skips or deletes a schedule right over the current screen; editing opens it on the Schedules screen. */
 @Composable
@@ -64,7 +64,9 @@ internal fun ScheduleActionsSheet(
             schedule,
             onDismissRequest = { if (!busy) sheet.confirmingDelete = false },
             onConfirm = {
-                runScheduleAction(state, mobileSession, scope, schedule, DELETE_ACTION) { deleted ->
+                scope.launch {
+                    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                    val deleted = mobileSession.deleteScheduleWithUndo(state.selectedBudgetId, schedule, password)
                     sheet.confirmingDelete = false
                     if (deleted) sheet.close()
                 }

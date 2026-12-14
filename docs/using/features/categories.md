@@ -73,6 +73,8 @@ To delete it:
 2. Under **Move transactions to**, pick another category, or **Leave unassigned**. Only categories of the same kind are offered: income for an income category, spending for a spending one.
 3. Tap **Continue**, then **Delete** to confirm, or **Keep category**.
 
+The notice then offers **Undo**. It brings the category back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If anything the delete changed was edited since, such as the other category's budget, or Tandem restarted after sending the delete, Undo changes nothing and Tandem says why.
+
 ## Category groups
 
 A category group's page shows what was assigned this month and how much is available. In a tracking budget it shows what was budgeted and what remains. For the income group it shows what was received, and in a tracking budget what was expected.

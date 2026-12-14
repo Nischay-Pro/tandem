@@ -11,6 +11,8 @@ import kotlinx.serialization.json.longOrNull
 
 private const val SCHEDULE_CHANGED = "This schedule changed in Actual. Refresh it before trying again."
 private const val NAME_LENGTH = "Schedule names must be between 1 and 100 characters"
+internal const val SCHEDULE_MISSING = "Schedule does not exist in this budget"
+internal const val SCHEDULE_NAME_TAKEN = "A schedule with this name already exists"
 
 /** Schedule edits with the gateway's checks and Actual's `schedules/app.ts` and `api/schedule-update` behaviour. */
 class ActualScheduleEdits(
@@ -41,7 +43,7 @@ class ActualScheduleEdits(
         if (clean.length !in 1..MAX_SCHEDULE_NAME_LENGTH) fail(NAME_LENGTH)
         val all = schedules()
         all.active(id) ?: fail("Choose an active schedule in this budget")
-        if (all.nameTaken(id, clean)) fail("A schedule with this name already exists")
+        if (all.nameTaken(id, clean)) fail(SCHEDULE_NAME_TAKEN)
         writer.update("schedules", id, mapOf("name" to clean))
     }
 
@@ -57,7 +59,7 @@ class ActualScheduleEdits(
         val name = editedName(fields)
         val all = schedules()
         val schedule = all.active(id) ?: fail("Choose an active schedule in this budget")
-        if (!name.isNullOrEmpty() && all.nameTaken(id, name)) fail("A schedule with this name already exists")
+        if (!name.isNullOrEmpty() && all.nameTaken(id, name)) fail(SCHEDULE_NAME_TAKEN)
         val accountId = fields.value("accountId") as String?
         val payeeId = fields.value("payeeId") as String?
         requireEditTargets(accountId, payeeId, fields.value("categoryId") as String?)
@@ -142,7 +144,7 @@ class ActualScheduleEdits(
 
     fun delete(id: String) =
         writer.batch {
-            val schedule = schedules().firstOrNull { it.value("id") == id } ?: fail("Schedule does not exist in this budget")
+            val schedule = schedules().firstOrNull { it.value("id") == id } ?: fail(SCHEDULE_MISSING)
             writer.delete("rules", schedule.value("rule") as String)
             writer.delete("schedules", id)
         }

@@ -155,6 +155,9 @@ class TandemBudgetEditsTest {
         client.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null)
         client.setBudgetType("group", "tracking", null)
         client.setBudgetType("group", "envelope", null)
+        val deletion = checkNotNull(client.deleteBudgetCategory("group", flights, null, null))
+        client.restoreBudgetCategory("group", deletion, null)
+        assertFailsWith<TandemApiException> { client.restoreBudgetCategory("group", deletion, null) }
         client.deleteBudgetCategory("group", flights, null, null)
         client.setBudgetOrder("group", buildJsonObject { put("categories", JsonArray(emptyList())) }, null, "key")
     }
@@ -203,6 +206,9 @@ class TandemBudgetEditsTest {
         client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = nextDate(budget, schedule.id))
         assertFailsWith<IllegalArgumentException> { client.manageBudgetSchedule("group", schedule.id, "post", null, null) }
         assertFailsWith<TandemApiException> { client.manageBudgetSchedule("group", schedule.id, "explode", null, null) }
+        client.manageBudgetSchedule("group", schedule.id, "delete", null, null)
+        client.manageBudgetSchedule("group", schedule.id, "restore", null, null)
+        assertFailsWith<TandemApiException> { client.manageBudgetSchedule("group", schedule.id, "restore", null, null) }
         client.manageBudgetSchedule("group", schedule.id, "delete", null, null)
         assertTrue(client.discoverBudgetSchedules("group", null).all { it.payeeId.isNotEmpty() })
         client.manageBudgetSchedule(

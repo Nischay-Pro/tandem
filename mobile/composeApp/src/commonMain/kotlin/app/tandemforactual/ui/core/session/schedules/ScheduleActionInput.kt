@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.format.uiText
@@ -64,7 +65,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_refresh_first))
         return false
     }
-    if (action !in setOf(POST_ACTION, SKIP_ACTION, EDIT_ACTION, CREATE_ACTION, DELETE_ACTION)) {
+    if (action !in setOf(POST_ACTION, SKIP_ACTION, EDIT_ACTION, CREATE_ACTION, DELETE_ACTION, RESTORE_ACTION)) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_unsupported))
         return false
     }

@@ -8,11 +8,14 @@ import app.tandemforactual.api.client.deleteBudgetCategory
 import app.tandemforactual.api.client.manageBudgetCategory
 import app.tandemforactual.api.client.manageBudgetCategoryGroup
 import app.tandemforactual.api.client.renameBudgetCategory
+import app.tandemforactual.api.client.restoreBudgetCategory
+import app.tandemforactual.data.actual.CategoryDeletion
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
+import app.tandemforactual.ui.core.session.categoryVisibilityKey
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_create_failed
 import app.tandemforactual.ui.generated.resources.session_category_delete_failed
@@ -23,6 +26,8 @@ import app.tandemforactual.ui.generated.resources.session_category_group_update_
 import app.tandemforactual.ui.generated.resources.session_category_name_required
 import app.tandemforactual.ui.generated.resources.session_category_name_too_long
 import app.tandemforactual.ui.generated.resources.session_category_rename_failed
+import app.tandemforactual.ui.generated.resources.session_category_restore_failed
+import app.tandemforactual.ui.generated.resources.session_category_restore_unavailable
 import app.tandemforactual.ui.generated.resources.session_category_update_failed
 
 internal suspend fun BudgetEdits.renameBudgetCategory(
@@ -127,7 +132,32 @@ internal suspend fun BudgetEdits.deleteBudgetCategory(
     transferCategoryId: String?,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_delete_failed)) {
-        host.apiClient.deleteBudgetCategory(budgetId, categoryId, transferCategoryId, encryptionPassword, idempotencyKey)
+): Boolean {
+    var deletion: CategoryDeletion? = null
+    val deleted =
+        host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_delete_failed)) {
+            deletion = host.apiClient.deleteBudgetCategory(budgetId, categoryId, transferCategoryId, encryptionPassword, idempotencyKey)
+        }
+    deletion?.let { categoryDeletions[categoryVisibilityKey(budgetId, categoryId)] = it }
+    return deleted
+}
+
+/** Takes back this device's delete of the category exactly, using what the delete wrote; false when it can't. */
+internal suspend fun BudgetEdits.restoreBudgetCategory(
+    budgetId: String,
+    categoryId: String,
+    encryptionPassword: String?,
+): Boolean {
+    val key = categoryVisibilityKey(budgetId, categoryId)
+    val deletion = categoryDeletions[key]
+    if (deletion == null) {
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_restore_unavailable)
+        return false
     }
+    val restored =
+        host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_restore_failed)) {
+            host.apiClient.restoreBudgetCategory(budgetId, deletion, encryptionPassword)
+        }
+    if (restored) categoryDeletions.remove(key)
+    return restored
+}
