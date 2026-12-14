@@ -124,6 +124,7 @@ dependencies {
   implementation(project(":api-client"))
   implementation(project(":watch-protocol"))
   implementation(project(":wearable-play"))
+  implementation(libs.okhttp)
   implementation(libs.room3Runtime)
   implementation(libs.coroutinesCore)
   implementation(libs.workRuntimeKtx)
