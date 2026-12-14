@@ -198,7 +198,7 @@ private class BackupFolder(
         name: String,
         bytes: ByteArray,
     ): Uri {
-        val document = checkNotNull(DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name))
+        val document = checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, name))
         var written = false
         try {
             checkNotNull(resolver.openOutputStream(document)).use { it.write(bytes) }

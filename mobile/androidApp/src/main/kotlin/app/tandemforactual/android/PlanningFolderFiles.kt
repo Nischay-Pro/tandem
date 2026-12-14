@@ -49,7 +49,7 @@ internal class PlanningFolderFiles(
         name: String,
         bytes: ByteArray,
     ) {
-        val document = entries()[name] ?: checkNotNull(DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name))
+        val document = entries()[name] ?: checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, name))
         checkNotNull(resolver.openOutputStream(document, "wt")).use { it.write(bytes) }
     }
 
