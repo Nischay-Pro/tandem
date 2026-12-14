@@ -182,16 +182,14 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
         style = tabularTextStyle,
     )
     val taper = UkPension.tapers.last()
-    Text(
+    InlineMessage(
         stringResource(
             Res.string.retirement_limits_uk_note,
             planMoney(taper.thresholdIncomeMinor, UkPension.currency),
             planMoney(taper.adjustedIncomeMinor, UkPension.currency),
             planMoney(UkPension.moneyPurchaseAllowance(drafts.ukYear), UkPension.currency),
         ),
-        color = palette.muted,
-        fontSize = TandemTypography.label,
-        style = tabularTextStyle,
+        InlineMessageKind.INFO,
     )
 }
 

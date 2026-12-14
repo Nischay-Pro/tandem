@@ -126,7 +126,7 @@ internal fun HoldingsCard(
             SectionCardBody {
                 InlineMessage(
                     stringResource(Res.string.accounts_holdings_missing_rates, summary.missingRates.sorted().joinToString(", ")),
-                    InlineMessageKind.INFO,
+                    InlineMessageKind.WARNING,
                 )
             }
         }
@@ -325,7 +325,7 @@ private fun PriceFetchNotice(result: PriceFetchResult) {
         if (result.unknown.isNotEmpty()) {
             InlineMessage(
                 stringResource(Res.string.accounts_holdings_prices_unknown, result.unknown.joinToString(", ")),
-                InlineMessageKind.INFO,
+                InlineMessageKind.WARNING,
             )
         }
     }

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +20,8 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_pensions_au_full
@@ -74,15 +70,13 @@ private fun UkStatePensionHelp(
     if (birthYear != null && UkStatePension.inChangeOver(birthYear)) {
         InlineMessage(stringResource(Res.string.retirement_pensions_uk_change_over, UkStatePension.age(birthYear)), InlineMessageKind.INFO)
     }
-    Text(
+    InlineMessage(
         stringResource(
             Res.string.retirement_pensions_uk_full,
             planYearLabel(UkPension, year).resolve(),
             planMoneyExact(UkStatePension.fullWeeklyIn(year), UkPension.currency),
         ),
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.label,
-        style = tabularTextStyle,
+        InlineMessageKind.INFO,
     )
     TextFieldCard(
         stringResource(Res.string.retirement_pensions_uk_years),
@@ -110,15 +104,13 @@ private fun AgePensionHelp(
     onAmountChange: (String) -> Unit,
 ) {
     val rate = AuAgePension.rateOn(today)
-    Text(
+    InlineMessage(
         stringResource(
             Res.string.retirement_pensions_au_full,
             planMoneyExact(rate.singleMinor, currency),
             planMoneyExact(rate.coupleEachMinor, currency),
         ),
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.label,
-        style = tabularTextStyle,
+        InlineMessageKind.INFO,
     )
     SecondaryButton(stringResource(Res.string.retirement_pensions_au_use_single), Modifier.fillMaxWidth()) {
         onAmountChange((AuAgePension.monthly(rate.singleMinor) / HUNDREDTHS_PER_UNIT).toString())

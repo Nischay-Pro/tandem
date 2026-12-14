@@ -264,7 +264,7 @@ private fun CryptoPriceNotes(
             null -> Unit
         }
         if (result != null && result.unknown.isNotEmpty()) {
-            InlineMessage(stringResource(Res.string.crypto_prices_unknown, result.unknown.joinToString(", ")), InlineMessageKind.INFO)
+            InlineMessage(stringResource(Res.string.crypto_prices_unknown, result.unknown.joinToString(", ")), InlineMessageKind.WARNING)
         }
         if (pricedAt != null) {
             val date = platformFormatDateAtEpochMilliseconds(pricedAt)
