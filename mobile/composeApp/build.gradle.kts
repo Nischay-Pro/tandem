@@ -208,6 +208,7 @@ kotlin {
         implementation(libs.robolectric)
         implementation(libs.windowTesting)
         implementation(libs.konsist)
+        runtimeOnly(libs.jazzer)
       }
     }
   }

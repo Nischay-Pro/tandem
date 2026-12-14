@@ -140,6 +140,41 @@ API (`pnpm api:openapi:check`).
   show the job as skipped. App code changes are left to the weekly run, because
   the job takes over an hour.
 
+## Fuzz testing
+
+[Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzzes the parsers
+that read outside input: watch link frames and envelopes, the watch's Data
+Layer messages, statement files (CSV, OFX and QIF), order history files, server
+addresses and recovery key QR codes. Each target is a `*Fuzzer` object with a
+`fuzzerTestOneInput` function in a module's JVM or Android-host tests. A parser
+may fail only with its own documented exception, and where it has an encoder
+the target also checks the round trip.
+
+- **Seeds run as tests:** each target's seeds are in
+  `src/<test source set>/resources/fuzz/<target>/`, and `FuzzSeedsTest` runs
+  them with the ordinary tests. Add a crashing input to that folder to keep the
+  fix covered.
+- **CI:** `fuzz.yml` runs ClusterFuzzLite for 10 minutes on Monday, Wednesday
+  and Friday, and for 5 minutes on pull requests that change a fuzzed parser.
+  Gradle compiles the targets, and `.clusterfuzzlite/build.sh` wraps each one
+  for Jazzer. A crash fails the job and keeps its input as the `fuzz-crashes`
+  artifact for 5 days. A new target needs a line in `build.sh` and a seed
+  folder.
+- **Locally:** with Java 25, build the module's classpath from `mobile/` and
+  fuzz one target. Jazzer adds new inputs to the corpus folder, so start from
+  a copy of the seeds, and it writes a `crash-*` file when a check fails.
+
+  ```sh
+  ./gradlew :watch-protocol:fuzzBundle
+  bundle=watch-protocol/build/fuzz-bundle
+  mkdir -p /tmp/link-frame
+  cp watch-protocol/src/jvmTest/resources/fuzz/link_frame/* /tmp/link-frame/
+  java -XX:+EnableDynamicAgentLoading -cp "$bundle/lib/*:$bundle/classes" \
+    com.code_intelligence.jazzer.Jazzer \
+    --target_class=app.tandemforactual.watch.link.LinkFrameFuzzer \
+    -max_total_time=60 /tmp/link-frame
+  ```
+
 ## Test APK for pull requests
 
 When a pull request changes `mobile/`, CI also builds a debug APK of the phone

@@ -121,3 +121,17 @@ updates:
       api-docker-updates:
         patterns:
           - "*"
+
+  - package-ecosystem: docker
+    directory: /.clusterfuzzlite
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "08:00"
+      timezone: America/Los_Angeles
+    cooldown:
+      default-days: 7
+    groups:
+      fuzz-docker-updates:
+        patterns:
+          - "*"

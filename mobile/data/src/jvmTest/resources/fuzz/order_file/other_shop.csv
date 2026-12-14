@@ -1,0 +1,6 @@
+Order Number,Order Date,Item,Price,Qty,Order Total,Payment Method,Ship Date
+T1,11/01/2026,Shirt,10.00,2,32.40,Visa ending 4321,11/02/2026
+T1,11/01/2026,Socks,5.00,1,32.40,Visa ending 4321,11/04/2026
+T2,13.11.2026,Shirt,-10.00,1,,Visa ending 4321,
+T3,11/05/26,,"1.234,56",1,,Gift card,
+bad,someday,Pen,1.00,1,,,
