@@ -49,17 +49,20 @@ them.
 
 The commit and the status come from the **In Tandem We Trust** GitHub App
 (`in-tandem-we-trust[bot]`), installed on this repository only. Its key is kept
-in the `tandem-bot` environment, which only the workflow's commit job uses, and
-that job mints a short-lived token only after every script has run. **Required
-CI** accepts the status only when the App posted it: any workflow can post
-statuses as `github-actions[bot]`, but only this job holds the App's key.
-Required CI also fails if anything under `.github/` other than that commit job
+in the `tandem-bot` environment, which only the workflow's commit job and the
+weekly baseline profile's refresh job use. Each mints a short-lived token only
+after every script has run. The refresh job runs only on main and asks only for
+contents and pull requests, so it can push the profile branch and open a pull
+request that CI runs on. **Required CI** accepts the status only when the App
+posted it: any workflow can post statuses as `github-actions[bot]`, but only
+those two jobs hold the App's key, and only the commit job asks for statuses.
+Required CI also fails if anything under `.github/` other than those two jobs
 mentions `TANDEM_BOT_` or the `tandem-bot` environment, if any expression reads
 secrets or variables other than as `secrets.NAME` or `vars.NAME` (finding where
 an expression ends as the runner does, and failing one that never ends), if an
 environment name is neither plain text nor a single expression that is the whole
 name and only chooses a literal by comparing `github.actor`, `github.event_name`
-or `github.ref` with one, if any of those literals outside that job names the
+or `github.ref` with one, if any of those literals outside those jobs names the
 `tandem-bot` environment, if `secrets: inherit` calls anything but a local
 workflow, or if those keys or `inherit` are spelled in another case
 (`scripts/check-bot-key-usage.py`, run with a hash-pinned PyYAML). That stops
