@@ -15,10 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-<<<<<<< HEAD
-=======
-import app.tandemforactual.data.planning.RetirementIncome
->>>>>>> 4ab9eab33 (fix(math): fix Monte Carlo FX conversion, debt/deposit/UK pension & INT() math)
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementProgress
