@@ -6,6 +6,8 @@ guard    fails unless a metadata file and keyring only add to a base: the same s
 merge    adds what a fresh regeneration recorded to the base files, narrowing Gradle's group regexes to the exact
          groups each key signed.
 signers  lists the group and signing key of every signature file in a Gradle module cache.
+verify   checks downloaded artifacts as Gradle would: against their recorded checksums, otherwise against a signature
+         by a key the metadata trusts for them and doesn't ignore.
 """
 
 from __future__ import annotations
@@ -14,8 +16,11 @@ import argparse
 import base64
 import copy
 import hashlib
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -465,6 +470,141 @@ def key_node(key, scopes):
     return Node("trusted-key", [("id", key)], [Node("trusting", list(item)) for item in scopes])
 
 
+SCOPE_ATTRIBUTES = {"group", "name", "version", "file", "regex"}
+GPG_TIMEOUT_SECONDS = 60
+
+
+def scope_covers(item, group, name, version, file):
+    values = dict(item)
+    if "group" not in values or not set(values) <= SCOPE_ATTRIBUTES:
+        return False
+    regex = values.get("regex") == "true"
+    for key, actual in (("group", group), ("name", name), ("version", version), ("file", file)):
+        pattern = values.get(key)
+        if pattern is not None and not (re.fullmatch(pattern, actual) if regex else pattern == actual):
+            return False
+    return True
+
+
+def find_artifact(metadata, group, name, version, file):
+    for node in metadata.components.children:
+        if component_key(node) == (group, name, version):
+            return next((artifact for artifact in node.children if artifact.get("name") == file), None)
+    return None
+
+
+def checksums(metadata, group, name, version, file):
+    artifact = find_artifact(metadata, group, name, version, file)
+    return [node.get("value") for node in artifact.children if node.tag == "sha256"] if artifact else []
+
+
+def trusted_signer(metadata, group, name, version, file, signatures):
+    """The trusted key among (signing key, primary key) fingerprint pairs, or None."""
+    artifact = find_artifact(metadata, group, name, version, file)
+    ignored = [dict(entry)["id"].upper() for entry in ignored_keys(metadata.configuration) + ignored_keys(artifact)]
+    keys = trusted_keys(metadata)
+    for pair in signatures:
+        pair = [fingerprint.upper() for fingerprint in pair]
+        if not all(FINGERPRINT.fullmatch(fingerprint) for fingerprint in pair):
+            continue
+        if any(fingerprint.endswith(key) for fingerprint in pair for key in ignored):
+            continue
+        for fingerprint in pair:
+            if any(scope_covers(item, group, name, version, file) for item in keys.get(fingerprint, [])):
+                return fingerprint
+    return None
+
+
+def gpg_keyring(text):
+    """The keyring as binary OpenPGP, each key given a placeholder user ID because gpg won't import keys without one."""
+    output = bytearray()
+    for key, chunk in key_blocks(text):
+        found = False
+        for tag, body in armored_packets(chunk):
+            output += bytes([0xC0 | tag, 0xFF]) + len(body).to_bytes(4, "big") + body
+            if tag == 6 and not found:
+                output += bytes([0xC0 | 13, 1]) + b"x"
+                found = True
+        if not found:
+            fail(f"key {key} has no primary key packet")
+    return bytes(output)
+
+
+def keyring_fingerprints(text):
+    return sorted(set(keyring_primaries(text).values()))
+
+
+def gpg(home, *arguments, data=None):
+    try:
+        return subprocess.run(
+            ["gpg", "--homedir", home, "--batch", "--allow-non-selfsigned-uid", *arguments],
+            input=data,
+            capture_output=True,
+            check=False,
+            timeout=GPG_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        fail(f"gpg {' '.join(arguments)} took longer than {GPG_TIMEOUT_SECONDS} seconds")
+
+
+def import_keyring(home, text):
+    imported = gpg(home, "--import", data=gpg_keyring(text))
+    if imported.returncode != 0:
+        fail(f"gpg couldn't import the keyring: {imported.stderr.decode(errors='replace').strip()}")
+    listed = gpg(home, "--with-colons", "--list-keys").stdout.decode().splitlines()
+    primaries = sorted(
+        {listed[index + 1].split(":")[9] for index, line in enumerate(listed[:-1]) if line.startswith("pub:")}
+    )
+    if primaries != keyring_fingerprints(text):
+        fail("gpg didn't import exactly the keys in the keyring")
+
+
+def signatures(home, path):
+    result = gpg(home, "--status-fd", "1", "--verify", f"{path}.asc", path)
+    return [
+        (fields[2], fields[-1])
+        for fields in (line.split() for line in result.stdout.decode(errors="replace").splitlines())
+        if fields[:2] == ["[GNUPG:]", "VALIDSIG"]
+    ]
+
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify(metadata, keyring_text, requests):
+    """Returns the paths of (group, name, version, file, path) requests that fail verification."""
+    with tempfile.TemporaryDirectory() as home:
+        os.chmod(home, 0o700)
+        try:
+            import_keyring(home, keyring_text)
+            return [path for *coordinates, path in requests if not verified(metadata, home, *coordinates, path)]
+        finally:
+            for command in (["--kill", "all"], ["--remove-socketdir"]):
+                try:
+                    subprocess.run(
+                        ["gpgconf", "--homedir", home, *command],
+                        capture_output=True,
+                        check=False,
+                        timeout=GPG_TIMEOUT_SECONDS,
+                    )
+                except subprocess.TimeoutExpired:
+                    pass
+
+
+def verified(metadata, home, group, name, version, file, path):
+    recorded = checksums(metadata, group, name, version, file)
+    if recorded:
+        return sha256_of(path) in recorded
+    if not os.path.exists(f"{path}.asc"):
+        return False
+    return trusted_signer(metadata, group, name, version, file, signatures(home, path)) is not None
+
+
 def merge(base, generated, signed, primaries):
     """Adds the generated entries to the base, keeping every base entry and its order unchanged."""
     result = copy.deepcopy(base)
@@ -576,6 +716,9 @@ def main(argv=None):
     combine.add_argument("--output-keyring", required=True)
     index = commands.add_parser("signers")
     index.add_argument("cache")
+    check_artifacts = commands.add_parser("verify")
+    check_artifacts.add_argument("metadata")
+    check_artifacts.add_argument("keyring")
     args = parser.parse_args(argv)
     try:
         if args.command == "guard":
@@ -603,6 +746,20 @@ def main(argv=None):
             Path(args.output).write_text(text, encoding="utf-8")
             Path(args.output_keyring).write_text(keyring, encoding="utf-8")
             print("Added the regenerated entries to the base metadata.")
+        elif args.command == "verify":
+            requests = []
+            for line in sys.stdin.read().splitlines():
+                if not line.strip():
+                    continue
+                fields = line.split()
+                if len(fields) != 5:
+                    fail(f"expected group, name, version, file and path, got {line!r}")
+                requests.append(tuple(fields))
+            failed = verify(parse(read(args.metadata)), read(args.keyring), requests)
+            for path in failed:
+                print(path)
+            if failed:
+                sys.exit(3)
         else:
             for group, issuer in signers(args.cache):
                 print(group, issuer)
