@@ -45,16 +45,16 @@ object WatchCodec {
 
     fun decodeResult(bytes: ByteArray): WatchQuickAddResult? = decode(WatchQuickAddResult.serializer(), bytes)
 
-    fun encodeQueue(items: List<PendingQuickAdd>): String = json.encodeToString(PendingQuickAdd.listSerializer, items)
+    fun encodeQueue(items: List<PendingQuickAdd>): String = watchJson.encodeToString(PendingQuickAdd.listSerializer, items)
 
     fun decodeQueue(text: String?): List<PendingQuickAdd> =
-        text?.let { runCatching { json.decodeFromString(PendingQuickAdd.listSerializer, it) }.getOrNull() }.orEmpty()
+        text?.let { runCatching { watchJson.decodeFromString(PendingQuickAdd.listSerializer, it) }.getOrNull() }.orEmpty()
 }
 
 private const val MAX_SYMBOL_LENGTH = 4
 private const val SHORT_NAME = 18
 
-private val json =
+internal val watchJson =
     Json {
         ignoreUnknownKeys = true
         explicitNulls = false
@@ -65,12 +65,12 @@ private fun encodeRaw(summary: WatchSummary): ByteArray = encodeWith(WatchSummar
 private fun <T> encodeWith(
     serializer: KSerializer<T>,
     value: T,
-): ByteArray = json.encodeToString(serializer, value).encodeToByteArray()
+): ByteArray = watchJson.encodeToString(serializer, value).encodeToByteArray()
 
 private fun <T> decode(
     serializer: KSerializer<T>,
     bytes: ByteArray,
-): T? = runCatching { json.decodeFromString(serializer, bytes.decodeToString()) }.getOrNull()
+): T? = runCatching { watchJson.decodeFromString(serializer, bytes.decodeToString()) }.getOrNull()
 
 /** Ever smaller versions: fewer recent transactions, then no extras, then shorter names, then fewer categories. */
 private fun trims(summary: WatchSummary): Sequence<WatchSummary> =

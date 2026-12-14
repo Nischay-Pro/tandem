@@ -1,0 +1,53 @@
+package app.tandemforactual.watch.link
+
+internal const val LINK_VERSION = 1
+
+internal const val FRAME_LENGTH_BYTES = 2
+internal const val MAX_FRAME_BYTES = 16 * 1024
+internal const val BYTE_MASK = 0xff
+internal const val HEX_RADIX = 16
+
+internal const val KEY_BYTES = 32
+internal const val NONCE_BYTES = 32
+internal const val LINK_ID_BYTES = 16
+internal const val PUBLIC_KEY_BYTES = 65
+internal const val UNCOMPRESSED_POINT: Byte = 4
+internal const val WATCH_TO_PHONE = 1
+internal const val PHONE_TO_WATCH = 2
+
+internal const val CODE_HASH_BYTES = 4
+internal const val CODE_MODULUS = 1_000_000L
+internal const val MAX_PAIRING_ATTEMPTS = 3
+
+internal const val CONNECT_TIMEOUT_MS = 6_000L
+internal const val HANDSHAKE_TIMEOUT_MS = 3_000L
+internal const val SUMMARY_TIMEOUT_MS = 5_000L
+internal const val QUICK_ADD_TIMEOUT_MS = 20_000L
+internal const val UNLINK_TIMEOUT_MS = SUMMARY_TIMEOUT_MS
+internal const val PONG_TIMEOUT_MS = SUMMARY_TIMEOUT_MS
+internal const val PING_INTERVAL_MS = 45_000L
+internal const val IDLE_TIMEOUT_MS = 10_000L
+internal const val SUBSCRIBED_IDLE_TIMEOUT_MS = PING_INTERVAL_MS + PONG_TIMEOUT_MS
+internal const val PAIRING_CONFIRM_TIMEOUT_MS = 60_000L
+internal const val SERVER_EVENT_BUFFER = 16
+internal const val MAX_CONNECTIONS = 4
+
+internal const val ENVELOPE_TYPE = "t"
+internal const val ENVELOPE_ID = "id"
+internal const val ENVELOPE_BODY = "b"
+
+private const val LABEL = "tandem-watch-link/v1/"
+internal const val COMMIT_LABEL = LABEL + "commit"
+internal const val CODE_LABEL = LABEL + "code"
+internal const val PAIR_TRANSCRIPT_LABEL = LABEL + "pair-transcript"
+internal const val LINK_KEY_LABEL = LABEL + "link-key"
+internal const val CONFIRM_KEY_LABEL = LABEL + "confirm-key"
+internal const val WATCH_CONFIRM_LABEL = LABEL + "confirm-watch"
+internal const val PHONE_CONFIRM_LABEL = LABEL + "confirm-phone"
+internal const val SESSION_TRANSCRIPT_LABEL = LABEL + "session-transcript"
+internal const val WATCH_TO_PHONE_KEY_LABEL = LABEL + "session-watch-to-phone"
+internal const val PHONE_TO_WATCH_KEY_LABEL = LABEL + "session-phone-to-watch"
+internal const val FINISH_KEY_LABEL = LABEL + "finish-key"
+internal const val WATCH_FINISH_LABEL = LABEL + "finish-watch"
+internal const val PHONE_FINISH_LABEL = LABEL + "finish-phone"
+internal const val SUMMARY_TAG_LABEL = LABEL + "summary-tag"
