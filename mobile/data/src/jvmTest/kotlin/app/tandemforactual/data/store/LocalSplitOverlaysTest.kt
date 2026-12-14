@@ -161,6 +161,49 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun shrinkingALocalSplitRemovesExcessSyntheticChildOverlays() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val splitJson =
+                    """{"id":"tx-local","account":"checking","date":"2026-11-20","amount":-4000,"isParent":true,""" +
+                        """"subtransactions":[{"amount":-2500,"category":"cat-a"},{"amount":-1500,"category":"cat-b"}]}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -4_000L, null)
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "op-create-split",
+                        idempotencyKey = "idem-create-split",
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "tx-local",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = splitJson,
+                        optimisticJson = splitJson,
+                        createdAtEpochMs = 100L,
+                        optimisticProjection = projection,
+                    ),
+                )
+                assertEquals(2, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-local").size)
+
+                val reducedSplitJson =
+                    """{"id":"tx-local","account":"checking","date":"2026-11-20","amount":-4000,"isParent":true,""" +
+                        """"subtransactions":[{"id":"tx-local:split:0","amount":-4000,"category":"cat-a"}]}"""
+                repository.applyLocalOverlay(
+                    database.budgetRecordDao(),
+                    database.budgetRecordDao().find(BUDGET, "transaction", "tx-local"),
+                    updateWrite("op-shrink", "tx-local", reducedSplitJson, projection),
+                )
+                assertEquals(1, database.budgetRecordDao().findSplitChildren(BUDGET, "tx-local").size)
+                assertEquals(-4_000L, repository.readAccountBalance(BUDGET, "checking"))
+            } finally {
+                database.close()
+            }
+        }
+
     private suspend fun seedSyncedSplit(repository: LocalBudgetRepository) {
         repository.applySnapshot(
             BUDGET,
