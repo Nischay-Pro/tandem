@@ -328,7 +328,7 @@ export function checkVersions(repoRoot = root) {
     );
   const versions = {
     node: getSource("mise.toml", get("mise.toml"), /^node\s*=\s*"([^"]+)"/m),
-    pnpm: packageJson.packageManager?.match(/^pnpm@(.+)$/)?.[1],
+    pnpm: packageJson.packageManager?.match(/^pnpm@([^+]+)(?:\+|$)/)?.[1],
     postgres: getSource(
       "deploy/docker-compose.yml",
       production,
@@ -380,8 +380,6 @@ export function checkVersions(repoRoot = root) {
     [".node-version", /^([\d.]+)/, versions.node],
     ["services/api/Dockerfile", /^FROM node:([\d.]+)-/m, versions.node],
     ["services/api/Dockerfile.dev", /^FROM node:([\d.]+)-/m, versions.node],
-    ["services/api/Dockerfile", /pnpm@([\d.]+)/, versions.pnpm],
-    ["services/api/Dockerfile.dev", /pnpm@([\d.]+)/, versions.pnpm],
     [
       ".github/actions/setup-mobile-build/action.yml",
       /version:\s*([\d.]+)/,

@@ -29,7 +29,7 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
   --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \
   "$node_image" sh -ec '
     if [ ! -d services/api/node_modules/@actual-app/api ]; then
-      npm install --global --silent pnpm@12.16.1
+      sh scripts/install-corepack.sh
       pnpm install --silent --frozen-lockfile --filter @tandem-for-actual/api
     fi
     node scripts/actual-fixtures/seed-parity.mjs

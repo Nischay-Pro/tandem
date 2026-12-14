@@ -1,7 +1,8 @@
 FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
 
 WORKDIR /workspace
-RUN npm install --global --allow-scripts=pnpm pnpm@12.16.1
+COPY scripts/install-corepack.sh /tmp/install-corepack.sh
+RUN sh /tmp/install-corepack.sh && rm /tmp/install-corepack.sh
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY services/api/package.json services/api/package.json
