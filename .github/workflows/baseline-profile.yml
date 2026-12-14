@@ -35,10 +35,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: tandem-bot
     permissions:
-      actions: write
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,9 +50,18 @@ jobs:
           name: baseline-profile
           path: mobile/androidApp/src/release/generated/baselineProfiles
 
+      - name: Mint the bot token
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TANDEM_BOT_CLIENT_ID || secrets.TANDEM_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.TANDEM_BOT_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Open a pull request when the profile changed
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
           BRANCH: chore/baseline-profile-refresh
         run: |
           set -euo pipefail
@@ -62,8 +70,8 @@ jobs:
             echo "The baseline profile matches main."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "in-tandem-we-trust[bot]"
+          git config user.email "368575387+in-tandem-we-trust[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
           git add "$profiles"
           git commit -m "build(mobile): refresh the baseline profile"
@@ -82,4 +90,3 @@ jobs:
               exit 0
             fi
           fi
-          gh workflow run ci.yml --ref "$BRANCH"
