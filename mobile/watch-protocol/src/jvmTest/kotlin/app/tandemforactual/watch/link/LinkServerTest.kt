@@ -24,6 +24,9 @@ class LinkServerTest {
         val keys = MemoryKeys()
         val server = LinkServer(handler, keys, FixedEntropy(nextSeed()), currentLinkVersions)
         val client = LinkClient(loopback, FixedEntropy(nextSeed()), currentLinkVersions)
+        val relay = Relay()
+
+        suspend fun pair(): LinkCredentials = client.pair(PairingMethod.QR_CODE, relay::show)
 
         init {
             scope.backgroundScope.launch { server.accept(loopback.incoming) }
@@ -34,8 +37,8 @@ class LinkServerTest {
     fun aFailingHandlerEndsOnlyItsOwnConnection() =
         runTest {
             val rig = Accepting(this)
-            rig.server.openPairing { true }
-            val credentials = rig.client.pair { true }
+            rig.server.openPairing(rig.relay::proof)
+            val credentials = rig.pair()
             val subscribed = CompletableDeferred<Unit>()
             val other =
                 async {
@@ -90,7 +93,9 @@ class LinkServerTest {
 
                     override fun close() = phone.close()
                 }
-            PlainChannel(watch).send(PairHello(listOf(1, 1), ByteArray(KEY_BYTES)))
+            PlainChannel(
+                watch,
+            ).send(PairHello(listOf(1, 1), ByteArray(SHA256_BYTES), PairingMethod.QR_CODE, ByteArray(KEM_PUBLIC_KEY_BYTES)))
 
             assertEquals(LinkFailure.CLOSED, server.serve(broken))
         }
@@ -99,17 +104,15 @@ class LinkServerTest {
     fun connectionsBeyondTheCapAreToldThePhoneIsBusy() =
         runTest {
             val rig = Accepting(this)
-            rig.server.openPairing { true }
+            rig.server.openPairing(rig.relay::proof)
             repeat(MAX_CONNECTIONS) { rig.loopback.open() }
             delay(1)
 
-            assertEquals(LinkFailure.BUSY, assertFailsWith<LinkException> { rig.client.pair { true } }.failure)
+            assertEquals(LinkFailure.BUSY, assertFailsWith<LinkException> { rig.pair() }.failure)
             delay(HANDSHAKE_TIMEOUT_MS)
             assertEquals(
                 KEY_BYTES,
-                rig.client
-                    .pair { true }
-                    .key.size,
+                rig.pair().key.size,
             )
             assertTrue(rig.keys.stored.isNotEmpty())
         }
@@ -121,12 +124,10 @@ class LinkServerTest {
             repeat(MAX_CONNECTIONS + 1) { rig.loopback.open() }
             delay(HANDSHAKE_TIMEOUT_MS + 1)
 
-            rig.server.openPairing { true }
+            rig.server.openPairing(rig.relay::proof)
             assertEquals(
                 KEY_BYTES,
-                rig.client
-                    .pair { true }
-                    .key.size,
+                rig.pair().key.size,
             )
         }
 }

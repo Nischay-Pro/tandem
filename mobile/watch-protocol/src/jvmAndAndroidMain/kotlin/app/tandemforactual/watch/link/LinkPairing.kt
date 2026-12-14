@@ -6,9 +6,8 @@ internal class PairingShare(
     val nonce: ByteArray,
 )
 
-/** What both sides derive once the commitment is open: the code to compare, the link key and the confirmation MACs. */
+/** What both sides derive once the commitment is open and the QR secret or the code's J-PAKE key is known. */
 internal class PairingSecrets(
-    val code: String,
     val linkKey: ByteArray,
     private val confirmKey: ByteArray,
     private val transcript: ByteArray,
@@ -16,82 +15,153 @@ internal class PairingSecrets(
     fun confirmation(label: String): ByteArray = hmac(confirmKey, label.encodeToByteArray() + transcript)
 }
 
-internal fun pairingCommit(share: PairingShare): ByteArray = sha256(COMMIT_LABEL.encodeToByteArray() + share.key + share.nonce)
+/** The watch's commitment to its ECDH point, nonce and ML-KEM public key. */
+internal fun pairingCommit(
+    share: PairingShare,
+    kemKey: ByteArray,
+): ByteArray = sha256(COMMIT_LABEL.encodeToByteArray() + share.key + share.nonce + kemKey)
 
-internal fun pairingCode(
-    watch: PairingShare,
-    phone: PairingShare,
-): String {
-    val hash = sha256(CODE_LABEL.encodeToByteArray() + watch.key + phone.key + watch.nonce + phone.nonce)
-    val value = (0 until CODE_HASH_BYTES).fold(0L) { total, i -> (total shl Byte.SIZE_BITS) or (hash[i].toLong() and BYTE_MASK.toLong()) }
-    return (value % CODE_MODULUS).toString().padStart(CODE_MODULUS.toString().length - 1, '0')
+/** A fresh code for the watch to show, [CODE_LENGTH] symbols of [CODE_ALPHABET]. */
+internal fun randomCode(entropy: LinkEntropy): String {
+    val bytes = entropy.nextBytes(CODE_BYTES)
+    val value = bytes.fold(0L) { total, byte -> (total shl Byte.SIZE_BITS) or (byte.toLong() and BYTE_MASK.toLong()) }
+    return String(
+        CharArray(CODE_LENGTH) {
+            CODE_ALPHABET[(value shr (CODE_SYMBOL_BITS * (CODE_LENGTH - 1 - it))).toInt() and CODE_SYMBOL_MASK]
+        },
+    )
 }
 
-/** Secrets bound to everything both sides said: the offered range, the commitment, the chosen version and the link id. */
+/** [typed] as the code it was meant to be: any case, without spaces or dashes, with lookalike letters read as digits. */
+internal fun typedCode(typed: String): String =
+    typed
+        .uppercase()
+        .filterNot { it in CODE_SEPARATORS }
+        .map { CODE_LOOKALIKES[it] ?: it }
+        .joinToString("")
+
+internal fun isCode(text: String): Boolean = text.length == CODE_LENGTH && text.all { it in CODE_ALPHABET }
+
+/**
+ * Keys from [exchanged], the ECDH secret followed by the ML-KEM secret, and [proof], salted with a transcript of
+ * everything both sides said: the method, the offered range, the commitment, the ML-KEM key and ciphertext, the chosen
+ * version, both shares and the link id. [proof] is the QR code's secret or the J-PAKE keying material of the typed code,
+ * so only a side that knows the secret or the code can confirm.
+ */
 internal fun pairingSecrets(
-    shared: ByteArray,
+    exchanged: ByteArray,
     hello: PairHello,
     offer: PairKey,
     watch: PairingShare,
+    proof: ByteArray,
 ): PairingSecrets {
-    val phone = PairingShare(offer.key, offer.nonce)
-    val salt = watch.nonce + phone.nonce
-    val keys = watch.key + phone.key
     val versions = hello.versions.fold(intBytes(offer.version)) { bytes, offered -> bytes + intBytes(offered) }
     val transcript =
         sha256(
-            PAIR_TRANSCRIPT_LABEL.encodeToByteArray() + versions + hello.commit + keys + salt + offer.linkId.encodeToByteArray(),
+            PAIR_TRANSCRIPT_LABEL.encodeToByteArray() + hello.method.id + versions + hello.commit + hello.kemKey + offer.ciphertext +
+                watch.key + offer.key + watch.nonce + offer.nonce + offer.linkId.encodeToByteArray(),
         )
+    val none = ByteArray(0)
     return PairingSecrets(
-        code = pairingCode(watch, phone),
-        linkKey = hkdf(shared, salt, LINK_KEY_LABEL, keys),
-        confirmKey = hkdf(shared, salt, CONFIRM_KEY_LABEL, keys),
+        linkKey = hkdf(exchanged + proof, transcript, LINK_KEY_LABEL, none),
+        confirmKey = hkdf(exchanged + proof, transcript, CONFIRM_KEY_LABEL, none),
         transcript = transcript,
     )
 }
 
-/** The watch's half of pairing: commit, learn the phone's share, reveal, then confirm the code both ways. */
-internal suspend fun watchPairing(
-    channel: PlainChannel,
-    entropy: LinkEntropy,
+/**
+ * The watch's half of pairing: commit, learn the phone's share, reveal, [show] the QR code or the code, and confirm. It
+ * keeps the link only once the phone's confirmation proves the phone knows the QR secret or the code.
+ */
+internal suspend fun PlainChannel.watchPairing(
+    environment: PairingEnvironment,
     versions: VersionRange,
-    confirm: suspend (String) -> Boolean,
+    method: PairingMethod,
+    show: (String) -> Unit,
 ): LinkCredentials {
-    val keyPair = entropy.newKeyPair()
-    val own = PairingShare(keyPair.publicKey, entropy.nextBytes(NONCE_BYTES))
-    val hello = PairHello(versions.toList(), pairingCommit(own))
-    channel.send(hello)
-    val offer = timed(HANDSHAKE_TIMEOUT_MS) { channel.expect { it as? PairKey } }
+    val keyPair = environment.entropy.newKeyPair()
+    val kem = newKemKeyPair(environment.entropy)
+    val own = PairingShare(keyPair.publicKey, environment.entropy.nextBytes(NONCE_BYTES))
+    val hello = PairHello(versions.toList(), pairingCommit(own, kem.publicKey), method, kem.publicKey)
+    send(hello)
+    val offer = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairKey } }
     if (offer.version !in versions.min..versions.max) linkFailure(LinkFailure.MALFORMED)
-    channel.send(PairReveal(own.key, own.nonce))
-    val secrets = pairingSecrets(sharedSecret(keyPair, offer.key), hello, offer, own)
-    if (!timed(PAIRING_CONFIRM_TIMEOUT_MS) { confirm(secrets.code) }) linkFailure(LinkFailure.REJECTED)
-    channel.send(PairConfirm(secrets.confirmation(WATCH_CONFIRM_LABEL)))
-    val answer = timed(PAIRING_CONFIRM_TIMEOUT_MS) { channel.expect { it as? PairConfirm } }
+    send(PairReveal(own.key, own.nonce))
+    val proof =
+        when (method) {
+            PairingMethod.QR_CODE -> {
+                PairingQr(
+                    environment.entropy.nextBytes(PAIRING_SECRET_BYTES),
+                    hello.commit,
+                ).also { show(it.encode()) }.secret
+            }
+
+            PairingMethod.TYPED_CODE -> {
+                watchCodeKey(environment, show)
+            }
+        }
+    val exchanged = sharedSecret(keyPair, offer.key) + kem.decapsulate(offer.ciphertext)
+    val secrets = pairingSecrets(exchanged, hello, offer, own, proof)
+    send(PairConfirm(secrets.confirmation(WATCH_CONFIRM_LABEL)))
+    val answer = timed(PAIRING_ANSWER_TIMEOUT_MS) { expect { it as? PairConfirm } }
     if (!answer.mac.sameAs(secrets.confirmation(PHONE_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
     return LinkCredentials(offer.linkId, secrets.linkKey)
 }
 
-/** The phone's half: offer a share and a new link id, check the watch's commitment, then confirm the code both ways. */
-internal suspend fun phonePairing(
-    channel: PlainChannel,
+private suspend fun PlainChannel.watchCodeKey(
+    environment: PairingEnvironment,
+    show: (String) -> Unit,
+): ByteArray {
+    val code = randomCode(environment.entropy)
+    val pake = Pake(PAKE_WATCH_ID, PAKE_PHONE_ID, code, environment)
+    show(code)
+    send(pake.round1())
+    val first = timed(PAIRING_ANSWER_TIMEOUT_MS) { expect { it as? PakeRound1 } }
+    val second = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PakeRound2 } }
+    send(pake.round2(first))
+    return pake.key(second)
+}
+
+/**
+ * The phone's half: offer a share and a new link id, check the watch's commitment, take the user's [proof], check the
+ * watch's confirmation, [keep] the link, and only then confirm back.
+ */
+internal suspend fun PlainChannel.phonePairing(
     hello: PairHello,
     version: Int,
-    entropy: LinkEntropy,
-    approve: suspend (String) -> Boolean,
-): LinkCredentials {
-    val keyPair = entropy.newKeyPair()
-    val own = PairingShare(keyPair.publicKey, entropy.nextBytes(NONCE_BYTES))
-    val linkId = entropy.nextBytes(LINK_ID_BYTES).toHex()
-    val offer = PairKey(version, own.key, own.nonce, linkId)
-    channel.send(offer)
-    val reveal = timed(HANDSHAKE_TIMEOUT_MS) { channel.expect { it as? PairReveal } }
+    environment: PairingEnvironment,
+    proof: suspend (PairingMethod) -> String?,
+    keep: suspend (LinkCredentials) -> Unit,
+) {
+    val keyPair = environment.entropy.newKeyPair()
+    val kem = encapsulate(hello.kemKey, environment.entropy)
+    val own = PairingShare(keyPair.publicKey, environment.entropy.nextBytes(NONCE_BYTES))
+    val offer = PairKey(version, own.key, own.nonce, environment.entropy.nextBytes(LINK_ID_BYTES).toHex(), kem.ciphertext)
+    send(offer)
+    val reveal = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairReveal } }
     val watch = PairingShare(reveal.key, reveal.nonce)
-    if (!pairingCommit(watch).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
-    val secrets = pairingSecrets(sharedSecret(keyPair, watch.key), hello, offer, watch)
-    if (!timed(PAIRING_CONFIRM_TIMEOUT_MS) { approve(secrets.code) }) linkFailure(LinkFailure.REJECTED)
-    channel.send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
-    val answer = timed(PAIRING_CONFIRM_TIMEOUT_MS) { channel.expect { it as? PairConfirm } }
+    if (!pairingCommit(watch, hello.kemKey).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
+    val ask = suspend { timed(PAIRING_PROOF_TIMEOUT_MS) { proof(hello.method).orEmpty() }.ifEmpty { linkFailure(LinkFailure.REJECTED) } }
+    val given =
+        when (hello.method) {
+            PairingMethod.QR_CODE -> decodePairingQr(ask())?.takeIf { it.commit.sameAs(hello.commit) }?.secret
+            PairingMethod.TYPED_CODE -> phoneCodeKey(environment, ask)
+        } ?: linkFailure(LinkFailure.AUTHENTICATION)
+    val secrets = pairingSecrets(sharedSecret(keyPair, watch.key) + kem.secret, hello, offer, watch, given)
+    val answer = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairConfirm } }
     if (!answer.mac.sameAs(secrets.confirmation(WATCH_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
-    return LinkCredentials(linkId, secrets.linkKey)
+    keep(LinkCredentials(offer.linkId, secrets.linkKey))
+    send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
+}
+
+private suspend fun PlainChannel.phoneCodeKey(
+    environment: PairingEnvironment,
+    ask: suspend () -> String,
+): ByteArray? {
+    val first = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PakeRound1 } }
+    val code = typedCode(ask()).takeIf { isCode(it) } ?: return null
+    val pake = Pake(PAKE_PHONE_ID, PAKE_WATCH_ID, code, environment)
+    send(pake.round1())
+    send(pake.round2(first))
+    return pake.key(timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PakeRound2 } })
 }

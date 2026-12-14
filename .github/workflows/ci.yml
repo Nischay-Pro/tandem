@@ -795,7 +795,7 @@ jobs:
           name: ios-simulator-app
           path: ${{ runner.temp }}/TandemForActual-simulator.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
       - name: Upload Xcode simulator test results
         if: failure()

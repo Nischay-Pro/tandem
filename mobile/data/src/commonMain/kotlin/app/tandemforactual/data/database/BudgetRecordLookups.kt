@@ -109,4 +109,21 @@ interface BudgetRecordLookups {
         recordType: String,
         recordId: String,
     ): BudgetRecordEntity?
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND (
+        (localJson IS NOT NULL AND json_valid(localJson) = 1
+          AND COALESCE(json_extract(localJson, '$.parentId'), json_extract(localJson, '$.parent_id')) = :parentId)
+        OR (remoteJson IS NOT NULL AND json_valid(remoteJson) = 1
+          AND COALESCE(json_extract(remoteJson, '$.parentId'), json_extract(remoteJson, '$.parent_id')) = :parentId)
+      )
+    """,
+    )
+    suspend fun findSplitChildren(
+        budgetId: String,
+        parentId: String,
+    ): List<BudgetRecordEntity>
 }

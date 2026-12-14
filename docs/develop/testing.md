@@ -145,7 +145,8 @@ API (`pnpm api:openapi:check`).
 When a pull request changes `mobile/`, CI also builds a debug APK of the phone
 app and keeps it for 7 days. Once CI finishes, a comment on the pull request
 links to it with a QR code to scan from the phone, and later runs update that
-comment. Download it while signed in to GitHub.
+comment and delete the pull request's older test APKs. Download it while signed
+in to GitHub.
 
 The APK uses the debug package name (`.localtest`), so it installs next to the
 store and nightly apps, and its version name ends in `-pr` and the pull request

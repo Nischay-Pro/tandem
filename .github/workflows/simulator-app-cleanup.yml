@@ -1,0 +1,42 @@
+name: "CI: keep the newest simulator app"
+
+# Main's CI keeps the iOS simulator app for the screenshots workflow, which only needs the newest one. This deletes the
+# copies from earlier runs once a passing main run has kept one. It never checks out code.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] reads run metadata only and never checks out or runs code
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: simulator-app-cleanup
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Delete older simulator apps
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the simulator apps from earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          kept="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?name=ios-simulator-app" \
+            --jq '[.artifacts[] | select(.expired | not)] | length')"
+          if [[ "$kept" == 0 ]]; then
+            echo "This run kept no simulator app, so the older ones stay."
+            exit 0
+          fi
+          gh api --paginate -X GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name=ios-simulator-app -f per_page=100 \
+            --jq ".artifacts[] | select(.expired | not) | select(.workflow_run.id < $RUN_ID) | .id" |
+            while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --silent
+            done

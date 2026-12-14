@@ -118,7 +118,14 @@ class LinkHandshakeTest {
             val rig = Rig(this)
             val credentials = rig.pair()
             rig.outcomes.receive()
-            val hello = Hello(listOf(1, 1), credentials.linkId, ByteArray(NONCE_BYTES), testKeyPair(ByteArray(32) { 3 }).publicKey)
+            val hello =
+                Hello(
+                    listOf(1, 1),
+                    credentials.linkId,
+                    ByteArray(NONCE_BYTES),
+                    testKeyPair(ByteArray(32) { 3 }).publicKey,
+                    newKemKeyPair(FixedEntropy(nextSeed())).publicKey,
+                )
             val connection = rig.loopback.open()
             PlainChannel(connection).send(hello)
 
@@ -198,7 +205,9 @@ class LinkHandshakeTest {
         runTest {
             val rig = Rig(this)
             rig.server.openPairing { awaitCancellation() }
-            PlainChannel(rig.loopback.open()).send(PairHello(listOf(1, 1), ByteArray(KEY_BYTES)))
+            PlainChannel(
+                rig.loopback.open(),
+            ).send(PairHello(listOf(1, 1), ByteArray(SHA256_BYTES), PairingMethod.QR_CODE, ByteArray(KEM_PUBLIC_KEY_BYTES)))
 
             assertEquals(LinkFailure.TIMEOUT, rig.outcomes.receive())
         }

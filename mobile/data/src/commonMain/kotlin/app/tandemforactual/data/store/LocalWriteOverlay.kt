@@ -54,7 +54,9 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
             amountMinor = null,
             budgetMonth = null,
         )
-    dao.put(base.withProjection(request.optimisticProjection).withOptimisticDetails(request))
+    val updated = base.withProjection(request.optimisticProjection).withOptimisticDetails(request)
+    dao.put(updated)
+    applySplitChildOverlays(dao, updated, request)
 }
 
 private fun BudgetRecordEntity.withProjection(projection: LocalRecordProjection?): BudgetRecordEntity =

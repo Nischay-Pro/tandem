@@ -1,8 +1,8 @@
 name: "CI: PR test APK comment"
 
 # CI builds a debug APK for pull requests that change mobile code. This posts its download link and a QR code in one
-# comment that updates in place. It runs separately so the write token never meets PR code: it only reads the API and
-# never downloads the APK or checks out the pull request.
+# comment that updates in place, and deletes the pull request's older test APKs. It runs separately so the write token
+# never meets PR code: it only uses the API and never downloads the APK or checks out the pull request.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] reads run metadata only; never checks out or runs PR code
     workflows: [CI]
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      actions: read
+      actions: write
       pull-requests: write
     steps:
       - name: Find the pull request and its APK
@@ -50,6 +50,11 @@ jobs:
             echo "pr=$pr"
             echo "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts/$artifact"
           } >> "$GITHUB_OUTPUT"
+          gh api --paginate -X GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name="tandem-pr$pr.apk" -f per_page=100 \
+            --jq ".artifacts[] | select(.expired | not) | select(.id != $artifact) | .id" |
+            while read -r old; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$old" --silent
+            done
 
       - name: Install qrencode
         if: steps.apk.outputs.url != ''
