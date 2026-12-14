@@ -160,16 +160,16 @@ internal fun isHandshakeFailure(error: IOException): Boolean = error is Resendab
 
 /**
  * Whether [error] is a failed TLS handshake that is safe to send again with [method]. Errors that can also come after
- * the request left count only for a request without a body, or one whose body the engine never read.
+ * the request left count only for GET and HEAD, or while a non-empty body is still waiting to be read.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal fun isResendable(
     error: HttpException,
     method: String,
-    bodyRead: Boolean,
+    bodyPending: Boolean,
 ): Boolean {
     val code = (error as? NetworkException)?.takeIf { it.errorCode == NetworkException.ERROR_OTHER }?.let(::internalErrorCode)
-    return code in handshakeOnlyErrors || (code in possiblyAfterSendErrors && (method in bodilessMethods || !bodyRead))
+    return code in handshakeOnlyErrors || (code in possiblyAfterSendErrors && (method in bodilessMethods || bodyPending))
 }
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

@@ -64,7 +64,10 @@ private class FakeHeaders(
 /** How the fake engine answers once a request starts. */
 internal enum class FakeStart { RESPONSE, REDIRECT, FAIL, SILENT }
 
-/** An engine that answers from [info]; failures and reads that fail arrive later, from another thread. */
+/**
+ * An engine that answers from [info]; failures and reads that fail arrive later, from another thread. Like the real
+ * engine, it never reads an empty body.
+ */
 internal class FakeEngine(
     private val info: UrlResponseInfo,
     private val start: FakeStart = FakeStart.RESPONSE,
@@ -118,6 +121,7 @@ internal class FakeEngine(
     }
 
     private fun readUpload(upload: UploadDataProvider): String {
+        if (upload.length == 0L) return ""
         val buffer = ByteBuffer.allocate(upload.length.toInt())
         upload.read(FakeSink, buffer)
         return String(buffer.array())

@@ -54,8 +54,8 @@ class PlatformHttpEngineTest {
     fun handshakeOnlyFailuresAreSentAgainForEveryMethod() {
         listOf(-113, -200, -202, -299).forEach { code ->
             val error = engineFailure("ERR_SSL", code)
-            assertTrue("$code", isResendable(error, "GET", bodyRead = false))
-            assertTrue("$code", isResendable(error, "POST", bodyRead = true))
+            assertTrue("$code", isResendable(error, "GET", bodyPending = false))
+            assertTrue("$code", isResendable(error, "POST", bodyPending = false))
         }
     }
 
@@ -63,17 +63,18 @@ class PlatformHttpEngineTest {
     fun failuresThatCanFollowTheRequestAreSentAgainOnlyBeforeAnyBodyLeft() {
         listOf(-107, -110, -117).forEach { code ->
             val error = engineFailure("ERR_SSL", code)
-            assertTrue("$code", isResendable(error, "GET", bodyRead = false))
-            assertTrue("$code", isResendable(error, "HEAD", bodyRead = false))
-            assertTrue("$code", isResendable(error, "POST", bodyRead = false))
-            assertFalse("$code", isResendable(error, "POST", bodyRead = true))
-            assertFalse("$code", isResendable(error, "PUT", bodyRead = true))
+            assertTrue("$code", isResendable(error, "GET", bodyPending = false))
+            assertTrue("$code", isResendable(error, "HEAD", bodyPending = false))
+            assertTrue("$code", isResendable(error, "POST", bodyPending = true))
+            assertFalse("$code", isResendable(error, "POST", bodyPending = false))
+            assertFalse("$code", isResendable(error, "PUT", bodyPending = false))
+            assertFalse("$code", isResendable(error, "MOVE", bodyPending = false))
         }
     }
 
     @Test
     fun otherFailuresAreNeverSentAgain() {
-        assertFalse(isResendable(engineFailure("ERR_EMPTY_RESPONSE", -324), "GET", bodyRead = false))
+        assertFalse(isResendable(engineFailure("ERR_EMPTY_RESPONSE", -324), "GET", bodyPending = false))
         assertFalse(isResendable(engineFailure("ERR_CONNECTION_REFUSED", -102, NetworkException.ERROR_CONNECTION_REFUSED), "GET", false))
         assertFalse(isResendable(engineFailure("ERR_SSL_PROTOCOL_ERROR", -107, NetworkException.ERROR_CONNECTION_RESET), "GET", false))
         assertFalse(isResendable(FakeNetworkException(NetworkException.ERROR_OTHER, "Exception in CronetUrlRequest"), "GET", false))

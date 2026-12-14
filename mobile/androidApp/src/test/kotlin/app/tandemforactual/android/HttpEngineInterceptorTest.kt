@@ -35,7 +35,7 @@ class HttpEngineInterceptorTest {
                     "h2",
                     "Content-Encoding" to "gzip",
                     "Content-Length" to "40",
-                    "Content-Type" to "text/plain",
+                    CONTENT_TYPE_HEADER to "text/plain",
                 ),
             )
         engine.chunks += listOf("hel", "lo")
@@ -46,7 +46,7 @@ class HttpEngineInterceptorTest {
         assertEquals(Protocol.HTTP_2, response.protocol)
         assertNull(response.header("Content-Encoding"))
         assertNull(response.header("Content-Length"))
-        assertEquals("text/plain", response.header("Content-Type"))
+        assertEquals("text/plain", response.header(CONTENT_TYPE_HEADER))
         assertEquals("GET", engine.request?.method)
         assertEquals(ENGINE_TEST_URL, engine.request?.url)
         assertTrue("X-Test" to "yes" in engine.request?.headers.orEmpty())
@@ -104,6 +104,35 @@ class HttpEngineInterceptorTest {
         val thrown = assertThrows(IOException::class.java) { client(engine).newCall(post(body)).execute() }
         assertSame(error, thrown)
         assertFalse(isHandshakeFailure(thrown))
+    }
+
+    @Test
+    fun aFailureAfterAnEmptyBodyIsNeverSentAgain() {
+        val error = engineFailure("ERR_SSL_PROTOCOL_ERROR", -107)
+        val engine = FakeEngine(responseInfo(200, "h2"), FakeStart.FAIL, error)
+        val body = with(RequestBody) { ByteArray(0).toRequestBody() }
+
+        val thrown = assertThrows(IOException::class.java) { client(engine).newCall(post(body)).execute() }
+        assertSame(error, thrown)
+        assertFalse(isHandshakeFailure(thrown))
+    }
+
+    @Test
+    fun aFailureOfARequestWithoutABodyIsNeverSentAgainUnlessItOnlyReads() {
+        val error = engineFailure("ERR_SSL_PROTOCOL_ERROR", -107)
+        val engine = FakeEngine(responseInfo(200, "h2"), FakeStart.FAIL, error)
+        val move =
+            Request
+                .Builder()
+                .url(ENGINE_TEST_URL)
+                .method("MOVE", null)
+                .header("Destination", "https://budget.example.com/renamed")
+                .build()
+
+        val thrown = assertThrows(IOException::class.java) { client(engine).newCall(move).execute() }
+        assertSame(error, thrown)
+        assertFalse(isHandshakeFailure(thrown))
+        assertNull(engine.request?.upload)
     }
 
     @Test

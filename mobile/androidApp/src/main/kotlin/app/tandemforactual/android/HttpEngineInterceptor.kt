@@ -76,13 +76,14 @@ internal class HttpEngineInterceptor(
         val request = chain.request()
         val body = request.body
         if (body != null && (body.isOneShot() || body.isDuplex())) return chain.proceed(request)
-        val exchange = Exchange(chain, request.method)
         val headers = request.headers.toMutableList()
-        val upload =
+        val bytes =
             body?.let {
                 if (request.header(CONTENT_TYPE) == null) headers += CONTENT_TYPE to (it.contentType()?.toString() ?: BINARY_MIME_TYPE)
-                BytesUpload(Buffer().also(it::writeTo).readByteArray(), exchange::bodyRead)
+                Buffer().also(it::writeTo).readByteArray()
             }
+        val exchange = Exchange(chain, request.method, bodyPending = bytes?.isNotEmpty() == true)
+        val upload = bytes?.let { BytesUpload(it, exchange::bodyRead) }
         val call = requests.start(EngineRequest(request.url.toString(), request.method, headers, upload), exchange)
         return exchange.response(request, call)
     }
@@ -114,6 +115,7 @@ private sealed interface Event {
 private class Exchange(
     private val chain: Interceptor.Chain,
     private val method: String,
+    bodyPending: Boolean,
 ) : EngineEvents {
     private val events = LinkedBlockingQueue<Event>()
 
@@ -121,14 +123,14 @@ private class Exchange(
     private var lastActivity = System.nanoTime()
 
     @Volatile
-    private var bodyLeft = false
+    private var bodyPending = bodyPending
 
     fun touch() {
         lastActivity = System.nanoTime()
     }
 
     fun bodyRead() {
-        bodyLeft = true
+        bodyPending = false
         touch()
     }
 
@@ -147,7 +149,7 @@ private class Exchange(
             }
 
             is Event.Failed -> {
-                throw if (isResendable(event.error, method, bodyLeft)) ResendableHandshakeFailure(event.error) else event.error
+                throw if (isResendable(event.error, method, bodyPending)) ResendableHandshakeFailure(event.error) else event.error
             }
 
             else -> {
@@ -218,6 +220,7 @@ private class Exchange(
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun failure(event: Event): IOException = (event as? Event.Failed)?.error ?: IOException(CANCELED)
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
