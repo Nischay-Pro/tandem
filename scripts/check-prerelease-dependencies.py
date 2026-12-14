@@ -58,7 +58,7 @@ def package_versions(text: str) -> list[tuple[str, str]]:
                 found.append((name, version))
     manager = package.get("packageManager")
     if isinstance(manager, str) and "@" in manager:
-        name, version = manager.rsplit("@", 1)
+        name, version = manager.split("+", 1)[0].rsplit("@", 1)
         found.append((name, version))
     return found
 

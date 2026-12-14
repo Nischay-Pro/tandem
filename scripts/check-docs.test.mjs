@@ -3,6 +3,7 @@ import {
   findStaleTerms,
   findUnindexedDocs,
   markdownFiles,
+  pinnedPnpmVersion,
   versionMentionErrors,
 } from "./check-docs.mjs";
 import assert from "node:assert/strict";
@@ -223,4 +224,13 @@ test("flags retired terminology except in a history file", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("requires the pnpm pin to carry a sha512 hash", () => {
+  const hash = "0a".repeat(64);
+  assert.equal(pinnedPnpmVersion(`pnpm@12.16.1+sha512.${hash}`), "12.16.1");
+  assert.equal(pinnedPnpmVersion("pnpm@12.16.1"), undefined);
+  assert.equal(pinnedPnpmVersion("pnpm@12.16.1+sha512.abc"), undefined);
+  assert.equal(pinnedPnpmVersion(`pnpm@12.16.1+sha256.${hash}`), undefined);
+  assert.equal(pinnedPnpmVersion(undefined), undefined);
 });
