@@ -1,17 +1,24 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.completeBudgetMutation
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.markBudgetMutationUncertain
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
@@ -31,6 +38,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private const val SIGNED_IN =
+    """{"serverUrl":"https://home.example.test","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
 
 @RunWith(RobolectricTestRunner::class)
 class DeleteUndoQueueTest {
@@ -110,6 +120,77 @@ class DeleteUndoQueueTest {
                 assertEquals("Fitness", state.categoryIconChoice("food"))
             } finally {
                 database.close()
+            }
+        }
+
+    @Test
+    fun anEarlierRejectedDeleteDoesNotStopUndoingALaterOne(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val rejected =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(rejected.operationId))
+                repository.markBudgetMutationRejected(rejected.operationId, INVALID_REQUEST_ERROR_CODE)
+                session.budgetQueue.updateBudgetReorderQueue { it.failHead(rejected, null) }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val committed =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(committed.operationId))
+                repository.completeBudgetMutation(committed.operationId)
+                session.budgetQueue.updateBudgetReorderQueue { it.complete(committed, refreshFailed = false, message = null) }
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+
+                assertEquals(
+                    listOf(BudgetReorderKind.RESTORE_CATEGORY),
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .map { it.kind },
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aDeleteActualRejectsDropsTheUndoQueuedBehindIt(): Unit =
+        runBlocking {
+            val signedIn = TandemApiClient().apply { restoreStoredSession(SIGNED_IN) }
+            val rejections =
+                listOf(
+                    signedIn to BudgetActionOutcome(false, false, HttpStatus.UNPROCESSABLE_CONTENT, INVALID_REQUEST_ERROR_CODE),
+                    TandemApiClient() to BudgetActionOutcome(false, false, HttpStatus.CONFLICT, OPERATION_REJECTED_ERROR_CODE),
+                )
+            for ((client, outcome) in rejections) {
+                val database = newDatabase()
+                try {
+                    val repository = LocalBudgetRepository(database) { 200L }
+                    val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+                    val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+                    val queue = BudgetReorderQueueState().enqueue(delete).enqueue(restore)
+                    repository.replaceBudgetMutationQueue(
+                        listOf(delete, restore).map(::budgetMutationItem),
+                        encodeBudgetReorderQueueMetadata(queue),
+                    )
+                    val session = TandemMobileSession(client, database, { 200L }).apply { isServerReachable = true }
+                    assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+                    assertTrue(repository.beginBudgetMutation(delete.operationId))
+
+                    session.budgetQueue.settleAfterSend(delete, false, false, outcome, null, null, null, null)
+
+                    assertEquals(REJECTED_STATUS, repository.findWrite(delete.operationId)?.status, outcome.errorCode)
+                    assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves, outcome.errorCode)
+                } finally {
+                    database.close()
+                }
             }
         }
 

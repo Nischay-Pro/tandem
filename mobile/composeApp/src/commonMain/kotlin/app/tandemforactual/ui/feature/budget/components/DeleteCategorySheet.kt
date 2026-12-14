@@ -21,10 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.resolveCategoryId
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -257,8 +259,13 @@ internal suspend fun TandemMobileSession.deleteCategoryWithUndo(
     val icon = state.categoryIconChoice(category.id)
     if (!budgetQueue.enqueueBudgetCategoryDelete(budgetId, category.id, transferId, password)) return false
     state.setCategoryIconChoice(category.id, "Automatic")
+    val queue = budgetQueue.budgetReorderQueue
+    val itemId = queue.resolveCategoryId(budgetId, category.id)
+    val delete =
+        queue.moves.lastOrNull { it.kind == BudgetReorderKind.DELETE_CATEGORY && it.budgetId == budgetId && it.itemId == itemId }
+            ?: return true
     transactions.showUndoNotice(uiText(Res.string.budget_category_deleted_notice, category.name), budgetId) {
-        if (budgetQueue.undoBudgetCategoryDelete(budgetId, category.id, password) && icon != null) {
+        if (budgetQueue.undoBudgetCategoryDelete(budgetId, category.id, delete.operationId, password) && icon != null) {
             state.setCategoryIconChoice(category.id, icon)
         }
     }

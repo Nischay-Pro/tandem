@@ -21,6 +21,16 @@ internal fun BudgetReorderQueueState.withdraw(move: QueuedBudgetReorder): Budget
     return copy(moves = remainingMoves, statuses = statuses + withdrawn).clearFailedCategoryOverrides(listOf(move), remainingMoves)
 }
 
+/**
+ * Fails the change at the head of the queue. When it's stored as rejected, Actual never applied it, so an undo queued
+ * behind a rejected category delete goes too.
+ */
+internal fun BudgetReorderQueueState.failHeadAfterSend(
+    move: QueuedBudgetReorder,
+    message: UiText?,
+    storedRejected: Boolean,
+): BudgetReorderQueueState = (if (storedRejected) withoutUndoOf(move) else this).failHead(move, message)
+
 /** Drops the undo queued behind a category delete that Actual rejected: with nothing deleted, there's nothing to undo. */
 internal fun BudgetReorderQueueState.withoutUndoOf(delete: QueuedBudgetReorder): BudgetReorderQueueState {
     if (delete.kind != BudgetReorderKind.DELETE_CATEGORY) return this
