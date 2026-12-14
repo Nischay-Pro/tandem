@@ -9,6 +9,7 @@ import app.tandemforactual.data.regions.eu.bank.gocardless.GoCardless
 import app.tandemforactual.data.regions.global.bank.BankInstitution
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -328,6 +329,10 @@ class TandemApiClientTest {
             )) {
                 assertEquals(expected, code(ActualServerException(reason)).errorCode)
             }
+            assertEquals(
+                "server_timeout",
+                code(ActualServerException("network-failure", cause = HttpRequestTimeoutException("https://a", 1_000L))).errorCode,
+            )
             assertFailsWith<CancellationException> { client.call { throw CancellationException("stop") } }
             assertTrue(TandemApiException("unknown").message!!.isNotBlank())
             assertEquals(JsonObject(emptyMap()), JsonObject(emptyMap()))

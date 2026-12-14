@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonObject
 internal suspend fun TandemApiClient.answersLikeServer(
     serverUrl: String,
     candidate: String,
-    liveTimeoutMillis: Long = LIVE_SERVER_CHECK_MILLIS,
+    liveTimeoutMillis: Long,
 ): Boolean =
     coroutineScope {
         val saved = savedServerAnswers
@@ -32,8 +32,6 @@ internal suspend fun TandemApiClient.answersLikeServer(
             }
         answers != null && answers == expected
     }
-
-private const val LIVE_SERVER_CHECK_MILLIS = 1_500L
 
 private suspend fun publicAnswers(
     http: HttpClient,
