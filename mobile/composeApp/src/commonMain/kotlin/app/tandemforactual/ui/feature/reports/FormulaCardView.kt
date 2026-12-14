@@ -29,7 +29,6 @@ import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_erro
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_start
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_unsupported
 import app.tandemforactual.ui.generated.resources.reports_formula_edit
-import kotlin.math.pow
 import org.jetbrains.compose.resources.stringResource
 
 /** A formula card from Actual: its result, sized and coloured as the card's settings say; tapping it opens [onEdit]. */
@@ -102,6 +101,8 @@ private fun outcomeText(
         }
     }
 
+private const val STORED_MINOR_UNITS_PER_UNIT = 100.0
+
 /** A result as Actual's formula card shows it: numbers as money, text as written, nothing for an empty cell. */
 internal fun formulaText(
     value: FormulaValue,
@@ -109,8 +110,7 @@ internal fun formulaText(
 ): String =
     when (value) {
         is FormulaValue.Number -> {
-            val digits = displaySettings?.currencyFractionDigits ?: 2
-            formatReportCurrency(jsMathRound(value.value * 10.0.pow(digits)).toLong(), displaySettings)
+            formatReportCurrency(jsMathRound(value.value * STORED_MINOR_UNITS_PER_UNIT).toLong(), displaySettings)
         }
 
         is FormulaValue.Text -> {

@@ -67,4 +67,16 @@ class CardStatementsTest {
         assertFalse(statement("a", "b", null, 10_000, 9_999).paid)
         assertEquals("2026-02-28", statementCloseDate("2026-02", 31))
     }
+
+    @Test
+    fun futureDatedTransactionsDoNotDoubleCountStatementBalance() {
+        val withFutureAutopay =
+            listOf(
+                "2026-03-10" to -50_000L,
+                "2026-03-25" to 50_000L,
+            )
+        val latest = cardStatements(withFutureAutopay, -50_000L, 15, 25, "2026-03-20", 1).single()
+        assertEquals(50_000L, latest.owedMinor)
+        assertEquals(50_000L, latest.stillOwedMinor)
+    }
 }

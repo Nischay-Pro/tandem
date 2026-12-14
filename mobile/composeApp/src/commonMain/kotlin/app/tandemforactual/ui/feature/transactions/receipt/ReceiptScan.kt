@@ -90,7 +90,7 @@ internal suspend fun fillFromOrder(
     val settings = state.budgetDisplaySettings
     val budgetCurrency = settings?.currencyCode?.uppercase()?.takeIf { it.isNotBlank() }
     val foreign = order.currency?.takeIf { budgetCurrency != null && it != budgetCurrency }
-    val amount = order.totalMinor?.takeIf { foreign == null }?.let { hundredthsToMinor(it, settings?.currencyFractionDigits ?: 2) }
+    val amount = order.totalMinor?.takeIf { foreign == null }
     fillNewTransaction(state, mobileSession, amount, order.merchant, order.date)
     val total = order.totalMinor
     if (total == null || foreign == null) return null

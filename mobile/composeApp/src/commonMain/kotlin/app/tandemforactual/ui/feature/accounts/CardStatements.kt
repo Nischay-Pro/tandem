@@ -3,11 +3,14 @@
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.observeAccountActivityRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -33,18 +36,44 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ReceiptText
 import org.jetbrains.compose.resources.stringResource
 
+private const val CARD_STATEMENT_TRANSACTION_LIMIT = 2_000
+
 /** The account's dated amounts, charges negative, for working out its statements. */
 @Composable
 internal fun rememberCardAmounts(
     mobileSession: TandemMobileSession,
     accountId: String,
 ): List<Pair<String, Long>> {
-    val records = mobileSession.transactionRecords
-    return remember(records, accountId) {
-        records
-            .filter { it.accountId == accountId && !it.isParent && !it.localDeleted && !it.remoteDeleted }
-            .mapNotNull { record -> record.recordDate?.let { date -> record.amountMinor?.let { date to it } } }
-    }
+    val budgetId = mobileSession.observedBudgetId.takeIf { it.isNotBlank() }
+    val fallbackRecords = mobileSession.transactionRecords
+    val accountRecords by
+        produceState<List<Pair<String, Long>>?>(initialValue = null, budgetId, accountId, mobileSession) {
+            value = null
+            val flow =
+                budgetId?.let {
+                    mobileSession.observeAccountActivityRecords(
+                        budgetId = it,
+                        accountId = accountId,
+                        limit = CARD_STATEMENT_TRANSACTION_LIMIT,
+                    )
+                }
+            if (flow == null) {
+                value = null
+                return@produceState
+            }
+            flow.collect { list ->
+                value =
+                    list
+                        .filter { !it.isParent && !it.localDeleted && !it.remoteDeleted }
+                        .mapNotNull { record -> record.recordDate?.let { date -> record.amountMinor?.let { date to it } } }
+            }
+        }
+    return accountRecords
+        ?: remember(fallbackRecords, accountId) {
+            fallbackRecords
+                .filter { it.accountId == accountId && !it.isParent && !it.localDeleted && !it.remoteDeleted }
+                .mapNotNull { record -> record.recordDate?.let { date -> record.amountMinor?.let { date to it } } }
+        }
 }
 
 private fun dateRange(

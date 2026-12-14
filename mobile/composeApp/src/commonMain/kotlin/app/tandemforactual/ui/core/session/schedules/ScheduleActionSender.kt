@@ -204,10 +204,13 @@ internal class ScheduleActionSender(
                 idempotencyKeyOverride = request.operationId,
             )
         }
-        ready.repository.completeScheduleAction(request.operationId)
-        controller.refreshScheduleActionQueue(request.budgetId)
-        host.withoutBudgetActionFeedback {
-            host.synchronize(request.budgetId, ready.encryptionPassword, retryQueuedBudgetMutations = false)
+        // Once the server/direct budget commit succeeded, never let post-commit bookkeeping re-queue a committed action.
+        expectedResult { ready.repository.completeScheduleAction(request.operationId) }
+        expectedResult { controller.refreshScheduleActionQueue(request.budgetId) }
+        expectedResult {
+            host.withoutBudgetActionFeedback {
+                host.synchronize(request.budgetId, ready.encryptionPassword, retryQueuedBudgetMutations = false)
+            }
         }
     }
 

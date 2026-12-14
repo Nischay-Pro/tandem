@@ -331,4 +331,28 @@ class ActualPostingTest {
         f.schedules.runService(syncSuccess = true)
         assertEquals("2027-01-02", f.schedules.nextDate(id))
     }
+
+    @Test
+    fun keepCategoryOverridesSplitRuleWithoutCreatingOrphanParent() {
+        val f = rulesFixture()
+        val checking = f.id("accounts", "Checking")
+        val category = f.db.first("SELECT id FROM categories WHERE tombstone = 0 LIMIT 1")!!["id"] as String
+        f.rule(
+            """[{"op":"is","field":"amount","value":-10000}]""",
+            """[{"op":"set-split-amount","value":50,"options":{"splitIndex":1,"method":"fixed-percent"}},""" +
+                """{"op":"set-split-amount","options":{"splitIndex":2,"method":"remainder"}}]""",
+        )
+        val id =
+            f.transactions
+                .addTransactions(
+                    checking,
+                    listOf(mapOf("date" to "2026-12-03", "amount" to -10_000L, "payee_name" to "Costco", "category" to category)),
+                    runTransfers = true,
+                    keepCategory = true,
+                ).single()
+        val row = f.db.first("SELECT is_parent, category, payee FROM v_transactions WHERE id = ?", id)!!
+        assertEquals(0L, row["is_parent"])
+        assertEquals(category, row["category"])
+        assertEquals(f.id("payees", "Costco"), row["payee"])
+    }
 }

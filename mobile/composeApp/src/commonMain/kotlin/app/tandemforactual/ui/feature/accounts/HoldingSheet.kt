@@ -81,9 +81,42 @@ private val HoldingDraftSaver =
         restore = { HoldingDraft(it[0], it[1], it[2], it[3], it[4]) },
     )
 
-/** Units as a plain decimal, accepting a comma as the decimal mark; null unless above zero. */
-internal fun parseUnits(text: String): String? {
-    val normalized = text.trim().replace(" ", "").let { if ('.' !in it) it.replace(',', '.') else it.replace(",", "") }
+private val THOUSANDS_COMMA_GROUP = Regex("""^[1-9]\d{0,2}(,\d{3})+$""")
+private val COMMA_DECIMAL_FORMATS = setOf("dot-comma", "space-comma", "apostrophe-comma")
+
+/** Units as a plain decimal, handling thousands separators and locale decimal commas; null unless above zero. */
+internal fun parseUnits(
+    text: String,
+    settings: BudgetDisplaySettings? = null,
+): String? {
+    val compact = text.trim().replace(" ", "").replace("\u00A0", "")
+    if (compact.isEmpty()) return null
+    val hasDot = '.' in compact
+    val hasComma = ',' in compact
+    val normalized =
+        when {
+            hasDot && hasComma -> {
+                if (compact.lastIndexOf(',') > compact.lastIndexOf('.')) {
+                    compact.replace(".", "").replace(',', '.')
+                } else {
+                    compact.replace(",", "")
+                }
+            }
+
+            hasComma -> {
+                val commaCount = compact.count { it == ',' }
+                val commaDecimal = settings?.numberFormat in COMMA_DECIMAL_FORMATS
+                when {
+                    commaCount > 1 -> if (THOUSANDS_COMMA_GROUP.matches(compact)) compact.replace(",", "") else return null
+                    !commaDecimal && THOUSANDS_COMMA_GROUP.matches(compact) -> compact.replace(",", "")
+                    else -> compact.replace(',', '.')
+                }
+            }
+
+            else -> {
+                compact
+            }
+        }
     val value = normalized.toDoubleOrNull() ?: return null
     return normalized.takeIf { value > 0 && value.isFinite() }
 }
@@ -98,7 +131,7 @@ internal fun holdingFrom(
     today: String,
 ): Result<Holding> {
     val name = draft.name.trim()
-    val units = parseUnits(draft.units)
+    val units = parseUnits(draft.units, settings)
     val cost = parseAmountMinorUnits(draft.cost, settings)
     val price = draft.price.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) ?: -1L }
     val currency = draft.currency.trim().uppercase()
