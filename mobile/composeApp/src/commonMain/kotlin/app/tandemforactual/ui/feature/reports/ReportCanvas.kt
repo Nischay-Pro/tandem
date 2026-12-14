@@ -324,7 +324,7 @@ internal fun reportCallout(
                 ReportKind.SPENDING_OVER_TIME, ReportKind.INCOME_AND_SPENDING -> {
                     monthly.getOrNull(selected.index)?.let { point ->
                         val income = kind == ReportKind.INCOME_AND_SPENDING && selected.income
-                        point.monthId to positiveAmount(if (income) point.incomeMinor else point.spendingMinor)
+                        point.monthId to (if (income) point.incomeMinor else point.spendingMinor)
                     }
                 }
 

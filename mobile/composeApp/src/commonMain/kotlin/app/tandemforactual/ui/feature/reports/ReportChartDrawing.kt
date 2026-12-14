@@ -229,7 +229,7 @@ private fun DrawScope.drawSpendingBars(
             CornerRadius(TandemShapes.small.toPx()),
         )
     }
-    val average = monthlySpendingAverage(monthly)?.averageMinor?.toDouble() ?: return
+    val average = monthlySpendingAverage(monthly)?.averageMinor?.coerceAtLeast(0L)?.toDouble() ?: return
     val averageY = frame.chartBottom - frame.chartHeight * (average / maxValue).toFloat()
     val reference = palette.chartReference
     drawReferenceLine(reference.copy(alpha = reference.alpha * reveal), averageY, frame.inset, size.width - frame.inset)
