@@ -95,12 +95,27 @@ private fun actualFailure(
         is BudgetReadOnlyException -> TandemApiException(READ_ONLY_ERROR, HTTP_FORBIDDEN, error)
         is ActualEditException -> TandemApiException(error.code ?: "invalid_request", HTTP_UNPROCESSABLE, error, error.message)
         is UnsupportedRuleException -> TandemApiException("rule_unsupported", HTTP_UNPROCESSABLE, error)
-        is ActualServerException -> TandemApiException(serverErrorCode(error.reason), error.httpStatus, error)
+        is ActualServerException -> serverFailure(error, platformTimeoutDetector, certificateRefused)
         is ActualSyncException -> TandemApiException(error.reason.replace('-', '_'), null, error)
         is InvalidTransactionRequestException -> TandemApiException("invalid_request", HTTP_UNPROCESSABLE, error, error.message)
         is IOException -> TandemApiException(networkFailureCode(error, platformTimeoutDetector, certificateRefused), null, error)
         else -> TandemApiException(if (certificateRefused()) "certificate_untrusted" else "unexpected_error", null, error)
     }
+
+private fun serverFailure(
+    error: ActualServerException,
+    platformTimeoutDetector: (Throwable) -> Boolean,
+    certificateRefused: () -> Boolean,
+): TandemApiException {
+    val cause = error.cause
+    val code =
+        if (error.reason == "network-failure" && cause is IOException) {
+            networkFailureCode(cause, platformTimeoutDetector, certificateRefused)
+        } else {
+            serverErrorCode(error.reason)
+        }
+    return TandemApiException(code, error.httpStatus, error)
+}
 
 private fun networkFailureCode(
     error: IOException,

@@ -137,6 +137,10 @@ class LocalServerAddressTest {
             assertTrue(restored.refreshLocalServer())
             server.unreachableHosts += main
             assertTrue(restored.refreshLocalServer())
+            server.unreachableHosts.clear()
+            server.stalledHosts += main
+            assertTrue(restored.refreshLocalServer(timeoutMillis = 200L))
+            server.stalledHosts.clear()
             restored.signInWithToken("https://other.example", "session")
             assertFalse("serverAnswers" in checkNotNull(restored.exportStoredSession()))
         }
