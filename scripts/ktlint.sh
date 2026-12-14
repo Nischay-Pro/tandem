@@ -87,8 +87,9 @@ verify() {
   python3 -I scripts/gradle-verification-metadata.py verify "$metadata" mobile/gradle/verification-keyring.keys
 }
 
+cached=$(requests cached "$jars")
 status=0
-failed=$(requests cached "$jars" | verify) || status=$?
+failed=$(printf '%s\n' "$cached" | verify) || status=$?
 [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || fail "Couldn't verify the ktlint jars against $metadata."
 
 downloads=
@@ -98,7 +99,8 @@ for coordinate in $jars; do
   name=${rest%%:*}
   jar_version=${rest#*:}
   jar="$cache_dir/$name-$jar_version.jar"
-  if [ -f "$jar" ] && ! printf '%s\n' "$failed" | grep -qxF "$jar"; then
+  if printf '%s\n' "$cached" | awk '{ print $5 }' | grep -qxF "$jar" &&
+    ! printf '%s\n' "$failed" | grep -qxF "$jar"; then
     continue
   fi
   url="https://repo1.maven.org/maven2/$(printf '%s' "$group" | tr . /)/$name/$jar_version/$name-$jar_version.jar"

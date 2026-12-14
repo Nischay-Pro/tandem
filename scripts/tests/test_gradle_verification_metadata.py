@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "gradle-verification-metadata.py"
@@ -352,6 +354,15 @@ class TrustTest(unittest.TestCase):
         self.assertEqual(METADATA.keyring_fingerprints(KEYRING), [PRIMARY])
 
 
+class GpgTimeoutTest(unittest.TestCase):
+    def test_a_gpg_call_that_times_out_fails(self):
+        expired = subprocess.TimeoutExpired("gpg", METADATA.GPG_TIMEOUT_SECONDS)
+        with mock.patch.object(METADATA.subprocess, "run", side_effect=expired) as run:
+            with self.assertRaisesRegex(METADATA.MetadataError, "gpg .*--verify .* took longer than 60 seconds"):
+                METADATA.signatures("home", "lib-1.0.jar")
+            self.assertEqual(run.call_args.kwargs["timeout"], 60)
+
+
 @unittest.skipUnless(shutil.which("gpg"), "needs gpg")
 class VerifyTest(unittest.TestCase):
     def setUp(self):
@@ -406,6 +417,27 @@ class VerifyTest(unittest.TestCase):
         right = component("com.example", "lib", "1.0", METADATA.sha256_of(self.jar))
         self.assertEqual(self.failed(trusted, wrong), [str(self.jar)])
         self.assertEqual(self.failed(trusted, right), [])
+
+
+    def test_the_command_skips_blank_lines_and_lists_failed_paths(self):
+        directory = Path(self.directory.name)
+        metadata_path = directory / "metadata.xml"
+        keyring_path = directory / "keyring.keys"
+        metadata_path.write_text(
+            metadata(keys=f'         <trusted-key id="{self.fingerprint}" group="com.example"/>\n'), encoding="utf-8"
+        )
+        keyring_path.write_text(self.keyring, encoding="utf-8")
+        request = f"com.example lib 1.0 lib-1.0.jar {self.jar}\n"
+        output = io.StringIO()
+        with mock.patch.object(sys, "stdin", io.StringIO(f"\n{request}\n")), mock.patch.object(sys, "stdout", output):
+            METADATA.main(["verify", str(metadata_path), str(keyring_path)])
+        self.assertEqual(output.getvalue(), "")
+        self.jar.write_bytes(b"tampered")
+        with mock.patch.object(sys, "stdin", io.StringIO(request)), mock.patch.object(sys, "stdout", output):
+            with self.assertRaises(SystemExit) as exit_code:
+                METADATA.main(["verify", str(metadata_path), str(keyring_path)])
+        self.assertEqual(exit_code.exception.code, 3)
+        self.assertEqual(output.getvalue(), f"{self.jar}\n")
 
 
 if __name__ == "__main__":

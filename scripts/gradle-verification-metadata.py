@@ -471,6 +471,7 @@ def key_node(key, scopes):
 
 
 SCOPE_ATTRIBUTES = {"group", "name", "version", "file", "regex"}
+GPG_TIMEOUT_SECONDS = 60
 
 
 def scope_covers(item, group, name, version, file):
@@ -534,12 +535,16 @@ def keyring_fingerprints(text):
 
 
 def gpg(home, *arguments, data=None):
-    return subprocess.run(
-        ["gpg", "--homedir", home, "--batch", "--allow-non-selfsigned-uid", *arguments],
-        input=data,
-        capture_output=True,
-        check=False,
-    )
+    try:
+        return subprocess.run(
+            ["gpg", "--homedir", home, "--batch", "--allow-non-selfsigned-uid", *arguments],
+            input=data,
+            capture_output=True,
+            check=False,
+            timeout=GPG_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        fail(f"gpg {' '.join(arguments)} took longer than {GPG_TIMEOUT_SECONDS} seconds")
 
 
 def import_keyring(home, text):
@@ -579,7 +584,16 @@ def verify(metadata, keyring_text, requests):
             import_keyring(home, keyring_text)
             return [path for *coordinates, path in requests if not verified(metadata, home, *coordinates, path)]
         finally:
-            subprocess.run(["gpgconf", "--homedir", home, "--kill", "all"], capture_output=True, check=False)
+            for command in (["--kill", "all"], ["--remove-socketdir"]):
+                try:
+                    subprocess.run(
+                        ["gpgconf", "--homedir", home, *command],
+                        capture_output=True,
+                        check=False,
+                        timeout=GPG_TIMEOUT_SECONDS,
+                    )
+                except subprocess.TimeoutExpired:
+                    pass
 
 
 def verified(metadata, home, group, name, version, file, path):
@@ -735,6 +749,8 @@ def main(argv=None):
         elif args.command == "verify":
             requests = []
             for line in sys.stdin.read().splitlines():
+                if not line.strip():
+                    continue
                 fields = line.split()
                 if len(fields) != 5:
                     fail(f"expected group, name, version, file and path, got {line!r}")
