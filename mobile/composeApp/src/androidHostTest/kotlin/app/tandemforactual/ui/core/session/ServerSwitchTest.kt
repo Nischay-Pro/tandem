@@ -375,9 +375,8 @@ class ServerSwitchTest {
     @Test
     fun aSwitchGivesUpWhenTheAppStaysBusy() =
         runBlocking {
-            val rig = SavedServerRig(newDatabase())
+            val rig = SavedServerRig(newDatabase(), serverSwitchWaitMillis = 50)
             rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
-            rig.session.serverSwitchWaitMillis = 50
             rig.session.isSavingTransaction = true
 
             assertFalse(rig.session.switchToSavedServer(rig.session.savedServers.single()))

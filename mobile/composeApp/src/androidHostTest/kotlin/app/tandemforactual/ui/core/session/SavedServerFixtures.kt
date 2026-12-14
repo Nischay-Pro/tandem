@@ -5,6 +5,7 @@ import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.serverIdentity
+import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -28,6 +29,7 @@ internal class SavedServerRig(
     val credentials: DeviceCredentialStore = memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
     var addedBudgets: List<String> = listOf("trip"),
     proof: OpenIdLoginProofState = OpenIdLoginProofState { 1_000L },
+    serverSwitchWaitMillis: Long = SERVER_SWITCH_WAIT_MILLIS,
 ) {
     val requests: MutableList<HttpRequestData> = Collections.synchronizedList(mutableListOf())
     val session: TandemMobileSession
@@ -43,6 +45,7 @@ internal class SavedServerRig(
                 credentialStore = credentials,
                 savedServerStore = savedStore,
                 openIdLoginProofState = proof,
+                serverSwitchWaitMillis = serverSwitchWaitMillis,
                 newServerClient = { TandemApiClient(http = fakeServer(addedBudgets, requests)) },
             ).also { it.authenticatedDevice = device }
         if (database != null) runBlocking { AppPreferencesStore(database).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner) }

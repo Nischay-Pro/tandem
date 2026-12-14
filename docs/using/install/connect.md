@@ -169,7 +169,7 @@ You can stay signed in to more than one Actual server and switch between their b
 
 Each server's budgets stay saved on this device, so switching back doesn't download them again. A budget only ever syncs with the server it came from. Budgets from the other servers stay read-only until you switch to their server, and widgets, notification capture and automation apps can't add to them either.
 
-Tandem switches only once the current server has every change made on this device. If changes are still waiting, sync or resolve them first. If the app closes during a switch, it opens signed in to one of the two servers, with both still saved and nothing erased. Each server keeps its own [local address](#local-server-address), and Tandem only ever uses the one set for the server you're on. Signing out and back in to the same server keeps it.
+Tandem switches only once the current server has every change made on this device. If changes are still waiting, sync or resolve them first. If the app closes during a switch, it opens signed in to one of the two servers, with both still saved and nothing erased. Each server keeps its own [local address](#local-server-address), and Tandem only ever uses the one set for the server you're on. If you sign out and back in to the same server, the address is kept until the app closes.
 
 Tandem refuses to add a server that lists a budget this device already has from another server. That's usually the same server at a second address, such as a home network address and a public one. Use the server you already have, and set the second address as its [local address](#local-server-address) instead.
 

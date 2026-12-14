@@ -63,6 +63,7 @@ internal class TandemMobileSession(
     internal val savedServerStore: DeviceCredentialStore? = null,
     internal val newServerClient: () -> TandemApiClient = { TandemApiClient(writeLock = ReadingOnly) },
     internal val budgetVault: EncryptedBudgetVault? = null,
+    internal val serverSwitchWaitMillis: Long = SERVER_SWITCH_WAIT_MILLIS,
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -230,9 +231,6 @@ internal class TandemMobileSession(
 
     /** Whether [addServerHeaders] are saved in [savedServerStore], for an add or its browser sign-in still waiting. */
     internal var addServerHeadersKept = false
-
-    /** How long a server switch waits for a refresh or edit in progress before asking to try again. */
-    internal var serverSwitchWaitMillis = SERVER_SWITCH_WAIT_MILLIS
 
     /** False after the saved-servers store couldn't be read, so they're unknown rather than none. */
     internal var savedServersReadable = true
