@@ -226,7 +226,7 @@ class ActualDeleteUndoTest {
         f.edits.restoreCategory(logged)
         assertEquals(rent, f.mapping(odd))
 
-        val power = f.id("categories", "Power")
+        val power = f.id("categories", "Electricity")
         f.db.execute("UPDATE category_mapping SET transferId = ? WHERE id = ?", rent, power)
         f.db.execute("DELETE FROM messages_crdt WHERE dataset = 'category_mapping' AND row = ?", power)
         val unlogged = checkNotNull(f.edits.deleteCategory(power, dining))
