@@ -59,12 +59,10 @@ object UkPension : RetirementPlan() {
         adjustedIncomeMinor: Long,
     ): Long {
         val standard = limitFor(year).limit.standardMinor
-        val rule = tapers.lastOrNull { it.fromYear <= year }
-        return when {
-            rule == null -> standard
-            thresholdIncomeMinor <= rule.thresholdIncomeMinor || adjustedIncomeMinor <= rule.adjustedIncomeMinor -> standard
-            else -> maxOf(standard - ((adjustedIncomeMinor - rule.adjustedIncomeMinor) / TAPER_DIVISOR_MINOR) * POUND_MINOR, rule.floorMinor)
-        }
+        val rule = tapers.lastOrNull { it.fromYear <= year } ?: return standard
+        if (thresholdIncomeMinor <= rule.thresholdIncomeMinor || adjustedIncomeMinor <= rule.adjustedIncomeMinor) return standard
+        val reductionMinor = ((adjustedIncomeMinor - rule.adjustedIncomeMinor) / TAPER_DIVISOR_MINOR) * POUND_MINOR
+        return maxOf(standard - reductionMinor, rule.floorMinor)
     }
 
     fun moneyPurchaseAllowance(year: Int): Long =
