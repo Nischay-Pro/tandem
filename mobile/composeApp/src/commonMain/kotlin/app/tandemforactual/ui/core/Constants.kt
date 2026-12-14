@@ -157,6 +157,13 @@ const val WATCH_SOURCE = "Watch"
 /** The budget whose numbers the watch last got, so a locked background refresh can leave them in place. */
 internal const val WATCH_SHOWN_BUDGET = "internal:watch-shown-budget"
 
+/** How long linking waits for a watch before suggesting what to check on it. */
+internal const val WATCH_LINK_SLOW_MILLIS = 20 * MILLIS_PER_SECOND
+
+/** A watch's linking code: 8 characters, shown and typed in groups of 4. */
+internal const val WATCH_LINK_CODE_LENGTH = 8
+internal const val WATCH_LINK_CODE_GROUP = 4
+
 internal const val MENU_PINS_UNSET = "default"
 
 internal const val HIDDEN_AMOUNT = WATCH_HIDDEN_AMOUNT

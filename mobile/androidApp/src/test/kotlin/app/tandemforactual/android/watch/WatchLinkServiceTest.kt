@@ -2,13 +2,21 @@ package app.tandemforactual.android.watch
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.Intent
+import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.watch.link.LinkCredentials
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,20 +25,22 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class WatchLinkServiceTest {
     private val context = RuntimeEnvironment.getApplication()
-    private val parts = WatchLinkParts(context, MemorySecrets()) { "Pixel Watch" }
+    private val parts = WatchLinkParts(context, MemorySecrets(), Dispatchers.Unconfined) { "Watch $it" }
+    private val work = StandardTestDispatcher()
 
     @Before
     fun useMemoryLinks() {
-        WatchLinkHost.reset(parts)
+        WatchLinkHost.reset(parts, work)
         shadowOf(context).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
     }
 
     @After
     fun forgetTheHost() {
-        WatchLinkHost.reset(null)
+        WatchLinkHost.reset(null, Dispatchers.IO)
     }
 
     private fun startService() =
@@ -40,15 +50,11 @@ class WatchLinkServiceTest {
             .startCommand(0, 1)
             .get()
 
-    private fun stoppedWithin(waitMs: Long): Intent? {
-        val deadline = System.currentTimeMillis() + waitMs
-        var stopped = shadowOf(context).nextStoppedService
-        while (stopped == null && System.currentTimeMillis() < deadline) {
-            Thread.sleep(POLL_MS)
-            stopped = shadowOf(context).nextStoppedService
-        }
-        return stopped
-    }
+    private fun settle() = work.scheduler.advanceUntilIdle()
+
+    private fun stopped(): String? = shadowOf(context).nextStoppedService?.component?.className
+
+    private fun started(): String? = shadowOf(context).nextStartedService?.component?.className
 
     @Test
     fun withNoLinkedWatchItGoesForegroundSilentlyThenStops() {
@@ -57,7 +63,8 @@ class WatchLinkServiceTest {
         assertNotNull(shadowOf(service).lastForegroundNotification)
         val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel("tandem-watch-link")
         assertEquals(NotificationManager.IMPORTANCE_MIN, channel.importance)
-        assertEquals(WatchLinkService::class.java.name, stoppedWithin(STOP_WAIT_MS)?.component?.className)
+        settle()
+        assertEquals(WatchLinkService::class.java.name, stopped())
     }
 
     @Test
@@ -65,11 +72,123 @@ class WatchLinkServiceTest {
         runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
         startService()
 
-        assertNull(stoppedWithin(STOP_WAIT_MS))
+        settle()
+        assertNull(stopped())
 
         runBlocking { WatchLinkHost.unlink(context, "link-1") }
+        work.scheduler.runCurrent()
+        assertNull(stopped())
+        settle()
 
-        assertEquals(WatchLinkService::class.java.name, stoppedWithin(STOP_WAIT_MS)?.component?.className)
+        assertEquals(WatchLinkService::class.java.name, stopped())
+    }
+
+    @Test
+    fun anUnlinkCancelledOnceTheKeyIsGoneStillEndsTheLink() {
+        val secrets = MemorySecrets()
+        val watched = WatchLinkParts(context, secrets, Dispatchers.Unconfined) { "Watch $it" }
+        WatchLinkHost.reset(watched, work)
+        runBlocking { watched.store.store(LinkCredentials("link-1", ByteArray(32))) }
+        WatchLinkHost.recount(context)
+        startService()
+        settle()
+        assertEquals(1, LinkedWatchCount.linked.value)
+
+        lateinit var caller: Job
+        secrets.onClear = { caller.cancel() }
+        runBlocking {
+            caller = launch { WatchLinkHost.unlink(context, "link-1") }
+            caller.join()
+        }
+        settle()
+
+        assertTrue(caller.isCancelled)
+        assertNull(secrets.value)
+        assertEquals(0, LinkedWatchCount.linked.value)
+        assertEquals(WatchLinkService::class.java.name, stopped())
+    }
+
+    @Test
+    fun aNewLinkStartsTheServiceAndTellsTheAppAWatchIsLinked() {
+        runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
+
+        WatchLinkHost.linked(context)
+        settle()
+
+        assertEquals(WatchLinkService::class.java.name, started())
+        assertEquals(1, LinkedWatchCount.linked.value)
+        assertTrue(WatchPairing.available.value)
+
+        runBlocking { WatchLinkHost.unlink(context, "link-1") }
+        work.scheduler.runCurrent()
+
+        assertEquals(0, LinkedWatchCount.linked.value)
+        assertFalse(WatchPairing.available.value)
+    }
+
+    @Test
+    fun aWatchPairedElsewhereStillCounts() {
+        LinkedWatchCount.pairedElsewhere = true
+        WatchLinkHost.recount(context)
+        settle()
+
+        assertEquals(0, LinkedWatchCount.linked.value)
+        assertTrue(WatchPairing.available.value)
+    }
+
+    @Test
+    fun resetDropsAPendingStop() {
+        WatchLinkHost.stopWhenUnlinked(context)
+        WatchLinkHost.reset(parts, work)
+        settle()
+
+        assertNull(stopped())
+    }
+
+    @Test
+    fun pairingKeepsListeningUntilEveryWindowLetsGo() {
+        WatchLinkHost.hold(context, WatchLinkHolder.PAIRING)
+        WatchLinkHost.hold(context, WatchLinkHolder.PAIRING)
+
+        WatchLinkHost.release(WatchLinkHolder.PAIRING)
+        assertTrue(WatchLinkHost.listening)
+        WatchLinkHost.release(WatchLinkHolder.PAIRING)
+        assertFalse(WatchLinkHost.listening)
+    }
+
+    @Test
+    fun openingAPairingWindowCutsShortAWaitForBluetooth() {
+        var listens = 0
+        WatchLinkHost.listen = {
+            listens++
+            listens == 1 || awaitCancellation()
+        }
+        WatchLinkHost.hold(context, WatchLinkHolder.FOREGROUND)
+        work.scheduler.runCurrent()
+        assertEquals(1, listens)
+
+        WatchLinkHost.hold(context, WatchLinkHolder.PAIRING)
+        work.scheduler.runCurrent()
+
+        assertEquals(2, listens)
+    }
+
+    @Test
+    fun aListenerWaitsBeforeTryingAgainOtherwise() {
+        var listens = 0
+        WatchLinkHost.listen = {
+            listens++
+            listens == 1 || awaitCancellation()
+        }
+        WatchLinkHost.hold(context, WatchLinkHolder.FOREGROUND)
+        work.scheduler.runCurrent()
+        WatchLinkHost.hold(context, WatchLinkHolder.NEARBY_WATCH)
+        work.scheduler.runCurrent()
+        assertEquals(1, listens)
+
+        work.scheduler.advanceTimeBy(LISTEN_RETRY_MS)
+        work.scheduler.runCurrent()
+        assertEquals(2, listens)
     }
 
     @Test
@@ -78,10 +197,8 @@ class WatchLinkServiceTest {
         runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
 
         WatchLinkHost.hold(context, WatchLinkHolder.PAIRING)
+        settle()
 
-        assertEquals(WatchLinkService::class.java.name, stoppedWithin(STOP_WAIT_MS)?.component?.className)
+        assertEquals(WatchLinkService::class.java.name, stopped())
     }
 }
-
-private const val STOP_WAIT_MS = 4_000L
-private const val POLL_MS = 20L

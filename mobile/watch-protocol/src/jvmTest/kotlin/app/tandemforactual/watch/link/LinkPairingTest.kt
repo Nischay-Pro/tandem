@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -29,6 +30,39 @@ class LinkPairingTest {
             assertEquals(LinkFailure.AUTHENTICATION, rig.outcomes.receive())
             assertTrue(rig.keys.stored.isEmpty())
             assertEquals(PairingStatus.WAITING, window.status.value)
+        }
+
+    @Test
+    fun onlyALinkThatWentThroughIsAnnounced() =
+        runTest {
+            val rig = Rig(this, watchSide = editBody("pair_confirm", flip("m")))
+            rig.openPairing()
+            rig.failedPairing()
+            rig.outcomes.receive()
+            assertTrue(rig.handler.paired.isEmpty())
+
+            val linked = Rig(this)
+            val credentials = linked.pair()
+            assertNull(linked.outcomes.receive())
+            assertEquals(listOf(credentials.linkId), linked.handler.paired)
+        }
+
+    @Test
+    fun aStoredLinkIsAnnouncedEvenWhenItsConfirmationCannotBeSent() =
+        runTest {
+            val rig = Rig(this, phoneSide = editBody("pair_confirm") { throw IOException("dropped") })
+            val window = rig.openPairing()
+
+            assertFailsWith<LinkException> { rig.pairWatch() }
+            assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
+
+            assertEquals(PairingStatus.LINKED, window.status.value)
+            assertEquals(
+                rig.keys.stored.keys
+                    .toList(),
+                rig.handler.paired,
+            )
+            assertEquals(1, rig.handler.paired.size)
         }
 
     @Test
@@ -150,7 +184,20 @@ class LinkPairingTest {
             assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
 
             assertEquals(PairingStatus.TOO_MANY_ATTEMPTS, window.status.value)
+            assertEquals(listOf(LinkFailure.PHONE_FAILED, LinkFailure.PHONE_FAILED, LinkFailure.CLOSED), window.failures.value)
             assertTrue(rig.keys.stored.isEmpty())
+        }
+
+    @Test
+    fun anAttemptCancelledOnThePhoneCountsAsClosed() =
+        runTest {
+            val rig = Rig(this)
+            val window = rig.server.openPairing { throw CancellationException("screen gone") }
+
+            assertEquals(LinkFailure.CLOSED, rig.failedPairing())
+
+            assertEquals(listOf(LinkFailure.CLOSED), window.failures.value)
+            assertEquals(PairingStatus.WAITING, window.status.value)
         }
 
     @Test

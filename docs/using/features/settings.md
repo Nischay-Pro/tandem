@@ -106,7 +106,7 @@ Other devices can no longer sync the budget, though copies already saved on them
 
 - **Automation**: see [Automations](../automations/index.md).
 - **Connected services**: see [below](#connected-services).
-- **Watch**: shows only when a watch is paired. See [Widgets and watches](../widgets/index.md#watch-settings).
+- **Watch**: on Android, shows on any device with Bluetooth, to link and unlink Wear OS watches. On iPhone, it shows once an Apple Watch is paired. See [Widgets and watches](../widgets/index.md#watch-settings).
 
 ### Connected services
 

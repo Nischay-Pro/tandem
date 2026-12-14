@@ -76,4 +76,4 @@ The **Backups** and **Background sync** notifications are silent and show only w
 - **Local network**: shows when your server, or its address on your home network, is on your local network. It lets Tandem reach it there.
 - **Background sync**: on Android, set battery use to Unrestricted in App info so sync, backups and alerts run on time. On iPhone and iPad, turn on Background App Refresh so sync and backups run while Tandem is closed.
 
-When nothing applies, it reads **Nothing to allow on this device.** Tandem asks for the camera and biometric unlock only when you first use them.
+When nothing applies, it reads **Nothing to allow on this device.** Tandem asks for the camera and biometric unlock only when you first use them, and for Nearby devices only when you [link a watch](../widgets/index.md#linked-watches) on Android.

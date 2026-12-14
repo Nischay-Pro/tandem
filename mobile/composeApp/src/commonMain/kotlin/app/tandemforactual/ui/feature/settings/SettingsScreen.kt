@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.LocalAppLanguage
-import app.tandemforactual.ui.core.platform.watchPaired
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -123,7 +122,7 @@ internal fun SettingsScreen(
             DashboardCard("settings-search-results", fullWidth = true) {
                 SettingsSearchResults(
                     query,
-                    watchPaired(),
+                    watchPageShown(),
                     includeBudget = !sample,
                     includeRecoveryKey = usesPlanningRecoveryKey(state, mobileSession),
                     includeReceipts = receiptPhotosAvailable(state.selectedBudgetId),
@@ -370,9 +369,9 @@ private fun AutomationConnectionsSection(
             AppRoute.CONNECTED_SERVICES,
             navigation,
         )
-        if (watchPaired()) {
+        if (watchPageShown()) {
             DividerLine()
-            SettingsPageRow(stringResource(Res.string.watch_title), watchStatus(state), Lucide.Watch, AppRoute.WATCH, navigation)
+            SettingsPageRow(stringResource(Res.string.watch_title), watchRowStatus(state), Lucide.Watch, AppRoute.WATCH, navigation)
         }
     }
 }

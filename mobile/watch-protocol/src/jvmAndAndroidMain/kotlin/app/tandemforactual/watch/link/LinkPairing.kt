@@ -42,6 +42,9 @@ internal fun typedCode(typed: String): String =
 
 internal fun isCode(text: String): Boolean = text.length == CODE_LENGTH && text.all { it in CODE_ALPHABET }
 
+/** The code [typed] stands for, read as [typedCode] does, or null unless it is a whole code. */
+fun pairingCode(typed: String): String? = typedCode(typed).takeIf(::isCode)
+
 /**
  * Keys from [exchanged], the ECDH secret followed by the ML-KEM secret, and [proof], salted with a transcript of
  * everything both sides said: the method, the offered range, the commitment, the ML-KEM key and ciphertext, the chosen

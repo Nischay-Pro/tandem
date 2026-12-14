@@ -10,7 +10,7 @@ The watch and the phone link once, like a linked device in a messaging app. Ever
 
 1. Pair the watch with the phone in the watch's own setup, so the two already know each other over Bluetooth. Tandem never scans for devices and never asks for location.
 2. Open Tandem on the watch and tap **Link phone**. Allow **Nearby devices** when the watch asks. Tandem needs it to reach the phone.
-3. On your phone, open Tandem, go to **Settings → Watch**, and choose **Link a watch**.
+3. On your phone, open Tandem, go to **Settings → Watch**, and choose **Link a watch**. [Linked watches](index.md#linked-watches) walks through the phone side, and the same page lists and unlinks your watches.
 4. The watch shows a QR code. Scan it with the phone. If the camera can't see the watch, tap **Show a code instead** and type the 8-character code on the phone. The watch shows it in two groups of four to make it easier to read.
 
 The watch says **Linked** when it's done, and your budget appears a moment later. If something goes wrong, the watch says why and offers **Try again**.

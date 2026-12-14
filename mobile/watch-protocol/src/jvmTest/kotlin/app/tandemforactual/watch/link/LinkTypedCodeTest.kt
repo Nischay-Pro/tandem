@@ -114,6 +114,7 @@ class LinkTypedCodeTest {
             }
 
             assertEquals(PairingStatus.TOO_MANY_ATTEMPTS, window.status.value)
+            assertEquals(List(MAX_PAIRING_ATTEMPTS) { LinkFailure.AUTHENTICATION }, window.failures.value)
             assertEquals(LinkFailure.BUSY, rig.failedPairing())
             assertTrue(rig.keys.stored.isEmpty())
         }
