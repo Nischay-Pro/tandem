@@ -142,9 +142,6 @@ dependencies {
   implementation(libs.composeUiAndroid)
   implementation(libs.composeFoundationAndroid)
   implementation(libs.composeMaterialAndroid)
-  constraints {
-    implementation(libs.guava)
-  }
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.windowTesting)
