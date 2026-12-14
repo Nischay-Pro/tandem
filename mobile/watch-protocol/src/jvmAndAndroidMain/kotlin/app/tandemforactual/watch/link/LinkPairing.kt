@@ -24,20 +24,24 @@ internal fun pairingCode(
 ): String {
     val hash = sha256(CODE_LABEL.encodeToByteArray() + watch.key + phone.key + watch.nonce + phone.nonce)
     val value = (0 until CODE_HASH_BYTES).fold(0L) { total, i -> (total shl Byte.SIZE_BITS) or (hash[i].toLong() and BYTE_MASK.toLong()) }
-    return (value % CODE_MODULUS).toString().padStart(CODE_DIGITS, '0')
+    return (value % CODE_MODULUS).toString().padStart(CODE_MODULUS.toString().length - 1, '0')
 }
 
+/** Secrets bound to everything both sides said: the offered range, the commitment, the chosen version and the link id. */
 internal fun pairingSecrets(
     shared: ByteArray,
+    hello: PairHello,
+    offer: PairKey,
     watch: PairingShare,
-    phone: PairingShare,
-    version: Int,
-    linkId: String,
 ): PairingSecrets {
+    val phone = PairingShare(offer.key, offer.nonce)
     val salt = watch.nonce + phone.nonce
     val keys = watch.key + phone.key
+    val versions = hello.versions.fold(intBytes(offer.version)) { bytes, offered -> bytes + intBytes(offered) }
     val transcript =
-        sha256(PAIR_TRANSCRIPT_LABEL.encodeToByteArray() + intBytes(version) + keys + salt + linkId.encodeToByteArray())
+        sha256(
+            PAIR_TRANSCRIPT_LABEL.encodeToByteArray() + versions + hello.commit + keys + salt + offer.linkId.encodeToByteArray(),
+        )
     return PairingSecrets(
         code = pairingCode(watch, phone),
         linkKey = hkdf(shared, salt, LINK_KEY_LABEL, keys),
@@ -55,12 +59,12 @@ internal suspend fun watchPairing(
 ): LinkCredentials {
     val keyPair = entropy.newKeyPair()
     val own = PairingShare(keyPair.publicKey, entropy.nextBytes(NONCE_BYTES))
-    channel.send(PairHello(versions.toList(), pairingCommit(own)))
+    val hello = PairHello(versions.toList(), pairingCommit(own))
+    channel.send(hello)
     val offer = timed(HANDSHAKE_TIMEOUT_MS) { channel.expect { it as? PairKey } }
     if (offer.version !in versions.min..versions.max) linkFailure(LinkFailure.MALFORMED)
     channel.send(PairReveal(own.key, own.nonce))
-    val phone = PairingShare(offer.key, offer.nonce)
-    val secrets = pairingSecrets(sharedSecret(keyPair, offer.key), own, phone, offer.version, offer.linkId)
+    val secrets = pairingSecrets(sharedSecret(keyPair, offer.key), hello, offer, own)
     if (!timed(PAIRING_CONFIRM_TIMEOUT_MS) { confirm(secrets.code) }) linkFailure(LinkFailure.REJECTED)
     channel.send(PairConfirm(secrets.confirmation(WATCH_CONFIRM_LABEL)))
     val answer = timed(PAIRING_CONFIRM_TIMEOUT_MS) { channel.expect { it as? PairConfirm } }
@@ -79,11 +83,12 @@ internal suspend fun phonePairing(
     val keyPair = entropy.newKeyPair()
     val own = PairingShare(keyPair.publicKey, entropy.nextBytes(NONCE_BYTES))
     val linkId = entropy.nextBytes(LINK_ID_BYTES).toHex()
-    channel.send(PairKey(version, own.key, own.nonce, linkId))
+    val offer = PairKey(version, own.key, own.nonce, linkId)
+    channel.send(offer)
     val reveal = timed(HANDSHAKE_TIMEOUT_MS) { channel.expect { it as? PairReveal } }
     val watch = PairingShare(reveal.key, reveal.nonce)
     if (!pairingCommit(watch).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
-    val secrets = pairingSecrets(sharedSecret(keyPair, watch.key), watch, own, version, linkId)
+    val secrets = pairingSecrets(sharedSecret(keyPair, watch.key), hello, offer, watch)
     if (!timed(PAIRING_CONFIRM_TIMEOUT_MS) { approve(secrets.code) }) linkFailure(LinkFailure.REJECTED)
     channel.send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
     val answer = timed(PAIRING_CONFIRM_TIMEOUT_MS) { channel.expect { it as? PairConfirm } }

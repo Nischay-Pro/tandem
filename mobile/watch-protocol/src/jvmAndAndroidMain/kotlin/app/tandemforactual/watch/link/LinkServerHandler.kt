@@ -10,7 +10,10 @@ class LinkCredentials(
     val key: ByteArray,
 )
 
-/** The phone's answers to a linked watch; the link itself never decides anything about the budget. */
+/**
+ * The phone's answers to a linked watch; the link itself never decides anything about the budget. Throw an IOException
+ * or IllegalStateException on failure: it ends only that watch's connection.
+ */
 interface LinkServerHandler {
     /** The summary the watch should show, or null when there's nothing to show. */
     suspend fun summary(): WatchSummary?

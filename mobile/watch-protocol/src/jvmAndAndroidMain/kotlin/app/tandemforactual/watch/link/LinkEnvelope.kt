@@ -22,10 +22,6 @@ internal class Envelope(
     val message: LinkMessage?,
 )
 
-private const val TYPE = "t"
-private const val ID = "id"
-private const val BODY = "b"
-
 private val discriminator = watchJson.configuration.classDiscriminator
 private val knownTypes =
     LinkMessage
@@ -42,9 +38,9 @@ internal fun encodeEnvelope(
     val tagged = watchJson.encodeToJsonElement(LinkMessage.serializer(), message).jsonObject
     val envelope =
         buildJsonObject {
-            put(TYPE, checkNotNull(tagged[discriminator]))
-            put(ID, id)
-            put(BODY, JsonObject(tagged - discriminator))
+            put(ENVELOPE_TYPE, checkNotNull(tagged[discriminator]))
+            put(ENVELOPE_ID, id)
+            put(ENVELOPE_BODY, JsonObject(tagged - discriminator))
         }
     return watchJson.encodeToString(JsonObject.serializer(), envelope).encodeToByteArray()
 }
@@ -52,11 +48,11 @@ internal fun encodeEnvelope(
 internal fun decodeEnvelope(bytes: ByteArray): Envelope =
     try {
         val root = watchJson.parseToJsonElement(bytes.decodeToString()).jsonObject
-        val type = (root[TYPE] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: linkFailure(LinkFailure.MALFORMED)
-        val id = (root[ID] as? JsonPrimitive)?.intOrNull ?: 0
+        val type = (root[ENVELOPE_TYPE] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: linkFailure(LinkFailure.MALFORMED)
+        val id = (root[ENVELOPE_ID] as? JsonPrimitive)?.intOrNull ?: 0
         val message =
             type.takeIf { it in knownTypes }?.let {
-                val body = root[BODY]?.jsonObject ?: JsonObject(emptyMap())
+                val body = root[ENVELOPE_BODY]?.jsonObject ?: JsonObject(emptyMap())
                 watchJson.decodeFromJsonElement(LinkMessage.serializer(), JsonObject(body + (discriminator to JsonPrimitive(it))))
             }
         Envelope(id, message)

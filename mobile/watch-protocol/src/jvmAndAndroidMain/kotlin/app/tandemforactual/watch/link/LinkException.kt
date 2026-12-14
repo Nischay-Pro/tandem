@@ -14,6 +14,7 @@ enum class LinkFailure {
     BUSY,
     REJECTED,
     UNLINKED,
+    PHONE_FAILED,
 }
 
 /** The link failed for [failure] and its connection is closed. */

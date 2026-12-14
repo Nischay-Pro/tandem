@@ -1,11 +1,14 @@
 package app.tandemforactual.watch.link
 
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
 
 /** Something every open session hears about. */
 internal sealed interface ServerEvent {
@@ -27,22 +30,28 @@ class LinkServer(
         MutableSharedFlow<ServerEvent>(extraBufferCapacity = SERVER_EVENT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val pairing = MutableStateFlow<PairingWindow?>(null)
 
-    /** Serves every connection [connections] hands over, each in its own coroutine. */
+    /** Serves every connection [connections] hands over, up to [MAX_CONNECTIONS] at once; the rest are told the phone is busy. */
     suspend fun accept(connections: ReceiveChannel<LinkConnection>): Unit =
-        coroutineScope {
-            for (connection in connections) launch { serve(connection) }
-        }
-
-    /** Serves one connection until it ends, returning why, or null when it ended cleanly after pairing or unlinking. */
-    suspend fun serve(connection: LinkConnection): LinkFailure? =
-        connection.use {
-            try {
-                route(PlainChannel(it))
-                null
-            } catch (e: LinkException) {
-                e.failure
+        supervisorScope {
+            val slots = Semaphore(MAX_CONNECTIONS)
+            for (connection in connections) {
+                val admitted = slots.tryAcquire()
+                launch {
+                    try {
+                        if (admitted) serve(connection) else contained(connection) { refuse(it) }
+                    } finally {
+                        if (admitted) slots.release()
+                    }
+                }
             }
         }
+
+    /**
+     * Serves one connection until it ends, returning why, or null when it ended cleanly after pairing or unlinking. A
+     * failing [handler] or [keys] call ends only this connection, with [LinkFailure.PHONE_FAILED] when it threw an
+     * [IllegalStateException].
+     */
+    suspend fun serve(connection: LinkConnection): LinkFailure? = contained(connection) { route(it) }
 
     /** Lets one new watch pair until it links, the window closes or [MAX_PAIRING_ATTEMPTS] attempts fail. */
     fun openPairing(approve: suspend (String) -> Boolean): PairingWindow = PairingWindow(approve).also { pairing.value = it }
@@ -55,6 +64,11 @@ class LinkServer(
     /** Tells a connected watch that the phone forgot [linkId], after the caller deleted its key. */
     fun unlinked(linkId: String) {
         events.tryEmit(ServerEvent.Unlinked(linkId))
+    }
+
+    private suspend fun refuse(channel: PlainChannel) {
+        timed(HANDSHAKE_TIMEOUT_MS) { channel.expect { it } }
+        reject(channel, ErrorCode.BUSY)
     }
 
     private suspend fun route(channel: PlainChannel) {
@@ -71,19 +85,16 @@ class LinkServer(
     ) {
         val version = negotiate(channel, hello.versions.toVersionRange())
         val window =
-            pairing.value?.takeIf { it.status.value == PairingStatus.WAITING && it.attempt.tryLock() }
+            pairing.value?.takeIf { it.isOpen && it.attempt.tryLock() }
                 ?: reject(channel, ErrorCode.BUSY)
+        var linked = false
         try {
-            val credentials =
-                try {
-                    phonePairing(channel, hello, version, entropy, window.approve)
-                } catch (e: LinkException) {
-                    window.failed()
-                    throw e
-                }
+            val credentials = phonePairing(channel, hello, version, entropy) { window.approve(it) && window.isOpen }
+            if (!window.isOpen) linkFailure(LinkFailure.REJECTED)
             keys.store(credentials)
-            window.linked()
+            linked = window.linked()
         } finally {
+            if (!linked) window.failed()
             window.attempt.unlock()
         }
     }
@@ -111,3 +122,23 @@ class LinkServer(
         linkFailure(code.failure)
     }
 }
+
+/** Runs [block] on [connection] and closes it, turning any failure of this one connection into its [LinkFailure]. */
+private suspend fun contained(
+    connection: LinkConnection,
+    block: suspend (PlainChannel) -> Unit,
+): LinkFailure? =
+    connection.use {
+        try {
+            block(PlainChannel(it))
+            null
+        } catch (e: LinkException) {
+            e.failure
+        } catch (ignored: IOException) {
+            LinkFailure.CLOSED
+        } catch (e: CancellationException) {
+            throw e
+        } catch (ignored: IllegalStateException) {
+            LinkFailure.PHONE_FAILED
+        }
+    }

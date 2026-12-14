@@ -32,7 +32,8 @@ class PairingWindow internal constructor(
         if (failures >= MAX_PAIRING_ATTEMPTS) mutableStatus.compareAndSet(PairingStatus.WAITING, PairingStatus.TOO_MANY_ATTEMPTS)
     }
 
-    internal fun linked() {
-        mutableStatus.value = PairingStatus.LINKED
-    }
+    internal val isOpen: Boolean get() = status.value == PairingStatus.WAITING
+
+    /** Marks the window linked unless it closed meanwhile; a close always wins. */
+    internal fun linked(): Boolean = mutableStatus.compareAndSet(PairingStatus.WAITING, PairingStatus.LINKED)
 }

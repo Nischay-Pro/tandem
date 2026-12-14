@@ -16,7 +16,6 @@ internal const val WATCH_TO_PHONE = 1
 internal const val PHONE_TO_WATCH = 2
 
 internal const val CODE_HASH_BYTES = 4
-internal const val CODE_DIGITS = 6
 internal const val CODE_MODULUS = 1_000_000L
 internal const val MAX_PAIRING_ATTEMPTS = 3
 
@@ -28,8 +27,14 @@ internal const val UNLINK_TIMEOUT_MS = SUMMARY_TIMEOUT_MS
 internal const val PONG_TIMEOUT_MS = SUMMARY_TIMEOUT_MS
 internal const val PING_INTERVAL_MS = 45_000L
 internal const val IDLE_TIMEOUT_MS = 10_000L
+internal const val SUBSCRIBED_IDLE_TIMEOUT_MS = PING_INTERVAL_MS + PONG_TIMEOUT_MS
 internal const val PAIRING_CONFIRM_TIMEOUT_MS = 60_000L
 internal const val SERVER_EVENT_BUFFER = 16
+internal const val MAX_CONNECTIONS = 4
+
+internal const val ENVELOPE_TYPE = "t"
+internal const val ENVELOPE_ID = "id"
+internal const val ENVELOPE_BODY = "b"
 
 private const val LABEL = "tandem-watch-link/v1/"
 internal const val COMMIT_LABEL = LABEL + "commit"

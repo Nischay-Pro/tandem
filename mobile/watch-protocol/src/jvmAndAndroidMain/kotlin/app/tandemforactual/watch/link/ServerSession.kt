@@ -22,7 +22,7 @@ internal class ServerSession(
             val listener = launch(start = CoroutineStart.UNDISPATCHED) { events.collect(::onEvent) }
             try {
                 do {
-                    val envelope = if (subscription == 0) timed(IDLE_TIMEOUT_MS) { channel.receive() } else channel.receive()
+                    val envelope = timed(if (subscription == 0) IDLE_TIMEOUT_MS else SUBSCRIBED_IDLE_TIMEOUT_MS) { channel.receive() }
                     val more = envelope.message?.let { dispatch(envelope.id, it) } ?: true
                 } while (more)
             } finally {

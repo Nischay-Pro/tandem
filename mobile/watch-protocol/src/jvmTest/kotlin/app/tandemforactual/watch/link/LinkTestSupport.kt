@@ -53,6 +53,7 @@ class FakeHandler : LinkServerHandler {
     var summary: WatchSummary? = summaryNamed("Home")
     var hangSummary = false
     var hangQuickAdd = false
+    var quickAddFailure: Exception? = null
     val added = mutableListOf<String>()
     val unlinked = mutableListOf<String>()
 
@@ -63,6 +64,7 @@ class FakeHandler : LinkServerHandler {
 
     override suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult {
         if (hangQuickAdd) awaitCancellation()
+        quickAddFailure?.let { throw it }
         val status = if (entry.entryId in added) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
         added += entry.entryId
         return WatchQuickAddResult(entry.entryId, status)
@@ -75,10 +77,15 @@ class FakeHandler : LinkServerHandler {
 
 class MemoryKeys : LinkKeyStore {
     val stored = mutableMapOf<String, ByteArray>()
+    var failure: Exception? = null
 
-    override suspend fun key(linkId: String): ByteArray? = stored[linkId]
+    override suspend fun key(linkId: String): ByteArray? {
+        failure?.let { throw it }
+        return stored[linkId]
+    }
 
     override suspend fun store(credentials: LinkCredentials) {
+        failure?.let { throw it }
         stored[credentials.linkId] = credentials.key
     }
 }

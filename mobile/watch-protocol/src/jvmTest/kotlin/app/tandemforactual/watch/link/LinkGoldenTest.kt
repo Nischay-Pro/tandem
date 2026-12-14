@@ -26,7 +26,9 @@ class LinkGoldenTest {
     @Test
     fun pairingValuesArePinned() {
         val shared = sharedSecret(watchKeys, phoneKeys.publicKey)
-        val secrets = pairingSecrets(shared, watchShare, phoneShare, LINK_VERSION, linkId)
+        val hello = PairHello(listOf(1, 1), pairingCommit(watchShare))
+        val offer = PairKey(LINK_VERSION, phoneShare.key, phoneShare.nonce, linkId)
+        val secrets = pairingSecrets(shared, hello, offer, watchShare)
 
         assertContentEquals(shared, sharedSecret(phoneKeys, watchKeys.publicKey))
         assertEquals(
@@ -36,8 +38,8 @@ class LinkGoldenTest {
         assertEquals("2ec112cfb0495bc12a8ce33c5ad4aedd1d641354a6ba1a833858ef7367960898", pairingCommit(watchShare).hex())
         assertEquals("271667", secrets.code)
         assertEquals("3c9259050f2c8dbd51e99be126a4dac81b7ffcf4e04330e4d3ad8d9bb05dcc15", secrets.linkKey.hex())
-        assertEquals("95f76c41e8a7f7de71a7e533626b2458a30b5d0f3ef941e4354a75b39b15e166", secrets.confirmation(WATCH_CONFIRM_LABEL).hex())
-        assertEquals("53d0fbbdc80c51f760363a16247f47c8e6ef9b311e8b05e1337a1b440a242c16", secrets.confirmation(PHONE_CONFIRM_LABEL).hex())
+        assertEquals("db9a1bde8dd6a259a785b7fda97280c690e10b27b2cd1dd97b3f83d581165077", secrets.confirmation(WATCH_CONFIRM_LABEL).hex())
+        assertEquals("d4240e88564382b0280861f866242beac4c691c8a70e9d6ba40249bb8c7a90ea", secrets.confirmation(PHONE_CONFIRM_LABEL).hex())
     }
 
     @Test

@@ -92,4 +92,18 @@ class LinkSessionTest {
             assertSame(Unlink, pair.watch.receive().message)
             served.join()
         }
+
+    @Test
+    fun aSubscribedWatchThatGoesSilentIsDropped() =
+        runTest {
+            val pair = SecurePair.open()
+            val session = ServerSession(pair.phone, "ab".repeat(LINK_ID_BYTES), FakeHandler(), MutableSharedFlow())
+            pair.rawToPhone.send(1, Subscribe(null))
+
+            assertEquals(
+                LinkFailure.TIMEOUT,
+                failureAfter(SUBSCRIBED_IDLE_TIMEOUT_MS) { session.run() },
+            )
+            assertIs<Summary>(pair.watch.receive().message)
+        }
 }
