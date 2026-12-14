@@ -49,6 +49,12 @@ kotlin {
   }
 }
 
+tasks.configureEach {
+  if (name == "koverGenerateArtifactAndroid") {
+    dependsOn("testAndroidHostTest")
+  }
+}
+
 ktlint {
   filter {
     include("**/src/**/*.kt", "**/*.kts")

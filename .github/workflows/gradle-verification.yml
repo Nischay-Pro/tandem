@@ -183,7 +183,7 @@ jobs:
           ./gradlew "${write[@]}" \
             :composeApp:compileAndroidMain :composeApp:testAndroidHostTest :composeApp:ktlintCheck \
             :androidApp:testDebugUnitTest :androidApp:ktlintCheck :baselineprofile:ktlintCheck \
-            :watch-protocol:jvmTest :watch-protocol:ktlintCheck :wearable-play:ktlintCheck \
+            :watch-protocol:jvmTest :watch-protocol:testAndroidHostTest :watch-protocol:koverVerify :watch-protocol:ktlintCheck :wearable-play:ktlintCheck \
             :wearApp:testDebugUnitTest :wearApp:compileDebugAndroidTestKotlin :wearApp:ktlintCheck || status=1
           ./gradlew "${write[@]}" :androidApp:lintRelease :wearApp:lintRelease || status=1
           ./gradlew "${write[@]}" \
