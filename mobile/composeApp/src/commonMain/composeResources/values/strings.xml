@@ -2659,7 +2659,7 @@
     </plurals>
     <string name="notifications_encrypted_details">Show details on all encrypted budgets</string>
     <string name="notifications_encrypted_details_off">Alerts from every encrypted budget hide names and amounts</string>
-    <string name="notifications_encrypted_details_on">Alerts from every encrypted budget show names and amounts. Your device settings decide what the lock screen shows.</string>
+    <string name="notifications_encrypted_details_on">Alerts from every encrypted budget can show names and amounts. Your device settings decide what the lock screen shows.</string>
     <string name="notifications_hide_amounts_note">Hide amounts is on, so notifications leave amounts out.</string>
     <string name="notifications_large_transactions">Large transactions</string>
     <string name="notifications_large_transactions_detail">Spending of %1$s or more</string>
@@ -3672,7 +3672,7 @@
     <string name="retirement_pension_ca_qpp_source">Your Statement of Participation at Retraite Québec</string>
     <string name="retirement_pension_de_statutory_description">Statutory pension from 67 if born in 1964 or later, or from 63 at a reduced rate after 35 years of contributions</string>
     <string name="retirement_pension_de_statutory_source">Your Renteninformation from the Deutsche Rentenversicherung</string>
-    <string name="retirement_pension_eu_state_description">Your country’s state pension, from the age you enter</string>
+    <string name="retirement_pension_eu_state_description">Your country’s state pension. Enter the age it starts.</string>
     <string name="retirement_pension_eu_state_source">Your national pension agency’s latest statement</string>
     <string name="retirement_pension_in_eps_description">Monthly pension from the Employees’ Pension Scheme after 10 years of service</string>
     <string name="retirement_pension_in_eps_source">Your EPFO passbook and the EPS pension formula at epfindia.gov.in</string>

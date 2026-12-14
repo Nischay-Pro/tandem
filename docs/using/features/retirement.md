@@ -281,7 +281,7 @@ Employer money can take a few years to become yours. Under **Advanced** on **Emp
 2. Or enter your employer's own steps: **After (years)** and **Yours (%)**. Tap **Add a step** or **Remove step**.
 3. Enter the **Year you joined** and the **Month you joined**. Service counts from that month. Without a month, Tandem counts from December of that year, so it never overstates your service.
 
-While some of it isn't yours yet, the 401(k) card shows, for example, **$3,000 of the employer's $5,000 so far is yours; all of it from Jun 2028**. It counts all employer money in the linked account up to the year you're looking at.
+While some of it isn't yours yet, the 401(k) card shows, for example, **$3,000 of the employer's $5,000 so far is yours. All of it will be yours from Jun 2028.** It counts all employer money in the linked account up to the year you're looking at.
 
 ## Room from CRA
 
@@ -327,11 +327,11 @@ Limits come from each country's published figures, built into Tandem. If a rule 
 
 1. Tap **Advanced** on the Retirement and savings page to open **Plan limits**.
 2. Pick **This year** or **Next year**. Each plan uses its own year: in February 2027, **This year** is still FY 2026–27 for an Australian plan.
-3. Each plan has a field such as **IRA limit for 2026** or **Super (concessional) limit for FY 2026–27**, with the plan year's dates below it. The hint shows the figure Tandem would use: **Published: $7,500**, or **Not published yet; $7,500 last known**.
+3. Each plan has a field such as **IRA limit for 2026** or **Super (concessional) limit for FY 2026–27**, with the plan year's dates below it. The hint shows the figure Tandem would use: **Published: $7,500**, or **Last known: $7,500 (not published yet)**.
 4. Enter a whole amount, or leave it blank to use the published one.
 5. Tap **Save limits**.
 
-A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field, unless the plan they share with isn't set up. For plans with no published limit, the hint says **No published limit. Enter yours.**.
+A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field, unless the plan they share with isn't set up. For plans with no published limit, the hint says **No published limit. Enter yours.**
 
 ### UK annual allowance
 

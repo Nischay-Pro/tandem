@@ -197,7 +197,7 @@ How each kind of card shows:
 - Text cards show their text, or **No text yet** when they're empty.
 - Formula cards show their result. See [Formula cards](#formula-cards).
 - Sankey cards show their flow chart, drawn the same way as [Money flow](#money-flow). See [Sankey cards](#sankey-cards).
-- Other cards say "Tandem can’t show this card yet. See it in Actual on the desktop.".
+- Other cards say "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
 
@@ -207,7 +207,7 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 - The card's period, filters, first and last columns, sort order, number of items before **Other**, percentages and grouped accounts all carry over.
 - Under the title, the card shows its months and whether it shows spending or budgeting.
 
-Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual.".
+Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
 
 ## Formula cards
 
