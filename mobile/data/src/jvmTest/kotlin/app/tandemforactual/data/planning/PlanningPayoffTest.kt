@@ -59,4 +59,25 @@ class PlanningPayoffTest {
         assertEquals(emptyList(), PlanningMath.amortisation(0, 1_200, 10_000))
         assertNull(PlanningMath.amortisation(100_000, 2_400, 2_000))
     }
+
+    @Test
+    fun allowsConvergingAvalancheEvenWhenFirstMonthBalanceDoesNotDrop() {
+        val debts =
+            listOf(
+                DebtInput("high", 10_000, 12_000, 2_000),
+                DebtInput("low", 200_000, 600, 0),
+            )
+        val plan = PlanningMath.plan(debts, 0, PayoffStrategy.AVALANCHE)!!
+        assertTrue(plan.months in 2..600)
+        assertEquals(0L, plan.balances.last())
+    }
+
+    @Test
+    fun largeBalancesDoNotOverflowInterestCalculation() {
+        val balance = 1_000_000_000_000_000L
+        val estimate = PlanningMath.payoff(balance, 1_200, balance / 10)!!
+        assertTrue(estimate.months > 0)
+        assertTrue(estimate.totalInterestMinor > 0)
+        assertNull(PlanningMath.plan(listOf(DebtInput("huge", Long.MAX_VALUE, 1_200, 100)), 0, PayoffStrategy.AVALANCHE))
+    }
 }
