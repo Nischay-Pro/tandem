@@ -8,25 +8,30 @@ import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import app.tandemforactual.watch.WatchSummary
+import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.WatchStore
+import app.tandemforactual.wear.link.SummaryPulls
 import com.google.common.util.concurrent.ListenableFuture
 
 private const val RESOURCES_VERSION = "1"
 
-/** Draws a tile from the summary already on the watch; the phone asks for a redraw whenever it sends a new one. */
+/** Draws a tile from the summary already on the watch, and asks the phone for a fresh one in the background when it's stale. */
 abstract class SummaryTileService : TileService() {
     protected abstract fun layout(
         request: RequestBuilders.TileRequest,
         summary: WatchSummary?,
+        linked: Boolean,
     ): LayoutElement
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
-        val summary = WatchStore.load(this).summary.value
+        val store = WatchStore.load(this)
+        SummaryPulls.pullIfStale(this)
+        val linked = store.linkStatus.value != LinkStatus.UNLINKED
         val tile =
             TileBuilders.Tile
                 .Builder()
                 .setResourcesVersion(RESOURCES_VERSION)
-                .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(requestParams, summary)))
+                .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(requestParams, store.summary.value, linked)))
                 .build()
         return done(tile)
     }
@@ -50,12 +55,14 @@ class LeftToSpendTileService : SummaryTileService() {
     override fun layout(
         request: RequestBuilders.TileRequest,
         summary: WatchSummary?,
-    ): LayoutElement = leftToSpendLayout(this, request.deviceConfiguration, summary)
+        linked: Boolean,
+    ): LayoutElement = leftToSpendLayout(this, request.deviceConfiguration, summary, linked)
 }
 
 class NextBillTileService : SummaryTileService() {
     override fun layout(
         request: RequestBuilders.TileRequest,
         summary: WatchSummary?,
-    ): LayoutElement = nextBillLayout(this, request.deviceConfiguration, summary)
+        linked: Boolean,
+    ): LayoutElement = nextBillLayout(this, request.deviceConfiguration, summary, linked)
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +44,7 @@ import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
@@ -55,6 +57,7 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.money
 import app.tandemforactual.wear.R
+import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.WatchText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,12 +69,12 @@ fun GlancePager(
     waiting: Int,
     waitingForUnlock: Int,
     unlockReason: String?,
-    phoneHasTandem: Boolean?,
+    link: GlanceLink,
     onCategory: (String) -> Unit,
     onAdd: () -> Unit,
     onRefresh: () -> Unit,
     onSendNow: suspend () -> Unit,
-    onInstallOnPhone: () -> Unit,
+    onLink: () -> Unit,
 ) {
     val pagerState = rememberPagerState { 2 }
     HorizontalPagerScaffold(pagerState = pagerState) {
@@ -81,11 +84,11 @@ fun GlancePager(
                     GlanceScreen(
                         summary,
                         Waiting(waiting, waitingForUnlock, unlockReason, onSendNow),
-                        phoneHasTandem,
+                        link,
                         onCategory,
                         onAdd,
                         onRefresh,
-                        onInstallOnPhone,
+                        onLink,
                     )
                 } else {
                     BillsScreen(summary)
@@ -99,16 +102,16 @@ fun GlancePager(
 private fun GlanceScreen(
     summary: WatchSummary?,
     waiting: Waiting,
-    phoneHasTandem: Boolean?,
+    link: GlanceLink,
     onCategory: (String) -> Unit,
     onAdd: () -> Unit,
     onRefresh: () -> Unit,
-    onInstallOnPhone: () -> Unit,
+    onLink: () -> Unit,
 ) {
-    val missingOnPhone = summary == null && phoneHasTandem == false
+    val unlinked = link.status == LinkStatus.UNLINKED
     val listState = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
-    val canAdd = summary?.quickAdd == true
+    val canAdd = summary?.quickAdd == true && !unlinked
     ScreenScaffold(
         scrollState = listState,
         edgeButton = {
@@ -126,26 +129,9 @@ private fun GlanceScreen(
                     Text(summary?.budgetName ?: stringResource(R.string.app_name), maxLines = Int.MAX_VALUE)
                 }
             }
-            item { LeftToSpend(summary, missingOnPhone, Modifier.transformedHeight(this, spec)) }
-            if (missingOnPhone) {
-                item {
-                    FilledTonalButton(
-                        onClick = onInstallOnPhone,
-                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
-                        transformation = SurfaceTransformation(spec),
-                        label = { Text(stringResource(R.string.watch_install_on_phone)) },
-                    )
-                }
-            } else if (summary == null || summary.state == WatchState.LOCKED) {
-                item {
-                    FilledTonalButton(
-                        onClick = onRefresh,
-                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
-                        transformation = SurfaceTransformation(spec),
-                        label = { Text(stringResource(R.string.watch_check_again)) },
-                    )
-                }
-            }
+            item { LeftToSpend(summary, unlinked, Modifier.transformedHeight(this, spec)) }
+            link.outOfReach?.let { line -> item { OutOfReach(line, Modifier.transformedHeight(this, spec)) } }
+            linkPrompt(summary, link.status, spec, onRefresh, onLink)
             nextBillItem(summary, spec, roundInset)
             summary?.categories?.takeIf { summary.categoriesOnGlance }?.forEach { category ->
                 item(key = category.id) {
@@ -160,20 +146,89 @@ private fun GlanceScreen(
             if (waiting.count > 0) {
                 item { WaitingButton(waiting, Modifier.fillMaxWidth().transformedHeight(this, spec), SurfaceTransformation(spec)) }
             }
+            if (link.status == LinkStatus.LINKED) {
+                item {
+                    OutlinedButton(
+                        onClick = onLink,
+                        modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                        transformation = SurfaceTransformation(spec),
+                        label = { Text(stringResource(R.string.watch_phone_link), maxLines = Int.MAX_VALUE) },
+                    )
+                }
+            }
         }
     }
+}
+
+/** Links an unlinked watch, offers to link again when the phone no longer knows it, or to check again for a summary. */
+private fun TransformingLazyColumnScope.linkPrompt(
+    summary: WatchSummary?,
+    status: LinkStatus,
+    spec: TransformationSpec,
+    onRefresh: () -> Unit,
+    onLink: () -> Unit,
+) {
+    val label: @Composable RowScope.() -> Unit
+    val secondary: (@Composable RowScope.() -> Unit)?
+    val action: () -> Unit
+    when {
+        status == LinkStatus.UNLINKED -> {
+            label = { Text(stringResource(R.string.watch_link_phone), maxLines = Int.MAX_VALUE) }
+            secondary = null
+            action = onLink
+        }
+
+        status == LinkStatus.LINK_AGAIN -> {
+            label = { Text(stringResource(R.string.watch_link_again), maxLines = Int.MAX_VALUE) }
+            secondary = { Text(stringResource(R.string.watch_link_again_detail), maxLines = Int.MAX_VALUE) }
+            action = onLink
+        }
+
+        summary == null || summary.state == WatchState.LOCKED -> {
+            label = { Text(stringResource(R.string.watch_check_again), maxLines = Int.MAX_VALUE) }
+            secondary = null
+            action = onRefresh
+        }
+
+        else -> {
+            return
+        }
+    }
+    item {
+        FilledTonalButton(
+            onClick = action,
+            modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+            transformation = SurfaceTransformation(spec),
+            label = label,
+            secondaryLabel = secondary,
+        )
+    }
+}
+
+@Composable
+private fun OutOfReach(
+    line: String,
+    modifier: Modifier,
+) {
+    Text(
+        line,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = WearColors.muted,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
 private fun LeftToSpend(
     summary: WatchSummary?,
-    missingOnPhone: Boolean,
+    unlinked: Boolean,
     modifier: Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         when {
-            missingOnPhone -> {
-                Hint(stringResource(R.string.watch_no_phone_app))
+            unlinked -> {
+                Hint(stringResource(R.string.watch_link_needed))
             }
 
             summary == null -> {

@@ -24,10 +24,6 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** The service record the watch looks up; each build of Tandem gets its own, so they never answer for each other. */
-internal fun watchLinkServiceUuid(applicationId: String): UUID =
-    UUID.nameUUIDFromBytes("$SERVICE_UUID_PREFIX$applicationId".encodeToByteArray())
-
 /** Accepts the watch's secure RFCOMM connections; only bonded devices can open one, and the link is encrypted. */
 internal class RfcommServerTransport(
     private val adapter: BluetoothAdapter,
@@ -134,4 +130,3 @@ private fun closeQuietly(resource: Closeable) {
 }
 
 private const val SERVICE_NAME = "Tandem watch link"
-private const val SERVICE_UUID_PREFIX = "tandem-watch-link:"

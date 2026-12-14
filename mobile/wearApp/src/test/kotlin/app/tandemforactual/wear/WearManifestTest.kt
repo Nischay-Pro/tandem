@@ -1,5 +1,6 @@
 package app.tandemforactual.wear
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -9,6 +10,7 @@ import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchText
 import app.tandemforactual.wear.tiles.LeftToSpendTileService
 import app.tandemforactual.wear.tiles.NextBillTileService
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,6 +53,36 @@ class WearManifestTest {
                 .setPackage(context.packageName)
 
         assertEquals(1, context.packageManager.queryIntentServices(intent, 0).size)
+    }
+
+    @Test
+    fun theWatchReachesThePhoneWithNearbyDevicesOnly() {
+        val requested =
+            context.packageManager
+                .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+                .toSet()
+
+        assertTrue(Manifest.permission.BLUETOOTH_CONNECT in requested)
+        val forbidden =
+            requested.filter {
+                "LOCATION" in it || it == Manifest.permission.BLUETOOTH_SCAN || it == Manifest.permission.BLUETOOTH_ADMIN ||
+                    it == Manifest.permission.BLUETOOTH_ADVERTISE
+            }
+        assertEquals(emptyList<String>(), forbidden)
+    }
+
+    @Test
+    fun theLegacyBluetoothPermissionStopsAtAndroid11() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val legacy =
+            Regex(
+                """<uses-permission\s+android:name="android.permission.BLUETOOTH"\s+android:maxSdkVersion="(\d+)"""",
+            ).find(manifest)
+
+        assertEquals("30", legacy?.groupValues?.get(1))
+        assertFalse("BLUETOOTH_SCAN" in manifest || "BLUETOOTH_ADMIN" in manifest || "LOCATION" in manifest)
     }
 
     @Test

@@ -2,7 +2,27 @@
 
 ![Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens](../../images/screenshots/wear-os-showcase.webp)
 
-The Wear OS app connects to Tandem on your paired Android device. Nothing on the watch signs in to Actual or stores a full copy of your budget — the watch only receives lightweight summaries and sends quick-added transactions back to Tandem on your Android device. See [Install on a Wear OS watch](../install/wear-os.md) to install it.
+The Wear OS app links to Tandem on your Android phone directly over Bluetooth, and that link is encrypted end to end between the two devices. Nothing on the watch signs in to Actual or stores a full copy of your budget — the watch only receives lightweight summaries and sends quick-added transactions back to Tandem on your phone. See [Install on a Wear OS watch](../install/wear-os.md) to install it.
+
+## Link your phone
+
+The watch and the phone link once, like a linked device in a messaging app. Every connection after that is encrypted end to end with keys only the two of them hold, including a post-quantum key exchange.
+
+1. Pair the watch with the phone in the watch's own setup, so the two already know each other over Bluetooth. Tandem never scans for devices and never asks for location.
+2. Open Tandem on the watch and tap **Link phone**. Allow **Nearby devices** when the watch asks. Tandem needs it to reach the phone.
+3. On your phone, open Tandem, go to **Settings → Watch**, and choose **Link a watch**.
+4. The watch shows a QR code. Scan it with the phone. If the camera can't see the watch, tap **Show a code instead** and type the 8-character code on the phone. The watch shows it in two groups of four to make it easier to read.
+
+The watch says **Linked** when it's done, and your budget appears a moment later. If something goes wrong, the watch says why and offers **Try again**.
+
+**Phone link** at the bottom of the glance shows when the phone last answered and lets you **Unlink** the watch. Unlinking tells the phone to forget the watch, and the watch forgets your budget and any transactions still waiting to send. If the phone answers that it no longer knows the watch, the watch keeps its link and shows **Link again** rather than deleting anything.
+
+### Keeping the watch up to date
+
+- While the Tandem app is open on the watch, it stays connected and shows changes as soon as the phone has them.
+- A tile that's more than a quarter of an hour out of date asks the phone for a fresh summary in the background.
+- The watch also asks every half hour, even when nothing is open.
+- When the phone hasn't answered for an hour, the glance says **Phone out of reach** and when it last updated.
 
 ## Glance view and Quick Add
 

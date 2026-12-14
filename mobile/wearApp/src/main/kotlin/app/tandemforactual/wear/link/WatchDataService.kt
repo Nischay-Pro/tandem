@@ -3,6 +3,7 @@ package app.tandemforactual.wear.link
 import android.content.Context
 import app.tandemforactual.watch.WatchCodec
 import app.tandemforactual.watch.WatchPaths
+import app.tandemforactual.wear.BACKGROUND_SEND_MS
 import app.tandemforactual.wear.WatchSurfaces
 import app.tandemforactual.wear.data.WatchStore
 import com.google.android.gms.wearable.CapabilityInfo
@@ -38,12 +39,10 @@ class WatchDataService : WearableListenerService() {
 
     override fun onCapabilityChanged(info: CapabilityInfo) {
         if (info.nodes.isEmpty()) return
-        runBlocking { withTimeoutOrNull(SEND_MS) { QuickAdds.send(this@WatchDataService) } }
+        runBlocking { withTimeoutOrNull(BACKGROUND_SEND_MS) { QuickAdds.send(this@WatchDataService) } }
     }
 
     companion object {
-        private const val SEND_MS = 20_000L
-
         /** Stores a summary, or clears it when [bytes] is null, then redraws tiles and complications. */
         fun receive(
             context: Context,
@@ -51,7 +50,7 @@ class WatchDataService : WearableListenerService() {
         ) {
             val store = WatchStore.load(context)
             if (store.saveSummary(bytes)) WatchSurfaces.refresh(context)
-            runBlocking { withTimeoutOrNull(SEND_MS) { QuickAdds.summaryArrived(context) } }
+            runBlocking { withTimeoutOrNull(BACKGROUND_SEND_MS) { QuickAdds.summaryArrived(context) } }
         }
     }
 }

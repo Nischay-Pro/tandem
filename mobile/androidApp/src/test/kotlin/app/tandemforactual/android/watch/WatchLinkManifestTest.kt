@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import app.tandemforactual.watch.link.linkServiceUuid
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,10 +71,10 @@ class WatchLinkManifestTest {
 
     @Test
     fun eachBuildListensOnItsOwnServiceRecord() {
-        val release = watchLinkServiceUuid("app.tandemforactual.android")
+        val release = linkServiceUuid("app.tandemforactual.android")
 
         assertEquals(UUID.fromString("e7351971-a7d5-3936-8b11-07cd8a40aa5d"), release)
-        assertNotEquals(release, watchLinkServiceUuid("app.tandemforactual.android.nightly"))
-        assertNotEquals(release, watchLinkServiceUuid("app.tandemforactual.android.localtest"))
+        assertNotEquals(release, linkServiceUuid("app.tandemforactual.android.nightly"))
+        assertNotEquals(release, linkServiceUuid("app.tandemforactual.android.localtest"))
     }
 }

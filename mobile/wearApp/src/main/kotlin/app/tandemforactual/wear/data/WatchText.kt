@@ -83,15 +83,7 @@ object WatchText {
         locale: Locale = Locale.getDefault(),
     ): String? {
         val at = summary.syncedAtEpochMs ?: return null
-        val time = Instant.ofEpochMilli(at).atZone(zone)
-        val today = LocalDate.now(zone)
-        val pattern =
-            if (time.toLocalDate() == today) {
-                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-            } else {
-                DateTimeFormatter.ofPattern("d MMM", locale)
-            }
-        return res.getString(R.string.watch_synced, pattern.withLocale(locale).format(time))
+        return res.getString(R.string.watch_synced, shortTime(at, zone, locale))
     }
 
     /** "€20 left" or "€20 over", or the hidden mark when amounts can't be shown. */
@@ -151,3 +143,19 @@ data class Headline(
     val short: String,
     val perDayFirst: Boolean = true,
 )
+
+/** The time alone for today, otherwise the day and month. */
+internal fun shortTime(
+    epochMs: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
+    val time = Instant.ofEpochMilli(epochMs).atZone(zone)
+    val pattern =
+        if (time.toLocalDate() == LocalDate.now(zone)) {
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        } else {
+            DateTimeFormatter.ofPattern("d MMM", locale)
+        }
+    return pattern.withLocale(locale).format(time)
+}

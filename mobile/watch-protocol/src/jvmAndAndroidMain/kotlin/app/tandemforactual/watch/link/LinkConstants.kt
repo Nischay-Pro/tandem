@@ -37,6 +37,8 @@ internal const val PAKE_NUMBER_BYTES = PAKE_GROUP_BITS / Byte.SIZE_BITS
 internal const val PAKE_WATCH_ID = "tandem-watch"
 internal const val PAKE_PHONE_ID = "tandem-phone"
 
+internal const val SERVICE_UUID_PREFIX = "tandem-watch-link:"
+
 internal const val PAIRING_QR_VERSION = 1
 internal const val PAIRING_QR_SEPARATOR = '.'
 internal const val PAIRING_QR_HEADER = "tandemlink:$PAIRING_QR_VERSION$PAIRING_QR_SEPARATOR"
