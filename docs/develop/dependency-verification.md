@@ -50,8 +50,9 @@ them.
 The commit and the status come from the **In Tandem We Trust** GitHub App
 (`in-tandem-we-trust[bot]`), installed on this repository only. Its key is kept
 in the `tandem-bot` environment, which only the workflow's commit job and the
-weekly baseline profile's refresh job use. Each mints a short-lived token only
-after every script has run. The refresh job runs only on main and asks only for
+weekly baseline profile's refresh job use. The commit job mints a short-lived
+token only after every script has run, and the refresh job mints one only after
+checkout and the profile download. The refresh job runs only on main and asks only for
 contents and pull requests, so it can push the profile branch and open a pull
 request that CI runs on. **Required CI** accepts the status only when the App
 posted it: any workflow can post statuses as `github-actions[bot]`, but only
