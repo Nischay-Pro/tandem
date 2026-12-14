@@ -35,7 +35,7 @@ disposable database so the store's integration tests can run.
      :androidApp:testDebugUnitTest :androidApp:ktlintCheck \
      :wearApp:testDebugUnitTest :wearApp:ktlintCheck \
      :watch-protocol:jvmTest :watch-protocol:ktlintCheck \
-     :baselineprofile:ktlintCheck :wearable-play:ktlintCheck
+     :baselineprofile:ktlintCheck
    ```
 
    **Check:** every task succeeds. If Gradle cannot find Java or the Android

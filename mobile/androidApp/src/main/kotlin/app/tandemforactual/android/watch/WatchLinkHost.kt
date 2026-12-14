@@ -46,7 +46,7 @@ internal class WatchLinkParts(
     numberedName: (Int) -> String,
 ) {
     val store = WatchLinkStore(secrets, System::currentTimeMillis, numberedName, io)
-    val link: BluetoothWatchLink = BluetoothWatchLink(store) { server.summaryChanged() }
+    val link: BluetoothWatchLink = BluetoothWatchLink { server.summaryChanged() }
     val server: LinkServer =
         LinkServer(
             BluetoothLinkHandler(
@@ -70,12 +70,9 @@ internal object LinkedWatchCount {
 
     val linked: StateFlow<Int> = count.asStateFlow()
 
-    /** Whether a watch is paired some other way, which also counts as having a watch. */
-    @Volatile var pairedElsewhere = false
-
     fun counted(linked: Int) {
         count.value = linked
-        WatchPairing.available.value = linked > 0 || pairedElsewhere
+        WatchPairing.available.value = linked > 0
     }
 }
 
@@ -200,7 +197,6 @@ internal object WatchLinkHost {
             wake.tryReceive()
             parts = replacement
             listen = ::listenOnce
-            LinkedWatchCount.pairedElsewhere = false
             LinkedWatchCount.counted(0)
         }
     }
@@ -241,8 +237,7 @@ private suspend fun listenOnce(context: Context): Boolean {
 }
 
 /**
- * Counts the linked watches into [LinkedWatchCount]. A store that can't be read keeps the last count, still updating
- * whether a watch paired elsewhere counts, and gives null.
+ * Counts the linked watches into [LinkedWatchCount]. A store that can't be read keeps the last count and gives null.
  */
 private suspend fun countLinks(context: Context): Int? {
     val linked = readCount(context)

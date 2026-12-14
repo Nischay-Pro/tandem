@@ -18,7 +18,6 @@ import app.tandemforactual.watch.WatchLink
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchQuickAddStatus
-import app.tandemforactual.wearable.PlayWatchLink
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -34,9 +33,9 @@ internal object PhoneWatch {
     private const val PUBLISH_MS = 15_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun link(context: Context): WatchLink = WatchLinks(listOf(WatchLinkHost.parts(context).link, PlayWatchLink(context)))
+    fun link(context: Context): WatchLink = WatchLinkHost.parts(context).link
 
-    /** Lets Settings ask for a fresh summary; [checkPairing] finds out whether a watch with Tandem is paired. */
+    /** Lets Settings ask for a fresh summary; [checkPairing] finds out whether a watch is linked. */
     fun start(context: Context) {
         val appContext = context.applicationContext
         WatchPairing.phoneBudgetOpen.value = false
@@ -59,12 +58,7 @@ internal object PhoneWatch {
     }
 
     fun checkPairing(context: Context) {
-        val appContext = context.applicationContext
-        scope.launch {
-            LinkedWatchCount.pairedElsewhere =
-                runCatching { withTimeoutOrNull(PUBLISH_MS) { PlayWatchLink(appContext).hasWatch() } }.getOrNull() == true
-            WatchLinkHost.recount(appContext)
-        }
+        WatchLinkHost.recount(context.applicationContext)
     }
 
     fun refresh(context: Context) {

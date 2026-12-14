@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
-import android.net.Uri
 import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchText
 import app.tandemforactual.wear.tiles.LeftToSpendTileService
@@ -43,16 +42,6 @@ class WearManifestTest {
             val service = context.packageManager.getServiceInfo(ComponentName(context, it), 0)
             assertEquals("com.google.android.wearable.permission.BIND_TILE_PROVIDER", service.permission)
         }
-    }
-
-    @Test
-    fun thePhoneCanReachTheDataService() {
-        val intent =
-            Intent("com.google.android.gms.wearable.DATA_CHANGED")
-                .setData(Uri.parse("wear://phone/tandem/summary"))
-                .setPackage(context.packageName)
-
-        assertEquals(1, context.packageManager.queryIntentServices(intent, 0).size)
     }
 
     @Test

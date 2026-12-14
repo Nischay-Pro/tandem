@@ -111,8 +111,6 @@ dependencies {
   implementation(libs.workRuntimeKtx)
   implementation(libs.qrcodeKotlin)
   implementation(libs.coroutinesCore)
-  implementation(libs.playServicesWearable)
-  implementation(libs.coroutinesPlayServices)
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.workTesting)

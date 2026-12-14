@@ -5,6 +5,10 @@ first. If the phone app came from Google Play, open the Play Store on the watch
 and install Tandem there. Once both are installed,
 [link the watch to the phone](../widgets/wear-os.md#link-your-phone).
 
+The watch and the phone talk over Bluetooth alone, so the link needs no Google
+services on either device. Every build works the same way, including the
+F-Droid build and phones without Google services.
+
 For the nightly, the watch app is the `-wear.apk` in the same nightly release:
 
 1. **Turn on Wi-Fi debugging on the watch.** In the watch's **Settings →

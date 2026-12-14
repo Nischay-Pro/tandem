@@ -245,6 +245,13 @@ val prepareRobolectricSdk =
 
 tasks.withType<Test>().configureEach {
   jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+  inputs
+    .files(
+      fileTree(rootDir) {
+        include("*.gradle.kts", "*/build.gradle.kts", "gradle/libs.versions.toml", "*/src/*/AndroidManifest.xml")
+      },
+    ).withPropertyName("googleGuardFiles")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
   testLogging { exceptionFormat = TestExceptionFormat.FULL }
   dependsOn(prepareRobolectricSdk)
   val sdkDirectory = prepareRobolectricSdk.map { it.destinationDir.absolutePath }

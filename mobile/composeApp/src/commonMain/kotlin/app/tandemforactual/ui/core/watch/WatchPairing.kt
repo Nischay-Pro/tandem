@@ -5,9 +5,9 @@ import app.tandemforactual.ui.core.platform.WatchLink
 import app.tandemforactual.watch.WatchSummary
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** A paired Wear OS watch. Foreground summaries use Tandem's open session; background refreshes use the Android Data Layer. */
+/** A linked Wear OS watch. Foreground summaries use Tandem's open session; background refreshes go over the Bluetooth link. */
 object WatchPairing : WatchLink {
-    /** Whether a paired watch has Tandem installed, so Settings offers the Watch page. */
+    /** Whether a watch is linked, so Settings offers the Watch page. */
     val available = MutableStateFlow(false)
 
     /** Whether Tandem is foregrounded with its current budget unlocked, as observed by the app shell. */

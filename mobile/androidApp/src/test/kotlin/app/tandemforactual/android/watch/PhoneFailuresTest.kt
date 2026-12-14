@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PhoneFailuresTest {
     private val store = WatchLinkStore(MemorySecrets(), { 0L }, { "Watch $it" }, Dispatchers.Unconfined)
-    private val link = BluetoothWatchLink(store) {}
+    private val link = BluetoothWatchLink {}
 
     private fun handler(add: () -> Nothing) = BluetoothLinkHandler(link, store, refresh = {}, add = { add() }, unlinked = {}, paired = {})
 

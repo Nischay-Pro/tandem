@@ -123,7 +123,6 @@ dependencies {
   implementation(project(":data"))
   implementation(project(":api-client"))
   implementation(project(":watch-protocol"))
-  implementation(project(":wearable-play"))
   implementation(libs.okhttp)
   implementation(libs.room3Runtime)
   implementation(libs.coroutinesCore)
@@ -160,12 +159,6 @@ androidComponents {
     // The benchmark build runs on x86_64 emulators in CI, so it keeps every ABI the release build may filter out.
     val benchmark = android.buildTypes.findByName("benchmarkRelease")
     benchmark?.ndk?.abiFilters?.clear()
-  }
-}
-
-configurations.configureEach {
-  listOf("ai-delivery", "asset-delivery", "core-common").forEach {
-    exclude(group = "com.google.android.play", module = it)
   }
 }
 

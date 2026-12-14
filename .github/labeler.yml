@@ -18,7 +18,6 @@ wear:
   - changed-files:
       - any-glob-to-any-file:
           - mobile/wearApp/**
-          - mobile/wearable-play/**
 
 watch:
   - changed-files:

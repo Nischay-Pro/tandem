@@ -23,7 +23,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -44,7 +43,7 @@ private class Rig {
     var unlinkedCalls = 0
     val announced = CompletableDeferred<Unit>()
     var now = 1_000L
-    val link: BluetoothWatchLink = BluetoothWatchLink(store) { server.summaryChanged() }
+    val link: BluetoothWatchLink = BluetoothWatchLink { server.summaryChanged() }
     val handler =
         BluetoothLinkHandler(
             link,
@@ -218,18 +217,6 @@ class BluetoothLinkHandlerTest {
                 val reply = client.connect(credentials) { summary(null) }
 
                 assertEquals("Trip", (reply as SummaryReply.Changed).summary?.budgetName)
-            }
-        }
-
-    @Test
-    fun anUnreadableStoreMeansNoWatch() =
-        withRig {
-            pair()
-
-            listOf(IllegalArgumentException("bad iv"), IOException("keystore unavailable")).forEach { failure ->
-                secrets.failure = failure
-
-                assertFalse(link.hasWatch())
             }
         }
 }

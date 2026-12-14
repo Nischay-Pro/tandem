@@ -30,7 +30,6 @@ internal const val MAX_RETRY_DOUBLINGS = 6
 internal const val PAIRING_RETRY_MS = 3_000L
 internal const val UNLINK_WAIT_MS = 8_000L
 internal const val PHONE_CONNECT_MS = 3_000L
-internal const val BACKGROUND_SEND_MS = 20_000L
 internal const val LINKED_SHOWN_MS = 1_600L
 internal const val CLOCK_TICK_MS = MINUTE_MS
 
