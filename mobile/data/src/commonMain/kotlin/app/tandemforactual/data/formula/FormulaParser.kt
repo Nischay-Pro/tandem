@@ -77,6 +77,8 @@ internal class FormulaParser private constructor(
     private fun word(word: String): FormulaNode =
         when {
             scanner.takeAdjacent('(') -> FormulaNode.Call(word.uppercase(), arguments())
+            word.equals("TRUE", ignoreCase = true) -> FormulaNode.Literal(FormulaValue.Bool(true))
+            word.equals("FALSE", ignoreCase = true) -> FormulaNode.Literal(FormulaValue.Bool(false))
             CELL.matches(word) -> FormulaNode.CellReference
             else -> FormulaNode.Name(word)
         }

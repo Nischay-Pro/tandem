@@ -27,6 +27,8 @@ class FormulaFunctionsTest {
         assertEquals(8.0, number("=POWER(2,3)"))
         assertEquals(-1.0, number("=SIGN(-2)"))
         assertEquals(-2.0, number("=INT(-1.5)"))
+        assertEquals(1.0, number("=IF(TRUE, 1, 2)"))
+        assertEquals(2.0, number("=IF(false, 1, 2)"))
         assertEquals(1.0, number("=INT(1.5)"))
         assertEquals(1.0, number("=MOD(-3,2)"))
         assertEquals(-1.0, number("=MOD(3,-2)"))
