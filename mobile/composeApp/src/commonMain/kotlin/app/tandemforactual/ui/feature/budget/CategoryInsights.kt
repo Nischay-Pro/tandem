@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.uiText
@@ -72,6 +73,25 @@ internal fun categoryProgress(
         else -> 0f
     }
 }
+
+/** [partMinor] as a whole percent of [wholeMinor], unclamped and rounded down so it reads 100 only once reached. */
+internal fun wholePercentOf(
+    partMinor: Long,
+    wholeMinor: Long,
+): Long {
+    val part = partMinor.coerceAtLeast(0L)
+    return when {
+        wholeMinor > 0L -> part / wholeMinor * PERCENT + part % wholeMinor * PERCENT / wholeMinor
+        part > 0L -> PERCENT.toLong()
+        else -> 0L
+    }
+}
+
+/** Share of a category's money spent as a whole percent, past 100 when overspent. */
+internal fun categorySpentPercent(
+    balanceMinor: Long,
+    activityMinor: Long,
+): Long = wholePercentOf(categorySpentMinor(activityMinor), categoryFundsMinor(balanceMinor, activityMinor))
 
 /** How spending compares with an even spread of the category's money through the month. */
 internal fun categoryPace(

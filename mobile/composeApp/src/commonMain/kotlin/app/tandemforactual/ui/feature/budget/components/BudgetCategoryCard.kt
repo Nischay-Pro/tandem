@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetCategoryStyle
@@ -56,6 +55,7 @@ import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
 import app.tandemforactual.ui.feature.budget.categoryProgress
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
+import app.tandemforactual.ui.feature.budget.incomeProgress
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
 import app.tandemforactual.ui.generated.resources.budget_equation_spent
@@ -69,7 +69,6 @@ import app.tandemforactual.ui.generated.resources.budget_status_remaining
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
 import app.tandemforactual.ui.generated.resources.budget_word_expected
 import app.tandemforactual.ui.generated.resources.budget_word_received
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -273,9 +272,9 @@ private fun CategoryProgressRing(
         ProgressRing(
             look.fraction,
             look.color,
-            stringResource(look.description, (look.fraction * PERCENT).roundToInt()),
+            stringResource(look.description, look.percent),
             TandemIconSize.medium,
-            ProgressRingStyle(look.track, TandemSpacing.extraSmall, TandemMotion.REVEAL_MILLIS),
+            ProgressRingStyle(look.track, TandemSpacing.extraSmall, TandemMotion.REVEAL_MILLIS, revealFromZero = false),
         )
     }
 }

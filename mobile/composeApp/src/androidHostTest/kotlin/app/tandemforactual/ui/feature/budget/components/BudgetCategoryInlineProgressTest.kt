@@ -95,9 +95,33 @@ class BudgetCategoryInlineProgressTest {
             rings.map { it[SemanticsProperties.ProgressBarRangeInfo] },
         )
         assertEquals(
-            listOf("25% spent", "50% spent", "100% spent, overspent", "25% of expected income received"),
+            listOf("25% spent", "50% spent", "120% spent, overspent", "25% of expected income received"),
             rings.map { it[SemanticsProperties.ContentDescription].single() },
         )
+    }
+
+    @Test
+    fun ringsSayPastAHundredWhenOverAndNeverRoundUpToAHundred() {
+        val state = AppState().apply { budgetCategoryStyle = BudgetCategoryStyle.RINGS }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column(Modifier.width(280.dp)) {
+                    BudgetCategoryCard(state, LiveCategorySummary("rent", "Rent", 1_000_00, -996_00, 4_00), compact = false) {}
+                    BudgetCategoryCard(
+                        state,
+                        LiveCategorySummary("bonus", "Bonus", 2_000_00, 3_000_00, 0),
+                        compact = false,
+                        words = budgetCategoryWords(isIncome = true, isTrackingBudget = true),
+                    ) {}
+                }
+            }
+        }
+
+        val rings = progressNodes()
+        val spoken = rings.map { it[SemanticsProperties.ContentDescription].single() }
+        assertEquals(listOf("99% spent", "150% of expected income received"), spoken)
+        val drawn = rings.map { it[SemanticsProperties.ProgressBarRangeInfo] }
+        assertEquals(listOf(0.996f, 1f).map { ProgressBarRangeInfo(it, 0f..1f) }, drawn)
     }
 
     @Test

@@ -25,26 +25,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
-private val RING_STROKE = 8.dp
-
-/** How a [ProgressRing] draws: its unfilled [track], line [stroke], and how long the sweep takes. */
-internal class ProgressRingStyle(
-    val track: Color,
-    val stroke: Dp = RING_STROKE,
-    val sweepMillis: Int = TandemMotion.CHART_REVEAL_MILLIS,
-)
-
 /**
- * A round gauge filled clockwise from the top to [fraction], sweeping in when shown and easing to new values; reduce motion
- * snaps it. Screen readers hear [description] and how full it is, not the [content] drawn in the middle.
+ * A round gauge filled clockwise from the top to [fraction], easing to new values as [style] says; reduce motion snaps it. Screen readers hear [description] and how full it is, not the [content] drawn in the middle.
  */
 @Composable
 internal fun ProgressRing(
@@ -52,12 +40,12 @@ internal fun ProgressRing(
     color: Color,
     description: String,
     diameter: Dp,
-    style: ProgressRingStyle = ProgressRingStyle(tandemPalette.raised),
+    style: ProgressRingStyle,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val filled = fraction.coerceIn(0f, 1f)
     val reduceMotion = tandemReduceMotion
-    val shown = remember { Animatable(if (reduceMotion) filled else 0f) }
+    val shown = remember { Animatable(if (reduceMotion || !style.revealFromZero) filled else 0f) }
     LaunchedEffect(filled, reduceMotion) { shown.animateTo(filled, tandemMotionSpec(reduceMotion, style.sweepMillis)) }
     val fill by animateColorAsState(color, tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS), label = "progress-ring-colour")
     val track = style.track
