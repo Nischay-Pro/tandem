@@ -47,6 +47,7 @@ class TandemApiClient(
     internal var server: ActualServerClient? = null
     internal var serverUrl: String? = null
     internal var localServerUrl: String? = null
+    internal var signedOutServerUrl: String? = null
     internal var verifiedLocalServerUrl: String? = null
     internal var savedServerAnswers: JsonArray? = null
     internal var device: AuthenticatedDevice? = null
@@ -73,6 +74,9 @@ class TandemApiClient(
     val activeServerUrl: String? get() = verifiedLocalServerUrl ?: serverUrl
 
     val isUsingLocalServer: Boolean get() = verifiedLocalServerUrl != null
+
+    /** The signed-in server's own address on the home network or VPN; another server never inherits it. */
+    val localServerAddress: String? get() = localServerUrl
 
     override fun close() {
         openBudgets.values.forEach { runCatching { it.closeNow() } }

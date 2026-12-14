@@ -16,7 +16,7 @@ suspend fun ActualDirectBudget.submit(
     baseSnapshot: JsonObject?,
     group: String? = null,
 ) = locked {
-    writeLock.requireWritable()
+    writeLock.requireWritable(groupId)
     operations.submit(operationId, transactionId, action, patch, baseSnapshot, group)
 }
 

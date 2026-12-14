@@ -47,7 +47,7 @@ suspend fun LocalBudgetRepository.returnWriteToQueue(
     }
 
 suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): OutboxOperationEntity {
-    writeLock.requireWritable()
+    requireWritableOperation(operationId)
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
@@ -90,7 +90,7 @@ suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOpera
 
 /** Puts a new record the user just discarded back in the queue, so deleting an unsent transaction can be undone. */
 suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): OutboxOperationEntity {
-    writeLock.requireWritable()
+    requireWritableOperation(operationId)
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.findDiscardedCreate(operationId)
@@ -144,3 +144,15 @@ internal fun OutboxOperationEntity.toWriteRequest(): LocalWriteRequest =
                 budgetMonth = optimisticBudgetMonth,
             ).takeUnless { it == LocalRecordProjection(null, null, null, null, null, null) },
     )
+
+/** Throws while the budget [operationId] belongs to is read-only, or while every budget is when it isn't found. */
+internal suspend fun LocalBudgetRepository.requireWritableOperation(operationId: String) {
+    val budgetId = database.outboxDao().find(operationId)?.budgetId
+    if (budgetId == null) writeLock.requireWritable() else writeLock.requireWritable(budgetId)
+}
+
+/** False while the budget [operationId] belongs to is read-only, so the operation waits on this device. */
+internal suspend fun LocalBudgetRepository.canSendOperation(operationId: String): Boolean {
+    val budgetId = database.outboxDao().find(operationId)?.budgetId
+    return if (budgetId == null) !writeLock.isLocked() else writeLock.reasonFor(budgetId) == null
+}

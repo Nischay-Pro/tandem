@@ -5,9 +5,8 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
 import app.tandemforactual.data.planning.unsyncedPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
-import app.tandemforactual.data.store.hasUnresolvedWrites
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -33,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 
 internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     if (isSigningOut) return false
@@ -43,7 +43,7 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     return try {
         val blocker = signOutBlocker()
         if (blocker != null) signOutError = blocker
-        blocker == null && signOutAndPurge(progress)
+        blocker == null && forgetOtherServers() && signOutAndPurge(progress)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
@@ -119,12 +119,13 @@ private suspend fun TandemMobileSession.purgeLocalData(
             mainStorage?.repository?.clearAllLocalData()
             progress.cacheTablesCleared = true
             preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
-            preferencesStore?.putValue(BUDGET_CACHE_OWNER_KEY, "")
+            preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "")
             preferencesStore?.putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "")
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             budgetQueue.budgetQueueLoaded = true
         }
         planning.keyring.forgetAll()
+        preferencesStore?.remove(AppPreferencesStore.BUDGET_SERVERS_KEY)
         true
     } catch (error: CancellationException) {
         withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked) }
@@ -138,27 +139,53 @@ private suspend fun TandemMobileSession.purgeLocalData(
 internal suspend fun TandemMobileSession.unsyncedPlanningRecords(): List<UnsyncedPlanningRecord> =
     listOfNotNull(mainStorage, budgetStorage).flatMap { it.database.planningRecordDao().unsyncedPlanningRecords() }
 
+/** What to tell the person when unsent work holds up signing out or switching servers. */
+internal class PendingWorkMessages(
+    val busy: StringResource,
+    val unverified: StringResource,
+    val pending: StringResource,
+    val lockedVault: StringResource,
+)
+
+private val signOutMessages =
+    PendingWorkMessages(
+        busy = Res.string.session_sign_out_blocked_busy,
+        unverified = Res.string.session_sign_out_blocked_unverified,
+        pending = Res.string.session_sign_out_blocked_pending,
+        lockedVault = Res.string.session_sign_out_blocked_locked_vault,
+    )
+
 /** Why signing out and erasing can't start yet, or null when it can. */
-internal suspend fun TandemMobileSession.signOutBlocker(): UiText? {
+internal suspend fun TandemMobileSession.signOutBlocker(): UiText? = pendingWorkBlocker(signOutMessages)
+
+/**
+ * Why work this server doesn't have yet holds up leaving it, or null when nothing does. Work on [ignoring], budgets from
+ * other servers, waits for its own server and holds nothing up here.
+ */
+internal suspend fun TandemMobileSession.pendingWorkBlocker(
+    messages: PendingWorkMessages,
+    ignoring: Set<String> = emptySet(),
+): UiText? {
     if (isBusyForSignOut) {
-        return uiText(Res.string.session_sign_out_blocked_busy)
+        return uiText(messages.busy)
     }
     if (!budgetQueue.restoreBudgetReorderQueue()) {
-        return uiText(Res.string.session_sign_out_blocked_unverified)
+        return uiText(messages.unverified)
     }
-    if (budgetQueue.budgetReorderQueue.moves.isNotEmpty()) {
-        return uiText(Res.string.session_sign_out_blocked_pending)
+    if (budgetQueue.budgetReorderQueue.moves.any { it.budgetId !in ignoring }) {
+        return uiText(messages.pending)
     }
-    if (listOfNotNull(mainStorage, budgetStorage).any { it.repository.hasUnresolvedWrites() }) {
-        return uiText(Res.string.session_sign_out_blocked_pending)
+    val unsentWrites = listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() }
+    if ((unsentWrites - ignoring).isNotEmpty()) {
+        return uiText(messages.pending)
     }
-    if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId)).isNotEmpty()) {
-        return uiText(Res.string.session_sign_out_blocked_locked_vault)
+    if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId) - ignoring).isNotEmpty()) {
+        return uiText(messages.lockedVault)
     }
     return null
 }
 
-private val TandemMobileSession.isBusyForSignOut: Boolean
+internal val TandemMobileSession.isBusyForSignOut: Boolean
     get() = isSyncing || isSavingTransaction || isPerformingBudgetAction || isLoadingBudgets
 
 private suspend fun TandemMobileSession.revokeDeviceForSignOut(): Boolean {

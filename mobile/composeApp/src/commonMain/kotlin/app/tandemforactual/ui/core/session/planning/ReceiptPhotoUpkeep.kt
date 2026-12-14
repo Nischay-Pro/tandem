@@ -10,8 +10,8 @@ import app.tandemforactual.data.planning.removeOldestBeyond
 import app.tandemforactual.data.planning.removeOrphans
 import app.tandemforactual.data.store.actualTransactionIds
 import app.tandemforactual.data.store.countVisibleRecords
-import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.knownTransactionKeys
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -84,7 +84,7 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
 ): ReceiptPhotoRemoval {
     val none = ReceiptPhotoRemoval(0, 0)
     val repository = repository ?: return none
-    if (readOnly || writeLock.isLocked()) return none
+    if (readOnly || writeLock.reasonFor(budgetId) != null) return none
     return receiptPhotoAction(none) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
         val expired = removeExpired(photos, photos.settings().first())

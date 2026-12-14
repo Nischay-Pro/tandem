@@ -6,11 +6,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
+import app.tandemforactual.ui.core.session.SavedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.beginAddingServer
+import app.tandemforactual.ui.core.session.clearServerSwitchError
+import app.tandemforactual.ui.core.session.savedServerBudgetIds
+import app.tandemforactual.ui.core.session.switchToSavedServer
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -42,10 +49,14 @@ import app.tandemforactual.ui.generated.resources.setup_open
 import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.setup_sign_in_to_this_server
 import app.tandemforactual.ui.generated.resources.setup_try_again
+import app.tandemforactual.ui.generated.resources.switch_budget_add_server
+import app.tandemforactual.ui.generated.resources.switch_budget_add_server_detail
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.WalletCards
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -61,15 +72,25 @@ internal fun SwitchBudgetScreen(
         remember(state.cachedBudgetCatalogJson, mobileSession.cachedBudgets) {
             cachedBudgetsWithLocalSnapshots(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson), mobileSession.cachedBudgets)
         }
-    val budgets = budgetChoicesForSelection(mobileSession.budgets, cachedCatalog, mobileSession.budgetCatalogLoaded)
+    val savedServerBudgets = mobileSession.savedServerBudgetIds()
+    val budgets =
+        budgetChoicesForSelection(mobileSession.budgets, cachedCatalog, mobileSession.budgetCatalogLoaded)
+            .filterNot { it.budgetId in savedServerBudgets }
     val vaultAvailable = LocalEncryptedBudgetVault.current != null
-    LaunchedEffect(Unit) { if (mobileSession.isAuthenticated) onRefreshBudgets() }
+    val openServerBudget = rememberServerBudgetOpener(state, mobileSession, vaultAvailable, onPrepareBudgetUnlock, onOpenSelectedBudget)
+    LaunchedEffect(Unit) {
+        mobileSession.clearServerSwitchError()
+        if (mobileSession.isAuthenticated) onRefreshBudgets()
+    }
     PageColumn {
+        mobileSession.serverSwitchError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
         if (budgets.isEmpty()) {
             NoBudgets(mobileSession, navigation, onRefreshBudgets, onOpenSelectedBudget)
+            SavedServerSections(mobileSession, openServerBudget)
+            AddServerCard(state, mobileSession, navigation)
             return@PageColumn
         }
-        SectionCard(stringResource(Res.string.setup_budgets)) {
+        SectionCard(signedInServerTitle(mobileSession)) {
             budgets.forEachIndexed { index, budget ->
                 if (index > 0) DividerLine()
                 val current = budget.budgetId == state.selectedBudgetId
@@ -83,10 +104,12 @@ internal fun SwitchBudgetScreen(
                 }
             }
         }
+        SavedServerSections(mobileSession, openServerBudget)
         when {
             !mobileSession.isAuthenticated -> ConnectToActualCard(navigation)
             !state.readOnlyMode -> NewBudgetCard(mobileSession, onOpenSelectedBudget)
         }
+        AddServerCard(state, mobileSession, navigation)
         mobileSession.budgetError?.let {
             InlineMessage(
                 it.resolve(),
@@ -172,5 +195,62 @@ private fun ConnectToActualCard(navigation: AppNavigation) {
             leading = RowLeading.Icon(Lucide.Link),
             onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
         )
+    }
+}
+
+@Composable
+private fun signedInServerTitle(mobileSession: TandemMobileSession): String {
+    val server =
+        mobileSession.apiClient.currentServerUrl?.takeIf {
+            mobileSession.isAuthenticated && mobileSession.savedServers.isNotEmpty()
+        }
+    return server?.let(::serverAddressHost) ?: stringResource(Res.string.setup_budgets)
+}
+
+/** Signs in to another server without signing out of this one. */
+@Composable
+private fun AddServerCard(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+) {
+    if (!mobileSession.isAuthenticated) return
+    val scope = rememberCoroutineScope()
+    SurfaceCard {
+        ListRow(
+            stringResource(Res.string.switch_budget_add_server),
+            stringResource(Res.string.switch_budget_add_server_detail),
+            leading = RowLeading.Icon(Lucide.Server),
+            onClick = {
+                scope.launch {
+                    mobileSession.beginAddingServer()
+                    changeServerAddress(state, "")
+                    navigation.open(AppRoute.SERVER_ADDRESS)
+                }
+            },
+        )
+    }
+}
+
+/** Switches to a saved server, then opens [BudgetCatalogItem] there the way a budget on this server opens. */
+@Composable
+private fun rememberServerBudgetOpener(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    vaultAvailable: Boolean,
+    onPrepareBudgetUnlock: (BudgetCatalogItem) -> Unit,
+    onOpenSelectedBudget: (BudgetCatalogItem) -> Unit,
+): (SavedServer, BudgetCatalogItem) -> Unit {
+    val scope = rememberCoroutineScope()
+    return { server, budget ->
+        scope.launch {
+            if (mobileSession.switchToSavedServer(server)) {
+                if (switchAction(budget, false, "", vaultAvailable) == SwitchAction.UNLOCK) {
+                    onPrepareBudgetUnlock(budget)
+                } else {
+                    onOpenSelectedBudget(budget)
+                }
+            }
+        }
     }
 }

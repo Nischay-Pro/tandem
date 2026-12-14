@@ -45,7 +45,7 @@ internal object NotificationCaptures {
             val main = TandemProcess.database(context)
             val preferences = AppPreferencesStore(main).read()
             val budgetId = if (NotificationCapture.allows(preferences, packageName)) sharedBudgetId(preferences) else null
-            val readOnly = budgetId?.let { readOnlyReason(preferences) }
+            val readOnly = budgetId?.let { readOnlyReason(preferences, it) }
             when {
                 budgetId == null || readOnly == ReadOnlyReason.SAMPLE_BUDGET -> Unit
                 readOnly != null -> ReadOnlyNotifications.refused(context)

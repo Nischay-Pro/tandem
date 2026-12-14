@@ -10,7 +10,7 @@ suspend fun ActualDirectBudget.bankSync(
     today: String,
     flipped: Set<String> = emptySet(),
 ): Int {
-    writeLock.requireWritable()
+    writeLock.requireWritable(groupId)
     sync()
     val accounts = locked { ActualBankSync(writer) { today }.linkedAccounts() }
     var changed = 0

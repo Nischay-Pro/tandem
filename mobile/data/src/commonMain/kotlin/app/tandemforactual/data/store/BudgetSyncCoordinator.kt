@@ -42,8 +42,9 @@ class BudgetSyncCoordinator(
         encryptionPassword: String? = null,
         sendQueuedWrites: Boolean = true,
         reconcileUncertainOperationId: String? = null,
-    ): BudgetSyncSummary =
-        processSyncMutex.withLock {
+    ): BudgetSyncSummary {
+        refuseOtherServer(budgetId, claim = true)
+        return processSyncMutex.withLock {
             var failureCode: String? = if (reconcileUncertainOperationId == null) SYNC_REQUEST_FAILED else null
             try {
                 require(reconcileUncertainOperationId == null || reconcileUncertainOperationId.isNotBlank()) {
@@ -65,6 +66,16 @@ class BudgetSyncCoordinator(
                 failureCode?.let { recordSyncFailure(budgetId, it) }
             }
         }
+    }
+
+    /** A budget from another server than the signed-in one never syncs here; a sync ties an untied budget to it. */
+    private suspend fun refuseOtherServer(
+        budgetId: String,
+        claim: Boolean,
+    ) {
+        val ours = if (claim) repository.writeLock.claimForSync(budgetId) else repository.writeLock.serverReasonFor(budgetId) == null
+        if (!ours) throw BudgetReadOnlyException(ReadOnlyReason.OTHER_SERVER)
+    }
 
     private suspend fun synchronizeLocked(
         budgetId: String,
@@ -112,6 +123,7 @@ class BudgetSyncCoordinator(
         operationId: String,
     ): RemoteOperationResult =
         processSyncMutex.withLock {
+            refuseOtherServer(budgetId, claim = false)
             val local =
                 repository.findWrite(operationId)
                     ?: throw NoSuchElementException("Local write not found")

@@ -171,6 +171,7 @@ class MainActivity : FragmentActivity() {
                         if (enabled) askForNotifications(openSettingsIfBlocked = true) else openNotificationSettings()
                     },
                     onStartupComplete = { appStartupComplete = true },
+                    savedServerStore = remember { AndroidDeviceCredentialStore(applicationContext, SAVED_SERVERS_STORE) },
                     appResumeEvents = appResumeEvents,
                     appInForeground = appInForeground,
                     networkRestoredEvents = networkRestoredEvents,

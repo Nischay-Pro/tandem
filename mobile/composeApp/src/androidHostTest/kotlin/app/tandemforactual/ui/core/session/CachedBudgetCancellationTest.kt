@@ -8,8 +8,8 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.BUDGET
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import kotlin.test.Test
@@ -88,7 +88,7 @@ class CachedBudgetCancellationTest {
                         ),
                     ),
             )
-            AppPreferencesStore(database).putValue(BUDGET_CACHE_OWNER_KEY, budgetCacheOwner(SERVER, PRINCIPAL))
+            AppPreferencesStore(database).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, serverIdentity(SERVER, PRINCIPAL))
             val credentials =
                 object : DeviceCredentialStore {
                     override fun read(): String =

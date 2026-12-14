@@ -9,8 +9,10 @@ import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetReadOnlyException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.claimBudgets
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -61,6 +63,39 @@ class ReadOnlyBudgetTest {
                 cache.closeDatabase()
                 phone.close()
                 tablet.close()
+            }
+        }
+
+    @Test
+    fun aBudgetFromAnotherServerIsNeitherSyncedNorChanged(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val preferences = AppPreferencesStore(cache)
+            val phone =
+                TandemApiClient(
+                    http = server.http,
+                    budgetFiles = TempBudgetFiles(),
+                    today = { TODAY },
+                    writeLock = PreferenceWriteLock(cache),
+                )
+            try {
+                preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "first")
+                phone.signInWithPassword("https://budget.example", "test", "Phone")
+                val budget = phone.budget("group").also { it.sync() }
+                preferences.claimBudgets("first", listOf("group"))
+                preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "second")
+                val sent = server.messages.size
+
+                val refused = assertFailsWith<BudgetReadOnlyException> { budget.sync() }
+
+                assertEquals(ReadOnlyReason.OTHER_SERVER, refused.reason)
+                assertFailsWith<BudgetReadOnlyException> { budget.bankSync(TODAY) }
+                assertFalse(phone.claimDueBankSync("group", null, preferences, System.currentTimeMillis()))
+                assertEquals(sent, server.messages.size)
+            } finally {
+                cache.closeDatabase()
+                phone.close()
             }
         }
 

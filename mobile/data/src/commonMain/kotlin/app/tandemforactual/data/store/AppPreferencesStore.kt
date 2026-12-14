@@ -10,6 +10,12 @@ class AppPreferencesStore(
 ) {
     companion object {
         const val PENDING_BUDGET_REORDERS_KEY = "internal:pending-budget-reorders-v1"
+
+        /** The server and account this device is signed in to, as `{serverUrl, principalId}`. */
+        const val ACTIVE_SERVER_KEY = "internal:budget-cache-owner-v1"
+
+        /** Which server each budget on this device came from, as a JSON object of budget id to server. */
+        const val BUDGET_SERVERS_KEY = "internal:budget-servers"
     }
 
     private val dao = database.appPreferenceDao()
@@ -34,6 +40,17 @@ class AppPreferencesStore(
     ) {
         database.withWriteTransaction {
             dao.putAll(listOf(AppPreferenceEntity(name, value)))
+        }
+    }
+
+    /** Replaces [name] with what [change] makes of it in one transaction; null removes it. */
+    suspend fun update(
+        name: String,
+        change: (String?) -> String?,
+    ) {
+        database.withWriteTransaction {
+            val next = change(dao.readAll().firstOrNull { it.name == name }?.value)
+            if (next == null) dao.delete(name) else dao.putAll(listOf(AppPreferenceEntity(name, next)))
         }
     }
 

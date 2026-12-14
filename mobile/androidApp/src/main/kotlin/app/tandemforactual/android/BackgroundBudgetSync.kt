@@ -24,6 +24,7 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.api.client.runBudgetBankSync
+import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AlertKind
@@ -39,6 +40,7 @@ import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
+import app.tandemforactual.data.store.ownedByAnotherServer
 import app.tandemforactual.data.store.priceRiseAlert
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
@@ -59,6 +61,7 @@ import java.util.concurrent.TimeUnit
 
 internal const val BACKGROUND_KEY_STORE = "background_budget_key"
 internal const val PLANNING_KEY_STORE = "planning_keys"
+internal const val SAVED_SERVERS_STORE = "saved_servers"
 
 private const val MINUTES_PER_HOUR = 60
 private const val HTTP_UNAUTHORIZED = 401
@@ -176,8 +179,11 @@ class BackgroundBudgetSyncWorker(
         val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
         attempt.preferences = preferences
         val requested = inputData.getBoolean(BackgroundBudgetSyncScheduler.AFTER_AUTOMATION, false)
-        val budgetId = if (preferences["backgroundSyncEnabled"] == "true" || requested) sharedBudgetId(preferences) else null
-        val storedSession = budgetId?.let { credentialStore.read() }
+        val budgetId =
+            sharedBudgetId(preferences)
+                ?.takeIf { preferences["backgroundSyncEnabled"] == "true" || requested }
+                ?.takeUnless { ownedByAnotherServer(preferences, it) }
+        val storedSession = budgetId?.let { credentialStore.read() }?.takeIf { storedSessionIsActive(it, preferences) }
         if (budgetId != null && storedSession != null) {
             syncBudget(database, budgetId, storedSession, preferences, progress, attempt)
         }
