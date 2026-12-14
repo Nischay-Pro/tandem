@@ -1,20 +1,22 @@
 name: "CI: fuzz the parsers"
 
-# Fuzzes the parsers that read outside input with ClusterFuzzLite and Jazzer. Gradle compiles the targets on the runner,
-# and .clusterfuzzlite/build.sh packages them with the runner's Java, since the fuzz image's Java is older.
+# Fuzzes the parsers that read outside input with Jazzer, run from the classpath Gradle resolved and verified.
+# Every run starts from the committed seeds and saves no caches.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - ".clusterfuzzlite/**"
       - ".github/workflows/fuzz.yml"
+      - "scripts/fuzz-parsers.sh"
+      - "mobile/build.gradle.kts"
+      - "mobile/gradle/libs.versions.toml"
       - "mobile/watch-protocol/src/**"
       - "mobile/data/src/commonMain/kotlin/app/tandemforactual/data/orders/**"
       - "mobile/api-client/src/commonMain/kotlin/app/tandemforactual/api/client/ServerUrl.kt"
       - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/core/importing/**"
       - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/core/platform/StatementFilePicker.kt"
       - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/core/session/RecoveryKeyPairing.kt"
-      - "mobile/*/src/*Test/kotlin/**/*Fuzzer.kt"
+      - "mobile/*/src/*Test/kotlin/**/*Fuzzer*.kt"
       - "mobile/*/src/*Test/resources/fuzz/**"
   schedule:
     - cron: "41 3 * * 1,3,5"
@@ -33,7 +35,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
-      actions: read
       contents: read
     steps:
       - name: Check out source
@@ -46,6 +47,7 @@ jobs:
         with:
           setup_node: "true"
           setup_android: "true"
+          cache_read_only: "true"
 
       - name: Compile the fuzz targets and collect their classpaths
         working-directory: mobile
@@ -56,40 +58,16 @@ jobs:
           :data:fuzzBundle
           :watch-protocol:fuzzBundle
 
-      # ClusterFuzzLite copies the whole checkout into its build, so the build outputs and Node modules go first.
-      - name: Stage the classpaths and Java runtime for the fuzz image
-        run: |
-          set -euo pipefail
-          (cd mobile && ./gradlew --stop)
-          mkdir fuzz-bundle
-          for module in api-client composeApp data watch-protocol; do
-            cp -a "mobile/$module/build/fuzz-bundle" "fuzz-bundle/$module"
-          done
-          cp -aL "$JAVA_HOME" fuzz-bundle/jdk
-          git clean -ffdxq -e /fuzz-bundle/
-
-      - name: Build the fuzzers
-        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
-        with:
-          language: jvm
-          sanitizer: address
-          keep-unaffected-fuzz-targets: true
-
       - name: Fuzz each target
-        id: fuzz
-        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
-        with:
-          github-token: ${{ github.token }}
-          language: jvm
-          sanitizer: address
-          mode: ${{ github.event_name == 'pull_request' && 'code-change' || 'batch' }}
-          fuzz-seconds: ${{ github.event_name == 'pull_request' && 300 || 600 }}
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'pull_request' && 300 || 600 }}
+        run: ./scripts/fuzz-parsers.sh "$FUZZ_SECONDS"
 
       - name: Upload crash reproducers
-        if: failure() && steps.fuzz.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-crashes
-          path: out/artifacts
+          path: fuzz-crashes/
           if-no-files-found: ignore
           retention-days: 5

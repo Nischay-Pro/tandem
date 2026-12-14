@@ -154,25 +154,20 @@ the target also checks the round trip.
   `src/<test source set>/resources/fuzz/<target>/`, and `FuzzSeedsTest` runs
   them with the ordinary tests. Add a crashing input to that folder to keep the
   fix covered.
-- **CI:** `fuzz.yml` runs ClusterFuzzLite for 10 minutes on Monday, Wednesday
-  and Friday, and for 5 minutes on pull requests that change a fuzzed parser.
-  Gradle compiles the targets, and `.clusterfuzzlite/build.sh` wraps each one
-  for Jazzer. A crash fails the job and keeps its input as the `fuzz-crashes`
-  artifact for 5 days. A new target needs a line in `build.sh` and a seed
-  folder.
-- **Locally:** with Java 25, build the module's classpath from `mobile/` and
-  fuzz one target. Jazzer adds new inputs to the corpus folder, so start from
-  a copy of the seeds, and it writes a `crash-*` file when a check fails.
+- **CI:** `fuzz.yml` fuzzes for 10 minutes on Monday, Wednesday and Friday,
+  and for 5 minutes on pull requests that change a fuzzed parser. Gradle
+  compiles the targets and collects the classpath it verified, and
+  `scripts/fuzz-parsers.sh` runs Jazzer on each target in turn, starting from
+  its seeds. A crash fails the job and keeps its input and a Java reproducer as
+  the `fuzz-crashes` artifact for 5 days. A new target needs a line in the
+  script and a seed folder.
+- **Locally:** with Java 25, build the classpaths from `mobile/`, then run the
+  script from the repository root with a total time in seconds and, if you
+  like, the targets to fuzz. Crashing inputs land in `fuzz-crashes/`.
 
   ```sh
-  ./gradlew :watch-protocol:fuzzBundle
-  bundle=watch-protocol/build/fuzz-bundle
-  mkdir -p /tmp/link-frame
-  cp watch-protocol/src/jvmTest/resources/fuzz/link_frame/* /tmp/link-frame/
-  java -XX:+EnableDynamicAgentLoading -cp "$bundle/lib/*:$bundle/classes" \
-    com.code_intelligence.jazzer.Jazzer \
-    --target_class=app.tandemforactual.watch.link.LinkFrameFuzzer \
-    -max_total_time=60 /tmp/link-frame
+  (cd mobile && ./gradlew :watch-protocol:fuzzBundle)
+  scripts/fuzz-parsers.sh 120 link_frame link_envelope
   ```
 
 ## Test APK for pull requests

@@ -21,6 +21,10 @@ inputs:
     description: Restore and save the Gradle cache; "false" starts from an empty Gradle user home.
     required: false
     default: "true"
+  cache_read_only:
+    description: Restore caches without saving them, even on the default branch.
+    required: false
+    default: "false"
   gradle_cache_encryption_key:
     description: Encrypt Gradle configuration-cache data saved by the Gradle cache action.
     required: false
@@ -43,7 +47,7 @@ runs:
       with:
         version: 12.16.1
         run_install: false
-        cache: true
+        cache: ${{ inputs.cache_read_only != 'true' }}
 
     - name: Install JavaScript build tools
       if: ${{ inputs.setup_node == 'true' }}
@@ -81,7 +85,8 @@ runs:
         cache-disabled: ${{ inputs.gradle_cache == 'false' }}
         cache-encryption-key: ${{ inputs.gradle_cache_encryption_key }}
         cache-read-only: >-
-          ${{ startsWith(github.head_ref || github.ref_name, 'dependabot/')
+          ${{ inputs.cache_read_only == 'true'
+          || startsWith(github.head_ref || github.ref_name, 'dependabot/')
           || (github.event.repository != null && github.ref_name != github.event.repository.default_branch) }}
 
     # User-level properties override mobile/gradle.properties, so CI sizes the

@@ -29,7 +29,7 @@ subprojects {
   fuzzTestTasks[name]?.let { testTask ->
     tasks.register<Sync>("fuzzBundle") {
       group = "verification"
-      description = "Collects the fuzz targets and the classpath they run on, for .clusterfuzzlite/build.sh."
+      description = "Collects the fuzz targets and the classpath they run on, for scripts/fuzz-parsers.sh."
       val classpath = tasks.named<Test>(testTask).get().classpath
       from(classpath.filter { it.isFile }) {
         into("lib")

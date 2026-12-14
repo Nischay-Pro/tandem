@@ -23,7 +23,7 @@ secrets/
 .gradle/
 .kotlin/
 **/build/
-/fuzz-bundle/
+/fuzz-crashes/
 local.properties
 *.iml
 .idea/
