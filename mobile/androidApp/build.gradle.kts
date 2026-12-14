@@ -144,6 +144,7 @@ dependencies {
   implementation(libs.composeFoundationAndroid)
   implementation(libs.composeMaterialAndroid)
   testImplementation(libs.junit)
+  testImplementation(libs.coroutinesTest)
   testImplementation(libs.robolectric)
   testImplementation(libs.windowTesting)
   testImplementation(libs.appfunctionsTesting)
