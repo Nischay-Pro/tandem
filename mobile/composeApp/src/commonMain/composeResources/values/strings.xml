@@ -4641,7 +4641,9 @@
     <string name="session_category_name_required">Enter a category name.</string>
     <string name="session_category_name_too_long">Category names can be up to 100 characters.</string>
     <string name="session_category_rename_failed">Couldn’t rename this category. Try again.</string>
+    <string name="session_category_restore_changed">This category changed after it was deleted, so Tandem couldn’t bring it back exactly. Add it again if you still need it.</string>
     <string name="session_category_restore_failed">Couldn’t bring back this category. Try again.</string>
+    <string name="session_category_restore_name_taken">Another category in its group now has this name, so Tandem couldn’t bring it back. Rename that category, then add this one again.</string>
     <string name="session_category_restore_unavailable">Tandem can’t undo this delete after a restart. Add the category again instead.</string>
     <string name="session_category_update_failed">Couldn’t update this category. Try again.</string>
     <string name="session_change_no_longer_pending">This change is no longer pending.</string>

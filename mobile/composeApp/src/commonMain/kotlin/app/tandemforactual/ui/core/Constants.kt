@@ -245,6 +245,7 @@ internal const val PREPEND_NOTES_ACTION = "prepend-notes"
 
 internal const val ADDRESS_UNREACHABLE_ERROR_CODE = "address_unreachable"
 internal const val BUDGET_PASSWORD_INCORRECT_ERROR_CODE = "budget_password_incorrect"
+internal const val CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE = "category_restore_unavailable"
 internal const val BUDGET_PASSWORD_REQUIRED_ERROR_CODE = "budget_password_required"
 internal const val DISCARDED_BY_USER_ERROR_CODE = "discarded-by-user"
 internal const val IDEMPOTENCY_KEY_REUSED_ERROR_CODE = "idempotency_key_reused"

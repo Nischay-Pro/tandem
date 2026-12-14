@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
-import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryRestore
+import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -258,7 +258,7 @@ internal suspend fun TandemMobileSession.deleteCategoryWithUndo(
     if (!budgetQueue.enqueueBudgetCategoryDelete(budgetId, category.id, transferId, password)) return false
     state.setCategoryIconChoice(category.id, "Automatic")
     transactions.showUndoNotice(uiText(Res.string.budget_category_deleted_notice, category.name), budgetId) {
-        if (budgetQueue.enqueueBudgetCategoryRestore(budgetId, category.id, password) && icon != null) {
+        if (budgetQueue.undoBudgetCategoryDelete(budgetId, category.id, password) && icon != null) {
             state.setCategoryIconChoice(category.id, icon)
         }
     }

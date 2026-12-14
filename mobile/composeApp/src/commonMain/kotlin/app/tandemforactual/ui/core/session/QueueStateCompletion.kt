@@ -126,7 +126,12 @@ private fun BudgetReorderQueueState.clearCompletedCategoryOverrides(
             },
         categoryGroupIdOverrides =
             if (settled(setOf(BudgetReorderKind.MOVE_CATEGORY_TO_GROUP))) categoryGroupIdOverrides - key else categoryGroupIdOverrides,
-        deletedCategoryIds = if (settled(setOf(BudgetReorderKind.DELETE_CATEGORY))) deletedCategoryIds - key else deletedCategoryIds,
+        deletedCategoryIds =
+            if (settled(setOf(BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.RESTORE_CATEGORY))) {
+                deletedCategoryIds - key
+            } else {
+                deletedCategoryIds
+            },
     )
 }
 

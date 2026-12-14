@@ -18,6 +18,14 @@ suspend fun LocalBudgetRepository.beginBudgetMutation(operationId: String): Bool
     }
 }
 
+/** Drops a budget mutation that hasn't been sent yet; false once it has, or when there's no such mutation. */
+suspend fun LocalBudgetRepository.cancelQueuedBudgetMutation(operationId: String): Boolean =
+    database.withWriteTransaction {
+        val outbox = database.outboxDao()
+        val operation = outbox.find(operationId) ?: return@withWriteTransaction false
+        operation.recordType == BUDGET_MUTATION_RECORD_TYPE && outbox.deleteQueuedOperation(operationId) == 1
+    }
+
 suspend fun LocalBudgetRepository.completeBudgetMutation(operationId: String): OutboxOperationEntity =
     updateBudgetMutationStatus(
         operationId = operationId,

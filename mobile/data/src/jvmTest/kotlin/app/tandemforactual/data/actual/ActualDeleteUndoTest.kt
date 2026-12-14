@@ -88,18 +88,94 @@ class ActualDeleteUndoTest {
     fun undoChangesNothingWhenTheDeletedAmountsOrGroupChangedSince() {
         val f = editsFixture()
         val group = f.edits.createCategoryGroup("Travel", false)
-        val dining = f.id("categories", "Dining")
+        val fares = f.edits.createCategory(group, "Fares")
         val trips = f.edits.createCategory(group, "Trips")
         f.edits.setBudgetAmount(trips, month, 500)
-        val moved = checkNotNull(f.edits.deleteCategory(trips, dining))
-        val row = f.one("SELECT id FROM ${f.edits.budgetTable()} WHERE category = ? AND month = ?", trips, 202611L)!!["id"] as String
-        f.edits.writer.update(f.edits.budgetTable(), row, mapOf("amount" to 1L))
+        val moved = checkNotNull(f.edits.deleteCategory(trips, fares))
+        f.edits.writer.update(f.edits.budgetTable(), f.budgetRow(trips), mapOf("amount" to 1L))
         f.rejects(categoryChanged) { restoreCategory(moved) }
 
         val hotels = f.edits.createCategory(group, "Hotels")
         val gone = checkNotNull(f.edits.deleteCategory(hotels, null))
         f.edits.writer.delete("category_groups", group)
         f.rejects(categoryChanged) { restoreCategory(gone) }
+    }
+
+    @Test
+    fun anOlderBudgetFromAnotherDeviceThatArrivesAfterTheDeleteRefusesUndo() {
+        val f = editsFixture()
+        val (flights, trips, deletion) = f.deleteIntoTrips()
+
+        f.arriveLate(
+            deletion,
+            CrdtMessage(
+                f.justBefore(deletion, f.budgetRow(flights)),
+                f.edits.budgetTable(),
+                f.budgetRow(flights),
+                "amount",
+                CrdtValue.of(900L),
+            ),
+        )
+        assertEquals(900L, f.one("SELECT amount FROM ${f.edits.budgetTable()} WHERE id = ?", f.budgetRow(flights))!!["amount"])
+
+        f.rejects(categoryChanged) { restoreCategory(deletion) }
+        f.assertStillDeleted(flights, trips)
+    }
+
+    @Test
+    fun anOlderDeleteFromAnotherDeviceThatMovedMoneyIntoTheCategoryRefusesUndo() {
+        val f = editsFixture()
+        val (flights, trips, deletion) = f.deleteIntoTrips()
+        val other = f.id("categories", "Dining")
+        val at = f.justBefore(deletion, f.budgetRow(flights))
+
+        f.arriveLate(
+            deletion,
+            CrdtMessage(at, f.edits.budgetTable(), f.budgetRow(flights), "amount", CrdtValue.of(1_000L)),
+            CrdtMessage(at.copy(node = "fffffffffffffffe"), "category_mapping", other, "transferId", CrdtValue.of(flights)),
+            CrdtMessage(at.copy(node = "fffffffffffffffd"), "categories", other, "tombstone", CrdtValue.of(1L)),
+        )
+
+        f.rejects(categoryChanged) { restoreCategory(deletion) }
+        f.assertStillDeleted(flights, trips)
+    }
+
+    @Test
+    fun anOlderWriteToTheDestinationThatArrivesAfterTheDeleteRefusesUndo() {
+        val f = editsFixture()
+        val (flights, trips, deletion) = f.deleteIntoTrips()
+        val at = f.justBefore(deletion, f.budgetRow(trips))
+
+        f.arriveLate(deletion, CrdtMessage(at, f.edits.budgetTable(), f.budgetRow(trips), "amount", CrdtValue.of(1L)))
+
+        f.rejects(categoryChanged) { restoreCategory(deletion) }
+        f.assertStillDeleted(flights, trips)
+    }
+
+    @Test
+    fun aDestinationAmountMissingFromTheLogIsOnlyLeftAloneWhenNothingWasAddedToIt() {
+        val f = editsFixture()
+        val group = f.spendingGroup()
+        val flights = f.edits.createCategory(group, "Flights")
+        val trips = f.edits.createCategory(group, "Trips")
+        f.edits.setBudgetAmount(trips, month, 10_500)
+        val before = f.state(flights, trips)
+        f.forgetAmountWrites(f.budgetRow(trips))
+        f.edits.restoreCategory(checkNotNull(f.edits.deleteCategory(flights, trips)))
+        assertEquals(before, f.state(flights, trips))
+
+        f.edits.setBudgetAmount(flights, month, 700)
+        val moved = checkNotNull(f.edits.deleteCategory(flights, trips))
+        f.forgetAmountWrites(f.budgetRow(trips), before = moved.after)
+        f.rejects(categoryChanged) { restoreCategory(moved) }
+
+        f.db.execute(
+            "INSERT INTO messages_crdt (id, timestamp, dataset, row, column, value) VALUES (-1, ?, ?, ?, 'amount', 'S:x')",
+            checkNotNull(ActualTimestamp.parse(moved.after)).copy(node = "0000000000000000").toString(),
+            f.edits.budgetTable(),
+            f.budgetRow(trips),
+        )
+        f.rejects(categoryChanged) { restoreCategory(moved) }
     }
 
     @Test
@@ -171,6 +247,60 @@ class ActualDeleteUndoTest {
         val id = f.one("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
         f.edits.writer.delete("schedules", id)
         f.rejects(scheduleChanged) { schedules.restore(id) }
+    }
+
+    private fun BudgetEditsFixture.budgetRow(category: String) =
+        one("SELECT id FROM ${edits.budgetTable()} WHERE category = ? AND month = ?", category, 202611L)!!["id"] as String
+
+    /** Deletes Flights, budgeted 700, into Trips, budgeted 10,500, with a later write in between so others can slot in. */
+    private fun BudgetEditsFixture.deleteIntoTrips(): Triple<String, String, CategoryDeletion> {
+        val group = spendingGroup()
+        val flights = edits.createCategory(group, "Flights")
+        val trips = edits.createCategory(group, "Trips")
+        edits.setBudgetAmount(trips, month, 10_500)
+        edits.setBudgetAmount(flights, month, 700)
+        edits.writer.update("notes", flights, mapOf("note" to "Booked"))
+        return Triple(flights, trips, checkNotNull(edits.deleteCategory(flights, trips)))
+    }
+
+    /** A time another device could have stamped: after [row]'s last amount write, before the delete started. */
+    private fun BudgetEditsFixture.justBefore(
+        deletion: CategoryDeletion,
+        row: String,
+    ): ActualTimestamp {
+        val last =
+            one(
+                "SELECT timestamp FROM messages_crdt WHERE dataset = ? AND row = ? AND column = 'amount' AND timestamp <= ? ORDER BY timestamp DESC LIMIT 1",
+                edits.budgetTable(),
+                row,
+                deletion.after,
+            )!!["timestamp"] as String
+        val previous = checkNotNull(ActualTimestamp.parse(last))
+        val stamped = previous.copy(node = "ffffffffffffffff")
+        check(stamped.toString() < deletion.after)
+        return stamped
+    }
+
+    private fun BudgetEditsFixture.arriveLate(
+        deletion: CategoryDeletion,
+        vararg messages: CrdtMessage,
+    ) {
+        check(messages.all { it.timestamp.toString() < deletion.after })
+        edits.writer.store.apply(messages.toList(), edits.writer.clock, deferUnknownSchema = false)
+    }
+
+    private fun BudgetEditsFixture.forgetAmountWrites(
+        row: String,
+        before: String = "9",
+    ) = db.execute("DELETE FROM messages_crdt WHERE row = ? AND column = 'amount' AND timestamp <= ?", row, before)
+
+    private fun BudgetEditsFixture.assertStillDeleted(
+        category: String,
+        destination: String,
+    ) {
+        assertEquals(1L, one("SELECT tombstone FROM categories WHERE id = ?", category)!!["tombstone"])
+        assertEquals(destination, mapping(category))
+        assertEquals(11_200L, one("SELECT amount FROM ${edits.budgetTable()} WHERE id = ?", budgetRow(destination))!!["amount"])
     }
 
     private fun BudgetEditsFixture.spendingGroup() =

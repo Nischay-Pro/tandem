@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
+import app.tandemforactual.data.actual.CATEGORY_RESTORE_NAME_TAKEN
+import app.tandemforactual.ui.core.CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
@@ -16,6 +19,9 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_category_restore_changed
+import app.tandemforactual.ui.generated.resources.session_category_restore_name_taken
+import app.tandemforactual.ui.generated.resources.session_category_restore_unavailable
 import app.tandemforactual.ui.generated.resources.session_mutation_hidden_category_missing
 import app.tandemforactual.ui.generated.resources.session_mutation_idempotency_key_reused
 import app.tandemforactual.ui.generated.resources.session_mutation_invalid_request
@@ -78,8 +84,24 @@ internal fun budgetMutationFailureDisposition(errorCode: String?): BudgetMutatio
         else -> BudgetMutationFailureDisposition.REVIEW
     }
 
+/** Why a category's Undo was refused, or null when [errorCode] isn't one of its refusals. */
+internal fun categoryRestoreRefusal(errorCode: String?): UiText? = categoryRestoreRefusals[errorCode]?.let(::uiText)
+
+/** Why Actual refused a queued edit: the specific reason when there is one, else what kind of edit failed. */
+internal fun queuedMutationFailureMessage(
+    kind: BudgetReorderKind,
+    errorCode: String?,
+): UiText = categoryRestoreRefusal(errorCode) ?: budgetMutationFailureMessage(kind)
+
+private val categoryRestoreRefusals =
+    mapOf(
+        CATEGORY_RESTORE_CHANGED to Res.string.session_category_restore_changed,
+        CATEGORY_RESTORE_NAME_TAKEN to Res.string.session_category_restore_name_taken,
+        CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE to Res.string.session_category_restore_unavailable,
+    )
+
 internal fun budgetMutationFailureMessage(errorCode: String?): UiText =
-    when (errorCode) {
+    categoryRestoreRefusal(errorCode) ?: when (errorCode) {
         IDEMPOTENCY_KEY_REUSED_ERROR_CODE -> uiText(Res.string.session_mutation_idempotency_key_reused)
         OPERATION_IN_PROGRESS_ERROR_CODE -> uiText(Res.string.session_mutation_operation_in_progress)
         SEND_INTERRUPTED_ERROR_CODE -> uiText(Res.string.session_mutation_send_interrupted)

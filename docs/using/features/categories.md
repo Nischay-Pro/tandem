@@ -73,7 +73,7 @@ To delete it:
 2. Under **Move transactions to**, pick another category, or **Leave unassigned**. Only categories of the same kind are offered: income for an income category, spending for a spending one.
 3. Tap **Continue**, then **Delete** to confirm, or **Keep category**.
 
-The notice then offers **Undo**. It brings the category back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If anything the delete changed was edited since, such as the other category's budget, or Tandem restarted after sending the delete, Undo changes nothing and Tandem says why.
+The notice then offers **Undo**. A delete that hasn't been sent yet is simply dropped. Otherwise the category stays hidden until Tandem brings it back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If anything the delete changed was edited since, even by another device whose change arrives later, or Tandem restarted before sending the undo, Undo changes nothing and the category stays deleted. **Pending changes** then lists the undo as rejected and says why.
 
 ## Category groups
 

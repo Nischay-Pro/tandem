@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.session.failHead
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isSignInFailureStatus
+import app.tandemforactual.ui.core.session.queuedMutationFailureMessage
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
@@ -353,7 +354,7 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_recovery)) }
     } else {
-        val failure = budgetMutationFailureMessage(request.kind)
+        val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
         updateBudgetReorderQueue { it.failHead(request, failure) }
         clearBudgetReorderMessageAfterDelay(request.budgetId, request.scopeId, failure)
     }
