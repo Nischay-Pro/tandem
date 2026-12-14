@@ -373,13 +373,16 @@ class VerifyTest(unittest.TestCase):
         self.addCleanup(subprocess.run, ["gpgconf", "--homedir", str(home), "--kill", "all"], capture_output=True)
 
         def gpg(*arguments):
-            return subprocess.run(
+            return subprocess.run(["gpg", "--homedir", str(home), "--batch", *arguments], check=True, capture_output=True).stdout
+
+        def unlocked(*arguments):
+            subprocess.run(
                 ["gpg", "--homedir", str(home), "--batch", "--passphrase", "", "--pinentry-mode", "loopback", *arguments],
                 check=True,
                 capture_output=True,
-            ).stdout
+            )
 
-        gpg("--quick-gen-key", "Test Signer <signer@example.invalid>", "ed25519", "sign", "never")
+        unlocked("--quick-gen-key", "Test Signer <signer@example.invalid>", "ed25519", "sign", "never")
         self.fingerprint = next(
             line.split(":")[9] for line in gpg("--with-colons", "--list-keys").decode().splitlines() if line.startswith("fpr:")
         )
@@ -387,8 +390,8 @@ class VerifyTest(unittest.TestCase):
         self.keyring = f"pub    {self.fingerprint[-16:]}\n\n{armored.strip()}\n"
         self.jar = Path(self.directory.name, "lib-1.0.jar")
         self.jar.write_bytes(b"jar")
-        gpg("--armor", "--detach-sign", "--output", f"{self.jar}.asc", str(self.jar))
-        self.gpg = gpg
+        self.sign = lambda path: unlocked("--armor", "--detach-sign", "--output", f"{path}.asc", str(path))
+        self.sign(self.jar)
 
     def failed(self, keys, components=""):
         return METADATA.verify(
@@ -405,7 +408,7 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(self.failed(f'         <trusted-key id="{self.fingerprint}" group="com.other"/>\n'), [str(self.jar)])
         other = Path(self.directory.name, "other.jar")
         other.write_bytes(b"other")
-        self.gpg("--armor", "--detach-sign", "--output", f"{other}.asc", str(other))
+        self.sign(other)
         os.replace(f"{other}.asc", f"{self.jar}.asc")
         self.assertEqual(self.failed(trusted), [str(self.jar)])
         self.jar.write_bytes(b"tampered")
@@ -417,7 +420,6 @@ class VerifyTest(unittest.TestCase):
         right = component("com.example", "lib", "1.0", METADATA.sha256_of(self.jar))
         self.assertEqual(self.failed(trusted, wrong), [str(self.jar)])
         self.assertEqual(self.failed(trusted, right), [])
-
 
     def test_the_command_skips_blank_lines_and_lists_failed_paths(self):
         directory = Path(self.directory.name)
