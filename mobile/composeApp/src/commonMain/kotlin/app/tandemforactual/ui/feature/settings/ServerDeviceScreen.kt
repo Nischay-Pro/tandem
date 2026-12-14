@@ -67,7 +67,7 @@ import app.tandemforactual.ui.generated.resources.server_local_address
 import app.tandemforactual.ui.generated.resources.server_local_address_hint
 import app.tandemforactual.ui.generated.resources.server_local_in_use
 import app.tandemforactual.ui.generated.resources.server_local_not_in_use
-import app.tandemforactual.ui.generated.resources.server_network_cronet
+import app.tandemforactual.ui.generated.resources.server_network_post_quantum
 import app.tandemforactual.ui.generated.resources.server_network_security
 import app.tandemforactual.ui.generated.resources.server_network_standard
 import app.tandemforactual.ui.generated.resources.server_no_device_signed_in
@@ -228,14 +228,14 @@ private fun ServerSection(
     }
 }
 
-/** Whether requests to this server use Cronet’s post-quantum TLS, where the platform makes that choice. */
+/** Whether requests to this server use post-quantum TLS, where the platform makes that choice. */
 @Composable
 private fun NetworkSecurityRow(serverUrl: String) {
     val postQuantum = usesPostQuantumTls(serverUrl).takeIf { serverUrl.isNotBlank() } ?: return
     DividerLine()
     ListRow(
         stringResource(Res.string.server_network_security),
-        trailing = stringResource(if (postQuantum) Res.string.server_network_cronet else Res.string.server_network_standard),
+        trailing = stringResource(if (postQuantum) Res.string.server_network_post_quantum else Res.string.server_network_standard),
         leading = RowLeading.Icon(Lucide.ShieldCheck),
     )
 }

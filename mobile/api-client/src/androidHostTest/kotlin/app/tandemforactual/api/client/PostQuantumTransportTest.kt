@@ -48,20 +48,20 @@ class PostQuantumTransportTest {
     }
 
     @Test
-    fun onlyHttpsToAPublicHostWithDeviceTrustUsesCronetOnceItIsReady() {
-        assertEquals(NetworkPath.STANDARD, networkPath("https", "budget.example.com", cronetReady = false, handshakeRefused = false))
-        assertEquals(NetworkPath.POST_QUANTUM, networkPath("https", "budget.example.com", cronetReady = true, handshakeRefused = false))
-        assertEquals(NetworkPath.STANDARD, networkPath("https", "budget.example.com", cronetReady = true, handshakeRefused = true))
-        assertEquals(NetworkPath.STANDARD, networkPath("http", "budget.example.com", cronetReady = true, handshakeRefused = false))
+    fun onlyHttpsToAPublicHostWithDeviceTrustUsesTheEngineOnceItIsReady() {
+        assertEquals(NetworkPath.STANDARD, networkPath("https", "budget.example.com", engineReady = false, handshakeRefused = false))
+        assertEquals(NetworkPath.POST_QUANTUM, networkPath("https", "budget.example.com", engineReady = true, handshakeRefused = false))
+        assertEquals(NetworkPath.STANDARD, networkPath("https", "budget.example.com", engineReady = true, handshakeRefused = true))
+        assertEquals(NetworkPath.STANDARD, networkPath("http", "budget.example.com", engineReady = true, handshakeRefused = false))
         listOf("192.168.1.10", "localhost", "nas", "budget.local", "actual.home.arpa", "fd00::1").forEach {
-            assertEquals(NetworkPath.STANDARD, networkPath("https", it, cronetReady = true, handshakeRefused = false), it)
+            assertEquals(NetworkPath.STANDARD, networkPath("https", it, engineReady = true, handshakeRefused = false), it)
         }
         TrustedCertificates.trust(PresentedCertificate("budget.example.com", "AA:BB"))
-        assertEquals(NetworkPath.STANDARD, networkPath("https", "Budget.Example.com", cronetReady = true, handshakeRefused = false))
+        assertEquals(NetworkPath.STANDARD, networkPath("https", "Budget.Example.com", engineReady = true, handshakeRefused = false))
     }
 
     @Test
-    fun withoutCronetEveryRequestStaysOnOkHttp() {
+    fun withoutTheEngineEveryRequestStaysOnOkHttp() {
         assertEquals("standard", fetch("https://budget.example.com/sync"))
         assertEquals(NetworkPath.STANDARD, PostQuantumTransport.pathFor("https://budget.example.com"))
         assertEquals(NetworkPath.STANDARD, PostQuantumTransport.pathFor("not a url"))
@@ -69,9 +69,9 @@ class PostQuantumTransportTest {
     }
 
     @Test
-    fun cronetCarriesEligibleRequestsAndTheRestStayOnOkHttp() {
-        PostQuantumTransport.use(Interceptor { answer(it, "cronet") }) { false }
-        assertEquals("cronet", fetch("https://budget.example.com/sync"))
+    fun theEngineCarriesEligibleRequestsAndTheRestStayOnOkHttp() {
+        PostQuantumTransport.use(Interceptor { answer(it, "engine") }, { false }, offersPostQuantum = true)
+        assertEquals("engine", fetch("https://budget.example.com/sync"))
         assertEquals("standard", fetch("http://budget.example.com/sync"))
         assertEquals("standard", fetch("https://192.168.1.10/sync"))
         assertEquals(NetworkPath.POST_QUANTUM, PostQuantumTransport.pathFor(" https://budget.example.com/ "))
@@ -81,13 +81,20 @@ class PostQuantumTransportTest {
     }
 
     @Test
+    fun anEngineWithoutPostQuantumKeyExchangeCountsAsStandard() {
+        PostQuantumTransport.use(Interceptor { answer(it, "engine") }, { false }, offersPostQuantum = false)
+        assertEquals("engine", fetch("https://budget.example.com/sync"))
+        assertEquals(NetworkPath.STANDARD, PostQuantumTransport.pathFor("https://budget.example.com"))
+    }
+
+    @Test
     fun aHandshakeFailureMovesTheHostToOkHttpAndOtherFailuresSurface() {
         val failing =
             Interceptor { chain ->
                 if (chain.request().url.host == "refused.example.com") throw HandshakeRefused()
                 throw IOException("reset")
             }
-        PostQuantumTransport.use(failing) { it is HandshakeRefused }
+        PostQuantumTransport.use(failing, { it is HandshakeRefused }, offersPostQuantum = true)
         assertEquals("standard", fetch("https://refused.example.com/sync"))
         assertEquals(NetworkPath.STANDARD, PostQuantumTransport.pathFor("https://Refused.example.com"))
         assertFailsWith<IOException> { fetch("https://budget.example.com/sync") }
