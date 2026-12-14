@@ -2,10 +2,13 @@ package app.tandemforactual.wear.ui
 
 import android.Manifest
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.wear.compose.material3.AppScaffold
 import app.tandemforactual.watch.link.LinkException
 import app.tandemforactual.watch.link.LinkFailure
@@ -56,6 +59,7 @@ class LinkScreensTest {
 
         composeTestRule.onNodeWithContentDescription("QR code to link this watch").assertIsDisplayed()
         composeTestRule.onNodeWithText("Scan this with Tandem on your phone.").assertExists()
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Show a code instead"))
         composeTestRule.onNodeWithText("Show a code instead").assertExists()
     }
 
