@@ -171,7 +171,7 @@ When a linked account's currency is set and differs from its plan's, such as a e
 
 ## Contribution room
 
-The page groups plans under each country, in the order you picked them. If [Where you've lived](residence.md) says you live somewhere else now, the country shows **You don't live here now. These plans keep their history; check the rules before paying in.**
+The page groups plans under each country, in the order you picked them. If [Where you've lived](residence.md) says you live somewhere else now, the country shows **You don't live here now. These plans keep their history. Check the rules before paying in.**
 
 Each plan card shows:
 
@@ -185,7 +185,7 @@ Room left is your limit minus what counts toward it, never below zero. When more
 
 When your age or the end of a plan's participation period leaves no room, such as an RRSP after the year you turn 71 or a Lifetime ISA from 50, the card shows why in place of the limit and the bar, for example **No room yet: TFSA room starts in the year you turn 18.**
 
-When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
+When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet. Showing the 2026 limits.**
 
 Each card shows the exact dates of the plan year it covers, in your device's date format: for example 1 January 2026 – 31 December 2026, 1 April 2026 – 31 March 2027 for an Indian plan, 6 April 2026 – 5 April 2027 for a UK plan, or 1 July 2026 – 30 June 2027 for an Australian one.
 
@@ -331,7 +331,7 @@ Limits come from each country's published figures, built into Tandem. If a rule 
 4. Enter a whole amount, or leave it blank to use the published one.
 5. Tap **Save limits**.
 
-A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field, unless the plan they share with isn't set up. For plans with no published limit, the hint says **No published limit; enter yours**.
+A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field, unless the plan they share with isn't set up. For plans with no published limit, the hint says **No published limit. Enter yours.**.
 
 ### UK annual allowance
 

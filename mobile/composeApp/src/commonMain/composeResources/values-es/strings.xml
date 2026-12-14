@@ -205,7 +205,6 @@
     <string name="settings_local_data">Datos locales y almacenamiento</string>
     <string name="settings_local_data_detail">Registros en caché y cambios pendientes</string>
     <string name="settings_manage_payees">Gestionar beneficiarios</string>
-    <string name="settings_manage_payees_detail">Cambiar el nombre, combinar o eliminar beneficiarios y asignarles categorías predeterminadas</string>
     <string name="settings_notifications">Notificaciones</string>
     <string name="settings_notifications_detail">Fallos de sincronización y cambios por revisar</string>
     <string name="settings_personalize_detail">Secciones, orden y objetivos</string>
@@ -349,7 +348,6 @@
     <string name="watch_bill_on_glance">Próximo pago en el resumen</string>
     <string name="watch_bill_on_glance_detail">Muestra el próximo pago debajo de lo disponible para gastar, además de en la pantalla de pagos.</string>
     <string name="watch_categories_on_glance">Categorías en el resumen</string>
-    <string name="watch_categories_on_glance_detail">Muestra tus categorías fijadas debajo de lo disponible para gastar. Desactívalo para ver solo la cifra principal; las complicaciones podrán seguir mostrando una categoría.</string>
     <string name="watch_detail">El reloj muestra lo que queda disponible para gastar y los próximos pagos, y permite añadir movimientos a través de Tandem en este dispositivo. El reloj nunca inicia sesión ni guarda copias de tu presupuesto.</string>
     <string name="watch_per_day_first">Priorizar el importe diario</string>
     <string name="watch_per_day_first_detail">El reloj destaca primero lo que queda repartido en lo que falta de mes, por ejemplo 93 € al día. Desactívalo para ver primero el total del mes.</string>

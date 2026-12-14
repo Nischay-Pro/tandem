@@ -210,7 +210,6 @@
     <string name="settings_local_data">Lokale data og lagring</string>
     <string name="settings_local_data_detail">Lagrede data og ventende endringer</string>
     <string name="settings_manage_payees">Betalingsmottakere</string>
-    <string name="settings_manage_payees_detail">Gi nytt navn til, slå sammen eller slett mottakere og velg standardkategorier</string>
     <string name="settings_notifications">Varsler</string>
     <string name="settings_notifications_detail">Synkroniseringsproblemer og endringer til gjennomgang</string>
     <string name="settings_personalize_detail">Seksjoner, rekkefølge og mål</string>
@@ -351,7 +350,6 @@
     <string name="watch_bill_on_glance">Neste regning i oversikten</string>
     <string name="watch_bill_on_glance_detail">Viser neste regning under igjen å bruke, i tillegg til på regningssiden.</string>
     <string name="watch_categories_on_glance">Kategorier i oversikten</string>
-    <string name="watch_categories_on_glance_detail">Viser de festede kategoriene dine under igjen å bruke. Slå av for å bare vise hovedtallet – urskivekomplikasjoner kan fortsatt følge en kategori.</string>
     <string name="watch_detail">Klokken viser hvor mye du har igjen å bruke og de neste regningene dine, og registrerer transaksjoner via Tandem på denne enheten. Klokken logger aldri inn og lagrer ingen kopi av budsjettet ditt.</string>
     <string name="watch_per_day_first">Vis beløp per dag først</string>
     <string name="watch_per_day_first_detail">Klokken viser først det som er igjen fordelt på resten av måneden, for eksempel 93 kr per dag. Slå av dette for å vise månedens totalsum først.</string>

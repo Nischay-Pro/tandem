@@ -201,7 +201,6 @@
     <string name="settings_local_data">Lokale gegevens en opslag</string>
     <string name="settings_local_data_detail">Opgeslagen gegevens en openstaande wijzigingen</string>
     <string name="settings_manage_payees">Tegenpartijen beheren</string>
-    <string name="settings_manage_payees_detail">Tegenpartijen hernoemen, samenvoegen of verwijderen en standaardcategorieën instellen</string>
     <string name="settings_notifications">Meldingen</string>
     <string name="settings_notifications_detail">Synchronisatieproblemen en wijzigingen om te controleren</string>
     <string name="settings_personalize_detail">Secties, volgorde en doelen</string>
@@ -343,7 +342,6 @@
     <string name="watch_bill_on_glance">Volgende rekening in het overzicht</string>
     <string name="watch_bill_on_glance_detail">Toont de eerstvolgende rekening onder nog te besteden en op het rekeningenoverzicht.</string>
     <string name="watch_categories_on_glance">Categorieën in het overzicht</string>
-    <string name="watch_categories_on_glance_detail">Toont je vastgezette categorieën onder nog te besteden. Zet dit uit voor alleen het hoofdbedrag; complicaties kunnen nog steeds een categorie volgen.</string>
     <string name="watch_detail">Je horloge toont wat je nog te besteden hebt en je eerstvolgende rekeningen, en voegt transacties toe via Tandem op dit apparaat. Er wordt op je horloge niet ingelogd en geen kopie van je budget bewaard.</string>
     <string name="watch_per_day_first">Beginnen met een bedrag per dag</string>
     <string name="watch_per_day_first_detail">Je horloge toont eerst wat je per dag overhoudt voor de rest van de maand, zoals € 93 per dag. Zet dit uit om te beginnen met het maandtotaal.</string>

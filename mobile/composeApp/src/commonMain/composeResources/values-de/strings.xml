@@ -206,7 +206,6 @@
     <string name="settings_local_data">Lokale Daten &amp; Speicher</string>
     <string name="settings_local_data_detail">Zwischengespeicherte Daten und ausstehende Änderungen</string>
     <string name="settings_manage_payees">Zahlungspartner verwalten</string>
-    <string name="settings_manage_payees_detail">Zahlungspartner umbenennen, zusammenführen oder löschen; Standardkategorien festlegen</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_notifications_detail">Sync-Probleme und Änderungen zur Prüfung</string>
     <string name="settings_personalize_detail">Bereiche, Reihenfolge und Ziele</string>
@@ -344,7 +343,6 @@
     <string name="watch_bill_on_glance">Nächste Zahlung in der Kurzübersicht</string>
     <string name="watch_bill_on_glance_detail">Zeigt die nächste fällige Zahlung unter dem verfügbaren Betrag sowie in der Zahlungsübersicht an.</string>
     <string name="watch_categories_on_glance">Kategorien in der Kurzübersicht</string>
-    <string name="watch_categories_on_glance_detail">Listet deine angepinnten Kategorien unter dem verfügbaren Betrag auf. Schalte das aus, um nur den Hauptwert zu sehen – Komplikationen können weiterhin einer Kategorie folgen.</string>
     <string name="watch_detail">Deine Watch zeigt an, wie viel noch verfügbar ist und welche Zahlungen anstehen, und legt Buchungen über Tandem auf diesem Gerät an. Auf der Watch erfolgt keine Anmeldung und es wird keine Kopie deines Budgets gespeichert.</string>
     <string name="watch_per_day_first">Tagesbudget zuerst anzeigen</string>
     <string name="watch_per_day_first_detail">Die Watch zeigt zuerst an, wie viel dir pro Tag im restlichen Monat bleibt – z. B. 93 € pro Tag. Schalte das aus, um stattdessen mit dem Monatsrestbetrag zu starten.</string>

@@ -201,7 +201,6 @@
     <string name="settings_local_data">Lokale data og lagring</string>
     <string name="settings_local_data_detail">Lokalt gemte data og ventende ændringer</string>
     <string name="settings_manage_payees">Administrer betalingsmodtagere</string>
-    <string name="settings_manage_payees_detail">Omdøb, flet eller slet betalingsmodtagere, og vælg standardkategorier</string>
     <string name="settings_notifications">Notifikationer</string>
     <string name="settings_notifications_detail">Synkroniseringsfejl og ændringer til gennemgang</string>
     <string name="settings_personalize_detail">Sektioner, rækkefølge og mål</string>
@@ -341,7 +340,6 @@
     <string name="watch_bill_on_glance">Næste regning på oversigten</string>
     <string name="watch_bill_on_glance_detail">Viser næste regning under tilbage at bruge – og på regningssiden.</string>
     <string name="watch_categories_on_glance">Kategorier på oversigten</string>
-    <string name="watch_categories_on_glance_detail">Viser dine fastgjorte kategorier under tilbage at bruge. Slå fra for kun at se hovedtallet; komplikationer kan stadig følge en kategori.</string>
     <string name="watch_detail">Uret viser, hvad du har tilbage at bruge, og dine næste regninger, og kan tilføje transaktioner via Tandem på denne enhed. Uret logger aldrig ind og gemmer ingen kopi af dit budget.</string>
     <string name="watch_per_day_first">Vis beløb pr. dag øverst</string>
     <string name="watch_per_day_first_detail">Uret viser først, hvad der er tilbage fordelt på resten af måneden – f.eks. 93 kr. om dagen. Slå dette fra for at vise månedens samlede beløb øverst.</string>

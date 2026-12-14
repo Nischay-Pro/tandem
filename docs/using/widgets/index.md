@@ -17,7 +17,7 @@ For anyone checking budget balances from their Home Screen, Lock Screen, cover d
 - **Send summary only after unlock** (on by default): with **Biometric unlock** on, the watch gets new numbers only after you unlock Tandem on your phone and shows **Locked** until then. Turn this off to let background syncs update the watch too. An encrypted budget always waits for you to unlock it.
 - **Lead with an amount a day** (on by default): the watch leads with what's left split over the rest of the month, such as `$93 a day`. The days counted include today. When nothing is left, the amount isn't split across days. Turn this off to lead with the month's total.
 - **Next bill on the glance** (off by default): shows the next bill under left to spend, as well as on the bills page.
-- **Categories on the glance** (on by default): lists your pinned categories under left to spend. Turn this off for just the headline; complications can still follow a category.
+- **Categories on the glance** (on by default): lists your pinned categories under left to spend. Turn this off to show only the headline. Complications can still show a category.
 
 ### Pinned categories
 

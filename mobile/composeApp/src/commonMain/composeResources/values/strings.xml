@@ -65,7 +65,7 @@
     <string name="about_service_if_set_up">If set up</string>
     <string name="about_service_if_turned_on">If turned on</string>
     <string name="about_service_webdav">Your WebDAV server</string>
-    <string name="about_service_webdav_detail">Copies of automatic backups, only if you set up Upload to WebDAV, and planning details if you sync them through a WebDAV folder. Planning details are always encrypted; backups are if you set up Encrypt backups.</string>
+    <string name="about_service_webdav_detail">Copies of automatic backups, only if you set up Upload to WebDAV, and planning details if you sync them through a WebDAV folder. Planning details are always encrypted. Backups are encrypted only if you turn on Encrypt backups.</string>
     <string name="about_service_when_tapped">When you tap</string>
     <string name="about_service_yahoo">Yahoo Finance</string>
     <string name="about_service_yahoo_detail">Investment prices, only if you turn on Look up investment prices. Only tickers are sent.</string>
@@ -371,7 +371,7 @@
         <item quantity="one">Paid off %1$d month sooner, saving %2$s in interest.</item>
         <item quantity="other">Paid off %1$d months sooner, saving %2$s in interest.</item>
     </plurals>
-    <string name="accounts_loan_payment_explainer">The whole amount moves into %1$s; the interest and escrow are then charged there.</string>
+    <string name="accounts_loan_payment_explainer">The whole payment is transferred into %1$s. The interest and escrow are then charged to that loan.</string>
     <string name="accounts_loan_principal">Principal</string>
     <string name="accounts_loan_record_amount">Record %1$s</string>
     <string name="accounts_loan_record_payment">Record a payment</string>
@@ -948,7 +948,7 @@
     <string name="bank_failure_account_missing">the bank no longer shares this account</string>
     <string name="bank_failure_message_reconnect">Last sync failed because %1$s. Reconnect it in Actual’s web app, or link a different account.</string>
     <string name="bank_failure_message_sign_in">Last sync failed because %1$s. Sign in at the bank again to reconnect it.</string>
-    <string name="bank_failure_message_unreadable">Last sync failed because %1$s. Tandem skipped this account’s sync so nothing wrong was saved. Try again later; if it keeps happening, sync it from Actual’s web app.</string>
+    <string name="bank_failure_message_unreadable">Last sync failed because %1$s. Tandem skipped this account, so nothing was saved. Try again later. If it keeps failing, sync it from Actual’s web app.</string>
     <string name="bank_failure_needs_attention">the bank needs attention</string>
     <string name="bank_failure_rate_limited">the bank asked to wait before syncing again</string>
     <string name="bank_failure_sign_in_required">the bank needs you to sign in again</string>
@@ -1018,7 +1018,7 @@
     <string name="bank_simplefin_access_check_failed">Couldn’t check your server access. You can still save a token for this budget.</string>
     <string name="bank_simplefin_budget_only">Saved for this budget only. Only a server admin can set a token for every budget.</string>
     <string name="bank_simplefin_checking_access">Checking server access…</string>
-    <string name="bank_simplefin_intro">Paste a setup token from SimpleFIN Bridge. Your Actual server claims it and keeps the access; Tandem doesn’t store it.</string>
+    <string name="bank_simplefin_intro">Paste a setup token from SimpleFIN Bridge. Your Actual server uses it to connect and keeps the access. Tandem doesn’t store it.</string>
     <string name="bank_simplefin_paste">Paste token</string>
     <string name="bank_simplefin_remove">Remove this budget’s token</string>
     <string name="bank_simplefin_remove_detail">The budget goes back to the server’s token, if there is one</string>
@@ -1150,7 +1150,7 @@
     <string name="budget_delete_group_empty">This category group is empty.</string>
     <string name="budget_delete_group_message">The group’s categories will be deleted. Move their budget and transaction history to another category, or leave transactions unassigned.</string>
     <string name="budget_delete_group_move">Budget amounts and transaction history will move to the selected category.</string>
-    <string name="budget_delete_group_unassigned">Transactions become unassigned; deleted-category budget amounts are removed.</string>
+    <string name="budget_delete_group_unassigned">Transactions in these categories will have no category. Their budgeted amounts will be deleted.</string>
     <string name="budget_delete_named">Delete %1$s?</string>
     <string name="budget_delete_template">Delete %1$s</string>
     <string name="budget_edit_amount">Edit %1$s amount</string>
@@ -1764,7 +1764,7 @@
     <string name="crypto_add">Add coin</string>
     <string name="crypto_balance_updated">Balance adjustment added</string>
     <string name="crypto_holdings">Holdings</string>
-    <string name="crypto_intro">Track the coins you hold and what they’re worth. They’re kept in Tandem only; Actual sees just the balance updates you choose to make.</string>
+    <string name="crypto_intro">Track the coins you hold and what they’re worth. Your holdings stay in Tandem. Actual only sees the balance updates you choose to make.</string>
     <string name="crypto_picker_failed">Couldn’t reach CoinLore. Pick from the saved list, or type the coin’s name.</string>
     <string name="crypto_picker_offline">Turn on Look up crypto prices in Connected services to pick from CoinLore’s list, or type the coin’s name.</string>
     <string name="crypto_picker_search">Search coins</string>
@@ -2088,7 +2088,7 @@
     <string name="household_invite">Join our budget “%1$s” in Tandem. Install Tandem, enter the server address %2$s and sign in with the account our Actual admin made for you.</string>
     <string name="household_invite_default_budget">Budget</string>
     <string name="household_invite_default_server">our Actual server</string>
-    <string name="household_month_detail">Spending by whose account paid it. Who owns which account stays in Tandem; nothing is written to Actual.</string>
+    <string name="household_month_detail">Spending by whose account paid it. Who owns each account is kept in Tandem and never written to Actual.</string>
     <string name="household_month_edit">Edit people and accounts</string>
     <string name="household_month_joint">Joint accounts</string>
     <string name="household_month_joint_shared">%1$s of it shared costs, already split</string>
@@ -2104,7 +2104,7 @@
         <item quantity="one">%1$d private</item>
         <item quantity="other">%1$d private</item>
     </plurals>
-    <string name="household_private_detail">Stay on this device. New goals and debts start private; turn off Keep private to share one.</string>
+    <string name="household_private_detail">Stay on this device. New goals and debts start private. Turn off Keep private to share one.</string>
     <string name="household_rename_name">Name</string>
     <string name="household_rename_placeholder">Sam’s phone</string>
     <string name="household_rename_save">Save</string>
@@ -2351,12 +2351,12 @@
     <string name="insights_subscriptions_next_around">next around %1$s</string>
     <string name="insights_subscriptions_none">No subscriptions found</string>
     <string name="insights_subscriptions_none_detail">Tandem looks for a payee charged at least three times, weekly, monthly, every quarter or yearly, for a similar amount.</string>
-    <string name="insights_subscriptions_note">Found on this device from your transactions. Amounts are the latest charge; the monthly total spreads weekly, quarterly and yearly charges across months.</string>
+    <string name="insights_subscriptions_note">Found on this device from your transactions. Each amount is the latest charge. The monthly total converts weekly, quarterly and yearly charges to a monthly amount.</string>
     <string name="insights_subscriptions_price_increases">Price increases</string>
     <string name="insights_subscriptions_price_rise">Up from %1$s · +%2$d% · +%3$s a year</string>
     <string name="insights_subscriptions_scheduled">scheduled</string>
     <string name="insights_subscriptions_stopped">Stopped</string>
-    <string name="insights_subscriptions_stopped_detail">No charge for well over a cycle; possibly cancelled</string>
+    <string name="insights_subscriptions_stopped_detail">No charge in well over a billing cycle, so they may be cancelled</string>
     <string name="insights_subscriptions_up_percent">Up %1$d%</string>
     <string name="insights_trend_about_same">About the same</string>
     <string name="insights_trend_down">Down</string>
@@ -2419,7 +2419,7 @@
     <string name="local_data_choose_budget">Choose a budget to view the cache.</string>
     <string name="local_data_delete_confirm">Delete</string>
     <string name="local_data_delete_from_server">Delete from server</string>
-    <string name="local_data_delete_from_server_detail">Removes the shared copy from Actual; other devices may keep offline copies</string>
+    <string name="local_data_delete_from_server_detail">Removes the shared copy from Actual. Other devices may keep their offline copies.</string>
     <string name="local_data_delete_message">Removes the shared copy from Actual. Other devices can no longer sync it, though saved copies may remain. Actual can’t restore it. Back up first if you might need it. Tandem keeps this device’s copy as a dated backup.</string>
     <string name="local_data_delete_title">Delete %1$s from the server?</string>
     <string name="local_data_delete_type_name">Type %1$s to confirm</string>
@@ -2583,7 +2583,7 @@
     <string name="money_flow_band_description">%1$s to %2$s: %3$s, %4$s of the total</string>
     <string name="money_flow_card_budgeted">%1$s · Budgeted</string>
     <string name="money_flow_card_spent">%1$s · Spent</string>
-    <string name="money_flow_card_unsupported">Uses a filter Tandem can’t apply yet; see this card in Actual</string>
+    <string name="money_flow_card_unsupported">This card uses a filter Tandem can’t apply yet. See it in Actual.</string>
     <string name="money_flow_for">For %1$s</string>
     <string name="money_flow_from">From %1$s</string>
     <string name="money_flow_hint">Tap a node or a band to see its amount and share</string>
@@ -2659,7 +2659,7 @@
     </plurals>
     <string name="notifications_encrypted_details">Show details on all encrypted budgets</string>
     <string name="notifications_encrypted_details_off">Alerts from every encrypted budget hide names and amounts</string>
-    <string name="notifications_encrypted_details_on">Alerts from every encrypted budget can show names and amounts; your device controls lock-screen visibility</string>
+    <string name="notifications_encrypted_details_on">Alerts from every encrypted budget show names and amounts. Your device settings decide what the lock screen shows.</string>
     <string name="notifications_hide_amounts_note">Hide amounts is on, so notifications leave amounts out.</string>
     <string name="notifications_large_transactions">Large transactions</string>
     <string name="notifications_large_transactions_detail">Spending of %1$s or more</string>
@@ -3172,7 +3172,7 @@
     <string name="relocation_new_job">New job there too?</string>
     <string name="relocation_new_job_no">No, same employer</string>
     <string name="relocation_new_job_yes">Yes</string>
-    <string name="relocation_tax_note">Tax residence isn’t changed for you; update it when you know where you’ll be taxed.</string>
+    <string name="relocation_tax_note">Tandem doesn’t change your tax residence. Update it when you know where you’ll be taxed.</string>
     <string name="reorder_description">Reorder %1$s. Use the up or down arrow key, or drag to move it.</string>
     <string name="reorder_item">item</string>
     <string name="reorder_move_down">Move %1$s down</string>
@@ -3230,9 +3230,9 @@
     <string name="reports_dashboard_empty_detail">Add a formula card below, or add other cards in Actual on the desktop and sync to see them here.</string>
     <string name="reports_dashboard_formula_error">Formula error: %1$s</string>
     <string name="reports_dashboard_formula_start">Formula must start with =</string>
-    <string name="reports_dashboard_formula_unsupported">Uses %1$s, which Tandem can’t calculate yet; see this card in Actual</string>
+    <string name="reports_dashboard_formula_unsupported">This formula uses %1$s, which Tandem can’t calculate yet. See the result in Actual.</string>
     <string name="reports_dashboard_no_text">No text yet</string>
-    <string name="reports_dashboard_not_drawn">Shown in Actual on the desktop; Tandem doesn’t draw this card yet</string>
+    <string name="reports_dashboard_not_drawn">Tandem can’t show this card yet. See it in Actual on the desktop.</string>
     <string name="reports_dashboard_open_as_report">Open it as a Tandem report</string>
     <string name="reports_dashboards_detail">The dashboards set up in Actual</string>
     <string name="reports_debts_amount">Debts: %1$s</string>
@@ -3427,7 +3427,7 @@
     <string name="residence_save_move">Save the move</string>
     <string name="residence_section_lived">Where you’ve lived</string>
     <string name="residence_section_tax">Tax residence</string>
-    <string name="residence_section_tax_detail">What you’ve claimed; Tandem never works this out for you</string>
+    <string name="residence_section_tax_detail">Where you’ve said you’re tax resident. Tandem never works this out for you.</string>
     <string name="residence_section_worked">Where you’ve worked</string>
     <string name="residence_section_worked_detail">Decides which employer plans you could join</string>
     <string name="residence_since">Since %1$s</string>
@@ -3436,7 +3436,7 @@
     <string name="residence_step_currency">Accounts in %1$s</string>
     <string name="residence_step_currency_detail">Set the currency of accounts you open there, so net worth converts them with dated rates.</string>
     <string name="residence_step_currency_local">Accounts in the local currency</string>
-    <string name="residence_step_employer_plan">Run through your employer. Contributions usually stop when that job ends; the balance and its history stay.</string>
+    <string name="residence_step_employer_plan">Run through your employer. Contributions usually stop when that job ends. You keep the balance and its history.</string>
     <string name="residence_step_review">Still yours. Check whether you can keep paying in while you live in %1$s.</string>
     <string name="residence_step_tax_year">The tax year you move</string>
     <string name="residence_step_tax_year_detail">It usually counts in both %1$s and %2$s, whose tax years may start on different dates. Worth checking with a professional.</string>
@@ -3524,7 +3524,7 @@
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_beta_notice">Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice.</string>
     <string name="retirement_change_accounts">Change accounts</string>
-    <string name="retirement_dpsp_pay_cap">A DPSP can’t take more than 18% of your pay for the year either; if that’s lower, enter it under Advanced. What goes in lowers next year’s RRSP room, and the room on your notice of assessment already includes it.</string>
+    <string name="retirement_dpsp_pay_cap">A DPSP also can’t take more than 18% of your pay for the year. If that’s lower than the limit, enter it under Advanced. What goes in lowers next year’s RRSP room, and the room on your notice of assessment already includes it.</string>
     <string name="retirement_dpsp_payout">A DPSP must pay out your vested money by the end of the year you turn 71.</string>
     <string name="retirement_empty_detail">Tell Tandem where you save and which Actual accounts hold your 401(k), IRA, PPF or others. It works out each year’s room from your deposits.</string>
     <string name="retirement_empty_title">Track your retirement accounts</string>
@@ -3541,18 +3541,18 @@
     <string name="retirement_glance_set_up">Enter a few assumptions to see whether your savings are likely to last.</string>
     <string name="retirement_glance_title">At a glance</string>
     <string name="retirement_glance_what_if">Saving %1$s more a month brings this to about %2$d%.</string>
-    <string name="retirement_in_nps_old_regime">Only under the old tax regime; the default new regime doesn’t allow this extra deduction. Section 80CCD(1B) of the 1961 Act is now section 124(3) of the Income-tax Act, 2025.</string>
+    <string name="retirement_in_nps_old_regime">This extra deduction is only allowed under the old tax regime, not the default new regime. Section 80CCD(1B) of the 1961 Act is now section 124(3) of the Income-tax Act, 2025.</string>
     <string name="retirement_limits_au_balance">Total super balance on 30 June %1$d</string>
     <string name="retirement_limits_au_balance_note">Tandem works this out from your linked super accounts. Enter the figure from myGov to use it instead, or when the accounts don’t go back that far. It sets your non-concessional cap and bring-forward, and whether unused concessional cap carries forward.</string>
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
     <string name="retirement_limits_au_deduction">Personal contributions you’ll claim as a tax deduction in %1$s (notice of intent)</string>
-    <string name="retirement_limits_au_deduction_note">The total of the notices of intent you give your fund for that financial year’s contributions; you can usually still lodge one for last year. Tandem counts it toward the concessional cap instead of the non-concessional cap, up to what you paid in yourself.</string>
+    <string name="retirement_limits_au_deduction_note">Enter the total of the notices of intent you give your fund for that financial year’s contributions. You can usually still lodge one for last year. Tandem counts this toward the concessional cap instead of the non-concessional cap, up to what you paid in yourself.</string>
     <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
     <string name="retirement_limits_intro">Limits come from each country’s published figures. If a rule changes before Tandem is updated, enter the new limit here. Leave it blank to use the published one.</string>
-    <string name="retirement_limits_last_known">Not published yet; %1$s last known</string>
-    <string name="retirement_limits_none">No published limit; enter yours</string>
-    <string name="retirement_limits_note">Limits are each year’s published figures unless you enter your own under Advanced. Contributions are what goes into the linked account; dividends, interest, fees and moves between your own plans aren’t counted. Employer deposits count where the law counts them, as for an HSA, an RRSP or a workplace pension. Indian plans follow the April to March financial year.</string>
+    <string name="retirement_limits_last_known">Last known: %1$s (not published yet)</string>
+    <string name="retirement_limits_none">No published limit. Enter yours.</string>
+    <string name="retirement_limits_note">Limits are each year’s published figures unless you enter your own under Advanced. Contributions are the money paid into each linked account. Dividends, interest, fees and moves between your own plans don’t count. Employer deposits count where the law counts them, as for an HSA, an RRSP or a workplace pension. Indian plans follow the April to March financial year.</string>
     <string name="retirement_limits_published">Published: %1$s</string>
     <string name="retirement_limits_save">Save limits</string>
     <string name="retirement_limits_uk_adjusted">Adjusted income for %1$s</string>
@@ -3576,7 +3576,7 @@
     <string name="retirement_limits_uk_threshold">Threshold income for %1$s</string>
     <string name="retirement_limits_uk_transfer_payees">Transfers in come from</string>
     <string name="retirement_limits_uk_transfer_payees_detail">Deposits from these payees are pensions moved in from another scheme. They aren’t contributions, so they use no allowance.</string>
-    <string name="retirement_limits_unpublished">%1$s limits aren’t published yet; showing %2$s.</string>
+    <string name="retirement_limits_unpublished">%1$s limits aren’t published yet. Showing the %2$s limits.</string>
     <string name="retirement_link_account">Link an Actual account to read contributions.</string>
     <string name="retirement_linked_to">Linked to %1$s</string>
     <string name="retirement_lisa_before_18">No room yet: you can open a Lifetime ISA from age 18.</string>
@@ -3620,7 +3620,7 @@
     <string name="retirement_milestone_target">About %1$s× by age %2$d</string>
     <string name="retirement_milestone_title">Savings by age</string>
     <string name="retirement_no_account_linked">No Actual account linked</string>
-    <string name="retirement_not_living_here">You don’t live here now. These plans keep their history; check the rules before paying in.</string>
+    <string name="retirement_not_living_here">You don’t live here now. These plans keep their history. Check the rules before paying in.</string>
     <string name="retirement_note_au_spouse">Money your spouse pays into your super counts against your non-concessional cap, not theirs.</string>
     <string name="retirement_note_ira_separate">Married filing separately and lived together at any time in the year? Roth IRA room phases out between $0 and $10,000 of income, so most Roth contributions aren’t allowed.</string>
     <string name="retirement_note_riester_spouse">A spouse who isn’t eligible in their own right can still get the allowance through you by paying at least %1$s a year into their own Riester contract. Your deductible maximum then rises by %1$s.</string>
@@ -3670,15 +3670,15 @@
     <string name="retirement_pension_ca_oas_source">Your OAS estimate in My Service Canada Account</string>
     <string name="retirement_pension_ca_qpp_description">Québec Pension Plan, for work in Québec</string>
     <string name="retirement_pension_ca_qpp_source">Your Statement of Participation at Retraite Québec</string>
-    <string name="retirement_pension_de_statutory_description">Statutory pension; from 67 if born from 1964, or from 63 with 35 years of contributions and a reduction</string>
+    <string name="retirement_pension_de_statutory_description">Statutory pension from 67 if born in 1964 or later, or from 63 at a reduced rate after 35 years of contributions</string>
     <string name="retirement_pension_de_statutory_source">Your Renteninformation from the Deutsche Rentenversicherung</string>
-    <string name="retirement_pension_eu_state_description">Your country’s state pension; enter the age it starts</string>
+    <string name="retirement_pension_eu_state_description">Your country’s state pension, from the age you enter</string>
     <string name="retirement_pension_eu_state_source">Your national pension agency’s latest statement</string>
     <string name="retirement_pension_in_eps_description">Monthly pension from the Employees’ Pension Scheme after 10 years of service</string>
     <string name="retirement_pension_in_eps_source">Your EPFO passbook and the EPS pension formula at epfindia.gov.in</string>
     <string name="retirement_pension_nl_aow_description">State pension from AOW age, built up for each year you live or work in the Netherlands</string>
     <string name="retirement_pension_nl_aow_source">Mijn SVB at svb.nl</string>
-    <string name="retirement_pension_uk_state_description">New State Pension; 10 qualifying years on your National Insurance record for any, 35 for the full amount</string>
+    <string name="retirement_pension_uk_state_description">New State Pension, needing 10 qualifying years on your National Insurance record for any amount and 35 for the full amount</string>
     <string name="retirement_pension_uk_state_source">Your State Pension forecast at gov.uk/check-state-pension</string>
     <string name="retirement_pension_us_social_security_description">Retirement benefit, larger the longer you wait up to 70</string>
     <string name="retirement_pension_us_social_security_source">Your Social Security Statement at ssa.gov/myaccount</string>
@@ -3698,21 +3698,21 @@
     <string name="retirement_pensions_save">Save estimates</string>
     <string name="retirement_pensions_start_age">Starts at age</string>
     <string name="retirement_pensions_start_at">Start at %1$d</string>
-    <string name="retirement_pensions_uk_change_over">With only your birth year, Tandem uses %1$d. Depending on your birthday, you may reach State Pension age some months sooner; check yours at gov.uk/state-pension-age.</string>
-    <string name="retirement_pensions_uk_full">The full new State Pension in %1$s is %2$s a week. Enter your qualifying years to fill in a rough monthly amount; your forecast is more exact.</string>
+    <string name="retirement_pensions_uk_change_over">With only your birth year, Tandem uses a State Pension age of %1$d. Depending on your birthday, you may reach it some months sooner. Check yours at gov.uk/state-pension-age.</string>
+    <string name="retirement_pensions_uk_full">The full new State Pension in %1$s is %2$s a week. Enter your qualifying years to fill in a rough monthly amount. Your State Pension forecast is more exact.</string>
     <string name="retirement_pensions_uk_years">Qualifying years on your record</string>
     <string name="retirement_plan_au_super_concessional_description">Before-tax super: your employer’s contributions, salary sacrifice and personal contributions you claim as a tax deduction</string>
     <string name="retirement_plan_au_super_non_concessional_description">After-tax super you pay in yourself</string>
-    <string name="retirement_plan_ca_dpsp_description">Deferred profit sharing plan; only your employer pays in, and it lowers your RRSP room through a pension adjustment</string>
+    <string name="retirement_plan_ca_dpsp_description">Deferred profit sharing plan that only your employer pays into. It lowers your RRSP room through a pension adjustment.</string>
     <string name="retirement_plan_ca_fhsa_description">First home savings account, $8,000 a year up to $40,000 for life</string>
     <string name="retirement_plan_ca_group_rrsp_description">RRSP through work, sharing your RRSP room</string>
-    <string name="retirement_plan_ca_rpp_description">Pension plan through work; lowers your RRSP room through a pension adjustment</string>
+    <string name="retirement_plan_ca_rpp_description">Pension plan through work, which lowers your RRSP room through a pension adjustment</string>
     <string name="retirement_plan_ca_rrsp_description">Registered retirement savings plan, up to 18% of last year’s earned income</string>
-    <string name="retirement_plan_ca_tfsa_description">Tax-free savings account; unused room carries forward</string>
+    <string name="retirement_plan_ca_tfsa_description">Tax-free savings account, with unused room carried forward</string>
     <string name="retirement_plan_de_riester_description">Riester pension, up to €2,100 a year including the state allowances</string>
-    <string name="retirement_plan_de_ruerup_description">Rürup or basic pension; for employees, statutory pension contributions use part of the limit</string>
-    <string name="retirement_plan_eu_occupational_pension_description">Pension through work; enter your country’s yearly limit</string>
-    <string name="retirement_plan_eu_private_pension_description">Private pension or PEPP; enter your country’s yearly limit</string>
+    <string name="retirement_plan_de_ruerup_description">Rürup or basic pension. For employees, statutory pension contributions use part of the limit.</string>
+    <string name="retirement_plan_eu_occupational_pension_description">Pension through work. Enter your country’s yearly limit.</string>
+    <string name="retirement_plan_eu_private_pension_description">Private pension or PEPP. Enter your country’s yearly limit.</string>
     <string name="retirement_plan_in_epf_description">Employees’ Provident Fund, tax-free interest on up to ₹2.5 lakh a year</string>
     <string name="retirement_plan_in_eps_description">Employees’ Pension Scheme, the pension part of your employer’s PF share</string>
     <string name="retirement_plan_in_nps_description">National Pension System, extra deduction beyond section 80C</string>
@@ -3720,9 +3720,9 @@
     <string name="retirement_plan_in_vpf_description">Voluntary Provident Fund, sharing EPF’s ₹2.5 lakh tax-free interest cap</string>
     <string name="retirement_plan_nl_lijfrente_description">Annuity or bank savings for retirement, deductible up to your jaarruimte</string>
     <string name="retirement_plan_uk_isa_description">Individual Savings Account, £20,000 a tax year across all your ISAs</string>
-    <string name="retirement_plan_uk_lisa_description">Lifetime ISA, £4,000 a tax year with a 25% government bonus; counts toward your ISA allowance</string>
+    <string name="retirement_plan_uk_lisa_description">Lifetime ISA, £4,000 a tax year with a 25% government bonus, counted toward your ISA allowance</string>
     <string name="retirement_plan_uk_sipp_description">Self-invested personal pension, sharing your pension annual allowance</string>
-    <string name="retirement_plan_uk_workplace_pension_description">Pension through work; the annual allowance covers what you and your employer pay in</string>
+    <string name="retirement_plan_uk_workplace_pension_description">Pension through work, with one annual allowance for what you and your employer pay in</string>
     <string name="retirement_plan_us_401k_description">Employer plan, including 403(b)</string>
     <string name="retirement_plan_us_457b_description">State or local government plan, with a limit separate from a 401(k)’s</string>
     <string name="retirement_plan_us_dependent_care_fsa_description">Child and dependent care through an employer, per household</string>
@@ -3747,7 +3747,7 @@
     <string name="retirement_room_rrsp_work_out">Work out your own room from your notice of assessment</string>
     <string name="retirement_room_tfsa_add">Add your room from CRA to include unused room from earlier years</string>
     <string name="retirement_room_tfsa_own">Includes room carried forward from CRA’s figure</string>
-    <string name="retirement_rpp_pay_cap">In a money purchase RPP, what you and your employer put in together can’t be more than 18% of your pay for the year; if that’s lower than the limit, enter it under Advanced. What goes in lowers next year’s RRSP room through a pension adjustment, and the room on your notice of assessment already includes it.</string>
+    <string name="retirement_rpp_pay_cap">In a money purchase RPP, what you and your employer put in together can’t be more than 18% of your pay for the year. If that’s lower than the limit, enter it under Advanced. What goes in lowers next year’s RRSP room through a pension adjustment, and the room on your notice of assessment already includes it.</string>
     <string name="retirement_rrsp_assessment_note">Your notice of assessment lists the same figure as your RRSP deduction limit. Group RRSP deposits count against it too.</string>
     <string name="retirement_rrsp_carried_note">CRA My Account shows these. Tandem carries them forward each year from what goes in and out of the linked accounts.</string>
     <string name="retirement_rrsp_closed">No room: you can pay into your own RRSP until December 31 of the year you turn 71. You can still pay into your spouse’s RRSP until the year they turn 71.</string>
@@ -3803,7 +3803,7 @@
     <string name="retirement_shared_room">Includes %1$s, which shares this room</string>
     <string name="retirement_spousal_age_months">%1$d and %2$d months</string>
     <string name="retirement_spousal_expected">Expected a month at %1$d</string>
-    <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included; see ssa.gov for those.</string>
+    <string name="retirement_spousal_file_note">The spousal part is paid only once your spouse has filed for their own benefit. Survivor benefits and the earnings test aren’t included. See ssa.gov for those.</string>
     <string name="retirement_spousal_intro">As a married person you can get up to half of your spouse’s benefit at their full retirement age. Enter theirs from their statement to see what you can expect.</string>
     <string name="retirement_spousal_no_credits">Your own benefit is paid first and grows for waiting past your full retirement age of %1$s. The spousal part doesn’t grow for waiting, and those extra credits are taken off it, so together you get the larger of your own benefit and half your spouse’s benefit (%2$s).</string>
     <string name="retirement_spousal_own">Your own benefit</string>
@@ -3834,14 +3834,14 @@
     <string name="retirement_uk_allowance_own">Your allowance, from the incomes or MPAA you entered</string>
     <string name="retirement_uk_allowance_set">Tapered allowance, MPAA or relief at source? Set them under Advanced</string>
     <string name="retirement_uk_net_pay">Taken from your pay before tax, so you get relief at your highest rate.</string>
-    <string name="retirement_uk_relief_at_source">With relief at source, paying in %1$s fills the rest; your provider claims %2$s in basic-rate relief.</string>
-    <string name="retirement_uk_sipp_relief_at_source">Your SIPP uses relief at source: paying %1$s into it fills the rest; your provider claims %2$s in basic-rate relief.</string>
+    <string name="retirement_uk_relief_at_source">With relief at source, paying in %1$s fills the rest of your allowance. Your provider claims %2$s in basic-rate relief.</string>
+    <string name="retirement_uk_sipp_relief_at_source">Your SIPP uses relief at source. Paying %1$s into it fills the rest of your allowance. Your provider claims %2$s in basic-rate relief.</string>
     <string name="retirement_us_401k_additions_cap">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the salary you entered for your employer match. Catch-up contributions can go on top, but your own deferrals, catch-up included, can’t be more than that salary.</string>
-    <string name="retirement_us_401k_additions_cap_no_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s. It can’t be more than your pay either; add your salary under Employer match or Savings rate to include that. Catch-up contributions can go on top.</string>
+    <string name="retirement_us_401k_additions_cap_no_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s. It also can’t be more than your pay. Add your salary under Employer match or Savings rate to include that. Catch-up contributions can go on top.</string>
     <string name="retirement_us_401k_additions_cap_yearly_salary">Everything paid in for %1$s, yours and your employer’s, is capped at %2$s, the lower of the yearly limit and the yearly salary you entered for your savings rate. Catch-up contributions can go on top, but your own deferrals, catch-up included, can’t be more than that salary.</string>
     <string name="retirement_using_your_limit">Using the limit you entered for %1$s.</string>
     <string name="retirement_vested_so_far">%1$s of the employer’s %2$s so far is yours</string>
-    <string name="retirement_vested_so_far_until">%1$s of the employer’s %2$s so far is yours; all of it from %3$s</string>
+    <string name="retirement_vested_so_far_until">%1$s of the employer’s %2$s so far is yours. All of it will be yours from %3$s.</string>
     <string name="retirement_vesting_add_step">Add a step</string>
     <string name="retirement_vesting_after_years">After (years)</string>
     <string name="retirement_vesting_intro">Employer money can take a few years to become yours. Start from a common schedule or enter your employer’s own.</string>
@@ -4562,16 +4562,16 @@
     <string name="session_backup_stale_note">Backed up the budget as last synced %1$s</string>
     <string name="session_backup_summary_choose_destination">Choose a folder or WebDAV to start</string>
     <string name="session_backup_summary_failed">Last backup failed: %1$s</string>
-    <string name="session_backup_summary_folder_saved_webdav_failed">Saved to the folder; WebDAV upload failed</string>
-    <string name="session_backup_summary_folder_saved_webdav_waiting">Saved to the folder; WebDAV upload waiting for %1$s</string>
+    <string name="session_backup_summary_folder_saved_webdav_failed">Saved to the folder, but the WebDAV upload failed</string>
+    <string name="session_backup_summary_folder_saved_webdav_waiting">Saved to the folder, and the WebDAV upload is waiting for %1$s</string>
     <string name="session_backup_summary_last_run">Last backup %1$s</string>
     <string name="session_backup_summary_last_run_in">Last backup %1$s, saved to %2$s</string>
     <string name="session_backup_summary_off">Off</string>
     <string name="session_backup_summary_skipped">Skipped: %1$s</string>
     <string name="session_backup_summary_waiting_first">Waiting for the first backup</string>
-    <string name="session_backup_summary_webdav_saved_folder_failed">Uploaded to WebDAV; saving to the folder failed</string>
+    <string name="session_backup_summary_webdav_saved_folder_failed">Uploaded to WebDAV, but saving to the folder failed</string>
     <string name="session_backup_summary_webdav_waiting">WebDAV upload waiting for %1$s</string>
-    <string name="session_backup_summary_webdav_waiting_folder_failed">WebDAV upload waiting for %1$s; saving to the folder failed</string>
+    <string name="session_backup_summary_webdav_waiting_folder_failed">Saving to the folder failed, and the WebDAV upload is waiting for %1$s</string>
     <string name="session_backup_waiting_for_connection">a connection</string>
     <string name="session_backup_waiting_for_wifi">Wi-Fi</string>
     <string name="session_bank_create_link_failed">Couldn’t create and link this account. Try again.</string>
@@ -4720,7 +4720,7 @@
         <item quantity="one">%1$s other planning detail</item>
         <item quantity="other">%1$s other planning details</item>
     </plurals>
-    <string name="session_erase_loss_other_budgets">%1$s haven’t synced anywhere else. Erasing deletes them for good. Some belong to other budgets; open each one to back it up.</string>
+    <string name="session_erase_loss_other_budgets">%1$s haven’t synced anywhere else. Erasing deletes them for good. Some belong to other budgets. Open each of those budgets to back them up.</string>
     <plurals name="session_erase_loss_payment_formats">
         <item quantity="one">%1$s payment format</item>
         <item quantity="other">%1$s payment formats</item>
@@ -4822,7 +4822,7 @@
     <string name="session_payee_name_required">Enter a payee name.</string>
     <string name="session_payee_name_too_long">Payee names can be up to 100 characters.</string>
     <string name="session_payee_update_failed">Couldn’t update this payee.</string>
-    <string name="session_pending_change_removed_uncertain">This pending change was removed from this device. Actual may already have saved it; removing it here doesn’t undo it.</string>
+    <string name="session_pending_change_removed_uncertain">This pending change was removed from this device. Actual may already have saved it. Removing it here doesn’t undo that.</string>
     <string name="session_pending_device_change_notice">Any changes waiting to sync stay on this device. Sign in to the same server and account to sync them.</string>
     <string name="session_queue_added_waiting_refresh">Added in Actual. Waiting for the budget to refresh.</string>
     <string name="session_queue_created_waiting_refresh">Created in Actual. Waiting for the budget to refresh.</string>
@@ -4921,10 +4921,10 @@
     <string name="session_sign_out_credential_check_failed">Couldn’t check this device’s saved sign-in. Try again.</string>
     <string name="session_sign_out_credential_remove_failed">Couldn’t remove this device’s saved access. Try again.</string>
     <string name="session_sign_out_credential_unrestored">Couldn’t remove or restore this device’s saved sign-in. Your cached budgets are still here.</string>
-    <string name="session_sign_out_purge_credential_lost">Couldn’t clear this device’s cached budgets or restore its saved sign-in. Your cached budgets are still here; sign in again to continue.</string>
-    <string name="session_sign_out_purge_failed">Couldn’t clear this device’s cached budgets. They’re still here; try again.</string>
-    <string name="session_sign_out_purge_restored">Couldn’t clear this device’s cached budgets. They’re still here and saved sign-in was restored; try again.</string>
-    <string name="session_sign_out_purge_revoked">Couldn’t clear this device’s cached budgets. They’re still here; the server sign-in was revoked, so sign in again to sync.</string>
+    <string name="session_sign_out_purge_credential_lost">Couldn’t clear this device’s cached budgets or restore its saved sign-in. Your cached budgets are still here. Sign in again to continue.</string>
+    <string name="session_sign_out_purge_failed">Couldn’t clear this device’s cached budgets. They’re still here. Try again.</string>
+    <string name="session_sign_out_purge_restored">Couldn’t clear this device’s cached budgets. They’re still here, and you’re still signed in. Try again.</string>
+    <string name="session_sign_out_purge_revoked">Couldn’t clear this device’s cached budgets. They’re still here, but the server sign-in was revoked. Sign in again to sync.</string>
     <string name="session_sign_out_revocation_unconfirmed">Couldn’t confirm that the server removed this device. Sign in again to this server and check Settings.</string>
     <string name="session_sign_out_still_linked">The server still has this device linked. Sign in again to this server and unlink it in Settings.</string>
     <string name="session_split_account_date_in_actual">Change a split transaction’s account or date in Actual.</string>
@@ -5000,7 +5000,7 @@
     <string name="settings_local_data">Local data and storage</string>
     <string name="settings_local_data_detail">Cached records and pending edits</string>
     <string name="settings_manage_payees">Manage payees</string>
-    <string name="settings_manage_payees_detail">Rename, merge or delete payees; set their default categories</string>
+    <string name="settings_manage_payees_detail">Rename, merge or delete payees, and set their default categories</string>
     <string name="settings_month_start_calendar">The 1st (calendar month)</string>
     <string name="settings_month_start_nd">The %1$dnd</string>
     <string name="settings_month_start_rd">The %1$drd</string>
@@ -5223,12 +5223,12 @@
     <string name="setup_server_url">Server URL</string>
     <string name="setup_set_server_address">Set server address</string>
     <string name="setup_sign_in">Sign in</string>
-    <string name="setup_sign_in_api_key_help">A key made in Actual that signs Tandem in instead of your Actual password. It can’t unlock an encrypted budget; Tandem asks for that budget’s encryption password later.</string>
+    <string name="setup_sign_in_api_key_help">A key made in Actual that signs Tandem in instead of your Actual password. It can’t unlock an encrypted budget. Tandem asks for that budget’s encryption password later.</string>
     <string name="setup_sign_in_api_key_question">What’s an API key?</string>
     <string name="setup_sign_in_first">Sign in first</string>
     <string name="setup_sign_in_openid_help">Your Actual server signs people in with OpenID, so Tandem opens your browser at the same sign-in page you use for Actual on the web. If a budget is encrypted, Tandem asks for its encryption password after you sign in.</string>
     <string name="setup_sign_in_openid_question">Which account is this?</string>
-    <string name="setup_sign_in_password_help">It’s the password you type when Actual asks you to sign in on the web. It isn’t the login for a page in front of your server, such as Cloudflare Access or Authelia; that goes under Custom headers on the server screen. It isn’t a budget’s encryption password either; Tandem asks for that later if a budget needs one. Forgot it? Whoever runs your Actual server can reset it.</string>
+    <string name="setup_sign_in_password_help">It’s the password you type when Actual asks you to sign in on the web. It isn’t the login for a page in front of your server, such as Cloudflare Access or Authelia. Add that under Custom headers on the server screen. It isn’t a budget’s encryption password either. Tandem asks for that later if a budget needs one. Forgot it? Whoever runs your Actual server can reset it.</string>
     <string name="setup_sign_in_password_question">Which password is this?</string>
     <string name="setup_sign_in_to_actual">Sign in to Actual.</string>
     <string name="setup_sign_in_to_this_server">Sign in to this server to choose a budget.</string>
@@ -5474,7 +5474,7 @@
     <string name="sync_center_manage">Manage</string>
     <string name="sync_center_not_synced_yet">Not synced yet</string>
     <string name="sync_center_reset">Reset sync state</string>
-    <string name="sync_center_reset_detail">Downloads the budget again; this device’s copy is kept as a backup first</string>
+    <string name="sync_center_reset_detail">Downloads the budget again. This device’s copy is kept as a backup first.</string>
     <string name="sync_center_resolve_conflicts">Resolve conflicts</string>
     <string name="sync_center_resolve_detail">Choose which version to keep</string>
     <string name="sync_center_retry_detail">Sends unconfirmed edits again and retries bank links and planning sync</string>
@@ -5949,7 +5949,7 @@
     <string name="sync_mutation_discard_dismiss">Keep change</string>
     <string name="sync_mutation_discard_message">Remove this budget change from this device?</string>
     <string name="sync_mutation_discard_title">Discard this change?</string>
-    <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s from this device? Actual may already have saved it; this won’t undo a change already stored there.</string>
+    <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s from this device? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_mutation_encrypted">ENCRYPTED BUDGET</string>
     <string name="sync_mutation_from_category">From category</string>
     <string name="sync_mutation_group_fallback">group</string>
@@ -5977,7 +5977,7 @@
     <string name="sync_mutation_outcome_uncertain">Actual has not confirmed whether this change was saved.</string>
     <string name="sync_mutation_pending">Pending</string>
     <string name="sync_mutation_reason_conflict">The budget changed while this request was being processed. Refresh the budget and review the latest values before choosing what to do.</string>
-    <string name="sync_mutation_reason_hidden_only">Tandem searched hidden categories only, so it could not find %1$s. It stopped the request before sending it to Actual; your assignment did not change.</string>
+    <string name="sync_mutation_reason_hidden_only">Tandem searched hidden categories only, so it could not find %1$s. It stopped before sending the change to Actual. Your budgeted amount did not change.</string>
     <string name="sync_mutation_reason_other">Tandem could not confirm the result of this change. Check Actual before trying again.</string>
     <string name="sync_mutation_reason_queued">This change is saved on this device and is waiting to be sent to Actual.</string>
     <string name="sync_mutation_reason_sending">Tandem is sending this change to Actual.</string>
@@ -6198,7 +6198,7 @@
     <string name="sync_uncertain_message_sending_now">Sending this edit to Actual.</string>
     <string name="sync_uncertain_message_unknown">Tandem couldn’t confirm whether Actual saved this edit. Check before retrying.</string>
     <string name="sync_uncertain_nothing_title">Nothing to check</string>
-    <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have saved it; removing it here won’t undo a change already stored there.</string>
+    <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_value_cleared">Cleared</string>
     <string name="sync_value_delete">Delete</string>
     <string name="sync_value_deleted">Deleted</string>
@@ -6478,7 +6478,7 @@
     <string name="watch_bill_on_glance">Next bill on the glance</string>
     <string name="watch_bill_on_glance_detail">Shows the next bill under left to spend, as well as on the bills page.</string>
     <string name="watch_categories_on_glance">Categories on the glance</string>
-    <string name="watch_categories_on_glance_detail">Lists your pinned categories under left to spend. Turn this off for just the headline; complications can still follow a category.</string>
+    <string name="watch_categories_on_glance_detail">Lists your pinned categories under left to spend. Turn this off to show only the headline. Complications can still show a category.</string>
     <string name="watch_detail">Your watch shows what’s left to spend and your next bills, and adds transactions through Tandem on this device. Nothing on the watch signs in or keeps a copy of your budget.</string>
     <string name="watch_per_day_first">Lead with an amount a day</string>
     <string name="watch_per_day_first_detail">The watch shows what’s left split over the rest of the month first, such as $93 a day. Turn this off to lead with the month’s total.</string>

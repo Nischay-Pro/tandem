@@ -209,7 +209,6 @@
     <string name="settings_local_data">Dados locais e armazenamento</string>
     <string name="settings_local_data_detail">Registros em cache e edições pendentes</string>
     <string name="settings_manage_payees">Gerenciar beneficiários</string>
-    <string name="settings_manage_payees_detail">Renomeie, mescle ou exclua beneficiários e defina as categorias padrão.</string>
     <string name="settings_notifications">Notificações</string>
     <string name="settings_notifications_detail">Falhas de sincronização e alterações para revisar</string>
     <string name="settings_personalize_detail">Seções, ordem e objetivos</string>
@@ -354,7 +353,6 @@
     <string name="watch_bill_on_glance">Próxima conta no resumo</string>
     <string name="watch_bill_on_glance_detail">Mostra a próxima conta abaixo do disponível para gastar, além da tela de contas.</string>
     <string name="watch_categories_on_glance">Categorias no resumo</string>
-    <string name="watch_categories_on_glance_detail">Lista suas categorias fixadas abaixo do disponível para gastar. Desative para ver só o valor principal; as complicações continuam acompanhando uma categoria.</string>
     <string name="watch_detail">O relógio mostra quanto há disponível para gastar e suas próximas contas, além de registrar transações pelo Tandem neste aparelho. Ele não faz login nem guarda uma cópia do seu orçamento.</string>
     <string name="watch_per_day_first">Destacar o valor por dia</string>
     <string name="watch_per_day_first_detail">O relógio mostra primeiro o valor restante dividido pelos dias que faltam no mês, como R$ 93 por dia. Desative para destacar o total do mês.</string>
