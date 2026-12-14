@@ -119,7 +119,7 @@ internal suspend fun seedCachedBudget(
     }
 }
 
-internal fun memoryCredentialStore(initial: String) =
+internal fun memoryCredentialStore(initial: String? = null) =
     object : DeviceCredentialStore {
         private var value: String? = initial
 

@@ -12,8 +12,8 @@ import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_SIGN_CHARACTERS
@@ -119,7 +119,7 @@ suspend fun openSealedInbox(
 ): SealedInboxResult {
     val keyring = InboxKeyring(vaultDatabase, budgetId)
     val writeLock = PreferenceWriteLock(mainDatabase)
-    if (writeLock.isLocked()) {
+    if (writeLock.reasonFor(budgetId) != null) {
         InboxPublicKeys.publish(mainDatabase, budgetId, keyring.ensure(password))
         return SealedInboxResult(0, emptyList(), 0)
     }

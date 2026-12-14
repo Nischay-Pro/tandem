@@ -20,18 +20,28 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * Reads the server's sign-in options with the headers typed on the server address step. With none typed, the signed-in
- * server keeps its own headers and any other server gets none.
+ * server keeps its own headers and any other server gets none. While another server is being added, a client of its own
+ * reads them, so the signed-in server's headers never change.
  */
 internal suspend fun TandemMobileSession.loadActualLoginMethods(
     serverUrl: String,
     typedHeaders: Map<String, String> = emptyMap(),
 ) {
-    apiClient.customHeaders = typedHeaders.ifEmpty { connectedServerHeadersFor(serverUrl) }
+    if (addingServer) {
+        rememberAddServerHeaders(typedHeaders)
+    } else {
+        apiClient.customHeaders = typedHeaders.ifEmpty { connectedServerHeadersFor(serverUrl) }
+    }
     actualLoginMethods = null
     isLoadingLoginMethods = true
     signInError = null
     try {
-        actualLoginMethods = apiClient.readActualLoginMethods(serverUrl)
+        actualLoginMethods =
+            if (addingServer) {
+                addServerClient().use { it.readActualLoginMethods(serverUrl) }
+            } else {
+                apiClient.readActualLoginMethods(serverUrl)
+            }
         isServerReachable = true
     } catch (error: CancellationException) {
         throw error

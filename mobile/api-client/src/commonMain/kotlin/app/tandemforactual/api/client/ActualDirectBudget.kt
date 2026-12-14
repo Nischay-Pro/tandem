@@ -12,11 +12,13 @@ import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.planning.PlanningKeys
+import app.tandemforactual.data.store.BudgetReadOnlyException
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
-import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.requireWritable
+import app.tandemforactual.data.store.serverReasonFor
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +101,8 @@ class ActualDirectBudget private constructor(
     internal suspend fun synchronize(): ActualSyncResult {
         val lastSyncedTimestamp =
             locked { db.first("SELECT timestamp FROM tandem_direct_sync WHERE id = 1")?.get("timestamp") as String? }
-        val result = syncEngine.fullSync(clock, lastSyncedTimestamp, receiveOnly = writeLock.isLocked())
+        writeLock.serverReasonFor(groupId)?.let { throw BudgetReadOnlyException(it) }
+        val result = syncEngine.fullSync(clock, lastSyncedTimestamp, receiveOnly = writeLock.reasonFor(groupId) != null)
         locked { db.execute("UPDATE tandem_direct_sync SET timestamp = ? WHERE id = 1", result.lastSyncedTimestamp) }
         return result
     }
@@ -124,7 +127,7 @@ class ActualDirectBudget private constructor(
         block: (ActualBudgetEdits) -> T,
     ): T =
         locked {
-            writeLock.requireWritable()
+            writeLock.requireWritable(groupId)
             synchronize()
             runSchedules(today)
             val result = writer.atOneMoment { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }

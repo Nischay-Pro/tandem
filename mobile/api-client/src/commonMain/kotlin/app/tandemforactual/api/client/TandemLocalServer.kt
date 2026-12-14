@@ -35,7 +35,8 @@ private suspend fun TandemApiClient.probeLocalServer(
     timeoutMillis: Long,
 ): Boolean {
     val probe = ActualServerClient(serverHttp, candidate).also { it.token = token }
-    val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(main, probe) } == true
+    val liveTimeoutMillis = (timeoutMillis / 2).coerceAtLeast(1L)
+    val confirmed = withTimeoutOrNull(timeoutMillis) { acceptsSession(main, probe, liveTimeoutMillis) } == true
     if (localServerUrl != candidate || server !== client) return isUsingLocalServer
     if (confirmed) {
         verifiedLocalServerUrl = candidate
@@ -57,9 +58,10 @@ private fun TandemApiClient.useServerUrl() {
 private suspend fun TandemApiClient.acceptsSession(
     main: String,
     probe: ActualServerClient,
+    liveTimeoutMillis: Long,
 ): Boolean =
     try {
-        withContext(Dispatchers.IO) { answersLikeServer(main, probe.base) && probe.validate() }
+        withContext(Dispatchers.IO) { answersLikeServer(main, probe.base, liveTimeoutMillis) && probe.validate() }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

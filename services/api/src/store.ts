@@ -79,6 +79,30 @@ export interface KeyChange {
 const size = (message: { iv: string; ciphertext: string }) =>
   message.iv.length + message.ciphertext.length;
 
+/** Caps a single messages page so 500 max-size entries can't buffer ~33 MiB per response. */
+export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
+
+function slicePage(
+  rows: StoredMessage[],
+  limit: number,
+  maxBytes: number,
+): { messages: StoredMessage[]; hasMore: boolean } {
+  const messages: StoredMessage[] = [];
+  let bytes = 0;
+  for (const row of rows) {
+    const rowBytes = size(row);
+    if (
+      messages.length >= limit ||
+      (messages.length > 0 && bytes + rowBytes > maxBytes)
+    ) {
+      return { messages, hasMore: true };
+    }
+    messages.push(row);
+    bytes += rowBytes;
+  }
+  return { messages, hasMore: false };
+}
+
 interface Held {
   timestamp: string;
   size: number;
@@ -162,7 +186,10 @@ export class InMemoryExtensionStore implements ExtensionStore {
   private readonly keys = new Map<string, WrappedKey>();
   private seq = 0;
 
-  constructor(readonly quota: StorageQuota = DEFAULT_QUOTA) {}
+  constructor(
+    readonly quota: StorageQuota = DEFAULT_QUOTA,
+    private readonly maxPageBytes: number = MAX_PAGE_BYTES,
+  ) {}
 
   async ping() {}
 
@@ -170,11 +197,11 @@ export class InMemoryExtensionStore implements ExtensionStore {
     const all = [...(this.cells.get(scope)?.values() ?? [])]
       .filter((message) => message.seq > after)
       .sort((a, b) => a.seq - b.seq);
-    const messages = all.slice(0, limit);
+    const { messages, hasMore } = slicePage(all, limit, this.maxPageBytes);
     return {
       messages,
       cursor: messages.at(-1)?.seq ?? after,
-      hasMore: all.length > limit,
+      hasMore,
       hash: this.hashes.get(scope) ?? 0,
     };
   }
@@ -306,6 +333,7 @@ export class PostgresExtensionStore implements ExtensionStore {
   constructor(
     private readonly pool: Pool,
     readonly quota: StorageQuota = DEFAULT_QUOTA,
+    private readonly maxPageBytes: number = MAX_PAGE_BYTES,
   ) {}
 
   async ensureSchema() {
@@ -334,11 +362,15 @@ export class PostgresExtensionStore implements ExtensionStore {
         "SELECT cell, timestamp, iv, ciphertext, seq FROM planning_messages WHERE scope = $1 AND seq > $2 ORDER BY seq LIMIT $3",
         [scope, after, limit + 1],
       );
-      const messages = result.rows.slice(0, limit).map(toMessage);
+      const { messages, hasMore } = slicePage(
+        result.rows.map(toMessage),
+        limit,
+        this.maxPageBytes,
+      );
       return {
         messages,
         cursor: messages.at(-1)?.seq ?? after,
-        hasMore: result.rows.length > limit,
+        hasMore,
         hash: await storedHash(client, scope),
       };
     }, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");

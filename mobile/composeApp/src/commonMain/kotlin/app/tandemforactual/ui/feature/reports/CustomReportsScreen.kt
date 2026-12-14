@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -47,7 +48,9 @@ internal fun CustomReportsScreen(
     navigation: AppNavigation,
 ) {
     val reports = mobileSession.planning.customReports
-    val transactions = rememberBudgetTransactions(state, mobileSession)
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val records = rememberBudgetTransactions(state, mobileSession)
+    val transactions = remember(records, converter) { records?.let { converter.transactionsInBudgetCurrency(it) } }
     val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
     val today = platformTodayIsoDate()
     val monthStart = state.monthStart

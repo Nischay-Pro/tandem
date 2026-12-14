@@ -13,7 +13,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.session.SavedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -36,6 +38,7 @@ import app.tandemforactual.ui.feature.onboarding.budgetPasswordRequired
 import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.feature.onboarding.shouldCheckActualLoginMethods
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -135,6 +138,53 @@ class OnboardingWordingTest {
             .performScrollTo()
             .performClick()
         assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
+    }
+
+    @Test
+    fun switchBudgetGroupsBudgetsByServerAndAddsAnotherServer() {
+        var openedRoute: AppRoute? = null
+        val apiClient = TandemApiClient()
+        runBlocking {
+            apiClient.restoreStoredSession(
+                """{"serverUrl":"https://home.example.test","token":"t","deviceId":"d","principalId":"p","budgetIds":["home"]}""",
+            )
+        }
+        val session = TandemMobileSession(apiClient, null, { 0L })
+        session.budgets = listOf(BudgetCatalogItem("home", "Household fund", false))
+        session.budgetCatalogLoaded = true
+        session.savedServers =
+            listOf(SavedServer("https://work.example.test", "{}", "owner", listOf(BudgetCatalogItem("trip", "Travel fund", true))))
+        val state = AppState().apply { serverUrl = "https://home.example.test" }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SwitchBudgetScreen(
+                    state,
+                    session,
+                    noOpNavigation().copy(open = { openedRoute = it }),
+                    onRefreshBudgets = {},
+                    onPrepareBudgetUnlock = {},
+                    onOpenSelectedBudget = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("home.example.test").assertExists()
+        composeTestRule.onNodeWithText("work.example.test").assertExists()
+        composeTestRule.onNodeWithText("Household fund").assertExists()
+        composeTestRule.onNodeWithText("Travel fund").assertExists()
+        composeTestRule
+            .onNodeWithText("Add another server")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
+        assertTrue(session.addingServer)
+        assertEquals("", state.serverUrl)
+        composeTestRule
+            .onNodeWithText("Remove server")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText("Remove work.example.test?").assertExists()
     }
 
     @Test

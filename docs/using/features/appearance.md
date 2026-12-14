@@ -64,6 +64,7 @@ On Android, you can also turn each kind of notification on or off in the system'
 - **Added by automation apps**: each transaction an app such as Tasker adds, with **Undo**.
 - **Backups**: progress while an automatic backup runs in the background.
 - **Background sync**: shows while Tandem syncs your budget in the background.
+- **Watch connection**: shows while Tandem keeps your watch connected over Bluetooth. It's silent and sits at the bottom of the shade.
 
 The **Backups** and **Background sync** notifications are silent and show only while Tandem isn't open.
 

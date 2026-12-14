@@ -206,9 +206,9 @@ private fun ServerSection(
         DividerLine()
         ListRow(
             stringResource(Res.string.server_local_address),
-            stringResource(Res.string.server_local_address_hint).takeIf { state.localServerUrl.isBlank() },
+            stringResource(Res.string.server_local_address_hint).takeIf { mobileSession.localServerAddress.isBlank() },
             when {
-                state.localServerUrl.isBlank() -> null
+                mobileSession.localServerAddress.isBlank() -> null
                 mobileSession.isUsingLocalServer -> stringResource(Res.string.server_local_in_use)
                 else -> stringResource(Res.string.server_local_not_in_use)
             },
@@ -218,9 +218,9 @@ private fun ServerSection(
                     trailingColor = if (mobileSession.isUsingLocalServer) tandemPalette.positive else tandemPalette.muted,
                 ),
             onClick = { navigation.open(AppRoute.LOCAL_SERVER_ADDRESS) },
-            subtitleContent = state.localServerUrl.ifBlank { null }?.let { address -> { ServerAddressText(address) } },
+            subtitleContent = mobileSession.localServerAddress.ifBlank { null }?.let { address -> { ServerAddressText(address) } },
         )
-        NetworkSecurityRow(if (mobileSession.isUsingLocalServer) state.localServerUrl else state.serverUrl)
+        NetworkSecurityRow(if (mobileSession.isUsingLocalServer) mobileSession.localServerAddress else state.serverUrl)
         if (mobileSession.isAuthenticated) {
             DividerLine()
             CheckConnectionRow(mobileSession)

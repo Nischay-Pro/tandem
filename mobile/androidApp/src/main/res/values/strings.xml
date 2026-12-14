@@ -19,6 +19,8 @@
   <string name="notification_channel_backups_description">Shows progress while an automatic backup runs in the background.</string>
   <string name="notification_channel_budget">Budget activity</string>
   <string name="notification_channel_budget_description">Background budget sync and review alerts</string>
+  <string name="notification_channel_watch">Watch connection</string>
+  <string name="notification_channel_watch_description">Shows while Tandem keeps your watch connected over Bluetooth.</string>
   <plurals name="notification_conflicts">
     <item quantity="one">%1$d budget change needs review in Tandem. Open Tandem to choose which version to keep.</item>
     <item quantity="other">%1$d budget changes need review in Tandem. Open Tandem to choose which version to keep.</item>
@@ -36,6 +38,7 @@
   <string name="notification_sync_failed">Tandem couldn’t refresh your budget. Open Tandem and try again.</string>
   <string name="notification_sync_failed_title">Budget sync needs attention</string>
   <string name="notification_undo">Undo</string>
+  <string name="notification_watch_link">Ready for your watch</string>
   <string name="progress_backing_up">Backing up your budget</string>
   <string name="progress_syncing_banks">Syncing your banks</string>
   <string name="progress_syncing_budget">Syncing your budget</string>
@@ -50,6 +53,7 @@
   <string name="undo_deleting">Transaction removed. Tandem deletes it in Actual on the next sync.</string>
   <string name="undo_removed">Transaction removed</string>
   <string name="watch_add_failed">Tandem couldn’t add it. Open Tandem and try again.</string>
+  <string name="watch_link_default_name">Watch</string>
   <string name="widget_accounts_description">See the balances of the accounts you pick.</string>
   <string name="widget_accounts_label">Account balances</string>
   <string name="widget_accounts_title">Accounts</string>

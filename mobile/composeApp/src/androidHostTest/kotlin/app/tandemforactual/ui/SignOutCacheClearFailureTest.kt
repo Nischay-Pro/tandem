@@ -14,7 +14,6 @@ import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.ui.core.BUDGET_CACHE_OWNER_KEY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -311,7 +310,7 @@ class SignOutCacheClearFailureTest {
 
     private companion object {
         const val DATABASE_NAME = "sign-out-cache-clear-failure.db"
-        const val CACHE_OWNER_KEY = BUDGET_CACHE_OWNER_KEY
+        const val CACHE_OWNER_KEY = AppPreferencesStore.ACTIVE_SERVER_KEY
         const val CACHE_OWNER_JSON = """{"serverUrl":"https://actual.example.test","principalId":"principal-1"}"""
         const val NOW = 1_000L
         const val TRANSACTION_JSON = """{"id":"transaction-1","amount":1000}"""

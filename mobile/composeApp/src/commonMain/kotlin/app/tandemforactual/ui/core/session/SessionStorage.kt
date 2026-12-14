@@ -8,7 +8,6 @@ import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 
 internal fun TandemMobileSession.encryptedStorageMissing(budgetId: String): Boolean =
     budgetId in encryptedStorageRequired && budgetStorage?.budgetId != budgetId
@@ -18,7 +17,7 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
     database: TandemDatabase?,
 ) {
     val previous =
-        synchronizationMutex.withLock {
+        withSynchronizationLock {
             val replaced = budgetStorage
             vaultUnsentEditsWatch?.cancel()
             vaultUnsentEditsWatch = null

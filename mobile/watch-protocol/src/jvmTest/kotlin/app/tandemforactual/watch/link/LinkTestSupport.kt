@@ -58,6 +58,11 @@ class FakeHandler : LinkServerHandler {
     var quickAddFailure: Exception? = null
     val added = mutableListOf<String>()
     val unlinked = mutableListOf<String>()
+    val connected = mutableListOf<String>()
+
+    override suspend fun connected(linkId: String) {
+        connected += linkId
+    }
 
     override suspend fun summary(): WatchSummary? {
         if (hangSummary) awaitCancellation()

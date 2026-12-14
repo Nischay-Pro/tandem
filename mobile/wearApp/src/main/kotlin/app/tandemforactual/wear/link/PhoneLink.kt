@@ -1,10 +1,7 @@
 package app.tandemforactual.wear.link
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import androidx.core.net.toUri
-import androidx.wear.remote.interactions.RemoteActivityHelper
 import app.tandemforactual.watch.WatchCodec
 import app.tandemforactual.watch.WatchPaths
 import app.tandemforactual.watch.WatchQuickAdd
@@ -29,14 +26,6 @@ internal class PhoneLink(
             .await()
             .nodes
             .isNotEmpty()
-
-    /** Opens Tandem's store listing on the paired phone. */
-    fun openStoreOnPhone() {
-        val listing =
-            Intent(Intent.ACTION_VIEW, "market://details?id=${appContext.packageName}".toUri())
-                .addCategory(Intent.CATEGORY_BROWSABLE)
-        RemoteActivityHelper(appContext).startRemoteActivity(listing)
-    }
 
     /** The summary the phone last put in the Data Layer, or null when there is none. */
     suspend fun storedSummary(): ByteArray? {

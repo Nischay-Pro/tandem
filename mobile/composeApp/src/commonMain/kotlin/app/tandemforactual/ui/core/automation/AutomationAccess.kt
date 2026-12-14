@@ -22,6 +22,7 @@ import app.tandemforactual.ui.generated.resources.automation_error_amounts_hidde
 import app.tandemforactual.ui.generated.resources.automation_error_app_locked
 import app.tandemforactual.ui.generated.resources.automation_error_needs_background_sync
 import app.tandemforactual.ui.generated.resources.automation_error_no_budget
+import app.tandemforactual.ui.generated.resources.automation_error_other_server
 import app.tandemforactual.ui.generated.resources.automation_error_read_only
 import app.tandemforactual.ui.generated.resources.automation_error_reads_off
 import app.tandemforactual.ui.generated.resources.automation_error_sample_budget
@@ -89,6 +90,10 @@ fun readOnlyAutomationError(reason: ReadOnlyReason): AutomationException =
         ReadOnlyReason.LOCKED -> {
             AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_read_only))
         }
+
+        ReadOnlyReason.OTHER_SERVER -> {
+            AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_other_server))
+        }
     }
 
 /** Refuses an automated change while [budgetId] is read-only, as [automationTarget] does from the saved settings. */
@@ -114,10 +119,12 @@ fun automationTarget(
     requireKindAllowed(preferences, kind)
     val selected = selectedRealBudgetId(preferences)
     val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
-    if (kind == AutomationKind.WRITE) readOnlyReason(preferences)?.let { throw readOnlyAutomationError(it) }
+    val target =
+        chosen?.let { AutomationTarget(it.id, it.encrypted) }
+            ?: AutomationTarget(selected, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
+    if (kind == AutomationKind.WRITE) readOnlyReason(preferences, target.budgetId)?.let { throw readOnlyAutomationError(it) }
     if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
-    return chosen?.let { AutomationTarget(it.id, it.encrypted) }
-        ?: AutomationTarget(selected, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
+    return target
 }
 
 private fun requireKindAllowed(

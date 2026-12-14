@@ -104,7 +104,7 @@ class SessionMessagesTest {
         assertNull(overlong.takeVerifierForCallback("https://tandem.example", requestProof.callbackState))
         original.clear()
         assertNull(original.takeVerifierForCallback("https://tandem.example", requestProof.callbackState))
-        assertEquals(listOf("", "", "", "0"), original.saveTransientSnapshot())
+        assertEquals(listOf("", "", "", "0", "false"), original.saveTransientSnapshot())
     }
 
     @Test
@@ -117,7 +117,7 @@ class SessionMessagesTest {
         session.cancelActualOpenIdSignIn()
 
         assertNull(state.takeVerifierForCallback("https://tandem.example", requestProof.callbackState))
-        assertEquals(listOf("", "", "", "0"), state.saveTransientSnapshot())
+        assertEquals(listOf("", "", "", "0", "false"), state.saveTransientSnapshot())
     }
 
     @Test

@@ -9,6 +9,7 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.api.client.runBudgetBankSync
+import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.EncryptedDatabaseUnavailableException
 import app.tandemforactual.data.database.TandemDatabase
@@ -24,6 +25,7 @@ import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
+import app.tandemforactual.data.store.ownedByAnotherServer
 import app.tandemforactual.data.store.priceRiseAlert
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
@@ -153,8 +155,8 @@ private class BackgroundSyncRun(
         preferences: Map<String, String>,
         policy: NotificationPolicy,
     ): IosBackgroundSyncAlerts {
-        val budgetId = sharedBudgetId(preferences) ?: return skipped()
-        val storedSession = credentialStore.read() ?: return skipped()
+        val budgetId = sharedBudgetId(preferences)?.takeUnless { ownedByAnotherServer(preferences, it) } ?: return skipped()
+        val storedSession = credentialStore.read()?.takeIf { storedSessionIsActive(it, preferences) } ?: return skipped()
         val sessionClient =
             TandemApiClient(
                 allowInsecurePrivateNetwork = true,

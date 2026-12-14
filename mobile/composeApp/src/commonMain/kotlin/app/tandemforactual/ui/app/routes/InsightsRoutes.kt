@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.budget.openCategoryActivity
@@ -61,7 +62,12 @@ internal val insightsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     }
                 }
             },
-        AppRoute.BILL_CALENDAR to @Composable { ctx -> with(ctx) { BillCalendarScreen(state, liveAccounts, liveSchedules) } },
+        AppRoute.BILL_CALENDAR to
+            @Composable { ctx ->
+                with(ctx) {
+                    BillCalendarScreen(state, liveAccounts, liveSchedules, mobileSession.budgetCurrencyConverter(state))
+                }
+            },
         AppRoute.SUBSCRIPTIONS to @Composable { ctx -> with(ctx) { SubscriptionsScreen(state, mobileSession, liveSchedules) } },
         AppRoute.SPENDING_FORECAST to
             @Composable { ctx ->

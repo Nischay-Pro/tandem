@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -14,12 +15,22 @@ import kotlinx.serialization.json.JsonObject
 internal suspend fun TandemApiClient.answersLikeServer(
     serverUrl: String,
     candidate: String,
+    liveTimeoutMillis: Long,
 ): Boolean =
     coroutineScope {
         val saved = savedServerAnswers
         val live = async { publicAnswers(serverHttp, serverUrl)?.also { if (currentServerUrl == serverUrl) savedServerAnswers = it } }
         val answers = publicAnswers(plainHttp, candidate)
-        answers != null && answers == (live.await() ?: saved)
+        val expected =
+            if (saved != null) {
+                withTimeoutOrNull(liveTimeoutMillis) { live.await() } ?: run {
+                    live.cancel()
+                    saved
+                }
+            } else {
+                live.await()
+            }
+        answers != null && answers == expected
     }
 
 private suspend fun publicAnswers(

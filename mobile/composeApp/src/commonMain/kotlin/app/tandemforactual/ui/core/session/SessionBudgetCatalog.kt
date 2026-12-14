@@ -121,8 +121,9 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
         cachedBudgets = emptyList()
         return emptyList()
     }
+    val otherServers = budgetsFromOtherServers().also { otherServerBudgetIds = it }
     val cached =
-        localRepository.findCachedBudgetIds().map { budgetId ->
+        localRepository.findCachedBudgetIds().filterNot { it in otherServers }.map { budgetId ->
             val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode
             BudgetCatalogItem(
                 budgetId = budgetId,
@@ -141,6 +142,7 @@ internal suspend fun TandemMobileSession.hasCachedBudgetSnapshot(budgetId: Strin
     budgetId.isNotBlank() &&
         budgetId == budgetId.trim() &&
         isCurrentIdentityCacheOwner() &&
+        budgetId !in budgetsFromOtherServers() &&
         repository?.hasCachedSnapshot(budgetId) == true
 
 internal suspend fun TandemMobileSession.refreshServerCapabilities(force: Boolean = false) {
@@ -153,8 +155,10 @@ internal suspend fun TandemMobileSession.refreshServerCapabilities(force: Boolea
     }
 }
 
+/** Sets the signed-in server's local address, saved with its sign-in; null removes it. */
 internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boolean {
     localServerError = null
+    val stored = apiClient.exportStoredSession()
     try {
         apiClient.setLocalServerUrl(url)
     } catch (_: TandemApiException) {
@@ -162,8 +166,18 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
         isUsingLocalServer = false
         return false
     }
+    if (apiClient.exportStoredSession() != stored) persistCurrentSession()
+    return refreshLocalServerRoute()
+}
+
+/**
+ * Re-checks the signed-in server's own local address. An address in the app's settings is never applied here, so one
+ * saved for another server never receives this server's sign-in.
+ */
+internal suspend fun TandemMobileSession.refreshLocalServerRoute(): Boolean {
     val stored = apiClient.exportStoredSession()
-    isUsingLocalServer = !url.isNullOrBlank() && apiClient.refreshLocalServer()
+    localServerAddress = apiClient.localServerAddress.orEmpty()
+    isUsingLocalServer = apiClient.localServerAddress != null && apiClient.refreshLocalServer()
     if (apiClient.exportStoredSession() != stored) persistCurrentSession()
     return isUsingLocalServer
 }

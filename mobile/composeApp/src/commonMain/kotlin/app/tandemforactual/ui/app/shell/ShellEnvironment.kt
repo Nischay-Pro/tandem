@@ -50,4 +50,6 @@ internal class ShellEnvironment(
     val onAppSwitcherPrivacyChanged: ((hidden: Boolean) -> Unit)? = null,
     val tabletopFold: StateFlow<TabletopFold?> = MutableStateFlow(null),
     val onAutomaticBackupSettingsChanged: ((AutomaticBackupSettings) -> Unit)? = null,
+    /** Sign-ins to the other servers this device stays signed in to. */
+    val savedServerStore: DeviceCredentialStore? = null,
 )

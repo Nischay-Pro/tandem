@@ -11,10 +11,10 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
-import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.markScheduleActionConflict
 import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.markScheduleActionUncertain
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.returnScheduleActionToQueue
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
@@ -137,7 +137,7 @@ internal class ScheduleActionSender(
 
     /** Checks the action can be sent by this signed-in account and budget, and claims it; invalid actions are rejected. */
     private suspend fun prepare(request: OutboxOperationEntity): Prepared {
-        if (host.writeLock.isLocked()) return Prepared.Wait
+        if (host.writeLock.reasonFor(request.budgetId) != null) return Prepared.Wait
         if (!host.isCurrentIdentityCacheOwner() || !canSendNow(request, host.activeBudgetCacheOwner())) return Prepared.Wait
         val payload = queuedPayload(request) ?: return Prepared.Wait
         val encryptionPassword = host.scheduleActionEncryptionPasswords[request.budgetId]

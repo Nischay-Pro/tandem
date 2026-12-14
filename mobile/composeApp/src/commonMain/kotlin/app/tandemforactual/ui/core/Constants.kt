@@ -56,6 +56,7 @@ internal const val PICKER_SEARCH_THRESHOLD = 8
 internal const val BACKUP_WEBDAV_KEYCHAIN = "backup-webdav"
 
 internal const val PLANNING_KEYS_KEYCHAIN = "planning-keys"
+internal const val SAVED_SERVERS_KEYCHAIN = "saved-servers"
 
 internal const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 
@@ -177,13 +178,23 @@ internal const val HIDDEN_CATEGORY_SCOPE_SUFFIX = "::hidden"
 /** How long reorders wait on the device before they are sent together, unless Sync now is tapped. */
 internal const val BUDGET_ORDER_FLUSH_INTERVAL_MS = MILLIS_PER_MINUTE
 
-internal const val BUDGET_CACHE_OWNER_KEY = "internal:budget-cache-owner-v1"
-
 internal const val BUDGET_PASSWORD_ATTEMPTS_EXCEEDED = "budget_password_attempts_exceeded"
 
 internal const val ACTIVITY_TRANSACTION_PAGE_SIZE = 50
 
 internal const val VAULTS_WITH_UNSENT_EDITS_KEY = "internal:vaults-with-unsent-edits"
+
+internal const val SAVED_SERVER_SESSION_FIELD = "session"
+internal const val SAVED_SERVER_OWNER_FIELD = "owner"
+internal const val SAVED_SERVER_BUDGETS_FIELD = "budgets"
+internal const val SAVED_SERVERS_FIELD = "servers"
+internal const val ADDING_SERVER_HEADERS_FIELD = "addingServerHeaders"
+
+/** How often a server switch checks whether a refresh or edit in progress has finished. */
+internal const val SERVER_SWITCH_RECHECK_MILLIS = 100L
+
+/** How long a server switch waits for a refresh or edit in progress before asking to try again. */
+internal const val SERVER_SWITCH_WAIT_MILLIS = 30_000L
 
 internal const val DELETED_RECORD_REVISION = "deleted"
 

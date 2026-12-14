@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.DAYS_PER_WEEK
+import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.leadingBlankDays
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -77,7 +78,7 @@ private data class BillEvent(
     val date: String,
     val name: String,
     val payeeId: String?,
-    val amountMinor: Long,
+    val displayMinor: Long,
     val countedMinor: Long,
 )
 
@@ -87,23 +88,32 @@ internal fun BillCalendarScreen(
     state: AppState,
     liveAccounts: List<LiveAccountSummary>,
     schedules: List<LiveScheduleSummary>,
+    converter: BudgetCurrencyConverter,
 ) {
     val today = platformTodayIsoDate()
     var monthId by rememberSaveable { mutableStateOf(today.take(7)) }
     var selected by rememberSaveable(monthId) { mutableStateOf(if (today.startsWith(monthId)) today else null) }
     val onBudgetIds = liveAccounts.filter { !it.offBudget && !it.closed }.mapTo(mutableSetOf(), LiveAccountSummary::id)
     val events =
-        remember(schedules, monthId, onBudgetIds) {
+        remember(schedules, monthId, onBudgetIds, converter) {
             val first = "$monthId-01"
             val last = "$monthId-${SpendingInsights.daysInMonth(monthId).toString().padStart(2, '0')}"
             schedules
                 .flatMap { schedule ->
-                    val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> (low + high) / 2 } ?: 0
-                    val counted = amount * (flowSign(schedule, onBudgetIds) ?: 0)
+                    val raw = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> (low + high) / 2 } ?: 0
+                    val amount =
+                        if (schedule.accountId == null) {
+                            raw
+                        } else {
+                            converter.convert(schedule.accountId, raw) ?: return@flatMap emptyList()
+                        }
+                    val sign = flowSign(schedule, onBudgetIds)
+                    val display = amount * (sign ?: 1)
+                    val counted = amount * (sign ?: 0)
                     CashFlow
                         .scheduleDates(schedule.dateValueJson, first, last)
                         .filter { it.startsWith(monthId) }
-                        .map { BillEvent(it, schedule.name, schedule.payeeId, amount, counted) }
+                        .map { BillEvent(it, schedule.name, schedule.payeeId, display, counted) }
                 }.sortedBy { it.date }
         }
     PageColumns(
@@ -221,9 +231,9 @@ private fun DayCell(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
         ) {
-            events.take(MAX_DAY_DOTS).forEach { event ->
+            events.filter { it.countedMinor != 0L }.take(MAX_DAY_DOTS).forEach { event ->
                 val dot = Modifier.size(DOT_SIZE).clip(CircleShape)
-                if (event.amountMinor < 0) {
+                if (event.countedMinor < 0) {
                     Box(dot.background(palette.negative))
                 } else {
                     Box(dot.border(1.25.dp, palette.positive, CircleShape))
@@ -250,8 +260,8 @@ private fun billDayDescription(
     day: Int,
     events: List<BillEvent>,
 ): String {
-    val bills = events.count { it.amountMinor < 0 }
-    val income = events.size - bills
+    val bills = events.count { it.countedMinor < 0 }
+    val income = events.count { it.countedMinor > 0 }
     val parts =
         listOfNotNull(
             bills.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.insights_bills, it, it) },
@@ -274,7 +284,7 @@ private fun DayList(
             ListRow(
                 event.name,
                 if (selected == null) formatLiveDate(event.date) else null,
-                state.maskedCurrency(event.amountMinor),
+                state.maskedCurrency(event.displayMinor),
                 leading = RowLeading.Payee(event.name),
                 options = ListRowOptions(showChevron = false),
             )

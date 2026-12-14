@@ -1,7 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
-import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.reasonFor
 
 /** Builds the mobile cache projection at the same checkpoint as the completed CRDT sync. */
 suspend fun ActualDirectBudget.refreshProjection(today: String): RemoteBudgetSnapshot =
@@ -16,7 +16,7 @@ internal suspend fun ActualDirectBudget.refreshProjection(
     servedCursor: String?,
 ): DirectProjection? {
     synchronize()
-    if (!writeLock.isLocked() && locked { runSchedulesLocally(today) }) synchronize()
+    if (writeLock.reasonFor(groupId) == null && locked { runSchedulesLocally(today) }) synchronize()
     return locked {
         val timestamp = clock.clock.timestamp.toString()
         val state = "$timestamp|$today|${server.knownRelease}"

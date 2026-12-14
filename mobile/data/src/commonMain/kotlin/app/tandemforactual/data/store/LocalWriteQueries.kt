@@ -13,6 +13,13 @@ suspend fun LocalBudgetRepository.pruneTerminalWrites(nowEpochMs: Long = now()):
 
 suspend fun LocalBudgetRepository.hasUnresolvedWrites(): Boolean = database.outboxDao().hasUnresolvedWrites()
 
+/** Budgets with edits on this device that Actual doesn't have yet. */
+suspend fun LocalBudgetRepository.budgetsWithUnresolvedWrites(): Set<String> =
+    database.budgetSyncStateDao().budgetsWithUnresolvedWrites().toSet()
+
+/** Every budget with anything on this device: synced records, edits or planning records. */
+suspend fun LocalBudgetRepository.localBudgetIds(): Set<String> = database.budgetSyncStateDao().localBudgetIds().toSet()
+
 suspend fun LocalBudgetRepository.budgetWrites(budgetId: String): List<OutboxOperationEntity> {
     requireIdentifier(budgetId, "budgetId")
     return database.outboxDao().findAllForBudget(budgetId)

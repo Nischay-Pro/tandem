@@ -13,7 +13,7 @@ import app.tandemforactual.data.planning.deleteExchangeRate
 import app.tandemforactual.data.planning.exchangeRates
 import app.tandemforactual.data.planning.fetchedRateChanges
 import app.tandemforactual.data.planning.save
-import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.RATE_LIMITED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -147,7 +147,7 @@ internal suspend fun PlanningController.fetchExchangeRates(
     today: String,
     historyStart: String?,
 ) {
-    if (writeLock.isLocked()) return
+    if (writeLock.reasonFor(budgetId) != null) return
     val store = planningStore(budgetId) ?: return
     val crypto = if (store.cryptoHoldings().first().isEmpty()) emptyList() else listOf(CryptoMath.USD)
     val foreign =

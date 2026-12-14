@@ -36,6 +36,8 @@ internal fun AppShell(env: ShellEnvironment) {
     SessionQueueEffects(env, state, mobileSession, appPreferencesStore)
     val navigator = ShellNavigator(shell, state, rememberCoroutineScope(), reduceMotion)
     StartupEffects(env, state, shell, navigator, mobileSession)
+    ServerSwitchEffect(state, mobileSession)
+    SwitchedSelectionEffect(state, shell, mobileSession)
     AppSettingsEffects(env, state, mobileSession, appPreferencesStore)
     val ctx =
         ShellContext(
@@ -60,7 +62,7 @@ internal fun AppShell(env: ShellEnvironment) {
         PeriodicSyncEffects(ctx, isAppInForeground)
         LiveDataEffects(ctx)
         LiveBudgetMonthEffect(ctx)
-        OpenIdReturnEffect(state, mobileSession, ctx.navigation)
+        OpenIdReturnEffect(state, ctx.shell, mobileSession, ctx.navigation)
         env.screenshotScript?.let { ScreenshotScriptEffect(ctx, it) }
         TandemTheme(
             state.theme,

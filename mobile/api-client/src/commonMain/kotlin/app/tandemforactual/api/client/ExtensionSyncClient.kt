@@ -212,8 +212,9 @@ class ExtensionSyncClient(
                 val response = http.get("${serverUrl.trimEnd('/')}/extension/v1/capabilities")
                 when {
                     response.status.isSuccess() -> {
+                        val text = response.bodyAsText()
                         runCatching {
-                            val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+                            val body = Json.parseToJsonElement(text).jsonObject
                             val features = body["features"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
                             ExtensionCapabilities(
                                 "planning-messages" in features,

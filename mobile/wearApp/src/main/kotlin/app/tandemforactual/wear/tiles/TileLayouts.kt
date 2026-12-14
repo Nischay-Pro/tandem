@@ -38,13 +38,14 @@ fun leftToSpendLayout(
     context: Context,
     device: DeviceParameters,
     summary: WatchSummary?,
+    linked: Boolean = true,
 ): LayoutElement =
     materialScope(context, device) {
         val headline = summary?.takeIf { it.state != WatchState.LOCKED }?.let { WatchText.headline(context.resources, it) }
         primaryLayout(
             titleSlot = { text((headline?.short ?: context.getString(R.string.tile_left_to_spend)).layoutString) },
             mainSlot = {
-                val message = message(context, summary)
+                val message = message(context, summary, linked)
                 if (message != null || summary == null || headline == null) {
                     text(message.orEmpty().layoutString, maxLines = 3, typography = Typography.BODY_MEDIUM)
                 } else {
@@ -62,13 +63,14 @@ fun nextBillLayout(
     context: Context,
     device: DeviceParameters,
     summary: WatchSummary?,
+    linked: Boolean = true,
 ): LayoutElement =
     materialScope(context, device) {
         val bill = summary?.bills?.firstOrNull()
         primaryLayout(
             titleSlot = { text(context.getString(R.string.tile_next_bill).layoutString) },
             mainSlot = {
-                val message = message(context, summary) ?: if (bill == null) context.getString(R.string.watch_no_bills) else null
+                val message = message(context, summary, linked) ?: if (bill == null) context.getString(R.string.watch_no_bills) else null
                 if (message != null || bill == null) {
                     text(message.orEmpty().layoutString, maxLines = 3, typography = Typography.BODY_MEDIUM)
                 } else {
@@ -99,8 +101,10 @@ private fun addButton(context: Context): MaterialScope.() -> LayoutElement =
 private fun message(
     context: Context,
     summary: WatchSummary?,
+    linked: Boolean,
 ): String? =
     when {
+        !linked -> context.getString(R.string.watch_link_needed)
         summary == null -> context.getString(R.string.watch_no_budget)
         summary.state == WatchState.LOCKED -> context.getString(R.string.watch_locked_detail)
         else -> null

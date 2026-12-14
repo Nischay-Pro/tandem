@@ -21,6 +21,9 @@ interface LinkServerHandler {
     /** Adds [entry] once, answering a resend of the same entry with [app.tandemforactual.watch.WatchQuickAddStatus.REPEATED]. */
     suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult
 
+    /** [linkId]'s watch passed the handshake; called once per session, before any request. */
+    suspend fun connected(linkId: String)
+
     /** The watch unlinked itself; forget [linkId]'s key. */
     suspend fun unlink(linkId: String)
 }

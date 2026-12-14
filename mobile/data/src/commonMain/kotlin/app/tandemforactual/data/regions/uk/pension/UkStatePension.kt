@@ -17,7 +17,9 @@ object UkStatePension {
 
     /** The birth years in which State Pension age moves up to the next age, for most of those born in them. */
     private const val FIRST_CHANGE_OVER_YEAR = 1960
+    private const val FIRST_CHANGE_OVER_END_YEAR = 1961
     private const val SECOND_CHANGE_OVER_YEAR = 1977
+    private const val SECOND_CHANGE_OVER_END_YEAR = 1978
 
     /** The full weekly rate by tax year, in pence. */
     private val fullWeekly: List<Pair<Int, Long>> =
@@ -60,5 +62,7 @@ object UkStatePension {
         }
 
     /** Whether someone born in [birthYear] may reach State Pension age some months before [age] gives. */
-    fun inChangeOver(birthYear: Int): Boolean = birthYear == FIRST_CHANGE_OVER_YEAR || birthYear == SECOND_CHANGE_OVER_YEAR
+    fun inChangeOver(birthYear: Int): Boolean =
+        birthYear in FIRST_CHANGE_OVER_YEAR..FIRST_CHANGE_OVER_END_YEAR ||
+            birthYear in SECOND_CHANGE_OVER_YEAR..SECOND_CHANGE_OVER_END_YEAR
 }

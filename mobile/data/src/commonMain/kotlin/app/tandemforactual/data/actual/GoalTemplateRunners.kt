@@ -202,9 +202,17 @@ internal class GoalTemplateRunners(
                 val (months, period) = window
                 val amount = budget.integer(template.amount).toDouble()
                 when {
-                    months > shortest && period != null -> jsMathRound(amount / period * (period - months + shortest)).toLong()
-                    months > shortest -> jsMathRound(amount / (months + 1) * (shortest + 1)).toLong()
-                    else -> amount.toLong()
+                    months > shortest && period != null -> {
+                        jsMathRound(amount / period * (period - months + shortest).coerceAtLeast(0)).toLong()
+                    }
+
+                    months > shortest -> {
+                        jsMathRound(amount / (months + 1) * (shortest + 1)).toLong()
+                    }
+
+                    else -> {
+                        amount.toLong()
+                    }
                 }
             }
         return keepSetAside(jsMathRound((needed - fromLastMonth).toDouble() / (shortest + 1)).toLong())

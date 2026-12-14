@@ -22,7 +22,7 @@ suspend fun LocalBudgetRepository.cancelQueuedScheduleAction(operationId: String
 
 /** False while the budget is read-only, so the action waits on this device until it's unlocked. */
 suspend fun LocalBudgetRepository.beginScheduleAction(operationId: String): Boolean {
-    if (writeLock.isLocked()) return false
+    if (!canSendOperation(operationId)) return false
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: return@withWriteTransaction false
@@ -57,7 +57,7 @@ suspend fun LocalBudgetRepository.markScheduleActionRejected(
 ): OutboxOperationEntity = updateScheduleActionStatus(operationId, setOf("queued", "sending"), LocalWriteStatus.REJECTED, errorCode)
 
 suspend fun LocalBudgetRepository.retryScheduleActionCheck(operationId: String): OutboxOperationEntity {
-    writeLock.requireWritable()
+    requireWritableOperation(operationId)
     return updateScheduleActionStatus(operationId, setOf("uncertain"), LocalWriteStatus.QUEUED)
 }
 

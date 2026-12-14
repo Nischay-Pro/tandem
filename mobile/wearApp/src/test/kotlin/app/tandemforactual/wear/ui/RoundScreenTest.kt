@@ -18,6 +18,7 @@ import androidx.wear.compose.material3.AppScaffold
 import app.tandemforactual.watch.WatchBill
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
+import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.WatchText
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
@@ -56,7 +57,7 @@ class RoundScreenTest {
             Box(Modifier.requiredSize(SCREEN_DP.dp).testTag("screen")) {
                 TandemWearTheme {
                     AppScaffold {
-                        GlancePager(summary, 0, 0, null, true, {}, {}, {}, {}, {})
+                        GlancePager(summary, 0, 0, null, GlanceLink(LinkStatus.LINKED), {}, {}, {}, {}, {})
                     }
                 }
             }

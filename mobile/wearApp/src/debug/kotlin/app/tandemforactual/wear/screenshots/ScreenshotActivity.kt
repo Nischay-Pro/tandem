@@ -12,8 +12,11 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.WatchTransaction
 import app.tandemforactual.wear.WatchSurfaces
+import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
+import app.tandemforactual.wear.ui.LinkActions
+import app.tandemforactual.wear.ui.LinkFlows
 import app.tandemforactual.wear.ui.TandemWearApp
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -21,7 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class ScreenshotActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WatchStore.load(this)
+        WatchStore.load(this).linked(System.currentTimeMillis())
         WatchStore.saveSummary(WatchCodec.encode(DEMO))
         WatchSurfaces.refresh(this)
         val startOnQuickAdd = intent?.getStringExtra(EXTRA_SCREEN) == SCREEN_ADD
@@ -29,12 +32,12 @@ class ScreenshotActivity : ComponentActivity() {
             TandemWearApp(
                 summaryFlow = MutableStateFlow(DEMO),
                 queueFlow = MutableStateFlow(QuickAddQueue()),
-                phoneFlow = MutableStateFlow(true),
+                linkFlows = LinkFlows(MutableStateFlow(LinkStatus.LINKED), MutableStateFlow(null), MutableStateFlow(true)),
                 quickAddRequest = if (startOnQuickAdd) 1 else 0,
                 onAdd = { _, _, _ -> QuickAddDelivery.SAVED },
                 onRefresh = {},
                 onSendNow = {},
-                onInstallOnPhone = {},
+                link = LinkActions(pair = { _, _ -> }, unlink = { true }),
             )
         }
     }

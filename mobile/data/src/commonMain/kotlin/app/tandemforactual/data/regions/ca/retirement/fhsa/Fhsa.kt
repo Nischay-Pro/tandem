@@ -66,11 +66,15 @@ object Fhsa : RetirementPlan() {
             if (contributedBefore != null && y == contributedBefore.first) lifetimeUsed = contributedBefore.second
             val yearly = limitFor(y).limit.standardMinor
             yearlyRoom = yearly + carry
-            room = minOf(yearlyRoom, (LIFETIME_MINOR - lifetimeUsed + excess).coerceAtLeast(0))
+            val lifetimeLeft =
+                if (lifetimeUsed > LIFETIME_MINOR) LIFETIME_MINOR - lifetimeUsed else LIFETIME_MINOR - lifetimeUsed + excess
+            room = minOf(yearlyRoom, lifetimeLeft)
             if (y == startYear && startRoomMinor != null) {
                 room = startRoomMinor
                 yearlyRoom = startRoomMinor
-                if (startRoomMinor < yearly) lifetimeUsed = maxOf(lifetimeUsed, LIFETIME_MINOR - startRoomMinor)
+                if (contributedBefore == null && startRoomMinor in 0L..<yearly && excess == 0L) {
+                    lifetimeUsed = maxOf(lifetimeUsed, LIFETIME_MINOR - startRoomMinor)
+                }
             }
         }
         return room - (contributedByYear[year] ?: 0)
