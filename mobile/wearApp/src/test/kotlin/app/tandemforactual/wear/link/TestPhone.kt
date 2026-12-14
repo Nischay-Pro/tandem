@@ -74,6 +74,8 @@ class TestPhone(
 
     override suspend fun connected(linkId: String) = Unit
 
+    override fun paired(linkId: String) = Unit
+
     override suspend fun unlink(linkId: String) {
         unlinked += linkId
         keys.remove(linkId)

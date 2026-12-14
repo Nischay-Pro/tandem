@@ -44,8 +44,8 @@ internal class BluetoothWatchLink(
 
 /**
  * Answers linked watches with what the Play Services path already does: [refresh] publishes a fresh summary when none
- * was published in this process, and [add] adds a quick add. [unlinked] runs after a watch unlinked itself. Platform
- * failures surface as IllegalStateException.
+ * was published in this process, and [add] adds a quick add. [unlinked] runs after a watch unlinked itself, and [paired]
+ * after a new one linked. Platform failures surface as IllegalStateException.
  */
 internal class BluetoothLinkHandler(
     private val link: BluetoothWatchLink,
@@ -53,7 +53,10 @@ internal class BluetoothLinkHandler(
     private val refresh: suspend () -> Unit,
     private val add: suspend (WatchQuickAdd) -> WatchQuickAddResult,
     private val unlinked: () -> Unit,
+    private val paired: () -> Unit,
 ) : LinkServerHandler {
+    override fun paired(linkId: String) = paired()
+
     /** Records the connection, best effort: a failed write never turns the watch away. */
     override suspend fun connected(linkId: String) {
         try {

@@ -39,11 +39,14 @@ class PairingWindow internal constructor(
     internal val proof: suspend (PairingMethod) -> String?,
 ) {
     private val mutableStatus = MutableStateFlow(PairingStatus.WAITING)
+    private val mutableFailures = MutableStateFlow<List<LinkFailure>>(emptyList())
     private val closing = AtomicBoolean(false)
-    private var failures = 0
     internal val attempt = Mutex()
 
     val status: StateFlow<PairingStatus> = mutableStatus.asStateFlow()
+
+    /** Why each attempt that didn't link failed, oldest first. */
+    val failures: StateFlow<List<LinkFailure>> = mutableFailures.asStateFlow()
 
     /** Stops accepting watches. A watch whose key is already being stored still links. */
     fun close() {
@@ -60,14 +63,14 @@ class PairingWindow internal constructor(
         mutableStatus.value = PairingStatus.LINKED
     }
 
-    /** Counts an attempt that didn't link and hands back a window it claimed, unless the window closed meanwhile. */
-    internal fun failed() {
-        failures++
+    /** Counts an attempt that didn't link for [failure] and hands back a window it claimed, unless the window closed meanwhile. */
+    internal fun failed(failure: LinkFailure) {
+        mutableFailures.value += failure
         mutableStatus.compareAndSet(PairingStatus.LINKING, PairingStatus.WAITING)
         val next =
             when {
                 closing.get() -> PairingStatus.CLOSED
-                failures >= MAX_PAIRING_ATTEMPTS -> PairingStatus.TOO_MANY_ATTEMPTS
+                mutableFailures.value.size >= MAX_PAIRING_ATTEMPTS -> PairingStatus.TOO_MANY_ATTEMPTS
                 else -> return
             }
         mutableStatus.compareAndSet(PairingStatus.WAITING, next)

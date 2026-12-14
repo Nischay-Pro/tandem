@@ -64,6 +64,10 @@ under **Settings → Server and device**.
   asks for camera permission (Android `CAMERA`, iOS `NSCameraUsageDescription`)
   the first time you do either. Receipt photos open in the system camera; QR
   codes are read on the device, and no camera frames are recorded or kept.
+- **Nearby devices:** Android only, requested when you link a Wear OS watch
+  in **Settings → Watch** (Android `BLUETOOTH_CONNECT`). Tandem uses it only to
+  talk to your linked watches over Bluetooth. It never scans for devices and
+  doesn't use your location.
 - **Biometrics / Face ID:** Used on Android and iOS (`NSFaceIDUsageDescription`)
   only if you turn on biometric unlock for an encrypted budget password or app
   lock.

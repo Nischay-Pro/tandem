@@ -26,6 +26,9 @@ interface LinkServerHandler {
 
     /** The watch unlinked itself; forget [linkId]'s key. */
     suspend fun unlink(linkId: String)
+
+    /** A new watch linked as [linkId]: its key is stored and the pairing window shows it linked. */
+    fun paired(linkId: String)
 }
 
 /**

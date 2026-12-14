@@ -18,7 +18,8 @@ import app.tandemforactual.android.R
 
 /**
  * On Android 12 and later, bound by the system while an associated watch whose presence Tandem observes is nearby; the
- * phone listens for watches for as long as the binding lasts. Nothing starts that observation yet.
+ * phone listens for watches for as long as the binding lasts. A new link starts that observation for existing
+ * associations.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 class WatchCompanionService : CompanionDeviceService() {

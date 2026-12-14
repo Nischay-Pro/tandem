@@ -59,6 +59,11 @@ class FakeHandler : LinkServerHandler {
     val added = mutableListOf<String>()
     val unlinked = mutableListOf<String>()
     val connected = mutableListOf<String>()
+    val paired = mutableListOf<String>()
+
+    override fun paired(linkId: String) {
+        paired += linkId
+    }
 
     override suspend fun connected(linkId: String) {
         connected += linkId

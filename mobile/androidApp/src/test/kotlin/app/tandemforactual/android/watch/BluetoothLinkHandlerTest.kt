@@ -37,11 +37,12 @@ private fun summaryNamed(name: String) =
 private class Rig {
     val loopback = LoopbackTransport()
     val secrets = MemorySecrets()
-    val store = WatchLinkStore(secrets, { now }, { "Pixel Watch" }, Dispatchers.Unconfined)
+    val store = WatchLinkStore(secrets, { now }, { "Watch $it" }, Dispatchers.Unconfined)
     var refreshes = 0
     var refreshed: WatchSummary? = summaryNamed("Home")
     val added = mutableListOf<String>()
     var unlinkedCalls = 0
+    val announced = CompletableDeferred<Unit>()
     var now = 1_000L
     val link: BluetoothWatchLink = BluetoothWatchLink(store) { server.summaryChanged() }
     val handler =
@@ -58,6 +59,7 @@ private class Rig {
                 WatchQuickAddResult(entry.entryId, status)
             },
             unlinked = { unlinkedCalls++ },
+            paired = { announced.complete(Unit) },
         )
     val server = LinkServer(handler, store, SystemLinkEntropy, currentLinkVersions)
     val client = LinkClient(loopback, SystemLinkEntropy, currentLinkVersions)
@@ -88,12 +90,13 @@ class BluetoothLinkHandlerTest {
     private val entry = WatchQuickAdd("entry-1", -1_250, createdAtEpochMs = 0)
 
     @Test
-    fun pairingStoresTheLinkUnderItsName() =
+    fun pairingStoresTheLinkUnderItsNameAndAnnouncesIt() =
         withRig {
             val credentials = pair()
 
+            announced.await()
             assertEquals(listOf(credentials.linkId), store.watches().map { it.linkId })
-            assertEquals("Pixel Watch", store.watches().single().name)
+            assertEquals("Watch 1", store.watches().single().name)
         }
 
     @Test

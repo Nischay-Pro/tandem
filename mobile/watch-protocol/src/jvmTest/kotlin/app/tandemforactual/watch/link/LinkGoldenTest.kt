@@ -6,8 +6,10 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonPrimitive
 import org.bouncycastle.crypto.agreement.jpake.JPAKEPrimeOrderGroups
@@ -96,7 +98,11 @@ class LinkGoldenTest {
             "$PAIRING_QR_HEADER${fields[0]}",
             "$PAIRING_QR_HEADER${fields[0]}+$PAIRING_QR_SEPARATOR${fields[1]}",
             "$PAIRING_QR_HEADER${fields[0]}$PAIRING_QR_SEPARATOR${fields[1]}$PAIRING_QR_SEPARATOR${fields[1]}",
-        ).forEach { assertNull(decodePairingQr(it), it) }
+        ).forEach {
+            assertNull(decodePairingQr(it), it)
+            assertFalse(isPairingQr(it), it)
+        }
+        assertTrue(isPairingQr(text))
         assertFailsWith<IllegalArgumentException> { PairingQr(ByteArray(1), qr.commit) }
     }
 
@@ -106,6 +112,9 @@ class LinkGoldenTest {
         assertEquals(CODE_LENGTH * CODE_SYMBOL_BITS, CODE_BYTES * Byte.SIZE_BITS)
         assertEquals("01ABC1XZ", typedCode(" oIabc-lxz "))
         assertEquals("ABCDEFGH", typedCode("abcd efgh"))
+        assertEquals("01ABC1XZ", pairingCode(" oIab-c1xz "))
+        assertNull(pairingCode("ABCD EFG"))
+        assertNull(pairingCode("ABCD EFGU"))
     }
 
     @Test
