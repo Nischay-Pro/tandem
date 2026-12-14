@@ -81,8 +81,11 @@ class AgeCutoffTest {
         assertEquals(67, UkStatePension.age(1976))
         assertEquals(68, UkStatePension.age(1977))
         assertTrue(UkStatePension.inChangeOver(1960))
+        assertTrue(UkStatePension.inChangeOver(1961))
         assertTrue(UkStatePension.inChangeOver(1977))
-        assertFalse(UkStatePension.inChangeOver(1961))
+        assertTrue(UkStatePension.inChangeOver(1978))
+        assertFalse(UkStatePension.inChangeOver(1962))
+        assertFalse(UkStatePension.inChangeOver(1979))
     }
 
     @Test

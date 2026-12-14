@@ -65,6 +65,9 @@ class AuSuperCapsTest {
         assertEquals(26_000_000, AuSuperNonConcessional.bringForwardCap(2026, 184_000_000))
         assertEquals(13_000_000, AuSuperNonConcessional.bringForwardCap(2026, 197_000_000))
         assertEquals(0, AuSuperNonConcessional.bringForwardCap(2026, 210_000_000))
+        assertEquals(BringForward.THREE_YEARS, AuSuperNonConcessional.bringForward(2026, 183_999_999, age = 75))
+        assertEquals(BringForward.NIL_CAP, AuSuperNonConcessional.bringForward(2026, 183_999_999, age = 76))
+        assertEquals(0, AuSuperNonConcessional.bringForwardCap(2026, 183_999_999, age = 76))
     }
 
     @Test
