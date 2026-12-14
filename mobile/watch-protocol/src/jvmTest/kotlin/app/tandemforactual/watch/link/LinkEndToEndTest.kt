@@ -1,0 +1,155 @@
+package app.tandemforactual.watch.link
+
+import app.tandemforactual.watch.WatchQuickAdd
+import app.tandemforactual.watch.WatchQuickAddStatus
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+
+class LinkEndToEndTest {
+    private val entry = WatchQuickAdd("entry-1", -1_250, "category", "Café", 42)
+
+    @Test
+    fun aPairedWatchPullsTheSummaryAndAddsOnce() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+
+            rig.client.connect(credentials) {
+                val first = assertIs<SummaryReply.Changed>(summary(null))
+                assertEquals("Home", first.summary?.budgetName)
+                assertSame(SummaryReply.Unchanged, summary(first.tag))
+                assertEquals(WatchQuickAddStatus.ADDED, quickAdd(entry).status)
+                assertEquals(WatchQuickAddStatus.REPEATED, quickAdd(entry).status)
+                rig.handler.summary = null
+                val cleared = assertIs<SummaryReply.Changed>(summary(first.tag))
+                assertNull(cleared.summary)
+                assertSame(SummaryReply.Unchanged, summary(cleared.tag))
+            }
+            assertEquals(listOf("entry-1", "entry-1"), rig.handler.added)
+        }
+
+    @Test
+    fun pushesSkipUnchangedSummariesAndPingsKeepTheLinkOpen() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            val names = mutableListOf<String?>()
+
+            rig.client.connect(credentials) {
+                subscribe(null).take(2).collect { reply ->
+                    names += assertIs<SummaryReply.Changed>(reply).summary?.budgetName
+                    if (names.size == 1) {
+                        delay(PING_INTERVAL_MS * 3)
+                        rig.server.summaryChanged()
+                        delay(1)
+                        rig.handler.summary = summaryNamed("Trip")
+                        rig.server.summaryChanged()
+                    }
+                }
+            }
+
+            assertEquals(listOf<String?>("Home", "Trip"), names)
+        }
+
+    @Test
+    fun aWatchCanUnlinkItself() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.outcomes.receive()
+
+            rig.client.connect(credentials) { unlink() }
+
+            assertEquals(listOf(credentials.linkId), rig.handler.unlinked)
+            assertNull(rig.outcomes.receive())
+        }
+
+    @Test
+    fun aPhoneUnlinkReachesASubscribedWatch() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+
+            val failure =
+                assertFailsWith<LinkException> {
+                    rig.client.connect(credentials) {
+                        subscribe(null).collect {
+                            rig.server.unlinked("ab".repeat(LINK_ID_BYTES))
+                            rig.server.unlinked(credentials.linkId)
+                        }
+                    }
+                }.failure
+
+            assertEquals(LinkFailure.UNLINKED, failure)
+        }
+
+    @Test
+    fun slowAnswersTimeOut() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.handler.hangSummary = true
+            rig.handler.hangQuickAdd = true
+
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(SUMMARY_TIMEOUT_MS) { rig.client.connect(credentials) { summary(null) } })
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(QUICK_ADD_TIMEOUT_MS) { rig.client.connect(credentials) { quickAdd(entry) } })
+        }
+
+    @Test
+    fun aPhoneThatNeverAnswersTimesOutTheConnect() =
+        runTest {
+            val unreachable =
+                LinkClient(
+                    object : LinkTransport {
+                        override suspend fun open(): LinkConnection = kotlinx.coroutines.awaitCancellation()
+                    },
+                    FixedEntropy(nextSeed()),
+                    currentLinkVersions,
+                )
+
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(CONNECT_TIMEOUT_MS) { unreachable.pair { true } })
+        }
+
+    @Test
+    fun anIdleUnsubscribedWatchIsDropped() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.outcomes.receive()
+
+            val failure =
+                failureAfter(IDLE_TIMEOUT_MS) {
+                    rig.client.connect(credentials) { delay(IDLE_TIMEOUT_MS * 2) }
+                }
+
+            assertEquals(LinkFailure.CLOSED, failure)
+            assertEquals(LinkFailure.TIMEOUT, rig.outcomes.receive())
+        }
+
+    @Test
+    fun theServerAcceptsEveryConnection() =
+        runTest {
+            val loopback = LoopbackTransport()
+            val handler = FakeHandler()
+            val keys = MemoryKeys()
+            val server = LinkServer(handler, keys, FixedEntropy(nextSeed()), currentLinkVersions)
+            val client = LinkClient(loopback, SystemLinkEntropy, currentLinkVersions)
+            backgroundScope.launch { server.accept(loopback.incoming) }
+            server.openPairing { true }
+
+            val credentials = client.pair { true }
+            val tags = List(2) { client.connect(credentials) { assertIs<SummaryReply.Changed>(summary(null)).tag } }
+
+            assertContentEquals(tags[0], tags[1])
+        }
+}

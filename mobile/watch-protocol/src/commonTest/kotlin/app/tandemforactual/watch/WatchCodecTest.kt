@@ -79,4 +79,28 @@ class WatchCodecTest {
         assertEquals(entry, WatchCodec.decodeQuickAdd(WatchCodec.encodeQuickAdd(entry)))
         assertEquals(result, WatchCodec.decodeResult(WatchCodec.encodeResult(result)))
     }
+
+    @Test
+    fun aSummaryThatCannotFitKeepsOnlyItsShortenedName() {
+        val oversized = summary(nameLength = 40).copy(money = WatchMoneyFormat(group = "g".repeat(WatchCodec.MAX_SUMMARY_BYTES)))
+
+        val fitted = WatchCodec.fitted(oversized)
+
+        assertTrue(fitted.categories.isEmpty())
+        assertTrue(fitted.bills.isEmpty())
+        assertNull(fitted.accountName)
+        assertEquals(18, fitted.budgetName.length)
+    }
+
+    @Test
+    fun pinnedCategoriesComeFirstInTheQuickAddChoices() {
+        val choices =
+            summary()
+                .copy(
+                    categories = listOf(WatchCategory("a", "Food")),
+                    quickCategories = listOf(WatchChoice("a", "Food"), WatchChoice("b", "Fuel")),
+                ).categoryChoices
+
+        assertEquals(listOf("a", "b"), choices.map { it.id })
+    }
 }

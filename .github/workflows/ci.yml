@@ -530,6 +530,8 @@ jobs:
             :androidApp:ktlintCheck
             :baselineprofile:ktlintCheck
             :watch-protocol:jvmTest
+            :watch-protocol:testAndroidHostTest
+            :watch-protocol:koverVerify
             :watch-protocol:ktlintCheck
             :wearable-play:ktlintCheck
             :wearApp:testDebugUnitTest
