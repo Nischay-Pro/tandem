@@ -48,7 +48,7 @@ LAYOUT_CONTRACTS = {
         re.compile(r"padding\(horizontal\s*=\s*TandemSpacing\.medium,\s*vertical\s*=\s*TandemSpacing\.extraSmall\)"),
     ),
     UI_ROOT / "feature/settings/AppearanceScreen.kt": (
-        re.compile(r"heightIn\(min\s*=\s*TandemLayout\.listRowMinHeight\)"),
+        re.compile(r"heightIn\(min\s*=\s*(?:if \(description == null\) )?TandemLayout\.listRowMinHeight\b"),
         re.compile(r"horizontal\s*=\s*TandemLayout\.listRowHorizontalInset"),
         re.compile(r"vertical\s*=\s*TandemLayout\.listRowVerticalInset"),
         re.compile(r"Arrangement\.spacedBy\(TandemLayout\.listRowGap\)"),
