@@ -301,6 +301,7 @@ class LocalServerAddressTest {
             assertTrue(storedSessionIsActive(stored, emptyMap()))
             assertTrue(storedSessionIsActive(stored, mapOf(AppPreferencesStore.ACTIVE_SERVER_KEY to identity)))
             assertFalse(storedSessionIsActive(stored, mapOf(AppPreferencesStore.ACTIVE_SERVER_KEY to "other")))
+            assertNull(storedSessionServer("{"))
             assertNull(storedSessionServer("nope"))
             assertNull(storedSessionServer("[]"))
             assertNull(storedSessionServer("""{"serverUrl":"$url"}"""))
