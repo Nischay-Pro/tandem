@@ -63,7 +63,7 @@ object DepositMath {
         return (1..months).map { month ->
             balance += terms.monthlyContributionMinor
             accrued += balance * terms.rateBasisPoints / MONTHLY_BASIS_POINTS
-            if (month % terms.compounding.monthsPerPeriod == 0) {
+            if (month % terms.compounding.monthsPerPeriod == 0 || month == months) {
                 balance += round(accrued).toLong()
                 accrued = 0.0
             }

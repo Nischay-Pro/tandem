@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import app.tandemforactual.data.planning.RetirementCurrencies
 import app.tandemforactual.data.planning.RetirementIncome
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.convertMinor
@@ -28,11 +29,19 @@ internal fun rememberOutlookMoney(
     profiles: List<RetirementProfile>,
 ): OutlookMoney {
     val converter = mobileSession.budgetCurrencyConverter(state)
-    val ids = profiles.flatMap { it.accountIds }.toSet()
-    val linked = liveAccounts.filter { it.id in ids }
     val pensions = mobileSession.planning.pensionIncomes
-    return remember(linked, converter, pensions) {
-        val missing = converter.missingRates(linked).toMutableSet()
+    return remember(liveAccounts, profiles, converter, pensions) {
+        val balances = liveAccounts.associate { it.id to (it.balanceMinor ?: 0L) }
+        val balance =
+            RetirementCurrencies.balanceIn(
+                converter.budgetCurrency,
+                profiles,
+                balances,
+                converter.budgetCurrency,
+                converter.accountCurrencies,
+                converter.rates,
+            )
+        val missing = balance.missingRates.toMutableSet()
         val incomes =
             pensions.mapNotNull { estimate ->
                 val currency = PublicPensions.byId(estimate.pensionId)?.currencyIn(converter.budgetCurrency) ?: return@mapNotNull null
@@ -45,6 +54,6 @@ internal fun rememberOutlookMoney(
                 if (monthly == null) missing += currency
                 monthly?.let { RetirementIncome(estimate.startAge, it * MONTHS_PER_YEAR) }
             }
-        OutlookMoney(converter.inBudgetCurrency(linked).sumOf { it.balanceMinor ?: 0 }, incomes, missing.sorted())
+        OutlookMoney(balance.totalMinor, incomes, missing.sorted())
     }
 }

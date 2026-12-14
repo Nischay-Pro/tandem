@@ -59,12 +59,10 @@ object UkPension : RetirementPlan() {
         adjustedIncomeMinor: Long,
     ): Long {
         val standard = limitFor(year).limit.standardMinor
-        val rule = tapers.lastOrNull { it.fromYear <= year }
-        return when {
-            rule == null -> standard
-            thresholdIncomeMinor <= rule.thresholdIncomeMinor || adjustedIncomeMinor <= rule.adjustedIncomeMinor -> standard
-            else -> maxOf(standard - (adjustedIncomeMinor - rule.adjustedIncomeMinor) / 2, rule.floorMinor)
-        }
+        val rule = tapers.lastOrNull { it.fromYear <= year } ?: return standard
+        if (thresholdIncomeMinor <= rule.thresholdIncomeMinor || adjustedIncomeMinor <= rule.adjustedIncomeMinor) return standard
+        val reductionMinor = ((adjustedIncomeMinor - rule.adjustedIncomeMinor) / TAPER_DIVISOR_MINOR) * POUND_MINOR
+        return maxOf(standard - reductionMinor, rule.floorMinor)
     }
 
     fun moneyPurchaseAllowance(year: Int): Long =
@@ -87,8 +85,11 @@ object UkPension : RetirementPlan() {
     }
 
     /** What you pay for [grossMinor] to reach the pension under relief at source; your provider claims the rest. */
-    fun netCost(grossMinor: Long): Long = grossMinor - grossMinor * BASIC_RATE_BASIS_POINTS / WHOLE_BASIS_POINTS
+    fun netCost(grossMinor: Long): Long = grossMinor.coerceAtLeast(0) * (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS) / WHOLE_BASIS_POINTS
 
     /** What reaches the pension for [netMinor] you pay under relief at source, once your provider's claim is added. */
-    fun grossUp(netMinor: Long): Long = netMinor * WHOLE_BASIS_POINTS / (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS)
+    fun grossUp(netMinor: Long): Long = netMinor.coerceAtLeast(0) * WHOLE_BASIS_POINTS / (WHOLE_BASIS_POINTS - BASIC_RATE_BASIS_POINTS)
+
+    private const val POUND_MINOR = 100L
+    private const val TAPER_DIVISOR_MINOR = 200L
 }

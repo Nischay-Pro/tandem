@@ -134,12 +134,14 @@ object PlanningMath {
         fun anyOwed(): Boolean = balance.values.any { it > 0 }
 
         fun payMonth(month: Int): Boolean {
+            val totalBefore = balance.values.sum()
             val (available, charged) = payMinimums()
-            if (available <= 0 && charged >= budget) return false
-            interest += charged
             payExtra(available)
+            val totalAfter = balance.values.sum()
+            if (totalAfter >= totalBefore) return false
+            interest += charged
             balance.filterValues { it == 0L }.keys.forEach { payoffMonth.getOrPut(it) { month } }
-            balances += balance.values.sum()
+            balances += totalAfter
             return true
         }
 
