@@ -135,7 +135,7 @@ class BudgetServersTest : BudgetSyncCoordinatorFixtures() {
                 store.putValue(ACTIVE, "two")
                 store.claimBudgets("one", listOf(BUDGET))
                 val repository = LocalBudgetRepository(database, writeLock = PreferenceWriteLock(database)) { 100L }
-                val unlocked = LocalBudgetRepository(database) { 100L }
+                val unlocked = LocalBudgetRepository(database, writeLock = UnlockedWriteLock) { 100L }
                 unlocked.applyFullSnapshot(BUDGET, GENERATION, "1", null, listOf(transaction()))
                 unlocked.enqueueWrite(updateRequest())
 

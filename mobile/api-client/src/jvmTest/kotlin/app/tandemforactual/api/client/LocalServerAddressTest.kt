@@ -239,7 +239,7 @@ class LocalServerAddressTest {
         }
 
     @Test
-    fun signingInAgainOrOutStopsUsingTheLocalAddress() =
+    fun signingInToAnotherServerOrOutStopsUsingTheLocalAddress() =
         runBlocking {
             val server = FakeActualServer()
             val client = signedIn(server)
@@ -248,7 +248,8 @@ class LocalServerAddressTest {
             val stored = checkNotNull(client.exportStoredSession())
             client.signInWithToken("https://other.example", "session")
             assertFalse(client.isUsingLocalServer)
-            assertTrue(client.refreshLocalServer())
+            assertNull(client.localServerAddress)
+            assertFalse(client.refreshLocalServer())
             client.forgetSession()
             assertFalse(client.isUsingLocalServer)
             client.restoreStoredSession(stored)
