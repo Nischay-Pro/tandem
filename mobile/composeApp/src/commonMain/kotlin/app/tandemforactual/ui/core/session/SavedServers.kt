@@ -32,10 +32,16 @@ private fun TandemMobileSession.useSavedServerState(state: SavedServerState) {
     addServerHeaders = state.addingServerHeaders.orEmpty()
 }
 
-/** Writes [state] to the saved-servers store, and uses it once it's saved. False when it couldn't be saved. */
-private suspend fun TandemMobileSession.writeSavedServerState(state: SavedServerState): Boolean {
+/**
+ * Writes [state] to the saved-servers store, and uses it once it's saved. False when it couldn't be saved, or when the
+ * store couldn't be read: only [forgetting] every saved server may then replace it.
+ */
+private suspend fun TandemMobileSession.writeSavedServerState(
+    state: SavedServerState,
+    forgetting: Boolean = false,
+): Boolean {
     val store = savedServerStore
-    if (!savedServersReadable && state != SavedServerState()) return false
+    if (!savedServersReadable && !forgetting) return false
     try {
         if (store != null) {
             withContext(Dispatchers.Default) { if (state == SavedServerState()) store.clear() else store.write(encodeSavedServers(state)) }
@@ -59,7 +65,7 @@ internal suspend fun TandemMobileSession.saveSavedServers(servers: List<SavedSer
     writeSavedServerState(SavedServerState(servers, addServerHeaders.takeIf { addingServer || openIdLoginProofState.addsServer }))
 
 /** Forgets every saved server, as signing out of the device does. False when their sign-ins are still stored. */
-internal suspend fun TandemMobileSession.forgetSavedServers(): Boolean = writeSavedServerState(SavedServerState())
+internal suspend fun TandemMobileSession.forgetSavedServers(): Boolean = writeSavedServerState(SavedServerState(), forgetting = true)
 
 /** Forgets the other servers before signing out erases anything, and says so when it can't. */
 internal suspend fun TandemMobileSession.forgetOtherServers(): Boolean =
