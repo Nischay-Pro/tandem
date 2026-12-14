@@ -14,6 +14,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_check_failed
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
 import app.tandemforactual.ui.generated.resources.session_sign_in_verify_failed
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.StringResource
 
@@ -122,6 +123,8 @@ internal suspend fun TandemMobileSession.restorePreviousSessionAfterSignIn(previ
     }
     try {
         authenticatedDevice = apiClient.restoreStoredSession(previousSession)
+    } catch (error: CancellationException) {
+        throw error
     } catch (_: Exception) {
         apiClient.forgetSession()
         authenticatedDevice = null

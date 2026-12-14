@@ -155,8 +155,10 @@ internal suspend fun TandemMobileSession.refreshServerCapabilities(force: Boolea
     }
 }
 
+/** Sets the signed-in server's local address, saved with its sign-in; null removes it. */
 internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boolean {
     localServerError = null
+    val stored = apiClient.exportStoredSession()
     try {
         apiClient.setLocalServerUrl(url)
     } catch (_: TandemApiException) {
@@ -164,6 +166,7 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
         isUsingLocalServer = false
         return false
     }
+    if (apiClient.exportStoredSession() != stored) persistCurrentSession()
     return refreshLocalServerRoute()
 }
 
@@ -173,6 +176,7 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
  */
 internal suspend fun TandemMobileSession.refreshLocalServerRoute(): Boolean {
     val stored = apiClient.exportStoredSession()
+    localServerAddress = apiClient.localServerAddress.orEmpty()
     isUsingLocalServer = apiClient.localServerAddress != null && apiClient.refreshLocalServer()
     if (apiClient.exportStoredSession() != stored) persistCurrentSession()
     return isUsingLocalServer

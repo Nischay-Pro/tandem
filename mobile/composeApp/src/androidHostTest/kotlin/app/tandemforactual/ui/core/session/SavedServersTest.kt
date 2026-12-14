@@ -139,6 +139,7 @@ class SavedServersTest {
             rig.session.openIdLoginProofState.begin(SECOND_SERVER, addsServer = true)
 
             rig.session.finishAddingServer()
+            assertFalse(rig.session.addingServer)
             assertEquals(mapOf("X-Gate" to "b"), decodeSavedServers(rig.savedStore.read()).addingServerHeaders)
 
             rig.session.openIdLoginProofState.clear()

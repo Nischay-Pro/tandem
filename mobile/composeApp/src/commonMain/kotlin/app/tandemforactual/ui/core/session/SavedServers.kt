@@ -19,13 +19,16 @@ internal suspend fun TandemMobileSession.loadSavedServers(): Boolean {
             null
         }
     savedServersReadable = state != null
-    state?.let { useSavedServerState(it) }
+    state?.let {
+        useSavedServerState(it)
+        addingServer = it.addingServerHeaders != null
+    }
     return state != null
 }
 
 private fun TandemMobileSession.useSavedServerState(state: SavedServerState) {
     savedServers = state.servers
-    addingServer = state.addingServerHeaders != null
+    addServerHeadersKept = state.addingServerHeaders != null
     addServerHeaders = state.addingServerHeaders.orEmpty()
 }
 
@@ -53,7 +56,7 @@ internal suspend fun TandemMobileSession.rereadSavedServersIfNeeded() {
 }
 
 internal suspend fun TandemMobileSession.saveSavedServers(servers: List<SavedServer>): Boolean =
-    writeSavedServerState(SavedServerState(servers, addServerHeaders.takeIf { addingServer }))
+    writeSavedServerState(SavedServerState(servers, addServerHeaders.takeIf { addingServer || openIdLoginProofState.addsServer }))
 
 /** Forgets every saved server, as signing out of the device does. False when their sign-ins are still stored. */
 internal suspend fun TandemMobileSession.forgetSavedServers(): Boolean = writeSavedServerState(SavedServerState())
@@ -72,10 +75,9 @@ internal suspend fun TandemMobileSession.dropSavedServer(serverUrl: String?) {
 
 /** Starts "Add another server". Its sign-in uses a client of its own, so the signed-in server keeps its headers. */
 internal suspend fun TandemMobileSession.beginAddingServer() {
-    if (!writeSavedServerState(SavedServerState(savedServers, emptyMap()))) {
-        addingServer = true
-        addServerHeaders = emptyMap()
-    }
+    writeSavedServerState(SavedServerState(savedServers, emptyMap()))
+    addingServer = true
+    addServerHeaders = emptyMap()
 }
 
 /** Keeps the headers typed for the server being added, so a browser sign-in that restarts the app still sends them. */
@@ -84,11 +86,15 @@ internal suspend fun TandemMobileSession.rememberAddServerHeaders(headers: Map<S
     if (!writeSavedServerState(SavedServerState(savedServers, headers))) addServerHeaders = headers
 }
 
-/** Ends "Add another server" once it signed in or was left, but never while its browser sign-in is still waiting. */
+/**
+ * Ends "Add another server" once it signed in or was left. While its browser sign-in is still waiting, only the add
+ * mode ends: the headers stay saved for that sign-in, and go once it finishes, fails or expires.
+ */
 internal suspend fun TandemMobileSession.finishAddingServer() {
-    if (!addingServer || openIdLoginProofState.addsServer) return
+    addingServer = false
+    if (!addServerHeadersKept || openIdLoginProofState.addsServer) return
     if (!writeSavedServerState(SavedServerState(savedServers))) {
-        addingServer = false
+        addServerHeadersKept = false
         addServerHeaders = emptyMap()
     }
 }

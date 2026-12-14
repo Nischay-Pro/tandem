@@ -23,6 +23,7 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
@@ -47,7 +48,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** In-memory session state. Device credentials use a platform store; budget passwords are never persisted. */
 internal class TandemMobileSession(
@@ -152,6 +152,10 @@ internal class TandemMobileSession(
     var isUsingLocalServer by mutableStateOf(false)
         internal set
 
+    /** The signed-in server's own local address, blank when it has none. Settings shows and edits this one. */
+    var localServerAddress by mutableStateOf("")
+        internal set
+
     var serverCapabilities by mutableStateOf<ServerCapabilities?>(null)
         internal set
 
@@ -223,6 +227,12 @@ internal class TandemMobileSession(
         internal set
 
     internal var addServerHeaders: Map<String, String> = emptyMap()
+
+    /** Whether [addServerHeaders] are saved in [savedServerStore], for an add or its browser sign-in still waiting. */
+    internal var addServerHeadersKept = false
+
+    /** How long a server switch waits for a refresh or edit in progress before asking to try again. */
+    internal var serverSwitchWaitMillis = SERVER_SWITCH_WAIT_MILLIS
 
     /** False after the saved-servers store couldn't be read, so they're unknown rather than none. */
     internal var savedServersReadable = true
@@ -397,7 +407,7 @@ internal class TandemMobileSession(
         retryQueuedBudgetMutations: Boolean,
         background: Boolean,
     ): BudgetSyncSummary? =
-        synchronizationMutex.withLock {
+        withSynchronizationLock {
             if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, encryptionPassword)
             synchronizeSerialized(
                 budgetId = budgetId,

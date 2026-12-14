@@ -16,8 +16,10 @@ import app.tandemforactual.data.store.readOnlyReason
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_busy
 import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_pending
 import app.tandemforactual.ui.generated.resources.session_server_switch_failed
+import app.tandemforactual.ui.generated.resources.session_server_switch_not_saved
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -352,6 +354,47 @@ class ServerSwitchTest {
             assertEquals(listOf("budget-1"), LocalBudgetRepository(database) { 1_000L }.findCachedBudgetIds())
             assertNull(store.written)
             assertTrue(rig.session.forgetSavedServers())
+        }
+
+    @Test
+    fun erasingAnUnlockedEncryptedBudgetDuringASwitchDoesntHang() =
+        runBlocking {
+            val (rig, _) = rigWithBudget(withPendingWrite = false)
+            rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
+            val second = rig.session.savedServers.single()
+            rig.session.bindEncryptedBudgetDatabase("budget-1", newDatabase())
+            rig.session.forgetDeviceLocally()
+
+            assertTrue(withTimeout(5_000) { rig.session.switchToSavedServer(second) })
+
+            assertNull(rig.session.boundEncryptedBudgetId)
+            assertEquals(emptyList(), LocalBudgetRepository(rig.database!!) { 1_000L }.findCachedBudgetIds())
+            withTimeout(5_000) { rig.session.withSynchronizationLock { } }
+        }
+
+    @Test
+    fun aSwitchGivesUpWhenTheAppStaysBusy() =
+        runBlocking {
+            val rig = SavedServerRig(newDatabase())
+            rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
+            rig.session.serverSwitchWaitMillis = 50
+            rig.session.isSavingTransaction = true
+
+            assertFalse(rig.session.switchToSavedServer(rig.session.savedServers.single()))
+
+            assertEquals(uiText(Res.string.session_server_switch_blocked_busy), rig.session.serverSwitchError)
+            assertEquals(FIRST_SERVER, rig.session.apiClient.currentServerUrl)
+            assertFalse(rig.session.isSwitchingServer)
+        }
+
+    @Test
+    fun switchingToAServerThatIsNoLongerSavedSaysSo() =
+        runBlocking {
+            val rig = SavedServerRig(newDatabase())
+
+            assertFalse(rig.session.switchToSavedServer(SavedServer(SECOND_SERVER, "", "owner", emptyList())))
+
+            assertEquals(uiText(Res.string.session_server_switch_not_saved), rig.session.serverSwitchError)
         }
 
     private suspend fun rigWithBudget(withPendingWrite: Boolean): Pair<SavedServerRig, AppPreferencesStore> {

@@ -76,8 +76,9 @@ internal suspend fun TandemApiClient.connect(serverUrl: String): ActualServerCli
         closeBudgets()
         forgetExtension()
         savedServerAnswers = null
-        localServerUrl = null
+        if (url != signedOutServerUrl) localServerUrl = null
     }
+    signedOutServerUrl = null
     return ActualServerClient(serverHttp, url).also {
         server = it
         this.serverUrl = url

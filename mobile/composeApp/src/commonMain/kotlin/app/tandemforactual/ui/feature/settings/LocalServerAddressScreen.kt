@@ -54,7 +54,7 @@ internal fun LocalServerAddressScreen(
 ) {
     val scope = rememberCoroutineScope()
     val lanAccess = LocalLanAccess.current
-    var address by rememberSaveable { mutableStateOf(state.localServerUrl) }
+    var address by rememberSaveable { mutableStateOf(mobileSession.localServerAddress) }
     val check = remember { LocalAddressCheck() }
     var checked by remember { mutableStateOf<Boolean?>(null) }
     var confirmingHttp by remember { mutableStateOf(false) }
@@ -109,7 +109,7 @@ internal fun LocalServerAddressScreen(
                 save()
             }
         }
-        if (state.localServerUrl.isNotBlank()) {
+        if (mobileSession.localServerAddress.isNotBlank()) {
             SecondaryButton(stringResource(Res.string.server_remove_local_address), enabled = !checking) {
                 check.discard()
                 state.localServerUrl = ""

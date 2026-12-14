@@ -4911,6 +4911,7 @@
     <string name="session_server_switch_blocked_pending">Sync or resolve pending changes before switching servers.</string>
     <string name="session_server_switch_blocked_unverified">Couldn’t verify pending changes. Try again before switching servers.</string>
     <string name="session_server_switch_failed">Couldn’t switch to this server. Try again.</string>
+    <string name="session_server_switch_not_saved">This server isn’t saved on this device anymore. Add it again to switch to it.</string>
     <string name="session_sign_flip_failed">Couldn’t reverse these amounts. Try again.</string>
     <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>

@@ -27,11 +27,14 @@ internal fun rememberAutomaticSync(ctx: ShellContext): State<() -> Unit> {
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
     val currentNetworkKind by env.currentNetwork.collectAsState()
-    LaunchedEffect(state.localServerUrl, mobileSession.authenticatedDevice?.deviceId, currentNetworkKind) {
+    LaunchedEffect(mobileSession.authenticatedDevice?.deviceId, currentNetworkKind) {
         mobileSession.refreshLocalServerRoute()
         if (currentNetworkKind != null && mobileSession.budgetError != null && mobileSession.isAuthenticated) {
             mobileSession.loadBudgets()
         }
+    }
+    LaunchedEffect(mobileSession.localServerAddress, shell.sessionRestoreComplete, state.settingsStorageReady) {
+        if (shell.sessionRestoreComplete && state.settingsStorageReady) state.localServerUrl = mobileSession.localServerAddress
     }
     val automaticSyncRequest = rememberUpdatedState(newValue = { requestAutomaticSync(ctx, currentNetworkKind) })
     LaunchedEffect(env.appResumeEvents) {

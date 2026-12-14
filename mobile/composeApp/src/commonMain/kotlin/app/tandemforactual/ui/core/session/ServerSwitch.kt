@@ -5,7 +5,6 @@ import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.SERVER_SWITCH_RECHECK_MILLIS
-import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -16,6 +15,7 @@ import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_
 import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_pending
 import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_unverified
 import app.tandemforactual.ui.generated.resources.session_server_switch_failed
+import app.tandemforactual.ui.generated.resources.session_server_switch_not_saved
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -38,9 +38,18 @@ private suspend fun TandemMobileSession.switchUnderLock(server: SavedServer): Bo
     rereadSavedServersIfNeeded()
     val target = savedServers.firstOrNull { sameServer(it.serverUrl, server.serverUrl) }
     return when {
-        isAuthenticated && sameServer(apiClient.currentServerUrl, server.serverUrl) -> true
-        target == null -> false
-        else -> switchWhenIdle(target)
+        isAuthenticated && sameServer(apiClient.currentServerUrl, server.serverUrl) -> {
+            true
+        }
+
+        target == null -> {
+            serverSwitchError = uiText(Res.string.session_server_switch_not_saved)
+            false
+        }
+
+        else -> {
+            switchWhenIdle(target)
+        }
     }
 }
 
@@ -48,9 +57,9 @@ private suspend fun TandemMobileSession.switchUnderLock(server: SavedServer): Bo
 private suspend fun TandemMobileSession.switchWhenIdle(target: SavedServer): Boolean {
     isSwitchingServer = true
     return try {
-        val idle = withTimeoutOrNull(SERVER_SWITCH_WAIT_MILLIS) { while (isBusyForSignOut) delay(SERVER_SWITCH_RECHECK_MILLIS) } != null
+        val idle = withTimeoutOrNull(serverSwitchWaitMillis) { while (isBusyForSignOut) delay(SERVER_SWITCH_RECHECK_MILLIS) } != null
         if (!idle) serverSwitchError = uiText(Res.string.session_server_switch_blocked_busy)
-        idle && synchronizationMutex.withLock { withContext(NonCancellable) { swapServers(target) } }
+        idle && withContext(NonCancellable) { withSynchronizationLock { swapServers(target) } }
     } finally {
         isSwitchingServer = false
     }

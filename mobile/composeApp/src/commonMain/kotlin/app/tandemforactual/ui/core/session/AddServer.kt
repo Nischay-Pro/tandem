@@ -46,13 +46,14 @@ internal suspend fun TandemMobileSession.completeAddServerOpenId(
     code: String,
     callbackState: String,
 ): Boolean {
+    val headers = addServerHeaders
     val verifier = openIdLoginProofState.takeVerifierForCallback(serverUrl, callbackState)
     openIdLoginProofState.clear()
     if (verifier == null) {
         signInError = uiText(Res.string.session_sign_in_expired)
         return false
     }
-    return addServer(serverUrl, failure = Res.string.session_sign_in_finish_failed) { signInWithToken(serverUrl, code) }
+    return addServer(serverUrl, failure = Res.string.session_sign_in_finish_failed, headers = headers) { signInWithToken(serverUrl, code) }
 }
 
 internal enum class OpenIdReturn { FAILED, SIGNED_IN, ADDED_SERVER }
@@ -82,6 +83,7 @@ private suspend fun TandemMobileSession.addServer(
     serverUrl: String,
     usingApiKey: Boolean = false,
     failure: StringResource = Res.string.session_sign_in_failed,
+    headers: Map<String, String> = addServerHeaders,
     attempt: suspend TandemApiClient.() -> AuthenticatedDevice,
 ): Boolean {
     signInError = null
@@ -90,7 +92,7 @@ private suspend fun TandemMobileSession.addServer(
     val host = serverAddressHost(serverUrl)
     return try {
         val server =
-            addServerClient().use { client ->
+            newServerClient().also { it.customHeaders = headers }.use { client ->
                 val device = client.attempt()
                 val url = client.currentServerUrl ?: serverUrl
                 SavedServer(url, client.exportStoredSession().orEmpty(), serverIdentity(url, device.principalId), client.listBudgets())

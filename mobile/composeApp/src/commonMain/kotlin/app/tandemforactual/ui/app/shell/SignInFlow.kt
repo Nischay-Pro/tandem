@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.session.OpenIdReturn
 import app.tandemforactual.ui.core.session.SwitchedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.actualOpenIdReturn
+import app.tandemforactual.ui.core.session.budgetsFromOtherServers
 import app.tandemforactual.ui.core.session.completeOpenIdReturn
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -28,6 +29,22 @@ internal fun ServerSwitchEffect(
     DisposableEffect(state, mobileSession) {
         mobileSession.onServerSwitched = { switched -> useSwitchedServer(state, switched) }
         onDispose { mobileSession.onServerSwitched = {} }
+    }
+}
+
+/** Finishes pointing the app at the signed-in server when the app closed part way through a switch. */
+@Composable
+internal fun SwitchedSelectionEffect(
+    state: AppState,
+    shell: AppShellState,
+    mobileSession: TandemMobileSession,
+) {
+    LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId) {
+        val ready = shell.sessionRestoreComplete && state.settingsStorageReady && mobileSession.isAuthenticated
+        if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
+            val serverUrl = mobileSession.apiClient.currentServerUrl.orEmpty()
+            useSwitchedServer(state, SwitchedServer(serverUrl, mobileSession.localServerAddress))
+        }
     }
 }
 

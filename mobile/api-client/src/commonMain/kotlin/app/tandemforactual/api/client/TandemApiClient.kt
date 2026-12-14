@@ -47,6 +47,7 @@ class TandemApiClient(
     internal var server: ActualServerClient? = null
     internal var serverUrl: String? = null
     internal var localServerUrl: String? = null
+    internal var signedOutServerUrl: String? = null
     internal var verifiedLocalServerUrl: String? = null
     internal var savedServerAnswers: JsonArray? = null
     internal var device: AuthenticatedDevice? = null
