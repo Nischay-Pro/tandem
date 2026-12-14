@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.ACCENT_KEY
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
 import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
+import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
 import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
@@ -237,7 +238,7 @@ internal class AppState :
     val listPaneFractionState = mutableStateOf<Float?>(null)
     var listPaneFraction by listPaneFractionState
     var homeLayout by mutableStateOf(COMFORTABLE_HOME_LAYOUT)
-    var budgetShowProgressBars by mutableStateOf(false)
+    var budgetCategoryStyle by mutableStateOf(BudgetCategoryStyle.ROWS)
 
     /** Photos chosen as account icons, kept on this device only: Base64 JPEG by "budget id/account id". */
     var accountPhotos by mutableStateOf<Map<String, String>>(emptyMap())
@@ -425,7 +426,7 @@ internal class AppState :
             "workspace" to workspace.encode(),
             "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
             "homeLayout" to homeLayout,
-            "budgetShowProgressBars" to budgetShowProgressBars.toString(),
+            BUDGET_CATEGORY_STYLE_KEY to budgetCategoryStyle.name,
             "monthStartDay" to monthStartDay.toString(),
             "monthStartPreviousWorkingDay" to monthStartPreviousWorkingDay.toString(),
             "budgetHideSpentCategories" to budgetHideSpentCategories.toString(),
@@ -492,7 +493,7 @@ internal class AppState :
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
         listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
         homeLayout = saved.restoredString("homeLayout", homeLayout)
-        budgetShowProgressBars = saved.restoredBoolean("budgetShowProgressBars", budgetShowProgressBars)
+        budgetCategoryStyle = budgetCategoryStyleNamed(saved[BUDGET_CATEGORY_STYLE_KEY], budgetCategoryStyle)
         monthStartDay = saved["monthStartDay"]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay
         monthStartPreviousWorkingDay = saved.restoredBoolean("monthStartPreviousWorkingDay", monthStartPreviousWorkingDay)
         budgetHideSpentCategories = saved.restoredBoolean("budgetHideSpentCategories", budgetHideSpentCategories)
@@ -613,7 +614,7 @@ internal class AppState :
                         "backgroundStyle" to state.backgroundStyle,
                         "workspace" to state.workspace.encode(),
                         "homeLayout" to state.homeLayout,
-                        "budgetShowProgressBars" to state.budgetShowProgressBars,
+                        BUDGET_CATEGORY_STYLE_KEY to state.budgetCategoryStyle.name,
                         PRIVACY_MODE_ENABLED_KEY to state.privacyModeEnabled,
                         "collapsedBudgetSections" to state.collapsedBudgetSections,
                         PINNED_CATEGORY_IDS_KEY to state.pinnedCategoryIds,
@@ -701,7 +702,7 @@ internal class AppState :
                         backgroundStyle = saved["backgroundStyle"] as? String ?: backgroundStyle
                         workspace = (saved["workspace"] as? String)?.let(Workspace::decode) ?: workspace
                         homeLayout = saved["homeLayout"] as? String ?: homeLayout
-                        budgetShowProgressBars = saved["budgetShowProgressBars"] as? Boolean ?: budgetShowProgressBars
+                        budgetCategoryStyle = budgetCategoryStyleNamed(saved[BUDGET_CATEGORY_STYLE_KEY], budgetCategoryStyle)
                         privacyModeEnabled = saved[PRIVACY_MODE_ENABLED_KEY] as? Boolean ?: privacyModeEnabled
                         collapsedBudgetSections = saved["collapsedBudgetSections"] as? String ?: collapsedBudgetSections
                         pinnedCategoryIds = saved[PINNED_CATEGORY_IDS_KEY] as? String ?: pinnedCategoryIds

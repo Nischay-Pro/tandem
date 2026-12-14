@@ -35,6 +35,13 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
 private val RING_STROKE = 8.dp
 
+/** How a [ProgressRing] draws: its unfilled [track], line [stroke], and how long the sweep takes. */
+internal class ProgressRingStyle(
+    val track: Color,
+    val stroke: Dp = RING_STROKE,
+    val sweepMillis: Int = TandemMotion.CHART_REVEAL_MILLIS,
+)
+
 /**
  * A round gauge filled clockwise from the top to [fraction], sweeping in when shown and easing to new values; reduce motion
  * snaps it. Screen readers hear [description] and how full it is, not the [content] drawn in the middle.
@@ -45,15 +52,15 @@ internal fun ProgressRing(
     color: Color,
     description: String,
     diameter: Dp,
-    content: @Composable BoxScope.() -> Unit,
+    style: ProgressRingStyle = ProgressRingStyle(tandemPalette.raised),
+    content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val palette = tandemPalette
     val filled = fraction.coerceIn(0f, 1f)
     val reduceMotion = tandemReduceMotion
     val shown = remember { Animatable(if (reduceMotion) filled else 0f) }
-    LaunchedEffect(filled, reduceMotion) { shown.animateTo(filled, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
+    LaunchedEffect(filled, reduceMotion) { shown.animateTo(filled, tandemMotionSpec(reduceMotion, style.sweepMillis)) }
     val fill by animateColorAsState(color, tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS), label = "progress-ring-colour")
-    val track = palette.raised
+    val track = style.track
     Box(
         Modifier
             .size(diameter)
@@ -64,7 +71,7 @@ internal fun ProgressRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = RING_STROKE.toPx()
+            val stroke = style.stroke.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(track, RING_START_DEGREES, FULL_TURN_DEGREES, false, Offset(inset, inset), arcSize, style = Stroke(stroke))

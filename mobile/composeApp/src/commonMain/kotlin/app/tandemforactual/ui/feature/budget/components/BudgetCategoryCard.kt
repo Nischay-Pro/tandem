@@ -19,10 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetCategoryStyle
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
@@ -35,13 +36,17 @@ import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.feedback.ProgressBarStyle
+import app.tandemforactual.ui.design.feedback.ProgressRing
+import app.tandemforactual.ui.design.feedback.ProgressRingStyle
 import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -51,7 +56,6 @@ import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
 import app.tandemforactual.ui.feature.budget.categoryProgress
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
-import app.tandemforactual.ui.feature.budget.incomeProgress
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
 import app.tandemforactual.ui.generated.resources.budget_equation_spent
@@ -65,6 +69,7 @@ import app.tandemforactual.ui.generated.resources.budget_status_remaining
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
 import app.tandemforactual.ui.generated.resources.budget_word_expected
 import app.tandemforactual.ui.generated.resources.budget_word_received
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -111,7 +116,7 @@ internal fun budgetCategoryWords(
         }
     }
 
-/** A budget category row, drawn with or without a progress bar. */
+/** A budget category drawn in the budget screen's [BudgetCategoryStyle]. */
 @Composable
 internal fun BudgetCategoryCard(
     state: AppState,
@@ -122,7 +127,7 @@ internal fun BudgetCategoryCard(
     words: BudgetCategoryWords = budgetCategoryWords(isIncome = false, isTrackingBudget = false),
     onClick: () -> Unit,
 ) {
-    if (!state.budgetShowProgressBars) {
+    if (state.budgetCategoryStyle != BudgetCategoryStyle.CARDS) {
         BudgetCategoryListCard(state, category, compact, modifier, reorder, words, onClick)
     } else if (words.isIncome) {
         IncomeCategoryProgressCard(state, category, modifier, reorder, words, onClick)
@@ -168,7 +173,9 @@ private fun BudgetCategoryListCard(
             subtitleContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     CategoryAssignedAndSpent(state, category, words)
-                    if (!compact) CategoryInlineProgress(state, category, words)
+                    if (!compact && state.budgetCategoryStyle == BudgetCategoryStyle.ROWS) {
+                        CategoryInlineProgress(state, category, words)
+                    }
                 }
             },
             onClick = onClick,
@@ -182,6 +189,7 @@ private fun BudgetCategoryListCard(
                     ) {
                         if (category.pendingChanges) PendingBudgetSyncIcon()
                         if (category.targetSnoozed) TargetSnoozedIcon()
+                        if (state.budgetCategoryStyle == BudgetCategoryStyle.RINGS) CategoryProgressRing(state, category, words)
                         if (words.isIncome) {
                             PrivacyAmountText(
                                 state.formatCurrency(category.activityMinor),
@@ -250,36 +258,25 @@ private fun CategoryInlineProgress(
     category: LiveCategorySummary,
     words: BudgetCategoryWords,
 ) {
-    val palette = tandemPalette
-    when {
-        !words.isIncome -> {
-            ProgressBar(
-                categoryProgress(category.balanceMinor, category.activityMinor),
-                categoryBarColor(state, category.balanceMinor < 0L),
-                style = ProgressBarStyle(palette.accent.copy(alpha = 0.16f), thickness = TandemSpacing.extraSmall),
-            )
-        }
-
-        words.plan != null -> {
-            ProgressBar(
-                incomeProgress(category.activityMinor, category.assignedMinor),
-                palette.positive,
-                style = ProgressBarStyle(palette.positive.copy(alpha = 0.16f), thickness = TandemSpacing.extraSmall),
-            )
-        }
+    categoryProgressLook(state, category, words)?.let { look ->
+        ProgressBar(look.fraction, look.color, style = ProgressBarStyle(look.track, thickness = TandemSpacing.extraSmall))
     }
 }
 
 @Composable
-private fun categoryBarColor(
+private fun CategoryProgressRing(
     state: AppState,
-    overspent: Boolean,
-): Color {
-    val palette = tandemPalette
-    return when {
-        !overspent -> palette.accent
-        state.budgetStatusColors -> palette.negative
-        else -> palette.text
+    category: LiveCategorySummary,
+    words: BudgetCategoryWords,
+) {
+    categoryProgressLook(state, category, words)?.let { look ->
+        ProgressRing(
+            look.fraction,
+            look.color,
+            stringResource(look.description, (look.fraction * PERCENT).roundToInt()),
+            TandemIconSize.medium,
+            ProgressRingStyle(look.track, TandemSpacing.extraSmall, TandemMotion.REVEAL_MILLIS),
+        )
     }
 }
 

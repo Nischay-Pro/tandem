@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetCategoryStyle
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
@@ -176,7 +177,7 @@ private fun RowScope.BudgetGroupHeading(
                 BudgetGroupHeadingTotals(state, group, headingAmount)
             }
         }
-        if (state.budgetShowProgressBars && !group.isIncome) {
+        if (state.budgetCategoryStyle == BudgetCategoryStyle.CARDS && !group.isIncome) {
             BudgetGroupProgressBar(group)
         }
     }

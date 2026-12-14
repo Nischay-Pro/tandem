@@ -269,6 +269,7 @@ internal const val SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE = "split-child-fiel
 internal const val ACTUAL_UNSUPPORTED_KEY = "actualUnsupported"
 internal const val BACKGROUND_SYNC_ENABLED_KEY = "backgroundSyncEnabled"
 internal const val BIOMETRIC_LOCK_ENABLED_KEY = "biometricLockEnabled"
+internal const val BUDGET_CATEGORY_STYLE_KEY = "budgetCategoryStyle"
 internal const val CONFLICT_REVIEW_ALERTS_KEY = "conflictReviewAlerts"
 internal const val ENCRYPTED_WIDGET_AMOUNTS_KEY = "encryptedWidgetAmounts"
 internal const val HAS_COMPLETED_SYNC_ONBOARDING_KEY = "hasCompletedSyncOnboarding"

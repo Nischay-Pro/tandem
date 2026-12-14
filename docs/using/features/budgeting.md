@@ -250,8 +250,9 @@ Tap the menu button in the Budget header to change how the budget looks. Your ch
 - **Switch budget**: see [Connect to your budget](../install/connect.md#switch-budgets).
 - **Expand all** or **Collapse all**: open or close every category group.
 - **Category amounts**:
-  - **Rows** shows each category as a compact row: what it spent and what's available, or remaining in a tracking budget. Income shows what was received.
+  - **Rows** shows each category as a compact row: what it spent and what's available, or remaining in a tracking budget. Income shows what was received. A slim bar under the amounts shows how much is spent, except in a compact layout.
   - **Cards** shows each one as a card with a progress bar, what it spent of the money it had, and how much is remaining or over.
+  - **Rings** shows each category as a row with a small progress ring beside its amount, even in a compact layout. The ring fills as the category spends its money and turns red when it's overspent, or the text colour with **Status colours** off. Tracking income fills as money arrives against what's expected. Screen readers hear the percent and whether the category is overspent.
 - **Show**:
   - **Fully spent categories**: turn off to hide spending categories whose balance is exactly zero after spending this month.
   - **Status colours**: show overspent categories and groups in red. With **Cards**, categories that aren't overspent show in green.

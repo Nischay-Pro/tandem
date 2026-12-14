@@ -123,6 +123,8 @@ surfaces:
     docs: using/security/app-lock.md#lock-budget
   menu-action:header_manage_bank_connections:
     docs: using/bank-sync/bank-connections.md#open-bank-connections
+  menu-action:header_rings:
+    docs: using/features/budgeting.md#budget-view-options
   menu-action:header_rows:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_status_colours:
