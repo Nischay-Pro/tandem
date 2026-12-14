@@ -99,8 +99,30 @@ data class EmployerMatch(
     }
 
     /** What you'd need to put in to collect every dollar of match. */
-    fun fullMatchAt(salaryMinor: Long): Long =
-        tiers.sumOf { if (it.band == MatchBand.PERCENT_OF_SALARY) salaryMinor * it.size / WHOLE_BASIS_POINTS else it.size }
+    fun fullMatchAt(salaryMinor: Long): Long {
+        val cap = capMinor
+        if (cap != null && cap <= 0) return 0L
+        var contributed = 0L
+        var fullContributed = 0L
+        var matched = 0L
+        for (tier in tiers) {
+            val band = if (tier.band == MatchBand.PERCENT_OF_SALARY) salaryMinor * tier.size / WHOLE_BASIS_POINTS else tier.size
+            if (band > 0) {
+                val tierMatch = if (tier.rateBasisPoints > 0) band * tier.rateBasisPoints / WHOLE_BASIS_POINTS else 0L
+                if (cap != null && tierMatch > 0 && matched + tierMatch >= cap) {
+                    val remainingMatch = cap - matched
+                    val needed = (remainingMatch * WHOLE_BASIS_POINTS + tier.rateBasisPoints - 1) / tier.rateBasisPoints
+                    return contributed + minOf(band, needed)
+                }
+                contributed += band
+                if (tierMatch > 0) {
+                    matched += tierMatch
+                    fullContributed = contributed
+                }
+            }
+        }
+        return fullContributed
+    }
 
     companion object {
         fun simple(
@@ -198,10 +220,11 @@ object K401 : RetirementPlan() {
     ): MatchResult {
         val pay = matchablePay(year, salaryMinor)
         val allowance = allowance(year, age)
+        val catchUp = (allowance - limitFor(year).limit.standardMinor).coerceAtLeast(0)
         val employee = minOf(employeeMinor, allowance)
-        val employer = withinAdditionsLimit(year, employee, match.on(employee, pay), salaryMinor)
+        val employer = withinAdditionsLimit(year, employee, match.on(employee, pay), salaryMinor, catchUp)
         val fullEmployee = minOf(match.fullMatchAt(pay), allowance)
-        val full = withinAdditionsLimit(year, fullEmployee, match.on(fullEmployee, pay), salaryMinor)
+        val full = withinAdditionsLimit(year, fullEmployee, match.on(fullEmployee, pay), salaryMinor, catchUp)
         return MatchResult(employee, employer, (full - employer).coerceAtLeast(0), limitFor(year).published)
     }
 
@@ -223,9 +246,11 @@ object K401 : RetirementPlan() {
         employeeMinor: Long,
         employerMinor: Long,
         compensationMinor: Long?,
+        catchUpMinor: Long = 0L,
     ): Long {
         val standard = limitFor(year).limit.standardMinor
-        return minOf(employerMinor, (additionsLimit(year, compensationMinor) - minOf(employeeMinor, standard)).coerceAtLeast(0))
+        val nonCatchUp = (employeeMinor - catchUpMinor).coerceAtLeast(0).coerceAtMost(standard)
+        return minOf(employerMinor, (additionsLimit(year, compensationMinor) - nonCatchUp).coerceAtLeast(0))
     }
 
     /**
