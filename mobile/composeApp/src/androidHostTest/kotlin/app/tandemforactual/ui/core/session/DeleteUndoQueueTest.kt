@@ -36,12 +36,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val SIGNED_IN =
     """{"serverUrl":"https://home.example.test","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
+
+/** Stops the session's background work, so nothing outlives the test and its database. */
+internal suspend fun TandemMobileSession.stopWork() = sessionScope.coroutineContext.job.cancelAndJoin()
 
 @RunWith(RobolectricTestRunner::class)
 class DeleteUndoQueueTest {
@@ -92,6 +98,7 @@ class DeleteUndoQueueTest {
                         .map { it.operationId },
                 )
                 assertEquals(listOf(restore.operationId), repository.readBudgetMutationQueue().items.map { it.operationId })
+                session.stopWork()
             } finally {
                 database.close()
             }
@@ -119,6 +126,7 @@ class DeleteUndoQueueTest {
 
                 assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves)
                 assertEquals("Fitness", state.categoryIconChoice("food"))
+                session.stopWork()
             } finally {
                 database.close()
             }
@@ -156,6 +164,7 @@ class DeleteUndoQueueTest {
                     session.budgetQueue.budgetReorderQueue.moves
                         .map { it.kind },
                 )
+                session.stopWork()
             } finally {
                 database.close()
             }
@@ -189,6 +198,7 @@ class DeleteUndoQueueTest {
 
                     assertEquals(REJECTED_STATUS, repository.findWrite(delete.operationId)?.status, outcome.errorCode)
                     assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves, outcome.errorCode)
+                    session.stopWork()
                 } finally {
                     database.close()
                 }
@@ -221,6 +231,9 @@ class DeleteUndoQueueTest {
                 session.feedback.setBudgetActionRoute(AppRouteEntry(AppRoute.BUDGET, 1))
                 val state = AppState().apply { selectedBudgetId = "budget-1" }
                 assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                session.sessionScope.coroutineContext.job.children
+                    .toList()
+                    .joinAll()
 
                 failSaves = true
                 session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
@@ -236,6 +249,7 @@ class DeleteUndoQueueTest {
                 assertNull(session.budgetActionMessage)
                 assertNull(session.feedback.budgetActionRetryAction)
                 assertEquals(emptyList(), repository.readBudgetMutationQueue().items)
+                session.stopWork()
             } finally {
                 database.close()
             }

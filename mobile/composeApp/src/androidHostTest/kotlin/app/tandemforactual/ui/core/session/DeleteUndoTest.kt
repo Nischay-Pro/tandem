@@ -79,6 +79,7 @@ class DeleteUndoTest {
 
                 assertTrue(session.schedules.undoScheduleDelete("budget-1", "rent", null))
                 assertEquals(listOf(RESTORE_ACTION to QUEUED_STATUS), repository.readScheduleActionQueue().map { it.action to it.status })
+                session.stopWork()
             } finally {
                 database.close()
             }
@@ -99,6 +100,7 @@ class DeleteUndoTest {
 
                 assertEquals(uiText(Res.string.read_only_change_not_saved), session.transactions.undoNotice?.message)
                 assertEquals(listOf(DELETE_ACTION), repository.readScheduleActionQueue().map { it.action })
+                session.stopWork()
             } finally {
                 database.close()
             }
@@ -130,6 +132,7 @@ class DeleteUndoTest {
                 assertNull(database.outboxDao().find(delete.operationId))
                 assertEquals(emptySet(), session.budgetQueue.deletedCategoryIdsFor("budget-1"))
                 assertEquals("Fitness", state.categoryIconChoice("food"))
+                session.stopWork()
             } finally {
                 database.close()
             }
@@ -161,6 +164,7 @@ class DeleteUndoTest {
                 val refused = uiText(Res.string.session_category_restore_changed)
                 assertEquals(setOf("food"), queue.failHead(restore, refused).deletedCategoryIdsFor("budget-1"))
                 assertEquals(emptySet(), queue.complete(restore, refreshFailed = false, message = null).deletedCategoryIdsFor("budget-1"))
+                session.stopWork()
             } finally {
                 database.close()
             }
