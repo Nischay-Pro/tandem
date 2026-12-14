@@ -24,6 +24,10 @@ if [[ ${#selected[@]} -eq 0 ]]; then
   done <<< "$targets"
 fi
 seconds=$((total / ${#selected[@]}))
+if [[ "$seconds" -lt 1 ]]; then
+  echo "$total seconds gives less than 1 second to each of ${#selected[@]} targets." >&2
+  exit 2
+fi
 java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 crashes="$PWD/fuzz-crashes"
 mkdir -p "$crashes"
@@ -42,10 +46,10 @@ for target in "${selected[@]}"; do
   mkdir -p "$corpus"
   cp "mobile/$module/src/$tests/resources/fuzz/$name/"* "$corpus/"
   echo "::group::Fuzz $name for ${seconds}s"
-  if ! "$java" -Xmx2048m -Xss1024k -XX:+EnableDynamicAgentLoading \
+  if ! "$java" -Xmx1536m -Xss1024k -XX:+EnableDynamicAgentLoading \
     -cp "$bundle/lib/*:$bundle/classes" com.code_intelligence.jazzer.Jazzer \
     --target_class="$class" --reproducer_path="$crashes" \
-    -max_total_time="$seconds" -timeout=25 -rss_limit_mb=2560 \
+    -max_total_time="$seconds" -timeout=25 -rss_limit_mb=3072 \
     -artifact_prefix="$crashes/$name-" "$corpus"; then
     status=1
     echo "::error::Fuzz target $name failed; its input is in fuzz-crashes/."

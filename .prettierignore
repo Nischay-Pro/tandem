@@ -9,3 +9,4 @@ website/package-lock.json
 /WORKTRACK.md
 /docs/architecture/decisions.md
 mobile/composeApp/src/commonMain/composeResources/files/demo-budget.json
+mobile/*/src/*/resources/fuzz/
