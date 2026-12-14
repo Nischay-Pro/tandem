@@ -95,7 +95,7 @@ object PlanningMath {
         strategy: PayoffStrategy,
     ): DebtPlan? {
         val order = payoffOrder(debts, strategy)
-        val run = DebtRun(debts, order, debts.sumOf { it.minimumMinor } + extraMinor.coerceAtLeast(0))
+        val run = DebtRun(debts, order, debts.sumOf { it.minimumMinor.coerceAtLeast(0) } + extraMinor.coerceAtLeast(0))
         var month = 0
         var covered = true
         while (covered && run.anyOwed()) {
@@ -134,27 +134,36 @@ object PlanningMath {
         fun anyOwed(): Boolean = balance.values.any { it > 0 }
 
         fun payMonth(month: Int): Boolean {
-            val totalBefore = balance.values.sum()
-            val (available, charged) = payMinimums()
+            val (available, charged) = payMinimums() ?: return false
             payExtra(available)
-            val totalAfter = balance.values.sum()
-            if (totalAfter >= totalBefore) return false
-            interest += charged
+            val nextInterest = safeAdd(interest, charged)
+            val totalAfter = safeSum(balance.values)
+            if (nextInterest == null || totalAfter == null) return false
+            interest = nextInterest
             balance.filterValues { it == 0L }.keys.forEach { payoffMonth.getOrPut(it) { month } }
             balances += totalAfter
             return true
         }
 
-        private fun payMinimums(): Pair<Long, Long> {
+        private fun safeSum(values: Collection<Long>): Long? {
+            var total = 0L
+            for (value in values) {
+                total = safeAdd(total, value) ?: return null
+            }
+            return total
+        }
+
+        private fun payMinimums(): Pair<Long, Long>? {
             var available = budget
             var charged = 0L
             for (debt in debts) {
                 val owed = balance.getValue(debt.id)
                 if (owed == 0L) continue
                 val charge = monthlyInterest(owed, debt.aprBasisPoints)
-                charged += charge
-                val pay = minOf(owed + charge, debt.minimumMinor)
-                balance[debt.id] = owed + charge - pay
+                charged = safeAdd(charged, charge) ?: return null
+                val due = safeAdd(owed, charge) ?: return null
+                val pay = minOf(due, debt.minimumMinor.coerceAtLeast(0))
+                balance[debt.id] = due - pay
                 available -= pay
             }
             return available to charged
@@ -198,10 +207,15 @@ object PlanningMath {
     private fun monthlyInterest(
         balanceMinor: Long,
         aprBasisPoints: Int,
-    ): Long = roundDiv(balanceMinor * aprBasisPoints, BASIS_POINT_MONTHS)
+    ): Long {
+        val bps = aprBasisPoints.coerceAtLeast(0).toLong()
+        val whole = (balanceMinor / BASIS_POINT_MONTHS) * bps
+        val rem = (balanceMinor % BASIS_POINT_MONTHS) * bps
+        return whole + (rem + BASIS_POINT_MONTHS / 2) / BASIS_POINT_MONTHS
+    }
 
-    private fun roundDiv(
-        value: Long,
-        divisor: Long,
-    ): Long = (value + divisor / 2) / divisor
+    private fun safeAdd(
+        a: Long,
+        b: Long,
+    ): Long? = if (b > Long.MAX_VALUE - a) null else a + b
 }
