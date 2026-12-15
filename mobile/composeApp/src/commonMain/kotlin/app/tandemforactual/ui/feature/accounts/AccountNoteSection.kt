@@ -40,5 +40,5 @@ internal fun AccountNoteSection(
         ) { draft ->
             mobileSession.budgetEdits.setBudgetAccountNote(budgetId, account.id, draft, state.encryptedPassword.takeIf { it.isNotBlank() })
         }
-    NoteSection(note, editor, mobileSession, "account-note:$budgetId:${account.id}")
+    NoteSection(note, state.privacyModeEnabled, editor, mobileSession, "account-note:$budgetId:${account.id}")
 }

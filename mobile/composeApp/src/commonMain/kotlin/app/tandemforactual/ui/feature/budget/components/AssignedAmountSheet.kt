@@ -181,7 +181,7 @@ private fun saveAssignedAmount(
         haptics.performResult(saved)
         if (saved) {
             sheets.showAssignedAmountDialog = false
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.reversed()) }
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.undo()) }
         }
     }
 }

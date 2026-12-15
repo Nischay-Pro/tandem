@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatMonth
@@ -17,6 +18,7 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind.REFRESH_CATEGORY_RE
 import app.tandemforactual.ui.core.session.BudgetReorderKind.RENAME_CATEGORY
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.undoneMove
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -64,26 +66,12 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_title_show
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_switch_budget_type
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_rollover
+import app.tandemforactual.ui.generated.resources.sync_mutation_to_budget_cap
 import app.tandemforactual.ui.generated.resources.sync_mutation_to_category
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-internal fun budgetMoneyMoveTransitions(
-    fromName: String,
-    fromBefore: Long,
-    toName: String,
-    toBefore: Long,
-    amount: Long,
-    formatAmount: (Long) -> String,
-): List<BudgetAmountChange> {
-    if (amount <= 0L) return emptyList()
-    return listOf(
-        BudgetAmountChange(fromName, formatAmount(fromBefore), formatAmount(fromBefore - amount)),
-        BudgetAmountChange(toName, formatAmount(toBefore), formatAmount(toBefore + amount)),
-    )
-}
 
 @Composable
 internal fun budgetMutationAmountChanges(
@@ -122,6 +110,7 @@ private fun categoryAmountChange(
     )
 }
 
+/** Each category's assigned amount before and after a move or its undo. To budget has none, so it isn't listed. */
 @Composable
 private fun budgetMoneyMoveChanges(
     payload: JsonObject,
@@ -132,18 +121,37 @@ private fun budgetMoneyMoveChanges(
     val fromId = payload.stringValue(FROM_CATEGORY_ID_FIELD) ?: return emptyList()
     val toId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return emptyList()
     val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return emptyList()
-    val fromBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, fromId, monthId) ?: return emptyList()
-    val toBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, toId, monthId) ?: return emptyList()
-    return budgetMoneyMoveTransitions(
-        mobileSession.categoryRecords.firstOrNull { it.recordId == fromId }?.recordName()
-            ?: stringResource(Res.string.sync_mutation_from_category),
-        fromBefore,
-        mobileSession.categoryRecords.firstOrNull { it.recordId == toId }?.recordName()
-            ?: stringResource(Res.string.sync_mutation_to_category),
-        toBefore,
-        amount,
-        formatAmount,
-    )
+    if (amount <= 0L) return emptyList()
+    val undone = payload.undoneMove()
+    val fromFallback = stringResource(Res.string.sync_mutation_from_category)
+    val toFallback = stringResource(Res.string.sync_mutation_to_category)
+    return listOf(
+        MoveSide(fromId, fromFallback, undone?.toAssigned, -amount),
+        MoveSide(toId, toFallback, undone?.fromAssigned, amount),
+    ).filter { it.id != TO_BUDGET_ID }
+        .mapNotNull { side ->
+            val before = budgetCategoryAssignedMinorFromLastSync(mobileSession, side.id, monthId) ?: return@mapNotNull null
+            BudgetAmountChange(
+                mobileSession.categoryRecords.firstOrNull { it.recordId == side.id }?.recordName() ?: side.fallbackName,
+                formatAmount(before),
+                formatAmount(side.restored ?: (before + side.change)),
+            )
+        }
+}
+
+private class MoveSide(
+    val id: String,
+    val fallbackName: String,
+    val restored: Long?,
+    val change: Long,
+)
+
+/** For a move out of To budget, that Actual moves no more than To budget has when it arrives. */
+@Composable
+internal fun toBudgetCapNote(mutation: QueuedBudgetReorder?): String? {
+    val payload = mutation?.takeIf { it.kind == BudgetReorderKind.MOVE_BUDGET_MONEY }?.let(::mutationPayload)
+    val fromToBudget = payload?.stringValue(FROM_CATEGORY_ID_FIELD) == TO_BUDGET_ID && payload.undoneMove() == null
+    return if (fromToBudget) stringResource(Res.string.sync_mutation_to_budget_cap) else null
 }
 
 @Composable
