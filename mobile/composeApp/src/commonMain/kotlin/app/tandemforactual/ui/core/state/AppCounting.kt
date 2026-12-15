@@ -22,7 +22,7 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -47,12 +47,7 @@ internal data class AppCounting(
 
     fun rows(window: CountingWindow): CountedRows = Counting.rows(book, window, currency, options)
 
-    private var lastBalances: Pair<String, CountedBalances>? = null
-
-    /** Balances at the end of [today], kept for the day so screens reading them again don't count again. */
-    fun balances(today: String): CountedBalances =
-        lastBalances?.takeIf { it.first == today }?.second
-            ?: Counting.balances(book, today, today, currency, options).also { lastBalances = today to it }
+    fun balances(today: String): CountedBalances = Counting.balances(book, today, today, currency, options)
 }
 
 /** The budget's records as plain JSON, each with its id, for [countingBook]. */
@@ -68,43 +63,58 @@ internal class CountingRecordSet(
 private fun List<BudgetRecordEntity>.bodies(): List<JsonObject> =
     map { record -> JsonObject((record.recordBody() ?: JsonObject(emptyMap())) + (ID_FIELD to JsonPrimitive(record.recordId))) }
 
-/** Everything the open budget's counting is built from. */
+/** Everything the open budget's counting is built from, and the day its balances are for. */
 internal class CountingInputs(
+    val budgetId: String,
     val rows: List<SearchableBudgetTransaction>,
     val records: CountingRecordSet,
     val accountCurrencies: Map<String, String>,
     val budgetCurrency: String,
     val rates: List<ExchangeRate>,
     val monthStart: MonthStart,
+    val today: String,
 ) {
     /** Whether [other] is built from the very same loaded lists, checked by identity so it stays cheap on every frame. */
     fun sameAs(other: CountingInputs?): Boolean =
         other != null &&
+            budgetId == other.budgetId &&
             rows === other.rows &&
             records.sameAs(other.records) &&
             accountCurrencies === other.accountCurrencies &&
             rates === other.rates &&
             budgetCurrency == other.budgetCurrency &&
-            monthStart == other.monthStart
+            monthStart == other.monthStart &&
+            today == other.today
 
-    fun build(): AppCounting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart)
+    fun build(): BuiltCounting {
+        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart)
+        return BuiltCounting(budgetId, counting, counting.balances(today))
+    }
 }
+
+/** A budget's counting and its balances today. */
+internal class BuiltCounting(
+    val budgetId: String,
+    val counting: AppCounting,
+    val todayBalances: CountedBalances,
+)
 
 private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
     categories === other.categories && groups === other.groups && payees === other.payees && accounts === other.accounts
 
 /**
  * The one counting for the open budget, built once per change of its data off the main thread and shared by every
- * screen that counts.
+ * screen that counts. While a rebuild for the same budget runs, the last one stays, so nothing blinks after a save or
+ * sync; only switching budgets clears it.
  */
 internal class AppCountingHolder(
     private val scope: CoroutineScope,
 ) {
     private var building: CountingInputs? = null
     private var job: Job? = null
-    private var built by mutableStateOf<Pair<CountingInputs, AppCounting>?>(null)
+    private var built by mutableStateOf<BuiltCounting?>(null)
 
-    fun valueFor(inputs: CountingInputs): AppCounting? = built?.takeIf { inputs.sameAs(it.first) }?.second
+    fun valueFor(budgetId: String): BuiltCounting? = built?.takeIf { it.budgetId == budgetId }
 
     fun load(inputs: CountingInputs) {
         if (inputs.sameAs(building)) return
@@ -112,10 +122,9 @@ internal class AppCountingHolder(
         job?.cancel()
         job =
             scope.launch {
-                val counting = inputs.build()
-                counting.balances(platformTodayIsoDate())
+                val result = inputs.build()
                 ensureActive()
-                built = inputs to counting
+                built = result
             }
     }
 }
@@ -136,15 +145,19 @@ internal fun appCounting(
         monthStart,
     )
 
-/** The open budget's shared counting, or null until its transactions have loaded and it has been built. */
+/** The open budget's shared counting and today's balances, or null until its transactions have loaded and it has been built. */
 @Composable
-internal fun rememberAppCounting(
+internal fun rememberBuiltCounting(
     state: AppState,
     mobileSession: TandemMobileSession,
-): AppCounting? {
-    val rows = rememberBudgetTransactions(state, mobileSession) ?: return null
+): BuiltCounting? {
+    val budgetId = state.selectedBudgetId
+    val holder = mobileSession.counting
+    val today = rememberTodayIsoDate()
+    val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId)
     val inputs =
         CountingInputs(
+            budgetId,
             rows,
             CountingRecordSet(
                 mobileSession.categoryRecords,
@@ -156,8 +169,15 @@ internal fun rememberAppCounting(
             state.budgetCurrencyCode,
             mobileSession.planning.exchangeRates,
             state.monthStart,
+            today,
         )
-    val holder = mobileSession.counting
     SideEffect { holder.load(inputs) }
-    return holder.valueFor(inputs)
+    return holder.valueFor(budgetId)
 }
+
+/** The open budget's shared counting, or null until its transactions have loaded and it has been built. */
+@Composable
+internal fun rememberAppCounting(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): AppCounting? = rememberBuiltCounting(state, mobileSession)?.counting

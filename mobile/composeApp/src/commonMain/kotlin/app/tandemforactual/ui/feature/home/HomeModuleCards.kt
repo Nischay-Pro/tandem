@@ -3,12 +3,10 @@
 package app.tandemforactual.ui.feature.home
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import app.tandemforactual.data.counting.CountedBalances
 import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -16,7 +14,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.rememberAppCounting
+import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -148,11 +146,7 @@ internal fun homeAccountRows(
 internal fun rememberHomeBalances(
     state: AppState,
     mobileSession: TandemMobileSession,
-): CountedBalances? {
-    val counting = rememberAppCounting(state, mobileSession)
-    val today = rememberTodayIsoDate()
-    return remember(counting, today) { counting?.balances(today) }
-}
+): CountedBalances? = rememberBuiltCounting(state, mobileSession)?.todayBalances
 
 /** The note for a total that leaves out [money]'s currencies with no rate, or null when nothing was left out. */
 @Composable

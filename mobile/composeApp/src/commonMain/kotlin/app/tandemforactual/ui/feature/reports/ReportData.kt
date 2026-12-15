@@ -102,9 +102,9 @@ internal fun rememberReportData(
             reportFlow(models) { it.netWorth.observe(budgetId, netWorthWindow.monthIds, today, accounts, converter) }
         }
     val cacheKey =
-        remember(budgetId, window, netWorthWindow, categoryNames, accounts, converter, counting, attempt) {
+        remember(budgetId, window, netWorthWindow, categoryNames, accounts, converter, attempt) {
             "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
-                listOf(categoryNames, accounts, converter, counting, attempt).joinToString("|") { it.hashCode().toString() }
+                listOf(categoryNames, accounts, converter, attempt).joinToString("|") { it.hashCode().toString() }
         }
     val cachedData = reportsDataCache.get(cacheKey)
     val counted by countedFlow.collectAsState(cachedData?.let { Result.success(CountedReports(it.categories, it.monthly, it.counted)) })

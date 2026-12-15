@@ -114,7 +114,7 @@ To budget from your goal templates instead, see [Goal templates](goal-templates.
 
 ### You can still spend
 
-For the current month, **You can still spend** is Actual's total balance for the month: every category's balance added up, so overspending lowers it and it can go below zero. Home's [Safe to spend today](home.md#safe-to-spend-today) and your watch show the same figure. Underneath:
+For the current month, **You can still spend** is Actual's total balance for the month: every category's balance added up, so overspending lowers it and it can go below zero. Home's [Safe to spend today](home.md#safe-to-spend-today) and your watch show the same figure. Below zero, the row reads **Over budget this month** in red, without a daily share. Underneath:
 
 - **About X a day**: that total divided by the days left in the month, counting today. The days follow the **Month starts on** setting.
 - **X of bills still due**: the scheduled payments still due from today to the end of the month, and how much of that is overdue. For a schedule with an amount range, the larger payment counts. This is for your information: it isn't taken off the total.

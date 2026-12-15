@@ -11,7 +11,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 
 class AppCountingTest {
     private val records =
@@ -90,28 +91,43 @@ class AppCountingTest {
     }
 
     @Test
-    fun theHolderBuildsOncePerChangeOfTheLoadedData() {
-        val holder = AppCountingHolder(CoroutineScope(Dispatchers.Unconfined))
-        val rows = listOf(row("groceries", -4_000, "food"))
-        val usd = emptyMap<String, String>()
-        val rates = emptyList<ExchangeRate>()
+    fun theHolderKeepsTheLastCountingWhileTheSameBudgetRebuilds() {
+        val scheduler = TestCoroutineScheduler()
+        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler)))
         val calendar = MonthStart(1, previousWorkingDay = false)
-        val inputs = CountingInputs(rows, records, usd, "USD", rates, calendar)
 
-        assertNull(holder.valueFor(inputs))
-        holder.load(inputs)
-        val built = holder.valueFor(inputs)
-        assertEquals(4_000, built?.flows(CountingWindow("2026-12-01", "2026-12-31", soFar = false))?.spendingMinor)
-        holder.load(CountingInputs(rows, records, usd, "USD", rates, calendar))
-        assertSame(built, holder.valueFor(inputs))
-        assertNull(holder.valueFor(CountingInputs(rows.toList(), records, usd, "USD", rates, calendar)))
-        assertNull(holder.valueFor(CountingInputs(rows, records, usd, "EUR", rates, calendar)))
-        assertFalse(inputs.sameAs(null))
-    }
+        fun inputs(
+            budget: String,
+            rows: List<SearchableBudgetTransaction>,
+            currency: String = "USD",
+        ) = CountingInputs(budget, rows, records, emptyMap(), currency, emptyList(), calendar, "2026-12-20")
 
-    @Test
-    fun balancesAreCountedOncePerDay() {
-        assertSame(counting.balances("2026-12-20"), counting.balances("2026-12-20"))
-        assertEquals(0, counting.balances("2026-11-01").byAccount["checking"])
+        val first = inputs("home", listOf(row("groceries", -4_000, "food")))
+        assertNull(holder.valueFor("home"))
+        holder.load(first)
+        scheduler.advanceUntilIdle()
+        val built = holder.valueFor("home")
+        assertEquals(4_000, built?.counting?.flows(CountingWindow("2026-12-01", "2026-12-31", soFar = false))?.spendingMinor)
+        assertEquals(-4_000, built?.todayBalances?.byAccount?.get("checking"))
+
+        holder.load(inputs("home", first.rows))
+        holder.load(inputs("home", listOf(row("groceries", -4_000, "food"), row("coffee", -500, "food"))))
+        assertSame(built, holder.valueFor("home"))
+        scheduler.advanceUntilIdle()
+        assertEquals(
+            -4_500,
+            holder
+                .valueFor("home")
+                ?.todayBalances
+                ?.byAccount
+                ?.get("checking"),
+        )
+
+        holder.load(inputs("work", first.rows, currency = "EUR"))
+        assertNull(holder.valueFor("work"))
+        scheduler.advanceUntilIdle()
+        assertEquals("work", holder.valueFor("work")?.budgetId)
+        assertNull(holder.valueFor("home"))
+        assertFalse(first.sameAs(null))
     }
 }

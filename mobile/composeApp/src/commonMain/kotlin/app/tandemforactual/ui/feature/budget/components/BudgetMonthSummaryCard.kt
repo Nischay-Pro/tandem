@@ -48,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.budget_auto_assign
 import app.tandemforactual.ui.generated.resources.budget_auto_assign_detail
 import app.tandemforactual.ui.generated.resources.budget_hold_next_month
 import app.tandemforactual.ui.generated.resources.budget_month_summary
+import app.tandemforactual.ui.generated.resources.budget_over_this_month
 import app.tandemforactual.ui.generated.resources.budget_pace_on_track
 import app.tandemforactual.ui.generated.resources.budget_still_to_spend
 import app.tandemforactual.ui.generated.resources.budget_still_to_spend_per_day
@@ -205,14 +206,24 @@ internal fun BudgetStillToSpendRow(
             ?.takeIf { isLiveBudget && state.selectedMonthId == today.take(MONTH_LENGTH) }
             ?.let { stillToSpend(it, today, state.monthStart) }
     if (left != null) {
+        val over = left.totalMinor < 0
+        val bills = billsStillDueLabel(state, billsDue)
         DividerLine()
         ListRow(
-            stringResource(Res.string.budget_still_to_spend),
-            if (state.privacyModeEnabled) {
-                null
-            } else {
-                val perDay = stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor))
-                billsStillDueLabel(state, billsDue)?.let { stringResource(Res.string.session_dot_pair, perDay, it) } ?: perDay
+            stringResource(if (over) Res.string.budget_over_this_month else Res.string.budget_still_to_spend),
+            when {
+                state.privacyModeEnabled -> {
+                    null
+                }
+
+                over -> {
+                    bills
+                }
+
+                else -> {
+                    val perDay = stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor))
+                    bills?.let { stringResource(Res.string.session_dot_pair, perDay, it) } ?: perDay
+                }
             },
             leading = RowLeading.Icon(Lucide.Gauge),
             trailingContent = {
@@ -221,7 +232,7 @@ internal fun BudgetStillToSpendRow(
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
                     animateChanges = true,
-                    color = tandemPalette.text,
+                    color = if (over) tandemPalette.negative else tandemPalette.text,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
                 )

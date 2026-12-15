@@ -1283,6 +1283,7 @@
     <string name="budget_open_named">Open %1$s</string>
     <string name="budget_open_named_in_month">Open %1$s in %2$s</string>
     <string name="budget_over_budget">Over budget</string>
+    <string name="budget_over_this_month">Over budget this month</string>
     <string name="budget_overspent">Overspent</string>
     <string name="budget_overview">Overview</string>
     <string name="budget_overwrite_amounts">Overwrite amounts</string>
