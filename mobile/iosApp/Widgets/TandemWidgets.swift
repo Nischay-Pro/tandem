@@ -339,7 +339,7 @@ private struct BillRow: View {
     }
 }
 
-/// Opens Upcoming bills in Tandem with this bill ready to post or skip.
+/// Opens Schedules in Tandem with this bill ready to post or skip.
 enum BillLink {
     static func url(_ id: String) -> URL {
         let allowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=+"))

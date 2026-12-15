@@ -3,14 +3,16 @@ package app.tandemforactual.ui.feature.insights
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.bringsMoneyIn
 
-/** A scheduled amount on [date]; [overdueSince] is the missed due date when it is an overdue payment counted today. */
+/** A scheduled amount on [date]; [overdueSince] is the missed due date when it is an overdue payment counted today, and [incoming] whether it is income. */
 internal data class FlowEvent(
     val date: String,
     val scheduleId: String,
     val name: String,
     val amountMinor: Long,
     val overdueSince: String? = null,
+    val incoming: Boolean = amountMinor > 0,
 )
 
 /**
@@ -36,7 +38,14 @@ internal fun cashFlowEvents(
             CashFlow
                 .upcomingDates(schedule.dateValueJson, schedule.nextDate, today, end)
                 .mapIndexed { index, date ->
-                    FlowEvent(date, schedule.id, schedule.name, amount * sign, overdueSince.takeIf { index == 0 })
+                    FlowEvent(
+                        date,
+                        schedule.id,
+                        schedule.name,
+                        amount * sign,
+                        overdueSince.takeIf { index == 0 },
+                        schedule.bringsMoneyIn(sign),
+                    )
                 }
         }.sortedBy { it.date }
 }

@@ -39,17 +39,20 @@ import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.leadingBlankDays
+import app.tandemforactual.ui.core.format.maskedScheduledAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.weekdayHeaders
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.bringsMoneyIn
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -80,6 +83,7 @@ private data class BillEvent(
     val payeeId: String?,
     val displayMinor: Long,
     val countedMinor: Long,
+    val incoming: Boolean,
 )
 
 /** A month's scheduled bills and income on a calendar, with the chosen day's list below. */
@@ -113,7 +117,7 @@ internal fun BillCalendarScreen(
                     CashFlow
                         .scheduleDates(schedule.dateValueJson, first, last)
                         .filter { it.startsWith(monthId) }
-                        .map { BillEvent(it, schedule.name, schedule.payeeId, display, counted) }
+                        .map { BillEvent(it, schedule.name, schedule.payeeId, display, counted, schedule.bringsMoneyIn(sign ?: 1)) }
                 }.sortedBy { it.date }
         }
     PageColumns(
@@ -284,9 +288,9 @@ private fun DayList(
             ListRow(
                 event.name,
                 if (selected == null) formatLiveDate(event.date) else null,
-                state.maskedCurrency(event.displayMinor),
+                state.maskedScheduledAmount(event.displayMinor, event.incoming),
                 leading = RowLeading.Payee(event.name),
-                options = ListRowOptions(showChevron = false),
+                options = ListRowOptions(trailingColor = amountColor(event.incoming), showChevron = false),
             )
         }
     }

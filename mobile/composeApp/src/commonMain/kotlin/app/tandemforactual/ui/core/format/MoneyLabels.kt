@@ -7,9 +7,12 @@ import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.bringsMoneyIn
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 
 /** The currency the budget itself is kept in. */
 internal val AppState.budgetCurrencyCode: String get() = budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
@@ -54,12 +57,21 @@ internal fun TandemMobileSession.approximateInBudgetCurrency(
 
 internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
     when {
-        amountMinor != null -> state.maskedCurrency(amountMinor)
-        amountRangeMinor != null -> state.maskAmount(state.formatCurrencyRange(amountRangeMinor))
+        amountMinor != null -> state.maskedScheduledAmount(amountMinor, bringsMoneyIn())
+        amountRangeMinor != null -> state.maskAmount(state.formatCurrencyRange(amountRangeMinor, bringsMoneyIn()))
         else -> "Variable"
     }
 
-private fun AppState.formatCurrencyRange(range: Pair<Long, Long>): String = "${formatCurrency(range.first)}–${formatCurrency(range.second)}"
+/** A scheduled amount, with a + only when it is [incoming], so a range spanning zero never reads as income. */
+internal fun AppState.maskedScheduledAmount(
+    minorUnits: Long,
+    incoming: Boolean,
+): String = if (incoming) maskedSignedCurrency(minorUnits) else maskedCurrency(minorUnits)
+
+private fun AppState.formatCurrencyRange(
+    range: Pair<Long, Long>,
+    incoming: Boolean,
+): String = "${if (incoming) formatSignedCurrency(range.first) else formatCurrency(range.first)}–${formatCurrency(range.second)}"
 
 /** A whole percentage from basis points, such as 1,250 as “13%”. */
 internal fun wholePercent(basisPoints: Int): String =

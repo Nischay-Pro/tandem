@@ -36,7 +36,7 @@ The four categories with the most spending this month, largest first. Each shows
 
 ### Upcoming bills
 
-Your next scheduled payments from Actual: how many are **scheduled**, then the first three with their dates and amounts. Tap one to see what you can do with it. Tap the header to fold the card. See [Schedules](schedules.md#upcoming-bills).
+Your next scheduled payments from Actual: how many are **scheduled**, then the first three with their dates and amounts. Tap one to see what you can do with it. Tap the header to fold the card. See [Schedules](schedules.md#schedules-screen).
 
 ### Debt overview
 

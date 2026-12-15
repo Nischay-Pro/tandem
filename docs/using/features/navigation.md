@@ -88,7 +88,7 @@ Use `⌘` on iPad and `Ctrl` on Android:
 The iPad menu bar also has commands without a key:
 
 - **File**: **Move money**, for the category on screen. Envelope budgets only.
-- **Go**: **Upcoming bills**, **Manage payees**, **Budget rules**, **Review transactions**, **Spending trends**, **Custom reports**, **Sync Center** and **Pending changes**.
+- **Go**: **Schedules**, **Manage payees**, **Budget rules**, **Review transactions**, **Spending trends**, **Custom reports**, **Sync Center** and **Pending changes**.
 - **Budget**: **Auto-assign**, **Copy last month** and **Hold for next month**. Each opens the **Budget** tab with that sheet. **Auto-assign** and **Hold for next month** are for envelope budgets.
 
 Commands that change the budget are greyed out in read-only mode.
