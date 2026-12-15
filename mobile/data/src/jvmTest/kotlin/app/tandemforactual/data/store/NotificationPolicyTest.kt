@@ -145,11 +145,28 @@ class NotificationPolicyTest {
                     record("transaction", "t1", """{"date":"2026-11-22","schedule":"rent"}"""),
                     record("transaction", "t2", """{"date":"2026-11-21","schedule":"gym"}"""),
                     record("transaction", "t3", """{"date":"2026-11-22"}"""),
+                    record(
+                        "schedule",
+                        "club",
+                        """{"name":"Club","next_date":"2026-11-22","amount":-1,"date":"2026-11-22","rule":"exact"}""",
+                    ),
+                    record(
+                        "rule",
+                        "exact",
+                        """{"conditions":[{"field":"payee","op":"is","value":"p"},{"field":"date","op":"is","value":"2026-11-22"}]}""",
+                    ),
+                    record("transaction", "t4", """{"date":"2026-11-21","schedule":"club"}"""),
+                    record("schedule", "fee", """{"name":"Fee","next_date":"2026-12-01","amount":-1,"rule":"plain"}"""),
+                    record("rule", "plain", """{"conditions":[{"field":"payee","op":"is","value":"p"}]}"""),
                 ),
             )
-            assertEquals(listOf("pay@2026-11-23"), dueSchedules(repository, "budget", "2026-11-22", "2026-11-30").map { it.key })
+            assertEquals(mapOf("exact" to "is"), repository.scheduleDateOps("budget", listOf("exact", "plain")))
             assertEquals(
-                listOf("rent@2026-12-22", "pay@2026-11-23").sorted(),
+                listOf("club@2026-11-22", "pay@2026-11-23"),
+                dueSchedules(repository, "budget", "2026-11-22", "2026-11-30").map { it.key },
+            )
+            assertEquals(
+                listOf("rent@2026-12-22", "pay@2026-11-23", "club@2026-11-22", "fee@2026-12-01").sorted(),
                 dueSchedules(repository, "budget", "2026-11-22", "2026-12-31").map { it.key }.sorted(),
             )
         }

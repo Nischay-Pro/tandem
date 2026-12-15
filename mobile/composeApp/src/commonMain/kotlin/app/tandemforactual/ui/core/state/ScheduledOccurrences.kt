@@ -61,7 +61,7 @@ internal fun scheduledOccurrences(
 /** Whether a linked transaction already pays the schedule's next date, with Actual's window for early payments. */
 internal fun LiveScheduleSummary.isPaidBy(linkedDates: List<String>): Boolean {
     if (parseIsoDate(nextDate) == null) return false
-    val from = scheduleMatchStartDate(nextDate, dateValueJson, null, postsTransaction)
+    val from = scheduleMatchStartDate(nextDate, dateValueJson, dateOp, postsTransaction)
     return linkedDates.any { it >= from }
 }
 

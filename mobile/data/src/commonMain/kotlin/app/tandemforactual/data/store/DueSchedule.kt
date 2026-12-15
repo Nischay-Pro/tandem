@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.EARLY_PAYMENT_DAYS
 import app.tandemforactual.data.actual.owedScheduleDate
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -50,9 +51,12 @@ private suspend fun openSchedules(
         }
     val earliest = open.minOfOrNull { it.third } ?: return emptyList()
     val linked = repository.scheduleLinkedDates(budgetId, ActualDates.addDays(earliest, -EARLY_PAYMENT_DAYS))
+    val dateOps = repository.scheduleDateOps(budgetId, open.mapNotNull { it.second.text("rule") })
     return open
         .mapNotNull { (id, body, stored) ->
-            val next = body.owedDate(stored, linked[id].orEmpty(), from)?.takeIf { it in from..through } ?: return@mapNotNull null
+            val next =
+                body.owedDate(stored, dateOps[body.text("rule")], linked[id].orEmpty(), from)?.takeIf { it in from..through }
+                    ?: return@mapNotNull null
             val name = body.text("name")?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
             val amount = body["amount"]
             DueSchedule("$id@$next", id, name, next, (amount as? JsonPrimitive)?.longOrNull) to isIncome(amount)
@@ -71,15 +75,31 @@ suspend fun LocalBudgetRepository.scheduleLinkedDates(
             body.text("date")?.let { schedule to it }
         }.groupBy({ it.first }, { it.second })
 
+/**
+ * The comparison each schedule rule's date condition uses, by rule id: `is` needs the exact date, while Actual's
+ * default `isapprox` also counts a payment up to two days early.
+ */
+suspend fun LocalBudgetRepository.scheduleDateOps(
+    budgetId: String,
+    ruleIds: Collection<String>,
+): Map<String, String> =
+    findRecordsByIds(budgetId, "rule", ruleIds)
+        .mapNotNull { record ->
+            val conditions = record.body()?.get("conditions") as? JsonArray ?: return@mapNotNull null
+            val date = conditions.mapNotNull { it as? JsonObject }.firstOrNull { it.text("field") == "date" }
+            date?.text("op")?.let { record.recordId to it }
+        }.toMap()
+
 private fun JsonObject.owedDate(
     stored: String,
+    dateOp: String?,
     linkedDates: List<String>,
     today: String,
 ): String? =
     owedScheduleDate(
         stored,
         this["date"]?.toString() ?: JsonPrimitive(stored).toString(),
-        null,
+        dateOp,
         (this["posts_transaction"] as? JsonPrimitive)?.booleanOrNull == true,
         linkedDates,
         today,

@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.EARLY_PAYMENT_DAYS
 import app.tandemforactual.data.actual.owedScheduleDate
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.scheduleDateOps
 import app.tandemforactual.data.store.scheduleLinkedDates
 
 /**
@@ -18,7 +19,8 @@ internal suspend fun List<LiveScheduleSummary>.owedOnly(
     val earliest = minOfOrNull(LiveScheduleSummary::nextDate)
     if (repository == null || budgetId.isEmpty() || earliest == null) return this
     val linked = repository.scheduleLinkedDates(budgetId, ActualDates.addDays(earliest, -EARLY_PAYMENT_DAYS))
-    return owedBy(linked, today)
+    val dateOps = repository.scheduleDateOps(budgetId, mapNotNull(LiveScheduleSummary::ruleId))
+    return map { it.copy(dateOp = dateOps[it.ruleId]) }.owedBy(linked, today)
 }
 
 /** [owedOnly] with the linked transaction dates already known, by schedule id. */
@@ -28,6 +30,6 @@ internal fun List<LiveScheduleSummary>.owedBy(
 ): List<LiveScheduleSummary> =
     mapNotNull { schedule ->
         val dates = linked[schedule.id] ?: return@mapNotNull schedule
-        owedScheduleDate(schedule.nextDate, schedule.dateValueJson, null, schedule.postsTransaction, dates, today)
+        owedScheduleDate(schedule.nextDate, schedule.dateValueJson, schedule.dateOp, schedule.postsTransaction, dates, today)
             ?.let { schedule.copy(nextDate = it) }
     }.sortedBy(LiveScheduleSummary::nextDate)
