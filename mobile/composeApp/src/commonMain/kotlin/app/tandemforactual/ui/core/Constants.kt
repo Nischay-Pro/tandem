@@ -111,11 +111,22 @@ internal const val MAX_TRANSACTION_AMOUNT_MINOR_UNITS = 1_000_000_000L
 
 internal const val MIN_PANE_WIDTH_DP = 280f
 
-internal const val UNDO_NOTICE_MILLIS = 6 * MILLIS_PER_SECOND
+internal const val UNDO_NOTICE_MILLIS = 2_500L
 
 internal const val PANE_DIVIDER_TAG = "pane-divider"
 
-internal const val UNDO_ACTION_NOTICE_MILLIS = 10 * MILLIS_PER_SECOND
+internal const val UNDO_ACTION_NOTICE_MILLIS = 3 * MILLIS_PER_SECOND
+
+/** Live notices stacked as a deck at once; the oldest drops out past this. */
+internal const val UNDO_NOTICE_STACK_LIMIT = 3
+
+internal const val NOTICE_COUNTDOWN_TAG = "notice-countdown"
+
+/** With reduced motion a notice's countdown bar empties in this many steps instead of smoothly. */
+internal const val NOTICE_COUNTDOWN_REDUCED_STEPS = 4
+
+/** How much smaller each notice behind the front one is drawn. */
+internal const val NOTICE_DECK_SCALE_STEP = 0.05f
 
 /** Joins the ids of a filter that matches any of several records. */
 internal const val ACTIVITY_SEARCH_VALUE_SEPARATOR = ","

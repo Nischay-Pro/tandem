@@ -3,6 +3,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.ui.core.UNDO_NOTICE_STACK_LIMIT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.UndoNotice
@@ -28,8 +29,7 @@ internal class TransactionController(
         actionLabel: UiText?,
         undo: suspend () -> Unit,
     ) {
-        undoNoticeCount += 1
-        undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), undo, actionLabel = actionLabel)
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo, actionLabel = actionLabel) }
     }
 
     /** A short message in the undo notice's place, with no action. */
@@ -38,8 +38,7 @@ internal class TransactionController(
         budgetId: String,
         kind: InlineMessageKind,
     ) {
-        undoNoticeCount += 1
-        undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), kind = kind)
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), kind = kind) }
     }
 
     /** Shows a short confirmation in the same place as the undo notice, with nothing to undo. */
@@ -50,14 +49,12 @@ internal class TransactionController(
         kind: InlineMessageKind,
         detail: UiText?,
     ) {
-        undoNoticeCount += 1
-        undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), title = title, kind = kind, detail = detail)
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), title = title, kind = kind, detail = detail) }
     }
 
     /** Says a change wasn't saved because the budget is read-only, offering the setting when it can be turned off. */
     fun showReadOnlyNotice(reason: ReadOnlyReason) {
-        undoNoticeCount += 1
-        undoNotice = readOnlyNotice(undoNoticeCount, reason)
+        pushUndoNotice { readOnlyNotice(it, reason) }
     }
 
     /** Takes back the notice's change, unless the budget is read-only: the central guard refuses it with its own notice. */
@@ -73,11 +70,21 @@ internal class TransactionController(
     }
 
     fun dismissUndoNotice(id: Long) {
-        if (undoNotice?.id == id) undoNotice = null
+        undoNotices = undoNotices.filterNot { it.id == id }
     }
 
-    var undoNotice by mutableStateOf<UndoNotice?>(null)
-        internal set
+    /** Adds a notice in front of the live ones, dropping the oldest past [UNDO_NOTICE_STACK_LIMIT]. */
+    internal fun pushUndoNotice(build: (id: Long) -> UndoNotice) {
+        undoNoticeCount += 1
+        undoNotices = (undoNotices + build(undoNoticeCount)).takeLast(UNDO_NOTICE_STACK_LIMIT)
+    }
 
-    internal var undoNoticeCount = 0L
+    /** The live notices, oldest first. */
+    var undoNotices by mutableStateOf<List<UndoNotice>>(emptyList())
+        private set
+
+    /** The newest live notice, in front of the others. */
+    val undoNotice: UndoNotice? get() = undoNotices.lastOrNull()
+
+    private var undoNoticeCount = 0L
 }

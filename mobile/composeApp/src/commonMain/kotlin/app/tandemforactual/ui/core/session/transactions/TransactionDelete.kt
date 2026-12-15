@@ -49,14 +49,14 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
     if (deleted.isNotEmpty()) {
         val repository = host.repository
         val undoable = deleted.filterTo(mutableSetOf()) { repository != null && restorableDelete(repository, budgetId, it) != null }
-        undoNoticeCount += 1
-        undoNotice =
+        pushUndoNotice { id ->
             UndoNotice(
-                id = undoNoticeCount,
+                id = id,
                 message = pluralUiText(Res.plurals.session_transactions_deleted, deleted.size, formatInteger(deleted.size)),
                 budgetId = budgetId,
                 transactionIds = undoable,
             )
+        }
     }
     return deleted.size == transactionIds.size
 }
@@ -68,19 +68,12 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
         if (!restoreDeletedTransaction(localRepository, notice.budgetId, transactionId)) restoredAll = false
     }
     host.loadLocalRecords(notice.budgetId)
-    undoNoticeCount += 1
-    undoNotice =
-        if (restoredAll) {
-            null
-        } else {
-            UndoNotice(
-                undoNoticeCount,
-                uiText(Res.string.session_undo_already_synced),
-                notice.budgetId,
-                emptySet(),
-                openRoute = AppRoute.CHANGE_HISTORY,
-            )
+    dismissUndoNotice(notice.id)
+    if (!restoredAll) {
+        pushUndoNotice { id ->
+            UndoNotice(id, uiText(Res.string.session_undo_already_synced), notice.budgetId, emptySet(), openRoute = AppRoute.CHANGE_HISTORY)
         }
+    }
 }
 
 /** "Undo" while the notice can undo its change, or the screen to go to when it can't. */

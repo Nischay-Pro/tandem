@@ -1,0 +1,109 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.app.shell
+
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
+import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.UndoNotice
+import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
+import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.FeedbackMessage
+import app.tandemforactual.ui.design.feedback.FeedbackMessageView
+import app.tandemforactual.ui.design.feedback.FeedbackPresentation
+import app.tandemforactual.ui.design.feedback.NoticeCountdownBar
+import app.tandemforactual.ui.design.feedback.NoticeDeck
+import app.tandemforactual.ui.design.feedback.NoticeHost
+import app.tandemforactual.ui.design.feedback.rememberNoticeCountdown
+import app.tandemforactual.ui.design.feedback.swipeToDismissNotice
+import kotlinx.coroutines.launch
+
+/** The live undo notices as a deck; every notice times out on its own, and all of them wait while the deck is hovered or focused. */
+@Composable
+internal fun UndoNotices(ctx: ShellContext) {
+    val notices = ctx.mobileSession.transactions.undoNotices
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    NoticeHost(visible = notices.isNotEmpty()) {
+        NoticeDeck(
+            notices,
+            keyOf = { it.id },
+            modifier =
+                Modifier
+                    .widthIn(max = 560.dp)
+                    .onFocusChanged { focused = it.hasFocus }
+                    .hoverable(interactions),
+        ) { notice, front -> UndoNoticeCard(ctx, notice, front, paused = hovered || focused) }
+    }
+}
+
+@Composable
+private fun UndoNoticeCard(
+    ctx: ShellContext,
+    notice: UndoNotice,
+    front: Boolean,
+    paused: Boolean,
+) {
+    val transactions = ctx.mobileSession.transactions
+    val actionLabel = undoNoticeActionLabel(notice)?.resolve()
+    val dismiss = { transactions.dismissUndoNotice(notice.id) }
+    val countdown = rememberNoticeCountdown(undoNoticeTimeoutMillis(notice, actionLabel != null), paused, dismiss)
+    SurfaceCard(Modifier.swipeToDismissNotice(enabled = front, onDismiss = dismiss)) {
+        Box {
+            FeedbackMessageView(
+                FeedbackMessage(
+                    text = notice.message.resolve(),
+                    kind = notice.kind,
+                    title = notice.title?.resolve(),
+                    detail = notice.detail?.resolve(),
+                    actionLabel = actionLabel.takeIf { front },
+                    onAction = {
+                        val route = notice.openRoute
+                        ctx.coroutineScope.launch {
+                            if (route != null) {
+                                transactions.dismissUndoNotice(notice.id)
+                                ctx.navigation.open(route)
+                            } else {
+                                transactions.runUndo(notice)
+                            }
+                        }
+                    },
+                    onDismiss = dismiss.takeIf { front },
+                ),
+                FeedbackPresentation.BANNER,
+            )
+            NoticeCountdownBar(countdown, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+/** The notice's timeout, stretched to what the platform recommends for people who need longer. */
+@Composable
+private fun undoNoticeTimeoutMillis(
+    notice: UndoNotice,
+    hasAction: Boolean,
+): Long {
+    val base = undoNoticeBaseMillis(notice)
+    return LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(base, containsText = true, containsControls = hasAction)
+        ?: base
+}
+
+/** How long a notice stays before timing out: a little longer when it can undo, so there's time to reach the button. */
+internal fun undoNoticeBaseMillis(notice: UndoNotice): Long =
+    if (notice.transactionIds.isNotEmpty() || notice.undo != null) UNDO_ACTION_NOTICE_MILLIS else UNDO_NOTICE_MILLIS

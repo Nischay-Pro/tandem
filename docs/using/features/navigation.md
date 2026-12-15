@@ -36,7 +36,8 @@ Tap the tab you're on, in the bottom bar or the navigation rail, to scroll its l
 
 - **Close a sheet with a swipe**: drag a sheet that rises from the bottom, such as **Move money**, down to close it. It follows your finger and the page behind it brightens as it goes. Let go past about a third of the way, or flick down, and it closes. A shorter drag springs back. A list inside the sheet scrolls first, and pulling down at its top moves the sheet. Back, tapping outside the sheet and the close button still work, and screen readers keep their dismiss action. Full-screen forms don't close this way.
 - **Swipe a notice away**: swipe a notice at the bottom of the screen left or right to clear it. A short swipe springs back.
-- **Undo**: after you delete transactions, schedules or categories, change many at once or move money, the notice offers **Undo**. Notices with **Undo** stay a little longer than others, longer still when your device asks apps for more time to act, and wait while you point at them or move focus into them. While the budget is read-only, **Undo** isn't saved and Tandem says why.
+- **Stacked notices**: when a new notice arrives while others are still showing, it goes on top and up to two older ones peek out behind it, like a pack of cards. Each clears on its own time, and when the front one goes, the next comes forward. Only the front one has buttons.
+- **Undo**: after you delete transactions, schedules or categories, change many at once or move money, the notice offers **Undo**. A notice stays for 2.5 seconds, or 3 seconds when it offers **Undo**, longer when your device asks apps for more time to act. A thin bar along its bottom edge shows the time left. Notices wait while you point at them or move focus into them. While the budget is read-only, **Undo** isn't saved and Tandem says why.
 
 ## Adaptive layouts for foldables, tablets, and iPad
 
