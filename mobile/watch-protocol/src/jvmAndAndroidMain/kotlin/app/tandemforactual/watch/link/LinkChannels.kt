@@ -1,6 +1,14 @@
 package app.tandemforactual.watch.link
 
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -11,16 +19,48 @@ internal class PlainChannel(
 ) {
     val reader = FrameReader(connection.input)
 
+    private var inbox: Channel<LinkMessage>? = null
+    private val hungUp = CompletableDeferred<IOException>()
+
     suspend fun send(message: LinkMessage) = connection.output.writeFrame(encodeEnvelope(0, message))
 
     /** The next message this side knows, as [pick] casts it; an error from the peer or anything else ends the link. */
     suspend fun <T : LinkMessage> expect(pick: (LinkMessage) -> T?): T {
+        val message = inbox?.receive() ?: next()
+        if (message is LinkError) linkFailure(message.code.failure)
+        return pick(message) ?: linkFailure(LinkFailure.MALFORMED)
+    }
+
+    /** Reads every message from now on in [scope], ahead of [expect], so [whileOpen] notices the peer hanging up; cancel it when done. */
+    fun readAhead(scope: CoroutineScope): Job {
+        val messages = Channel<LinkMessage>(Channel.UNLIMITED)
+        inbox = messages
+        return scope.launch {
+            try {
+                while (true) messages.send(next())
+            } catch (failed: IOException) {
+                messages.close(failed)
+                hungUp.complete(failed)
+            }
+        }
+    }
+
+    /** [block]'s result, or the failure that ended [readAhead] when the peer hangs up first. */
+    suspend fun <T> whileOpen(block: suspend () -> T): T =
+        coroutineScope {
+            val answer = async { block() }
+            select<T> {
+                answer.onAwait { it }
+                hungUp.onAwait { throw it }
+            }
+        }
+
+    private suspend fun next(): LinkMessage {
         var message: LinkMessage? = null
         while (message == null) {
             message = decodeEnvelope(reader.read()).message
         }
-        if (message is LinkError) linkFailure(message.code.failure)
-        return pick(message) ?: linkFailure(LinkFailure.MALFORMED)
+        return message
     }
 }
 

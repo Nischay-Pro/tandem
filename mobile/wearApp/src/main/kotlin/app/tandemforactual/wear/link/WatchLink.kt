@@ -13,6 +13,8 @@ import app.tandemforactual.watch.link.SummaryReply
 import app.tandemforactual.watch.link.SystemLinkEntropy
 import app.tandemforactual.watch.link.currentLinkVersions
 import app.tandemforactual.wear.FIRST_RETRY_MS
+import app.tandemforactual.wear.FIRST_SUMMARY_RETRIES
+import app.tandemforactual.wear.FIRST_SUMMARY_RETRY_MS
 import app.tandemforactual.wear.LONGEST_RETRY_MS
 import app.tandemforactual.wear.MAX_RETRY_DOUBLINGS
 import app.tandemforactual.wear.UNLINK_WAIT_MS
@@ -23,8 +25,9 @@ import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -51,6 +54,17 @@ internal fun phoneTransport(
 internal fun retryDelayMs(failures: Int): Long =
     if (failures <= 0) 0 else (FIRST_RETRY_MS shl (failures - 1).coerceAtMost(MAX_RETRY_DOUBLINGS)).coerceAtMost(LONGEST_RETRY_MS)
 
+/** [retryDelayMs], cut short for the first few failures while a new link waits for its first summary. */
+internal fun connectDelayMs(
+    failures: Int,
+    firstSummaryDue: Boolean,
+): Long =
+    if (firstSummaryDue && failures <= FIRST_SUMMARY_RETRIES) {
+        retryDelayMs(failures).coerceAtMost(FIRST_SUMMARY_RETRY_MS)
+    } else {
+        retryDelayMs(failures)
+    }
+
 /**
  * The watch's link to Tandem on the phone: pairing, summary pulls, the live connection while the app is open, and the
  * connection quick adds go out on. The phone's unauthenticated "unknown link" answer never deletes the watch's
@@ -66,6 +80,10 @@ object WatchLink {
 
     @Volatile private var retryAt = 0L
 
+    @Volatile private var firstSummaryDue = false
+
+    private val pairings = MutableStateFlow(0)
+
     /** Pairs by [method], putting up the QR code's text or the code with [show], and keeps the new link. */
     suspend fun pair(
         context: Context,
@@ -76,9 +94,11 @@ object WatchLink {
         val transport = environment.transport(context, keys)
         val credentials = withContext(environment.work) { client(transport).pair(method, show) }
         keys.save(credentials, (transport as? RfcommClientTransport)?.reached)
-        WatchStore.load(context).linked(environment.now())
         failures = 0
         retryAt = 0
+        firstSummaryDue = true
+        pairings.update { it + 1 }
+        WatchStore.load(context).linked(environment.now())
         SummaryPulls.schedule(context)
         return credentials
     }
@@ -108,12 +128,16 @@ object WatchLink {
         }
     }
 
-    /** Holds a live connection while the app is open: the current summary, then every change, retrying with growing pauses. */
+    /**
+     * Holds a live connection while the app is open: the current summary, then every change, retrying with growing
+     * pauses. A new link starts again at once, and retries quickly until its first summary arrives.
+     */
     suspend fun stayConnected(context: Context): Nothing {
         val store = WatchStore.load(context)
         var attempts = 0
         while (true) {
             store.linkStatus.first { it == LinkStatus.LINKED }
+            val pairing = pairings.value
             attempts =
                 try {
                     subscribeOnce(context)
@@ -121,7 +145,8 @@ object WatchLink {
                 } catch (_: IOException) {
                     attempts + 1
                 }
-            delay(retryDelayMs(attempts))
+            val relinked = withTimeoutOrNull(connectDelayMs(attempts, firstSummaryDue)) { pairings.first { it != pairing } }
+            if (relinked != null) attempts = 0
         }
     }
 
@@ -191,6 +216,7 @@ object WatchLink {
     ) {
         val store = WatchStore.load(context)
         store.contacted(environment.now())
+        firstSummaryDue = false
         if (reply is SummaryReply.Changed) {
             if (store.saveSummary(reply.summary, reply.tag)) WatchSurfaces.refresh(context)
             QuickAdds.unlockIfOpen(context)

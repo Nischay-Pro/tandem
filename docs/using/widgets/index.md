@@ -21,7 +21,7 @@ For anyone checking budget balances from their Home Screen, Lock Screen, cover d
 
 ### Linked watches
 
-On Android, **Linked watches** lists each Wear OS watch linked to this device, with when it was linked and when it last connected, or **Not connected yet**. Watches are named **Watch 1**, **Watch 2** and so on, each taking the lowest number not in use. To stop a watch getting your budget, tap **Unlink**, then **Unlink** again to confirm. The watch needs linking again before it shows anything.
+On Android, **Linked watches** lists each Wear OS watch linked to this device, with when it was linked and when it last connected, or **Not connected yet**. Watches are named **Watch 1**, **Watch 2** and so on, each taking the lowest number not in use. To stop a watch getting your budget, tap **Unlink**, then **Unlink** again to confirm. Tandem tells the watch the next time it connects, and the watch then forgets your budget and any transactions still waiting to send. Until then Tandem keeps listening for it, for up to 7 days, and never adds what it sends. The watch needs linking again before it shows anything.
 
 To link a watch, choose **Link a watch**:
 

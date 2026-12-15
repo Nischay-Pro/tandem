@@ -6,6 +6,9 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.tandemforactual.watch.WatchCodec
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.link.PairingMethod
+import app.tandemforactual.wear.FIRST_RETRY_MS
+import app.tandemforactual.wear.FIRST_SUMMARY_RETRIES
+import app.tandemforactual.wear.FIRST_SUMMARY_RETRY_MS
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.WatchStore
 import kotlinx.coroutines.CoroutineStart
@@ -150,6 +153,62 @@ class WatchLinkTest {
         }
 
     @Test
+    fun aWatchThePhoneUnlinkedWhileAwayForgetsTheLinkAndItsQueueWhenItNextConnects() =
+        runTest {
+            val phone = TestPhone(this).apply { linkHere() }
+            val credentials = phone.pairWatch(context)
+            phone.unlinking += credentials.linkId
+            WatchStore.updateQueue { it.enqueue(WatchQuickAdd("entry-1", -1_250, null, null, now)) }
+
+            assertFalse(WatchLink.pull(context, force = true))
+            testScheduler.runCurrent()
+
+            assertEquals(LinkStatus.UNLINKED, WatchStore.linkStatus.value)
+            assertTrue(
+                WatchStore.queue.value.items
+                    .isEmpty(),
+            )
+            assertTrue(phone.added.isEmpty())
+            assertEquals(listOf(credentials.linkId), phone.unlinked)
+            assertNull(WatchLink.environment.keys(context).credentials())
+        }
+
+    @Test
+    fun aNewLinkRetriesQuicklyUntilItsFirstSummaryArrives() =
+        runTest {
+            val phone = TestPhone(this).apply { linkHere() }
+            phone.summaryMissing = true
+            phone.pairWatch(context)
+            val linkedAt = testScheduler.currentTime
+            backgroundScope.launch { WatchLink.stayConnected(context) }
+            WatchStore.connected.first { it }
+            WatchStore.connected.first { !it }
+            phone.summaryMissing = false
+
+            assertEquals("Home", WatchStore.summary.first { it != null }?.budgetName)
+            assertEquals(FIRST_SUMMARY_RETRY_MS, testScheduler.currentTime - linkedAt)
+        }
+
+    @Test
+    fun linkingAgainCutsShortTheWaitAfterAFailure() =
+        runTest {
+            val phone = TestPhone(this).apply { linkHere() }
+            phone.pairWatch(context)
+            backgroundScope.launch { WatchLink.stayConnected(context) }
+            WatchStore.summary.first { it != null }
+            phone.summaryMissing = true
+            phone.server.summaryChanged()
+            WatchStore.connected.first { !it }
+            phone.summaryMissing = false
+            val failedAt = testScheduler.currentTime
+
+            phone.pairWatch(context)
+
+            assertEquals("Home", WatchStore.summary.first { it != null }?.budgetName)
+            assertTrue(testScheduler.currentTime - failedAt < FIRST_RETRY_MS)
+        }
+
+    @Test
     fun unlinkingOnTheWatchTellsThePhone() =
         runTest {
             val phone = TestPhone(this).apply { linkHere() }
@@ -210,5 +269,9 @@ class WatchLinkTest {
         assertEquals(15_000L, retryDelayMs(1))
         assertEquals(60_000L, retryDelayMs(3))
         assertEquals(15 * 60_000L, retryDelayMs(20))
+        assertEquals(0L, connectDelayMs(0, firstSummaryDue = true))
+        assertEquals(FIRST_SUMMARY_RETRY_MS, connectDelayMs(FIRST_SUMMARY_RETRIES, firstSummaryDue = true))
+        assertEquals(retryDelayMs(FIRST_SUMMARY_RETRIES + 1), connectDelayMs(FIRST_SUMMARY_RETRIES + 1, firstSummaryDue = true))
+        assertEquals(FIRST_RETRY_MS, connectDelayMs(1, firstSummaryDue = false))
     }
 }

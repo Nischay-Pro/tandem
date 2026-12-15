@@ -1,5 +1,7 @@
 package app.tandemforactual.watch.link
 
+import kotlinx.coroutines.coroutineScope
+
 /** One side's pairing contribution: its public point and nonce. */
 internal class PairingShare(
     val key: ByteArray,
@@ -127,7 +129,8 @@ private suspend fun PlainChannel.watchCodeKey(
 
 /**
  * The phone's half: offer a share and a new link id, check the watch's commitment, take the user's [proof], check the
- * watch's confirmation, [keep] the link, and only then confirm back.
+ * watch's confirmation, [keep] the link, and only then confirm back. A watch that hangs up while the user is asked
+ * ends the attempt at once, so the window is free for its next one.
  */
 internal suspend fun PlainChannel.phonePairing(
     hello: PairHello,
@@ -135,27 +138,34 @@ internal suspend fun PlainChannel.phonePairing(
     environment: PairingEnvironment,
     proof: suspend (PairingMethod) -> String?,
     keep: suspend (LinkCredentials) -> Unit,
-) {
-    val keyPair = environment.entropy.newKeyPair()
-    val kem = encapsulate(hello.kemKey, environment.entropy)
-    val own = PairingShare(keyPair.publicKey, environment.entropy.nextBytes(NONCE_BYTES))
-    val offer = PairKey(version, own.key, own.nonce, environment.entropy.nextBytes(LINK_ID_BYTES).toHex(), kem.ciphertext)
-    send(offer)
-    val reveal = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairReveal } }
-    val watch = PairingShare(reveal.key, reveal.nonce)
-    if (!pairingCommit(watch, hello.kemKey).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
-    val ask = suspend { timed(PAIRING_PROOF_TIMEOUT_MS) { proof(hello.method).orEmpty() }.ifEmpty { linkFailure(LinkFailure.REJECTED) } }
-    val given =
-        when (hello.method) {
-            PairingMethod.QR_CODE -> decodePairingQr(ask())?.takeIf { it.commit.sameAs(hello.commit) }?.secret
-            PairingMethod.TYPED_CODE -> phoneCodeKey(environment, ask)
-        } ?: linkFailure(LinkFailure.AUTHENTICATION)
-    val secrets = pairingSecrets(sharedSecret(keyPair, watch.key) + kem.secret, hello, offer, watch, given)
-    val answer = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairConfirm } }
-    if (!answer.mac.sameAs(secrets.confirmation(WATCH_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
-    keep(LinkCredentials(offer.linkId, secrets.linkKey))
-    send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
-}
+): Unit =
+    coroutineScope {
+        val keyPair = environment.entropy.newKeyPair()
+        val kem = encapsulate(hello.kemKey, environment.entropy)
+        val own = PairingShare(keyPair.publicKey, environment.entropy.nextBytes(NONCE_BYTES))
+        val offer = PairKey(version, own.key, own.nonce, environment.entropy.nextBytes(LINK_ID_BYTES).toHex(), kem.ciphertext)
+        send(offer)
+        val reveal = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairReveal } }
+        val watch = PairingShare(reveal.key, reveal.nonce)
+        if (!pairingCommit(watch, hello.kemKey).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
+        val reading = readAhead(this)
+        val ask =
+            suspend {
+                val given = whileOpen { timed(PAIRING_PROOF_TIMEOUT_MS) { proof(hello.method).orEmpty() } }
+                given.ifEmpty { linkFailure(LinkFailure.REJECTED) }
+            }
+        val given =
+            when (hello.method) {
+                PairingMethod.QR_CODE -> decodePairingQr(ask())?.takeIf { it.commit.sameAs(hello.commit) }?.secret
+                PairingMethod.TYPED_CODE -> phoneCodeKey(environment, ask)
+            } ?: linkFailure(LinkFailure.AUTHENTICATION)
+        val secrets = pairingSecrets(sharedSecret(keyPair, watch.key) + kem.secret, hello, offer, watch, given)
+        val answer = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairConfirm } }
+        if (!answer.mac.sameAs(secrets.confirmation(WATCH_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
+        keep(LinkCredentials(offer.linkId, secrets.linkKey))
+        send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
+        reading.cancel()
+    }
 
 private suspend fun PlainChannel.phoneCodeKey(
     environment: PairingEnvironment,

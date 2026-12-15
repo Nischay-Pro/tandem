@@ -15,7 +15,7 @@ The watch and the phone link once, like a linked device in a messaging app. Ever
 
 The watch says **Linked** when it's done, and your budget appears a moment later. If something goes wrong, the watch says why and offers **Try again**.
 
-**Phone link** at the bottom of the glance shows when the phone last answered and lets you **Unlink** the watch. Unlinking tells the phone to forget the watch, and the watch forgets your budget and any transactions still waiting to send. If the phone answers that it no longer knows the watch, the watch keeps its link and shows **Link again** rather than deleting anything.
+**Phone link** at the bottom of the glance shows when the phone last answered and lets you **Unlink** the watch. Unlinking tells the phone to forget the watch, and the watch forgets your budget and any transactions still waiting to send. If the phone answers that it no longer knows the watch, the watch keeps its link and shows **Link again** rather than deleting anything. If you unlink the watch on your phone instead, the phone tells the watch the next time it connects, and the watch forgets your budget and any transactions still waiting to send, just as if you’d unlinked it on the watch. Transactions it sends after you unlink are never added.
 
 ### Keeping the watch up to date
 

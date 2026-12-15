@@ -41,6 +41,7 @@ class TestPhone(
     LinkKeyStore {
     val loopback = LoopbackTransport()
     val keys = ConcurrentHashMap<String, ByteArray>()
+    val unlinking: MutableSet<String> = ConcurrentHashMap.newKeySet()
     val added = mutableListOf<String>()
     val unlinked = mutableListOf<String>()
     val opened = AtomicInteger()
@@ -82,6 +83,8 @@ class TestPhone(
     }
 
     override suspend fun key(linkId: String): ByteArray? = keys[linkId]
+
+    override suspend fun unlinking(linkId: String): Boolean = linkId in unlinking
 
     override suspend fun store(credentials: LinkCredentials) {
         keys[credentials.linkId] = credentials.key

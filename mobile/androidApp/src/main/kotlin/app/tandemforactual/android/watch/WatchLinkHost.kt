@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import app.tandemforactual.android.AndroidDeviceCredentialStore
 import app.tandemforactual.android.R
+import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.watch.link.LinkServer
@@ -43,9 +44,10 @@ internal class WatchLinkParts(
     context: Context,
     secrets: DeviceCredentialStore,
     io: CoroutineContext,
+    clock: () -> Long = System::currentTimeMillis,
     numberedName: (Int) -> String,
 ) {
-    val store = WatchLinkStore(secrets, System::currentTimeMillis, numberedName, io)
+    val store = WatchLinkStore(secrets, clock, numberedName, io)
     val link: BluetoothWatchLink = BluetoothWatchLink { server.summaryChanged() }
     val server: LinkServer =
         LinkServer(
@@ -55,7 +57,10 @@ internal class WatchLinkParts(
                 refresh = { PhoneWatch.publish(context, afterUnlock = WatchPairing.phoneBudgetOpen.value) },
                 add = { PhoneWatch.quickAdd(context, it) },
                 unlinked = { WatchLinkHost.stopWhenUnlinked(context) },
-                paired = { WatchLinkHost.linked(context) },
+                paired = {
+                    WatchLinkHost.linked(context)
+                    PhoneWatch.refresh(context)
+                },
             ),
             store,
             SystemLinkEntropy,
@@ -141,14 +146,18 @@ internal object WatchLinkHost {
         proof: suspend (PairingMethod) -> String?,
     ): PairingWindow = parts(context).server.openPairing(proof)
 
-    /** Forgets [linkId] and tells the watch if it is connected, finishing even if the caller is cancelled meanwhile. */
+    /**
+     * Unlinks [linkId] and tells its watch, now if it is connected or else when it next connects, finishing even if the
+     * caller is cancelled meanwhile. Tandem keeps listening for that watch until it has heard, or the notice runs out.
+     */
     suspend fun unlink(
         context: Context,
         linkId: String,
     ) = withContext(NonCancellable) {
         val parts = parts(context)
-        if (parts.store.remove(linkId)) parts.server.unlinked(linkId)
+        if (parts.store.unlink(linkId)) parts.server.unlinked(linkId)
         stopWhenUnlinked(context)
+        stopWhenUnlinked(context, WATCH_UNLINK_NOTICE_MS)
     }
 
     /** Reads how many watches are linked into [LinkedWatchCount], in turn with the service decisions. */
@@ -169,11 +178,17 @@ internal object WatchLinkHost {
         observeNearbyWatches(context.applicationContext)
     }
 
-    /** Stops [WatchLinkService] unless a watch is linked, after a last watch's goodbye has had time to go out. */
-    fun stopWhenUnlinked(context: Context) {
+    /**
+     * Stops [WatchLinkService] unless a watch is linked or has yet to hear it was unlinked, after a last watch's goodbye
+     * has had time to go out, or after [afterMs].
+     */
+    fun stopWhenUnlinked(
+        context: Context,
+        afterMs: Long = UNLINK_GRACE_MS,
+    ) {
         val appContext = context.applicationContext
         recount(appContext)
-        decisions.decide(UNLINK_GRACE_MS) { if ((countLinks(appContext) ?: 0) == 0) stopWatchLinkService(appContext) }
+        decisions.decide(afterMs) { if ((countLinks(appContext) ?: 0) == 0) stopWatchLinkService(appContext) }
     }
 
     /**
@@ -237,21 +252,21 @@ private suspend fun listenOnce(context: Context): Boolean {
 }
 
 /**
- * Counts the linked watches into [LinkedWatchCount]. A store that can't be read keeps the last count and gives null.
+ * Counts the linked watches into [LinkedWatchCount], returning how many watches the phone listens for: the linked ones
+ * and those yet to hear they were unlinked. A store that can't be read keeps the last count and gives null.
  */
 private suspend fun countLinks(context: Context): Int? {
-    val linked = readCount(context)
-    LinkedWatchCount.counted(linked ?: LinkedWatchCount.linked.value)
-    return linked
+    val counts = readCounts(context)
+    LinkedWatchCount.counted(counts?.linked ?: LinkedWatchCount.linked.value)
+    return counts?.let { it.linked + it.unlinking }
 }
 
-private suspend fun readCount(context: Context): Int? =
+private suspend fun readCounts(context: Context): LinkCounts? =
     try {
         WatchLinkHost
             .parts(context)
             .store
-            .watches()
-            .size
+            .counts()
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: IllegalStateException) {

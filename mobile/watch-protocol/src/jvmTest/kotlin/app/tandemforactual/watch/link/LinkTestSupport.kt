@@ -89,6 +89,7 @@ class FakeHandler : LinkServerHandler {
 
 class MemoryKeys : LinkKeyStore {
     val stored = mutableMapOf<String, ByteArray>()
+    val unlinking = mutableSetOf<String>()
     var failure: Exception? = null
     var storing: CompletableDeferred<Unit>? = null
 
@@ -96,6 +97,8 @@ class MemoryKeys : LinkKeyStore {
         failure?.let { throw it }
         return stored[linkId]
     }
+
+    override suspend fun unlinking(linkId: String): Boolean = linkId in unlinking
 
     override suspend fun store(credentials: LinkCredentials) {
         storing?.await()

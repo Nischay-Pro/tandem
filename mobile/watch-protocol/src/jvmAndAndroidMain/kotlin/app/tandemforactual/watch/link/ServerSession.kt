@@ -1,29 +1,40 @@
 package app.tandemforactual.watch.link
 
 import app.tandemforactual.watch.WatchCodec
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 
-/** One authenticated watch: answers its requests, pushes summaries once it subscribes, and drops it when idle. */
+/**
+ * One authenticated watch: answers its requests, pushes summaries once it subscribes, and drops it when idle. A watch
+ * the phone unlinked is told so, and nothing it asks is answered after that.
+ */
 internal class ServerSession(
     private val channel: SecureChannel,
     private val linkId: String,
     private val handler: LinkServerHandler,
+    private val keys: LinkKeyStore,
     private val events: SharedFlow<ServerEvent>,
 ) {
     @Volatile private var subscription = 0
 
     @Volatile private var lastTag: ByteArray? = null
 
+    private val goodbye = AtomicBoolean(false)
+
+    /** Whether this session told the watch that the phone unlinked it. */
+    val toldUnlinked: Boolean get() = goodbye.get()
+
     suspend fun run(): Unit =
         coroutineScope {
             val listener = launch(start = CoroutineStart.UNDISPATCHED) { events.collect(::onEvent) }
             try {
+                if (keys.unlinking(linkId)) unlinkedByPhone() else handler.connected(linkId)
                 do {
                     val envelope = timed(if (subscription == 0) IDLE_TIMEOUT_MS else SUBSCRIBED_IDLE_TIMEOUT_MS) { channel.receive() }
-                    val more = envelope.message?.let { dispatch(envelope.id, it) } ?: true
+                    val more = envelope.message?.takeUnless { goodbye.get() }?.let { dispatch(envelope.id, it) } ?: true
                 } while (more)
             } finally {
                 listener.cancel()
@@ -76,16 +87,15 @@ internal class ServerSession(
 
     private suspend fun push() {
         val id = subscription
-        if (id == 0) return
+        if (id == 0 || goodbye.get()) return
         val now = current()
         if (lastTag?.sameAs(now.tag) == true) return
         lastTag = now.tag
         channel.send(id, now)
     }
 
-    private suspend fun unlinkedByPhone(): Nothing {
-        channel.send(0, Unlink)
-        linkFailure(LinkFailure.UNLINKED)
+    private suspend fun unlinkedByPhone() {
+        if (goodbye.compareAndSet(false, true)) channel.send(0, Unlink)
     }
 
     private suspend fun current(): Summary {

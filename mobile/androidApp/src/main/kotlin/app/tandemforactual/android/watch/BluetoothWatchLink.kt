@@ -31,7 +31,8 @@ internal class BluetoothWatchLink(
 
 /**
  * Answers linked watches: [refresh] publishes a fresh summary when none was published in this process, and [add] adds
- * a quick add. [unlinked] runs after a watch unlinked itself, and [paired] after a new one linked. Platform failures
+ * a quick add. [unlinked] runs once a watch's key is forgotten, after it unlinked itself or heard the phone unlinked it,
+ * and [paired] after a new one linked. Platform failures
  * surface as IllegalStateException.
  */
 internal class BluetoothLinkHandler(

@@ -2,6 +2,7 @@ package app.tandemforactual.android.watch
 
 import android.Manifest
 import android.app.NotificationManager
+import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.watch.link.LinkCredentials
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +30,9 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class WatchLinkServiceTest {
     private val context = RuntimeEnvironment.getApplication()
-    private val parts = WatchLinkParts(context, MemorySecrets(), Dispatchers.Unconfined) { "Watch $it" }
     private val work = StandardTestDispatcher()
+    private val clock = { work.scheduler.currentTime }
+    private val parts = WatchLinkParts(context, MemorySecrets(), Dispatchers.Unconfined, clock) { "Watch $it" }
 
     @Before
     fun useMemoryLinks() {
@@ -68,7 +70,7 @@ class WatchLinkServiceTest {
     }
 
     @Test
-    fun itKeepsRunningWhileAWatchIsLinkedAndStopsAfterTheLastUnlink() {
+    fun itKeepsRunningUntilAnUnlinkedWatchHearsItThenStops() {
         runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
         startService()
 
@@ -76,17 +78,40 @@ class WatchLinkServiceTest {
         assertNull(stopped())
 
         runBlocking { WatchLinkHost.unlink(context, "link-1") }
+        work.scheduler.advanceTimeBy(LISTEN_RETRY_MS)
         work.scheduler.runCurrent()
         assertNull(stopped())
-        settle()
+        assertEquals(0, LinkedWatchCount.linked.value)
+
+        runBlocking { parts.store.remove("link-1") }
+        WatchLinkHost.stopWhenUnlinked(context)
+        work.scheduler.advanceTimeBy(LISTEN_RETRY_MS)
+        work.scheduler.runCurrent()
 
         assertEquals(WatchLinkService::class.java.name, stopped())
     }
 
     @Test
-    fun anUnlinkCancelledOnceTheKeyIsGoneStillEndsTheLink() {
+    fun anUnlinkedWatchThatNeverHearsItIsForgottenWhenTheNoticeRunsOut() {
+        runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
+        startService()
+        settle()
+
+        runBlocking { WatchLinkHost.unlink(context, "link-1") }
+        work.scheduler.advanceTimeBy(WATCH_UNLINK_NOTICE_MS - 1)
+        work.scheduler.runCurrent()
+        assertNull(stopped())
+        assertTrue(runBlocking { parts.store.unlinking("link-1") })
+        settle()
+
+        assertEquals(WatchLinkService::class.java.name, stopped())
+        assertNull(runBlocking { parts.store.key("link-1") })
+    }
+
+    @Test
+    fun anUnlinkCancelledOnceItIsSavedStillFinishes() {
         val secrets = MemorySecrets()
-        val watched = WatchLinkParts(context, secrets, Dispatchers.Unconfined) { "Watch $it" }
+        val watched = WatchLinkParts(context, secrets, Dispatchers.Unconfined, clock) { "Watch $it" }
         WatchLinkHost.reset(watched, work)
         runBlocking { watched.store.store(LinkCredentials("link-1", ByteArray(32))) }
         WatchLinkHost.recount(context)
@@ -95,16 +120,19 @@ class WatchLinkServiceTest {
         assertEquals(1, LinkedWatchCount.linked.value)
 
         lateinit var caller: Job
-        secrets.onClear = { caller.cancel() }
+        secrets.onWrite = { caller.cancel() }
         runBlocking {
             caller = launch { WatchLinkHost.unlink(context, "link-1") }
             caller.join()
         }
-        settle()
+        secrets.onWrite = {}
+        work.scheduler.runCurrent()
 
         assertTrue(caller.isCancelled)
-        assertNull(secrets.value)
+        assertTrue(runBlocking { watched.store.unlinking("link-1") })
         assertEquals(0, LinkedWatchCount.linked.value)
+        settle()
+        assertNull(secrets.value)
         assertEquals(WatchLinkService::class.java.name, stopped())
     }
 
