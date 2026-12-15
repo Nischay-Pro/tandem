@@ -75,6 +75,7 @@ import app.tandemforactual.ui.feature.activity.components.ActivitySearchSelectio
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
 import app.tandemforactual.ui.feature.activity.components.SaveActivitySearchSheet
+import app.tandemforactual.ui.feature.activity.components.SaveActivitySearchState
 import app.tandemforactual.ui.feature.activity.components.activitySearchBulkItems
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
 import app.tandemforactual.ui.feature.activity.components.rememberActivityQuickFilters
@@ -100,7 +101,6 @@ internal fun ActivitySearchScreen(
 ) {
     val scope = rememberCoroutineScope()
     var search by rememberSaveable { mutableStateOf(state.activitySearchQuery) }
-    val savedSearches = mobileSession.planning.savedSearches
     val saveSearch = rememberSaveActivitySearchState()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
@@ -131,9 +131,8 @@ internal fun ActivitySearchScreen(
             )
             ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
             if (filters.isNotEmpty()) ActivitySearchFilterChips(filters) { state.activitySearchFilters = filters - it }
-            if (selection.selectionMode) {
-                mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
-            }
+            val writeError = mobileSession.transactionWriteMessage.takeIf { selection.selectionMode }
+            writeError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             ActivitySearchResults(
                 state,
                 mobileSession,
@@ -151,11 +150,7 @@ internal fun ActivitySearchScreen(
         }
         ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedMatches.indices, evaluation.sortedMatches.records)
     }
-    SaveActivitySearchSheet(saveSearch) { name ->
-        val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
-        val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
-        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
-    }
+    ActivitySaveSearchSheet(state, mobileSession, scope, saveSearch, search, filters)
     ActivitySearchBulkActions(state, mobileSession, selection, searchableRecords)
 }
 
@@ -448,5 +443,22 @@ private fun SearchQueryChangedEffect(
             shownQuery = search to filters
             resultsListState.scrollToItem(0)
         }
+    }
+}
+
+@Composable
+private fun ActivitySaveSearchSheet(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    saveSearch: SaveActivitySearchState,
+    search: String,
+    filters: List<ActivitySearchFilter>,
+) {
+    val savedSearches = mobileSession.planning.savedSearches
+    SaveActivitySearchSheet(saveSearch) { name ->
+        val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
+        val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
+        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
     }
 }
