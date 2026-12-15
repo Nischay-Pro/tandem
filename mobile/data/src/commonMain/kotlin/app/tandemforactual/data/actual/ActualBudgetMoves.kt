@@ -92,20 +92,41 @@ fun ActualBudgetEdits.moveMoney(
     if (fromCategoryId == toCategoryId) fail("Choose two different categories")
     if (tracking()) fail("Money can only be moved in an envelope budget")
     val cats = monthCategories(month)
-    val source = cats.firstOrNull { it.value("id") == fromCategoryId }
-    val destination = cats.firstOrNull { it.value("id") == toCategoryId }
-    if ((source == null && fromCategoryId != ACTUAL_TO_BUDGET_ID) || (destination == null && toCategoryId != ACTUAL_TO_BUDGET_ID)) {
-        refuse(CATEGORY_MISSING, MOVE_CATEGORY_MISSING)
-    }
+    val source = moveSide(cats, fromCategoryId)
+    val destination = moveSide(cats, toCategoryId)
     if (source != null && destination != null) checkMoveBetween(source, destination, amount)
-    val moved = if (source == null) amount.coerceAtMost(monthData(month).value("toBudget") as Long? ?: 0L).coerceAtLeast(0L) else amount
+    val moved = if (source == null) toBudgetCap(month, amount) else amount
+    checkMoveLimits(source, destination, moved)
+    source?.let { setBudget(month, fromCategoryId, budgeted(it) - moved) }
+    destination?.let { setBudget(month, toCategoryId, budgeted(it) + moved) }
+    if (source != null) addMovementNote(month, MovedMoney(fromCategoryId, toCategoryId, moved, 0L, 0L, noteAmount))
+}
+
+/** The category [id] names in this month, or null for To budget; any other id is refused. */
+private fun moveSide(
+    categories: List<JsonObject>,
+    id: String,
+): JsonObject? {
+    val category = categories.firstOrNull { it.value("id") == id }
+    if (category == null && id != ACTUAL_TO_BUDGET_ID) refuse(CATEGORY_MISSING, MOVE_CATEGORY_MISSING)
+    return category
+}
+
+/** Actual's `transferAvailable` cap: no more than To budget has, and nothing when it has none. */
+private fun ActualBudgetEdits.toBudgetCap(
+    month: String,
+    amount: Long,
+): Long = amount.coerceAtMost(monthData(month).value("toBudget") as Long? ?: 0L).coerceAtLeast(0L)
+
+private fun checkMoveLimits(
+    source: JsonObject?,
+    destination: JsonObject?,
+    moved: Long,
+) {
     if (budgeted(destination) > MAX_BUDGET_AMOUNT_MINOR - moved) refuse(OVER_LIMIT, MOVE_OVER_LIMIT)
     if (budgeted(source) < moved - MAX_BUDGET_AMOUNT_MINOR) {
         refuse("The source category would go below the minimum budget amount", MOVE_UNDER_LIMIT)
     }
-    source?.let { setBudget(month, fromCategoryId, budgeted(it) - moved) }
-    destination?.let { setBudget(month, toCategoryId, budgeted(it) + moved) }
-    if (source != null) addMovementNote(month, MovedMoney(fromCategoryId, toCategoryId, moved, 0L, 0L, noteAmount))
 }
 
 private fun checkMoveBetween(

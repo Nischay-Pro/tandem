@@ -46,11 +46,12 @@ internal fun JsonObject.undoneMove(): MovedMoney? {
     val returnedFrom = stringValue(FROM_CATEGORY_ID_FIELD)
     val returnedTo = stringValue(TO_CATEGORY_ID_FIELD)
     val amount = this[AMOUNT_MINOR_FIELD]?.jsonPrimitive?.longOrNull
-    return if (restore.isEmpty() || returnedFrom == null || returnedTo == null || amount == null) {
+    val sides = if (returnedFrom != null && returnedTo != null) returnedFrom to returnedTo else null
+    return if (restore.isEmpty() || sides == null || amount == null) {
         null
     } else {
-        val fromAssigned = restore[returnedTo] ?: 0L
-        MovedMoney(returnedTo, returnedFrom, amount, fromAssigned, restore[returnedFrom] ?: 0L, optionalString(NOTE_AMOUNT_FIELD))
+        val (from, to) = sides
+        MovedMoney(to, from, amount, restore[to] ?: 0L, restore[from] ?: 0L, optionalString(NOTE_AMOUNT_FIELD))
     }
 }
 
