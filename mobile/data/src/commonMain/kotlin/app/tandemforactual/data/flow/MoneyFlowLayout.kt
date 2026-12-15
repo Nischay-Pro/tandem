@@ -1,19 +1,48 @@
 package app.tandemforactual.data.flow
 
+/** Where a node's label sits: before its bar in the first column, after it in the last, above it in between. */
+enum class FlowLabelSide {
+    START,
+    END,
+    ABOVE,
+}
+
+/** A rectangle in the chart, in pixels. */
+data class FlowRect(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    fun contains(
+        x: Float,
+        y: Float,
+    ): Boolean = x in left..right && y in top..bottom
+}
+
+/** A measured label, in pixels. */
+data class FlowSize(
+    val width: Float,
+    val height: Float,
+)
+
 /**
- * The room a money flow chart has, in pixels. Each column is [width] divided by the number of columns: its node bar on
- * the left and the node labels beside it. [labelHeights] is the height each node's label needs, so no two labels overlap.
+ * The room a money flow chart has, in pixels: bars start at [leading] and sit [pitch] apart, and each node's measured
+ * label in [labels] is placed [labelGap] from its bar, beside it in the outer columns and above it in the others.
  */
 data class FlowLayoutSpec(
     val width: Float,
     val height: Float,
+    val leading: Float,
+    val pitch: Float,
     val nodeWidth: Float,
     val nodeGap: Float,
     val minBarHeight: Float,
-    val labelHeights: Map<String, Float>,
+    val labelGap: Float,
+    val labels: Map<String, FlowSize>,
 )
 
-/** Where a node sits: its bar from [top] to [bottom] inside the slot its label also needs. */
+/** Where a node sits: its bar from [top] to [bottom] and its [label], both inside the slot from [slotTop] to [slotBottom]. */
 data class FlowNodeBox(
     val id: String,
     val column: Int,
@@ -22,9 +51,9 @@ data class FlowNodeBox(
     val bottom: Float,
     val slotTop: Float,
     val slotBottom: Float,
-) {
-    val center: Float get() = (slotTop + slotBottom) / 2f
-}
+    val side: FlowLabelSide,
+    val label: FlowRect,
+)
 
 /**
  * One ribbon of a link, from ([x0], [y0]) to ([x1], [y1]) along its top edge and [thickness] deep. A link that skips a
@@ -69,12 +98,22 @@ sealed interface FlowHit {
 class FlowLayout(
     val width: Float,
     val height: Float,
-    val pitch: Float,
     val nodeWidth: Float,
     val nodes: List<FlowNodeBox>,
     val bands: List<FlowBand>,
-    private val labelHeights: Map<String, Float>,
 ) {
+    /** The area that selects [box]: its bar's column of the slot, widened by [slop], and its label. */
+    fun target(
+        box: FlowNodeBox,
+        slop: Float,
+    ): FlowRect =
+        FlowRect(
+            minOf(box.left - slop, box.label.left),
+            minOf(box.slotTop, box.label.top),
+            maxOf(box.left + nodeWidth + slop, box.label.right),
+            maxOf(box.slotBottom, box.label.bottom),
+        )
+
     /** The node under ([x], [y]), its bar or label, or else the thinnest band within [slop] of it. */
     fun hit(
         x: Float,
@@ -83,10 +122,8 @@ class FlowLayout(
     ): FlowHit? {
         nodes
             .firstOrNull { box ->
-                val label = (labelHeights[box.id] ?: 0f) / 2f
-                val onBar = x >= box.left - slop && x <= box.left + nodeWidth + slop && y >= box.slotTop && y <= box.slotBottom
-                val onLabel = x > box.left + nodeWidth && x < box.left + pitch && y >= box.center - label && y <= box.center + label
-                onBar || onLabel
+                val bar = FlowRect(box.left - slop, box.slotTop, box.left + nodeWidth + slop, box.slotBottom)
+                bar.contains(x, y) || box.label.contains(x, y)
             }?.let { return FlowHit.Node(it.id) }
         return bands
             .filter { band ->
@@ -101,13 +138,57 @@ private class LayoutNode(
     val id: String,
     val column: Int,
     val hop: Boolean,
+    val side: FlowLabelSide,
+    val label: FlowSize,
 ) {
     var value = 0L
-    var slot = 0f
     var bar = 0f
+    var slot = 0f
     var top = 0f
+    var barTop = 0f
     var inOffset = 0f
     var outOffset = 0f
+
+    fun barAt(
+        scale: Float,
+        spec: FlowLayoutSpec,
+    ): Float = if (hop) value * scale else maxOf(value * scale, spec.minBarHeight)
+
+    /** The height this node needs at [scale]: its bar, and room for its label beside or above it. */
+    fun slotAt(
+        scale: Float,
+        spec: FlowLayoutSpec,
+    ): Float {
+        val bar = barAt(scale, spec)
+        return when {
+            hop -> bar
+            side == FlowLabelSide.ABOVE -> label.height + spec.labelGap + bar
+            else -> maxOf(bar, label.height)
+        }
+    }
+
+    fun box(spec: FlowLayoutSpec): FlowNodeBox {
+        val left = spec.leading + column * spec.pitch
+        val middle = barTop + bar / 2f
+        val half = label.height / 2f
+        val rect =
+            when (side) {
+                FlowLabelSide.START -> {
+                    FlowRect(left - spec.labelGap - label.width, middle - half, left - spec.labelGap, middle + half)
+                }
+
+                FlowLabelSide.END -> {
+                    val start = left + spec.nodeWidth + spec.labelGap
+                    FlowRect(start, middle - half, start + label.width, middle + half)
+                }
+
+                FlowLabelSide.ABOVE -> {
+                    val center = left + spec.nodeWidth / 2f
+                    FlowRect(center - label.width / 2f, top, center + label.width / 2f, top + label.height)
+                }
+            }
+        return FlowNodeBox(id, column, left, barTop, barTop + bar, top, top + slot, side, rect)
+    }
 }
 
 private class Segment(
@@ -117,60 +198,66 @@ private class Segment(
     val amount: Long,
 )
 
+/** The first column's labels sit before their bars and the last column's after, outside the ribbons; the rest above. */
+private fun labelSide(
+    column: Int,
+    columns: Int,
+): FlowLabelSide =
+    when (column) {
+        columns - 1 -> FlowLabelSide.END
+        0 -> FlowLabelSide.START
+        else -> FlowLabelSide.ABOVE
+    }
+
 /**
  * Lays [flow] out in [spec]: one column per layer, nodes stacked in order and centred, bars sized by value and every
- * slot at least as tall as its label. Links that skip a column pass through a hidden slot in each column between.
+ * slot tall enough for its label. Links that skip a column pass through a hidden slot in each column between.
  */
 fun layoutMoneyFlow(
     flow: MoneyFlow,
     spec: FlowLayoutSpec,
 ): FlowLayout {
-    val columnOf =
+    val layers =
         flow.nodes
             .map { it.layer }
             .distinct()
             .sorted()
-            .withIndex()
-            .associate { it.value to it.index }
-    val columns = columnOf.size.coerceAtLeast(1)
     val nodes = LinkedHashMap<String, LayoutNode>()
-    flow.nodes.forEach { nodes[it.id] = LayoutNode(it.id, columnOf.getValue(it.layer), hop = false) }
+    flow.nodes.forEach {
+        val column = layers.indexOf(it.layer)
+        nodes[it.id] = LayoutNode(it.id, column, false, labelSide(column, layers.size), spec.labels[it.id] ?: NO_LABEL)
+    }
     val segments = segments(flow, nodes)
     segments.forEach { segment ->
         segment.from.value = maxOf(segment.from.value, segments.filter { it.from == segment.from }.sumOf { it.amount })
         segment.to.value = maxOf(segment.to.value, segments.filter { it.to == segment.to }.sumOf { it.amount })
     }
     val byColumn = nodes.values.groupBy { it.column }.values
-    val minSlot = { node: LayoutNode -> if (node.hop) 0f else maxOf(spec.labelHeights[node.id] ?: 0f, spec.minBarHeight) }
-    val needed =
-        byColumn.maxOfOrNull { column -> column.sumOf { minSlot(it).toDouble() }.toFloat() + spec.nodeGap * (column.size - 1) } ?: 0f
+    val needed = byColumn.maxOfOrNull { column -> stacked(column, 0f, spec) } ?: 0f
     val height = maxOf(spec.height, needed / ROOM_FOR_BARS)
-    val scale =
-        byColumn.minOfOrNull { column -> columnScale(column, height - spec.nodeGap * (column.size - 1), minSlot) }?.takeIf {
-            it <
-                Float.MAX_VALUE
-        }
-            ?: 0f
-    val pitch = spec.width / columns
+    val scale = byColumn.minOfOrNull { columnScale(it, height, spec) }?.takeIf { it < Float.MAX_VALUE } ?: 0f
     byColumn.forEach { column ->
         column.forEach { node ->
-            node.bar = if (node.hop) node.value * scale else maxOf(node.value * scale, spec.minBarHeight)
-            node.slot = maxOf(node.bar, minSlot(node))
+            node.bar = node.barAt(scale, spec)
+            node.slot = node.slotAt(scale, spec)
         }
-        var y = (height - column.sumOf { it.slot.toDouble() }.toFloat() - spec.nodeGap * (column.size - 1)) / 2f
+        var y = (height - stacked(column, scale, spec)) / 2f
         column.forEach { node ->
             node.top = y
+            node.barTop = if (node.side == FlowLabelSide.ABOVE) y + node.slot - node.bar else y + (node.slot - node.bar) / 2f
             y += node.slot + spec.nodeGap
         }
     }
-    val bands = bands(segments, scale, pitch, spec.nodeWidth)
-    val boxes =
-        nodes.values.filterNot { it.hop }.map { node ->
-            val barTop = node.top + (node.slot - node.bar) / 2f
-            FlowNodeBox(node.id, node.column, node.column * pitch, barTop, barTop + node.bar, node.top, node.top + node.slot)
-        }
-    return FlowLayout(spec.width, height, pitch, spec.nodeWidth, boxes, bands, spec.labelHeights)
+    val bands = bands(segments, scale, spec)
+    return FlowLayout(spec.width, height, spec.nodeWidth, nodes.values.filterNot { it.hop }.map { it.box(spec) }, bands)
 }
+
+/** A column's height at [scale]: its slots and the gaps between them. */
+private fun stacked(
+    column: List<LayoutNode>,
+    scale: Float,
+    spec: FlowLayoutSpec,
+): Float = column.sumOf { it.slotAt(scale, spec).toDouble() }.toFloat() + spec.nodeGap * (column.size - 1)
 
 /** Each link as segments between neighbouring columns, adding a hidden hop node in every column a link skips. */
 private fun segments(
@@ -183,24 +270,24 @@ private fun segments(
         val path =
             listOf(from) +
                 (from.column + 1 until to.column).map { column ->
-                    LayoutNode("hop:$index:$column", column, hop = true).also { nodes[it.id] = it }
+                    LayoutNode("hop:$index:$column", column, true, FlowLabelSide.END, NO_LABEL).also { nodes[it.id] = it }
                 } + to
         path.zipWithNext().map { (a, b) -> Segment(index, a, b, link.amount) }
     }
 
-/** The largest pixels-per-unit at which a column's slots fit [room], found by halving. */
+/** The largest pixels-per-unit at which a column fits [height], found by halving. */
 private fun columnScale(
     column: List<LayoutNode>,
-    room: Float,
-    minSlot: (LayoutNode) -> Float,
+    height: Float,
+    spec: FlowLayoutSpec,
 ): Float {
     val total = column.sumOf { it.value }.toFloat()
     if (total <= 0f) return Float.MAX_VALUE
     var low = 0f
-    var high = room / total
+    var high = height / total
     repeat(SOLVE_STEPS) {
         val scale = (low + high) / 2f
-        if (column.sumOf { maxOf(it.value * scale, minSlot(it)).toDouble() } <= room) low = scale else high = scale
+        if (stacked(column, scale, spec) <= height) low = scale else high = scale
     }
     return low
 }
@@ -209,10 +296,9 @@ private fun columnScale(
 private fun bands(
     segments: List<Segment>,
     scale: Float,
-    pitch: Float,
-    nodeWidth: Float,
+    spec: FlowLayoutSpec,
 ): List<FlowBand> {
-    val center = { node: LayoutNode -> node.top + node.slot / 2f }
+    val center = { node: LayoutNode -> node.barTop + node.bar / 2f }
     segments.forEach { segment ->
         segment.from.outOffset = (segment.from.bar - segments.filter { it.from == segment.from }.sumOf { it.amount } * scale) / 2f
         segment.to.inOffset = (segment.to.bar - segments.filter { it.to == segment.to }.sumOf { it.amount } * scale) / 2f
@@ -220,24 +306,27 @@ private fun bands(
     val sourceY = HashMap<Segment, Float>()
     val targetY = HashMap<Segment, Float>()
     segments.groupBy { it.from }.forEach { (node, out) ->
-        var y = node.top + (node.slot - node.bar) / 2f + node.outOffset
+        var y = node.barTop + node.outOffset
         out.sortedBy { center(it.to) }.forEach {
             sourceY[it] = y
             y += it.amount * scale
         }
     }
     segments.groupBy { it.to }.forEach { (node, into) ->
-        var y = node.top + (node.slot - node.bar) / 2f + node.inOffset
+        var y = node.barTop + node.inOffset
         into.sortedBy { center(it.from) }.forEach {
             targetY[it] = y
             y += it.amount * scale
         }
     }
     return segments.map { segment ->
-        val x0 = segment.from.column * pitch + if (segment.from.hop) 0f else nodeWidth
-        FlowBand(segment.link, x0, sourceY.getValue(segment), segment.to.column * pitch, targetY.getValue(segment), segment.amount * scale)
+        val x0 = spec.leading + segment.from.column * spec.pitch + if (segment.from.hop) 0f else spec.nodeWidth
+        val x1 = spec.leading + segment.to.column * spec.pitch
+        FlowBand(segment.link, x0, sourceY.getValue(segment), x1, targetY.getValue(segment), segment.amount * scale)
     }
 }
+
+private val NO_LABEL = FlowSize(0f, 0f)
 
 private const val SOLVE_STEPS = 40
 

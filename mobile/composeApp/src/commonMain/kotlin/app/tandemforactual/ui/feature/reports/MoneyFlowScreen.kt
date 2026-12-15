@@ -37,8 +37,10 @@ import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowNodeKind
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.cashFlowSankey
+import app.tandemforactual.data.flow.foldThinNodes
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -188,12 +190,13 @@ private fun MoneyFlowContent(
     format: MoneyFlowFormat,
     onOpen: (List<FlowFilter>) -> Unit,
 ) {
-    var selection by remember(flow) { mutableStateOf<FlowHit?>(null) }
-    val words = moneyFlowWords(flow, format)
+    val shown = remember(flow) { foldThinNodes(flow, THIN_NODE_SHARE, perGroup = true) }
+    var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
+    val words = moneyFlowWords(shown, format)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         MoneyFlowTotals(flow, format, onOpen)
-        MoneyFlowChart(flow, words, selection, { selection = it }, CHART_HEIGHT)
-        MoneyFlowSelection(flow, words, selection, format, onOpen)
+        MoneyFlowChart(shown, words, selection, { selection = it }, CHART_HEIGHT)
+        MoneyFlowSelection(shown, words, selection, format, onOpen)
     }
 }
 
@@ -210,7 +213,7 @@ internal fun MoneyFlowTotals(
     val income = flow.links.filter { it.to == hub }.sumOf { it.amount } - overspent
     val spent = flow.links.filter { it.from == hub }.sumOf { it.amount } - saved
     val palette = tandemPalette
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         MoneyFlowTotal(stringResource(Res.string.money_flow_node_income), income, format, palette.text, Modifier.weight(1f)) {
             onOpen(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")))
         }
@@ -243,11 +246,11 @@ private fun MoneyFlowTotal(
             Modifier
         } else {
             Modifier
-                .clip(RoundedCornerShape(TandemShapes.medium))
+                .clip(RoundedCornerShape(TandemShapes.small))
                 .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.report_view_transactions), onClick = onClick)
         }
     Column(
-        modifier.heightIn(min = MIN_TOUCH_TARGET).then(open),
+        modifier.heightIn(min = MIN_TOUCH_TARGET).then(open).padding(TandemSpacing.extraSmall),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {

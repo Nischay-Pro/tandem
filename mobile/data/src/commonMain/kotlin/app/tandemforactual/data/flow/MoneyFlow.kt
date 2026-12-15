@@ -128,18 +128,6 @@ class MoneyFlow(
             else -> FlowTone.INCOME
         }
 
-    /** The node whose colour a band takes: money leaving a hub takes where it goes, everything else where it came from. */
-    fun bandColorNode(link: FlowLink): FlowNode {
-        val source = byId.getValue(link.from)
-        val target = byId.getValue(link.to)
-        return when {
-            source.negative -> source
-            tone(target) == FlowTone.SAVED || tone(target) == FlowTone.NEGATIVE -> target
-            tone(source) == FlowTone.HUB -> target
-            else -> source
-        }
-    }
-
     /** Which of the chart's series colours a node uses, by the order its group or account first appears. */
     fun colorIndex(node: FlowNode): Int = node.colorKey?.let(colorKeys::get) ?: 0
 
@@ -232,17 +220,27 @@ internal class FlowGraph {
         nodes.keys.retainAll(used)
     }
 
-    /** Folds the smallest nodes of each column into Other until no column has more than [topN] ordinary and Other nodes. */
+    /**
+     * Folds the smallest nodes of each column into Other until no column has more than [topN] ordinary and Other nodes,
+     * and folds nodes worth less than [minValue] when they share their Other with another such node or an existing one.
+     */
     fun groupOther(
         topN: Int,
         perGroup: Boolean,
+        minValue: Long = 0L,
     ) {
         FlowLayer.entries.forEach { layer ->
             while (true) {
                 val column = nodes.values.filter { it.layer == layer }
                 val ordinary = column.filter { it.kind in GROUPABLE_KINDS && !it.negative }
-                if (ordinary.isEmpty() || ordinary.size + column.count { it.kind == FlowNodeKind.OTHER } <= topN) break
-                moveToOther(ordinary.minBy { value(it.id) }, perGroup)
+                val smallest = ordinary.minByOrNull { value(it.id) } ?: break
+                val crowded = ordinary.size + column.count { it.kind == FlowNodeKind.OTHER } > topN
+                val other = otherId(smallest, perGroup)
+                val thin =
+                    value(smallest.id) < minValue &&
+                        (other in nodes || ordinary.any { it != smallest && value(it.id) < minValue && otherId(it, perGroup) == other })
+                if (!crowded && !thin) break
+                moveToOther(smallest, perGroup)
             }
         }
     }
@@ -256,8 +254,18 @@ internal class FlowGraph {
         val other = nodes[otherId] ?: flowNode(otherId, FlowNodeKind.OTHER, node.layer, "", null)
         val touching = links.entries.filter { it.key.first == node.id || it.key.second == node.id }.map { it.key to it.value }
         touching.forEach { links.remove(it.first) }
-        nodes.remove(node.id)
-        nodes[otherId] = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount, node.recordId))
+        val grouped = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount, node.recordId))
+        val existing = otherId in nodes
+        val order =
+            nodes.values.mapNotNull {
+                when (it.id) {
+                    otherId -> grouped
+                    node.id -> grouped.takeUnless { existing }
+                    else -> it
+                }
+            }
+        nodes.clear()
+        order.forEach { nodes[it.id] = it }
         touching.forEach { (key, value) ->
             when {
                 key.second == node.id -> if (key.first != otherId) link(key.first, otherId, value)

@@ -54,15 +54,6 @@ class MoneyFlowTest {
     }
 
     @Test
-    fun bandsTakeTheColourOfTheSideThatMatters() {
-        assertEquals(pay, flow.bandColorNode(FlowLink("pay", "salary", 1)))
-        assertEquals(back, flow.bandColorNode(FlowLink("back", "hub", 1)))
-        assertEquals(saved, flow.bandColorNode(FlowLink("hub", "saved", 1)))
-        assertEquals(home, flow.bandColorNode(FlowLink("hub", "home", 1)))
-        assertEquals(home, flow.bandColorNode(FlowLink("home", "rent", 1)))
-    }
-
-    @Test
     fun nodesAndBandsOpenTheTransactionsBehindThem() {
         assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p1"), "pay")), flow.filters(pay))
         assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c1"), "salary")), flow.filters(salary))
