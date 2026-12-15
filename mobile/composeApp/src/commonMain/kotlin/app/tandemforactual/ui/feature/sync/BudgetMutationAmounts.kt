@@ -66,6 +66,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_title_show
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_switch_budget_type
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_rollover
+import app.tandemforactual.ui.generated.resources.sync_mutation_to_budget_cap
 import app.tandemforactual.ui.generated.resources.sync_mutation_to_category
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -144,6 +145,14 @@ private class MoveSide(
     val restored: Long?,
     val change: Long,
 )
+
+/** For a move out of To budget, that Actual moves no more than To budget has when it arrives. */
+@Composable
+internal fun toBudgetCapNote(mutation: QueuedBudgetReorder?): String? {
+    val payload = mutation?.takeIf { it.kind == BudgetReorderKind.MOVE_BUDGET_MONEY }?.let(::mutationPayload)
+    val fromToBudget = payload?.stringValue(FROM_CATEGORY_ID_FIELD) == TO_BUDGET_ID && payload?.undoneMove() == null
+    return if (fromToBudget) stringResource(Res.string.sync_mutation_to_budget_cap) else null
+}
 
 @Composable
 internal fun budgetMutationTitle(

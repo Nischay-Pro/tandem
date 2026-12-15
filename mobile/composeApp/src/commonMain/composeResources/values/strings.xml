@@ -6086,6 +6086,7 @@
     <string name="sync_mutation_title_switch_budget_type">Switch budget type</string>
     <string name="sync_mutation_title_update_payee">Update payee · %1$s</string>
     <string name="sync_mutation_title_update_rollover">Update overspending rollover · %1$s</string>
+    <string name="sync_mutation_to_budget_cap">If To budget has less than this when the change reaches Actual, only what it has moves.</string>
     <string name="sync_mutation_to_category">To category</string>
     <string name="sync_mutation_transactions_fallback">transactions</string>
     <string name="sync_mutation_unlock_first">Unlock this budget before Tandem can refresh or try again.</string>

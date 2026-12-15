@@ -150,6 +150,7 @@ private fun BudgetMutationReviewContent(
         changeTitle,
         budgetMutationLastSyncedAssignment(mutation, operation, state, mobileSession),
         budgetMutationAmountChanges(mutation, state, mobileSession),
+        toBudgetCapNote(mutation),
     )
     BudgetMutationReasonCard(
         title =

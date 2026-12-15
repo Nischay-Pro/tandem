@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import app.tandemforactual.data.actual.MovedMoney
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.TO_BUDGET_ID
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
@@ -81,6 +83,10 @@ internal fun moneyMove(
     }
 }
 
+/** How a move's amount is written into the month's note: the app's format, but always with every decimal, since it stays in Actual. */
+internal fun noteAmountFormat(settings: BudgetDisplaySettings?): (Long) -> String =
+    { minorUnits -> formatCurrency(minorUnits, settings?.copy(hideFraction = false)) }
+
 /** Queues [move] like any other budget change, so it syncs, and its undo, the same way. */
 internal suspend fun TandemMobileSession.applyMoneyMove(
     target: BudgetMonthTarget,
@@ -146,8 +152,9 @@ internal class MoveMoneyChoices(
         fromId: String,
         toId: String,
         requestedMinor: Long?,
-        formatAmount: (Long) -> String,
-    ): MoneyMove.Between? = moneyMove(fromId, toId, requestedMinor, ::assigned, item(TO_BUDGET_ID)?.balanceMinor, formatAmount)
+        settings: BudgetDisplaySettings?,
+    ): MoneyMove.Between? =
+        moneyMove(fromId, toId, requestedMinor, ::assigned, item(TO_BUDGET_ID)?.balanceMinor, noteAmountFormat(settings))
 
     /** Every choice but [id], which the other side already holds. */
     fun excluding(id: String): Pair<List<SelectorItem>, List<SelectorGroup>> =

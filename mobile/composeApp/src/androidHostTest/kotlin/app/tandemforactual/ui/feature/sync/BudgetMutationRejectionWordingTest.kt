@@ -82,4 +82,34 @@ class BudgetMutationRejectionWordingTest {
     fun onlyAChangeActualRefusedSaysActualRejectedIt() {
         assertEquals("Actual rejected this change. The previous value is unchanged.", wording(OPERATION_REJECTED_ERROR_CODE).first)
     }
+
+    @Test
+    fun onlyAMoveOutOfToBudgetSaysActualMayMoveLess() {
+        fun move(payload: String) =
+            QueuedBudgetReorder(
+                "budget-1",
+                "budget-2026-11",
+                BudgetReorderKind.MOVE_BUDGET_MONEY,
+                "a:b",
+                null,
+                emptyList(),
+                null,
+                payloadJson = payload,
+            )
+        var notes = emptyList<String?>()
+        composeTestRule.setContent {
+            notes =
+                listOf(
+                    toBudgetCapNote(move("""{"month":"2026-11","fromCategoryId":"to-budget","toCategoryId":"b","amountMinor":5}""")),
+                    toBudgetCapNote(move("""{"month":"2026-11","fromCategoryId":"a","toCategoryId":"to-budget","amountMinor":5}""")),
+                    toBudgetCapNote(null),
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            listOf("If To budget has less than this when the change reaches Actual, only what it has moves.", null, null),
+            notes,
+        )
+    }
 }
