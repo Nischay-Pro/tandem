@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -269,12 +271,13 @@ internal fun TransactionFormDatePicker(
 internal fun List<LiveAccountSummary>.isOffBudget(accountId: String?): Boolean = firstOrNull { it.id == accountId }?.offBudget == true
 
 /** The transaction's tools side by side under the amount: split, and on a new transaction, receipt scanning. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TransactionToolsRow(content: @Composable RowScope.() -> Unit) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         content = content,
     )
 }

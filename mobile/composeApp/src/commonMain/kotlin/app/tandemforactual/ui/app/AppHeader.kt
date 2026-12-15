@@ -182,6 +182,10 @@ private fun StandardAppHeader(
     onBudget: () -> Unit,
     actions: @Composable () -> Unit,
 ) {
+    if (route == AppRoute.HOME) {
+        HomeAppHeader(headerTitle, headerMinHeight, onOpenMenu, onBudget, actions)
+        return
+    }
     val palette = tandemPalette
     Row(
         modifier =
@@ -199,7 +203,7 @@ private fun StandardAppHeader(
         HeaderMenuButton(route, mode, onOpenMenu)
         Box(Modifier.weight(1f).padding(end = TandemSpacing.small), contentAlignment = Alignment.CenterStart) {
             if (headerTitle.isNotBlank()) {
-                HeaderTitle(headerTitle, route.isTab(mode) && route != AppRoute.ACCOUNTS, route.isBeta(), onBudget)
+                HeaderTitle(headerTitle, choosesBudget = false, route.isBeta(), onBudget)
             }
         }
         actions()
@@ -216,9 +220,9 @@ internal fun headerTitleSize(): TextUnit {
 
 private const val HEADER_TITLE_MAX_FONT_SCALE = 1.5f
 
-/** The route's title; on a tab it opens the budget picker, with a chevron that says so. */
+/** The route's title; when it names the budget it opens the budget picker, with a chevron that says so. */
 @Composable
-private fun HeaderTitle(
+internal fun HeaderTitle(
     title: String,
     choosesBudget: Boolean,
     beta: Boolean,
@@ -295,7 +299,7 @@ private fun appHeaderTitle(
             stringResource(Res.string.header_add_transaction)
         }
 
-        AppRoute.BUDGET -> {
+        AppRoute.HOME, AppRoute.BUDGET -> {
             state.selectedBudget.ifBlank { stringResource(Res.string.header_choose_a_budget) }
         }
 

@@ -75,7 +75,7 @@ internal fun AccountDetailScreen(
     val balanceUpdate = remember { mutableStateOf(false) }
     val statementImport = rememberStatementImportState(state, liveAccount)
     val pickStatementFile = rememberStatementFilePicker { file -> statementImport.onFilePicked(file, state, liveAccount) }
-    StatementImportEffects(statementImport, state, mobileSession, liveAccount)
+    StatementImportEffects(statementImport, state, mobileSession, liveAccount, pickStatementFile)
     AccountActivityEffects(activity, state, mobileSession, liveAccount, merchantIconMatcher)
     AccountDetailScrollRestoreEffect(scrollRestore, isForegroundRoute, accountName, activity.activity.size, routeScrollState)
     val review = rememberToApprove(state, mobileSession, liveAccount?.id)

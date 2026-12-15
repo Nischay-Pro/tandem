@@ -155,6 +155,8 @@ internal class AppState :
     var pendingReceiptPhoto by mutableStateOf<String?>(null)
     var pendingOrderText by mutableStateOf<String?>(null)
     var pendingStatementFile by mutableStateOf<PickedStatementFile?>(null)
+    var choosingStatementAccount by mutableStateOf(false)
+    var statementPickAccountId by mutableStateOf<String?>(null)
     var reportsMonthId by mutableStateOf(currentMonthId())
     var selectedReportKindName by mutableStateOf(ReportKind.SPENDING_BY_CATEGORY.name)
     var reportsBudgetId by mutableStateOf("")
@@ -384,8 +386,17 @@ internal class AppState :
     val scrollPositions = mutableMapOf<String, Int>()
     val lazyScrollPositions = mutableMapOf<String, Pair<Int, Int>>()
 
+    /** A statement shared, dropped or picked before its account: it replaces any account choice still waiting. */
+    fun offerStatementFile(file: PickedStatementFile) {
+        pendingStatementFile = file
+        choosingStatementAccount = false
+        statementPickAccountId = null
+    }
+
     fun clearBudgetSession() {
         selectedBudget = ""
+        choosingStatementAccount = false
+        statementPickAccountId = null
         selectedBudgetId = ""
         selectedBudgetEncrypted = false
         cachedBudgetCatalogJson = ""

@@ -66,9 +66,9 @@ import app.tandemforactual.ui.generated.resources.budget_template_name_placehold
 import app.tandemforactual.ui.generated.resources.budget_templates_none
 import app.tandemforactual.ui.generated.resources.budget_templates_replace_message
 import app.tandemforactual.ui.generated.resources.budget_templates_too_many
-import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -171,7 +171,7 @@ private fun BudgetTemplatesSheetCard(
                 title = stringResource(Res.string.budget_plan_templates),
                 onClose = onDismiss,
                 enabled = !mobileSession.isPerformingBudgetAction,
-                leadingIcon = Lucide.CalendarDays,
+                leadingIcon = Lucide.NotepadText,
             )
         },
     ) {
@@ -257,7 +257,7 @@ private fun BudgetTemplateCard(
             ListRow(
                 template.name,
                 subtitle = categoryCountLabel(template.assignments.size).resolve(),
-                leading = RowLeading.Icon(Lucide.CalendarDays),
+                leading = RowLeading.Icon(Lucide.NotepadText),
             )
             Row(
                 Modifier.fillMaxWidth(),

@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -11,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
@@ -20,6 +20,8 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
@@ -29,8 +31,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.TandemMotion
-import app.tandemforactual.ui.design.theme.TandemShapes
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptPhotoViewer
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromOrder
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
@@ -67,6 +67,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun rememberTransactionReceiptScan(
     state: AppState,
     mobileSession: TandemMobileSession,
+    isForeground: Boolean,
     onScanRequested: () -> Unit,
 ): TransactionReceiptScanState {
     val scan = remember { TransactionReceiptScanState() }
@@ -103,13 +104,9 @@ internal fun rememberTransactionReceiptScan(
                     }
             }
         }
-    LaunchedEffect(state.receiptScanRequested) {
-        if (state.receiptScanRequested) {
-            state.receiptScanRequested = false
-            delay(TandemMotion.ROUTE_MILLIS.toLong())
-            onScanRequested()
-            scan.start()
-        }
+    ReceiptScanRequestEffect(state, isForeground) {
+        onScanRequested()
+        scan.openScanner()
     }
     LaunchedEffect(state.pendingReceiptPhoto) {
         val photo = state.pendingReceiptPhoto ?: return@LaunchedEffect
@@ -120,6 +117,32 @@ internal fun rememberTransactionReceiptScan(
     }
     SharedOrderEffect(state, mobileSession, scan)
     return scan
+}
+
+/**
+ * Takes a scan asked for from outside the form, only in the add form on top, so a form left underneath never opens the
+ * scanner too. The request is taken at once and the scanner opens after the form has finished arriving.
+ */
+@Composable
+internal fun ReceiptScanRequestEffect(
+    state: AppState,
+    isForeground: Boolean,
+    onOpen: () -> Unit,
+) {
+    var taken by remember { mutableStateOf(false) }
+    val open by rememberUpdatedState(onOpen)
+    LaunchedEffect(state.receiptScanRequested, isForeground) {
+        if (state.receiptScanRequested && isForeground) {
+            state.receiptScanRequested = false
+            taken = true
+        }
+    }
+    LaunchedEffect(taken) {
+        if (!taken) return@LaunchedEffect
+        delay(TandemMotion.ROUTE_MILLIS.toLong())
+        taken = false
+        open()
+    }
 }
 
 /** Fills the form from an order confirmation or e-receipt shared into Tandem, keeping its items for a split. */
@@ -152,18 +175,12 @@ internal fun TransactionReceiptScanButton(
     scan: TransactionReceiptScanState,
     onBeforeScan: () -> Unit,
 ) {
-    val palette = tandemPalette
     Box {
-        TandemIconButton(
-            Lucide.Scan,
-            contentDescription =
-                stringResource(if (scan.scanningReceipt) Res.string.transactions_reading_receipt else Res.string.transactions_scan_receipt),
-            sizeDp = 48,
+        TandemActionButton(
+            stringResource(if (scan.scanningReceipt) Res.string.transactions_reading_receipt else Res.string.transactions_scan_receipt),
+            TandemActionButtonTone.NEUTRAL,
+            icon = Lucide.Scan,
             enabled = !scan.scanningReceipt,
-            tint = if (scan.scanningReceipt) palette.muted else palette.text,
-            containerColor = palette.surface,
-            borderColor = palette.border,
-            shape = RoundedCornerShape(TandemShapes.medium),
         ) {
             onBeforeScan()
             scan.start()

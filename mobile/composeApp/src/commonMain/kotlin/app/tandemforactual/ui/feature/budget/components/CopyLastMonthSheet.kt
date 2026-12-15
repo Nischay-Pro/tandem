@@ -28,7 +28,7 @@ import app.tandemforactual.ui.generated.resources.budget_copy
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month_question
 import app.tandemforactual.ui.generated.resources.budget_copying
-import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +51,7 @@ internal fun CopyLastMonthSheet(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.budget_copy_last_month),
-                    leadingIcon = Lucide.CalendarDays,
+                    leadingIcon = Lucide.Copy,
                     enabled = !mobileSession.isPerformingBudgetAction,
                     onClose = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
                 )

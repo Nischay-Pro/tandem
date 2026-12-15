@@ -39,6 +39,7 @@ private fun TransactionForm(ctx: ScreenContext) {
     with(ctx) {
         TransactionFormScreen(
             route,
+            isForegroundRoute,
             state,
             navigation,
             mobileSession,

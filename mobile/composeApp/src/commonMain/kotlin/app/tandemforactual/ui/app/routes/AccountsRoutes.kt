@@ -109,8 +109,15 @@ internal val accountsMenu: List<MenuEntry> =
             70,
         ) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.FileUp, uiText(Res.string.menu_import_a_statement), uiText(Res.string.menu_import_a_statement_hint)) {
-                    open(AppRoute.ACCOUNTS)
+                if (readOnly) {
+                    null
+                } else {
+                    AppMenuItem(
+                        Lucide.FileUp,
+                        uiText(Res.string.menu_import_a_statement),
+                        uiText(Res.string.menu_import_a_statement_hint),
+                        onClick = onImportStatement,
+                    )
                 }
             }
         },

@@ -307,6 +307,7 @@
     <string name="accounts_import_nothing_to_apply">Nothing to apply</string>
     <string name="accounts_import_pdf">PDF statements can’t be read. Export a CSV, QIF, OFX, or QFX file from your bank.</string>
     <string name="accounts_import_pending_choose">Choose the account to import %1$s into.</string>
+    <string name="accounts_import_pick_account">Pick an account to import into</string>
     <string name="accounts_import_proven_duplicate">Has the same bank reference as row %1$d.</string>
     <string name="accounts_import_reading">Reading statement…</string>
     <string name="accounts_import_reject">Reject</string>
@@ -2557,7 +2558,7 @@
     <string name="mode_minimal">Minimal</string>
     <string name="mode_minimal_detail">A focused home, a few main actions, and plain-language guidance. Every budgeting action is still here.</string>
     <string name="mode_minimal_short">Focused and calm</string>
-    <string name="mode_switch_description">Advanced mode</string>
+    <string name="mode_switch_description">Advanced mode, with more tabs, tools and detail</string>
     <string name="mode_title">How much detail would you like?</string>
     <string name="module_accounts">Accounts</string>
     <string name="module_accounts_detail">Balances across your accounts</string>

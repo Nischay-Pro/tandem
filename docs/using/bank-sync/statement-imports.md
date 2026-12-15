@@ -26,7 +26,7 @@ PDF statements can't be read: "Export a CSV, QIF, OFX, or QFX file from your ban
 You can bring a statement file into Tandem in several ways:
 
 1. **From the account**: open the account and tap **Import**, or **Import statement** on an account with no activity yet. Choose a file from local storage or cloud drives.
-2. **From the App Menu**: **Import a statement** opens Accounts. Open the account, then tap **Import**.
+2. **From the App Menu**: **Import a statement** opens the Accounts list with **Pick an account to import into**. Tap the account, and its file picker opens. Closed accounts aren't offered. Close the message, or leave the list, to cancel.
 3. **Android Open with or Share**: download a statement from your bank's app or browser, tap **Open with** and choose **Import into Tandem**, or tap **Share** and choose **Add to Tandem**.
 4. **iOS Files, Mail**: open a statement attachment from Mail or the Files app and share it to Tandem.
 5. **Drag and drop**: drop the file onto Tandem, for example on iPad or a tablet.

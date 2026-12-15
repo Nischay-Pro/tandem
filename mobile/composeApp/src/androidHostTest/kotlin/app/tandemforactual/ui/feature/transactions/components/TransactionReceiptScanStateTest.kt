@@ -3,7 +3,9 @@ package app.tandemforactual.ui.feature.transactions.components
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanner
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -52,5 +54,28 @@ class TransactionReceiptScanStateTest {
 
         assertTrue(scan.scanningReceipt)
         assertTrue(scan.wantsResult())
+    }
+
+    @Test
+    fun aScanAskedForFromTheMenuOpensTheCameraWithoutTheChoiceMenu() {
+        val opened = mutableListOf<String>()
+        val scan = TransactionReceiptScanState()
+        scan.receiptScanner = ReceiptScanner(true, { opened += "camera" }, { opened += "library" })
+
+        scan.openScanner()
+
+        assertEquals(listOf("camera"), opened)
+        assertFalse(scan.showReceiptMenu)
+    }
+
+    @Test
+    fun aScanAskedForWithoutACameraOpensTheLibrary() {
+        val opened = mutableListOf<String>()
+        val scan = TransactionReceiptScanState()
+        scan.receiptScanner = ReceiptScanner(false, { opened += "camera" }, { opened += "library" })
+
+        scan.openScanner()
+
+        assertEquals(listOf("library"), opened)
     }
 }

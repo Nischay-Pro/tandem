@@ -137,6 +137,7 @@ internal fun NavigationEffects(ctx: ShellContext) {
         }
     }
     SideEffect { mobileSession.feedback.setBudgetActionRoute(ctx.routeEntry) }
+    LaunchedEffect(route) { state.dropRequestsLeftBehind(route) }
     LaunchedEffect(route, mobileSession.isAuthenticated, mobileSession.openIdLoginProofState.addsServer) {
         val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
         abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }
@@ -224,7 +225,7 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
         if (ctx.shell.routeTransitionInputBlocked) return@LaunchedEffect
         val target = quickDestinationRoute(QuickActionEvents.consumeDestination(), state) ?: return@LaunchedEffect
         state.menuOpen = false
-        if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let { state.pendingStatementFile = it }
+        if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let(state::offerStatementFile)
         if (target in navigationRoutes(state.interfaceMode)) ctx.navigation.selectTab(target) else ctx.navigation.open(target)
     }
 }

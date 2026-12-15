@@ -82,6 +82,7 @@ class MenuPinsTest {
                 onAddTransaction = {},
                 onScanReceipt = {},
                 onManageBanks = {},
+                onImportStatement = {},
                 onFeedback = {},
             )
         menu.forEach { it.onClick() }

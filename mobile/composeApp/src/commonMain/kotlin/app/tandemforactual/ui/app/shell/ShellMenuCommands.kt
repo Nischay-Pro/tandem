@@ -5,7 +5,9 @@ import app.tandemforactual.ui.app.showBudgetMonth
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.keyboard.Shortcut
 import app.tandemforactual.ui.core.keyboard.ShortcutAction
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetSheetRequest
 import app.tandemforactual.ui.core.state.MoveMoneyRequest
 import app.tandemforactual.ui.core.state.isTrackingBudget
@@ -55,9 +57,15 @@ private fun ShellContext.openOnce(target: AppRoute) {
     if (route != target) navigation.open(target)
 }
 
-private fun ShellContext.scanReceipt() {
+private fun ShellContext.scanReceipt() = navigation.scanIntoAddForm(state, route)
+
+/** Asks for a receipt scan in the add form on screen, or opens one. */
+internal fun AppNavigation.scanIntoAddForm(
+    state: AppState,
+    route: AppRoute,
+) {
     state.receiptScanRequested = true
-    navigation.newTransaction(null)
+    if (route != AppRoute.NEW_TRANSACTION) newTransaction(null)
 }
 
 private fun ShellContext.showMonth(change: () -> Unit) {

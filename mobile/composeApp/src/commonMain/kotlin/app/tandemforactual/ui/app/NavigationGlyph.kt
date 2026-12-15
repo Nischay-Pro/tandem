@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -19,11 +20,14 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.theme.tandemPalette
+import com.composables.icons.lucide.ChartPie
+import com.composables.icons.lucide.Landmark
+import com.composables.icons.lucide.Lucide
 
 private val glyphCardCorner = 3.dp
 
@@ -33,24 +37,12 @@ private object BudgetGlyph {
     const val COIN_Y = 0.67f
 }
 
-private object AccountsGlyph {
-    const val STRIPE_Y = 0.42f
-    const val NUMBER_Y = 0.7f
-    const val NUMBER_END_X = 0.52f
-}
-
 private object ActivityGlyph {
     const val LOW_BAR_X = 0.28f
     const val LOW_BAR_TOP = 0.48f
     const val TALL_BAR_X = 0.52f
     const val MID_BAR_X = 0.76f
     const val MID_BAR_TOP = 0.32f
-}
-
-private object ReportsGlyph {
-    const val RING_SWEEP_DEGREES = 250f
-    const val SLICE_START_DEGREES = 170f
-    const val SLICE_SWEEP_DEGREES = 72f
 }
 
 private object HomeGlyph {
@@ -73,27 +65,38 @@ internal fun NavigationGlyph(
     scale: Float,
 ) {
     val surface = tandemPalette.surface
-    Canvas(
+    val modifier =
         Modifier
             .size(24.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }.clearAndSetSemantics {},
-    ) {
+            }.clearAndSetSemantics {}
+    val icon = lucideGlyph(route)
+    if (icon != null) {
+        Icon(icon, contentDescription = null, modifier = modifier, tint = color)
+        return
+    }
+    Canvas(modifier) {
         val stroke = 1.8.dp.toPx()
         val inset = 2.dp.toPx()
         when (route) {
             AppRoute.BUDGET -> drawBudgetGlyph(color, stroke, inset)
-            AppRoute.ACCOUNTS -> drawAccountsGlyph(color, stroke, inset)
             AppRoute.ACTIVITY -> drawActivityGlyph(color, stroke, inset)
-            AppRoute.REPORTS -> drawReportsGlyph(color, stroke, inset)
             AppRoute.HOME -> drawHomeGlyph(color, stroke, inset)
             AppRoute.SETTINGS -> drawSettingsGlyph(color, stroke, inset, surface)
             else -> Unit
         }
     }
 }
+
+/** Tabs drawn with the app's own icon set: a bank for Accounts and a pie chart for Reports. */
+internal fun lucideGlyph(route: AppRoute): ImageVector? =
+    when (route) {
+        AppRoute.ACCOUNTS -> Lucide.Landmark
+        AppRoute.REPORTS -> Lucide.ChartPie
+        else -> null
+    }
 
 private fun DrawScope.drawBudgetGlyph(
     color: Color,
@@ -115,33 +118,6 @@ private fun DrawScope.drawBudgetGlyph(
         stroke,
     )
     drawCircle(color, stroke, Offset(size.width * BudgetGlyph.COIN_X, size.height * BudgetGlyph.COIN_Y))
-}
-
-private fun DrawScope.drawAccountsGlyph(
-    color: Color,
-    stroke: Float,
-    inset: Float,
-) {
-    val cardInset = inset * 2
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(inset, cardInset),
-        size = Size(size.width - cardInset, size.height - cardInset * 2),
-        cornerRadius = CornerRadius(glyphCardCorner.toPx()),
-        style = Stroke(stroke),
-    )
-    drawLine(
-        color,
-        Offset(inset * 2, size.height * AccountsGlyph.STRIPE_Y),
-        Offset(size.width - inset * 2, size.height * AccountsGlyph.STRIPE_Y),
-        stroke,
-    )
-    drawLine(
-        color,
-        Offset(inset * 2, size.height * AccountsGlyph.NUMBER_Y),
-        Offset(size.width * AccountsGlyph.NUMBER_END_X, size.height * AccountsGlyph.NUMBER_Y),
-        stroke,
-    )
 }
 
 private fun DrawScope.drawActivityGlyph(
@@ -170,32 +146,6 @@ private fun DrawScope.drawActivityGlyph(
         Offset(size.width * ActivityGlyph.MID_BAR_X, size.height * ActivityGlyph.MID_BAR_TOP),
         stroke,
         cap = StrokeCap.Round,
-    )
-}
-
-private fun DrawScope.drawReportsGlyph(
-    color: Color,
-    stroke: Float,
-    inset: Float,
-) {
-    val ringInset = inset * 2
-    drawArc(
-        color = color,
-        startAngle = RING_START_DEGREES,
-        sweepAngle = ReportsGlyph.RING_SWEEP_DEGREES,
-        useCenter = false,
-        topLeft = Offset(ringInset, ringInset),
-        size = Size(size.width - ringInset * 2, size.height - ringInset * 2),
-        style = Stroke(stroke, cap = StrokeCap.Round),
-    )
-    drawArc(
-        color = color,
-        startAngle = ReportsGlyph.SLICE_START_DEGREES,
-        sweepAngle = ReportsGlyph.SLICE_SWEEP_DEGREES,
-        useCenter = false,
-        topLeft = Offset(ringInset, ringInset),
-        size = Size(size.width - ringInset * 2, size.height - ringInset * 2),
-        style = Stroke(stroke, cap = StrokeCap.Round),
     )
 }
 
