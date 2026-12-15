@@ -78,7 +78,7 @@ internal fun UpcomingSchedulesScreen(
     val dateLabels = transactionDateLabels()
     // A dismissed action sheet must stay dismissed when this route is restored from the
     // navigation stack. Persisting this transient visibility state can reopen the sheet
-    // after Back returns to an earlier Upcoming bills route entry.
+    // after Back returns to an earlier Schedules route entry.
     val selection = remember(state.selectedBudgetId) { ScheduleSelectionState() }
     val dialog = remember(state.selectedBudgetId, selection.selectedScheduleId) { ScheduleDialogState(selection.selectedScheduleId) }
     val discovery = remember(state.selectedBudgetId) { ScheduleDiscoveryState() }

@@ -245,7 +245,7 @@ private fun quickDestinationRoute(
         else -> null
     }
 
-/** Opens Upcoming bills with the bill a widget row named, ready to post or skip. */
+/** Opens Schedules with the bill a widget row named, ready to post or skip. */
 internal fun billTarget(state: AppState): AppRoute {
     QuickActionEvents.consumeBillScheduleId()?.let { state.pendingScheduleToOpenId = it }
     return AppRoute.SCHEDULES

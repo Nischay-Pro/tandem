@@ -4,6 +4,7 @@ package app.tandemforactual.ui.design.money
 
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -11,6 +12,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS_STYLE
+import app.tandemforactual.ui.design.theme.tandemPalette
 
 internal fun amountAnnotatedString(
     value: String,
@@ -50,6 +52,10 @@ internal fun amountAnnotatedString(
 /** The inherited text style with [TABULAR_NUMERALS], for an amount drawn outside [PrivacyAmountText]. */
 internal val tabularTextStyle: TextStyle
     @Composable get() = LocalTextStyle.current.merge(TABULAR_NUMERALS_STYLE)
+
+/** An amount's colour, as Activity shows it: positive for money coming in, plain text otherwise. */
+@Composable
+internal fun amountColor(incoming: Boolean): Color = if (incoming) tandemPalette.positive else tandemPalette.text
 
 internal fun TextStyle.withTabularFigures(): TextStyle = merge(TABULAR_NUMERALS_STYLE)
 

@@ -142,7 +142,7 @@ A month calendar of your scheduled bills and income.
 - Use **Previous month** and **Next month** to change months.
 - Under the month, a line totals the month, for example "$1,200.00 in bills · $3,000.00 coming in". It only counts money moving in or out of your open on-budget accounts.
 - Each day shows up to three dots: a filled red dot for a bill and an outlined green dot for money coming in.
-- Tap a day to list what's scheduled on it. In the current month, today is picked to start with. In other months the list shows the whole month until you pick a day.
+- Tap a day to list what's scheduled on it. Income shows with a + in green, the way Activity shows it. In the current month, today is picked to start with. In other months the list shows the whole month until you pick a day.
 
 The calendar shows schedules only. A schedule with an amount range shows the middle of the range. With no schedules in the budget, it says **No schedules yet**. Schedules come from Actual; see [Schedules](schedules.md).
 

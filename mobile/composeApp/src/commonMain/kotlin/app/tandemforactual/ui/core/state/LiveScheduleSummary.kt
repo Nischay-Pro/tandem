@@ -47,6 +47,10 @@ internal data class LiveScheduleSummary(
     val transferAccountId: String? = null,
 )
 
+/** Whether the schedule brings money in once its amount is multiplied by [sign]: a range only when both ends do. */
+internal fun LiveScheduleSummary.bringsMoneyIn(sign: Long = 1): Boolean =
+    amountMinor?.let { it * sign > 0 } ?: amountRangeMinor?.let { (low, high) -> low * sign > 0 && high * sign > 0 } ?: false
+
 /** A schedule created on this device that Actual hasn't confirmed yet, shown from its queued fields. */
 internal fun queuedScheduleSummary(
     action: OutboxOperationEntity,
