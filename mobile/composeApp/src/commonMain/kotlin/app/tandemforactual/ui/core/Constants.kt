@@ -540,3 +540,6 @@ internal const val COMPACT_DATE_LENGTH = 8
 internal const val COMPACT_MONTH_END = 6
 internal val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 internal const val SCHEME_SEPARATOR = "://"
+
+/** Money flow charts fold nodes smaller than this share of the flow into Other, so every bar is thick enough to label. */
+internal const val THIN_NODE_SHARE = 0.02

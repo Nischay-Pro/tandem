@@ -116,7 +116,9 @@ When a period has nothing to show, the report says **No data for this period**. 
 - When you spent less than you earned, the rest flows to **Saved**. When you spent more, an **Overspent** node adds the difference on the income side.
 - Above the chart, the totals show your income, your spending, and what you saved or overspent.
 
-It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**. A wide screen shows more of them before grouping.
+It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**, and so are any too small to label. A wide screen shows more of them before grouping.
+
+Every node shows its name and amount. Labels for the first column sit to the left of the chart, labels for the last column to the right, and the rest sit above their nodes, so no label covers a band.
 
 Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. **Other** lists what it includes. Tap **View transactions** to open the matching transactions for the same period in Activity:
 
@@ -127,7 +129,7 @@ Tap a node or a band to see its amount and its share of the total. Tap it again 
 
 Tap **Income** or **Spent** in the totals above the chart to open those transactions too. **Spent** opens every transaction in your spending categories, refunds included. **Saved** and **Overspent** aren't transactions, so they have nothing to open.
 
-When the chart is wider than the screen, swipe sideways to see all of it. Every node and band can also be read and picked with a screen reader. With [Privacy Mode](../security/privacy-mode.md) on, amounts are hidden, and **Hide names too** hides payee and category names.
+The chart fits the width of the screen. With very large text it can be wider than the screen, so swipe sideways to see all of it. Every node and band can also be read and picked with a screen reader. With [Privacy Mode](../security/privacy-mode.md) on, amounts are hidden, and **Hide names too** hides payee and category names.
 
 ## Custom reports
 

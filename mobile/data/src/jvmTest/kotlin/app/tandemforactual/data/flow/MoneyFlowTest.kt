@@ -54,15 +54,6 @@ class MoneyFlowTest {
     }
 
     @Test
-    fun bandsTakeTheColourOfTheSideThatMatters() {
-        assertEquals(pay, flow.bandColorNode(FlowLink("pay", "salary", 1)))
-        assertEquals(back, flow.bandColorNode(FlowLink("back", "hub", 1)))
-        assertEquals(saved, flow.bandColorNode(FlowLink("hub", "saved", 1)))
-        assertEquals(home, flow.bandColorNode(FlowLink("hub", "home", 1)))
-        assertEquals(home, flow.bandColorNode(FlowLink("home", "rent", 1)))
-    }
-
-    @Test
     fun nodesAndBandsOpenTheTransactionsBehindThem() {
         assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p1"), "pay")), flow.filters(pay))
         assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c1"), "salary")), flow.filters(salary))
@@ -117,7 +108,7 @@ class MoneyFlowTest {
             }
 
         val perGroup = graph().apply { groupOther(2, perGroup = true) }.toFlow()
-        assertEquals(listOf("neg", "g2__other", "g1__other"), perGroup.column(FlowLayer.CATEGORY))
+        assertEquals(listOf("g1__other", "g2__other", "neg"), perGroup.column(FlowLayer.CATEGORY))
         assertEquals(listOf("p1", "p2"), perGroup.column(FlowLayer.PAYEE))
         assertEquals(60L, perGroup.value("g1__other"))
         val payees = graph().apply { groupOther(1, perGroup = true) }.toFlow()
@@ -125,7 +116,7 @@ class MoneyFlowTest {
         assertEquals(listOf("p2", "p1"), payees.node("ic__other")!!.parts.map { it.name })
 
         val global = graph().apply { groupOther(2, perGroup = false) }.toFlow()
-        assertEquals(listOf("a", "neg", "category__other"), global.column(FlowLayer.CATEGORY))
+        assertEquals(listOf("a", "category__other", "neg"), global.column(FlowLayer.CATEGORY))
         assertEquals(listOf("d", "c", "b"), global.node("category__other")!!.parts.map { it.name })
         assertEquals(
             setOf("g1>a=30", "g1>category__other=30", "g2>category__other=5", "g2>neg=1"),

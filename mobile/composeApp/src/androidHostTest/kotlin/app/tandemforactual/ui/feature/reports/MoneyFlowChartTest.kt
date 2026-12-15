@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
@@ -126,6 +127,22 @@ class MoneyFlowChartTest {
         composeTestRule.onNode(describedAs("Saved: $2,000.00")).assertExists()
         composeTestRule.onNode(describedAs("Bills to Rent: $1,000.00")).assertExists()
         composeTestRule.onNodeWithText("Tap a node or a band to see its amount and share").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w320dp-h800dp", fontScale = 2f)
+    fun narrowScreensAndLargeTextKeepEveryNodeInsideTheChart() {
+        show()
+
+        val chart = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        listOf("Salary Co:", "Income:", "Bills:", "Saved:", "Rent:").forEach { name ->
+            val node = composeTestRule.onNode(describedAs(name)).fetchSemanticsNode().boundsInRoot
+            assertTrue(node.left >= chart.left && node.top >= chart.top, "$name starts outside the chart")
+            assertTrue(node.right <= chart.right && node.bottom <= chart.bottom, "$name ends outside the chart")
+        }
+        val rent = composeTestRule.onNode(describedAs("Rent:")).fetchSemanticsNode().boundsInRoot
+        val salary = composeTestRule.onNode(describedAs("Salary Co:")).fetchSemanticsNode().boundsInRoot
+        assertTrue(salary.right <= rent.left, "the first and last columns overlap")
     }
 
     @Test
