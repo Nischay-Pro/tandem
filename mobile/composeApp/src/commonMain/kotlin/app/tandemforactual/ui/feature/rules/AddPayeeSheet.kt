@@ -67,37 +67,21 @@ internal fun AddPayeeSheet(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                    TandemActionButton(
-                        stringResource(Res.string.accounts_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        modifier = Modifier.weight(1f),
-                        enabled = !busy,
-                        onClick = guardedClose,
-                    )
-                    TandemActionButton(
-                        stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.rules_adding else Res.string.tools_add_short),
-                        TandemActionButtonTone.PRIMARY,
-                        modifier = Modifier.weight(1f),
-                        icon = Lucide.Plus,
-                        enabled =
-                            !state.readOnlyMode &&
-                                !mobileSession.isPerformingBudgetAction &&
-                                name.isNotBlank() &&
-                                sameName == null,
-                        loading = mobileSession.isPerformingBudgetAction,
-                    ) {
-                        scope.launch {
-                            val created =
-                                mobileSession.budgetEdits.createBudgetPayee(
-                                    state.selectedBudgetId,
-                                    name.trim(),
-                                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                                )
-                            if (created != null) {
-                                onClose()
-                                onNameChange("")
-                            }
+                AddPayeeActions(
+                    busy,
+                    canAdd = !state.readOnlyMode && !busy && name.isNotBlank() && sameName == null,
+                    onCancel = guardedClose,
+                ) {
+                    scope.launch {
+                        val created =
+                            mobileSession.budgetEdits.createBudgetPayee(
+                                state.selectedBudgetId,
+                                name.trim(),
+                                state.encryptedPassword.takeIf { it.isNotBlank() },
+                            )
+                        if (created != null) {
+                            onClose()
+                            onNameChange("")
                         }
                     }
                 }
@@ -109,5 +93,33 @@ internal fun AddPayeeSheet(
             }
             budgetActionFeedbackMessage(mobileSession)
         }
+    }
+}
+
+/** Cancel beside the add button, which shows progress while the payee is being added. */
+@Composable
+private fun AddPayeeActions(
+    busy: Boolean,
+    canAdd: Boolean,
+    onCancel: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+        TandemActionButton(
+            stringResource(Res.string.accounts_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            modifier = Modifier.weight(1f),
+            enabled = !busy,
+            onClick = onCancel,
+        )
+        TandemActionButton(
+            stringResource(if (busy) Res.string.rules_adding else Res.string.tools_add_short),
+            TandemActionButtonTone.PRIMARY,
+            modifier = Modifier.weight(1f),
+            icon = Lucide.Plus,
+            enabled = canAdd,
+            loading = busy,
+            onClick = onAdd,
+        )
     }
 }

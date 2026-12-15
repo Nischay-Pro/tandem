@@ -263,53 +263,63 @@ internal fun RuleActionEditor(
             val next = RuleActionKind.valueOf(it.first())
             if (next != action.kind) onChange(RuleActionDraft(next))
         }
-        val kind = action.kind
-        when {
-            kind == RuleActionKind.SET_CLEARED -> {
-                Column(
-                    Modifier.padding(
-                        start = TandemLayout.listRowHorizontalInset,
-                        end = TandemLayout.listRowHorizontalInset,
-                        bottom = TandemSpacing.medium,
+        RuleActionValue(action, choices, onChange)
+    }
+}
+
+/** What the action sets: cleared or not, a category, payee or account, or the notes text. */
+@Composable
+private fun RuleActionValue(
+    action: RuleActionDraft,
+    choices: RuleChoices,
+    onChange: (RuleActionDraft) -> Unit,
+) {
+    val kind = action.kind
+    when {
+        kind == RuleActionKind.SET_CLEARED -> {
+            Column(
+                Modifier.padding(
+                    start = TandemLayout.listRowHorizontalInset,
+                    end = TandemLayout.listRowHorizontalInset,
+                    bottom = TandemSpacing.medium,
+                ),
+            ) {
+                SegmentedSelector(
+                    listOf(
+                        stringResource(Res.string.sync_value_cleared) to action.cleared,
+                        stringResource(Res.string.rules_not_cleared) to !action.cleared,
                     ),
                 ) {
-                    SegmentedSelector(
-                        listOf(
-                            stringResource(Res.string.sync_value_cleared) to action.cleared,
-                            stringResource(Res.string.rules_not_cleared) to !action.cleared,
-                        ),
-                    ) {
-                        onChange(action.copy(cleared = it == 0))
-                    }
+                    onChange(action.copy(cleared = it == 0))
                 }
             }
+        }
 
-            kind.usesId -> {
-                DividerLine()
-                val field = kind.field!!
-                RuleChoiceField(
-                    stringResource(ruleActionFieldLabel(field)),
-                    choices.name(field, action.id) ?: stringResource(Res.string.rules_choose),
-                    choices.options(field),
-                    selectedIds = setOfNotNull(action.id.takeIf { it.isNotBlank() }),
-                ) { onChange(action.copy(id = it.first())) }
-            }
+        kind.usesId -> {
+            DividerLine()
+            val field = kind.field!!
+            RuleChoiceField(
+                stringResource(ruleActionFieldLabel(field)),
+                choices.name(field, action.id) ?: stringResource(Res.string.rules_choose),
+                choices.options(field),
+                selectedIds = setOfNotNull(action.id.takeIf { it.isNotBlank() }),
+            ) { onChange(action.copy(id = it.first())) }
+        }
 
-            else -> {
-                Column(
-                    Modifier.padding(
-                        start = TandemLayout.listRowHorizontalInset,
-                        end = TandemLayout.listRowHorizontalInset,
-                        bottom = TandemSpacing.medium,
-                    ),
-                ) {
-                    TextFieldCard(
-                        stringResource(Res.string.sync_field_notes),
-                        action.text,
-                        { onChange(action.copy(text = it)) },
-                        TextFieldOptions(singleLine = false),
-                    )
-                }
+        else -> {
+            Column(
+                Modifier.padding(
+                    start = TandemLayout.listRowHorizontalInset,
+                    end = TandemLayout.listRowHorizontalInset,
+                    bottom = TandemSpacing.medium,
+                ),
+            ) {
+                TextFieldCard(
+                    stringResource(Res.string.sync_field_notes),
+                    action.text,
+                    { onChange(action.copy(text = it)) },
+                    TextFieldOptions(singleLine = false),
+                )
             }
         }
     }
