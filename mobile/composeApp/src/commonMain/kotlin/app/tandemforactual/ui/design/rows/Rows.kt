@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.ProgressRingStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -78,6 +79,15 @@ internal data class ListRowOptions(
     /** The title or subtitle is an amount on its own, drawn with figures of equal width. */
     val titleIsAmount: Boolean = false,
     val subtitleIsAmount: Boolean = false,
+    val leadingRing: RowLeadingRing? = null,
+)
+
+/** A progress ring around the row's icon, which turns round to sit inside it. */
+internal data class RowLeadingRing(
+    val fraction: Float,
+    val color: Color,
+    val description: String,
+    val style: ProgressRingStyle,
 )
 
 /** A small status mark on the corner of the row's icon. */

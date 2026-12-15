@@ -33,7 +33,6 @@ import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.feedback.ProgressBarStyle
-import app.tandemforactual.ui.design.feedback.ProgressRing
 import app.tandemforactual.ui.design.feedback.ProgressRingStyle
 import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -41,7 +40,7 @@ import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.rows.RowLeadingRing
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -162,11 +161,12 @@ private fun BudgetCategoryListCard(
     words: BudgetCategoryWords,
     onClick: () -> Unit,
 ) {
+    val ring = if (state.budgetCategoryStyle == BudgetCategoryStyle.RINGS) categoryProgressRing(state, category, words) else null
     SurfaceCard(modifier = modifier, animateSizeChanges = false) {
         ListRow(
             maskedName(category.name),
             leading = state.categoryLeading(category.id, category.name),
-            options = ListRowOptions(dense = compact),
+            options = ListRowOptions(dense = compact, leadingRing = ring),
             subtitleContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     CategoryAssignedAndSpent(state, category, words)
@@ -186,7 +186,6 @@ private fun BudgetCategoryListCard(
                     ) {
                         if (category.pendingChanges) PendingBudgetSyncIcon()
                         if (category.targetSnoozed) TargetSnoozedIcon()
-                        if (state.budgetCategoryStyle == BudgetCategoryStyle.RINGS) CategoryProgressRing(state, category, words)
                         if (words.isIncome) {
                             PrivacyAmountText(
                                 state.formatCurrency(category.activityMinor),
@@ -260,21 +259,19 @@ private fun CategoryInlineProgress(
 }
 
 @Composable
-private fun CategoryProgressRing(
+private fun categoryProgressRing(
     state: AppState,
     category: LiveCategorySummary,
     words: BudgetCategoryWords,
-) {
+): RowLeadingRing? =
     categoryProgressLook(state, category, words)?.let { look ->
-        ProgressRing(
+        RowLeadingRing(
             look.fraction,
             look.color,
             stringResource(look.description, look.percent),
-            TandemIconSize.medium,
             ProgressRingStyle(look.track, TandemSpacing.extraSmall, TandemMotion.REVEAL_MILLIS, revealFromZero = false),
         )
     }
-}
 
 @Composable
 private fun BudgetCategoryProgressCard(
