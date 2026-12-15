@@ -83,7 +83,7 @@ internal data class ListRowOptions(
 )
 
 /** A progress ring around the row's icon, which turns round to sit inside it. */
-internal class RowLeadingRing(
+internal data class RowLeadingRing(
     val fraction: Float,
     val color: Color,
     val description: String,

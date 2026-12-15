@@ -90,8 +90,7 @@ internal fun ListRow(
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val fontScale = LocalDensity.current.fontScale
     val stackTrailing = fontScale >= 1.5f
-    val essentialLeading = options.badge != null || options.leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true
-    val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || essentialLeading)
+    val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || options.keepsLeading(leading))
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)
     Row(
@@ -188,6 +187,10 @@ private fun listRowClicks(
     } else {
         Modifier
     }
+
+/** Whether the row's icon carries meaning, so it stays even at the font sizes that hide decorative icons. */
+private fun ListRowOptions.keepsLeading(leading: RowLeading): Boolean =
+    badge != null || leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true
 
 /** Leading icon, merchant logo or letter tile of a list row, with its badge. */
 @Composable

@@ -141,7 +141,7 @@ class BudgetCategoryInlineProgressTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun ringStaysBesideTheTitleWhenTheAssignedAndSpentLineIsLong() {
+    fun ringWrapsTheIconBesideTheTitleWhenTheAssignedAndSpentLineIsLong() {
         val state = AppState().apply { budgetCategoryStyle = BudgetCategoryStyle.RINGS }
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
