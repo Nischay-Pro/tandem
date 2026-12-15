@@ -53,12 +53,9 @@ internal fun amountAnnotatedString(
 internal val tabularTextStyle: TextStyle
     @Composable get() = LocalTextStyle.current.merge(TABULAR_NUMERALS_STYLE)
 
-/** The positive colour for money coming in, the way Activity shows it, else [otherwise]. */
+/** An amount's colour, as Activity shows it: positive for money coming in, plain text otherwise. */
 @Composable
-internal fun signedAmountColor(
-    minorUnits: Long,
-    otherwise: Color = tandemPalette.text,
-): Color = if (minorUnits > 0) tandemPalette.positive else otherwise
+internal fun amountColor(incoming: Boolean): Color = if (incoming) tandemPalette.positive else tandemPalette.text
 
 internal fun TextStyle.withTabularFigures(): TextStyle = merge(TABULAR_NUMERALS_STYLE)
 

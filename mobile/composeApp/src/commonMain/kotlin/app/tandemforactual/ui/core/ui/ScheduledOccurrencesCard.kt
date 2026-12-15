@@ -14,10 +14,12 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.OccurrenceStatus
 import app.tandemforactual.ui.core.state.ScheduledOccurrence
+import app.tandemforactual.ui.core.state.bringsMoneyIn
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.scheduledOccurrences
+import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -108,7 +110,7 @@ internal fun ScheduledOccurrencesCard(
                 leading = RowLeading.Icon(Lucide.CalendarClock),
                 options =
                     ListRowOptions(
-                        trailingColor = scheduleRowAmountColor(occurrence.schedule, tandemPalette.muted),
+                        trailingColor = amountColor(occurrence.schedule.bringsMoneyIn()),
                         badge = RowBadge(null, tandemPalette.warning, missedLabel).takeIf { occurrence.status == OccurrenceStatus.MISSED },
                     ),
                 onClick = { sheet.open(occurrence.schedule.id) },

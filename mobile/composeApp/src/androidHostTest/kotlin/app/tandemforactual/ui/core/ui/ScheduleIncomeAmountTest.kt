@@ -13,17 +13,21 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
-import app.tandemforactual.ui.design.money.signedAmountColor
+import app.tandemforactual.ui.core.state.bringsMoneyIn
+import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.insights.BillCalendarScreen
+import app.tandemforactual.ui.feature.insights.cashFlowEvents
 import app.tandemforactual.ui.feature.schedules.upcomingScheduleItems
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_schedules
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,6 +44,8 @@ class ScheduleIncomeAmountTest {
     private val today = platformTodayIsoDate()
     private val pay = schedule("pay", "Alex pay", 165_000)
     private val rent = schedule("rent", "Rent", -100_000)
+    private val bonus = schedule("bonus", "Bonus", null, 20_000L to 50_000L)
+    private val refund = schedule("refund", "Refund", null, -20_000L to 50_000L)
     private val state = AppState().apply { budgetDisplaySettings = USD }
 
     @Test
@@ -48,24 +54,41 @@ class ScheduleIncomeAmountTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 val dateLabels = transactionDateLabels()
-                LazyColumn { upcomingScheduleItems(state, session, listOf(pay, rent), null, dateLabels) {} }
+                LazyColumn { upcomingScheduleItems(state, session, listOf(pay, rent, bonus, refund), null, dateLabels) {} }
             }
         }
 
         composeTestRule.onNodeWithText("+$1,650.00").assertExists()
         composeTestRule.onNodeWithText("-$1,000.00").assertExists()
+        composeTestRule.onNodeWithText("+$200.00–$500.00").assertExists()
+        composeTestRule.onNodeWithText("-$200.00–$500.00").assertExists()
     }
 
     @Test
     fun theBillCalendarShowsIncomeWithAPlus() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                BillCalendarScreen(state, emptyList(), listOf(pay, rent), BudgetCurrencyConverter(emptyMap(), "USD", emptyList()))
+                BillCalendarScreen(state, emptyList(), listOf(pay, rent, refund), BudgetCurrencyConverter(emptyMap(), "USD", emptyList()))
             }
         }
 
         composeTestRule.onNodeWithText("+$1,650.00").assertExists()
         composeTestRule.onNodeWithText("-$1,000.00").assertExists()
+        composeTestRule.onNodeWithText("$150.00").assertExists()
+    }
+
+    @Test
+    fun onlyARangeWhollyAboveZeroCountsAsIncome() {
+        assertTrue(pay.bringsMoneyIn())
+        assertFalse(rent.bringsMoneyIn())
+        assertTrue(rent.bringsMoneyIn(-1))
+        assertTrue(bonus.bringsMoneyIn())
+        assertFalse(bonus.bringsMoneyIn(-1))
+        assertFalse(refund.bringsMoneyIn())
+        assertFalse(refund.bringsMoneyIn(-1))
+        assertFalse(schedule("open", "Open", null).bringsMoneyIn())
+        val flows = cashFlowEvents(listOf(pay, refund), emptyList(), today, today).associate { it.scheduleId to it.incoming }
+        assertEquals(mapOf("pay" to true, "refund" to false), flows)
     }
 
     @Test
@@ -77,23 +100,18 @@ class ScheduleIncomeAmountTest {
                 colours.clear()
                 colours +=
                     listOf(
-                        scheduleRowAmountColor(pay),
-                        scheduleRowAmountColor(rent),
-                        scheduleRowAmountColor(rent, palette.muted),
-                        signedAmountColor(0),
+                        amountColor(true),
+                        amountColor(false),
                         palette.positive,
                         palette.text,
-                        palette.muted,
                     )
             }
         }
         composeTestRule.waitForIdle()
 
-        val (income, bill, mutedBill, zero) = colours
-        assertEquals(colours[4], income)
-        assertEquals(colours[5], bill)
-        assertEquals(colours[6], mutedBill)
-        assertEquals(colours[5], zero)
+        val (income, bill, positive, text) = colours
+        assertEquals(positive, income)
+        assertEquals(text, bill)
     }
 
     @Test
@@ -104,8 +122,12 @@ class ScheduleIncomeAmountTest {
     private fun schedule(
         id: String,
         name: String,
-        amountMinor: Long,
-    ) = LiveScheduleSummary(id, name, today, "\"$today\"", null, null, null, amountMinor, null, "is", true)
+        amountMinor: Long?,
+        range: Pair<Long, Long>? = null,
+    ): LiveScheduleSummary {
+        val op = if (range == null) "is" else "isbetween"
+        return LiveScheduleSummary(id, name, today, "\"$today\"", null, null, null, amountMinor, range, op, true)
+    }
 
     private companion object {
         val USD =

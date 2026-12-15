@@ -1,14 +1,12 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
-import app.tandemforactual.ui.design.money.signedAmountColor
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -43,10 +41,3 @@ internal fun scheduleRowSubtitle(
 @Composable
 internal fun scheduleRowBadge(schedule: LiveScheduleSummary): RowBadge? =
     if (CashFlow.isOverdue(schedule.nextDate, rememberTodayIsoDate())) overdueBadge() else null
-
-/** A schedule row's amount colour: positive for income, as Activity shows it, else [otherwise]. */
-@Composable
-internal fun scheduleRowAmountColor(
-    schedule: LiveScheduleSummary,
-    otherwise: Color = tandemPalette.text,
-): Color = signedAmountColor(schedule.amountMinor ?: schedule.amountRangeMinor?.first ?: 0L, otherwise)
