@@ -180,10 +180,8 @@ internal fun FirstSyncCompletionAction(
     SetupPrimaryButton(actionLabel, modifier = Modifier.fillMaxWidth(), enabled = syncComplete) {
         state.pendingBudgetSelectionOrigin = null
         onComplete()
-        val setUpBefore = state.hasCompletedSyncOnboarding
-        state.hasCompletedSyncOnboarding = true
         state.inheritExperience()
-        if (setUpBefore) navigation.selectTab(AppRoute.HOME) else continueSetup(state, navigation)
+        if (state.hasCompletedSyncOnboarding) navigation.selectTab(AppRoute.HOME) else continueSetup(state, navigation)
     }
 }
 

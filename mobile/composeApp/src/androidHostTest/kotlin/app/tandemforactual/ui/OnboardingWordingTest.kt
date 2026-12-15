@@ -298,6 +298,7 @@ class OnboardingWordingTest {
         composeTestRule.runOnIdle { syncComplete.value = true }
         composeTestRule.onNodeWithText("Done").assertIsEnabled().performClick()
         assertEquals(AppRoute.PERMISSIONS, route.value)
+        assertFalse(state.hasCompletedSyncOnboarding)
         state.permissionsReviewed = true
         assertEquals(AppRoute.PERSONALIZE, nextSetupRoute(state))
         state.updateExperience { it.copy(personalizationDeferred = true) }
@@ -343,6 +344,7 @@ class OnboardingWordingTest {
         composeTestRule.onNodeWithText("Continue").performClick()
         assertEquals(AppRoute.HOME, tab)
         assertEquals(ExperienceSettings(personalizationDeferred = true), state.experience)
+        assertTrue(state.hasCompletedSyncOnboarding)
     }
 
     @Test
