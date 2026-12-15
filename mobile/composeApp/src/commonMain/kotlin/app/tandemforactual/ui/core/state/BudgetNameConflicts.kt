@@ -8,12 +8,6 @@ import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_FIELD
 import kotlinx.serialization.json.JsonObject
 
-/** A named budget item: its id and name. */
-internal data class NamedItem(
-    val id: String,
-    val name: String,
-)
-
 /** The item [name] would clash with, as Actual compares names: trimmed and ignoring case, skipping [selfId]. */
 internal fun nameClash(
     name: String,

@@ -205,9 +205,9 @@ class TandemBudgetEditsTest {
         )
         client.manageBudgetSchedule("group", schedule.id, "skip", null, null, expectedNextDate = nextDate(budget, schedule.id))
         val postDate = nextDate(budget, schedule.id)
-        val posted = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, "6f1c2a0e-0000-4000-8000-000000000001") }
-        client.manageBudgetSchedule("group", schedule.id, "post", null, null, posted, expectedNextDate = postDate)
-        client.manageBudgetSchedule("group", schedule.id, "unpost", null, null, posted, expectedNextDate = postDate)
+        val postId = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, "6f1c2a0e-0000-4000-8000-000000000001") }
+        client.manageBudgetSchedule("group", schedule.id, "post", null, null, postId, expectedNextDate = postDate)
+        client.manageBudgetSchedule("group", schedule.id, "unpost", null, null, postId, expectedNextDate = postDate)
         assertEquals(postDate, nextDate(budget, schedule.id))
         client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = postDate, expectedPosted = 0)
         assertFailsWith<IllegalArgumentException> { client.manageBudgetSchedule("group", schedule.id, "post", null, null) }
