@@ -1,5 +1,6 @@
 package app.tandemforactual.android.watch
 
+import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.watch.link.LinkCredentials
 import java.security.KeyStoreException
@@ -24,6 +25,7 @@ class MemorySecrets : DeviceCredentialStore {
     var writes = 0
     var clears = 0
     var onClear: () -> Unit = {}
+    var onWrite: () -> Unit = {}
 
     override fun read(): String? {
         failure?.let { throw it }
@@ -34,6 +36,7 @@ class MemorySecrets : DeviceCredentialStore {
         (failure ?: writeFailure)?.let { throw it }
         writes++
         this.value = value
+        onWrite()
     }
 
     override fun clear() {
@@ -146,6 +149,48 @@ class WatchLinkStoreTest {
         assertFalse(runBlocking { store.remove("link-2") })
         assertNull(secrets.value)
         assertEquals(1, secrets.clears)
+    }
+
+    @Test
+    fun anUnlinkedWatchKeepsItsKeyUntilTheNoticeRunsOut() {
+        val store = store()
+        runBlocking {
+            store.store(LinkCredentials("link-1", key))
+            store.store(LinkCredentials("link-2", key))
+        }
+
+        assertTrue(runBlocking { store.unlink("link-1") })
+        assertFalse(runBlocking { store.unlink("link-1") })
+        assertFalse(runBlocking { store.unlink("link-3") })
+
+        assertEquals(listOf(1_000L, null), runBlocking { store.watches() }.map { it.unlinkedAtEpochMs })
+        assertTrue(runBlocking { store.unlinking("link-1") })
+        assertFalse(runBlocking { store.unlinking("link-2") })
+        assertArrayEquals(key, runBlocking { store.key("link-1") })
+
+        now = 5_000L
+        runBlocking { store.connected("link-1") }
+        assertTrue(runBlocking { store.unlinking("link-1") })
+
+        now = 1_000L + WATCH_UNLINK_NOTICE_MS
+        val writes = secrets.writes
+        assertNull(runBlocking { store.key("link-1") })
+        assertEquals(writes + 1, secrets.writes)
+        assertFalse(checkNotNull(secrets.value).contains("link-1"))
+        assertEquals(listOf("link-2"), runBlocking { store.watches() }.map { it.linkId })
+        assertEquals(writes + 1, secrets.writes)
+    }
+
+    @Test
+    fun aNewWatchMayTakeTheNameOfOneBeingUnlinked() {
+        val store = store()
+        runBlocking {
+            store.store(LinkCredentials("link-1", key))
+            store.unlink("link-1")
+            store.store(LinkCredentials("link-2", key))
+        }
+
+        assertEquals("Watch 1", runBlocking { store.watches() }.single { it.unlinkedAtEpochMs == null }.name)
     }
 
     @Test

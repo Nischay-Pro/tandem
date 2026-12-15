@@ -126,6 +126,31 @@ class LinkPairingTest {
         }
 
     @Test
+    fun aWatchThatHangsUpWhileTheUserIsAskedFreesTheWindowForItsNextAttempt() =
+        runTest {
+            PairingMethod.entries.forEach { method ->
+                val rig = Rig(this)
+                val asked = CompletableDeferred<Unit>()
+                var prompts = 0
+                val window =
+                    rig.server.openPairing {
+                        if (++prompts > 1) return@openPairing rig.relay.proof(it)
+                        asked.complete(Unit)
+                        awaitCancellation()
+                    }
+                val stale = async { rig.client.pair(method) {} }
+                asked.await()
+                stale.cancel()
+
+                assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
+                assertEquals(PairingStatus.WAITING, window.status.value)
+                assertEquals(KEY_BYTES, rig.pairWatch(method).key.size)
+                assertEquals(listOf(LinkFailure.CLOSED), window.failures.value)
+                assertEquals(PairingStatus.LINKED, window.status.value)
+            }
+        }
+
+    @Test
     fun aWatchNewerThanThePhoneIsToldToUpdateThePhone() =
         runTest {
             val rig = Rig(this, watchVersions = VersionRange(2, 2))

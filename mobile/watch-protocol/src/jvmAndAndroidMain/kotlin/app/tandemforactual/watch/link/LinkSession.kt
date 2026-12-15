@@ -58,8 +58,15 @@ class LinkSession internal constructor(
 
     internal suspend fun read() {
         do {
-            val more = handle(channel.receive())
-        } while (more)
+            val envelope = channel.receive()
+            if (envelope.message is Unlink && !pending.containsKey(envelope.id)) unlinkedByPhone()
+        } while (handle(envelope))
+    }
+
+    /** Acknowledges the phone's unlink, so the phone forgets this watch only once it surely heard. */
+    private suspend fun unlinkedByPhone(): Nothing {
+        channel.send(0, Unlink)
+        linkFailure(LinkFailure.UNLINKED)
     }
 
     private fun handle(envelope: Envelope): Boolean {
@@ -67,7 +74,6 @@ class LinkSession internal constructor(
         val waiting = pending.remove(envelope.id)
         when {
             waiting != null -> waiting.complete(message)
-            message is Unlink -> linkFailure(LinkFailure.UNLINKED)
             message is Summary && envelope.id == subscription -> pushes.trySend(reply(message))
         }
         return waiting == null || message !is Unlink

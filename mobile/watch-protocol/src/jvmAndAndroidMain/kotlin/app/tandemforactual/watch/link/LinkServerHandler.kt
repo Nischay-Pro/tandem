@@ -24,7 +24,7 @@ interface LinkServerHandler {
     /** [linkId]'s watch passed the handshake; called once per session, before any request. */
     suspend fun connected(linkId: String)
 
-    /** The watch unlinked itself; forget [linkId]'s key. */
+    /** Forget [linkId]'s key: the watch unlinked itself, or heard that the phone unlinked it. */
     suspend fun unlink(linkId: String)
 
     /** A new watch linked as [linkId]: its key is stored and the pairing window shows it linked. */
@@ -37,6 +37,9 @@ interface LinkServerHandler {
  */
 interface LinkKeyStore {
     suspend fun key(linkId: String): ByteArray?
+
+    /** Whether the phone unlinked [linkId] and its watch has yet to hear it; such a watch is told and served nothing else. */
+    suspend fun unlinking(linkId: String): Boolean
 
     suspend fun store(credentials: LinkCredentials)
 }

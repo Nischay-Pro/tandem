@@ -8,6 +8,7 @@ import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.link.LinkClient
 import app.tandemforactual.watch.link.LinkCredentials
 import app.tandemforactual.watch.link.LinkException
+import app.tandemforactual.watch.link.LinkFailure
 import app.tandemforactual.watch.link.LinkServer
 import app.tandemforactual.watch.link.LoopbackTransport
 import app.tandemforactual.watch.link.PairingMethod
@@ -18,6 +19,7 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -174,6 +176,27 @@ class BluetoothLinkHandlerTest {
 
             assertTrue(store.watches().isEmpty())
             assertNull(secrets.value)
+            assertEquals(1, unlinkedCalls)
+        }
+
+    @Test
+    fun aWatchThePhoneUnlinkedHearsItOnItsNextConnectionAndIsThenForgotten() =
+        withRig {
+            val credentials = pair()
+            store.unlink(credentials.linkId)
+            server.unlinked(credentials.linkId)
+
+            val failure =
+                try {
+                    client.connect(credentials) { quickAdd(entry) }
+                    null
+                } catch (error: LinkException) {
+                    error.failure
+                }
+
+            assertEquals(LinkFailure.UNLINKED, failure)
+            assertTrue(added.isEmpty())
+            withTimeout(TEST_TIMEOUT_MS) { while (secrets.value != null) delay(1) }
             assertEquals(1, unlinkedCalls)
         }
 

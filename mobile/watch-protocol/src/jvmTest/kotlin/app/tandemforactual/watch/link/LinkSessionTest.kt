@@ -78,7 +78,7 @@ class LinkSessionTest {
             val pair = SecurePair.open()
             val handler = FakeHandler()
             val events = MutableSharedFlow<ServerEvent>()
-            val served = launch { ServerSession(pair.phone, "ab".repeat(LINK_ID_BYTES), handler, events).run() }
+            val served = launch { ServerSession(pair.phone, "ab".repeat(LINK_ID_BYTES), handler, MemoryKeys(), events).run() }
 
             pair.rawToPhone.send("""{"t":"future","id":1}""")
             pair.rawToPhone.send(2, PairConfirm(ByteArray(KEY_BYTES)))
@@ -97,7 +97,7 @@ class LinkSessionTest {
     fun aSubscribedWatchThatGoesSilentIsDropped() =
         runTest {
             val pair = SecurePair.open()
-            val session = ServerSession(pair.phone, "ab".repeat(LINK_ID_BYTES), FakeHandler(), MutableSharedFlow())
+            val session = ServerSession(pair.phone, "ab".repeat(LINK_ID_BYTES), FakeHandler(), MemoryKeys(), MutableSharedFlow())
             pair.rawToPhone.send(1, Subscribe(null))
 
             assertEquals(

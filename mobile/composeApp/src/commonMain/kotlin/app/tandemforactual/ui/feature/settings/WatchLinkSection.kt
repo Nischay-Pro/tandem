@@ -34,6 +34,10 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.watch_link_a_watch
 import app.tandemforactual.ui.generated.resources.watch_link_cancel
+import app.tandemforactual.ui.generated.resources.watch_link_forget
+import app.tandemforactual.ui.generated.resources.watch_link_forget_message
+import app.tandemforactual.ui.generated.resources.watch_link_forget_named
+import app.tandemforactual.ui.generated.resources.watch_link_forget_title
 import app.tandemforactual.ui.generated.resources.watch_link_last_connected
 import app.tandemforactual.ui.generated.resources.watch_link_linked_on
 import app.tandemforactual.ui.generated.resources.watch_link_list_failed
@@ -46,15 +50,20 @@ import app.tandemforactual.ui.generated.resources.watch_link_unlink_failed
 import app.tandemforactual.ui.generated.resources.watch_link_unlink_message
 import app.tandemforactual.ui.generated.resources.watch_link_unlink_named
 import app.tandemforactual.ui.generated.resources.watch_link_unlink_title
+import app.tandemforactual.ui.generated.resources.watch_link_unlinking
 import app.tandemforactual.ui.generated.resources.watch_linked_watches
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Unlink
 import com.composables.icons.lucide.Watch
+import com.composables.icons.lucide.X
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** The watches linked to this device over Bluetooth, with Unlink on each and Link a watch below. */
+/**
+ * The watches linked to this device over Bluetooth, with Unlink on each and Link a watch below. A watch unlinked here
+ * stays listed until it hears it, with Forget now to stop waiting.
+ */
 @Composable
 internal fun LinkedWatchesSection(
     linking: WatchLinking,
@@ -87,15 +96,16 @@ internal fun LinkedWatchesSection(
         onDismiss = { linkingOpen = false },
     )
     unlinking?.let { watch ->
+        val forget = watch.unlinking
         DestructiveConfirmationDialog(
-            title = stringResource(Res.string.watch_link_unlink_title, watch.name),
-            message = stringResource(Res.string.watch_link_unlink_message),
-            confirmLabel = stringResource(Res.string.watch_link_unlink),
+            title = stringResource(if (forget) Res.string.watch_link_forget_title else Res.string.watch_link_unlink_title, watch.name),
+            message = stringResource(if (forget) Res.string.watch_link_forget_message else Res.string.watch_link_unlink_message),
+            confirmLabel = stringResource(if (forget) Res.string.watch_link_forget else Res.string.watch_link_unlink),
             dismissLabel = stringResource(Res.string.watch_link_cancel),
             onDismissRequest = { unlinking = null },
         ) {
             unlinking = null
-            scope.launch { watches.unlink(watch.id) }
+            scope.launch { if (forget) watches.forget(watch.id) else watches.unlink(watch.id) }
         }
     }
 }
@@ -140,15 +150,22 @@ private fun LinkedWatchRow(
         watch.lastConnectedAtEpochMs?.let {
             stringResource(Res.string.watch_link_last_connected, formatMomentAtEpochMilliseconds(it, nowEpochMs, templates))
         } ?: stringResource(Res.string.watch_link_never_connected)
+    val action =
+        if (watch.unlinking) {
+            ListRowAction(Lucide.X, stringResource(Res.string.watch_link_forget_named, watch.name), onClick = onUnlink)
+        } else {
+            ListRowAction(Lucide.Unlink, stringResource(Res.string.watch_link_unlink_named, watch.name), onClick = onUnlink)
+        }
+    val detail =
+        if (watch.unlinking) {
+            stringResource(Res.string.watch_link_unlinking)
+        } else {
+            stringResource(Res.string.session_dot_pair, linked, connected)
+        }
     ListRow(
         watch.name,
-        stringResource(Res.string.session_dot_pair, linked, connected),
+        detail,
         leading = RowLeading.Icon(Lucide.Watch),
-        options =
-            ListRowOptions(
-                showChevron = false,
-                trailingAction =
-                    ListRowAction(Lucide.Unlink, stringResource(Res.string.watch_link_unlink_named, watch.name), onClick = onUnlink),
-            ),
+        options = ListRowOptions(showChevron = false, trailingAction = action),
     )
 }

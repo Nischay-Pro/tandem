@@ -39,6 +39,7 @@
   <string name="notification_sync_failed_title">Budget sync needs attention</string>
   <string name="notification_undo">Undo</string>
   <string name="notification_watch_link">Ready for your watch</string>
+  <string name="notification_watch_unlinking">Waiting to tell your watch it was unlinked</string>
   <string name="progress_backing_up">Backing up your budget</string>
   <string name="progress_syncing_banks">Syncing your banks</string>
   <string name="progress_syncing_budget">Syncing your budget</string>

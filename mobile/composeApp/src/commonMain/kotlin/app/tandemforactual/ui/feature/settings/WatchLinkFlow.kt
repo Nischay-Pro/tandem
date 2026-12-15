@@ -313,6 +313,11 @@ internal class LinkedWatches(
         unlinkFailed = !linking.unlink(id)
         load()
     }
+
+    suspend fun forget(id: String) {
+        unlinkFailed = !linking.forget(id)
+        load()
+    }
 }
 
 /** What the screen does with the person's input and taps while linking. */

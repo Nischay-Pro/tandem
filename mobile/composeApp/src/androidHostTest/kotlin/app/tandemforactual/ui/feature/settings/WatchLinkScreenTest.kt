@@ -183,6 +183,21 @@ class WatchLinkScreenTest {
         composeTestRule.waitForIdle()
 
         assertEquals(listOf("link-1"), linking.unlinked)
+        composeTestRule.onNodeWithText("Unlinking", substring = true).assertExists()
+    }
+
+    @Test
+    fun aWatchStillToHearItWasUnlinkedCanBeForgottenNow() {
+        linking.listed = listOf(WatchListing("link-1", "Kitchen", NOW, null, unlinking = true))
+        show { LinkedWatchesSection(linking, NOW) }
+
+        composeTestRule.onNodeWithText("tells the watch the next time it connects", substring = true).assertExists()
+        composeTestRule.onNodeWithContentDescription("Forget Kitchen now").performClick()
+        composeTestRule.onNodeWithText("Forget Kitchen now?").assertExists()
+        composeTestRule.onNodeWithText("Forget").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf("link-1"), linking.forgotten)
         composeTestRule.onNodeWithText("No watch is linked yet", substring = true).assertExists()
     }
 

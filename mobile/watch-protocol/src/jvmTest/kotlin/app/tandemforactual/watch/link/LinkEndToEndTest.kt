@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
@@ -81,6 +82,7 @@ class LinkEndToEndTest {
         runTest {
             val rig = Rig(this)
             val credentials = rig.pair()
+            assertNull(rig.outcomes.receive())
 
             val failure =
                 assertFailsWith<LinkException> {
@@ -93,6 +95,71 @@ class LinkEndToEndTest {
                 }.failure
 
             assertEquals(LinkFailure.UNLINKED, failure)
+            assertEquals(LinkFailure.UNLINKED, rig.outcomes.receive())
+            assertEquals(listOf(credentials.linkId), rig.handler.unlinked)
+        }
+
+    @Test
+    fun aWatchThePhoneUnlinkedHearsItWhenItNextConnectsAndNothingItSendsIsAdded() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.outcomes.receive()
+            rig.keys.unlinking += credentials.linkId
+            rig.server.unlinked(credentials.linkId)
+
+            val failure = assertFailsWith<LinkException> { rig.client.connect(credentials) { quickAdd(entry) } }.failure
+
+            assertEquals(LinkFailure.UNLINKED, failure)
+            assertEquals(LinkFailure.UNLINKED, rig.outcomes.receive())
+            assertEquals(listOf(credentials.linkId), rig.handler.unlinked)
+            assertTrue(rig.handler.added.isEmpty())
+            assertTrue(rig.handler.connected.isEmpty())
+        }
+
+    @Test
+    fun aWatchThatNeverAcknowledgesKeepsItsKeyForTheNextTry() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.outcomes.receive()
+            rig.keys.unlinking += credentials.linkId
+            val loopback = LoopbackTransport()
+
+            suspend fun told(hangUp: Boolean): LinkFailure? {
+                val phone = async { rig.server.serve(loopback.incoming.receive()) }
+                val watch = loopback.open()
+                val channel = watchHandshake(PlainChannel(watch), credentials, FixedEntropy(nextSeed()), currentLinkVersions)
+                assertSame(Unlink, channel.receive().message)
+                if (hangUp) watch.close()
+                return phone.await().also { watch.close() }
+            }
+
+            assertEquals(LinkFailure.CLOSED, told(hangUp = true))
+            assertEquals(LinkFailure.TIMEOUT, told(hangUp = false))
+            assertTrue(rig.handler.unlinked.isEmpty())
+        }
+
+    @Test
+    fun aQuickAddFromAWatchUnlinkedMidSessionIsNotAdded() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.outcomes.receive()
+
+            val failure =
+                assertFailsWith<LinkException> {
+                    rig.client.connect(credentials) {
+                        summary(null)
+                        rig.keys.unlinking += credentials.linkId
+                        quickAdd(entry)
+                    }
+                }.failure
+
+            assertEquals(LinkFailure.UNLINKED, failure)
+            assertEquals(LinkFailure.UNLINKED, rig.outcomes.receive())
+            assertTrue(rig.handler.added.isEmpty())
+            assertEquals(listOf(credentials.linkId), rig.handler.unlinked)
         }
 
     @Test

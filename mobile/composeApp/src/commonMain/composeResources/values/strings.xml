@@ -6529,6 +6529,10 @@
     <string name="watch_link_done">Done</string>
     <string name="watch_link_done_detail">Watch linked. It shows your budget in a moment.</string>
     <string name="watch_link_enter_instead">Enter code instead</string>
+    <string name="watch_link_forget">Forget</string>
+    <string name="watch_link_forget_message">Tandem stops waiting to tell this watch it was unlinked. The watch asks to be linked again the next time it connects.</string>
+    <string name="watch_link_forget_named">Forget %1$s now</string>
+    <string name="watch_link_forget_title">Forget %1$s now?</string>
     <string name="watch_link_last_connected">Last connected %1$s</string>
     <string name="watch_link_link">Link</string>
     <string name="watch_link_linked_on">Linked %1$s</string>
@@ -6563,6 +6567,7 @@
     <string name="watch_link_unlink_message">The watch stops showing your budget and can’t add transactions until you link it again.</string>
     <string name="watch_link_unlink_named">Unlink %1$s</string>
     <string name="watch_link_unlink_title">Unlink %1$s?</string>
+    <string name="watch_link_unlinking">Unlinking. Tandem tells the watch the next time it connects.</string>
     <string name="watch_link_waiting">On your watch, open Tandem and tap Link phone. It shows a QR code or a code for this device.</string>
     <string name="watch_linked_watches">Linked watches</string>
     <string name="watch_per_day_first">Lead with an amount a day</string>
