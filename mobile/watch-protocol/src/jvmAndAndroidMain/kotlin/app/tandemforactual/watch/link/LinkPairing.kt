@@ -1,6 +1,6 @@
 package app.tandemforactual.watch.link
 
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 
 /** One side's pairing contribution: its public point and nonce. */
 internal class PairingShare(
@@ -138,17 +138,17 @@ internal suspend fun PlainChannel.phonePairing(
     environment: PairingEnvironment,
     proof: suspend (PairingMethod) -> String?,
     keep: suspend (LinkCredentials) -> Unit,
-): Unit =
-    coroutineScope {
-        val keyPair = environment.entropy.newKeyPair()
-        val kem = encapsulate(hello.kemKey, environment.entropy)
-        val own = PairingShare(keyPair.publicKey, environment.entropy.nextBytes(NONCE_BYTES))
-        val offer = PairKey(version, own.key, own.nonce, environment.entropy.nextBytes(LINK_ID_BYTES).toHex(), kem.ciphertext)
-        send(offer)
-        val reveal = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairReveal } }
-        val watch = PairingShare(reveal.key, reveal.nonce)
-        if (!pairingCommit(watch, hello.kemKey).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
-        val reading = readAhead(this)
+) {
+    val keyPair = environment.entropy.newKeyPair()
+    val kem = encapsulate(hello.kemKey, environment.entropy)
+    val own = PairingShare(keyPair.publicKey, environment.entropy.nextBytes(NONCE_BYTES))
+    val offer = PairKey(version, own.key, own.nonce, environment.entropy.nextBytes(LINK_ID_BYTES).toHex(), kem.ciphertext)
+    send(offer)
+    val reveal = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairReveal } }
+    val watch = PairingShare(reveal.key, reveal.nonce)
+    if (!pairingCommit(watch, hello.kemKey).sameAs(hello.commit)) linkFailure(LinkFailure.AUTHENTICATION)
+    val reading = readAhead(currentCoroutineContext())
+    try {
         val ask =
             suspend {
                 val given = whileOpen { timed(PAIRING_PROOF_TIMEOUT_MS) { proof(hello.method).orEmpty() } }
@@ -164,8 +164,10 @@ internal suspend fun PlainChannel.phonePairing(
         if (!answer.mac.sameAs(secrets.confirmation(WATCH_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
         keep(LinkCredentials(offer.linkId, secrets.linkKey))
         send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
+    } finally {
         reading.cancel()
     }
+}
 
 private suspend fun PlainChannel.phoneCodeKey(
     environment: PairingEnvironment,

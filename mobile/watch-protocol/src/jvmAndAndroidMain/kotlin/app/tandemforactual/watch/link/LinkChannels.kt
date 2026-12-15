@@ -1,6 +1,7 @@
 package app.tandemforactual.watch.link
 
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -32,13 +33,14 @@ internal class PlainChannel(
     }
 
     /**
-     * Reads every message from now on in [scope], ahead of [expect], so [whileOpen] notices the peer hanging up; cancel
-     * it when done. More than [READ_AHEAD_MESSAGES] unread messages end the link.
+     * Reads every message from now on, on [context] but outside its job so finishing never waits for it, ahead of
+     * [expect], so [whileOpen] notices the peer hanging up; cancel it when done. More than [READ_AHEAD_MESSAGES] unread
+     * messages end the link.
      */
-    fun readAhead(scope: CoroutineScope): Job {
+    fun readAhead(context: CoroutineContext): Job {
         val messages = Channel<LinkMessage>(READ_AHEAD_MESSAGES)
         inbox = messages
-        return scope.launch {
+        return CoroutineScope(context + Job()).launch {
             try {
                 while (true) if (messages.trySend(next()).isFailure) linkFailure(LinkFailure.MALFORMED)
             } catch (failed: IOException) {
