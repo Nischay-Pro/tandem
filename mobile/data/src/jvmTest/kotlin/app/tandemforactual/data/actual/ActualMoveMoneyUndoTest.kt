@@ -49,7 +49,10 @@ class ActualMoveMoneyUndoTest {
         f.edits.undoMoveMoney(month, MovedMoney(groceries, dining, 500, 500_200, 499_800))
 
         assertEquals(
-            "- Reassigned 5.00 from Groceries → Dining on November 21\n- Reassigned 7.00 from Dining → Groceries on November 21",
+            """
+            - Reassigned 5.00 from Groceries → Dining on November 21
+            - Reassigned 7.00 from Dining → Groceries on November 21
+            """.trimIndent(),
             f.note(),
         )
         assertEquals(500_200L, f.category(month, groceries).value("budgeted"))
@@ -57,7 +60,10 @@ class ActualMoveMoneyUndoTest {
 
         f.edits.undoMoveMoney(month, MovedMoney(groceries, dining, 900, 1, 2))
         assertEquals(
-            "- Reassigned 5.00 from Groceries → Dining on November 21\n- Reassigned 7.00 from Dining → Groceries on November 21",
+            """
+            - Reassigned 5.00 from Groceries → Dining on November 21
+            - Reassigned 7.00 from Dining → Groceries on November 21
+            """.trimIndent(),
             f.note(),
         )
         f.edits.undoMoveMoney(month, MovedMoney(dining, groceries, 700, 3, 4))
