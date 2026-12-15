@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.database.countsAsTransaction
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.transactionCategoryName
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
@@ -87,11 +89,12 @@ internal fun buildSearchActivityRecords(
     categories: Map<String, String>,
     categoryGroups: Map<String, ActivityCategoryGroup>,
     missing: MissingNames,
+    offBudgetAccounts: Set<String> = emptySet(),
 ): List<ActivitySearchRecord> =
-    records.filterNot(SearchableBudgetTransaction::isParent).mapNotNull { record ->
+    records.filter { it.countsAsTransaction }.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
         val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: missing.payee
-        val category = record.categoryId?.let(categories::get) ?: record.categoryId ?: "Uncategorized"
+        val category = transactionCategoryName(record.categoryId, record.accountId, categories, offBudgetAccounts)
         val group = record.categoryId?.let(categoryGroups::get)
         ActivitySearchRecord(
             payee = payee,
@@ -172,11 +175,15 @@ internal fun SavedSearch.activityFilters(): List<ActivitySearchFilter> =
         }
     }
 
-internal fun SavedSearch.summary(): List<UiText> =
-    listOfNotNull(
-        query.trim().takeIf { it.isNotEmpty() }?.let { "“$it”".asUiText() },
+/** What the saved search looks for, under its name: its text unless the name already says it, and how many filters it has. */
+internal fun SavedSearch.summary(): List<UiText> {
+    val text = query.trim()
+    if (text.isEmpty() && filters.isEmpty()) return listOf(uiText(Res.string.activity_search_all_transactions))
+    return listOfNotNull(
+        text.takeIf { it.isNotEmpty() && !it.equals(name.trim(), ignoreCase = true) }?.let { "“$it”".asUiText() },
         filters.size.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.activity_saved_search_filters, it, it) },
-    ).ifEmpty { listOf(uiText(Res.string.activity_search_all_transactions)) }
+    )
+}
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun newSavedSearchId(): String = Uuid.random().toString()

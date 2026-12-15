@@ -19,7 +19,7 @@ None of this is possible while [read-only mode](../security/app-lock.md#lock-edi
 
 1. Tap **Add transaction**. You can also use a [widget](../widgets/index.md), an app shortcut or the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar).
 2. Type the amount on the keypad.
-3. Tap the type under the amount to choose **Spending**, **Income** or **Transfer**. A new transaction starts as **Spending**.
+3. Tap the type under the amount to choose **Spending**, **Income** or **Transfer**. A new transaction starts as **Spending**. Its icon shows the type: a receipt for spending, coins for income and two arrows for a transfer.
 4. Tap **Choose payee**, **Choose category**, **Choose account** and **Choose date** to fill in each one.
 5. Add **Notes** if you like. Type `#` to add a [tag](tags.md).
 6. Tap **Save transaction**, or **Save and add another** to keep the form open for the next one.
@@ -28,7 +28,7 @@ A new transaction starts dated today, in the account set under **New transaction
 
 **Save and add another** keeps the account and date, clears the rest and opens the keypad again. Long-pressing **Save transaction** does the same.
 
-To leave without saving, tap **Cancel** or go back. If you've typed something, Tandem asks **Discard this transaction?** first.
+To leave without saving, tap **Cancel** or go back. If you've typed something, Tandem asks **Discard this transaction?** first. Changing only the type doesn't count, so an empty form closes without asking.
 
 ### Payee
 
@@ -84,7 +84,7 @@ Switching to **Transfer** clears the payee, category and any split. Switching ba
 3. Tap **Add a category** for more parts. A new part starts with whatever is still unassigned.
 4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
 
-The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
+The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 
 Tap **Remove split** to go back to one category. The first part's category is kept. Transfers and transactions in off-budget accounts can't be split.
 
@@ -124,12 +124,13 @@ At the bottom:
 - **Edit transaction**, or **Edit split** for a split.
 - **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today. Not shown for transfers.
 - **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules and rules](schedules-and-rules.md).
+- **Delete** removes the transaction, or the whole split, and goes back. A notice offers **Undo** until the budget syncs. A reconciled transaction asks **Delete a reconciled transaction?** first.
 
 ## Edit or delete a transaction
 
-The edit form works like the add form. **Save transaction** appears once you change something, and shows a tick when it's saved.
+The edit form works like the add form. **Save transaction** appears once you change something. Saving closes the form and returns to the transaction's details.
 
-Tap **Delete** to remove the transaction. You can undo until the budget syncs.
+Tap **Delete** to remove the transaction. A notice offers **Undo** until the budget syncs.
 
 If you go back with unsaved changes, **Discard changes?** asks first. **Discard** leaves the transaction as it was. **Keep editing** returns to the form.
 

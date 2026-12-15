@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.app.shell
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -67,7 +68,10 @@ import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.templates.bottomBarPage
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemFloatingEnter
+import app.tandemforactual.ui.design.theme.tandemFloatingExit
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
@@ -384,16 +388,22 @@ private fun BoxScope.RouteFloatingActions(
             remember(routeScrollState, routeLazyListState) {
                 derivedStateOf { routeScrollState.value > 72 || routeLazyListState.firstVisibleItemIndex > 0 }
             }
-        FloatingTransactionAction(
-            compact = addCompact,
-            enabled = !state.readOnlyMode,
-            onClick = { ctx.navigation.newTransaction(null) },
+        AnimatedVisibility(
+            visible = ctx.budgetScoped.activitySelectionTotalMinor == null,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = bottomBarOverlap())
                     .padding(end = TandemSpacing.large, bottom = TandemSpacing.large),
-        )
+            enter = tandemFloatingEnter(tandemReduceMotion),
+            exit = tandemFloatingExit(tandemReduceMotion),
+        ) {
+            FloatingTransactionAction(
+                compact = addCompact,
+                enabled = !state.readOnlyMode,
+                onClick = { ctx.navigation.newTransaction(null) },
+            )
+        }
     }
 }
 

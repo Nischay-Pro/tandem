@@ -25,12 +25,14 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.local_data_delete_confirm
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
@@ -61,7 +63,8 @@ internal fun DeleteFromServerCard(
         ListRow(
             stringResource(Res.string.local_data_delete_from_server),
             stringResource(Res.string.local_data_delete_from_server_detail),
-            leading = RowLeading.Icon(Lucide.CloudOff),
+            leading = RowLeading.Icon(Lucide.CloudOff, tint = tandemPalette.negative),
+            options = ListRowOptions(titleColor = tandemPalette.negative),
             onClick = {
                 error = null
                 confirming = true

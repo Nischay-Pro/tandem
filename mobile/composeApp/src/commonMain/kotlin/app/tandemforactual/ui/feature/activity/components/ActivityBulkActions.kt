@@ -28,6 +28,7 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
@@ -44,7 +45,10 @@ import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The bulk menu, its pickers, the reconciled check and the running action for the selected transactions. */
+/**
+ * The bulk menu, its pickers, the reconciled check and the running action for the selected transactions. Back while
+ * selecting ends the selection and stays on the page.
+ */
 @Composable
 internal fun ActivityBulkActions(
     state: AppState,
@@ -52,6 +56,7 @@ internal fun ActivityBulkActions(
     selection: ActivitySelectionState,
     items: List<ActivityBulkItem>,
 ) {
+    TandemBackHandler(enabled = selection.selectionMode, onBack = selection::clear, onBackProgress = { _, _ -> })
     ActivityBulkMenu(
         visible = selection.bulkMenuOpen && items.isNotEmpty(),
         items = items,

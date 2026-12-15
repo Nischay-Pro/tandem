@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.core.state.ActivitySearchCache
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.feature.activity.activityCategoryGroups
@@ -128,6 +129,7 @@ private suspend fun indexRecords(
             categories = namesById(categoryRecords),
             categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
             missing = missing,
+            offBudgetAccounts = offBudgetAccountIds(accountRecords),
         )
     }
 }

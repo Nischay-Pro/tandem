@@ -152,6 +152,7 @@ internal fun TransactionDetailScreen(
         TransactionReceiptCard(state, mobileSession, split?.parent?.recordId ?: state.selectedTransactionRecordId)
         EditTransactionButton(state, mobileSession, navigation, split)
         TransactionFollowUpActions(state, navigation, isSplit = split != null)
+        DeleteTransactionButton(state, mobileSession, navigation, split?.parent?.recordId ?: state.selectedTransactionRecordId)
     }
 }
 

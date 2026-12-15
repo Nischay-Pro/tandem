@@ -84,6 +84,7 @@ internal fun TransactionRow(
     highlighted: Boolean = false,
     selectionMenuActions: List<RowMenuAction> = emptyList(),
     runningBalance: String? = null,
+    showDateInRow: Boolean = false,
     onClick: () -> Unit,
 ) {
     val amountText = formatSignedCurrency(transaction.amountMinorUnits, transaction.displaySettings)
@@ -99,7 +100,7 @@ internal fun TransactionRow(
                 selectionMode,
                 selected,
                 showAccount,
-                TrailingExtras(syncStatus, runningBalance, hasReceipt),
+                TrailingExtras(syncStatus, runningBalance, hasReceipt, showDateInRow),
                 highlighted,
                 onLongClick,
                 onClick,
@@ -153,7 +154,8 @@ private fun TransactionRowContent(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val subtitle = activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer))
+    val subtitle =
+        activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer), extras.showDate)
     val secondaryLabel = if (privacyModeEnabled) notesWithForeignAmountHidden(subtitle, HIDDEN_AMOUNT) else subtitle
     val customTrailing =
         activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled || extras.hasReceipt
@@ -198,11 +200,15 @@ private fun transactionRowLeading(
         else -> RowLeading.Merchant(transaction.merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
     }
 
-/** What can sit by a row's amount: its sync state, the account's balance after it and whether it has a receipt photo. */
+/**
+ * What can sit by a row's amount: its sync state, the account's balance after it and whether it has a receipt photo; and
+ * whether the row shows its own date because no date header groups it.
+ */
 private data class TrailingExtras(
     val syncStatus: String?,
     val runningBalance: String?,
     val hasReceipt: Boolean,
+    val showDate: Boolean,
 )
 
 /** The amount, the balance after it and the sync chip shown at the end of an activity-style transaction row. */
@@ -247,10 +253,12 @@ internal fun activityTransactionSubtitle(
     transaction: TransactionItem,
     showAccount: Boolean,
     transferLabel: String,
+    showDate: Boolean = false,
 ): String {
     val note = transaction.notes.trim()
     val category = transactionCategoryLabel(transaction.category, transaction.categoryId, transaction.isTransfer, transferLabel)
     return listOfNotNull(
+        transaction.dateLabel.takeIf { showDate && it.isNotBlank() },
         note.takeIf(String::isNotEmpty),
         category.takeIf(String::isNotBlank),
         transaction.account.takeIf { showAccount && it.isNotBlank() },

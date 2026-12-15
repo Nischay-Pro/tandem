@@ -166,6 +166,7 @@ internal class AppState :
     var reportsNetWorthRange by mutableStateOf(ReportRangePreset.ALL_TIME.name)
     var activitySearchQuery by mutableStateOf("")
     var activitySearchFocusRequest by mutableStateOf(0)
+    var activitySearchFocusHandled = 0
     var activitySearchFilters by mutableStateOf<List<ActivitySearchFilter>>(emptyList())
     var budgetTemplatesJson by mutableStateOf("")
     var statementCsvMappingsJson by mutableStateOf("")

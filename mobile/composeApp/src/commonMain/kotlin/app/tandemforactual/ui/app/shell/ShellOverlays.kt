@@ -97,12 +97,12 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
     val formRoute = ctx.backStack.lastOrNull()?.route
     val isNewTransaction = formRoute == AppRoute.NEW_TRANSACTION
     val payee = state.transactionPayee.trim().takeIf { it.isNotBlank() }
+    val parsedAmount = state.parseAmountMinorUnits(state.transactionAmount)
     val amount =
-        if (state.privacyModeEnabled) {
-            null
-        } else {
-            state.parseAmountMinorUnits(state.transactionAmount)?.let { state.formatCurrency(kotlin.math.abs(it)) }
-                ?: stringResource(Res.string.transaction_discard_current_amount)
+        when {
+            state.privacyModeEnabled || (isNewTransaction && parsedAmount == 0L) -> null
+            parsedAmount != null -> state.formatCurrency(kotlin.math.abs(parsedAmount))
+            else -> stringResource(Res.string.transaction_discard_current_amount)
         }
     val thisTransaction = stringResource(Res.string.transaction_discard_this_transaction)
     val transactionSummary =

@@ -132,8 +132,8 @@ internal fun ShellFrame(
             ) {
                 ShellScaffold(chrome, typing)
             }
-            ShellOverlays(chrome, isAppInForeground)
             if (editorOpen) TransactionTaskSheet(chrome)
+            ShellOverlays(chrome, isAppInForeground)
         }
     }
 }

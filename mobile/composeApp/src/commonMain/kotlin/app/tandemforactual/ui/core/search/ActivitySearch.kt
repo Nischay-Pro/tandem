@@ -49,14 +49,16 @@ internal enum class ActivitySearchField {
     NO_RECEIPT,
 }
 
+/** How Activity orders transactions; only date orders group rows under date headers, others show each row's date. */
 internal enum class ActivitySortOrder(
     val label: StringResource,
+    val groupsByDate: Boolean,
 ) {
-    NEWEST_FIRST(Res.string.activity_sort_newest_first),
-    OLDEST_FIRST(Res.string.activity_sort_oldest_first),
-    AMOUNT_HIGH_TO_LOW(Res.string.activity_sort_highest_amount),
-    AMOUNT_LOW_TO_HIGH(Res.string.activity_sort_lowest_amount),
-    PAYEE_A_TO_Z(Res.string.activity_sort_payee_a_to_z),
+    NEWEST_FIRST(Res.string.activity_sort_newest_first, groupsByDate = true),
+    OLDEST_FIRST(Res.string.activity_sort_oldest_first, groupsByDate = true),
+    AMOUNT_HIGH_TO_LOW(Res.string.activity_sort_highest_amount, groupsByDate = false),
+    AMOUNT_LOW_TO_HIGH(Res.string.activity_sort_lowest_amount, groupsByDate = false),
+    PAYEE_A_TO_Z(Res.string.activity_sort_payee_a_to_z, groupsByDate = false),
 }
 
 private val activitySearchMonthIdPattern = Regex("\\d{4}-\\d{2}")

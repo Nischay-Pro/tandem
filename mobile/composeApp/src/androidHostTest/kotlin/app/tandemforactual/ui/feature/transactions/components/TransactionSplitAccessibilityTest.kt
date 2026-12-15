@@ -59,6 +59,7 @@ class TransactionSplitAccessibilityTest {
 
         composeTestRule.onNodeWithText("Complete each part before saving").assertExists()
         composeTestRule.onNodeWithText("Every part is assigned").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Left to split").assertExists()
     }
 
     private fun noOpNavigation() =

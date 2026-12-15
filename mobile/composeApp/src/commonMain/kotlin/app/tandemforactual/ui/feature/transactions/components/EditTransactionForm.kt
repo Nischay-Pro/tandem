@@ -122,7 +122,12 @@ private fun EditTransactionFormContent(
     val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val dismissKeypad = dismissKeypadAction(amountEntry)
     val saveEditTransaction: (String?) -> Unit = { confirmedFutureDate ->
-        onSaveTransaction(confirmedFutureDate) { saved -> if (saved) baseline.markSaved(state) }
+        onSaveTransaction(confirmedFutureDate) { saved ->
+            if (saved) {
+                baseline.markSaved(state)
+                navigation.back()
+            }
+        }
     }
     val hasChanges = baseline.hasChanges(state, parsedAmount)
     SavedFeedbackTimer(baseline)

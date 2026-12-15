@@ -323,10 +323,12 @@ private fun LazyListScope.activityTransactionItems(
             selectionMode = selection.selectionMode,
             selected = transactionId != null && transactionId in selection.selectedTransactionIds,
             showDateHeader =
-                shouldShowActivityDateHeader(
-                    transaction.dateLabel,
-                    sortedTransactions.getOrNull(index - 1)?.dateLabel,
-                ),
+                state.activitySortOrder.groupsByDate &&
+                    shouldShowActivityDateHeader(
+                        transaction.dateLabel,
+                        sortedTransactions.getOrNull(index - 1)?.dateLabel,
+                    ),
+            showDateInRow = !state.activitySortOrder.groupsByDate,
             showAccount = context.showAccountName,
             showDivider = true,
             syncStatus = transactionId?.let { syncOperations[it]?.status },
@@ -371,6 +373,7 @@ private fun BoxScope.ActivitySelectionBar(
                 !mobileSession.activity.hasMoreActivityTransactions &&
                 selection.selectedTransactionIds.containsAll(selectableIds)
         TransactionSelectionFloatingBar(
+            selectedCount = selection.selectedTransactionIds.size,
             allSelected = allSelected,
             canDelete = selection.selectedTransactionIds.isNotEmpty() && !selection.isDeletingSelection,
             isWorking = selection.isSelectingAll || selection.runningBulkAction != null,
@@ -385,6 +388,7 @@ private fun BoxScope.ActivitySelectionBar(
                 }
             },
             onDelete = { selection.askingToDelete = true },
+            onClose = selection::clear,
             modifier =
                 Modifier
                     .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
