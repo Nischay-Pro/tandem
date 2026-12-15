@@ -22,27 +22,35 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import app.tandemforactual.ui.core.NOTICE_COUNTDOWN_REDUCED_STEPS
 import app.tandemforactual.ui.core.NOTICE_COUNTDOWN_TAG
+import app.tandemforactual.ui.core.NOTICE_UNTIMED_MILLIS
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** How much of a temporary notice's time has run; it only counts while the notice isn't paused. */
+/** How much of a temporary notice's time has run; it only counts while the notice isn't paused, and never when [untimed]. */
 @Stable
 internal class NoticeCountdown(
     val timeoutMillis: Long,
 ) {
+    val untimed: Boolean = timeoutMillis >= NOTICE_UNTIMED_MILLIS
+
     var elapsedMillis by mutableLongStateOf(0L)
         internal set
 
     val remainingFraction: Float
-        get() = if (timeoutMillis > 0) (1f - elapsedMillis.toFloat() / timeoutMillis).coerceIn(0f, 1f) else 0f
+        get() =
+            when {
+                untimed -> 1f
+                timeoutMillis > 0 -> (1f - elapsedMillis.toFloat() / timeoutMillis).coerceIn(0f, 1f)
+                else -> 0f
+            }
 }
 
 /**
  * Counts [timeoutMillis] down and then calls [onTimeout], holding still while [paused] and carrying on where it
- * stopped. With reduced motion it advances in a few steps instead of every frame.
+ * stopped. With reduced motion it advances in a few steps instead of every frame; an untimed notice never ticks.
  */
 @Composable
 internal fun rememberNoticeCountdown(
@@ -54,7 +62,7 @@ internal fun rememberNoticeCountdown(
     val reduceMotion = tandemReduceMotion
     val currentOnTimeout by rememberUpdatedState(onTimeout)
     LaunchedEffect(countdown, paused, reduceMotion) {
-        if (paused) return@LaunchedEffect
+        if (paused || countdown.untimed) return@LaunchedEffect
         val from = countdown.elapsedMillis
         val ticker = launch { if (reduceMotion) countdown.step() else countdown.follow(from) }
         delay(timeoutMillis - from)

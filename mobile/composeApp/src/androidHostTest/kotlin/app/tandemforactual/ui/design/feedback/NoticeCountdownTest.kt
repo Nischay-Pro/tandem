@@ -91,6 +91,18 @@ class NoticeCountdownTest {
     }
 
     @Test
+    fun anUntimedNoticeShowsAFullStillBarAndNeverTimesOut() {
+        showCountdown(timeoutMillis = Long.MAX_VALUE, reduceMotion = false)
+
+        composeTestRule.mainClock.advanceTimeBy(60_000)
+
+        assertTrue(countdown.untimed)
+        assertEquals(1f, countdown.remainingFraction)
+        assertEquals(0L, countdown.elapsedMillis)
+        assertEquals(0, timeouts)
+    }
+
+    @Test
     fun aNoticeWithNoTimeHasNothingLeft() {
         assertEquals(0f, NoticeCountdown(0).remainingFraction)
     }

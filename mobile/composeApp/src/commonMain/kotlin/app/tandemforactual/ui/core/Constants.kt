@@ -117,6 +117,15 @@ internal const val PANE_DIVIDER_TAG = "pane-divider"
 
 internal const val UNDO_ACTION_NOTICE_MILLIS = 3 * MILLIS_PER_SECOND
 
+/** The least time a plain notice stays while a screen reader is on. */
+internal const val SCREEN_READER_NOTICE_MILLIS = 5 * MILLIS_PER_SECOND
+
+/** The least time a notice with a button stays while a screen reader is on. */
+internal const val SCREEN_READER_ACTION_NOTICE_MILLIS = 10 * MILLIS_PER_SECOND
+
+/** A notice timeout this long never runs out, so its countdown bar stays full and still. */
+internal const val NOTICE_UNTIMED_MILLIS = Int.MAX_VALUE.toLong()
+
 /** Live notices stacked as a deck at once; the oldest drops out past this. */
 internal const val UNDO_NOTICE_STACK_LIMIT = 3
 

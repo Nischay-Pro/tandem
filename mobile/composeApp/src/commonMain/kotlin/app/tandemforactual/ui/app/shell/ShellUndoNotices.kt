@@ -17,9 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.SCREEN_READER_ACTION_NOTICE_MILLIS
+import app.tandemforactual.ui.core.SCREEN_READER_NOTICE_MILLIS
 import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
 import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.platform.screenReaderRunning
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -100,8 +103,20 @@ private fun undoNoticeTimeoutMillis(
     hasAction: Boolean,
 ): Long {
     val base = undoNoticeBaseMillis(notice)
-    return LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(base, containsText = true, containsControls = hasAction)
-        ?: base
+    val recommended =
+        LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(base, containsText = true, containsControls = hasAction)
+            ?: base
+    return noticeTimeoutMillis(recommended, hasAction, screenReaderRunning())
+}
+
+/** With a screen reader on, a notice stays at least long enough to hear it out and reach its button. */
+internal fun noticeTimeoutMillis(
+    recommendedMillis: Long,
+    hasAction: Boolean,
+    screenReader: Boolean,
+): Long {
+    if (!screenReader) return recommendedMillis
+    return maxOf(recommendedMillis, if (hasAction) SCREEN_READER_ACTION_NOTICE_MILLIS else SCREEN_READER_NOTICE_MILLIS)
 }
 
 /** How long a notice stays before timing out: a little longer when it can undo, so there's time to reach the button. */

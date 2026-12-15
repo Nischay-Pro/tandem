@@ -2,6 +2,8 @@ package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.ui.core.SCREEN_READER_ACTION_NOTICE_MILLIS
+import app.tandemforactual.ui.core.SCREEN_READER_NOTICE_MILLIS
 import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
 import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.core.UNDO_NOTICE_STACK_LIMIT
@@ -41,6 +43,25 @@ class UndoNoticeTimingTest {
         assertEquals(UNDO_NOTICE_MILLIS, undoNoticeBaseMillis(readOnlyNotice(4, ReadOnlyReason.LOCKED)))
         assertEquals(2_500L, UNDO_NOTICE_MILLIS)
         assertEquals(3_000L, UNDO_ACTION_NOTICE_MILLIS)
+    }
+
+    @Test
+    fun screenReaderUsersGetAtLeastTheirMinimum() {
+        assertEquals(UNDO_NOTICE_MILLIS, noticeTimeoutMillis(UNDO_NOTICE_MILLIS, hasAction = false, screenReader = false))
+        assertEquals(UNDO_ACTION_NOTICE_MILLIS, noticeTimeoutMillis(UNDO_ACTION_NOTICE_MILLIS, hasAction = true, screenReader = false))
+        assertEquals(SCREEN_READER_NOTICE_MILLIS, noticeTimeoutMillis(UNDO_NOTICE_MILLIS, hasAction = false, screenReader = true))
+        val withAction = noticeTimeoutMillis(UNDO_ACTION_NOTICE_MILLIS, hasAction = true, screenReader = true)
+        assertEquals(SCREEN_READER_ACTION_NOTICE_MILLIS, withAction)
+        assertEquals(5_000L, SCREEN_READER_NOTICE_MILLIS)
+        assertEquals(10_000L, SCREEN_READER_ACTION_NOTICE_MILLIS)
+    }
+
+    @Test
+    fun aLongerPlatformRecommendationWins() {
+        assertEquals(7_000L, noticeTimeoutMillis(7_000L, hasAction = false, screenReader = false))
+        assertEquals(7_000L, noticeTimeoutMillis(7_000L, hasAction = false, screenReader = true))
+        assertEquals(60_000L, noticeTimeoutMillis(60_000L, hasAction = true, screenReader = true))
+        assertEquals(Long.MAX_VALUE, noticeTimeoutMillis(Long.MAX_VALUE, hasAction = true, screenReader = true))
     }
 
     @Test
