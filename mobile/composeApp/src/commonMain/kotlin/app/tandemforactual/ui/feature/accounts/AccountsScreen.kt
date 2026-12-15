@@ -165,6 +165,7 @@ private fun LazyListScope.signCheckResultItem(
     }
     item(key = "sign-check-result") {
         SignCheckResultMessage(state, mobileSession) { accountId ->
+            state.statementAccountTapped(accountId)
             state.selectedAccountId = accountId
             if (!detailInPane) navigation.open(AppRoute.ACCOUNT_DETAIL)
         }

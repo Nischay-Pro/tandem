@@ -27,6 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun TransactionFormScreen(
     route: AppRoute,
+    isForeground: Boolean,
     state: AppState,
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
@@ -49,7 +50,16 @@ internal fun TransactionFormScreen(
     val pickers = rememberTransactionFormPickerState()
     if (state.selectedBudgetId.isNotBlank()) {
         if (isNew) {
-            NewTransactionForm(state, navigation, mobileSession, liveAccounts, pickers, receiptCategories, onCreateTransaction)
+            NewTransactionForm(
+                state,
+                navigation,
+                mobileSession,
+                liveAccounts,
+                pickers,
+                receiptCategories,
+                onCreateTransaction,
+                isForeground,
+            )
         } else {
             EditTransactionForm(state, navigation, mobileSession, liveAccounts, pickers, onSaveTransaction, onDeleteTransaction)
         }

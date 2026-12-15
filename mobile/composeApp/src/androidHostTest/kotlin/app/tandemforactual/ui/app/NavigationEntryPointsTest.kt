@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.app
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.app.shell.ShellNavigator
 import app.tandemforactual.ui.app.shell.appNavigation
 import app.tandemforactual.ui.app.shell.dropRequestsLeftBehind
 import app.tandemforactual.ui.app.shell.openAccountsList
+import app.tandemforactual.ui.app.shell.scanIntoAddForm
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.accounts.pendingStatementItem
 import app.tandemforactual.ui.feature.accounts.statementAccountTapped
 import app.tandemforactual.ui.feature.budget.components.BudgetActionDock
+import app.tandemforactual.ui.feature.transactions.components.ReceiptScanRequestEffect
 import app.tandemforactual.ui.feature.transactions.components.TransactionReceiptScanButton
 import app.tandemforactual.ui.feature.transactions.components.TransactionReceiptScanState
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanner
@@ -344,5 +347,46 @@ class NavigationEntryPointsTest {
 
         assertEquals(listOf(AppRoute.HOME, AppRoute.ACCOUNTS), shell.backStack.map { it.route })
         assertTrue(state.choosingStatementAccount)
+    }
+
+    @Test
+    fun onlyTheAddFormOnTopOpensARequestedScan() {
+        val opened = mutableListOf<String>()
+        show {
+            Column {
+                ReceiptScanRequestEffect(state, isForeground = false) { opened += "underneath" }
+                ReceiptScanRequestEffect(state, isForeground = true) { opened += "on top" }
+            }
+        }
+
+        state.receiptScanRequested = true
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf("on top"), opened)
+        assertFalse(state.receiptScanRequested)
+    }
+
+    @Test
+    fun aScanWhileTheAddFormIsOpenUsesThatForm() {
+        var forms = 0
+        val navigation =
+            AppNavigation(
+                open = {},
+                reset = {},
+                replaceTop = {},
+                newTransaction = { forms++ },
+                selectTab = {},
+                back = {},
+                backToList = {},
+            )
+
+        navigation.scanIntoAddForm(state, AppRoute.NEW_TRANSACTION)
+        assertEquals(0, forms)
+        assertTrue(state.receiptScanRequested)
+
+        navigation.scanIntoAddForm(state, AppRoute.HOME)
+        assertEquals(1, forms)
     }
 }

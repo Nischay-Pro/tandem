@@ -48,9 +48,20 @@ internal fun NewTransactionForm(
     pickers: TransactionFormPickerState,
     receiptCategories: () -> CategoryPickerModel,
     onCreateTransaction: (String?, Boolean) -> Unit,
+    isForeground: Boolean = true,
 ) {
     TransactionFormFrame { layout ->
-        NewTransactionFormContent(state, navigation, mobileSession, liveAccounts, pickers, layout, receiptCategories, onCreateTransaction)
+        NewTransactionFormContent(
+            state,
+            navigation,
+            mobileSession,
+            liveAccounts,
+            pickers,
+            layout,
+            receiptCategories,
+            onCreateTransaction,
+            isForeground,
+        )
     }
 }
 
@@ -64,6 +75,7 @@ private fun NewTransactionFormContent(
     layout: TransactionFormLayout,
     receiptCategories: () -> CategoryPickerModel,
     onCreateTransaction: (String?, Boolean) -> Unit,
+    isForeground: Boolean,
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
     val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
@@ -76,7 +88,7 @@ private fun NewTransactionFormContent(
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmountMinorUnits)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmountMinorUnits)
     val transactionTargetIsValid = newTransactionTargetIsValid(state, mobileSession, offBudget)
-    val receiptScan = rememberTransactionReceiptScan(state, mobileSession) { amountEntry.keypadVisible = false }
+    val receiptScan = rememberTransactionReceiptScan(state, mobileSession, isForeground) { amountEntry.keypadVisible = false }
     LaunchedEffect(state.transactionsAddedInARow) { receiptScan.receiptLines = null }
     val dismissKeypad = dismissKeypadAction(amountEntry)
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)

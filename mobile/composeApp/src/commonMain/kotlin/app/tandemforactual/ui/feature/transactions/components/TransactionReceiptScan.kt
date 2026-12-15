@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
@@ -66,6 +67,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun rememberTransactionReceiptScan(
     state: AppState,
     mobileSession: TandemMobileSession,
+    isForeground: Boolean,
     onScanRequested: () -> Unit,
 ): TransactionReceiptScanState {
     val scan = remember { TransactionReceiptScanState() }
@@ -102,13 +104,9 @@ internal fun rememberTransactionReceiptScan(
                     }
             }
         }
-    LaunchedEffect(state.receiptScanRequested) {
-        if (state.receiptScanRequested) {
-            delay(TandemMotion.ROUTE_MILLIS.toLong())
-            state.receiptScanRequested = false
-            onScanRequested()
-            scan.openScanner()
-        }
+    ReceiptScanRequestEffect(state, isForeground) {
+        onScanRequested()
+        scan.openScanner()
     }
     LaunchedEffect(state.pendingReceiptPhoto) {
         val photo = state.pendingReceiptPhoto ?: return@LaunchedEffect
@@ -119,6 +117,32 @@ internal fun rememberTransactionReceiptScan(
     }
     SharedOrderEffect(state, mobileSession, scan)
     return scan
+}
+
+/**
+ * Takes a scan asked for from outside the form, only in the add form on top, so a form left underneath never opens the
+ * scanner too. The request is taken at once and the scanner opens after the form has finished arriving.
+ */
+@Composable
+internal fun ReceiptScanRequestEffect(
+    state: AppState,
+    isForeground: Boolean,
+    onOpen: () -> Unit,
+) {
+    var taken by remember { mutableStateOf(false) }
+    val open by rememberUpdatedState(onOpen)
+    LaunchedEffect(state.receiptScanRequested, isForeground) {
+        if (state.receiptScanRequested && isForeground) {
+            state.receiptScanRequested = false
+            taken = true
+        }
+    }
+    LaunchedEffect(taken) {
+        if (!taken) return@LaunchedEffect
+        delay(TandemMotion.ROUTE_MILLIS.toLong())
+        taken = false
+        open()
+    }
 }
 
 /** Fills the form from an order confirmation or e-receipt shared into Tandem, keeping its items for a split. */
