@@ -75,11 +75,17 @@ internal class AndroidWatchLinking(
     override suspend fun watches(): List<WatchListing>? =
         readable {
             WatchLinkHost.parts(context).store.watches().map {
-                WatchListing(it.linkId, it.name, it.createdAtEpochMs, it.lastConnectedAtEpochMs)
+                WatchListing(it.linkId, it.name, it.createdAtEpochMs, it.lastConnectedAtEpochMs, it.unlinkedAtEpochMs != null)
             }
         }
 
     override suspend fun unlink(id: String): Boolean = readable { WatchLinkHost.unlink(context, id) } != null
+
+    override suspend fun forget(id: String): Boolean =
+        readable {
+            WatchLinkHost.parts(context).store.remove(id)
+            WatchLinkHost.stopWhenUnlinked(context)
+        } != null
 
     override fun proof(
         kind: WatchProofKind,

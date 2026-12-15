@@ -31,13 +31,16 @@ internal class PlainChannel(
         return pick(message) ?: linkFailure(LinkFailure.MALFORMED)
     }
 
-    /** Reads every message from now on in [scope], ahead of [expect], so [whileOpen] notices the peer hanging up; cancel it when done. */
+    /**
+     * Reads every message from now on in [scope], ahead of [expect], so [whileOpen] notices the peer hanging up; cancel
+     * it when done. More than [READ_AHEAD_MESSAGES] unread messages end the link.
+     */
     fun readAhead(scope: CoroutineScope): Job {
-        val messages = Channel<LinkMessage>(Channel.UNLIMITED)
+        val messages = Channel<LinkMessage>(READ_AHEAD_MESSAGES)
         inbox = messages
         return scope.launch {
             try {
-                while (true) messages.send(next())
+                while (true) if (messages.trySend(next()).isFailure) linkFailure(LinkFailure.MALFORMED)
             } catch (failed: IOException) {
                 messages.close(failed)
                 hungUp.complete(failed)

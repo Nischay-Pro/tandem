@@ -73,8 +73,7 @@ class LinkServer(
 
     /**
      * Tells [linkId]'s watch that the phone unlinked it, after the caller marked its key as unlinking: a connected watch
-     * hears it now, any other the next time it connects. Once the watch hangs up after hearing it, [handler] forgets
-     * the key.
+     * hears it now, any other the next time it connects. Once the watch acknowledges, [handler] forgets the key.
      */
     fun unlinked(linkId: String) {
         events.tryEmit(ServerEvent.Unlinked(linkId))
@@ -127,13 +126,7 @@ class LinkServer(
         val version = negotiate(channel, hello.versions.toVersionRange())
         val key = keys.key(hello.linkId) ?: reject(channel, ErrorCode.UNKNOWN_LINK)
         val secure = phoneHandshake(channel, hello, version, key, entropy)
-        val session = ServerSession(secure, hello.linkId, handler, keys, events)
-        val failure = failureOf { session.run() }
-        if (failure == LinkFailure.CLOSED && session.toldUnlinked) {
-            handler.unlink(hello.linkId)
-            linkFailure(LinkFailure.UNLINKED)
-        }
-        failure?.let { linkFailure(it) }
+        ServerSession(secure, hello.linkId, handler, keys, events).run()
     }
 
     private suspend fun negotiate(

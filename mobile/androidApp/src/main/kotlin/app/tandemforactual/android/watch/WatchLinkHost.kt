@@ -44,7 +44,7 @@ internal class WatchLinkParts(
     context: Context,
     secrets: DeviceCredentialStore,
     io: CoroutineContext,
-    clock: () -> Long = System::currentTimeMillis,
+    val clock: () -> Long = System::currentTimeMillis,
     numberedName: (Int) -> String,
 ) {
     val store = WatchLinkStore(secrets, clock, numberedName, io)
@@ -69,14 +69,35 @@ internal class WatchLinkParts(
     val serviceUuid = linkServiceUuid(context.packageName)
 }
 
-/** How many watches are linked, as last read. */
+/**
+ * How many watches are linked, how many have yet to hear the phone unlinked them, and in how long the first such notice
+ * runs out, or null when none is waiting.
+ */
+internal class LinkCounts(
+    val linked: Int,
+    val unlinking: Int,
+    val noticeLeftMs: Long?,
+) {
+    /** How many watches the phone listens for. */
+    val listened: Int get() = linked + unlinking
+}
+
+/** How many watches are linked, as last read, and whether the phone listens only to tell unlinked ones. */
 internal object LinkedWatchCount {
     private val count = MutableStateFlow(0)
+    private val waiting = MutableStateFlow(false)
 
     val linked: StateFlow<Int> = count.asStateFlow()
 
-    fun counted(linked: Int) {
+    /** True while no watch is linked but one has yet to hear the phone unlinked it. */
+    val onlyUnlinking: StateFlow<Boolean> = waiting.asStateFlow()
+
+    fun counted(
+        linked: Int,
+        unlinking: Int = 0,
+    ) {
         count.value = linked
+        waiting.value = linked == 0 && unlinking > 0
         WatchPairing.available.value = linked > 0
     }
 }
@@ -157,7 +178,6 @@ internal object WatchLinkHost {
         val parts = parts(context)
         if (parts.store.unlink(linkId)) parts.server.unlinked(linkId)
         stopWhenUnlinked(context)
-        stopWhenUnlinked(context, WATCH_UNLINK_NOTICE_MS)
     }
 
     /** Reads how many watches are linked into [LinkedWatchCount], in turn with the service decisions. */
@@ -169,7 +189,7 @@ internal object WatchLinkHost {
     /** Keeps serving linked watches while Tandem is in the background, through [WatchLinkService]. */
     fun keepServing(context: Context) {
         val appContext = context.applicationContext
-        decisions.decide { if ((countLinks(appContext) ?: 0) > 0) startWatchLinkService(appContext) }
+        decisions.decide { if ((countLinks(appContext)?.listened ?: 0) > 0) startWatchLinkService(appContext) }
     }
 
     /** A new watch finished linking: serve it from now on and watch for it nearby. */
@@ -179,8 +199,9 @@ internal object WatchLinkHost {
     }
 
     /**
-     * Stops [WatchLinkService] unless a watch is linked or has yet to hear it was unlinked, after a last watch's goodbye
-     * has had time to go out, or after [afterMs].
+     * Stops [WatchLinkService] after [afterMs] unless a watch is linked or has yet to hear it was unlinked; by default
+     * once a last watch's goodbye has had time to go out. While only such notices keep it, it checks again when the
+     * first one runs out, from the stored time, so a restarted process stops it too.
      */
     fun stopWhenUnlinked(
         context: Context,
@@ -188,7 +209,14 @@ internal object WatchLinkHost {
     ) {
         val appContext = context.applicationContext
         recount(appContext)
-        decisions.decide(afterMs) { if ((countLinks(appContext) ?: 0) == 0) stopWatchLinkService(appContext) }
+        decisions.decide(afterMs) {
+            val counts = countLinks(appContext)
+            val noticeLeftMs = counts?.noticeLeftMs
+            when {
+                (counts?.listened ?: 0) == 0 -> stopWatchLinkService(appContext)
+                noticeLeftMs != null -> stopWhenUnlinked(appContext, noticeLeftMs)
+            }
+        }
     }
 
     /**
@@ -251,22 +279,19 @@ private suspend fun listenOnce(context: Context): Boolean {
     }
 }
 
-/**
- * Counts the linked watches into [LinkedWatchCount], returning how many watches the phone listens for: the linked ones
- * and those yet to hear they were unlinked. A store that can't be read keeps the last count and gives null.
- */
-private suspend fun countLinks(context: Context): Int? {
-    val counts = readCounts(context)
-    LinkedWatchCount.counted(counts?.linked ?: LinkedWatchCount.linked.value)
-    return counts?.let { it.linked + it.unlinking }
-}
+/** Counts the watches into [LinkedWatchCount]; a store that can't be read keeps the last counts and gives null. */
+private suspend fun countLinks(context: Context): LinkCounts? =
+    readCounts(context)?.also {
+        LinkedWatchCount.counted(it.linked, it.unlinking)
+    }
 
 private suspend fun readCounts(context: Context): LinkCounts? =
     try {
-        WatchLinkHost
-            .parts(context)
-            .store
-            .counts()
+        val parts = WatchLinkHost.parts(context)
+        val watches = parts.store.watches()
+        val unlinkedAt = watches.mapNotNull { it.unlinkedAtEpochMs }
+        val noticeLeftMs = unlinkedAt.minOrNull()?.let { it + WATCH_UNLINK_NOTICE_MS - parts.clock() }
+        LinkCounts(watches.size - unlinkedAt.size, unlinkedAt.size, noticeLeftMs)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: IllegalStateException) {

@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 
 /**
  * One authenticated watch: answers its requests, pushes summaries once it subscribes, and drops it when idle. A watch
- * the phone unlinked is told so, and nothing it asks is answered after that.
+ * the phone unlinked is told so and answered nothing more; [handler] forgets its key once the watch acknowledges.
  */
 internal class ServerSession(
     private val channel: SecureChannel,
@@ -24,22 +24,24 @@ internal class ServerSession(
 
     private val goodbye = AtomicBoolean(false)
 
-    /** Whether this session told the watch that the phone unlinked it. */
-    val toldUnlinked: Boolean get() = goodbye.get()
-
-    suspend fun run(): Unit =
+    suspend fun run() {
         coroutineScope {
             val listener = launch(start = CoroutineStart.UNDISPATCHED) { events.collect(::onEvent) }
             try {
                 if (keys.unlinking(linkId)) unlinkedByPhone() else handler.connected(linkId)
                 do {
                     val envelope = timed(if (subscription == 0) IDLE_TIMEOUT_MS else SUBSCRIBED_IDLE_TIMEOUT_MS) { channel.receive() }
-                    val more = envelope.message?.takeUnless { goodbye.get() }?.let { dispatch(envelope.id, it) } ?: true
+                    val more = envelope.message?.let { if (goodbye.get()) it != Unlink else dispatch(envelope.id, it) } ?: true
                 } while (more)
             } finally {
                 listener.cancel()
             }
         }
+        if (goodbye.get()) {
+            handler.unlink(linkId)
+            linkFailure(LinkFailure.UNLINKED)
+        }
+    }
 
     private suspend fun dispatch(
         id: Int,
@@ -47,13 +49,21 @@ internal class ServerSession(
     ): Boolean {
         when (message) {
             is SummaryRequest -> answer(id, message.since)
-            is QuickAdd -> channel.send(id, QuickAddResult(handler.quickAdd(message.entry)))
+            is QuickAdd -> quickAdd(id, message)
             is Subscribe -> subscribe(id, message.since)
             Ping -> channel.send(id, Pong)
             Unlink -> unlink(id)
             else -> Unit
         }
         return message != Unlink
+    }
+
+    /** Adds [add] unless the phone unlinked this watch meanwhile, which the watch is then told instead. */
+    private suspend fun quickAdd(
+        id: Int,
+        add: QuickAdd,
+    ) {
+        if (keys.unlinking(linkId)) unlinkedByPhone() else channel.send(id, QuickAddResult(handler.quickAdd(add.entry)))
     }
 
     private suspend fun answer(

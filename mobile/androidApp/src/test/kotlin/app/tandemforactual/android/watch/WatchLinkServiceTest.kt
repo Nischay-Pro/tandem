@@ -1,7 +1,9 @@
 package app.tandemforactual.android.watch
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationManager
+import android.os.Looper
 import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.watch.link.LinkCredentials
@@ -106,6 +108,45 @@ class WatchLinkServiceTest {
 
         assertEquals(WatchLinkService::class.java.name, stopped())
         assertNull(runBlocking { parts.store.key("link-1") })
+    }
+
+    @Test
+    fun aRestartedProcessStillStopsWhenTheNoticeRunsOut() {
+        runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
+        runBlocking { WatchLinkHost.unlink(context, "link-1") }
+        work.scheduler.advanceTimeBy(WATCH_UNLINK_NOTICE_MS / 2)
+        WatchLinkHost.reset(parts, work)
+
+        WatchLinkHost.keepServing(context)
+        work.scheduler.runCurrent()
+        assertEquals(WatchLinkService::class.java.name, started())
+        assertTrue(LinkedWatchCount.onlyUnlinking.value)
+        startService()
+        work.scheduler.advanceTimeBy(WATCH_UNLINK_NOTICE_MS / 2 - 1)
+        work.scheduler.runCurrent()
+        assertNull(stopped())
+        work.scheduler.advanceTimeBy(1)
+        work.scheduler.runCurrent()
+
+        assertEquals(WatchLinkService::class.java.name, stopped())
+        assertFalse(LinkedWatchCount.onlyUnlinking.value)
+    }
+
+    @Test
+    fun theNotificationSaysWhenItOnlyWaitsToTellAnUnlinkedWatch() {
+        runBlocking { parts.store.store(LinkCredentials("link-1", ByteArray(32))) }
+        val service = startService()
+        settle()
+        shadowOf(Looper.getMainLooper()).idle()
+        val manager = context.getSystemService(NotificationManager::class.java)
+
+        runBlocking { WatchLinkHost.unlink(context, "link-1") }
+        work.scheduler.runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val shown = shadowOf(manager).allNotifications.single()
+        assertEquals("Waiting to tell your watch it was unlinked", shown.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        service.onDestroy()
     }
 
     @Test

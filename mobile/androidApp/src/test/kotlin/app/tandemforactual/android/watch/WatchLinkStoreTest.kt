@@ -152,7 +152,7 @@ class WatchLinkStoreTest {
     }
 
     @Test
-    fun anUnlinkedWatchKeepsItsKeyUnlistedUntilTheNoticeRunsOut() {
+    fun anUnlinkedWatchKeepsItsKeyUntilTheNoticeRunsOut() {
         val store = store()
         runBlocking {
             store.store(LinkCredentials("link-1", key))
@@ -163,24 +163,21 @@ class WatchLinkStoreTest {
         assertFalse(runBlocking { store.unlink("link-1") })
         assertFalse(runBlocking { store.unlink("link-3") })
 
-        assertEquals(listOf("link-2"), runBlocking { store.watches() }.map { it.linkId })
+        assertEquals(listOf(1_000L, null), runBlocking { store.watches() }.map { it.unlinkedAtEpochMs })
         assertTrue(runBlocking { store.unlinking("link-1") })
         assertFalse(runBlocking { store.unlinking("link-2") })
         assertArrayEquals(key, runBlocking { store.key("link-1") })
-        assertEquals(listOf(1, 1), runBlocking { store.counts() }.let { listOf(it.linked, it.unlinking) })
 
+        now = 5_000L
         runBlocking { store.connected("link-1") }
         assertTrue(runBlocking { store.unlinking("link-1") })
 
-        now += WATCH_UNLINK_NOTICE_MS
+        now = 1_000L + WATCH_UNLINK_NOTICE_MS
         val writes = secrets.writes
         assertNull(runBlocking { store.key("link-1") })
-        assertFalse(runBlocking { store.unlinking("link-1") })
-        assertEquals(writes, secrets.writes)
-        assertEquals(listOf(1, 0), runBlocking { store.counts() }.let { listOf(it.linked, it.unlinking) })
         assertEquals(writes + 1, secrets.writes)
         assertFalse(checkNotNull(secrets.value).contains("link-1"))
-        runBlocking { store.counts() }
+        assertEquals(listOf("link-2"), runBlocking { store.watches() }.map { it.linkId })
         assertEquals(writes + 1, secrets.writes)
     }
 

@@ -7,12 +7,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** A watch linked straight to this device over Bluetooth; [lastConnectedAtEpochMs] is null until it first connects. */
+/**
+ * A watch linked straight to this device over Bluetooth; [lastConnectedAtEpochMs] is null until it first connects, and
+ * [unlinking] is true once it was unlinked here but has yet to hear it.
+ */
 data class WatchListing(
     val id: String,
     val name: String,
     val linkedAtEpochMs: Long,
     val lastConnectedAtEpochMs: Long?,
+    val unlinking: Boolean = false,
 )
 
 /** What a watch shows for this device to read while linking. */
@@ -69,11 +73,14 @@ interface WatchLinking {
 
     fun turnOnBluetooth()
 
-    /** The linked watches, oldest first, or null when they can't be read. */
+    /** The linked watches and those yet to hear they were unlinked, oldest first, or null when they can't be read. */
     suspend fun watches(): List<WatchListing>?
 
-    /** Forgets [id] and tells the watch if it's connected, returning false when that failed. */
+    /** Unlinks [id] and tells the watch now or when it next connects, returning false when that failed. */
     suspend fun unlink(id: String): Boolean
+
+    /** Forgets [id], a watch yet to hear it was unlinked, without waiting to tell it; false when that failed. */
+    suspend fun forget(id: String): Boolean
 
     /** [text] as the watch's [kind] of proof, or null when it can't be one. */
     fun proof(

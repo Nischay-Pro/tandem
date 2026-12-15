@@ -20,32 +20,28 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
-/** A watch linked to this phone, as Settings lists it; [lastConnectedAtEpochMs] is null until it first connects. */
+/**
+ * A watch linked to this phone, as Settings lists it; [lastConnectedAtEpochMs] is null until it first connects, and
+ * [unlinkedAtEpochMs] is set once the phone unlinked it, until the watch hears it.
+ */
 internal class LinkedWatch(
     val linkId: String,
     val name: String,
     val createdAtEpochMs: Long,
     val lastConnectedAtEpochMs: Long?,
+    val unlinkedAtEpochMs: Long? = null,
 )
 
-/** How many watches are linked, and how many the phone unlinked that have yet to hear it. */
-internal class LinkCounts(
-    val linked: Int,
-    val unlinking: Int,
-)
-
-/** A link and its key; [unlinkedAtEpochMs] is set once the phone unlinked it, until its watch hears it. */
 private class StoredLink(
     val watch: LinkedWatch,
     val key: ByteArray,
-    val unlinkedAtEpochMs: Long? = null,
 )
 
 /**
  * The linked watches and their keys, kept as one value that [secrets] seals with an Android Keystore key. A new link is
- * named by [numberedName] with the lowest number no other watch's name uses. A link the phone unlinked keeps its key,
- * unlisted, until its watch has heard or [WATCH_UNLINK_NOTICE_MS] passes. Every failure surfaces as IOException or
- * IllegalStateException, the only ones the link contains.
+ * named by [numberedName] with the lowest number no other linked watch's name uses. A link the phone unlinked keeps its
+ * key until its watch has heard, or until [WATCH_UNLINK_NOTICE_MS] passes, after which any use of the store deletes
+ * it. Every failure surfaces as IOException or IllegalStateException, the only ones the link contains.
  */
 internal class WatchLinkStore(
     private val secrets: DeviceCredentialStore,
@@ -58,41 +54,33 @@ internal class WatchLinkStore(
     override suspend fun key(linkId: String): ByteArray? = withLinks { links -> links.find { it.watch.linkId == linkId }?.key?.copyOf() }
 
     override suspend fun unlinking(linkId: String): Boolean =
-        withLinks { links -> links.any { it.watch.linkId == linkId && it.unlinkedAtEpochMs != null } }
+        withLinks { links -> links.any { it.watch.linkId == linkId && it.watch.unlinkedAtEpochMs != null } }
 
     /** Records that [linkId]'s watch connected now. */
     suspend fun connected(linkId: String) =
         withLinks { links ->
             if (links.any { it.watch.linkId == linkId }) {
-                write(links.map { if (it.watch.linkId == linkId) it.connectedAt(clock()) else it })
+                write(links.map { if (it.watch.linkId == linkId) it.changed(connectedAt = clock()) else it })
             }
         }
 
     override suspend fun store(credentials: LinkCredentials) =
         withLinks { links ->
             val others = links.filterNot { it.watch.linkId == credentials.linkId }
-            val taken = others.filter { it.unlinkedAtEpochMs == null }.map { it.watch.name }.toSet()
+            val taken = others.filter { it.watch.unlinkedAtEpochMs == null }.map { it.watch.name }.toSet()
             val name = generateSequence(1) { it + 1 }.map(numberedName).first { it !in taken }
             val watch = LinkedWatch(credentials.linkId, name, clock(), lastConnectedAtEpochMs = null)
             write(others + StoredLink(watch, credentials.key.copyOf()))
         }
 
-    /** The linked watches, oldest first. */
-    suspend fun watches(): List<LinkedWatch> = withLinks { links -> links.filter { it.unlinkedAtEpochMs == null }.map { it.watch } }
-
-    /** The counts of linked and unlinking watches, deleting the keys of watches that never heard in time. */
-    suspend fun counts(): LinkCounts =
-        withStored { stored ->
-            val links = stored.current()
-            if (links.size != stored.size) write(links)
-            LinkCounts(links.count { it.unlinkedAtEpochMs == null }, links.count { it.unlinkedAtEpochMs != null })
-        }
+    /** The linked watches and those yet to hear they were unlinked, oldest first. */
+    suspend fun watches(): List<LinkedWatch> = withLinks { links -> links.map { it.watch } }
 
     /** Unlinks [linkId] on the phone, keeping its key until its watch hears it; returns whether it was linked. */
     suspend fun unlink(linkId: String): Boolean =
         withLinks { links ->
-            val linked = links.any { it.watch.linkId == linkId && it.unlinkedAtEpochMs == null }
-            if (linked) write(links.map { if (it.watch.linkId == linkId) StoredLink(it.watch, it.key, clock()) else it })
+            val linked = links.any { it.watch.linkId == linkId && it.watch.unlinkedAtEpochMs == null }
+            if (linked) write(links.map { if (it.watch.linkId == linkId) it.changed(unlinkedAt = clock()) else it })
             linked
         }
 
@@ -104,25 +92,30 @@ internal class WatchLinkStore(
             kept.size != links.size
         }
 
-    private suspend fun <T> withLinks(block: (List<StoredLink>) -> T): T = withStored { block(it.current()) }
-
-    private suspend fun <T> withStored(block: (List<StoredLink>) -> T): T =
+    /** Runs [block] on the links, deleting first those whose watch never heard it was unlinked in time. */
+    private suspend fun <T> withLinks(block: (List<StoredLink>) -> T): T =
         withContext(io) {
-            lock.withLock { phoneFailures { block(secrets.read()?.let(::decodeLinks).orEmpty()) } }
+            lock.withLock {
+                phoneFailures {
+                    val stored = secrets.read()?.let(::decodeLinks).orEmpty()
+                    val links = stored.filterNot { it.expiredAt(clock()) }
+                    if (links.size != stored.size) write(links)
+                    block(links)
+                }
+            }
         }
-
-    /** These links without the unlinked ones whose watch never heard in time. */
-    private fun List<StoredLink>.current(): List<StoredLink> = filterNot { it.expiredAt(clock()) }
 
     private fun write(links: List<StoredLink>) {
         if (links.isEmpty()) secrets.clear() else secrets.write(encodeLinks(links))
     }
 }
 
-private fun StoredLink.connectedAt(epochMs: Long) =
-    StoredLink(LinkedWatch(watch.linkId, watch.name, watch.createdAtEpochMs, epochMs), key, unlinkedAtEpochMs)
+private fun StoredLink.changed(
+    connectedAt: Long? = watch.lastConnectedAtEpochMs,
+    unlinkedAt: Long? = watch.unlinkedAtEpochMs,
+) = StoredLink(LinkedWatch(watch.linkId, watch.name, watch.createdAtEpochMs, connectedAt, unlinkedAt), key)
 
-private fun StoredLink.expiredAt(epochMs: Long) = unlinkedAtEpochMs?.let { epochMs - it >= WATCH_UNLINK_NOTICE_MS } == true
+private fun StoredLink.expiredAt(epochMs: Long) = watch.unlinkedAtEpochMs?.let { epochMs - it >= WATCH_UNLINK_NOTICE_MS } == true
 
 private fun encodeLinks(links: List<StoredLink>): String =
     JsonArray(
@@ -133,7 +126,7 @@ private fun encodeLinks(links: List<StoredLink>): String =
                 put(FIELD_NAME, link.watch.name)
                 put(FIELD_CREATED, link.watch.createdAtEpochMs)
                 link.watch.lastConnectedAtEpochMs?.let { put(FIELD_CONNECTED, it) }
-                link.unlinkedAtEpochMs?.let { put(FIELD_UNLINKED, it) }
+                link.watch.unlinkedAtEpochMs?.let { put(FIELD_UNLINKED, it) }
             }
         },
     ).toString()
@@ -147,8 +140,9 @@ private fun decodeLinks(text: String): List<StoredLink> =
                 link.text(FIELD_NAME),
                 link.text(FIELD_CREATED).toLong(),
                 link[FIELD_CONNECTED]?.jsonPrimitive?.long,
+                link[FIELD_UNLINKED]?.jsonPrimitive?.long,
             )
-        StoredLink(watch, Base64.getDecoder().decode(link.text(FIELD_KEY)), link[FIELD_UNLINKED]?.jsonPrimitive?.long)
+        StoredLink(watch, Base64.getDecoder().decode(link.text(FIELD_KEY)))
     }
 
 private fun JsonObject.text(field: String): String = checkNotNull(this[field]) { "A linked watch is missing $field." }.jsonPrimitive.content

@@ -45,6 +45,7 @@ internal class FakeWatchLinking : WatchLinking {
     var unlinkWorks = true
     var turnedOn = 0
     val unlinked = mutableListOf<String>()
+    val forgotten = mutableListOf<String>()
     val windows = mutableListOf<FakeLinkWindow>()
     lateinit var answer: suspend (WatchProofKind, Int) -> String?
 
@@ -59,6 +60,14 @@ internal class FakeWatchLinking : WatchLinking {
     override suspend fun unlink(id: String): Boolean {
         if (unlinkWorks) {
             unlinked += id
+            listed = listed?.map { if (it.id == id) it.copy(unlinking = true) else it }
+        }
+        return unlinkWorks
+    }
+
+    override suspend fun forget(id: String): Boolean {
+        if (unlinkWorks) {
+            forgotten += id
             listed = listed?.filterNot { it.id == id }
         }
         return unlinkWorks
@@ -370,11 +379,15 @@ class WatchLinkFlowTest {
             watches.load()
             assertEquals(LinkedWatchesState.Loaded(listOf(watch)), watches.state)
             watches.unlink("link-1")
+            assertEquals(LinkedWatchesState.Loaded(listOf(watch.copy(unlinking = true))), watches.state)
+            watches.forget("link-1")
             assertEquals(LinkedWatchesState.Loaded(emptyList()), watches.state)
             assertFalse(watches.unlinkFailed)
 
             linking.unlinkWorks = false
             watches.unlink("link-2")
+            assertTrue(watches.unlinkFailed)
+            watches.forget("link-2")
             assertTrue(watches.unlinkFailed)
             linking.listed = null
             watches.load()

@@ -20,6 +20,7 @@ internal const val PHONE_TO_WATCH = 2
 internal const val SHA256_BYTES = 32
 internal const val PAIRING_SECRET_BYTES = 32
 internal const val MAX_PAIRING_ATTEMPTS = 3
+internal const val READ_AHEAD_MESSAGES = 2
 
 internal const val CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 internal const val CODE_SYMBOL_BITS = 5
