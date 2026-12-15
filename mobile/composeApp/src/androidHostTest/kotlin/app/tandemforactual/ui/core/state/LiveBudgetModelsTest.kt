@@ -523,6 +523,47 @@ class LiveBudgetModelsTest {
         assertEquals(250, local.recordBody()?.longValue("balance_current"))
         assertNull(invalid.recordBody())
     }
+
+    @Test
+    fun aMoveOutOfToBudgetShowsOnlyWhatToBudgetHasLeftLikeTheWrite() {
+        val month =
+            novemberMonth(
+                """{"month":"2026-11","toBudget":1000,"forNextMonth":0,"totalBudgeted":-2500,"categoryGroups":[{"id":"home","categories":[{"id":"groceries","budgeted":1500,"activity":0,"balance":1500},{"id":"dining","budgeted":1000,"activity":0,"balance":1000}]}]}""",
+            )
+        val moves =
+            listOf(
+                queuedBudgetMutation(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, "2026-11", """{"month":"2026-11","amountMinor":400}"""),
+                queuedBudgetMutation(
+                    BudgetReorderKind.MOVE_BUDGET_MONEY,
+                    "to-budget:groceries",
+                    """{"month":"2026-11","fromCategoryId":"to-budget","toCategoryId":"groceries","amountMinor":5000}""",
+                ),
+                queuedBudgetMutation(
+                    BudgetReorderKind.MOVE_BUDGET_MONEY,
+                    "to-budget:dining",
+                    """{"month":"2026-11","fromCategoryId":"to-budget","toCategoryId":"dining","amountMinor":300}""",
+                ),
+            )
+
+        val summary =
+            requireNotNull(
+                liveBudgetMonthSummary(
+                    monthRecord = month,
+                    categoryRecords = homeCategories(),
+                    categoryGroupRecords = listOf(record(type = "category-group", id = "home", name = "Home")),
+                    pendingBudgetMutations = moves,
+                ),
+            )
+
+        val categories =
+            summary.groups
+                .single()
+                .categories
+                .associateBy { it.id }
+        assertEquals(2_100L, categories["groceries"]?.assignedMinor)
+        assertEquals(1_000L, categories["dining"]?.assignedMinor)
+        assertEquals(0L, summary.toBudgetMinor)
+    }
 }
 
 private fun novemberMonth(json: String) = record(type = "budget-month", id = "2026-11", json = json)

@@ -5,6 +5,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
+internal const val BUDGET_AMOUNT_TOO_LARGE = "Enter a budget amount up to 1,000,000,000 major units"
+
 internal fun ActualBudgetEdits.createdMonths(): List<String> =
     actualCreatedMonths(db, ActualMonths.fromIsoDate(today()), tracking(), release())
 
@@ -60,7 +62,7 @@ fun ActualBudgetEdits.setBudgetAmount(
     month: String,
     amount: Long,
 ) = writer.batch {
-    if (amount !in -MAX_BUDGET_AMOUNT_MINOR..MAX_BUDGET_AMOUNT_MINOR) fail("Enter a budget amount up to 1,000,000,000 major units")
+    if (amount !in -MAX_BUDGET_AMOUNT_MINOR..MAX_BUDGET_AMOUNT_MINOR) fail(BUDGET_AMOUNT_TOO_LARGE)
     if (categories().none { it["id"] == categoryId }) fail("Category does not exist in this budget")
     if (month !in createdMonths().dropLast(1)) fail("No budget exists for month: $month")
     setBudget(month, categoryId, amount)

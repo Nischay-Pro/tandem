@@ -25,6 +25,8 @@ import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.isRejectedBudgetOrderRequest
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -89,6 +91,7 @@ internal fun BudgetMutationChangeDetails(
     title: String,
     detail: String?,
     amountChanges: List<BudgetAmountChange> = emptyList(),
+    footnote: String? = null,
 ) {
     SurfaceCard {
         Column(
@@ -99,6 +102,7 @@ internal fun BudgetMutationChangeDetails(
                 amountChanges.forEach { change ->
                     AmountTransitionLine(change)
                 }
+                footnote?.let { InlineMessage(it, InlineMessageKind.INFO) }
             } else {
                 Text(title, color = tandemPalette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
                 detail?.let { Text(it, color = tandemPalette.muted, fontSize = TandemTypography.body) }

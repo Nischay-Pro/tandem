@@ -10,7 +10,6 @@ import app.tandemforactual.api.client.holdBudgetForNextMonth
 import app.tandemforactual.api.client.importBudgetAccountTransactions
 import app.tandemforactual.api.client.manageBudgetPayee
 import app.tandemforactual.api.client.moveBudgetAccount
-import app.tandemforactual.api.client.moveMoneyBetweenCategories
 import app.tandemforactual.api.client.renameBudgetAccount
 import app.tandemforactual.api.client.reopenBudgetAccount
 import app.tandemforactual.api.client.resetBudgetHold
@@ -28,7 +27,6 @@ import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FORCE_FIELD
-import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NOTE_FIELD
@@ -36,7 +34,6 @@ import app.tandemforactual.ui.core.ORDER_FIELD
 import app.tandemforactual.ui.core.REVIEWED_FIELD
 import app.tandemforactual.ui.core.TARGET_ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
-import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.TRANSFER_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
@@ -56,7 +53,6 @@ import app.tandemforactual.ui.core.session.requiredLong
 import app.tandemforactual.ui.core.session.requiredStatementItems
 import app.tandemforactual.ui.core.session.requiredString
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.session_money_move_failed
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_apply_budget_template
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_apply_goal_templates
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_close_account
@@ -271,23 +267,7 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
         }
 
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {
-            val payload = request.requirePayload()
-            host.feedback.performBudgetAction(
-                request.budgetId,
-                request.encryptionPassword,
-                uiText(Res.string.session_money_move_failed),
-                null,
-            ) {
-                host.apiClient.moveMoneyBetweenCategories(
-                    request.budgetId,
-                    payload.requiredString(MONTH_FIELD),
-                    payload.requiredString(FROM_CATEGORY_ID_FIELD),
-                    payload.requiredString(TO_CATEGORY_ID_FIELD),
-                    payload.requiredLong(AMOUNT_MINOR_FIELD),
-                    request.encryptionPassword,
-                    request.operationId,
-                )
-            }
+            sendMoneyMoveBetween(request)
         }
 
         else -> {

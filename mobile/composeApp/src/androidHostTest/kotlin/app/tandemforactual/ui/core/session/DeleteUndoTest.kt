@@ -188,7 +188,7 @@ class DeleteUndoTest {
             assertEquals(CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE, outcome.errorCode)
             assertNotNull(session.budgetActionMessage)
             val unavailable = uiText(Res.string.session_category_restore_unavailable)
-            assertEquals(unavailable, categoryRestoreRefusal(outcome.errorCode))
+            assertEquals(unavailable, budgetEditRefusal(outcome.errorCode))
             assertEquals(unavailable, budgetMutationFailureMessage(outcome.errorCode))
             assertEquals(uiText(Res.string.session_category_restore_changed), budgetMutationFailureMessage(CATEGORY_RESTORE_CHANGED))
             assertEquals(uiText(Res.string.session_schedule_restore_changed), scheduleRestoreRefusal(SCHEDULE_RESTORE_CHANGED))
