@@ -23,9 +23,8 @@ Pick which of these show in [Personalize Home](#personalize-home). Each section 
 
 What's left across this month's categories, split evenly over the days left in the month, today included. The large number is today's share. Under it, Tandem shows what's left in total and how many days are left, such as `$420.00 left this month · 14 days to go`.
 
-- **What's left** is the sum of every category's balance this month, the same figure the categories on Budget show added up. Money not yet assigned to a category doesn't count.
+- **What's left** is the same figure as [You can still spend](budgeting.md#you-can-still-spend) on Budget: what's left in the categories you spend from. Savings categories, such as an emergency fund, and money not yet assigned to a category don't count.
 - **Per day** is what's left divided by the days left, rounded down. It's the same figure your watch shows.
-- When the categories add up to less than zero, the card shows that amount in red and reads **Over budget this month**.
 - It only shows while Budget is on the current month. For a tracking budget, it waits until something is budgeted this month, since without a plan all spending would read as over.
 
 Tap the card to open Budget.
@@ -77,7 +76,7 @@ This month's **Income**, **Budgeted** and **Spent**. **Spent** is spending minus
 
 ### Accounts
 
-Every open on-budget account with its balance, and their **Total**. Accounts in other currencies are converted to the budget's currency for the total. Tap an account to open it. **Accounts** opens the Accounts tab.
+Every open on-budget account with its balance, and their **Total**. Accounts in other currencies are converted to the budget's currency for the total. If an account's currency has no exchange rate yet, the total leaves it out and a note says which currencies are missing. Tap an account to open it. **Accounts** opens the Accounts tab.
 
 ### Budget
 
@@ -93,6 +92,7 @@ Everything you own minus what you owe, across all open accounts, on-budget and o
 
 - **vs last month**: how much it moved since the end of last month, in green when it went up and red when it went down.
 - A line of the last six months' month-end net worth, once there's more than one month.
+- A note naming any currency with no exchange rate yet, since those accounts are left out of the total.
 
 Tap the card to open the Net worth report. This section shows only in Advanced mode.
 

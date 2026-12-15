@@ -6,7 +6,6 @@ import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.observeAccountDailyActivity
 import app.tandemforactual.data.store.observeCategoryMonthAggregates
-import app.tandemforactual.data.store.observeMonthlyIncomeAndSpending
 import app.tandemforactual.data.store.observeRecordIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,18 +40,10 @@ class ReportAggregateQueryTest {
                     listOf(CategoryMonthAggregate("2026-01", "groceries", 5_000)),
                     database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, "2026-01-01", "2026-01-31").first(),
                 )
-                assertEquals(
-                    listOf(MonthlyIncomeSpendingAggregate("2026-01", 70_000, 5_000)),
-                    database.budgetRecordDao().observeMonthlyIncomeAndSpending(BUDGET, "2026-01-01", "2026-01-31").first(),
-                )
                 val repository = LocalBudgetRepository(database) { 100L }
                 assertEquals(
                     database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, "2026-01-01", "2026-01-31").first(),
                     repository.observeCategoryMonthAggregates(BUDGET, "2026-01-01", "2026-01-31").first(),
-                )
-                assertEquals(
-                    database.budgetRecordDao().observeMonthlyIncomeAndSpending(BUDGET, "2026-01-01", "2026-01-31").first(),
-                    repository.observeMonthlyIncomeAndSpending(BUDGET, "2026-01-01", "2026-01-31").first(),
                 )
             } finally {
                 database.close()
@@ -101,10 +92,6 @@ class ReportAggregateQueryTest {
                     ),
                     categories,
                 )
-                assertEquals(
-                    listOf(MonthlyIncomeSpendingAggregate("2026-02", 60_000, categories.sumOf { it.spendingMinor })),
-                    database.budgetRecordDao().observeMonthlyIncomeAndSpending(BUDGET, null, null).first(),
-                )
             } finally {
                 database.close()
             }
@@ -130,13 +117,6 @@ class ReportAggregateQueryTest {
                         CategoryMonthAggregate("2026-06", "supplies", 3_300),
                     ),
                     database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, "2026-05-01", "2026-06-30").first(),
-                )
-                assertEquals(
-                    listOf(
-                        MonthlyIncomeSpendingAggregate("2026-05", 500_000, 22_500),
-                        MonthlyIncomeSpendingAggregate("2026-06", 0, 4_000),
-                    ),
-                    database.budgetRecordDao().observeMonthlyIncomeAndSpending(BUDGET, "2026-05-01", "2026-06-30").first(),
                 )
                 assertEquals(
                     listOf(

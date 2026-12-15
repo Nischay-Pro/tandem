@@ -114,7 +114,7 @@ To budget from your goal templates instead, see [Goal templates](goal-templates.
 
 ### You can still spend
 
-For the current month, **You can still spend** adds up what's left in every spending category, leaving out overspent ones. Underneath:
+For the current month, **You can still spend** adds up what's left in the categories you spend from, leaving out overspent ones. A category with no spending in the past year, such as an emergency fund, counts as savings and is left out. Home's [Safe to spend today](home.md#safe-to-spend-today) uses the same figure. Underneath:
 
 - **About X a day**: that total divided by the days left in the month, counting today.
 - **X of bills still due**: the scheduled payments still due from today to the end of the month, and how much of that is overdue. For a schedule with an amount range, the larger payment counts. This is for your information: it isn't taken off the total.

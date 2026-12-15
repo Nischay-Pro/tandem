@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.matchesActivitySearch
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -87,7 +88,7 @@ class ActivityCategoryGroupFilterTest {
         recordDate = "2026-03-14",
         accountId = "bank",
         categoryId = category,
-        payeeId = "shop",
+        payeeId = if (transfer) "to-savings" else "shop",
         amountMinor = amount,
         notes = null,
         cleared = null,
@@ -98,24 +99,36 @@ class ActivityCategoryGroupFilterTest {
         isParent = isParent,
     )
 
+    private val transactions =
+        listOf(
+            transaction("split", null, -9_000, isParent = true),
+            transaction("split-rent", "rent", -6_000),
+            transaction("split-power", "power", -3_000),
+            transaction("refund", "power", 500),
+            transaction("pay", "salary", 300_000),
+            transaction("gift", null, 2_000),
+            transaction("move", null, 4_000, transfer = true),
+            transaction("bonus", "bonus", 1_000),
+        )
+
     private val records =
         buildSearchActivityRecords(
-            records =
-                listOf(
-                    transaction("split", null, -9_000, isParent = true),
-                    transaction("split-rent", "rent", -6_000),
-                    transaction("split-power", "power", -3_000),
-                    transaction("refund", "power", 500),
-                    transaction("pay", "salary", 300_000),
-                    transaction("gift", null, 2_000),
-                    transaction("move", null, 4_000, transfer = true),
-                    transaction("bonus", "bonus", 1_000),
-                ),
+            records = transactions,
             accounts = mapOf("bank" to "Bank"),
             payees = mapOf("shop" to "Shop"),
             categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
             categoryGroups = groups,
             missing = MissingNames("No payee", "No account"),
+            needsCategory =
+                needsCategoryIds(
+                    transactions,
+                    CountingRecordSet(
+                        categories = emptyList(),
+                        groups = emptyList(),
+                        payees = listOf(entity("to-savings", "Savings", """{"transfer_acct":"savings"}""")),
+                        accounts = listOf(entity("bank", "Bank", "{}"), entity("savings", "Savings", "{}")),
+                    ),
+                ),
         )
 
     private fun matching(vararg filters: ActivitySearchFilter): List<String?> =
@@ -141,8 +154,15 @@ class ActivityCategoryGroupFilterTest {
         assertEquals(listOf("split-rent", "split-power", "refund"), matching(filter(ActivitySearchField.CATEGORY_GROUP, "BILLS")))
         assertEquals(listOf("pay"), matching(filter(ActivitySearchField.CATEGORY_GROUP_IN, "income,elsewhere")))
         assertEquals(listOf("split-rent", "pay"), matching(filter(ActivitySearchField.CATEGORY_IN, "rent,salary")))
-        assertEquals(7, matching(filter(ActivitySearchField.PAYEE_IN, "shop,other")).size)
+        assertEquals(7, matching(filter(ActivitySearchField.PAYEE_IN, "shop,to-savings,other")).size)
         assertTrue(matching(filter(ActivitySearchField.ACCOUNT_IN, "cash,card")).isEmpty())
+    }
+
+    @Test
+    fun uncategorizedFindsOnlyRowsCountingSaysNeedACategory() {
+        assertEquals(listOf("gift"), matching(filter(ActivitySearchField.CATEGORY, "Uncategorized")))
+        assertEquals(listOf("split-rent"), matching(filter(ActivitySearchField.CATEGORY, "Rent")))
+        assertEquals(listOf("split-power", "refund"), matching(filter(ActivitySearchField.CATEGORY, "power")))
     }
 
     @Test

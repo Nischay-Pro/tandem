@@ -1,5 +1,7 @@
 package app.tandemforactual.data.flow
 
+import app.tandemforactual.data.counting.CountedRow
+import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportTransaction
 import app.tandemforactual.data.formula.field
@@ -55,56 +57,58 @@ internal fun incomeCategoryNode(category: FlowCategory): FlowNode =
     flowNode("category:${category.id}", FlowNodeKind.INCOME_CATEGORY, FlowLayer.INCOME_CATEGORY, category.name, category.id)
 
 internal fun payeeNode(
-    transaction: ReportTransaction,
+    transaction: ReportTransaction?,
     noPayeeId: String,
 ): FlowNode {
-    val name = transaction.names["payee"]
-    return if (transaction.payee == null || name == null) {
+    val payee = transaction?.payee
+    val name = transaction?.names?.get("payee")
+    return if (payee == null || name == null) {
         flowNode(noPayeeId, FlowNodeKind.NO_PAYEE, FlowLayer.PAYEE, "", null)
     } else {
-        flowNode("payee:${transaction.payee}", FlowNodeKind.PAYEE, FlowLayer.PAYEE, name, transaction.payee)
+        flowNode("payee:$payee", FlowNodeKind.PAYEE, FlowLayer.PAYEE, name, payee)
     }
 }
 
 /**
- * Where money came from and went between [fromDate] and [throughDate], counted as the built-in reports count it:
- * on-budget accounts only, income from income categories and uncategorized deposits that aren't transfers, and spending
- * by category after refunds. Income flows into one Income node that splits into groups and their categories; what's left
- * is Saved, and spending beyond income comes in as Overspent.
+ * Where money came from and went, from [rows] the counting module counted: income from income categories and
+ * uncategorized deposits, and spending by category after refunds. Income flows into one Income node that splits into
+ * groups and their categories; what's left is Saved, and spending beyond income comes in as Overspent.
  */
 fun cashFlowSankey(
     budget: FormulaBudget,
-    fromDate: String,
-    throughDate: String,
+    rows: List<CountedRow>,
     source: CashFlowSource,
     maxNodes: Int,
 ): MoneyFlow {
-    val tally = CashFlowTally(flowCategories(budget), source)
-    budget.transactions
-        .filter { it.date >= fromDate && it.date <= throughDate && it.accountOffBudget != true }
-        .forEach(tally::add)
+    val tally = CashFlowTally(flowCategories(budget), budget.transactions.filter { it.id != null }.associateBy { it.id }, source)
+    rows.forEach(tally::add)
     val sourceLayer = if (source == CashFlowSource.PAYEES) FlowLayer.PAYEE else FlowLayer.INCOME_CATEGORY
     return cashFlowGraph(tally, sourceLayer, maxNodes)
 }
 
 private class CashFlowTally(
     private val categories: Map<String, FlowCategory>,
+    private val transactions: Map<String?, ReportTransaction>,
     private val source: CashFlowSource,
 ) {
     val sources = LinkedHashMap<String, Pair<FlowNode, Long>>()
     val spending = LinkedHashMap<FlowCategory, Long>()
 
-    fun add(transaction: ReportTransaction) {
-        val category = transaction.category?.let(categories::get)
-        val income = category?.income == true || (transaction.category == null && !transaction.transfer && transaction.amount > 0L)
-        when {
-            income -> {
-                val node = sourceNode(transaction, category, source)
-                sources[node.id] = node to (sources[node.id]?.second ?: 0L) + transaction.amount
+    fun add(row: CountedRow) {
+        val categoryId = row.transaction.categoryId
+        val category = categoryId?.let { categories[it] ?: FlowCategory(it, "", "", "", income = false) }
+        when (row.kind) {
+            FlowKind.SPENDING -> {
+                category?.let { spending[it] = (spending[it] ?: 0L) - row.amountMinor }
             }
 
-            category != null -> {
-                spending[category] = (spending[category] ?: 0L) - transaction.amount
+            FlowKind.UNCATEGORIZED_OUT -> {
+                Unit
+            }
+
+            else -> {
+                val node = sourceNode(transactions[row.transaction.id], category, source)
+                sources[node.id] = node to (sources[node.id]?.second ?: 0L) + row.amountMinor
             }
         }
     }
@@ -135,7 +139,7 @@ private fun cashFlowGraph(
 }
 
 private fun sourceNode(
-    transaction: ReportTransaction,
+    transaction: ReportTransaction?,
     category: FlowCategory?,
     source: CashFlowSource,
 ): FlowNode =

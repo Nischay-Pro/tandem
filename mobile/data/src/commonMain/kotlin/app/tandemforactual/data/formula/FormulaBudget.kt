@@ -1,5 +1,8 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.counting.CountingBook
+import app.tandemforactual.data.counting.CountingSources
+import app.tandemforactual.data.counting.countingBook
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,6 +29,10 @@ class FormulaBudget(
     private val payeeNames = payees.associate { it.field("id") to it.field("name") }
     private val categoryNames = categories.associate { it.field("id") to it.field("name") }
     private val accountById = accounts.associateBy { it.field("id") }
+    private val countingSources = CountingSources(transactions, categories, categoryGroups, payees, accounts)
+
+    /** This budget read for the counting module, with Tandem's account [currencies]. */
+    fun forCounting(currencies: Map<String, String>): CountingBook = countingBook(countingSources, emptyMap(), currencies)
 
     /** Transactions as Actual's queries count them: split lines in place of the transaction they split. */
     internal val transactions: List<ReportTransaction> =
@@ -76,6 +83,7 @@ class FormulaBudget(
                     "category" to categoryNames[category],
                     "category_group" to groupNames[group],
                 ),
+            id = json.field("id"),
         )
     }
 

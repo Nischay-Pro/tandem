@@ -57,29 +57,6 @@ interface BudgetRecordReports {
 
     @Query(
         """
-    SELECT substr(tx.recordDate, 1, 7) AS monthId,
-           SUM(CASE
-             WHEN tx.categoryId IS NOT NULL AND $REPORT_CATEGORY_IS_INCOME = 1 THEN tx.amountMinor
-             WHEN tx.categoryId IS NULL AND COALESCE(tx.transfer, 0) = 0 AND tx.amountMinor > 0 THEN tx.amountMinor
-             ELSE 0
-           END) AS incomeMinor,
-           SUM(CASE
-             WHEN tx.categoryId IS NOT NULL AND $REPORT_CATEGORY_IS_INCOME = 0 THEN -tx.amountMinor
-             ELSE 0
-           END) AS spendingMinor
-    $REPORT_TRANSACTIONS
-    GROUP BY substr(tx.recordDate, 1, 7)
-    ORDER BY monthId ASC
-    """,
-    )
-    fun observeMonthlyIncomeAndSpending(
-        budgetId: String,
-        fromDate: String?,
-        throughDate: String?,
-    ): Flow<List<MonthlyIncomeSpendingAggregate>>
-
-    @Query(
-        """
     SELECT accountId, recordDate AS date, SUM(amountMinor) AS amountMinor
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'

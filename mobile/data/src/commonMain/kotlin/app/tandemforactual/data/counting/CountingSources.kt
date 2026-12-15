@@ -1,5 +1,6 @@
 package app.tandemforactual.data.counting
 
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.IsoText
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -27,6 +28,21 @@ fun countingBook(
     sources: CountingSources,
     accountClasses: Map<String, AccountClass>,
     currencies: Map<String, String>,
+): CountingBook = bookOf(sources, accountClasses, currencies, sources.transactions.mapNotNull(TransactionReader(sources)::read))
+
+/** [rows] as the device stores them, read with the records in [sources]; its own transactions are not read. */
+fun countingBook(
+    rows: List<SearchableBudgetTransaction>,
+    sources: CountingSources,
+    accountClasses: Map<String, AccountClass>,
+    currencies: Map<String, String>,
+): CountingBook = bookOf(sources, accountClasses, currencies, rows.mapNotNull(TransactionReader(sources)::read))
+
+private fun bookOf(
+    sources: CountingSources,
+    accountClasses: Map<String, AccountClass>,
+    currencies: Map<String, String>,
+    transactions: List<CountedTransaction>,
 ): CountingBook {
     val incomeGroups = sources.groups.filter { it.truthy(INCOME_KEYS) }.mapNotNullTo(HashSet()) { it.text("id") }
     val hiddenGroups = sources.groups.filter { it.truthy("hidden") }.mapNotNullTo(HashSet()) { it.text("id") }
@@ -43,8 +59,7 @@ fun countingBook(
                 )
             }
         }
-    val reader = TransactionReader(sources)
-    return CountingBook(accounts.associateBy { it.id }, categories.associateBy { it.id }, sources.transactions.mapNotNull(reader::read))
+    return CountingBook(accounts.associateBy { it.id }, categories.associateBy { it.id }, transactions)
 }
 
 private fun countedCategory(
@@ -82,9 +97,27 @@ private class TransactionReader(
             categoryId = json.text("category"),
             transferAccountId = payee?.text(TRANSFER_ACCOUNT_KEYS) ?: json.text(TRANSFER_ID_KEYS)?.let(accountOf::get),
             isParent = json.truthy(PARENT_KEYS),
-            startingBalance = json.truthy(STARTING_BALANCE_KEYS) || payee?.text("name").equals(STARTING_BALANCE_PAYEE, ignoreCase = true),
+            startingBalance = json.truthy(STARTING_BALANCE_KEYS) || payee.isStartingBalance(),
         )
     }
+
+    fun read(row: SearchableBudgetTransaction): CountedTransaction? {
+        val date = row.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return null
+        val amount = row.amountMinor ?: return null
+        val payee = row.payeeId?.let(payees::get)
+        return CountedTransaction(
+            id = row.recordId,
+            accountId = row.accountId,
+            date = IsoText.date(date),
+            amountMinor = amount,
+            categoryId = row.categoryId,
+            transferAccountId = payee?.text(TRANSFER_ACCOUNT_KEYS),
+            isParent = row.isParent,
+            startingBalance = payee.isStartingBalance(),
+        )
+    }
+
+    private fun JsonObject?.isStartingBalance(): Boolean = this?.text("name").equals(STARTING_BALANCE_PAYEE, ignoreCase = true)
 }
 
 private fun JsonObject.text(key: String): String? = text(listOf(key))

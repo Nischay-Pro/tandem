@@ -1,5 +1,6 @@
 package app.tandemforactual.data.counting
 
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -193,5 +194,63 @@ class CountingSourcesTest {
         val result = Counting.flows(book, DECEMBER, USD, CountingOptions())
         assertEquals(305_000, result.incomeMinor)
         assertEquals(2_000, result.spendingMinor)
+    }
+
+    @Test
+    fun storedRowsReadTheirTransferAndStartingBalanceFromThePayee() {
+        val sources =
+            CountingSources(
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                listOf(
+                    """{"id":"toSavings","transfer_acct":"savings"}""",
+                    """{"id":"opening","name":"Starting Balance"}""",
+                ).map(::countingJson),
+                listOf("""{"id":"checking"}""").map(::countingJson),
+            )
+
+        fun stored(
+            id: String,
+            payee: String?,
+            date: String? = "2026-12-05T10:00:00",
+            amount: Long? = -500,
+        ) = SearchableBudgetTransaction(
+            id,
+            date,
+            "checking",
+            null,
+            payee,
+            amount,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            isParent =
+                id == "parent",
+        )
+        val book =
+            countingBook(
+                listOf(
+                    stored("move", "toSavings"),
+                    stored("open", "opening"),
+                    stored("parent", null),
+                    stored("undated", null, date = "2026"),
+                    stored("noAmount", null, amount = null),
+                ),
+                sources,
+                emptyMap(),
+                emptyMap(),
+            )
+        assertEquals(
+            listOf(
+                CountedTransaction("move", "checking", "2026-12-05", -500, null, "savings", isParent = false, startingBalance = false),
+                CountedTransaction("open", "checking", "2026-12-05", -500, null, null, isParent = false, startingBalance = true),
+                CountedTransaction("parent", "checking", "2026-12-05", -500, null, null, isParent = true, startingBalance = false),
+            ),
+            book.transactions,
+        )
     }
 }

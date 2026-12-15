@@ -24,7 +24,22 @@ data class CountedFlows(
     val incomeMinor: Long get() = incomeByCategory.values.sum() + uncategorizedIncomeMinor
 }
 
-internal enum class FlowKind { SPENDING, INCOME, UNCATEGORIZED_IN, UNCATEGORIZED_OUT }
+/** How a counted row counts: spending in its category, income, or an uncategorized deposit or outflow. */
+enum class FlowKind { SPENDING, INCOME, UNCATEGORIZED_IN, UNCATEGORIZED_OUT }
+
+/** One counted row: [amountMinor] is its signed amount in the budget's currency, so spending is negative and a refund positive. */
+data class CountedRow(
+    val transaction: CountedTransaction,
+    val kind: FlowKind,
+    val amountMinor: Long,
+)
+
+/** Every row [Counting.flows] counts over a window, and the amounts left out for want of a rate. */
+data class CountedRows(
+    val rows: List<CountedRow>,
+    val unconverted: Map<String, Long>,
+    val approximate: Boolean,
+)
 
 /** Whether [tx] is a flow at all: a split line or plain row in an on-budget account, not a transfer between two of them. */
 internal fun CountingBook.isFlow(
@@ -63,8 +78,7 @@ private fun spendingCounts(
 }
 
 internal class FlowTally(
-    private val book: CountingBook,
-    private val money: MoneyTally,
+    private val counted: CountedRows,
 ) {
     private val spending = LinkedHashMap<String, Long>()
     private val income = LinkedHashMap<String, Long>()
@@ -72,13 +86,10 @@ internal class FlowTally(
     private var outCount = 0
     private var outAmount = 0L
 
-    fun add(
-        tx: CountedTransaction,
-        kind: FlowKind,
-    ) {
-        val amount = money.add(tx.amountMinor, book.currencyOf(tx.accountId), tx.date) ?: return
-        val category = tx.categoryId.orEmpty()
-        when (kind) {
+    fun add(row: CountedRow) {
+        val amount = row.amountMinor
+        val category = row.transaction.categoryId.orEmpty()
+        when (row.kind) {
             FlowKind.SPENDING -> {
                 spending[category] = (spending[category] ?: 0L) - amount
             }
@@ -105,7 +116,7 @@ internal class FlowTally(
             income.toMap(),
             uncategorizedIn,
             UncategorizedOutflow(outCount, outAmount),
-            money.unconverted.toMap(),
-            money.approximate,
+            counted.unconverted,
+            counted.approximate,
         )
 }

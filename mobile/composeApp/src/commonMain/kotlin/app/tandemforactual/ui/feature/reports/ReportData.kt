@@ -8,17 +8,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.design.feedback.LoadState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 private const val MAX_CACHED_REPORTS = 24
@@ -31,6 +37,7 @@ internal data class ReportDataBundle(
     val netWorth: List<NetWorthPoint>,
     val displaySettings: BudgetDisplaySettings?,
     val hideAmounts: Boolean = false,
+    val counted: CountedFlows? = null,
 )
 
 /** The reports' data as it loads, with a way to query again after a failure. */
@@ -75,37 +82,40 @@ internal fun rememberReportData(
             mobileSession.categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
         }
     val models = reportViewModels?.takeIf { budgetId.isNotBlank() }
-    val categoryFlow =
-        remember(models, attempt, budgetId, window, categoryNames) {
-            reportFlow(models) { it.spendingByCategory.observe(budgetId, window, categoryNames) }
+    val today = rememberTodayIsoDate()
+    val counting = rememberAppCounting(state, mobileSession)
+    val countedFlow =
+        remember(counting, attempt, window, today, categoryNames) {
+            counting?.let { countedReportFlow(it, window, today, categoryNames) } ?: emptyFlow()
         }
-    val monthlyFlow = remember(models, attempt, budgetId, window) { reportFlow(models) { it.spendingOverTime.observe(budgetId, window) } }
-    val incomeAndSpendingFlow =
-        remember(models, attempt, budgetId, window) { reportFlow(models) { it.incomeAndSpending.observe(budgetId, window) } }
     val budgetedFlow =
         remember(models, attempt, budgetId, window, categoryNames) {
             reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames) }
         }
-    val today = rememberTodayIsoDate()
     val converter = mobileSession.budgetCurrencyConverter(state)
     val netWorthFlow =
         remember(models, attempt, budgetId, netWorthWindow, today, accounts, converter) {
             reportFlow(models) { it.netWorth.observe(budgetId, netWorthWindow.monthIds, today, accounts, converter) }
         }
     val cacheKey =
-        remember(budgetId, window, netWorthWindow, categoryNames, accounts, converter, attempt) {
-            "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|" +
-                "${netWorthWindow.monthIds}|${categoryNames.hashCode()}|${accounts.hashCode()}|${converter.hashCode()}|$attempt"
+        remember(budgetId, window, netWorthWindow, categoryNames, accounts, converter, counting, attempt) {
+            "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
+                listOf(categoryNames, accounts, converter, counting, attempt).joinToString("|") { it.hashCode().toString() }
         }
     val cachedData = reportsDataCache.get(cacheKey)
-    val categoriesBySpend by categoryFlow.collectAsState(cachedData?.categories?.let { Result.success(it) })
-    val monthly by monthlyFlow.collectAsState(cachedData?.monthly?.let { Result.success(it) })
-    val incomeAndSpending by incomeAndSpendingFlow.collectAsState(cachedData?.incomeAndSpending?.let { Result.success(it) })
+    val counted by countedFlow.collectAsState(cachedData?.let { Result.success(CountedReports(it.categories, it.monthly, it.counted)) })
     val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent?.let { Result.success(it) })
     val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth?.let { Result.success(it) })
     val loadState =
         reportLoadState(
-            ReportResults(categoriesBySpend, monthly, incomeAndSpending, budgetedSpent, netWorth),
+            ReportResults(
+                counted?.map { it.categories },
+                counted?.map { it.monthly },
+                counted?.map { it.monthly },
+                budgetedSpent,
+                netWorth,
+                counted?.getOrNull()?.flows,
+            ),
             state.budgetDisplaySettings,
             state.privacyModeEnabled,
         )
@@ -122,6 +132,7 @@ internal class ReportResults(
     val incomeAndSpending: Result<List<MonthlyMoneyPoint>>?,
     val budgetedSpent: Result<List<BudgetedSpentPoint>>?,
     val netWorth: Result<List<NetWorthPoint>>?,
+    val counted: CountedFlows? = null,
 )
 
 /** Loading until every report has its first value, failed if any report's query failed. */
@@ -146,8 +157,35 @@ private fun readyReports(
     val incomeAndSpending = results.incomeAndSpending?.getOrNull() ?: return null
     val budgetedSpent = results.budgetedSpent?.getOrNull() ?: return null
     val netWorth = results.netWorth?.getOrNull() ?: return null
-    return ReportDataBundle(categories, monthly, incomeAndSpending, budgetedSpent, netWorth, displaySettings, hideAmounts)
+    return ReportDataBundle(categories, monthly, incomeAndSpending, budgetedSpent, netWorth, displaySettings, hideAmounts, results.counted)
 }
+
+/** What the spending and income reports show, all counted by the counting module, and the window's own totals. */
+internal data class CountedReports(
+    val categories: List<CategorySpendingPoint>,
+    val monthly: List<MonthlyMoneyPoint>,
+    val flows: CountedFlows?,
+)
+
+internal fun countedReports(
+    counting: AppCounting,
+    window: ReportWindow,
+    today: String,
+    categoryNames: Map<String, String>,
+): CountedReports {
+    val flows = counting.flows(reportCountingWindow(window, counting.monthStart, today))
+    return CountedReports(countedCategoryPoints(flows, categoryNames), countedMonthlyPoints(counting, window, today), flows)
+}
+
+private fun countedReportFlow(
+    counting: AppCounting,
+    window: ReportWindow,
+    today: String,
+    categoryNames: Map<String, String>,
+): Flow<Result<CountedReports>> =
+    flow { emit(Result.success(countedReports(counting, window, today, categoryNames))) }
+        .catch { error -> emit(Result.failure(error)) }
+        .flowOn(Dispatchers.Default)
 
 /** A report's query as results, failing instead of throwing, or nothing while no budget is open. */
 private fun <T> reportFlow(

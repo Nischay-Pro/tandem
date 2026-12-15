@@ -73,7 +73,7 @@ internal fun reportSummary(
     return when (kind) {
         ReportKind.SPENDING_BY_CATEGORY -> {
             categorySpendingSummary(
-                data.categories.sumOf(CategorySpendingPoint::spendingMinor),
+                data.counted?.spendingMinor ?: data.categories.sumOf(CategorySpendingPoint::spendingMinor),
                 data.categories.size,
                 format,
                 ::formatInteger,

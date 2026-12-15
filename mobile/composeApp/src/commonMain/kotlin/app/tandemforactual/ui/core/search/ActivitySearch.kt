@@ -101,8 +101,13 @@ internal data class ActivitySearchRecord(
     val categoryGroupId: String? = null,
     val categoryGroup: String = "",
     val incomeCategory: Boolean = false,
+    val needsCategory: Boolean = false,
 ) {
     val tagNames: List<String> = parseActivitySearchTags(notes)
+
+    /** Whether the row is in the category with [value] as its id or name; only rows needing one are Uncategorized. */
+    fun inCategory(value: String): Boolean =
+        categoryId == value || ((categoryId != null || needsCategory) && category.equals(value, ignoreCase = true))
 
     val normalizedSearchText: String =
         buildString {

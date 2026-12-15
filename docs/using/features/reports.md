@@ -40,10 +40,11 @@ The row of pills at the top picks the period every report on the screen uses, ex
 
 The built-in reports follow the same rules:
 
-- Transactions in off-budget accounts are left out.
-- Spending is money out of non-income categories. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows as zero.
-- Income is money into income categories, plus deposits that have no category and aren't transfers.
-- Uncategorized spending isn't in any spending report. Use [Budget checkup](checkup.md#uncategorized) to find and categorize it.
+- Spending is what you spent in your categories in on-budget accounts, as on Actual's budget. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows as zero in the chart.
+- Hidden categories and categorized transfers to off-budget accounts, such as contributions and loan payments, count as spending. Transfers between on-budget accounts never count.
+- Income is money into income categories, whether the category or its group is marked as income, plus deposits that have no category. Starting balances never count.
+- Uncategorized spending isn't in any spending report. A note under the chart says how many uncategorized payments were left out and their total. Use [Budget checkup](checkup.md#uncategorized) to find and categorize them.
+- Periods follow your **Month starts on** setting and stop at today. Amounts in a currency with no exchange rate are left out, and a note says so.
 - Split transactions count by their split lines, so each line goes to its own category.
 
 ## Spending by category
@@ -116,7 +117,7 @@ When a period has nothing to show, the report says **No data for this period**. 
 - When you spent less than you earned, the rest flows to **Saved**. When you spent more, an **Overspent** node adds the difference on the income side.
 - Above the chart, the totals show your income, your spending, and what you saved or overspent.
 
-It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**, and so are any too small to label. A wide screen shows more of them before grouping.
+It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)), so periods follow your **Month starts on** setting. To keep the chart readable, small payees and categories are grouped into **Other**, and so are any too small to label. A wide screen shows more of them before grouping.
 
 Every node shows its name and amount. Labels for the first column sit to the left of the chart, labels for the last column to the right, and the rest sit above their nodes, so no label covers a band.
 

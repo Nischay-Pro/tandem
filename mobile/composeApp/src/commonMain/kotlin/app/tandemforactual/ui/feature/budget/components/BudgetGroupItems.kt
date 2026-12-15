@@ -42,6 +42,8 @@ internal class BudgetGroupListContext(
     val compact: Boolean,
     /** Scheduled bills still due this month, so what's left to spend can say how much is spoken for. */
     val billsDue: BillsStillDue = BillsStillDue(0, 0),
+    /** Categories that spend, for what's left to spend; null until transactions load. */
+    val spendingCategoryIds: Set<String>? = null,
 )
 
 /** A category group with its categories in the order and selection the budget list shows. */

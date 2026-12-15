@@ -198,9 +198,10 @@ private fun rememberBudgetGroupListContext(
         }
     val today = rememberTodayIsoDate()
     val billsDue = remember(liveSchedules, today) { billsStillDue(liveSchedules, today) }
+    val spendingCategoryIds = rememberSpendingCategoryIds(state, mobileSession)
     val isTrackingBudget = state.isTrackingBudget
     val compact = state.homeLayout == "Compact"
-    return remember(state, navigation, mobileSession, reorder, actions, isTrackingBudget, compact, billsDue) {
+    return remember(state, navigation, mobileSession, reorder, actions, isTrackingBudget, compact, billsDue, spendingCategoryIds) {
         BudgetGroupListContext(
             state = state,
             navigation = navigation,
@@ -211,6 +212,7 @@ private fun rememberBudgetGroupListContext(
             isTrackingBudget = isTrackingBudget,
             compact = compact,
             billsDue = billsDue,
+            spendingCategoryIds = spendingCategoryIds,
         )
     }
 }
@@ -354,7 +356,7 @@ private fun LazyListScope.budgetMonthItems(
     if (context.isTrackingBudget) {
         val summaryKey = "live:${state.selectedBudgetId}:tracking-summary:${state.selectedMonthId}"
         item(key = summaryKey) {
-            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDue, sectionSpacing)
+            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDue, context.spendingCategoryIds, sectionSpacing)
         }
     } else {
         val summaryKey = "live:${state.selectedBudgetId}:summary:${state.selectedMonthId}"
@@ -368,6 +370,7 @@ private fun LazyListScope.budgetMonthItems(
                 heldPending = month.figures.heldPending,
                 isLiveBudget = context.isLiveBudget,
                 billsDue = context.billsDue,
+                spendingCategoryIds = context.spendingCategoryIds,
                 sectionSpacing = sectionSpacing,
                 onOpenHold = onOpenHold,
                 onAutoAssign = onAutoAssign,

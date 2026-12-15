@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -70,6 +70,7 @@ internal fun BudgetMonthSummaryCard(
     heldPending: Boolean,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
+    spendingCategoryIds: Set<String>?,
     sectionSpacing: Dp,
     onOpenHold: () -> Unit,
     onAutoAssign: () -> Unit = {},
@@ -127,7 +128,7 @@ internal fun BudgetMonthSummaryCard(
                         DividerLine()
                         BudgetHoldRow(state, heldForNextMonthMinor, heldPending, onOpenHold)
                     }
-                    BudgetStillToSpendRow(state, groups, isLiveBudget, billsDue)
+                    BudgetStillToSpendRow(state, groups, isLiveBudget, billsDue, spendingCategoryIds)
                 }
             }
         }
@@ -197,18 +198,13 @@ internal fun BudgetStillToSpendRow(
     groups: List<LiveCategoryGroupSummary>,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
+    spendingCategoryIds: Set<String>?,
 ) {
     val today = rememberTodayIsoDate()
     val left =
-        if (isLiveBudget && state.selectedMonthId == today.take(7)) {
-            stillToSpend(
-                groups,
-                today.drop(8).take(2).toIntOrNull() ?: 0,
-                daysInMonth(state.selectedMonthId) ?: 0,
-            )
-        } else {
-            null
-        }
+        spendingCategoryIds
+            ?.takeIf { isLiveBudget && state.selectedMonthId == today.take(MONTH_LENGTH) }
+            ?.let { stillToSpend(groups, it, today) }
     if (left != null) {
         DividerLine()
         ListRow(

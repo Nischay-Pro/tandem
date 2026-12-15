@@ -113,7 +113,7 @@ private fun matchesTextFilter(
         ActivitySearchField.NOTES_CONTAIN -> record.notes.contains(value, ignoreCase = true)
         ActivitySearchField.TAG -> record.tagNames.any { it.equals(value, ignoreCase = true) }
         ActivitySearchField.ACCOUNT -> record.accountId == value || record.account.equals(value, ignoreCase = true)
-        ActivitySearchField.CATEGORY -> record.categoryId == value || record.category.equals(value, ignoreCase = true)
+        ActivitySearchField.CATEGORY -> record.inCategory(value)
         ActivitySearchField.CATEGORY_GROUP -> record.categoryGroupId == value || record.categoryGroup.equals(value, ignoreCase = true)
         else -> false
     }

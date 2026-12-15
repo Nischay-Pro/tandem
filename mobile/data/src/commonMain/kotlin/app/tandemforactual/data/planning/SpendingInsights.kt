@@ -1,7 +1,12 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.Day
-import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.counting.ALL_DAYS
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.CountingBook
+import app.tandemforactual.data.counting.CountingCurrency
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.FlowKind
 
 /** Money spent in one category on one day. A refund is negative. */
 data class SpendingEntry(
@@ -74,8 +79,9 @@ data class SpendingForecast(
     val categories: List<CategoryForecast>,
     val spentMinor: Long,
     val projectedMinor: Long,
+    /** What was assigned this month across the categories. */
     val limitMinor: Long,
-    /** The projection for categories with a budget only, to set against [limitMinor]. */
+    /** The projection for categories assigned something this month only, to set against [limitMinor]. */
     val budgetedProjectedMinor: Long,
 )
 
@@ -85,26 +91,18 @@ object SpendingInsights {
     private const val MIN_PACE_PERCENT = 50
     private const val MAX_PACE_PERCENT = 200
 
-    /**
-     * Spending from the budget's transactions, matching the reports: off-budget accounts, transfers, split parents and
-     * income categories are left out, and an uncategorized deposit is income rather than a refund.
-     */
+    /** The spending rows [Counting] counts in [book], dated within their periods under [monthStart]. */
     fun entries(
-        records: List<SearchableBudgetTransaction>,
-        incomeCategoryIds: Set<String>,
-        offBudgetAccountIds: Set<String>,
+        book: CountingBook,
+        currency: CountingCurrency,
+        options: CountingOptions,
+        monthStart: MonthStart,
     ): List<SpendingEntry> =
-        records.mapNotNull { record ->
-            val date = record.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return@mapNotNull null
-            val amount = record.amountMinor ?: return@mapNotNull null
-            val category = record.categoryId
-            when {
-                record.isParent || record.transfer == true || record.accountId in offBudgetAccountIds -> null
-                category == null -> if (amount < 0) SpendingEntry("", IsoText.date(date), -amount) else null
-                category in incomeCategoryIds -> null
-                else -> SpendingEntry(category, IsoText.date(date), -amount)
-            }
-        }
+        Counting
+            .rows(book, ALL_DAYS, currency, options)
+            .rows
+            .filter { it.kind == FlowKind.SPENDING }
+            .map { SpendingEntry(it.transaction.categoryId.orEmpty(), monthStart.periodDate(it.transaction.date), -it.amountMinor) }
 
     /**
      * Spending per category in [monthId] against [baseline], biggest change first. While [today] is inside [monthId], both
@@ -136,13 +134,15 @@ object SpendingInsights {
 
     /**
      * Where each category's spending lands by the end of [monthId], seen from [today]. [limits] is what each category had
-     * to spend this month, carryover included; a category without one is projected but never flagged.
+     * to spend this month, carryover included; a category without one is projected but never flagged. [budgeted] is what
+     * was assigned to each category this month, which the total budget is.
      */
     fun forecast(
         entries: List<SpendingEntry>,
         monthId: String,
         today: String,
         limits: Map<String, Long>,
+        budgeted: Map<String, Long>,
         historyMonths: Int = 6,
     ): SpendingForecast {
         val length = daysInMonth(monthId)
@@ -180,8 +180,8 @@ object SpendingInsights {
             categories,
             categories.sumOf { it.spentMinor },
             categories.sumOf { it.projectedMinor },
-            categories.sumOf { (it.limitMinor ?: 0).coerceAtLeast(0) },
-            categories.filter { it.limitMinor != null }.sumOf { it.projectedMinor },
+            budgeted.values.sumOf { it.coerceAtLeast(0) },
+            categories.filter { (budgeted[it.categoryId] ?: 0) > 0 }.sumOf { it.projectedMinor },
         )
     }
 
