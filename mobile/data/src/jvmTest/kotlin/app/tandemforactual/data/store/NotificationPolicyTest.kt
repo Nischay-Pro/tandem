@@ -139,13 +139,16 @@ class NotificationPolicyTest {
             repository.load(
                 listOf(
                     record("schedule", "rent", """{"name":"Rent","next_date":"2026-11-22","amount":-150000}"""),
-                    record("schedule", "gym", """{"name":"","next_date":"2026-11-23","amount":{"num1":1,"num2":2}}"""),
+                    record("schedule", "pay", """{"name":"Pay","next_date":"2026-11-22","amount":165000}"""),
+                    record("schedule", "gym", """{"name":"","next_date":"2026-11-23","amount":{"num1":-1,"num2":-2}}"""),
                     record("schedule", "late", """{"name":"Later","next_date":"2026-12-30","amount":-1}"""),
                     record("schedule", "past", """{"name":"Past","next_date":"2026-11-01"}"""),
                     record("schedule", "done", """{"name":"Done","next_date":"2026-11-22","completed":true}"""),
                     record("schedule", "nodate", """{"name":"No date"}"""),
                 ),
             )
+            val due = dueSchedules(repository, "budget", "2026-11-21", "2026-11-24")
+            assertEquals(setOf("rent", "pay", "gym"), due.map { it.scheduleId }.toSet())
             val policy = NotificationPolicy.read(allAlertsOn)
             val format = { minor: Long -> "$$minor" }
             val first = upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", policy, format)

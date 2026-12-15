@@ -87,7 +87,7 @@ suspend fun watchSummary(
                 watchCategory(category, money, lines.map { it.toWatch(payeeNames, text.noPayee, money) })
             },
         bills =
-            dueSchedules(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS_AHEAD)).take(BILL_COUNT).map { bill ->
+            dueBills(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS_AHEAD)).take(BILL_COUNT).map { bill ->
                 WatchBill(bill.name, bill.date, bill.amountMinor?.let { money(kotlin.math.abs(it)) })
             },
         quickAdd =

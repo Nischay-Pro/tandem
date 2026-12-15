@@ -274,6 +274,7 @@ class WatchSummaryTest {
                 "internet",
                 """{"id":"internet","name":"Internet","next_date":"2026-11-30","amount":-6000,"completed":false}""",
             ),
+            record("schedule", "salary", """{"id":"salary","name":"Salary","next_date":"2026-11-28","amount":250000}"""),
             record(
                 "budget-month",
                 "2026-11",

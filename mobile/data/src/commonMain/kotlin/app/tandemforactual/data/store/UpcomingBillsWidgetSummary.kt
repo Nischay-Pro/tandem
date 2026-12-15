@@ -27,7 +27,7 @@ suspend fun upcomingBillsWidgetSummary(
     if (budget.amountsHidden) {
         return UpcomingBillsWidgetSummary(budget.name, emptyList(), amountsHidden = true, displaySettings = null, locked = budget.locked)
     }
-    val bills = dueSchedules(repository, budget.id, todayIso, ActualDates.addDays(todayIso, UPCOMING_BILLS_WIDGET_DAYS))
+    val bills = dueBills(repository, budget.id, todayIso, ActualDates.addDays(todayIso, UPCOMING_BILLS_WIDGET_DAYS))
     return UpcomingBillsWidgetSummary(
         budget.name,
         bills,

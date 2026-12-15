@@ -5,7 +5,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.ReadingOnly
-import app.tandemforactual.data.store.dueSchedules
+import app.tandemforactual.data.store.dueBills
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
@@ -193,7 +193,7 @@ private suspend fun billsAnswer(
     todayIso: String,
 ): String {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val due = dueSchedules(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
+    val due = dueBills(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
     val settings = repository.readBudgetDisplaySettings(budgetId)
     if (due.isEmpty()) return getString(Res.string.automation_answer_no_bills)
     val first = due.first()

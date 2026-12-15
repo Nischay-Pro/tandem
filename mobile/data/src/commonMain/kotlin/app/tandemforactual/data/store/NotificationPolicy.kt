@@ -4,10 +4,6 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** Each kind of phone notification Tandem can post, with the preference that turns it on. Every kind starts off. */
 enum class AlertKind(
@@ -133,33 +129,6 @@ data class LocalAlert(
     val urgent: Boolean = false,
 )
 
-/** A schedule's next payment: [key] is the schedule id and date, so a moved or skipped one counts as new. */
-data class DueSchedule(
-    val key: String,
-    val scheduleId: String,
-    val name: String,
-    val date: String,
-    val amountMinor: Long?,
-)
-
-/** Open schedules whose next payment falls from [from] through [through], soonest first. */
-suspend fun dueSchedules(
-    repository: LocalBudgetRepository,
-    budgetId: String,
-    from: String,
-    through: String,
-): List<DueSchedule> =
-    repository
-        .findRecords(budgetId, "schedule")
-        .mapNotNull { record ->
-            val body = record.body() ?: return@mapNotNull null
-            if ((body["completed"] as? JsonPrimitive)?.booleanOrNull == true) return@mapNotNull null
-            val next = (body["next_date"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            if (next < from || next > through) return@mapNotNull null
-            val name = (body["name"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
-            DueSchedule("${record.recordId}@$next", record.recordId, name, next, (body["amount"] as? JsonPrimitive)?.longOrNull)
-        }.sortedBy { it.date }
-
 /** The schedules in [due] not yet announced under [key]; remembers [due] as announced. */
 suspend fun unannouncedSchedules(
     preferences: AppPreferencesStore,
@@ -183,7 +152,7 @@ suspend fun upcomingBillsAlert(
     policy: NotificationPolicy,
     formatAmount: (Long) -> String,
 ): LocalAlert? {
-    val due = dueSchedules(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
+    val due = dueBills(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
     val fresh = unannouncedSchedules(preferences, "internal:announced-bills:$budgetId", due)
     if (fresh.isEmpty()) return null
     val message =
