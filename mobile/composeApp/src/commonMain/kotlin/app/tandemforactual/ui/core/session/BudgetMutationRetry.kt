@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+
 internal fun budgetMutationRetryNeedsNewKey(errorCode: String?): Boolean =
     budgetMutationFailureDisposition(errorCode) in
         setOf(
@@ -59,3 +61,7 @@ internal fun shouldCompleteBudgetMutationAfterOutcome(
     mutationApplied ||
         refreshFailedAfterMutation ||
         (resultUnavailable && resultRefreshSucceeded)
+
+/** True when Tandem's own checks stopped the change on this device, so Actual never saw it. */
+internal fun isRefusedOnDevice(errorCode: String?): Boolean =
+    errorCode == INVALID_REQUEST_ERROR_CODE || budgetEditRefusal(errorCode) != null

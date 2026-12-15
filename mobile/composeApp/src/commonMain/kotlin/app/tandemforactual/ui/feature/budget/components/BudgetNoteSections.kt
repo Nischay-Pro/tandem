@@ -48,7 +48,7 @@ internal fun CategoryNoteSection(
         ) { draft ->
             mobileSession.budgetEdits.setBudgetCategoryNote(budgetId, category.id, draft, state.password())
         }
-    NoteSection(note, editor, mobileSession, "category-note:$budgetId:${category.id}")
+    NoteSection(note, state.privacyModeEnabled, editor, mobileSession, "category-note:$budgetId:${category.id}")
 }
 
 @Composable
@@ -73,7 +73,7 @@ internal fun CategoryGroupNoteSection(
         ) { draft ->
             mobileSession.budgetEdits.setBudgetCategoryGroupNote(budgetId, group.id, draft, state.password())
         }
-    NoteSection(note, editor, mobileSession, "group-note:$budgetId:${group.id}")
+    NoteSection(note, state.privacyModeEnabled, editor, mobileSession, "group-note:$budgetId:${group.id}")
 }
 
 /** The selected month's note, which Actual keeps as `budget-YYYY-MM`. */
@@ -100,5 +100,5 @@ internal fun MonthNoteSection(
         ) { draft ->
             mobileSession.budgetEdits.setBudgetMonthNote(budgetId, month, draft, state.password(), label)
         }
-    NoteSection(note, editor, mobileSession, "month-note:$budgetId:$month")
+    NoteSection(note, state.privacyModeEnabled, editor, mobileSession, "month-note:$budgetId:$month")
 }

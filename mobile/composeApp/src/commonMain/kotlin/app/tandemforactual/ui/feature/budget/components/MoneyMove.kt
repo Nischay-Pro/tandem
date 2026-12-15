@@ -1,11 +1,13 @@
 package app.tandemforactual.ui.feature.budget.components
 
+import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryAmount
+import app.tandemforactual.ui.core.session.budget.undoBudgetMoneyMove
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -19,14 +21,18 @@ internal class BudgetMonthTarget(
 
 /** A move between two categories, or to or from To budget, which only changes the category's assigned amount. */
 internal sealed interface MoneyMove {
-    fun reversed(): MoneyMove
+    /** The change that puts both sides back to exactly what they had assigned before this one. */
+    fun undo(): MoneyMove
 
+    /** [fromAssignedMinor] and [toAssignedMinor] are what each side had assigned before the move. */
     data class Between(
         val fromId: String,
         val toId: String,
         val amountMinor: Long,
+        val fromAssignedMinor: Long,
+        val toAssignedMinor: Long,
     ) : MoneyMove {
-        override fun reversed() = Between(toId, fromId, amountMinor)
+        override fun undo() = Undo(this)
     }
 
     data class SetAssigned(
@@ -34,7 +40,14 @@ internal sealed interface MoneyMove {
         val amountMinor: Long,
         val previousMinor: Long,
     ) : MoneyMove {
-        override fun reversed() = SetAssigned(categoryId, previousMinor, amountMinor)
+        override fun undo() = SetAssigned(categoryId, previousMinor, amountMinor)
+    }
+
+    /** Puts back what [move] changed, and its Reassigned line in the month's note, whatever is available now. */
+    data class Undo(
+        val move: Between,
+    ) : MoneyMove {
+        override fun undo() = move
     }
 }
 
@@ -50,7 +63,7 @@ internal fun moneyMove(
     return when {
         fromId == TO_BUDGET_ID -> assignedOf(toId)?.let { MoneyMove.SetAssigned(toId, it + amountMinor, it) }
         toId == TO_BUDGET_ID -> assignedOf(fromId)?.let { MoneyMove.SetAssigned(fromId, it - amountMinor, it) }
-        else -> MoneyMove.Between(fromId, toId, amountMinor)
+        else -> assignedOf(fromId)?.let { from -> assignedOf(toId)?.let { to -> MoneyMove.Between(fromId, toId, amountMinor, from, to) } }
     }
 }
 
@@ -73,6 +86,16 @@ internal suspend fun TandemMobileSession.applyMoneyMove(
 
         is MoneyMove.SetAssigned -> {
             budgetEdits.setBudgetCategoryAmount(target.budgetId, move.categoryId, target.month, move.amountMinor, target.encryptionPassword)
+        }
+
+        is MoneyMove.Undo -> {
+            val moved = move.move
+            budgetEdits.undoBudgetMoneyMove(
+                target.budgetId,
+                target.month,
+                MovedMoney(moved.fromId, moved.toId, moved.amountMinor, moved.fromAssignedMinor, moved.toAssignedMinor),
+                target.encryptionPassword,
+            )
         }
     }
 

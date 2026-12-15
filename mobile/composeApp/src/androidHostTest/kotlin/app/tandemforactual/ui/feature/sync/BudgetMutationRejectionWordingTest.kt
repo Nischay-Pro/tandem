@@ -1,0 +1,85 @@
+package app.tandemforactual.ui.feature.sync
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
+import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BudgetMutationRejectionWordingTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val move =
+        QueuedBudgetReorder("budget-1", "budget-2026-11", BudgetReorderKind.MOVE_BUDGET_MONEY, "a:b", null, emptyList(), null)
+
+    private fun rejected(errorCode: String) =
+        OutboxOperationEntity(
+            operationId = errorCode,
+            idempotencyKey = errorCode,
+            budgetId = "budget-1",
+            recordType = BUDGET_MUTATION_RECORD,
+            recordId = "a:b",
+            action = BudgetReorderKind.MOVE_BUDGET_MONEY.name,
+            baseRevision = null,
+            baseSnapshotJson = null,
+            patchJson = "{}",
+            optimisticJson = null,
+            optimisticRecordDate = null,
+            optimisticAccountId = null,
+            optimisticCategoryId = null,
+            optimisticPayeeId = null,
+            optimisticAmountMinor = null,
+            optimisticBudgetMonth = null,
+            status = REJECTED_STATUS,
+            attemptCount = 1,
+            serverOperationId = null,
+            lastErrorCode = errorCode,
+            createdAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+        )
+
+    private fun wording(errorCode: String): Pair<String, String> {
+        var wording = "" to ""
+        composeTestRule.setContent {
+            val operation = rejected(errorCode)
+            wording = budgetMutationOutcomeExplanation(operation, move) to budgetMutationReason(operation, move, "Car maintenance")
+        }
+        composeTestRule.waitForIdle()
+        return wording
+    }
+
+    @Test
+    fun aMoveStoppedOnThisDeviceNamesTheRuleItFailedAndNotActual() {
+        assertEquals(
+            "Tandem stopped this change on this device before it reached Actual. Your budget is unchanged." to
+                "The category the money was moving from didn’t have that much available, so Tandem didn’t move it.",
+            wording(MOVE_SOURCE_SHORT),
+        )
+    }
+
+    @Test
+    fun anUnnamedLocalCheckSaysItNeverReachedActual() {
+        assertEquals(
+            "Tandem stopped this change on this device before it reached Actual. Your budget is unchanged." to
+                "A detail of this change didn’t pass Tandem’s checks on this device, so it was never sent to Actual. " +
+                "Refresh the budget and try again.",
+            wording(INVALID_REQUEST_ERROR_CODE),
+        )
+    }
+
+    @Test
+    fun onlyAChangeActualRefusedSaysActualRejectedIt() {
+        assertEquals("Actual rejected this change. The previous value is unchanged.", wording(OPERATION_REJECTED_ERROR_CODE).first)
+    }
+}

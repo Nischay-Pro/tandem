@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
@@ -97,17 +98,7 @@ internal suspend fun BudgetEdits.applyBudgetTemplate(
         "budget-$month",
         buildJsonObject {
             put(MONTH_FIELD, month)
-            put(
-                ASSIGNMENTS_FIELD,
-                JsonArray(
-                    assignments.map { (categoryId, amountMinor) ->
-                        buildJsonObject {
-                            put(CATEGORY_ID_FIELD, categoryId)
-                            put(AMOUNT_MINOR_FIELD, amountMinor)
-                        }
-                    },
-                ),
-            )
+            put(ASSIGNMENTS_FIELD, assignmentsJson(assignments))
         },
         encryptionPassword,
     )
@@ -172,6 +163,34 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
     )
 }
 
+/**
+ * Queues the undo of [moved], which flows back from its destination to its source: both categories get back exactly what
+ * they had assigned before, so it can't be refused for what's available now.
+ */
+internal suspend fun BudgetEdits.undoBudgetMoneyMove(
+    budgetId: String,
+    month: String,
+    moved: MovedMoney,
+    encryptionPassword: String?,
+): Boolean =
+    queue.enqueueOfflineBudgetMutation(
+        budgetId,
+        BudgetReorderKind.MOVE_BUDGET_MONEY,
+        "${moved.toCategoryId}:${moved.fromCategoryId}",
+        "budget-$month",
+        buildJsonObject {
+            put(MONTH_FIELD, month)
+            put(FROM_CATEGORY_ID_FIELD, moved.toCategoryId)
+            put(TO_CATEGORY_ID_FIELD, moved.fromCategoryId)
+            put(AMOUNT_MINOR_FIELD, moved.amount)
+            put(
+                ASSIGNMENTS_FIELD,
+                assignmentsJson(listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)),
+            )
+        },
+        encryptionPassword,
+    )
+
 internal suspend fun BudgetEdits.setBudgetType(
     budgetId: String,
     type: String,
@@ -184,6 +203,16 @@ internal suspend fun BudgetEdits.setBudgetType(
         "budget-type",
         buildJsonObject { put(TYPE_FIELD, type) },
         encryptionPassword,
+    )
+
+private fun assignmentsJson(assignments: List<Pair<String, Long>>) =
+    JsonArray(
+        assignments.map { (categoryId, amountMinor) ->
+            buildJsonObject {
+                put(CATEGORY_ID_FIELD, categoryId)
+                put(AMOUNT_MINOR_FIELD, amountMinor)
+            }
+        },
     )
 
 /** Actual runs on JavaScript, which keeps whole numbers exact only up to `Number.MAX_SAFE_INTEGER`. */

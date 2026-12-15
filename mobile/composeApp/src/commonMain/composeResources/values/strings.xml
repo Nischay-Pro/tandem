@@ -4777,7 +4777,11 @@
     <string name="session_list_comma">%1$s, %2$s</string>
     <string name="session_local_server_invalid">Enter a local address like http://192.168.1.10:19753.</string>
     <string name="session_money_move_failed">Couldn’t move money.</string>
+    <string name="session_move_category_missing">One of the two categories is no longer in this budget month, so Tandem didn’t move the money.</string>
     <string name="session_move_money_invalid">Choose two categories and a positive amount.</string>
+    <string name="session_move_over_limit">The category the money was moving to would go past the largest amount Actual can assign, so Tandem didn’t move it.</string>
+    <string name="session_move_source_short">The category the money was moving from didn’t have that much available, so Tandem didn’t move it.</string>
+    <string name="session_move_type_mismatch">Money can only move between two income categories or two expense categories, so Tandem didn’t move it.</string>
     <string name="session_mutation_failed_apply_budget_template">Couldn’t apply this template.</string>
     <string name="session_mutation_failed_apply_goal_templates">Couldn’t apply the budget’s templates.</string>
     <string name="session_mutation_failed_category_group_visibility">Couldn’t update this category group’s visibility.</string>
@@ -4813,7 +4817,7 @@
     <string name="session_mutation_failed_set_payee_default_category">Couldn’t update this payee’s category.</string>
     <string name="session_mutation_hidden_category_missing">Tandem searched only hidden categories, treated %1$s as missing, and stopped before assigning the amount in Actual.</string>
     <string name="session_mutation_idempotency_key_reused">Tandem matched this change to a different request. Refresh the budget, then try again.</string>
-    <string name="session_mutation_invalid_request">Tandem rejected this budget change because one or more details did not pass validation. Refresh the budget and check Actual before trying again.</string>
+    <string name="session_mutation_invalid_request">A detail of this change didn’t pass Tandem’s checks on this device, so it was never sent to Actual. Refresh the budget and try again.</string>
     <string name="session_mutation_operation_in_progress">Tandem is still processing this change. Wait a moment, then try again.</string>
     <string name="session_mutation_operation_rejected">Actual rejected this change earlier. Refresh the budget, then try again.</string>
     <string name="session_mutation_operation_uncertain">Tandem couldn’t confirm whether Actual saved this change. Refresh the budget and check Actual before deciding what to do with it.</string>
@@ -6007,6 +6011,7 @@
     <string name="sync_mutation_outcome_not_received">Actual did not receive this assignment. The saved value is unchanged.</string>
     <string name="sync_mutation_outcome_other">Review the change and its current status.</string>
     <string name="sync_mutation_outcome_rejected">Actual rejected this change. The previous value is unchanged.</string>
+    <string name="sync_mutation_outcome_rejected_on_device">Tandem stopped this change on this device before it reached Actual. Your budget is unchanged.</string>
     <string name="sync_mutation_outcome_reorder_rejected">Tandem rejected this reorder. Actual’s saved order did not change.</string>
     <string name="sync_mutation_outcome_sending">Sending this change to Actual.</string>
     <string name="sync_mutation_outcome_uncertain">Actual has not confirmed whether this change was saved.</string>

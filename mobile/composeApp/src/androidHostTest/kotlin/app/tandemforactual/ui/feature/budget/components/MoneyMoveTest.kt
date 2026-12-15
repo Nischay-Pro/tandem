@@ -11,17 +11,19 @@ class MoneyMoveTest {
     private val assigned = mapOf("food" to 300_00L, "rent" to 900_00L)
 
     @Test
-    fun movingBetweenCategoriesUndoesByMovingBack() {
+    fun movingBetweenCategoriesUndoesByRestoringBothAssignedAmounts() {
         val move = moneyMove("food", "rent", 50_00, assigned::get)
-        assertEquals(MoneyMove.Between("food", "rent", 50_00), move)
-        assertEquals(MoneyMove.Between("rent", "food", 50_00), move?.reversed())
+        val between = MoneyMove.Between("food", "rent", 50_00, 300_00, 900_00)
+        assertEquals(between, move)
+        assertEquals(MoneyMove.Undo(between), move?.undo())
+        assertEquals(between, move?.undo()?.undo())
     }
 
     @Test
     fun toBudgetOnEitherSideChangesOnlyTheCategorysAssignedAmount() {
         val fromToBudget = moneyMove(TO_BUDGET_ID, "food", 25_00, assigned::get)
         assertEquals(MoneyMove.SetAssigned("food", 325_00, 300_00), fromToBudget)
-        assertEquals(MoneyMove.SetAssigned("food", 300_00, 325_00), fromToBudget?.reversed())
+        assertEquals(MoneyMove.SetAssigned("food", 300_00, 325_00), fromToBudget?.undo())
         assertEquals(MoneyMove.SetAssigned("rent", 800_00, 900_00), moneyMove("rent", TO_BUDGET_ID, 100_00, assigned::get))
     }
 
@@ -38,6 +40,8 @@ class MoneyMoveTest {
         assertNull(moneyMove("food", "rent", 0, assigned::get))
         assertNull(moneyMove("food", "rent", null, assigned::get))
         assertNull(moneyMove(TO_BUDGET_ID, "gone", 1_00, assigned::get))
+        assertNull(moneyMove("gone", "food", 1_00, assigned::get))
+        assertNull(moneyMove("food", "gone", 1_00, assigned::get))
     }
 
     @Test

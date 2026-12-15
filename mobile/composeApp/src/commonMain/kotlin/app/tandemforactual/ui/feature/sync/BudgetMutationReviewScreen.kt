@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
+import app.tandemforactual.ui.core.session.isRefusedOnDevice
 import app.tandemforactual.ui.core.session.isRejectedBudgetOrderRequest
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -40,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_conflict
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_not_received
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_other
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_rejected
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_rejected_on_device
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_reorder_rejected
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_sending
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_uncertain
@@ -201,7 +203,7 @@ private fun budgetMutationOutcome(
     }
 
 @Composable
-private fun budgetMutationOutcomeExplanation(
+internal fun budgetMutationOutcomeExplanation(
     operation: OutboxOperationEntity,
     mutation: QueuedBudgetReorder?,
 ): String =
@@ -214,6 +216,10 @@ private fun budgetMutationOutcomeExplanation(
 
         operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
             stringResource(Res.string.sync_mutation_outcome_reorder_rejected)
+        }
+
+        operation.status == REJECTED_STATUS && isRefusedOnDevice(operation.lastErrorCode) -> {
+            stringResource(Res.string.sync_mutation_outcome_rejected_on_device)
         }
 
         operation.status == REJECTED_STATUS -> {

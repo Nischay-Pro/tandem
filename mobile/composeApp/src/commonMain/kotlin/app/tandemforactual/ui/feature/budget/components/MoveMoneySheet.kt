@@ -275,7 +275,7 @@ private fun submitMove(
         haptics.performResult(moved)
         if (moved) {
             sheets.showMoveMoneyDialog = false
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.reversed()) }
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.undo()) }
         }
     }
 }

@@ -25,7 +25,7 @@ internal fun BudgetEditQueue.pendingCategoryBudgetOverrides(
                 payload.longValue(AMOUNT_MINOR_FIELD)?.let { overrides[move.itemId] = it }
             }
 
-            BudgetReorderKind.APPLY_BUDGET_TEMPLATE, BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
+            BudgetReorderKind.APPLY_BUDGET_TEMPLATE, BudgetReorderKind.APPLY_GOAL_TEMPLATES, BudgetReorderKind.MOVE_BUDGET_MONEY -> {
                 payload.requiredAssignments().forEach { (categoryId, amountMinor) -> overrides[categoryId] = amountMinor }
             }
 

@@ -22,6 +22,7 @@ While **Hide budget amounts** is on:
 - Automation apps, Siri and assistants can't read balances. See [Automations](../automations/index.md#security-gates).
 - Widgets and watches show a prompt to open Tandem instead of numbers. See [Widgets and watches](../widgets/index.md#privacy-and-encrypted-budgets).
 - Notifications leave amounts out.
+- Notes hide the amounts in the "Reassigned" lines [Move money](../features/budgeting.md#move-money) writes. Amounts you type into a note yourself still show.
 
 ## App-switcher and screenshot protection
 

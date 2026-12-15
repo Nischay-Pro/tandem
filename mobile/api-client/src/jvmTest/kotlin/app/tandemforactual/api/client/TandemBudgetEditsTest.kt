@@ -2,6 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualSnapshot
+import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
 import kotlin.test.Test
@@ -153,6 +154,7 @@ class TandemBudgetEditsTest {
         client.resetBudgetHold("group", "2026-11", null)
         client.setBudgetCategoryAmount("group", groceries, "2026-11", 900_000, null)
         client.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null)
+        client.undoMoneyMove("group", "2026-11", MovedMoney(groceries, dining, 100, 900_000, 0), null)
         client.setBudgetType("group", "tracking", null)
         client.setBudgetType("group", "envelope", null)
         val deletion = checkNotNull(client.deleteBudgetCategory("group", flights, null, null))

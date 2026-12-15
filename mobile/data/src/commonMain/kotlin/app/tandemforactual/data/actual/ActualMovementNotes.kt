@@ -25,15 +25,39 @@ internal fun ActualBudgetEdits.addMovementNote(
     fromCategoryId: String,
     toCategoryId: String,
 ) {
+    val day = today()
+    val displayDay = "${MONTH_NAMES[day.substring(5, 7).toInt() - 1]} ${day.substring(8, 10)}"
+    val existing = monthNote(month)?.takeIf { it.isNotEmpty() }
+    val line = "${movementLineStart(amount, fromCategoryId, toCategoryId)}$displayDay"
+    writer.update("notes", ActualNoteIds.month(month), mapOf("note" to "${existing?.let { "$it\n" }.orEmpty()}$line"))
+}
+
+/** Takes the last Reassigned line [addMovementNote] wrote for this move, on any day, back out of the month's note. */
+internal fun ActualBudgetEdits.removeMovementNote(
+    month: String,
+    amount: Long,
+    fromCategoryId: String,
+    toCategoryId: String,
+) {
+    val lines = monthNote(month)?.split("\n") ?: return
+    val start = movementLineStart(amount, fromCategoryId, toCategoryId)
+    val index = lines.indexOfLast { it.startsWith(start) }
+    if (index < 0) return
+    writer.update("notes", ActualNoteIds.month(month), mapOf("note" to lines.filterIndexed { i, _ -> i != index }.joinToString("\n")))
+}
+
+private fun ActualBudgetEdits.monthNote(month: String): String? =
+    db.first("SELECT note FROM notes WHERE id = ?", ActualNoteIds.month(month))?.get("note") as String?
+
+private fun ActualBudgetEdits.movementLineStart(
+    amount: Long,
+    fromCategoryId: String,
+    toCategoryId: String,
+): String {
     val preferences = db.query("SELECT id, value FROM preferences").associate { it["id"] as String to it["value"] as String? }
     val displayAmount = formatActualAmount(amount, budgetDisplaySettings(preferences))
     val names = categories().associate { it["id"] as String to it["name"] as String? }
-    val day = today()
-    val displayDay = "${MONTH_NAMES[day.substring(5, 7).toInt() - 1]} ${day.substring(8, 10)}"
-    val id = "budget-$month"
-    val existing = (db.first("SELECT note FROM notes WHERE id = ?", id)?.get("note") as String?)?.takeIf { it.isNotEmpty() }
-    val note = "Reassigned $displayAmount from ${names[fromCategoryId]} → ${names[toCategoryId]} on $displayDay"
-    writer.update("notes", id, mapOf("note" to "${existing?.let { "$it\n" }.orEmpty()}- $note"))
+    return "- Reassigned $displayAmount from ${names[fromCategoryId]} → ${names[toCategoryId]} on "
 }
 
 /** Actual's `integerToCurrencyWithDecimal` with a currency code: the budget's number format at the currency's decimal places. */

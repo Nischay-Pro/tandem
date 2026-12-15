@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.copyBudgetMonth
 import app.tandemforactual.data.actual.holdBudgetForNextMonth
@@ -7,6 +8,7 @@ import app.tandemforactual.data.actual.moveMoney
 import app.tandemforactual.data.actual.resetBudgetHold
 import app.tandemforactual.data.actual.setBudgetAmount
 import app.tandemforactual.data.actual.setBudgetCarryover
+import app.tandemforactual.data.actual.undoMoveMoney
 
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.setBudgetCategoryAmount(
@@ -72,3 +74,12 @@ suspend fun TandemApiClient.moveMoneyBetweenCategories(
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
 ) = edit(budgetId, encryptionPassword) { it.moveMoney(month, fromCategoryId, toCategoryId, amountMinor) }
+
+@Suppress("UNUSED_PARAMETER")
+suspend fun TandemApiClient.undoMoneyMove(
+    budgetId: String,
+    month: String,
+    moved: MovedMoney,
+    encryptionPassword: String?,
+    idempotencyKeyOverride: String? = null,
+) = edit(budgetId, encryptionPassword) { it.undoMoveMoney(month, moved) }

@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind.REFRESH_CATEGORY_RE
 import app.tandemforactual.ui.core.session.BudgetReorderKind.RENAME_CATEGORY
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.undoneMove
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -134,15 +135,16 @@ private fun budgetMoneyMoveChanges(
     val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return emptyList()
     val fromBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, fromId, monthId) ?: return emptyList()
     val toBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, toId, monthId) ?: return emptyList()
-    return budgetMoneyMoveTransitions(
+    val fromName =
         mobileSession.categoryRecords.firstOrNull { it.recordId == fromId }?.recordName()
-            ?: stringResource(Res.string.sync_mutation_from_category),
-        fromBefore,
+            ?: stringResource(Res.string.sync_mutation_from_category)
+    val toName =
         mobileSession.categoryRecords.firstOrNull { it.recordId == toId }?.recordName()
-            ?: stringResource(Res.string.sync_mutation_to_category),
-        toBefore,
-        amount,
-        formatAmount,
+            ?: stringResource(Res.string.sync_mutation_to_category)
+    val undone = payload.undoneMove() ?: return budgetMoneyMoveTransitions(fromName, fromBefore, toName, toBefore, amount, formatAmount)
+    return listOf(
+        BudgetAmountChange(fromName, formatAmount(fromBefore), formatAmount(undone.toAssigned)),
+        BudgetAmountChange(toName, formatAmount(toBefore), formatAmount(undone.fromAssigned)),
     )
 }
 

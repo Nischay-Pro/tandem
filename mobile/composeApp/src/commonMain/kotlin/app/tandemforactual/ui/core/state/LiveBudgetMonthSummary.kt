@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.TO_BUDGET_FIELD
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.undoneMove
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -229,8 +230,9 @@ private class LiveBudgetMonthBuilder(
         val fromCategoryId = payload.stringValue(FROM_CATEGORY_ID_FIELD) ?: return
         val toCategoryId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return
         val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return
-        replayedAssignments[fromCategoryId] = (replayedAssignments[fromCategoryId] ?: 0L) - amount
-        replayedAssignments[toCategoryId] = (replayedAssignments[toCategoryId] ?: 0L) + amount
+        val undone = payload.undoneMove()
+        replayedAssignments[fromCategoryId] = undone?.toAssigned ?: ((replayedAssignments[fromCategoryId] ?: 0L) - amount)
+        replayedAssignments[toCategoryId] = undone?.fromAssigned ?: ((replayedAssignments[toCategoryId] ?: 0L) + amount)
         effectiveBudgetOverrides[fromCategoryId] = replayedAssignments.getValue(fromCategoryId)
         effectiveBudgetOverrides[toCategoryId] = replayedAssignments.getValue(toCategoryId)
         pendingCategoryIds += fromCategoryId

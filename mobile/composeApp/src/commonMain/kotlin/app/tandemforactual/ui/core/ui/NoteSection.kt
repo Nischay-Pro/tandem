@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -66,6 +67,14 @@ internal fun noteWithPendingEdit(
     id: String,
 ): String = pending[id] ?: record?.recordBody()?.stringValue(NOTE_FIELD).orEmpty()
 
+private val MOVEMENT_LINE = Regex("^(- Reassigned ).+?( from .+ → .+ on .+)$", RegexOption.MULTILINE)
+
+/** [note] as shown: with Hide amounts on, the amounts in the Reassigned lines Move money writes are hidden. */
+internal fun noteForDisplay(
+    note: String,
+    hideAmounts: Boolean,
+): String = if (hideAmounts) note.replace(MOVEMENT_LINE) { "${it.groupValues[1]}$HIDDEN_AMOUNT${it.groupValues[2]}" } else note
+
 /** What a note belongs to: the sheet's [title], the [subject] shown under it, and how a draft is saved. */
 internal class NoteEditor(
     val title: String,
@@ -79,6 +88,7 @@ internal class NoteEditor(
 @Composable
 internal fun NoteSection(
     note: String,
+    hideAmounts: Boolean,
     editor: NoteEditor,
     mobileSession: TandemMobileSession,
     stateKey: String,
@@ -93,7 +103,10 @@ internal fun NoteSection(
     when {
         note.isNotBlank() -> {
             SectionCard(stringResource(Res.string.note_title), actionContent = { if (!editor.readOnly) NoteEditAction(open) }) {
-                NoteText(note, Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium))
+                NoteText(
+                    noteForDisplay(note, hideAmounts),
+                    Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+                )
             }
         }
 
