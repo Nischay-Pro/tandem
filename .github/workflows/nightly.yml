@@ -159,6 +159,12 @@ jobs:
             printf 'date_tag=%s\n' "$(date -u +%Y%m%d)"
             printf 'short_sha=%s\n' "${SOURCE_SHA:0:12}"
           } >> "$GITHUB_OUTPUT"
+          built="Built from $SOURCE_SHA"
+          if [[ "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            built+=", not $GITHUB_SHA, because CI had not passed for that commit yet"
+          fi
+          echo "::notice title=Nightly source commit::$built"
+          echo "$built ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SOURCE_SHA)" >> "$GITHUB_STEP_SUMMARY"
 
   publish_api_image:
     name: Build, test and publish the API image
