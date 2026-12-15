@@ -59,7 +59,7 @@ class LinkSession internal constructor(
     internal suspend fun read() {
         do {
             val envelope = channel.receive()
-            if (envelope.message is Unlink && envelope.id !in pending) unlinkedByPhone()
+            if (envelope.message is Unlink && !pending.containsKey(envelope.id)) unlinkedByPhone()
         } while (handle(envelope))
     }
 
