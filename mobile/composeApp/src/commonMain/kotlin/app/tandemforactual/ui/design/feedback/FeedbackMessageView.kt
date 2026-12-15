@@ -143,8 +143,7 @@ private fun BannerFeedback(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
+                .background(tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA), shape)
                 .padding(
                     start = TandemSpacing.medium,
                     end = TandemSpacing.medium,

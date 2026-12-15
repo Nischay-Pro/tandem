@@ -7,13 +7,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.AccountKind
-import app.tandemforactual.ui.app.choosePayeeTitle
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.choosePayeeTitle
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.money.looksLikeAmount
 import app.tandemforactual.ui.design.rows.ListRow

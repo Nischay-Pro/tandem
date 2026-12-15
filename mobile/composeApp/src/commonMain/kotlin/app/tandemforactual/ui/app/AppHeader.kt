@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.state.choosePayeeTitle
 import app.tandemforactual.ui.core.state.isBeta
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -79,7 +80,6 @@ import app.tandemforactual.ui.generated.resources.header_sync_settings
 import app.tandemforactual.ui.generated.resources.route_account_options
 import app.tandemforactual.ui.generated.resources.route_manage_payees
 import app.tandemforactual.ui.generated.resources.route_residence_period
-import app.tandemforactual.ui.generated.resources.route_transfer_to
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
@@ -89,7 +89,6 @@ import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.X
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -334,14 +333,6 @@ private fun appHeaderTitle(
         else -> {
             stringResource(route.title)
         }
-    }
-
-/** The payee picker's title: Transfer to while it picks a transfer's destination account. */
-internal fun choosePayeeTitle(state: AppState): StringResource =
-    if (state.selectedBudgetId.isNotBlank() && state.transactionType == TRANSFER) {
-        Res.string.route_transfer_to
-    } else {
-        AppRoute.CHOOSE_PAYEE.title
     }
 
 @Composable
