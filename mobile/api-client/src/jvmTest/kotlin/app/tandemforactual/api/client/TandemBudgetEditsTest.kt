@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualSnapshot
 import app.tandemforactual.data.actual.MovedMoney
+import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
 import kotlin.test.Test
@@ -206,7 +207,12 @@ class TandemBudgetEditsTest {
             },
         )
         client.manageBudgetSchedule("group", schedule.id, "skip", null, null, expectedNextDate = nextDate(budget, schedule.id))
-        client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = nextDate(budget, schedule.id))
+        val postDate = nextDate(budget, schedule.id)
+        val postId = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, "6f1c2a0e-0000-4000-8000-000000000001") }
+        client.manageBudgetSchedule("group", schedule.id, "post", null, null, postId, expectedNextDate = postDate)
+        client.manageBudgetSchedule("group", schedule.id, "unpost", null, null, postId, expectedNextDate = postDate)
+        assertEquals(postDate, nextDate(budget, schedule.id))
+        client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = postDate, expectedPosted = 0)
         assertFailsWith<IllegalArgumentException> { client.manageBudgetSchedule("group", schedule.id, "post", null, null) }
         assertFailsWith<TandemApiException> { client.manageBudgetSchedule("group", schedule.id, "explode", null, null) }
         client.manageBudgetSchedule("group", schedule.id, "delete", null, null)

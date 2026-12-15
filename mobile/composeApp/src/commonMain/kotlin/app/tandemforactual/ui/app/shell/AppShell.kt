@@ -60,6 +60,7 @@ internal fun AppShell(env: ShellEnvironment) {
     ProvideTodayIsoDate(isAppInForeground) {
         ForegroundEffects(ctx, isAppInForeground)
         PeriodicSyncEffects(ctx, isAppInForeground)
+        UnsentWorkRetryEffect(ctx, isAppInForeground)
         LiveDataEffects(ctx)
         LiveBudgetMonthEffect(ctx)
         OpenIdReturnEffect(state, ctx.shell, mobileSession, ctx.navigation)

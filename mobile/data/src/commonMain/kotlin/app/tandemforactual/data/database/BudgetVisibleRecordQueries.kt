@@ -10,7 +10,7 @@ interface BudgetVisibleRecordQueries {
     WHERE budgetId = :budgetId AND recordType = :recordType
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     fun observeVisibleRecordIds(
@@ -24,7 +24,7 @@ interface BudgetVisibleRecordQueries {
     WHERE budgetId = :budgetId AND recordType = :recordType
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findVisibleRecordIds(
@@ -53,7 +53,7 @@ interface BudgetVisibleRecordQueries {
     WHERE budgetId = :budgetId AND recordType = :recordType
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     fun observeVisible(
@@ -67,7 +67,7 @@ interface BudgetVisibleRecordQueries {
     WHERE budgetId = :budgetId AND recordType = :recordType
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     LIMIT :limit
     """,
     )
@@ -96,7 +96,7 @@ interface BudgetVisibleRecordQueries {
     WHERE budgetId = :budgetId AND recordType = :recordType
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findAllVisible(
@@ -112,7 +112,7 @@ interface BudgetVisibleRecordQueries {
       AND (:throughDate IS NULL OR recordDate <= :throughDate)
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findVisibleFrom(
@@ -128,7 +128,7 @@ interface BudgetVisibleRecordQueries {
     WHERE budgetId = :budgetId AND recordType = :recordType
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     LIMIT :limit
     """,
     )

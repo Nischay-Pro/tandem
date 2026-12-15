@@ -1,12 +1,12 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 13,
-    "identityHash": "97a2048b84f6934f3e9ecb8201562af9",
+    "version": 14,
+    "identityHash": "9e898d4ac01527df6e72b8a7cfdd1613",
     "entities": [
       {
         "tableName": "budget_records",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `recordType` TEXT NOT NULL, `recordId` TEXT NOT NULL, `remoteJson` TEXT, `remoteRevision` TEXT, `localJson` TEXT, `localDeleted` INTEGER NOT NULL, `remoteDeleted` INTEGER NOT NULL, `syncGeneration` TEXT NOT NULL, `recordDate` TEXT, `accountId` TEXT, `categoryId` TEXT, `payeeId` TEXT, `amountMinor` INTEGER, `budgetMonth` TEXT, `displayName` TEXT, `notes` TEXT, `cleared` INTEGER, `reconciled` INTEGER, `approved` INTEGER, `matched` INTEGER, `transfer` INTEGER, `isParent` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`budgetId`, `recordType`, `recordId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`budgetId` TEXT NOT NULL, `recordType` TEXT NOT NULL, `recordId` TEXT NOT NULL, `remoteJson` TEXT, `remoteRevision` TEXT, `localJson` TEXT, `localDeleted` INTEGER NOT NULL, `remoteDeleted` INTEGER NOT NULL, `syncGeneration` TEXT NOT NULL, `recordDate` TEXT, `accountId` TEXT, `categoryId` TEXT, `payeeId` TEXT, `amountMinor` INTEGER, `budgetMonth` TEXT, `displayName` TEXT, `notes` TEXT, `cleared` INTEGER, `reconciled` INTEGER, `approved` INTEGER, `matched` INTEGER, `transfer` INTEGER, `isParent` INTEGER NOT NULL DEFAULT 0, `sortOrder` REAL NOT NULL DEFAULT 0, PRIMARY KEY(`budgetId`, `recordType`, `recordId`))",
         "fields": [
           {
             "fieldPath": "budgetId",
@@ -130,6 +130,13 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "REAL",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -138,17 +145,18 @@
         },
         "indices": [
           {
-            "name": "index_budget_records_budgetId_recordType_accountId_recordDate_recordId",
+            "name": "index_budget_records_budgetId_recordType_accountId_recordDate_sortOrder_recordId",
             "unique": false,
             "columnNames": [
               "budgetId",
               "recordType",
               "accountId",
               "recordDate",
+              "sortOrder",
               "recordId"
             ],
-            "orders": ["ASC", "ASC", "ASC", "DESC", "ASC"],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_accountId_recordDate_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `accountId` ASC, `recordDate` DESC, `recordId` ASC)"
+            "orders": ["ASC", "ASC", "ASC", "DESC", "DESC", "ASC"],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_accountId_recordDate_sortOrder_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `accountId` ASC, `recordDate` DESC, `sortOrder` DESC, `recordId` ASC)"
           },
           {
             "name": "index_budget_records_budgetId_recordType_categoryId_recordDate",
@@ -163,24 +171,31 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_categoryId_recordDate` ON `${TABLE_NAME}` (`budgetId`, `recordType`, `categoryId`, `recordDate`)"
           },
           {
-            "name": "index_budget_records_budgetId_recordType_payeeId_recordDate_recordId",
+            "name": "index_budget_records_budgetId_recordType_payeeId_recordDate_sortOrder_recordId",
             "unique": false,
             "columnNames": [
               "budgetId",
               "recordType",
               "payeeId",
               "recordDate",
+              "sortOrder",
               "recordId"
             ],
-            "orders": ["ASC", "ASC", "ASC", "DESC", "ASC"],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_payeeId_recordDate_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `payeeId` ASC, `recordDate` DESC, `recordId` ASC)"
+            "orders": ["ASC", "ASC", "ASC", "DESC", "DESC", "ASC"],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_payeeId_recordDate_sortOrder_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `payeeId` ASC, `recordDate` DESC, `sortOrder` DESC, `recordId` ASC)"
           },
           {
-            "name": "index_budget_records_budgetId_recordType_recordDate_recordId",
+            "name": "index_budget_records_budgetId_recordType_recordDate_sortOrder_recordId",
             "unique": false,
-            "columnNames": ["budgetId", "recordType", "recordDate", "recordId"],
-            "orders": ["ASC", "ASC", "DESC", "ASC"],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_recordDate_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `recordDate` DESC, `recordId` ASC)"
+            "columnNames": [
+              "budgetId",
+              "recordType",
+              "recordDate",
+              "sortOrder",
+              "recordId"
+            ],
+            "orders": ["ASC", "ASC", "DESC", "DESC", "ASC"],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_budget_records_budgetId_recordType_recordDate_sortOrder_recordId` ON `${TABLE_NAME}` (`budgetId` ASC, `recordType` ASC, `recordDate` DESC, `sortOrder` DESC, `recordId` ASC)"
           }
         ]
       },
@@ -812,7 +827,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '97a2048b84f6934f3e9ecb8201562af9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9e898d4ac01527df6e72b8a7cfdd1613')"
     ]
   }
 }

@@ -4,10 +4,12 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.observeAccountBalances
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.missingNames
@@ -44,6 +46,7 @@ import app.tandemforactual.ui.core.state.withPendingActivity
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,7 +93,16 @@ private fun AccountAndScheduleEffects(
     val cardNetworks = mobileSession.planning.accountCardNetworks
     val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
     val accountGroups = mobileSession.accountGroupRecords
-    LaunchedEffect(accountRecords, accountGroups, accountNameOverrides, accountClosedOverrides, accountKinds, cardNetworks) {
+    val ledgerBalances = rememberLedgerBalances(mobileSession, state.selectedBudgetId)
+    LaunchedEffect(
+        accountRecords,
+        accountGroups,
+        accountNameOverrides,
+        accountClosedOverrides,
+        accountKinds,
+        cardNetworks,
+        ledgerBalances,
+    ) {
         shell.liveAccounts =
             withContext(Dispatchers.Default) {
                 liveAccountSummaries(
@@ -100,6 +112,7 @@ private fun AccountAndScheduleEffects(
                     accountClosedOverrides,
                     accountKinds,
                     cardNetworks,
+                    ledgerBalances,
                 )
             }
     }
@@ -118,6 +131,21 @@ private fun AccountAndScheduleEffects(
                 liveScheduleSummaries(schedules, payees, accountRecords, pendingScheduleActions, unnamedSchedule)
             }
     }
+}
+
+/** Each account's balance from the transactions on this device, so unsent edits and deletes show at once; null until read. */
+@Composable
+private fun rememberLedgerBalances(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+): Map<String, Long>? {
+    val repository = mobileSession.repository
+    val todayIso = rememberTodayIsoDate()
+    val balances =
+        remember(repository, budgetId, todayIso) {
+            repository?.takeIf { budgetId.isNotBlank() }?.observeAccountBalances(budgetId, todayIso) ?: flowOf(null)
+        }
+    return balances.collectAsState(null).value
 }
 
 /** The live transaction and activity lists, rebuilt when their records change or the day turns over. */

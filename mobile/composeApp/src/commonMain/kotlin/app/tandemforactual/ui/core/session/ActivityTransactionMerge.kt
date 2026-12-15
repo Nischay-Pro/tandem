@@ -19,7 +19,10 @@ internal fun mergeRefreshedActivityTransactions(
     refreshedPage: List<BudgetRecordEntity>,
     pageIsComplete: Boolean = false,
 ): List<BudgetRecordEntity> {
-    val order = compareByDescending<BudgetRecordEntity> { it.recordDate ?: "" }.thenBy { it.recordId }
+    val order =
+        compareByDescending<BudgetRecordEntity> { it.recordDate ?: "" }
+            .thenByDescending { it.sortOrder }
+            .thenBy { it.recordId }
     val refreshed = refreshedPage.distinctBy(BudgetRecordEntity::recordId).sortedWith(order)
     if (pageIsComplete) return refreshed
     val refreshedIds = refreshed.mapTo(mutableSetOf(), BudgetRecordEntity::recordId)

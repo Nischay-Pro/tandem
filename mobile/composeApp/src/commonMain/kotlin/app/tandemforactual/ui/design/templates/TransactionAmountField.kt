@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +36,10 @@ import app.tandemforactual.ui.generated.resources.templates_amount_description
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * The keypad's amount. A [selected] amount is replaced by the next key, as a focused amount field in Actual selects its
+ * value, and [expression] shows a sum waiting for its next number.
+ */
 @Composable
 internal fun TransactionAmountField(
     amount: String,
@@ -44,6 +50,8 @@ internal fun TransactionAmountField(
     fractionDigits: Int = 2,
     onShowKeypad: () -> Unit,
     amountColorOverride: Color? = null,
+    selected: Boolean = false,
+    expression: String? = null,
 ) {
     val palette = tandemPalette
     val entered = amountMinorUnits != 0L
@@ -57,44 +65,75 @@ internal fun TransactionAmountField(
     val fill = if (entered && !neutralDisplay) amountColor.copy(alpha = 0.08f) else palette.surface
     val display = amount.ifBlank { "0.00" }
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val caretShown = rememberCaretShown(blinking = showCursor && !tandemReduceMotion, restartKey = display)
+    val caretShown = rememberCaretShown(blinking = showCursor && !selected && !tandemReduceMotion, restartKey = display)
     val description = stringResource(Res.string.templates_amount_description, display)
-    AmountFieldShell(
-        fill = fill,
-        outline = outline,
-        onClick = onShowKeypad,
-    ) {
-        Text(
-            amountAnnotatedString(display, fractionDigits),
-            style = tabularTextStyle,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = description }
-                    .drawWithContent {
-                        drawContent()
-                        val caret = textLayout?.getCursorRect(display.length)
-                        if (showCursor && caret != null) {
-                            val inset = 3.dp.toPx()
-                            drawLine(
-                                color = palette.text.copy(alpha = if (caretShown.value) 1f else CARET_DIM_ALPHA),
-                                start = Offset(caret.left, caret.top + inset),
-                                end = Offset(caret.left, caret.bottom - inset),
-                                strokeWidth = 2.dp.toPx(),
-                                cap = StrokeCap.Round,
-                            )
-                        }
-                    },
-            color = amountColor,
-            fontSize = TandemTypography.amountField,
-            lineHeight = TandemTypography.amountFieldLineHeight,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            onTextLayout = { textLayout = it },
-        )
+    val highlight = amountColor.copy(alpha = SELECTED_AMOUNT_ALPHA).takeIf { selected && showCursor }
+    AmountFieldShell(fill = fill, outline = outline, onClick = onShowKeypad) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            expression?.let { AmountExpression(it) }
+            Text(
+                amountAnnotatedString(display, fractionDigits),
+                style = tabularTextStyle,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = description }
+                        .amountCaret({ textLayout }, display.length, highlight, caretColor(showCursor && !selected, caretShown.value)),
+                color = amountColor,
+                fontSize = TandemTypography.amountField,
+                lineHeight = TandemTypography.amountFieldLineHeight,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                onTextLayout = { textLayout = it },
+            )
+        }
     }
 }
 
+@Composable
+private fun AmountExpression(expression: String) {
+    Text(
+        expression,
+        style = tabularTextStyle,
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.body,
+        lineHeight = TandemTypography.bodyLineHeight,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun caretColor(
+    shown: Boolean,
+    bright: Boolean,
+): Color? = tandemPalette.text.copy(alpha = if (bright) 1f else CARET_DIM_ALPHA).takeIf { shown }
+
+/** Draws the selection behind a selected amount, or the caret after it. */
+private fun Modifier.amountCaret(
+    layout: () -> TextLayoutResult?,
+    length: Int,
+    highlight: Color?,
+    caret: Color?,
+): Modifier =
+    drawWithContent {
+        val textLayout = layout()
+        if (highlight != null && textLayout != null) drawPath(textLayout.getPathForRange(0, length), highlight)
+        drawContent()
+        val caretRect = textLayout?.getCursorRect(length)
+        if (caret != null && caretRect != null) {
+            val inset = 3.dp.toPx()
+            drawLine(
+                color = caret,
+                start = Offset(caretRect.left, caretRect.top + inset),
+                end = Offset(caretRect.left, caretRect.bottom - inset),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+
+private const val SELECTED_AMOUNT_ALPHA = 0.2f
 private const val CARET_DIM_ALPHA = 0.45f
 
 /** Blinks between shown and dimmed, then rests shown until [restartKey] changes, so an idle field stops redrawing. */
