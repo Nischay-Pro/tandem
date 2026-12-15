@@ -113,6 +113,7 @@ private class LiveBudgetMonthBuilder(
     var heldForNextMonthOverride: Long? = null
     var heldForNextMonthPending = false
     var assignedDelta = 0L
+    var replayBaseAssignedTotal = 0L
 
     fun build(): LiveBudgetMonthSummary {
         val monthId = month.stringValue(MONTH_FIELD) ?: monthRecord.recordId
@@ -165,17 +166,20 @@ private class LiveBudgetMonthBuilder(
         originalAssignments: Map<String, Long>,
     ) {
         val replayedAssignments = originalAssignments.toMutableMap()
+        replayBaseAssignedTotal = originalAssignments.values.sum()
         var replayedHold = month.longValue("forNextMonth")
         matchingPlanMutations.forEach { move ->
             val payload = move.payloadJson?.let(::parseQueuedBudgetPayload) ?: return@forEach
             when (move.kind) {
                 BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
                     replayedHold = (replayedHold ?: 0L) + (payload.longValue(AMOUNT_MINOR_FIELD) ?: 0L)
+                    heldForNextMonthOverride = replayedHold
                     heldForNextMonthPending = true
                 }
 
                 BudgetReorderKind.RESET_BUDGET_HOLD -> {
                     replayedHold = 0L
+                    heldForNextMonthOverride = replayedHold
                     heldForNextMonthPending = true
                 }
 
@@ -230,8 +234,13 @@ private class LiveBudgetMonthBuilder(
     ) {
         val fromCategoryId = payload.stringValue(FROM_CATEGORY_ID_FIELD) ?: return
         val toCategoryId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return
-        val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return
+        val requested = payload.longValue(AMOUNT_MINOR_FIELD) ?: return
         val undone = payload.undoneMove()
+        val forNextMonth = month.longValue("forNextMonth") ?: 0L
+        val toBudget =
+            (month.longValue(TO_BUDGET_FIELD) ?: 0L) - (replayedAssignments.values.sum() - replayBaseAssignedTotal) +
+                forNextMonth - (heldForNextMonthOverride ?: forNextMonth)
+        val amount = if (undone == null && fromCategoryId == TO_BUDGET_ID) toBudgetCap(requested, toBudget) else requested
         listOf(Triple(fromCategoryId, undone?.toAssigned, -amount), Triple(toCategoryId, undone?.fromAssigned, amount))
             .filter { it.first != TO_BUDGET_ID }
             .forEach { (categoryId, restored, change) ->

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.session.budget.undoBudgetMoneyMove
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
+import app.tandemforactual.ui.core.state.toBudgetCap
 
 /** Where a budget change is sent: one budget's month, unlocked with its password if it's encrypted. */
 internal class BudgetMonthTarget(
@@ -56,14 +57,19 @@ internal sealed interface MoneyMove {
     }
 }
 
-/** The change Move money makes, or null while the two sides or the amount aren't usable yet. */
+/**
+ * The change Move money makes, or null while the two sides or the amount aren't usable yet. Like Actual, a move out of
+ * To budget moves no more than [toBudgetMinor], so it's null when To budget has nothing left.
+ */
 internal fun moneyMove(
     fromId: String,
     toId: String,
-    amountMinor: Long?,
+    requestedMinor: Long?,
     assignedOf: (String) -> Long?,
+    toBudgetMinor: Long?,
     formatAmount: (Long) -> String,
-): MoneyMove? {
+): MoneyMove.Between? {
+    val amountMinor = if (fromId == TO_BUDGET_ID) requestedMinor?.let { toBudgetCap(it, toBudgetMinor) } else requestedMinor
     if (amountMinor == null || amountMinor <= 0L) return null
     if (fromId.isBlank() || toId.isBlank() || fromId == toId) return null
     val fromAssigned = if (fromId == TO_BUDGET_ID) 0L else assignedOf(fromId)
@@ -134,6 +140,14 @@ internal class MoveMoneyChoices(
     fun item(id: String): SelectorItem? = items.firstOrNull { it.id == id }
 
     fun assigned(id: String): Long? = byId[id]?.assignedMinor
+
+    /** The move from [fromId] to [toId], capped at what To budget has when it's the source. */
+    fun move(
+        fromId: String,
+        toId: String,
+        requestedMinor: Long?,
+        formatAmount: (Long) -> String,
+    ): MoneyMove.Between? = moneyMove(fromId, toId, requestedMinor, ::assigned, item(TO_BUDGET_ID)?.balanceMinor, formatAmount)
 
     /** Every choice but [id], which the other side already holds. */
     fun excluding(id: String): Pair<List<SelectorItem>, List<SelectorGroup>> =

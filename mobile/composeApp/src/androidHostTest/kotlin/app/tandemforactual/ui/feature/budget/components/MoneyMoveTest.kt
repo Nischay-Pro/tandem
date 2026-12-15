@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.budget.components
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorItem
+import app.tandemforactual.ui.core.state.toBudgetCap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,7 +17,8 @@ class MoneyMoveTest {
         fromId: String,
         toId: String,
         amountMinor: Long?,
-    ) = moneyMove(fromId, toId, amountMinor, assigned::get, format)
+        toBudgetMinor: Long? = 200_00,
+    ) = moneyMove(fromId, toId, amountMinor, assigned::get, toBudgetMinor, format)
 
     @Test
     fun movingBetweenCategoriesUndoesByRestoringBothAssignedAmounts() {
@@ -30,6 +32,18 @@ class MoneyMoveTest {
     fun toBudgetOnEitherSideIsAMoveSoItsNoteLineIsWrittenAndUndone() {
         assertEquals(MoneyMove.Between(TO_BUDGET_ID, "food", 25_00, 0, 300_00, "$25"), move(TO_BUDGET_ID, "food", 25_00))
         assertEquals(MoneyMove.Between("rent", TO_BUDGET_ID, 100_00, 900_00, 0, "$100"), move("rent", TO_BUDGET_ID, 100_00))
+    }
+
+    @Test
+    fun aMoveOutOfToBudgetMovesNoMoreThanItHasLikeActual() {
+        assertEquals(MoneyMove.Between(TO_BUDGET_ID, "food", 200_00, 0, 300_00, "$200"), move(TO_BUDGET_ID, "food", 250_00))
+        assertNull(move(TO_BUDGET_ID, "food", 1_00, toBudgetMinor = 0))
+        assertNull(move(TO_BUDGET_ID, "food", 1_00, toBudgetMinor = -5_00))
+        assertNull(move(TO_BUDGET_ID, "food", 1_00, toBudgetMinor = null))
+        val intoToBudget = MoneyMove.Between("food", TO_BUDGET_ID, 250_00, 300_00, 0, "$250")
+        assertEquals(intoToBudget, move("food", TO_BUDGET_ID, 250_00, toBudgetMinor = 0))
+        assertEquals(40_00L, toBudgetCap(90_00, 40_00))
+        assertEquals(0L, toBudgetCap(90_00, -10_00))
     }
 
     @Test
@@ -63,6 +77,7 @@ class MoneyMoveTest {
         assertEquals(SelectorItem(TO_BUDGET_ID, "To budget", 75_00), choices.item(TO_BUDGET_ID))
         assertEquals(-20_00L, choices.item("food")?.balanceMinor)
         assertEquals(300_00L, choices.assigned("food"))
+        assertEquals(MoneyMove.Between(TO_BUDGET_ID, "rent", 75_00, 0, 900_00, "$75"), choices.move(TO_BUDGET_ID, "rent", 100_00, format))
         assertNull(choices.assigned(TO_BUDGET_ID))
 
         val (values, groups) = choices.excluding("food")

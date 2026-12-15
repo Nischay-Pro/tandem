@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
@@ -24,13 +25,17 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.toBudgetCap
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.categoryBalances
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.FilterPills
@@ -51,6 +56,8 @@ import app.tandemforactual.ui.generated.resources.budget_move_from
 import app.tandemforactual.ui.generated.resources.budget_move_money
 import app.tandemforactual.ui.generated.resources.budget_move_no_categories
 import app.tandemforactual.ui.generated.resources.budget_move_search_categories
+import app.tandemforactual.ui.generated.resources.budget_move_to_budget_capped
+import app.tandemforactual.ui.generated.resources.budget_move_to_budget_empty
 import app.tandemforactual.ui.generated.resources.budget_move_to_side
 import app.tandemforactual.ui.generated.resources.budget_moving
 import app.tandemforactual.ui.generated.resources.budget_to_budget
@@ -92,7 +99,7 @@ internal fun MoveMoneySheet(
                 }
             val balances = state.categoryBalances()
             val amountMinor = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)
-            val move = moneyMove(sheets.moveMoneyFromId, sheets.moveMoneyToId, amountMinor, choices::assigned, state::formatCurrency)
+            val move = choices.move(sheets.moveMoneyFromId, sheets.moveMoneyToId, amountMinor, state::formatCurrency)
             val canMove = move != null && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
             val submit = { if (canMove) submitMove(state, mobileSession, sheets, choices, move, scope, haptics) }
             SheetCard(
@@ -126,10 +133,34 @@ internal fun MoveMoneySheet(
                     fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
                     onDone = submit,
                 )
-                MoveAllPill(state, sheets, choices, amountMinor)
+                MoveAmountHints(state, sheets, choices, amountMinor)
                 budgetActionFeedbackMessage(mobileSession)
             }
             MoveMoneyPicker(picking, choices, balances, sheets) { picking = null }
+        }
+    }
+}
+
+/** Move all, and how much a move out of To budget actually moves when it has less than the amount. */
+@Composable
+private fun MoveAmountHints(
+    state: AppState,
+    sheets: CategoryDetailSheetState,
+    choices: MoveMoneyChoices,
+    amountMinor: Long?,
+) {
+    MoveAllPill(state, sheets, choices, amountMinor)
+    val toBudget = choices.item(TO_BUDGET_ID)?.balanceMinor
+    if (sheets.moveMoneyFromId == TO_BUDGET_ID && amountMinor != null && amountMinor > 0L) {
+        val capped = toBudgetCap(amountMinor, toBudget)
+        when {
+            capped <= 0L -> {
+                InlineMessage(stringResource(Res.string.budget_move_to_budget_empty), InlineMessageKind.INFO)
+            }
+
+            capped < amountMinor -> {
+                InlineMessage(stringResource(Res.string.budget_move_to_budget_capped, state.maskedCurrency(capped)), InlineMessageKind.INFO)
+            }
         }
     }
 }
@@ -256,14 +287,14 @@ private fun submitMove(
     mobileSession: TandemMobileSession,
     sheets: CategoryDetailSheetState,
     choices: MoveMoneyChoices,
-    move: MoneyMove,
+    move: MoneyMove.Between,
     scope: CoroutineScope,
     haptics: TandemHaptics,
 ) {
     val target = BudgetMonthTarget(state.selectedBudgetId, state.selectedMonthId, state.encryptedPassword.takeIf { it.isNotBlank() })
     val from = choices.item(sheets.moveMoneyFromId)?.label.orEmpty()
     val to = choices.item(sheets.moveMoneyToId)?.label.orEmpty()
-    val amount = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft) ?: 0L
+    val amount = move.amountMinor
     val message =
         if (state.privacyModeEnabled) {
             uiText(Res.string.budget_undo_moved_hidden, from, to)
