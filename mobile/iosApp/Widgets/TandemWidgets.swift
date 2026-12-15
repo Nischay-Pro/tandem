@@ -286,7 +286,7 @@ struct UpcomingBillsWidget: Widget {
             UpcomingBillsView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Upcoming bills")
+        .configurationDisplayName("Upcoming schedules")
         .description("See the bills due in the next two weeks.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
@@ -303,7 +303,7 @@ private struct UpcomingBillsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            WidgetHeader(title: "Upcoming bills", showsAdd: false)
+            WidgetHeader(title: "Upcoming schedules", showsAdd: false)
             if status != .ready {
                 Spacer(minLength: 0)
                 WidgetStatusMessage(status: status)

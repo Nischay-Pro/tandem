@@ -14,7 +14,7 @@ Each schedule shows its name, its next date and account, and its amount. Income 
 - Tap **Add schedule** to add one.
 - Tap a schedule for its actions.
 
-When there are none you see **No upcoming bills**. On a wide screen the schedule opens beside the list.
+When there are none you see **No upcoming schedules**. On a wide screen the schedule opens beside the list.
 
 Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules.
 

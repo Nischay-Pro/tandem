@@ -8,7 +8,7 @@ Budget the way you already do
 • Reports for spending, cash flow, income and net worth: drag across a chart to read any point
 
 Plan ahead
-• Bill calendar and upcoming bills on your Home Screen
+• Bill calendar and upcoming schedules on your Home Screen
 • Subscription tracking that tells you when a price goes up
 • Debt payoff, savings goals, retirement and what-if planning
 • Shared bills and reimbursements for households
@@ -22,7 +22,7 @@ Add transactions your way
 • Shortcuts and Siri: log a transaction, check what’s left in a category or an account balance, and find categories in Spotlight
 
 Widgets and controls
-• Home Screen and Lock Screen widgets for left to spend, ready to assign, net worth, upcoming bills, monthly spending and account balances
+• Home Screen and Lock Screen widgets for left to spend, ready to assign, net worth, upcoming schedules, monthly spending and account balances
 • Control Center, Lock Screen and Action Button controls to add a transaction or scan a receipt
 • Hide amounts on every widget with one tap
 
