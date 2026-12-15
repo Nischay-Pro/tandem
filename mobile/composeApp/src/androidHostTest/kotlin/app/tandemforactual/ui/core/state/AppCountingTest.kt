@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.counting.UncategorizedOutflow
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
@@ -129,5 +130,31 @@ class AppCountingTest {
         assertEquals("work", holder.valueFor("work")?.budgetId)
         assertNull(holder.valueFor("home"))
         assertFalse(first.sameAs(null))
+    }
+
+    @Test
+    fun equalAccountListsFromSeveralScreensDoNotRebuild() {
+        val scheduler = TestCoroutineScheduler()
+        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler)))
+        val rows = listOf(row("groceries", -4_000, "food"))
+
+        fun inputs(accounts: List<BudgetRecordEntity>) =
+            CountingInputs(
+                "home",
+                rows,
+                CountingRecordSet(records.categories, records.groups, records.payees, accounts),
+                emptyMap(),
+                "USD",
+                emptyList(),
+                MonthStart(1, previousWorkingDay = false),
+                "2026-12-20",
+            )
+
+        holder.load(inputs(records.accounts))
+        scheduler.advanceUntilIdle()
+        val built = holder.valueFor("home")
+        holder.load(inputs(records.accounts.toList()))
+        scheduler.advanceUntilIdle()
+        assertSame(built, holder.valueFor("home"))
     }
 }

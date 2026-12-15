@@ -78,7 +78,7 @@ internal class CountingInputs(
     val monthStart: MonthStart,
     val today: String,
 ) {
-    /** Whether [other] is built from the very same loaded lists, checked by identity so it stays cheap on every frame. */
+    /** Whether [other] is built from the very same loaded lists, by identity; accounts, derived per screen, compare by value. */
     fun sameAs(other: CountingInputs?): Boolean =
         other != null &&
             budgetId == other.budgetId &&
@@ -104,7 +104,7 @@ internal class BuiltCounting(
 )
 
 private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
-    categories === other.categories && groups === other.groups && payees === other.payees && accounts === other.accounts
+    categories === other.categories && groups === other.groups && payees === other.payees && accounts == other.accounts
 
 /**
  * The one counting for the open budget, built once per change of its data off the main thread and shared by every
