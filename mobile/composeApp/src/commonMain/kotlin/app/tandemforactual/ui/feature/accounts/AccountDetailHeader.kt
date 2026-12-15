@@ -109,21 +109,23 @@ internal fun AccountDetailHeader(
         }
     }
     AmountHero(
-        stringResource(accountBalanceLabel(account?.kind, account?.balanceMinor)),
+        stringResource(accountBalanceLabel(account?.kind, account?.balanceMinor, account?.offBudget == true)),
         balance,
         converted,
     )
 }
 
-/** The balance hero's label: debts show what is owed, and only money you hold is called available. */
+/** The balance hero's label: debts show what is owed, and only on-budget money you hold is called available. */
 internal fun accountBalanceLabel(
     kind: AccountKind?,
     balanceMinor: Long?,
+    offBudget: Boolean,
 ): StringResource {
     val debt = kind?.owesMoney == true
+    val negative = balanceMinor != null && balanceMinor < 0
     return when {
         debt && (balanceMinor == null || balanceMinor <= 0) -> Res.string.accounts_balance_owed
-        debt || (balanceMinor != null && balanceMinor < 0) -> Res.string.accounts_balance
+        debt || offBudget || negative -> Res.string.accounts_balance
         else -> Res.string.accounts_available_balance
     }
 }

@@ -115,7 +115,7 @@ Tandem reports that the first sync is complete. If sign-in fails, open the same 
 
 :::
 
-While the first sync runs, you can turn on optional extras. All start off.
+While the first sync runs, you can turn on optional extras. All start off. They apply to the whole app, so they're offered only during setup. Opening another budget later downloads it the same way, without the extras, the step count or setup's later steps, and goes straight to the budget.
 
 - **Connections to other services**: **Show bank logos** (from each linked bank's website), **Fetch exchange rates** (daily rates from Frankfurter; only currency codes and dates are sent) and **Look up investment prices** (delayed prices from Yahoo Finance; only tickers are sent).
 - **Automation**: **Add transactions** logs new transactions from other apps, and **Read balances** shares left to spend and balances with them. This isn't offered here for encrypted budgets; set it up later in Settings. See [Automations](../automations/index.md).
@@ -152,7 +152,7 @@ No Actual server yet? On the welcome screen, tap **Try with sample data** and pi
 Tandem saves a copy of each budget you open on this device, so you can move between several.
 
 1. Tap **Switch budget** in the App Menu, or in the menu on the Budget or Accounts header.
-2. Pick a budget under **Budgets**. The open one is marked **Open**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. Tap **Refresh budgets** in the header to update the list.
+2. Pick a budget under **Budgets**. The open one is marked **Current**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. Tap **Refresh budgets** in the header to update the list.
 3. An encrypted budget asks for its budget encryption password before it opens, unless [biometric unlock](../security/app-lock.md#biometric-unlock-android-and-ios) has saved it.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows with **Try again**.

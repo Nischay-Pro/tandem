@@ -77,12 +77,15 @@ internal fun FirstSyncScreen(
 ) {
     OnboardingLayout(
         content = {
-            SetupStepHeader(step = 4, navigation = navigation)
+            val firstSetup = !state.hasCompletedSyncOnboarding
+            SetupStepHeader(step = 4, navigation = navigation, showProgress = firstSetup)
             SetupHeadline(stringResource(Res.string.setup_making_it_yours), stringResource(Res.string.setup_downloading_a_local_copy_so))
             FirstSyncStatusBadge(mobileSession.syncComplete(state.selectedBudgetId), mobileSession)
             FirstSyncStatusText(state, mobileSession, navigation)
-            ExternalConnectionsSection(state)
-            if (!state.selectedBudgetEncrypted) SetupAutomationSection(state)
+            if (firstSetup) {
+                ExternalConnectionsSection(state)
+                if (!state.selectedBudgetEncrypted) SetupAutomationSection(state)
+            }
         },
         actions = { FirstSyncActions(state, mobileSession, navigation, onRetrySync) },
     )

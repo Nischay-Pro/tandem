@@ -64,6 +64,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Findings the checkup can act on, rather than only open. */
 internal fun HealthIssueKind.hasActions() = this == HealthIssueKind.UNUSED_PAYEES || this == HealthIssueKind.POSSIBLE_DUPLICATES
 
+/** Accounts to reconcile open their account, where Reconcile is. */
+internal fun HealthIssueKind.opensAccount() = this == HealthIssueKind.NOT_RECONCILED
+
 /** Rows of a duplicate group: the same date, amount, account and payee. */
 internal fun duplicatesOf(
     issue: HealthIssue,

@@ -14,7 +14,7 @@ More on specific tasks and account kinds:
 
 ## Account register and organization
 
-The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, when the budget last synced (or **Not synced yet**), **Off budget** when it is excluded from the budget, and its balance.
+The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, **Off budget** when it is excluded from the budget, and its balance. An account linked to a bank also shows when the bank last synced it, or **Not synced yet**.
 
 A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md). When the account's recent imports look like they have the wrong sign, the badge shows **Amounts may be reversed** instead, unless bank sync failed.
 
@@ -33,7 +33,7 @@ Tap the menu button in the Accounts header for:
 
 - **Add account**.
 - **Manage bank connections**.
-- **Sort accounts**: **Custom order**, **A → Z**, **Z → A**, **Balance ↑** or **Balance ↓**. The current sort is ticked.
+- **Sort accounts**: **Custom order**, **A → Z**, **Z → A**, **Balance ↑** or **Balance ↓**. The current sort is ticked. A sort orders the accounts within on budget, off budget and closed, as Actual's sidebar does, and the type groups follow it: sorting by balance puts the group with the largest balance first.
 - **Switch budget** and **Sync Center**.
 
 The same **Add account** and **Manage bank connections** buttons sit at the bottom of the list.
@@ -77,9 +77,9 @@ The new account is added to Actual on the next sync.
 
 Tap an account to open it. The top shows its icon, name, **On budget** or **Off budget**, and its balance. The balance label depends on the type:
 
-- **Available balance** for money you hold.
+- **Available balance** for on-budget money you hold.
 - **Balance owed** for a credit card, loan or mortgage that owes money.
-- **Balance** otherwise, such as an asset account that has gone negative.
+- **Balance** otherwise, such as an off-budget investment or an asset account that has gone negative.
 
 For an account in another currency, the approximate value in the budget's currency is shown under the balance. Other accounts show nothing under it, since the name and budget status are already at the top.
 

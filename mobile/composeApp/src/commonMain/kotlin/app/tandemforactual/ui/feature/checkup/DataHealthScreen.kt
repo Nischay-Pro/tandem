@@ -125,7 +125,7 @@ internal fun DataHealthScreen(
                         onShowMore = { shown[issue.kind.name] = limit + PAGE },
                         state = state,
                         liveTransactions = liveTransactions,
-                        onAct = { row -> acting = issue to row },
+                        onAct = { row -> actOnRow(issue, row, state, navigation) { acting = it } },
                     ) { item -> openTransaction(state, navigation, item, isLive = true) }
                 }
             }
@@ -138,6 +138,22 @@ internal fun DataHealthScreen(
     }
     CheckupActions(state, navigation, mobileSession, liveTransactions, acting, { acting = null }) { failure = it }
     RuleFindingActions(state, navigation, mobileSession, openFinding, ruleTexts, { openFinding = null }, { reload++ }) { failure = it }
+}
+
+/** Accounts to reconcile open their account; other rows with actions open their action sheet. */
+private fun actOnRow(
+    issue: HealthIssue,
+    row: HealthRow,
+    state: AppState,
+    navigation: AppNavigation,
+    act: (Pair<HealthIssue, HealthRow>) -> Unit,
+) {
+    if (issue.kind.opensAccount()) {
+        state.selectedAccountId = row.id
+        navigation.open(AppRoute.ACCOUNT_DETAIL)
+    } else {
+        act(issue to row)
+    }
 }
 
 private fun LazyListScope.failureItem(
@@ -290,9 +306,10 @@ internal fun HealthIssueCard(
                 issue.rows.take(limit).forEachIndexed { index, row ->
                     if (index > 0) DividerLine()
                     val transaction = transactionFor(row, duplicatesOf(issue, row), liveTransactions)
-                    HealthRowItem(issue.kind, row, state, transaction != null || issue.kind.hasActions()) {
+                    val acts = issue.kind.hasActions() || issue.kind.opensAccount()
+                    HealthRowItem(issue.kind, row, state, transaction != null || acts) {
                         when {
-                            issue.kind.hasActions() -> onAct(row)
+                            acts -> onAct(row)
                             transaction != null -> onOpen(transaction)
                         }
                     }
@@ -356,7 +373,8 @@ private fun HealthRowItem(
 ) {
     val detail = listOfNotNull(row.date?.let(::formatLiveDate), row.account).joinToString(" · ").ifBlank { null }
     ListRow(
-        row.name ?: stringResource(if (row.amount != null) Res.string.accounts_no_payee else Res.string.checkup_unnamed),
+        row.name?.takeIf(String::isNotBlank)
+            ?: stringResource(if (row.amount != null) Res.string.accounts_no_payee else Res.string.checkup_unnamed),
         detail,
         row.amount?.let(state::maskedCurrency),
         leading = RowLeading.Icon(kind.icon()),

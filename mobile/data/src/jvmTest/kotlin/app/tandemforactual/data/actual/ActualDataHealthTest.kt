@@ -64,4 +64,23 @@ class ActualDataHealthTest {
         val rows = ActualDataHealth(db).check("2026-11-21").first { it.kind == HealthIssueKind.FUTURE_DATED }.rows
         assertEquals(HealthRow(future, "Diner", "2026-12-30", -500, "Checking"), rows.single())
     }
+
+    @Test
+    fun namesATransfersPayeeForTheOtherAccount() {
+        val resource = checkNotNull(javaClass.getResource("/actual/import-parity/budget.zip")).readBytes()
+        val file = File.createTempFile("health", ".sqlite").apply { writeBytes(ZipArchive.read(resource).getValue("db.sqlite")) }
+        file.deleteOnExit()
+        val db = ActualDatabase(BundledSQLiteDriver().open(file.path))
+        val store = ActualMessageStore(db)
+        val writer = ActualWriter(store, store.loadClock(), System::currentTimeMillis) { UUID.randomUUID().toString() }
+        val account = db.first("SELECT id, name FROM accounts")!!
+        val transferPayee = writer.insert("payees", mapOf("name" to "", "transfer_acct" to account["id"]))
+        val atm =
+            writer.insert(
+                "transactions",
+                mapOf("acct" to account["id"], "date" to 20260901L, "amount" to 6_000L, "description" to transferPayee, "cleared" to 0L),
+            )
+
+        assertEquals(account["name"], ActualDataHealth(db).rows(listOf(atm)).single().name)
+    }
 }

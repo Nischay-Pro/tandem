@@ -4,11 +4,14 @@ package app.tandemforactual.ui.design.feedback
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -27,7 +30,8 @@ internal val LoadState<*>.slot: Int
         }
 
 /**
- * Shows [state]'s slot, crossfading from skeleton to content, empty or error instead of cutting between them.
+ * Shows [state]'s slot, crossfading from skeleton to content, empty or error instead of cutting between them. Content
+ * that emits several cards stacks them, since the crossfade's own layout would draw them over each other.
  */
 @Composable
 internal fun <T> LoadingContent(
@@ -54,7 +58,7 @@ internal fun <T> LoadingContent(
             LoadState.Loading -> loading()
             LoadState.Empty -> empty()
             is LoadState.Error -> error()
-            is LoadState.Ready -> content(shown.value)
+            is LoadState.Ready -> Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) { content(shown.value) }
         }
     }
 }

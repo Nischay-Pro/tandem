@@ -45,6 +45,8 @@ import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.platform.keyboardFloating
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppRouteEntry
+import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.Workspace
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.core.state.isSetupRoute
@@ -256,13 +258,20 @@ internal fun ShellBottomBar(
                         .onSizeChanged { chrome.ctx.shell.bottomBarHeightPx = it.height.toFloat() },
             ) {
                 BottomNavigation(
-                    tabShellRoute,
+                    tabShellRoute.takeUnless { chrome.ctx.backStack.showsOtherModesTab(chrome.ctx.state.interfaceMode) },
                     chrome.ctx.navigation.selectTab,
                 )
             }
         }
     }
 }
+
+/**
+ * True when a page above the tab is a tab of the other mode, such as Reports opened from the menu in Simple mode. It
+ * belongs to no tab here, so no tab is highlighted rather than the one it was opened from.
+ */
+internal fun List<AppRouteEntry>.showsOtherModesTab(mode: InterfaceMode): Boolean =
+    takeLastWhile { !it.route.isTab(mode) }.any { it.route.isTab() }
 
 /** The system bar under the floating bar, kept while the keyboard opens so the bar doesn't jump as it leaves. */
 @Composable

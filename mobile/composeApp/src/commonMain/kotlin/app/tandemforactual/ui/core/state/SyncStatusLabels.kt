@@ -47,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_summary_change
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.sync_status_offline_title
 import app.tandemforactual.ui.generated.resources.sync_syncing
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
@@ -85,6 +86,7 @@ internal fun mainCloudStatusAccessibilityDescription(
     if (reviewCount == 0) {
         return when (status) {
             MainCloudStatus.OFF -> uiText(Res.string.sync_cloud_off)
+            MainCloudStatus.OFFLINE -> uiText(Res.string.sync_status_offline_title)
             MainCloudStatus.SYNCED -> uiText(Res.string.sync_cloud_synced)
             MainCloudStatus.SYNCING -> uiText(Res.string.sync_cloud_syncing)
             MainCloudStatus.WAITING -> uiText(Res.string.sync_cloud_waiting)
@@ -109,10 +111,20 @@ internal fun mainCloudStatusAccessibilityDescription(
 
 internal enum class MainCloudStatus {
     OFF,
+    OFFLINE,
     SYNCED,
     SYNCING,
     WAITING,
     ERROR,
+    ;
+
+    /** Offline as soon as the device has no network, rather than synced or waiting until a sync fails. */
+    fun offlineWhen(deviceOffline: Boolean): MainCloudStatus =
+        when {
+            !deviceOffline -> this
+            this == SYNCED || this == WAITING -> OFFLINE
+            else -> this
+        }
 }
 
 internal fun resolveMainCloudStatus(

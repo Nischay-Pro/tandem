@@ -62,7 +62,7 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
 @Composable
 internal fun BottomNavigation(
-    selected: AppRoute,
+    selected: AppRoute?,
     selectTab: (AppRoute) -> Unit,
     visible: Boolean = true,
 ) {
