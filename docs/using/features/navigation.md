@@ -4,10 +4,10 @@ How Tandem's modes, Home, menu and layouts adapt to you and your device.
 
 ## Minimal mode vs. Advanced mode
 
-Both modes use the same budget and data. Switch at any time with the **Advanced** switch in **Settings** or in the App Menu.
+Both modes use the same budget and data. Switch at any time with the **Advanced** switch in **Settings** or in the App Menu, or with the pen and chart switch at the top of **Home**.
 
 - **Minimal** (**Focused and calm**): a focused Home, a few main actions and plain-language guidance. The tabs are **Home**, **Activity**, **Budget** and **Settings**. Every feature is still there, through Home and the App Menu.
-- **Advanced** (**Compact and detailed**): denser screens with accounts, reports and more tools one tap away. The tabs are **Home**, **Accounts**, **Activity**, **Budget** and **Reports**. Settings is in the App Menu.
+- **Advanced** (**Compact and detailed**): denser screens with accounts, reports and more tools one tap away. The tabs are **Home**, **Accounts**, **Activity**, **Budget** and **Reports**. To open Settings, tap the menu button, then **Settings** at the top of the App Menu.
 
 In Minimal mode, Home shows three sections first and puts the rest under **More for you**. The **Net worth** section on Home shows only in Advanced mode.
 
@@ -17,12 +17,18 @@ Home shows cards for the open budget, such as **Safe to spend today**, **Upcomin
 
 ## Searchable App Menu and Pinned features
 
+The title on **Home** and **Budget** is the open budget's name. Tap it to switch budgets.
+
 Tap the menu button in the header to open the **App Menu**:
 
+- **Settings** and **Switch budget**: always at the top, next to the close button.
+- **Budget card**: the budget's name, which also opens **Settings**, and its sync state, which opens the **Sync Center**.
 - **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen.
 - **Pinned**: tap **Edit**, or the pin next to a search result, to keep the tools you use most at the top. Tap **Done** when you're finished.
 - **All features**: expand it to browse every other feature in one list.
 - **Advanced**: switch between Minimal and Advanced mode.
+- **Scan a receipt**: opens the camera straight away, or your photo library on a device without a camera, and fills in a new transaction. See [Receipt scanning](../bank-sync/receipt-scanning.md).
+- **Import a statement**: opens **Accounts** with **Pick an account to import into**. Tap the account to choose the file. See [Statement imports](../bank-sync/statement-imports.md#how-to-import-a-statement).
 
 ## Balance-after-save toast
 

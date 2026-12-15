@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -77,6 +79,7 @@ import app.tandemforactual.ui.generated.resources.menu_switch_budget
 import app.tandemforactual.ui.generated.resources.menu_synced
 import app.tandemforactual.ui.generated.resources.menu_version
 import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
+import app.tandemforactual.ui.generated.resources.route_settings
 import app.tandemforactual.ui.generated.resources.route_sync_center
 import app.tandemforactual.ui.generated.resources.sync_center_server_update_badge
 import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
@@ -89,6 +92,7 @@ import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PanelsTopLeft
+import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
@@ -136,7 +140,7 @@ internal fun AppMenu(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-                AppMenuTopBar(onClose, onSwitchBudget)
+                AppMenuTopBar(onClose, onBudgetSettings, onSwitchBudget)
                 Column(
                     Modifier
                         .weight(1f)
@@ -157,37 +161,54 @@ internal fun AppMenu(
     }
 }
 
-/** The menu's top bar: close on the left, switch budget on the right. */
+/** The menu's top bar: close on the left, Settings and switch budget on the right, always in view. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppMenuTopBar(
     onClose: () -> Unit,
+    onSettings: () -> Unit,
     onSwitchBudget: () -> Unit,
 ) {
-    val palette = tandemPalette
     Row(
         Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TandemIconButton(Lucide.X, stringResource(Res.string.menu_close), containerColor = palette.surface, onClick = onClose)
-        Spacer(Modifier.weight(1f))
-        Row(
-            Modifier
-                .heightIn(min = MIN_TOUCH_TARGET)
-                .clip(CircleShape)
-                .background(palette.surface)
-                .clickable(role = Role.Button, onClick = onSwitchBudget)
-                .padding(horizontal = TandemSpacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
+        TandemIconButton(Lucide.X, stringResource(Res.string.menu_close), containerColor = tandemPalette.surface, onClick = onClose)
+        FlowRow(
+            Modifier.weight(1f).padding(start = TandemSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            Icon(Lucide.ArrowLeftRight, null, Modifier.size(TandemIconSize.small), tint = palette.text)
-            Text(
-                stringResource(Res.string.menu_switch_budget),
-                Modifier.padding(start = TandemSpacing.extraSmall),
-                color = palette.text,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.SemiBold,
-            )
+            MenuTopBarButton(Lucide.Settings, stringResource(Res.string.route_settings), onSettings)
+            MenuTopBarButton(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onSwitchBudget)
         }
+    }
+}
+
+@Composable
+private fun MenuTopBarButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val palette = tandemPalette
+    Row(
+        Modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clip(CircleShape)
+            .background(palette.surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = TandemSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(TandemIconSize.small), tint = palette.text)
+        Text(
+            label,
+            Modifier.padding(start = TandemSpacing.extraSmall),
+            color = palette.text,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

@@ -51,8 +51,9 @@ import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_deta
 import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_title
 import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_detail
 import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_title
-import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.NotepadText
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -130,7 +131,7 @@ private fun BudgetMonthActionsCard(
                 stringResource(Res.string.budget_copy_last_month),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
-                icon = Lucide.CalendarDays,
+                icon = Lucide.Copy,
                 enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                 onClick = {
                     mobileSession.feedback.clearBudgetActionMessage()
@@ -142,7 +143,7 @@ private fun BudgetMonthActionsCard(
                 stringResource(Res.string.budget_plan_templates),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
-                icon = Lucide.CalendarDays,
+                icon = Lucide.NotepadText,
                 enabled = !mobileSession.isPerformingBudgetAction,
                 onClick = {
                     mobileSession.feedback.clearBudgetActionMessage()

@@ -36,8 +36,8 @@ import app.tandemforactual.ui.feature.budget.scrollStep
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category_group
 import app.tandemforactual.ui.generated.resources.budget_add_group
+import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.stringResource
 
 /** Floating "Add group" and new-transaction buttons on the budget screen. */
@@ -46,7 +46,7 @@ internal fun BudgetActionDock(
     visible: Boolean,
     readOnlyMode: Boolean,
     showTransactionAction: Boolean,
-    transactionActionCompact: Boolean,
+    actionsCompact: Boolean,
     onAddGroup: () -> Unit,
     onNewTransaction: () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,17 +64,17 @@ internal fun BudgetActionDock(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FloatingAction(
-                compact = true,
+                compact = actionsCompact,
                 enabled = !readOnlyMode,
                 label = stringResource(Res.string.budget_add_group),
                 contentDescription = stringResource(Res.string.budget_add_category_group),
-                icon = Lucide.Tags,
+                icon = Lucide.Folder,
                 outlined = true,
                 onClick = onAddGroup,
             )
             if (showTransactionAction) {
                 FloatingTransactionAction(
-                    compact = transactionActionCompact,
+                    compact = actionsCompact,
                     enabled = !readOnlyMode,
                     onClick = onNewTransaction,
                 )
@@ -114,7 +114,7 @@ internal fun BudgetScreenDock(
         visible = showCreateActions && !actionDockScrolledAway,
         readOnlyMode = state.readOnlyMode,
         showTransactionAction = showCreateActions && !compactHeight,
-        transactionActionCompact = createActionsCompact,
+        actionsCompact = createActionsCompact,
         onAddGroup = onAddGroup,
         onNewTransaction = { navigation.newTransaction(null) },
         modifier = modifier,

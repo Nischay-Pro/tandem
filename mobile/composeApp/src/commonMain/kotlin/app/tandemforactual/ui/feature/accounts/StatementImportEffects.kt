@@ -16,14 +16,27 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_connection_required
 import kotlinx.coroutines.CancellationException
 
-/** Starts a dropped or shared statement, re-parses it when its options change, then reads the account to match it against. */
+/**
+ * Starts a dropped or shared statement, or opens the file picker for an account picked after the menu's import. Re-parses
+ * the statement when its options change, then reads the account to match it against.
+ */
 @Composable
 internal fun StatementImportEffects(
     statementImport: StatementImportState,
     state: AppState,
     mobileSession: TandemMobileSession,
     liveAccount: LiveAccountSummary?,
+    pickFile: () -> Unit,
 ) {
+    LaunchedEffect(state.statementPickAccountId, liveAccount?.id) {
+        val account = liveAccount ?: return@LaunchedEffect
+        if (state.statementPickAccountId != account.id) return@LaunchedEffect
+        state.statementPickAccountId = null
+        if (!account.closed && !state.readOnlyMode) {
+            mobileSession.feedback.clearBudgetActionMessage()
+            pickFile()
+        }
+    }
     val pendingStatement = state.pendingStatementFile
     LaunchedEffect(pendingStatement, liveAccount?.id) {
         val openAccount = liveAccount?.takeUnless { it.closed }

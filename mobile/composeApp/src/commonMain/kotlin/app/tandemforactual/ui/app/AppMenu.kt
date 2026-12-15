@@ -30,10 +30,12 @@ import app.tandemforactual.ui.generated.resources.menu_add_transaction
 import app.tandemforactual.ui.generated.resources.menu_scan_a_receipt
 import app.tandemforactual.ui.generated.resources.menu_scan_a_receipt_hint
 import app.tandemforactual.ui.generated.resources.menu_share_feedback
+import app.tandemforactual.ui.generated.resources.route_settings
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.ScanLine
+import com.composables.icons.lucide.Settings
 
 /** One destination in the menu, with an optional short hint on the right such as a count. */
 internal data class AppMenuItem(
@@ -64,6 +66,7 @@ internal class MenuContext(
     val onAddTransaction: () -> Unit,
     val onScanReceipt: () -> Unit,
     val onManageBanks: () -> Unit,
+    val onImportStatement: () -> Unit,
     val onFeedback: () -> Unit,
 )
 
@@ -95,6 +98,9 @@ private val shellMenu: List<MenuEntry> =
                     null
                 }
             }
+        },
+        MenuEntry(280) { ctx ->
+            AppMenuItem(Lucide.Settings, uiText(Res.string.route_settings)) { ctx.open(AppRoute.SETTINGS) }
         },
         MenuEntry(290) { ctx ->
             with(ctx) {
@@ -142,6 +148,7 @@ internal fun appMenuItems(
     onAddTransaction: () -> Unit,
     onScanReceipt: () -> Unit,
     onManageBanks: () -> Unit,
+    onImportStatement: () -> Unit,
     onFeedback: () -> Unit,
 ): List<AppMenuItem> {
     val context =
@@ -158,6 +165,7 @@ internal fun appMenuItems(
             onAddTransaction,
             onScanReceipt,
             onManageBanks,
+            onImportStatement,
             onFeedback,
         )
     return menuEntries.mapNotNull { it.build(context) }

@@ -155,6 +155,8 @@ internal class AppState :
     var pendingReceiptPhoto by mutableStateOf<String?>(null)
     var pendingOrderText by mutableStateOf<String?>(null)
     var pendingStatementFile by mutableStateOf<PickedStatementFile?>(null)
+    var choosingStatementAccount by mutableStateOf(false)
+    var statementPickAccountId by mutableStateOf<String?>(null)
     var reportsMonthId by mutableStateOf(currentMonthId())
     var selectedReportKindName by mutableStateOf(ReportKind.SPENDING_BY_CATEGORY.name)
     var reportsBudgetId by mutableStateOf("")

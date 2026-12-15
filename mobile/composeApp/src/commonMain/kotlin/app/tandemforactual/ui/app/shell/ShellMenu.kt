@@ -66,6 +66,10 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     state.accountsRequestedAction = LINKED_BANKS_ACCOUNTS_ACTION
                     openFromMenu(AppRoute.ACCOUNTS)
                 },
+                onImportStatement = {
+                    state.choosingStatementAccount = true
+                    openFromMenu(AppRoute.ACCOUNTS)
+                },
                 onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
             ),
         onClose = { state.menuOpen = false },

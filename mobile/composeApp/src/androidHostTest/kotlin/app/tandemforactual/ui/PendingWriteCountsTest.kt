@@ -57,6 +57,7 @@ class PendingWriteCountsTest {
                 onAddTransaction = {},
                 onScanReceipt = {},
                 onManageBanks = {},
+                onImportStatement = {},
                 onFeedback = {},
             )
         return menu.firstOrNull { it.id == Res.string.menu_needs_review.key }?.hint

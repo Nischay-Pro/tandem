@@ -194,6 +194,10 @@ internal fun LazyItemScope.AccountListCard(
             if (reorderModeConsumesItemTap(reorder.selectedAccountOrderId)) {
                 reorder.selectedAccountOrderId = null
             } else {
+                if (state.choosingStatementAccount) {
+                    state.choosingStatementAccount = false
+                    state.statementPickAccountId = account.id
+                }
                 state.selectedAccountId = account.id
                 if (!detailInPane) navigation.open(AppRoute.ACCOUNT_DETAIL)
             }

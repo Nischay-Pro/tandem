@@ -23,6 +23,11 @@ internal class TransactionReceiptScanState {
         if (receiptScanner.canTakePhoto) showReceiptMenu = true else receiptScanner.choosePhoto()
     }
 
+    /** A scan asked for from outside the form, such as the menu: the camera opens straight away, or the library without one. */
+    fun openScanner() {
+        if (receiptScanner.canTakePhoto) receiptScanner.takePhoto() else receiptScanner.choosePhoto()
+    }
+
     fun started(preview: ImageBitmap?) {
         if (preview != null && cancelled) return
         if (preview == null) {
