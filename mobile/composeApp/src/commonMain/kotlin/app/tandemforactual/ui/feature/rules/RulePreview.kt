@@ -68,7 +68,7 @@ internal fun RulePreview(
         delay(PREVIEW_DEBOUNCE_MILLIS)
         val password = state.encryptedPassword.takeIf { it.isNotBlank() }
         val body = draft.toPreviewBody { text -> state.parseAmountMinorUnits(text) }
-        val found = body?.let { mobileSession.insights.previewRule(state.selectedBudgetId, it, password) }
+        val found = body?.let { mobileSession.insights.previewRule(state.selectedBudgetId, it, password, RULE_PREVIEW_LIMIT) }
         val field = change?.kind?.field
         val ids = found?.map(HealthRow::id).orEmpty()
         val records =

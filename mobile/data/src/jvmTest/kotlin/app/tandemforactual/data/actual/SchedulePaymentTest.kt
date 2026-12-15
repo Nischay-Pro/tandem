@@ -6,8 +6,8 @@ import kotlin.test.assertNull
 
 class SchedulePaymentTest {
     private val rest = ""","interval":1,"patterns":[],"skipWeekend":false,"weekendSolveMode":"after","endMode":"never"}"""
-    private val monthly = """{"frequency":"monthly","start":"2026-01-15$rest"""
-    private val daily = """{"frequency":"daily","start":"2026-01-01$rest"""
+    private val monthly = """{"frequency":"monthly","start":"2026-01-15"$rest"""
+    private val daily = """{"frequency":"daily","start":"2026-01-01"$rest"""
 
     @Test
     fun matchStartFollowsActual() {

@@ -339,7 +339,8 @@ class TandemBudgetEditsTest {
                             """{"conditionsOp":"or","conditions":[{"op":"gt","field":"amount","type":"number","value":-100000000}]}""",
                         ).jsonObject,
                     null,
-                ).isNotEmpty(),
+                    1,
+                ).size == 1,
         )
         assertTrue(client.exportBudgetTransactions("group", "2000-01-01", "2099-12-31", null).startsWith("Date,Account"))
         assertTrue(

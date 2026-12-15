@@ -51,8 +51,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_bulk_mark_cleared
 import app.tandemforactual.ui.generated.resources.budget_undo_set
 import app.tandemforactual.ui.generated.resources.rules_action_append_notes_value
-import app.tandemforactual.ui.generated.resources.rules_action_link_named_schedule
-import app.tandemforactual.ui.generated.resources.rules_action_link_schedule
 import app.tandemforactual.ui.generated.resources.rules_action_mark_not_cleared
 import app.tandemforactual.ui.generated.resources.rules_action_prepend_notes_value
 import app.tandemforactual.ui.generated.resources.rules_action_set_account_to
@@ -78,8 +76,6 @@ import app.tandemforactual.ui.generated.resources.rules_condition_one_of
 import app.tandemforactual.ui.generated.resources.rules_condition_other
 import app.tandemforactual.ui.generated.resources.rules_every_transaction
 import app.tandemforactual.ui.generated.resources.rules_field
-import app.tandemforactual.ui.generated.resources.rules_list_comma
-import app.tandemforactual.ui.generated.resources.rules_list_or
 import app.tandemforactual.ui.generated.resources.rules_no_actions
 import app.tandemforactual.ui.generated.resources.rules_noun_field
 import app.tandemforactual.ui.generated.resources.rules_noun_imported_payee
@@ -100,7 +96,6 @@ import app.tandemforactual.ui.generated.resources.rules_runs_first
 import app.tandemforactual.ui.generated.resources.rules_runs_last
 import app.tandemforactual.ui.generated.resources.schedules_money_in
 import app.tandemforactual.ui.generated.resources.schedules_money_out
-import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.session_list_and
 import app.tandemforactual.ui.generated.resources.sync_conflict_field_account
 import app.tandemforactual.ui.generated.resources.sync_conflict_field_amount
@@ -117,7 +112,6 @@ import app.tandemforactual.ui.generated.resources.templates_delete_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -281,28 +275,6 @@ internal class RuleValueText(
     }
 }
 
-/** Joins parts with a middle dot, the way the rules list separates conditions and actions. */
-private fun List<UiText>.joinedWithDots(): UiText? = reduceOrNull { joined, next -> uiText(Res.string.session_dot_pair, joined, next) }
-
-/** Joins parts as a list ending in “or”, such as “A, B or C”. */
-private fun List<UiText>.joinedWithOr(): UiText? {
-    val last = lastOrNull() ?: return null
-    val rest = dropLast(1).reduceOrNull { joined, next -> uiText(Res.string.rules_list_comma, joined, next) } ?: return last
-    return uiText(Res.string.rules_list_or, rest, last)
-}
-
-/** An any-match rule's conditions all naming the same field as “is”, read as one “is one of” condition. */
-private fun List<JsonObject>.asOneOf(): List<JsonObject> {
-    val field = firstOrNull()?.stringValue(RULE_FIELD_KEY)
-    val sameField =
-        size > 1 && all { it.stringValue(RULE_FIELD_KEY) == field && it.stringValue(OP_FIELD) == IS_OPERATOR && it.options() == null }
-    if (!sameField) return this
-    val values = JsonArray(map { it[VALUE_FIELD] ?: JsonNull })
-    return listOf(JsonObject(first() + mapOf(OP_FIELD to JsonPrimitive(ONE_OF_OPERATOR), VALUE_FIELD to values)))
-}
-
-private fun JsonObject.options(): JsonObject? = (this[OPTIONS_FIELD] as? JsonObject)?.takeIf { it.isNotEmpty() }
-
 internal fun ruleConditionSummary(
     conditions: List<JsonObject>,
     values: RuleValueText,
@@ -328,8 +300,6 @@ internal fun ruleConditionSummary(
                 }
             ruleCondition(field, condition.stringValue(OP_FIELD) ?: IS_OPERATOR, values.text(wireField, condition[VALUE_FIELD]))
         }.let { if (anyMatch) it.joinedWithOrs() else it.joinedWithDots() } ?: uiText(Res.string.rules_every_transaction)
-
-private fun List<UiText>.joinedWithOrs(): UiText? = reduceOrNull { joined, next -> uiText(Res.string.rules_list_or, joined, next) }
 
 private fun ruleCondition(
     field: UiText,
@@ -361,9 +331,6 @@ internal fun ruleActionSummary(
                 else -> setAction(wireField, value)
             }
         }.joinedWithDots() ?: uiText(Res.string.rules_no_actions)
-
-private fun linkSchedule(name: UiText?): UiText =
-    name?.let { uiText(Res.string.rules_action_link_named_schedule, it) } ?: uiText(Res.string.rules_action_link_schedule)
 
 private fun setAction(
     wireField: String?,

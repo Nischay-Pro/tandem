@@ -13,7 +13,7 @@ In Minimal mode, Home shows three sections first and puts the rest under **More 
 
 ## Customizable Home dashboard
 
-Home shows cards for the open budget, such as **Safe to spend today**, **Upcoming bills** and **Net worth**. Choose which ones show and in what order in **Settings → Personalize Home**, or set goals in **Personalize Tandem** and let Tandem suggest them. See [Home](home.md) for every card and how its figures are worked out.
+Home shows cards for the open budget, such as **Safe to spend today**, **Upcoming schedules** and **Net worth**. Choose which ones show and in what order in **Settings → Personalize Home**, or set goals in **Personalize Tandem** and let Tandem suggest them. See [Home](home.md) for every card and how its figures are worked out.
 
 ## Searchable App Menu and Pinned features
 

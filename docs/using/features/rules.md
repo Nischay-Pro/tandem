@@ -98,11 +98,11 @@ A rule can set each field only once. Two actions that set the same field show **
 
 ## Preview
 
-While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. Tap **Show all** to list every match. When the rule sets a category, payee or account, each match shows what it has now and what the rule would set, such as **Groceries → Eating out**, or **Already Eating out**. The preview only checks conditions; it doesn't change anything.
+While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. Tap **Show all** to list all of them, up to 50. When the rule sets a category, payee or account, each match shows what it has now and what the rule would set, such as **Groceries → Eating out**, or **Already Eating out**. The preview only checks conditions; it doesn't change anything.
 
 ## Apply a rule to existing transactions
 
-After you save a rule that matches existing transactions, Tandem asks **Apply this rule now?** Tap **Apply to 12 transactions** to make the rule’s changes to the transactions the preview matched, or **Not now** to leave them as they are. Tandem only asks when every action is one it can apply in bulk: setting the category, payee or account, setting cleared, or linking a schedule.
+After you save a rule that matches existing transactions, Tandem asks **Apply this rule now?** Tap **Apply to 12 transactions** to make the rule’s changes to every transaction it matches among your most recent 5,000, even past the 50 the preview lists, or **Not now** to leave them as they are. Tandem only asks when every action is one it can apply in bulk: setting the category, payee or account, setting cleared, or linking a schedule.
 
 ## Rules that belong to a schedule
 

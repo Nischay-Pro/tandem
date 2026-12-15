@@ -111,7 +111,7 @@ internal fun rememberApplyRuleOffer(
         remember(state.selectedBudgetId) {
             ApplyRuleOffer { body ->
                 mobileSession.insights
-                    .previewRule(state.selectedBudgetId, body, password)
+                    .previewRule(state.selectedBudgetId, body, password, Int.MAX_VALUE)
                     .orEmpty()
                     .map { it.id }
             }
