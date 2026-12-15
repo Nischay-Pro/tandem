@@ -188,6 +188,9 @@ class ActivityCategoryGroupFilterTest {
         composeTestRule.onAllNodes(hasScrollAction()).assertCountEquals(0)
         val cards = composeTestRule.onAllNodes(hasClickAction())
         cards.assertCountEquals(suggestions.size)
-        suggestions.indices.forEach { cards[it].assertIsDisplayed() }
+        suggestions.indices.forEach { position ->
+            val card = cards[position].assertIsDisplayed().fetchSemanticsNode()
+            assertEquals(card.size.height.toFloat(), card.boundsInRoot.height)
+        }
     }
 }

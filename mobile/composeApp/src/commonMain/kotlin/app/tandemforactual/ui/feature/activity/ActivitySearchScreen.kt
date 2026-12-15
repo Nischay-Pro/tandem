@@ -112,7 +112,14 @@ internal fun ActivitySearchScreen(
     val quickFilters = rememberActivityQuickFilters(searchableRecords)
     val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
-    LaunchedEffect(search, filters) { selection.clear() }
+    var shownQuery by remember { mutableStateOf(search to filters) }
+    LaunchedEffect(search, filters) {
+        selection.clear()
+        if (shownQuery != (search to filters)) {
+            shownQuery = search to filters
+            resultsListState.scrollToItem(0)
+        }
+    }
     val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     val onSearchChange: (String) -> Unit = {
         search = it
@@ -131,6 +138,9 @@ internal fun ActivitySearchScreen(
             )
             ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
             if (filters.isNotEmpty()) ActivitySearchFilterChips(filters) { state.activitySearchFilters = filters - it }
+            if (selection.selectionMode) {
+                mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+            }
             ActivitySearchResults(
                 state,
                 mobileSession,
@@ -144,9 +154,6 @@ internal fun ActivitySearchScreen(
             ) {
                 ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
                 ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
-                if (selection.selectionMode) {
-                    mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
-                }
             }
         }
         ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedMatches.indices, evaluation.sortedMatches.records)
@@ -210,13 +217,7 @@ private fun ColumnScope.ActivitySearchResults(
             ?.let { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id } }
             ?.recordBody()
             ?.longValue(BALANCE_CURRENT_COLUMN)
-    val body =
-        when {
-            isLiveBudget && !index.isReady(mobileSession, state.selectedBudgetId) -> ActivitySearchBody.LOADING
-            evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty() -> ActivitySearchBody.LOADING
-            evaluation.resultIndices.isEmpty() -> ActivitySearchBody.EMPTY
-            else -> ActivitySearchBody.RESULTS
-        }
+    val body = activitySearchBody(isLiveBudget && !index.isReady(mobileSession, state.selectedBudgetId), evaluation)
     val emptyTitle = if (filters.isEmpty() && search.isBlank()) Res.string.activity_empty_title else Res.string.activity_search_no_matches
     val emptyMessage = stringResource(emptyTitle)
     ActivitySearchResultList(
@@ -231,13 +232,7 @@ private fun ColumnScope.ActivitySearchResults(
         if (body == ActivitySearchBody.LOADING) emptyList() else scheduled,
         balanceNow,
         leadingItems = {
-            item(key = "search-header") {
-                Column(
-                    Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-                    content = header,
-                )
-            }
+            searchHeaderItem(header)
             if (body == ActivitySearchBody.LOADING) item(key = "search-loading") { SkeletonRows() }
         },
         trailingItems = {
@@ -251,6 +246,27 @@ private fun ColumnScope.ActivitySearchResults(
 }
 
 private enum class ActivitySearchBody { LOADING, EMPTY, RESULTS }
+
+private fun activitySearchBody(
+    isIndexing: Boolean,
+    evaluation: ActivitySearchEvaluationState,
+): ActivitySearchBody =
+    when {
+        isIndexing -> ActivitySearchBody.LOADING
+        evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty() -> ActivitySearchBody.LOADING
+        evaluation.resultIndices.isEmpty() -> ActivitySearchBody.EMPTY
+        else -> ActivitySearchBody.RESULTS
+    }
+
+private fun LazyListScope.searchHeaderItem(header: @Composable ColumnScope.() -> Unit) {
+    item(key = "search-header") {
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+            content = header,
+        )
+    }
+}
 
 /** The matching transactions with date headers, selection and opening. */
 @Composable
