@@ -113,14 +113,7 @@ internal fun ActivitySearchScreen(
     val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
     val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
-    var shownQuery by remember { mutableStateOf(search to filters) }
-    LaunchedEffect(search, filters) {
-        selection.clear()
-        if (shownQuery != (search to filters)) {
-            shownQuery = search to filters
-            resultsListState.scrollToItem(0)
-        }
-    }
+    SearchQueryChangedEffect(search, filters, selection, resultsListState)
     val onSearchChange: (String) -> Unit = {
         search = it
         state.activitySearchQuery = it
@@ -437,5 +430,23 @@ private fun BoxScope.ActivitySearchSelectionBar(
             modifier = Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             onEdit = { selection.bulkMenuOpen = true },
         )
+    }
+}
+
+/** Clears the selection and returns to the top when the query or filters change, so new suggestions are in view. */
+@Composable
+private fun SearchQueryChangedEffect(
+    search: String,
+    filters: List<ActivitySearchFilter>,
+    selection: ActivitySelectionState,
+    resultsListState: LazyListState,
+) {
+    var shownQuery by remember { mutableStateOf(search to filters) }
+    LaunchedEffect(search, filters) {
+        selection.clear()
+        if (shownQuery != (search to filters)) {
+            shownQuery = search to filters
+            resultsListState.scrollToItem(0)
+        }
     }
 }
