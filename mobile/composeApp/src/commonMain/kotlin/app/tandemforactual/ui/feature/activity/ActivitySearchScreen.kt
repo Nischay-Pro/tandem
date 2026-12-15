@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -130,11 +131,6 @@ internal fun ActivitySearchScreen(
             )
             ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
             if (filters.isNotEmpty()) ActivitySearchFilterChips(filters) { state.activitySearchFilters = filters - it }
-            ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
-            ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
-            if (selection.selectionMode) {
-                mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
-            }
             ActivitySearchResults(
                 state,
                 mobileSession,
@@ -145,7 +141,13 @@ internal fun ActivitySearchScreen(
                 evaluation,
                 selection,
                 resultsListState,
-            )
+            ) {
+                ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
+                ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
+                if (selection.selectionMode) {
+                    mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+                }
+            }
         }
         ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedMatches.indices, evaluation.sortedMatches.records)
     }
@@ -184,7 +186,7 @@ private fun ActivitySearchBulkActions(
     ActivityBulkActions(state, mobileSession, selection, bulkItems)
 }
 
-/** A skeleton while indexing or searching, an empty state, or the matching transactions. */
+/** The suggestions and results header, then a skeleton, an empty state or the matching transactions, scrolling together. */
 @Composable
 private fun ColumnScope.ActivitySearchResults(
     state: AppState,
@@ -196,6 +198,7 @@ private fun ColumnScope.ActivitySearchResults(
     evaluation: ActivitySearchEvaluationState,
     selection: ActivitySelectionState,
     resultsListState: LazyListState,
+    header: @Composable ColumnScope.() -> Unit,
 ) {
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val filters = state.activitySearchFilters
@@ -207,35 +210,47 @@ private fun ColumnScope.ActivitySearchResults(
             ?.let { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id } }
             ?.recordBody()
             ?.longValue(BALANCE_CURRENT_COLUMN)
-    if (isLiveBudget && !index.isReady(mobileSession, state.selectedBudgetId)) {
-        SkeletonRows(modifier = Modifier.weight(1f))
-    } else if (evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty()) {
-        SkeletonRows(modifier = Modifier.weight(1f))
-    } else if (evaluation.resultIndices.isEmpty()) {
-        ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled)
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            EmptyState(
-                stringResource(
-                    if (filters.isEmpty() && search.isBlank()) Res.string.activity_empty_title else Res.string.activity_search_no_matches,
-                ),
-                modifier = Modifier.padding(TandemSpacing.large),
-            )
+    val body =
+        when {
+            isLiveBudget && !index.isReady(mobileSession, state.selectedBudgetId) -> ActivitySearchBody.LOADING
+            evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty() -> ActivitySearchBody.LOADING
+            evaluation.resultIndices.isEmpty() -> ActivitySearchBody.EMPTY
+            else -> ActivitySearchBody.RESULTS
         }
-    } else {
-        ActivitySearchResultList(
-            state,
-            mobileSession,
-            navigation,
-            merchantIconMatcher,
-            evaluation.sortedMatches.indices,
-            evaluation.sortedMatches.records,
-            selection,
-            resultsListState,
-            scheduled,
-            balanceNow,
-        )
-    }
+    val emptyTitle = if (filters.isEmpty() && search.isBlank()) Res.string.activity_empty_title else Res.string.activity_search_no_matches
+    val emptyMessage = stringResource(emptyTitle)
+    ActivitySearchResultList(
+        state,
+        mobileSession,
+        navigation,
+        merchantIconMatcher,
+        if (body == ActivitySearchBody.RESULTS) evaluation.sortedMatches.indices else emptyList(),
+        evaluation.sortedMatches.records,
+        selection,
+        resultsListState,
+        if (body == ActivitySearchBody.LOADING) emptyList() else scheduled,
+        balanceNow,
+        leadingItems = {
+            item(key = "search-header") {
+                Column(
+                    Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                    content = header,
+                )
+            }
+            if (body == ActivitySearchBody.LOADING) item(key = "search-loading") { SkeletonRows() }
+        },
+        trailingItems = {
+            if (body == ActivitySearchBody.EMPTY) {
+                item(key = "search-empty") {
+                    EmptyState(emptyMessage, modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large))
+                }
+            }
+        },
+    )
 }
+
+private enum class ActivitySearchBody { LOADING, EMPTY, RESULTS }
 
 /** The matching transactions with date headers, selection and opening. */
 @Composable
@@ -250,6 +265,8 @@ private fun ColumnScope.ActivitySearchResultList(
     resultsListState: LazyListState,
     scheduled: List<ScheduledOccurrence>,
     balanceNow: Long?,
+    leadingItems: LazyListScope.() -> Unit,
+    trailingItems: LazyListScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val syncOperations = remember(mobileSession.pendingWrites) { transactionSyncOperations(mobileSession.pendingWrites) }
@@ -272,6 +289,7 @@ private fun ColumnScope.ActivitySearchResultList(
         contentPadding = PaddingValues(bottom = if (selection.selectionMode) 88.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
+        leadingItems()
         if (scheduled.isNotEmpty()) {
             item(key = "register-scheduled") { ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled) }
         }
@@ -305,6 +323,7 @@ private fun ColumnScope.ActivitySearchResultList(
                 )
             }
         }
+        trailingItems()
     }
 }
 
