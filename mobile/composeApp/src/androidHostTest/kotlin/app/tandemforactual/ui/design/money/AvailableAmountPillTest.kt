@@ -11,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.design.theme.wcagContrastRatio
@@ -52,7 +54,7 @@ class AvailableAmountPillTest {
     fun longAmountsGrowAtTwoTimesTextScaleInsteadOfBeingClipped() {
         composeTestRule.setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = TEXT_SCALE)) {
                 TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                     Box(Modifier.width(96.dp)) {
                         AvailableAmountPill("-€123,456,789.00", isOverspent = true)
@@ -64,7 +66,9 @@ class AvailableAmountPillTest {
         composeTestRule
             .onNodeWithContentDescription("Overspent, -€123,456,789.00 available")
             .assertExists()
-            .assertHeightIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(
+                (TandemTypography.label.value * TEXT_SCALE * TandemTypography.textLineHeight.value).dp + TandemSpacing.extraSmall * 2,
+            )
     }
 
     @Test
@@ -82,3 +86,5 @@ class AvailableAmountPillTest {
         }
     }
 }
+
+private const val TEXT_SCALE = 2f
