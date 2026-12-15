@@ -1,15 +1,15 @@
 # Privacy mode
 
-![Privacy switches: Hide budget amounts, Two-finger double tap, Shake to hide amounts and Hide names too](../../images/screenshots/pages/page-security-light.webp)
+![Privacy switches: Hide budget amounts, Hide names too, Two-finger double tap and Shake to hide amounts](../../images/screenshots/pages/page-security-light.webp)
 
 Open **Settings → Privacy and security** to control what appears on screen when other people are nearby or when you are sharing your screen. The switches are under **Privacy**.
 
 ## Hide budget amounts
 
 - **Hide budget amounts**: masks money figures across the app, widgets, watches and notifications with dots. Tap any masked amount to show it for about 3 seconds without turning privacy mode off.
+- **Hide names too**: also masks account, category and payee names, for screen sharing, screenshots or showing someone how you organize your budget. It can only be changed while **Hide budget amounts** is on.
 - **Two-finger double tap**: when on, a quick two-finger double tap on any screen turns **Hide budget amounts** on or off.
 - **Shake to hide amounts**: when on, shaking the phone turns **Hide budget amounts** on or off. Tandem only listens to the motion sensor while the app is open and this setting is on.
-- **Hide names too**: while **Hide budget amounts** is on, also masks account, category and payee names, for screen sharing, screenshots or showing someone how you organize your budget.
 
 You can also turn amounts on and off from the Budget header menu: tick or untick **Hide amounts** under **Privacy**.
 

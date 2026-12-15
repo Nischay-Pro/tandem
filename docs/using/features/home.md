@@ -2,7 +2,7 @@
 
 Home is the first tab. It shows a few cards about the open budget, picked from your goals, and you choose which ones show and in what order.
 
-![Tandem Home, Personalize Home, Budget Checkup, and Change History screens](../../images/screenshots/features/budgeting-control-light.webp)
+![Tandem Home, Personalize Home, Budget Checkup, and Change history screens](../../images/screenshots/features/budgeting-control-light.webp)
 
 ## What sits at the top
 

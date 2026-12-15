@@ -28,7 +28,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_changed_on_a
 import app.tandemforactual.ui.generated.resources.sync_history_deleted
 import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_from
 import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_from_a
-import app.tandemforactual.ui.generated.resources.sync_history_fields_more
+import app.tandemforactual.ui.generated.resources.sync_history_fields_list_more
 import app.tandemforactual.ui.generated.resources.sync_history_no
 import app.tandemforactual.ui.generated.resources.sync_history_restored
 import app.tandemforactual.ui.generated.resources.sync_history_target_snoozed
@@ -131,13 +131,12 @@ internal class ExtensionChangeDescriber(
         subject: String?,
     ): String {
         val labels = fields.map { label(it.column).lowercase() }.distinct()
-        val shown =
+        val changed =
             when (labels.size) {
-                0 -> ""
-                1 -> labels.single()
-                else -> stringResource(Res.string.sync_conflict_fields_pair, labels[0], labels[1])
+                0, 1 -> labels.firstOrNull().orEmpty()
+                2 -> stringResource(Res.string.sync_conflict_fields_pair, labels[0], labels[1])
+                else -> stringResource(Res.string.sync_history_fields_list_more, labels[0], labels[1])
             }
-        val changed = if (labels.size > 2) stringResource(Res.string.sync_history_fields_more, shown) else shown
         return subject?.let { stringResource(Res.string.sync_history_changed_on, changed, it) }
             ?: stringResource(Res.string.sync_history_changed_on_a, changed, noun(row.dataset))
     }

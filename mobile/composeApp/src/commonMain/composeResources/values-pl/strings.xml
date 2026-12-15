@@ -31,9 +31,6 @@
     <string name="activity_search_remove_filter">Usuń filtr: %1$s</string>
     <string name="automation_encrypted">Szyfrowane budżety</string>
     <string name="automation_exposed">Co aplikacje mogą dodawać i odczytywać</string>
-    <string name="automation_intro">Pozwól aplikacjom takim jak Tasker dodawać transakcje lub odczytywać dane budżetu. Obie opcje są domyślnie wyłączone.</string>
-    <string name="automation_intro_assistants">Pozwól aplikacji Tasker i asystentom dodawać transakcje lub odczytywać dane budżetu. Obie opcje są domyślnie wyłączone.</string>
-    <string name="automation_intro_shortcuts">Pozwól aplikacji Skróty i Siri dodawać transakcje lub odczytywać dane budżetu. Obie opcje są domyślnie wyłączone.</string>
     <string name="automation_reads">Odczytuj salda</string>
     <string name="automation_reads_alerts">Po synchronizacji w tle: przekroczenie limitu kategorii, płatność z terminem na dziś lub błąd synchronizacji</string>
     <string name="automation_reads_amounts">Kwota do wydania, zaplanowana, wydana i do przydzielenia — dla całego budżetu lub wybranej kategorii</string>
@@ -56,7 +53,6 @@
     <string name="automation_title">Automatyzacja</string>
     <string name="automation_writes">Dodawaj transakcje</string>
     <string name="automation_writes_fields">Kwota, kontrahent, kategoria, konto, data, notatki i status księgowania</string>
-    <string name="automation_writes_history">Historia zmian zapisuje nazwę aplikacji</string>
     <string name="automation_writes_limit">Nie można niczego edytować ani usuwać</string>
     <string name="automation_writes_rules">Na każdej transakcji uruchamiają się reguły Actual</string>
     <string name="automation_writes_short">Dodawanie</string>
@@ -122,12 +118,10 @@
     <string name="home_layout_detail">Ułóż sekcje w dowolnej kolejności i wyłącz te, których nie potrzebujesz.</string>
     <string name="home_layout_goals">Cele i priorytety</string>
     <string name="home_layout_goals_detail">Zmień propozycje wyświetlane na ekranie Start</string>
-    <string name="home_layout_minimal_note">W trybie „Prosty” na górze widać pierwsze trzy sekcje, a pozostałe trafiają do „Więcej dla Ciebie”.</string>
     <string name="home_layout_more_title">Propozycje</string>
     <string name="home_layout_reset">Przywróć sugerowaną kolejność</string>
     <string name="home_layout_reset_detail">Wróć do układu dopasowanego do Twoich celów</string>
     <string name="home_layout_sections">Sekcje</string>
-    <string name="home_layout_toggle">Pokaż „%1$s” na ekranie Start</string>
     <string name="home_layout_when_ready">Sekcja pojawi się dopiero wtedy, gdy będzie miała co pokazać.</string>
     <string name="home_month_budgeted">W budżecie</string>
     <string name="home_month_income">Przychody</string>
@@ -200,7 +194,6 @@
     <string name="settings_balance_after_save">Saldo po zapisaniu</string>
     <string name="settings_balance_after_save_detail">Pokazuj pozostałą kwotę w kategorii i saldo konta po dodaniu transakcji</string>
     <string name="settings_budget_preferences">Ustawienia budżetu</string>
-    <string name="settings_budget_preferences_detail">Format liczb i planowanie</string>
     <string name="settings_budget_rules">Reguły budżetu</string>
     <string name="settings_budget_rules_detail">Automatyczna kategoryzacja transakcji</string>
     <string name="settings_connected_services">Połączone usługi</string>
@@ -215,7 +208,6 @@
     <string name="settings_manage_payees">Zarządzaj kontrahentami</string>
     <string name="settings_notifications">Powiadomienia</string>
     <string name="settings_notifications_detail">Problemy z synchronizacją i zmiany do przejrzenia</string>
-    <string name="settings_personalize_detail">Sekcje, kolejność i cele</string>
     <string name="settings_reset_personalization">Resetuj personalizację</string>
     <string name="settings_reset_personalization_detail">Przywraca domyślny ekran Start. Dane budżetu pozostają bez zmian.</string>
     <string name="settings_section_automation_connections">Automatyzacja i połączenia</string>
@@ -355,17 +347,14 @@
     <string name="transaction_date_undated">Bez daty</string>
     <string name="transaction_date_yesterday">Wczoraj</string>
     <string name="watch_after_unlock">Wysyłaj podsumowanie dopiero po odblokowaniu</string>
-    <string name="watch_after_unlock_detail">Gdy blokada aplikacji jest włączona, zegarek dostaje nowe dane dopiero po odblokowaniu Tandem, a wcześniej pokazuje „Zablokowano”. Wyłącz tę opcję, aby aktualizowała go też synchronizacja w tle. Szyfrowany budżet zawsze czeka na odblokowanie.</string>
     <string name="watch_bill_on_glance">Najbliższy rachunek na podglądzie</string>
     <string name="watch_bill_on_glance_detail">Pokazuje najbliższy rachunek pod kwotą do wydania oraz na ekranie rachunków.</string>
     <string name="watch_categories_on_glance">Kategorie na podglądzie</string>
     <string name="watch_detail">Zegarek pokazuje kwotę do wydania i najbliższe rachunki, a transakcje dodaje przez Tandem na tym urządzeniu. Nie loguje się osobno ani nie przechowuje kopii budżetu.</string>
     <string name="watch_per_day_first">Najpierw kwota dzienna</string>
-    <string name="watch_per_day_first_detail">Zegarek najpierw pokazuje pozostałą kwotę podzieloną na resztę miesiąca, np. 93 zł dziennie. Wyłącz tę opcję, aby na górze widzieć sumę za cały miesiąc.</string>
     <string name="watch_pinned">Przypięte kategorie</string>
     <string name="watch_pinned_empty">Otwórz budżet raz, aby wybrać kategorie.</string>
     <string name="watch_quick_add">Szybkie dodawanie z zegarka</string>
-    <string name="watch_quick_add_detail">Kwota, kategoria i opcjonalnie ostatni odbiorca — na ostatnio używane konto. Transakcja trafia do otwartego budżetu jak każda inna, a Historia zmian zapisuje zegarek jako źródło. Szyfrowany budżet przyjmie ją dopiero po odblokowaniu w Tandem.</string>
     <string name="watch_quick_add_short">Szybkie dodawanie</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">Przypięto: %1$d</item>

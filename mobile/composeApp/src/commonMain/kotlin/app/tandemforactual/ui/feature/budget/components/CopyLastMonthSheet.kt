@@ -7,30 +7,45 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.budget.previousMonthId
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_copy
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month_question
+import app.tandemforactual.ui.generated.resources.budget_copy_preview
+import app.tandemforactual.ui.generated.resources.budget_copy_preview_none
+import app.tandemforactual.ui.generated.resources.budget_copy_undo_hint
 import app.tandemforactual.ui.generated.resources.budget_copying
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation sheet that replaces this month's amounts with last month's. */
@@ -42,6 +57,7 @@ internal fun CopyLastMonthSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val preview by rememberCopyLastMonthPreview(state, mobileSession, visible)
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
@@ -93,7 +109,73 @@ internal fun CopyLastMonthSheet(
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.body,
             )
+            preview?.let { Text(copyPreviewText(it, state), color = tandemPalette.text, fontSize = TandemTypography.body) }
+            InlineMessage(stringResource(Res.string.budget_copy_undo_hint), InlineMessageKind.INFO)
             budgetActionFeedbackMessage(mobileSession)
         }
     }
 }
+
+/** How many categories Copy last month changes, and the month's budgeted total before and after. */
+internal data class CopyLastMonthPreview(
+    val changed: Int,
+    val beforeMinor: Long,
+    val afterMinor: Long,
+)
+
+/** What copying [lastMonth] into [thisMonth] changes, leaving income categories alone unless [includeIncome], as Actual does. */
+internal fun copyLastMonthPreview(
+    thisMonth: LiveBudgetMonthSummary,
+    lastMonth: LiveBudgetMonthSummary,
+    includeIncome: Boolean,
+): CopyLastMonthPreview {
+    val counted = { month: LiveBudgetMonthSummary -> month.groups.filter { includeIncome || !it.isIncome }.flatMap { it.categories } }
+    val previous = counted(lastMonth).associate { it.id to it.assignedMinor }
+    val current = counted(thisMonth)
+    val after = current.map { previous[it.id] ?: it.assignedMinor }
+    return CopyLastMonthPreview(
+        changed = current.zip(after).count { (category, amount) -> category.assignedMinor != amount },
+        beforeMinor = current.sumOf { it.assignedMinor },
+        afterMinor = after.sum(),
+    )
+}
+
+@Composable
+private fun rememberCopyLastMonthPreview(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    open: Boolean,
+) = produceState<CopyLastMonthPreview?>(null, open, state.selectedBudgetId, state.selectedMonthId) {
+    val repository = mobileSession.repository
+    val lastMonthId = previousMonthId(state.selectedMonthId)
+    if (!open || repository == null || lastMonthId == null) return@produceState
+    val records = repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).first()
+    val categories = mobileSession.categoryRecords
+    val groups = mobileSession.categoryGroupRecords
+    val summary = { id: String -> records.firstOrNull { it.recordId == id }?.let { liveBudgetMonthSummary(it, categories, groups) } }
+    val thisMonth = summary(state.selectedMonthId)
+    val lastMonth = summary(lastMonthId)
+    value =
+        if (thisMonth != null && lastMonth != null) {
+            copyLastMonthPreview(thisMonth, lastMonth, state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE)
+        } else {
+            null
+        }
+}
+
+@Composable
+private fun copyPreviewText(
+    preview: CopyLastMonthPreview,
+    state: AppState,
+): String =
+    if (preview.changed == 0) {
+        stringResource(Res.string.budget_copy_preview_none)
+    } else {
+        pluralStringResource(
+            Res.plurals.budget_copy_preview,
+            preview.changed,
+            preview.changed,
+            state.maskedCurrency(preview.beforeMinor),
+            state.maskedCurrency(preview.afterMinor),
+        )
+    }

@@ -33,7 +33,7 @@ The watch says **Linked** when it's done, and your budget appears a moment later
   2. Pick a **category**.
   3. Optionally pick a **recent payee** (or skip).
 
-  The transaction is saved to the account you used last, queued through Tandem on your Android device, and tagged with the watch in Change History.
+  The transaction is saved to the account you used last, queued through Tandem on your Android device, and tagged with the watch in Change history.
 
 ## Wear OS Tiles
 

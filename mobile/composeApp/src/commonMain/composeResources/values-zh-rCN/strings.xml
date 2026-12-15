@@ -31,9 +31,6 @@
     <string name="activity_search_remove_filter">移除 %1$s</string>
     <string name="automation_encrypted">加密预算</string>
     <string name="automation_exposed">其他应用可访问的权限</string>
-    <string name="automation_intro">允许 Tasker 等应用添加交易或读取预算，两项权限默认关闭。</string>
-    <string name="automation_intro_assistants">允许 Tasker 和语音助手添加交易或读取预算，两项权限默认关闭。</string>
-    <string name="automation_intro_shortcuts">允许“快捷指令”和 Siri 添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_reads">读取余额</string>
     <string name="automation_reads_alerts">后台同步后提醒：分类超支、今日到期的定期账单或同步失败</string>
     <string name="automation_reads_amounts">整体预算或单个分类的剩余可花、已预算、已支出和待分配金额</string>
@@ -56,7 +53,6 @@
     <string name="automation_title">自动化</string>
     <string name="automation_writes">添加交易</string>
     <string name="automation_writes_fields">金额、交易对象、分类、账户、日期、备注及已入账状态</string>
-    <string name="automation_writes_history">“变更记录”会注明来源应用</string>
     <string name="automation_writes_limit">仅可新增，无法修改或删除已有数据</string>
     <string name="automation_writes_rules">每笔交易都会自动应用 Actual 规则</string>
     <string name="automation_writes_short">添加</string>
@@ -119,12 +115,10 @@
     <string name="home_layout_detail">拖动模块调整顺序，关闭不需要的内容。</string>
     <string name="home_layout_goals">目标与侧重点</string>
     <string name="home_layout_goals_detail">调整首页为你推荐的内容</string>
-    <string name="home_layout_minimal_note">极简模式下优先展示前三个模块，其余收拢至“更多内容”。</string>
     <string name="home_layout_more_title">推荐</string>
     <string name="home_layout_reset">恢复推荐排序</string>
     <string name="home_layout_reset_detail">按所选目标恢复默认模块顺序</string>
     <string name="home_layout_sections">模块</string>
-    <string name="home_layout_toggle">在首页显示%1$s</string>
     <string name="home_layout_when_ready">模块仅在有数据可展示时才会出现。</string>
     <string name="home_month_budgeted">预算金额</string>
     <string name="home_month_income">收入</string>
@@ -193,7 +187,6 @@
     <string name="settings_balance_after_save">记账后显示余额</string>
     <string name="settings_balance_after_save_detail">新增交易后，显示该分类的剩余预算与账户余额</string>
     <string name="settings_budget_preferences">预算偏好</string>
-    <string name="settings_budget_preferences_detail">数字格式与规划设置</string>
     <string name="settings_budget_rules">预算规则</string>
     <string name="settings_budget_rules_detail">自动分类交易的规则</string>
     <string name="settings_connected_services">已连接服务</string>
@@ -208,7 +201,6 @@
     <string name="settings_manage_payees">管理交易对象</string>
     <string name="settings_notifications">通知</string>
     <string name="settings_notifications_detail">同步异常与待核对变更</string>
-    <string name="settings_personalize_detail">模块、排序与目标</string>
     <string name="settings_reset_personalization">重置个性化设置</string>
     <string name="settings_reset_personalization_detail">恢复默认首页，预算数据不受影响。</string>
     <string name="settings_section_automation_connections">自动化与连接</string>
@@ -345,17 +337,14 @@
     <string name="transaction_date_undated">无日期</string>
     <string name="transaction_date_yesterday">昨天</string>
     <string name="watch_after_unlock">仅在解锁后同步摘要</string>
-    <string name="watch_after_unlock_detail">开启“应用锁”后，手表仅在解锁 Tandem 时更新数据，此前会显示“已锁定”。关闭此项可允许后台同步自动更新。加密预算始终需先解锁才会更新。</string>
     <string name="watch_bill_on_glance">速览页显示下笔账单</string>
     <string name="watch_bill_on_glance_detail">除账单页外，也在剩余可花下方显示下一笔待付账单。</string>
     <string name="watch_categories_on_glance">速览页显示分类</string>
     <string name="watch_detail">手表可随时查看剩余可花金额和近期账单，并通过本设备上的 Tandem 快速记账。手表本身不登录账号，也不存储预算副本。</string>
     <string name="watch_per_day_first">优先显示日均可用金额</string>
-    <string name="watch_per_day_first_detail">手表优先按本月剩余天数平摊显示日均可用金额（例如每日 ¥93）。关闭此项则优先显示本月剩余总额。</string>
     <string name="watch_pinned">置顶分类</string>
     <string name="watch_pinned_empty">请先打开一次预算，即可选择分类。</string>
     <string name="watch_quick_add">手表快速记账</string>
-    <string name="watch_quick_add_detail">输入金额、分类及可选的近期交易对象，默认记入上次使用的账户。每笔记录都会直接写入当前预算，“变更记录”中会标明来自手表。加密预算需在 Tandem 中解锁后才会接收。</string>
     <string name="watch_quick_add_short">快速记账</string>
     <plurals name="watch_status_pinned">
         <item quantity="other">已置顶 %1$d 个</item>

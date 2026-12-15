@@ -9,7 +9,7 @@ import app.tandemforactual.ui.generated.resources.budget_last_month_same
 import app.tandemforactual.ui.generated.resources.budget_last_month_spent
 import app.tandemforactual.ui.generated.resources.budget_pace_left_per_day
 import app.tandemforactual.ui.generated.resources.budget_pace_left_today
-import app.tandemforactual.ui.generated.resources.budget_pace_more_than_assigned
+import app.tandemforactual.ui.generated.resources.budget_pace_more_than_available
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -82,7 +82,7 @@ class CategoryInsightsTest {
         val over = CategoryPace(CategoryPaceStatus.OVER, 305_00, -5_00, 3)
         assertEquals(uiText(Res.string.budget_pace_left_per_day, "$260", "$16"), categoryPaceDetail(onTrack, format))
         assertEquals(uiText(Res.string.budget_pace_left_today, "$20"), categoryPaceDetail(lastDay, format))
-        assertEquals(uiText(Res.string.budget_pace_more_than_assigned, "$5"), categoryPaceDetail(over, format))
+        assertEquals(uiText(Res.string.budget_pace_more_than_available, "$5"), categoryPaceDetail(over, format))
     }
 
     @Test

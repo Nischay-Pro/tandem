@@ -29,9 +29,6 @@
     <string name="activity_search_remove_filter">%1$s verwijderen</string>
     <string name="automation_encrypted">Versleutelde budgetten</string>
     <string name="automation_exposed">Wat apps kunnen toevoegen en zien</string>
-    <string name="automation_intro">Laat apps zoals Tasker transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
-    <string name="automation_intro_assistants">Laat Tasker en assistenten transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
-    <string name="automation_intro_shortcuts">Laat Opdrachten en Siri transacties toevoegen of je budget uitlezen. Beide staan standaard uit.</string>
     <string name="automation_reads">Saldo’s uitlezen</string>
     <string name="automation_reads_alerts">Na achtergrondsynchronisatie: een categorie over het budget, een geplande betaling voor vandaag of een mislukte synchronisatie</string>
     <string name="automation_reads_amounts">Nog te besteden, gebudgetteerd, uitgegeven en klaar om toe te wijzen, voor het hele budget of één categorie</string>
@@ -54,7 +51,6 @@
     <string name="automation_title">Automatisering</string>
     <string name="automation_writes">Transacties toevoegen</string>
     <string name="automation_writes_fields">Bedrag, tegenpartij, categorie, rekening, datum, notities en verwerkingsstatus</string>
-    <string name="automation_writes_history">Wijzigingsgeschiedenis vermeldt de app</string>
     <string name="automation_writes_limit">Niets kan worden gewijzigd of verwijderd</string>
     <string name="automation_writes_rules">De regels van Actual draaien op elke transactie</string>
     <string name="automation_writes_short">Toevoegen</string>
@@ -117,12 +113,10 @@
     <string name="home_layout_detail">Sleep secties naar de volgorde die jij prettig vindt en zet uit wat je niet nodig hebt.</string>
     <string name="home_layout_goals">Doelen en focus</string>
     <string name="home_layout_goals_detail">Pas aan wat Overzicht voor je voorstelt</string>
-    <string name="home_layout_minimal_note">In Eenvoudig staan de eerste drie secties bovenaan en de rest onder Meer voor jou.</string>
     <string name="home_layout_more_title">Suggesties</string>
     <string name="home_layout_reset">Aanbevolen volgorde gebruiken</string>
     <string name="home_layout_reset_detail">Terug naar de volgorde op basis van je doelen</string>
     <string name="home_layout_sections">Secties</string>
-    <string name="home_layout_toggle">%1$s tonen op Overzicht</string>
     <string name="home_layout_when_ready">Een sectie verschijnt pas zodra er iets te tonen is.</string>
     <string name="home_month_budgeted">Begroot</string>
     <string name="home_month_income">Inkomsten</string>
@@ -188,7 +182,6 @@
     <string name="settings_balance_after_save">Saldo na opslaan</string>
     <string name="settings_balance_after_save_detail">Toon wat er overblijft in de categorie en het rekeningsaldo wanneer je een transactie toevoegt</string>
     <string name="settings_budget_preferences">Budgetvoorkeuren</string>
-    <string name="settings_budget_preferences_detail">Getalnotatie en planning</string>
     <string name="settings_budget_rules">Budgetregels</string>
     <string name="settings_budget_rules_detail">Regels die transacties automatisch categoriseren</string>
     <string name="settings_connected_services">Gekoppelde diensten</string>
@@ -203,7 +196,6 @@
     <string name="settings_manage_payees">Tegenpartijen beheren</string>
     <string name="settings_notifications">Meldingen</string>
     <string name="settings_notifications_detail">Synchronisatieproblemen en wijzigingen om te controleren</string>
-    <string name="settings_personalize_detail">Secties, volgorde en doelen</string>
     <string name="settings_reset_personalization">Personalisatie resetten</string>
     <string name="settings_reset_personalization_detail">Terug naar het standaard Overzicht. Je budgetgegevens blijven staan.</string>
     <string name="settings_section_automation_connections">Automatisering &amp; koppelingen</string>
@@ -338,17 +330,14 @@
     <string name="transaction_date_undated">Zonder datum</string>
     <string name="transaction_date_yesterday">Gisteren</string>
     <string name="watch_after_unlock">Overzicht pas sturen na ontgrendelen</string>
-    <string name="watch_after_unlock_detail">Als app-vergrendeling aan staat, ontvangt je horloge pas nieuwe bedragen nadat je Tandem ontgrendelt en toont het tot die tijd Vergrendeld. Zet dit uit om ook via achtergrondsynchronisatie bij te werken. Een versleuteld budget wacht altijd tot je het ontgrendelt.</string>
     <string name="watch_bill_on_glance">Volgende rekening in het overzicht</string>
     <string name="watch_bill_on_glance_detail">Toont de eerstvolgende rekening onder nog te besteden en op het rekeningenoverzicht.</string>
     <string name="watch_categories_on_glance">Categorieën in het overzicht</string>
     <string name="watch_detail">Je horloge toont wat je nog te besteden hebt en je eerstvolgende rekeningen, en voegt transacties toe via Tandem op dit apparaat. Er wordt op je horloge niet ingelogd en geen kopie van je budget bewaard.</string>
     <string name="watch_per_day_first">Beginnen met een bedrag per dag</string>
-    <string name="watch_per_day_first_detail">Je horloge toont eerst wat je per dag overhoudt voor de rest van de maand, zoals € 93 per dag. Zet dit uit om te beginnen met het maandtotaal.</string>
     <string name="watch_pinned">Vastgezette categorieën</string>
     <string name="watch_pinned_empty">Open het budget een keer om categorieën te kiezen.</string>
     <string name="watch_quick_add">Snel toevoegen vanaf je horloge</string>
-    <string name="watch_quick_add_detail">Een bedrag, een categorie en optioneel een recente tegenpartij, op de rekening die je het laatst gebruikte. Elke transactie gaat naar het geopende budget zoals elke andere nieuwe transactie, en in de Wijzigingsgeschiedenis staat je horloge vermeld. Een versleuteld budget verwerkt ze pas nadat je het in Tandem ontgrendelt.</string>
     <string name="watch_quick_add_short">Snel toevoegen</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">%1$d vastgezet</item>

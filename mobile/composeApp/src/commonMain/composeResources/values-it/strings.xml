@@ -31,9 +31,6 @@
     <string name="activity_search_remove_filter">Rimuovi %1$s</string>
     <string name="automation_encrypted">Budget crittografati</string>
     <string name="automation_exposed">Cosa possono aggiungere e vedere le app</string>
-    <string name="automation_intro">Consenti ad app come Tasker di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
-    <string name="automation_intro_assistants">Consenti a Tasker e agli assistenti di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
-    <string name="automation_intro_shortcuts">Consenti a Comandi Rapidi e Siri di aggiungere transazioni o leggere il budget. Entrambe le opzioni partono disattivate.</string>
     <string name="automation_reads">Leggi saldi</string>
     <string name="automation_reads_alerts">Dopo la sincronizzazione in background: una categoria fuori budget, una scadenza di oggi o una sincronizzazione non riuscita</string>
     <string name="automation_reads_amounts">Disponibile, a budget, speso e da assegnare, per l’intero budget o una singola categoria</string>
@@ -56,7 +53,6 @@
     <string name="automation_title">Automazione</string>
     <string name="automation_writes">Aggiungi transazioni</string>
     <string name="automation_writes_fields">Importo, beneficiario, categoria, conto, data, note e stato contabilizzato</string>
-    <string name="automation_writes_history">La Cronologia modifiche indica il nome dell’app</string>
     <string name="automation_writes_limit">Nulla può essere modificato o eliminato</string>
     <string name="automation_writes_rules">Le regole di Actual si applicano a ogni transazione</string>
     <string name="automation_writes_short">Aggiunta</string>
@@ -119,12 +115,10 @@
     <string name="home_layout_detail">Trascina le sezioni nell’ordine che preferisci e nascondi quelle che non ti servono.</string>
     <string name="home_layout_goals">Obiettivi e priorità</string>
     <string name="home_layout_goals_detail">Cambia cosa ti suggerisce la Home</string>
-    <string name="home_layout_minimal_note">In Essenziale, le prime tre sezioni sono in primo piano e le altre finiscono in Altro per te.</string>
     <string name="home_layout_more_title">Suggerimenti</string>
     <string name="home_layout_reset">Ripristina l’ordine suggerito</string>
     <string name="home_layout_reset_detail">Torna all’ordine consigliato per i tuoi obiettivi</string>
     <string name="home_layout_sections">Sezioni</string>
-    <string name="home_layout_toggle">Mostra %1$s nella Home</string>
     <string name="home_layout_when_ready">Una sezione compare solo quando ha qualcosa da mostrare.</string>
     <string name="home_month_budgeted">Preventivato</string>
     <string name="home_month_income">Entrate</string>
@@ -188,7 +182,6 @@
     <string name="settings_balance_after_save">Saldo dopo il salvataggio</string>
     <string name="settings_balance_after_save_detail">Mostra quanto resta nella categoria e il saldo del conto quando aggiungi una transazione</string>
     <string name="settings_budget_preferences">Preferenze budget</string>
-    <string name="settings_budget_preferences_detail">Formato numerico e pianificazione</string>
     <string name="settings_budget_rules">Regole del budget</string>
     <string name="settings_budget_rules_detail">Regole per categorizzare le transazioni</string>
     <string name="settings_connected_services">Servizi collegati</string>
@@ -203,7 +196,6 @@
     <string name="settings_manage_payees">Gestisci beneficiari</string>
     <string name="settings_notifications">Notifiche</string>
     <string name="settings_notifications_detail">Problemi di sincronizzazione e modifiche da rivedere</string>
-    <string name="settings_personalize_detail">Sezioni, ordine e obiettivi</string>
     <string name="settings_reset_personalization">Ripristina personalizzazione</string>
     <string name="settings_reset_personalization_detail">Torna alla Home predefinita. I dati del budget non cambiano.</string>
     <string name="settings_section_automation_connections">Automazione e connessioni</string>
@@ -337,17 +329,14 @@
     <string name="transaction_date_undated">Senza data</string>
     <string name="transaction_date_yesterday">Ieri</string>
     <string name="watch_after_unlock">Invia riepilogo solo dopo lo sblocco</string>
-    <string name="watch_after_unlock_detail">Con il blocco app attivo, lo smartwatch riceve i nuovi importi solo dopo lo sblocco di Tandem e fino ad allora mostra Bloccato. Disattiva l’opzione per aggiornarlo anche con la sincronizzazione in background. Un budget crittografato attende sempre lo sblocco.</string>
     <string name="watch_bill_on_glance">Prossima scadenza nel riepilogo</string>
     <string name="watch_bill_on_glance_detail">Mostra la prossima scadenza sotto quanto resta da spendere, oltre che nella pagina delle scadenze.</string>
     <string name="watch_categories_on_glance">Categorie nel riepilogo</string>
     <string name="watch_detail">Lo smartwatch mostra quanto resta da spendere e le prossime scadenze, e aggiunge transazioni tramite Tandem su questo dispositivo. Non effettua l’accesso e non conserva copie del budget.</string>
     <string name="watch_per_day_first">Importo giornaliero in evidenza</string>
-    <string name="watch_per_day_first_detail">Lo smartwatch mostra per primo quanto resta diviso per i giorni rimanenti del mese, ad esempio 93 € al giorno. Disattiva per mostrare prima il totale del mese.</string>
     <string name="watch_pinned">Categorie fissate</string>
     <string name="watch_pinned_empty">Apri il budget una volta per scegliere le categorie.</string>
     <string name="watch_quick_add">Aggiunta rapida dallo smartwatch</string>
-    <string name="watch_quick_add_detail">Un importo, una categoria e, se vuoi, un beneficiario recente, sull’ultimo conto usato. Ogni voce entra nel budget aperto come qualsiasi altra nuova transazione e la Cronologia modifiche indica lo smartwatch. Un budget crittografato le accetta solo dopo lo sblocco in Tandem.</string>
     <string name="watch_quick_add_short">Aggiunta rapida</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">%1$d fissata</item>

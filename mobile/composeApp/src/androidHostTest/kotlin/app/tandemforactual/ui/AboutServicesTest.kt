@@ -36,6 +36,7 @@ class AboutServicesTest {
         assertEquals(
             listOf(
                 "Your Actual server",
+                "Tandem Extension Sync",
                 "Frankfurter",
                 "Yahoo Finance",
                 "CoinLore",

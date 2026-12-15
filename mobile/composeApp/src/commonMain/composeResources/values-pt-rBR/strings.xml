@@ -31,9 +31,6 @@
     <string name="activity_search_remove_filter">Remover %1$s</string>
     <string name="automation_encrypted">Orçamentos criptografados</string>
     <string name="automation_exposed">O que os apps podem adicionar e ver</string>
-    <string name="automation_intro">Permita que apps como o Tasker adicionem transações ou consultem seu orçamento. As duas opções começam desativadas.</string>
-    <string name="automation_intro_assistants">Permita que o Tasker e assistentes adicionem transações ou consultem seu orçamento. As duas opções começam desativadas.</string>
-    <string name="automation_intro_shortcuts">Permita que o app Atalhos e a Siri adicionem transações ou consultem seu orçamento. As duas opções começam desativadas.</string>
     <string name="automation_reads">Consultar saldos</string>
     <string name="automation_reads_alerts">Após a sincronização em segundo plano: categoria acima do orçamento, pagamento agendado para hoje ou falha na sincronização</string>
     <string name="automation_reads_amounts">Disponível para gastar, orçado, gasto e pronto para alocar, no orçamento geral ou por categoria</string>
@@ -56,7 +53,6 @@
     <string name="automation_title">Automação</string>
     <string name="automation_writes">Adicionar transações</string>
     <string name="automation_writes_fields">Valor, beneficiário, categoria, conta, data, anotações e status de confirmação</string>
-    <string name="automation_writes_history">O Histórico de alterações mostra qual app adicionou</string>
     <string name="automation_writes_limit">Nada pode ser alterado ou excluído</string>
     <string name="automation_writes_rules">As regras do Actual são aplicadas a cada transação</string>
     <string name="automation_writes_short">Adição</string>
@@ -120,12 +116,10 @@
     <string name="home_layout_detail">Arraste as seções para escolher a ordem e desative as que não precisar.</string>
     <string name="home_layout_goals">Objetivos e foco</string>
     <string name="home_layout_goals_detail">Mude o que o Início sugere para você</string>
-    <string name="home_layout_minimal_note">No modo Minimalista, as três primeiras seções ficam em destaque e as demais aparecem em Mais para você.</string>
     <string name="home_layout_more_title">Sugestões</string>
     <string name="home_layout_reset">Usar ordem sugerida</string>
     <string name="home_layout_reset_detail">Voltar à ordem sugerida para os seus objetivos</string>
     <string name="home_layout_sections">Seções</string>
-    <string name="home_layout_toggle">Mostrar %1$s no Início</string>
     <string name="home_layout_when_ready">Cada seção só aparece quando tem algo para mostrar.</string>
     <string name="home_month_budgeted">Orçado</string>
     <string name="home_month_income">Receitas</string>
@@ -196,7 +190,6 @@
     <string name="settings_balance_after_save">Saldo após salvar</string>
     <string name="settings_balance_after_save_detail">Mostrar quanto sobra na categoria e o saldo da conta ao adicionar uma transação</string>
     <string name="settings_budget_preferences">Preferências do orçamento</string>
-    <string name="settings_budget_preferences_detail">Formato de números e planejamento</string>
     <string name="settings_budget_rules">Regras do orçamento</string>
     <string name="settings_budget_rules_detail">Regras que categorizam transações automaticamente</string>
     <string name="settings_connected_services">Serviços conectados</string>
@@ -211,7 +204,6 @@
     <string name="settings_manage_payees">Gerenciar beneficiários</string>
     <string name="settings_notifications">Notificações</string>
     <string name="settings_notifications_detail">Falhas de sincronização e alterações para revisar</string>
-    <string name="settings_personalize_detail">Seções, ordem e objetivos</string>
     <string name="settings_reset_personalization">Redefinir personalização</string>
     <string name="settings_reset_personalization_detail">Volta ao Início padrão. Os dados do orçamento não mudam.</string>
     <string name="settings_section_automation_connections">Automação e conexões</string>
@@ -349,17 +341,14 @@
     <string name="transaction_date_undated">Sem data</string>
     <string name="transaction_date_yesterday">Ontem</string>
     <string name="watch_after_unlock">Enviar resumo só após desbloquear</string>
-    <string name="watch_after_unlock_detail">Com o bloqueio do app ativado, o relógio só recebe números atualizados depois que você desbloqueia o Tandem, mostrando Bloqueado até lá. Desative para deixar a sincronização em segundo plano atualizar também. Orçamentos criptografados sempre esperam você desbloquear.</string>
     <string name="watch_bill_on_glance">Próxima conta no resumo</string>
     <string name="watch_bill_on_glance_detail">Mostra a próxima conta abaixo do disponível para gastar, além da tela de contas.</string>
     <string name="watch_categories_on_glance">Categorias no resumo</string>
     <string name="watch_detail">O relógio mostra quanto há disponível para gastar e suas próximas contas, além de registrar transações pelo Tandem neste aparelho. Ele não faz login nem guarda uma cópia do seu orçamento.</string>
     <string name="watch_per_day_first">Destacar o valor por dia</string>
-    <string name="watch_per_day_first_detail">O relógio mostra primeiro o valor restante dividido pelos dias que faltam no mês, como R$ 93 por dia. Desative para destacar o total do mês.</string>
     <string name="watch_pinned">Categorias fixadas</string>
     <string name="watch_pinned_empty">Abra o orçamento uma vez para escolher as categorias.</string>
     <string name="watch_quick_add">Adição rápida pelo relógio</string>
-    <string name="watch_quick_add_detail">Informe um valor, uma categoria e, se quiser, um favorecido recente, na última conta usada. Cada lançamento vai para o orçamento aberto como qualquer outra transação, e o Histórico de alterações indica que veio do relógio. Em orçamentos criptografados, eles só entram depois que você desbloqueia no Tandem.</string>
     <string name="watch_quick_add_short">Adição rápida</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">%1$d fixada</item>

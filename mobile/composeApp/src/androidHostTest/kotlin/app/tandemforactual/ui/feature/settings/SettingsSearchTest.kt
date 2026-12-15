@@ -3,9 +3,16 @@ package app.tandemforactual.ui.feature.settings
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_automatic_section
+import app.tandemforactual.ui.generated.resources.backup_encrypt
+import app.tandemforactual.ui.generated.resources.backup_now
+import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.settings_export_backup
+import app.tandemforactual.ui.generated.resources.settings_receipts_backups
+import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
 import app.tandemforactual.ui.generated.resources.settings_section_privacy
 import kotlin.test.Test
@@ -78,6 +85,23 @@ class SettingsSearchTest {
         val noBudget = settingsIndex(includeWatch = false, includeReceipts = false).mapNotNull { it.route }
         assertFalse(AppRoute.RECEIPT_PHOTOS in noBudget)
         assertTrue(AppRoute.BUDGET_PREFERENCES in noBudget)
+    }
+
+    @Test
+    fun settingsInsideAPageAreFoundByTheirOwnNameUnderThatPage() {
+        val index = settingsIndex(includeWatch = false)
+        assertEquals(
+            listOf(
+                Res.string.backup_now,
+                Res.string.backup_automatic_section,
+                Res.string.backup_encrypt,
+                Res.string.backup_restore_from_file,
+            ),
+            index.filter { it.route == AppRoute.EXPORT && it.section == Res.string.settings_export_backup }.map { it.title },
+        )
+        val receipts = index.single { it.title == Res.string.settings_receipts_backups }
+        assertEquals(Res.string.settings_receipts_title, receipts.section)
+        assertEquals(AppRoute.RECEIPT_PHOTOS, receipts.route)
     }
 
     @Test
