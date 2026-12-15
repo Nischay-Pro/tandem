@@ -13,7 +13,7 @@ and does not handle budget edits.)
 - **Syncing** (**Sending** in history): Tandem is sending the change to Actual.
 - **Status unknown** (**Unconfirmed** on a transaction): Tandem sent the change but didn't get a final answer. It may already be in Actual. Check its status before trying again. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm).
 - **Needs review**: Actual changed or removed the same record while this edit was waiting. Compare the versions and choose what to keep. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict).
-- **Rejected** (**Change rejected**): Actual didn't apply the change and kept the previous value. Open it to see why. See [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
+- **Rejected** (**Change rejected**): the change wasn't applied, either because Actual refused it or because Tandem's own checks stopped it on this device, and the previous value stays. Open it to see why. See [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
 - **Saved** or **Sent**: Actual confirmed the change.
 - **Discarded**: the change was removed from this device before it reached Actual.
 - **Undone**: you removed it yourself.

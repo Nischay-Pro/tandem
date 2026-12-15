@@ -14,14 +14,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowHit
+import app.tandemforactual.data.flow.FlowSort
 import app.tandemforactual.data.flow.SankeyCard
 import app.tandemforactual.data.flow.SankeyMode
+import app.tandemforactual.data.flow.foldThinNodes
 import app.tandemforactual.data.flow.sankeyCard
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -65,12 +68,14 @@ internal fun SankeyCardView(
 
                 else -> {
                     val format = MoneyFlowFormat(displaySettings, hideAmounts, result.meta.showPercentages)
-                    val words = moneyFlowWords(flow, format)
-                    var selection by remember(flow) { mutableStateOf<FlowHit?>(null) }
+                    val perGroup = result.meta.sort != FlowSort.GLOBAL
+                    val shown = remember(flow, perGroup) { foldThinNodes(flow, THIN_NODE_SHARE, perGroup) }
+                    val words = moneyFlowWords(shown, format)
+                    var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
                     val window = sankeyCardWindow(result)
                     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                        MoneyFlowChart(flow, words, selection, { selection = it }, CARD_CHART_HEIGHT)
-                        MoneyFlowSelection(flow, words, selection, format, { filters -> onOpenActivity(filters, window) })
+                        MoneyFlowChart(shown, words, selection, { selection = it }, CARD_CHART_HEIGHT)
+                        MoneyFlowSelection(shown, words, selection, format, { filters -> onOpenActivity(filters, window) })
                     }
                 }
             }

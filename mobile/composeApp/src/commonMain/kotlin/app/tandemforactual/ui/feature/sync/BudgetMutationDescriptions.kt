@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
@@ -178,8 +180,13 @@ private fun budgetMoneyChangeTitle(
     mobileSession: TandemMobileSession,
 ): String? {
     val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
+    val toBudget = stringResource(Res.string.budget_to_budget)
     val categoryName: (String?) -> String = { id ->
-        id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
+        if (id == TO_BUDGET_ID) {
+            toBudget
+        } else {
+            id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
+        }
     }
     val payload = change.payload
     val month = change.month

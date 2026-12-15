@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
@@ -9,6 +10,8 @@ import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_ASSIGNMENTS
 import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NOTE_AMOUNT_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.uiText
@@ -97,17 +100,7 @@ internal suspend fun BudgetEdits.applyBudgetTemplate(
         "budget-$month",
         buildJsonObject {
             put(MONTH_FIELD, month)
-            put(
-                ASSIGNMENTS_FIELD,
-                JsonArray(
-                    assignments.map { (categoryId, amountMinor) ->
-                        buildJsonObject {
-                            put(CATEGORY_ID_FIELD, categoryId)
-                            put(AMOUNT_MINOR_FIELD, amountMinor)
-                        }
-                    },
-                ),
-            )
+            put(ASSIGNMENTS_FIELD, assignmentsJson(assignments))
         },
         encryptionPassword,
     )
@@ -152,6 +145,7 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
     toCategoryId: String,
     amountMinor: Long,
     encryptionPassword: String?,
+    noteAmount: String? = null,
 ): Boolean {
     if (fromCategoryId == toCategoryId || amountMinor <= 0L) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_move_money_invalid)
@@ -167,10 +161,43 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
             put(FROM_CATEGORY_ID_FIELD, fromCategoryId)
             put(TO_CATEGORY_ID_FIELD, toCategoryId)
             put(AMOUNT_MINOR_FIELD, amountMinor)
+            noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
         },
         encryptionPassword,
     )
 }
+
+/**
+ * Queues the undo of [moved], which flows back from its destination to its source: each category gets back exactly what
+ * it had assigned before, so it can't be refused for what's available now. To budget has no assigned amount to restore.
+ */
+internal suspend fun BudgetEdits.undoBudgetMoneyMove(
+    budgetId: String,
+    month: String,
+    moved: MovedMoney,
+    encryptionPassword: String?,
+): Boolean =
+    queue.enqueueOfflineBudgetMutation(
+        budgetId,
+        BudgetReorderKind.MOVE_BUDGET_MONEY,
+        "${moved.toCategoryId}:${moved.fromCategoryId}",
+        "budget-$month",
+        buildJsonObject {
+            put(MONTH_FIELD, month)
+            put(FROM_CATEGORY_ID_FIELD, moved.toCategoryId)
+            put(TO_CATEGORY_ID_FIELD, moved.fromCategoryId)
+            put(AMOUNT_MINOR_FIELD, moved.amount)
+            moved.noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
+            put(
+                ASSIGNMENTS_FIELD,
+                assignmentsJson(
+                    listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)
+                        .filter { it.first != TO_BUDGET_ID },
+                ),
+            )
+        },
+        encryptionPassword,
+    )
 
 internal suspend fun BudgetEdits.setBudgetType(
     budgetId: String,
@@ -184,6 +211,16 @@ internal suspend fun BudgetEdits.setBudgetType(
         "budget-type",
         buildJsonObject { put(TYPE_FIELD, type) },
         encryptionPassword,
+    )
+
+private fun assignmentsJson(assignments: List<Pair<String, Long>>) =
+    JsonArray(
+        assignments.map { (categoryId, amountMinor) ->
+            buildJsonObject {
+                put(CATEGORY_ID_FIELD, categoryId)
+                put(AMOUNT_MINOR_FIELD, amountMinor)
+            }
+        },
     )
 
 /** Actual runs on JavaScript, which keeps whole numbers exact only up to `Number.MAX_SAFE_INTEGER`. */

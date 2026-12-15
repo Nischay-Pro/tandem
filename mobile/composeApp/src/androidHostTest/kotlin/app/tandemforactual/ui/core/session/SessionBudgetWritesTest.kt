@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -184,13 +185,22 @@ class SessionBudgetWritesTest {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 val target = BudgetMonthTarget("budget-1", "2026-11", null)
 
-                val move = MoneyMove.Between("category-1", "category-2", 250)
+                val move = MoneyMove.Between("category-1", "category-2", 250, 250, -8_600, "$2.50")
                 assertTrue(session.applyMoneyMove(target, move))
-                assertTrue(session.applyMoneyMove(target, move.reversed()))
+                assertTrue(session.applyMoneyMove(target, move.undo()))
+                val restored = session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")
+                assertEquals(250L, restored["category-1"])
+                assertEquals(-8_600L, restored["category-2"])
+                val toBudget = MoneyMove.Between("category-1", TO_BUDGET_ID, 100, 9_000, 0, "$1.00")
+                assertTrue(session.applyMoneyMove(target, toBudget))
+                assertTrue(session.applyMoneyMove(target, toBudget.undo()))
+                val restoredFromToBudget = session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")
+                assertEquals(9_000L, restoredFromToBudget["category-1"])
+                assertNull(restoredFromToBudget[TO_BUDGET_ID])
                 val assign = MoneyMove.SetAssigned("category-1", 12_500, 10_000)
                 assertTrue(session.applyMoneyMove(target, assign))
                 assertEquals(12_500L, session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")["category-1"])
-                assertTrue(session.applyMoneyMove(target, assign.reversed()))
+                assertTrue(session.applyMoneyMove(target, assign.undo()))
                 assertEquals(10_000L, session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")["category-1"])
                 assertTrue(session.restoreHeldAmount(target, 500))
                 assertTrue(session.restoreHeldAmount(target, 0))

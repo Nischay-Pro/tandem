@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core
 
+import app.tandemforactual.data.actual.ACTUAL_TO_BUDGET_ID
 import app.tandemforactual.watch.HIDDEN_AMOUNT as WATCH_HIDDEN_AMOUNT
 
 internal const val MONTHS_PER_YEAR = 12
@@ -71,7 +72,7 @@ internal const val OTHER_CATEGORY_CHART_ID = "__tandem_report_other__"
 internal const val EMPTY_BUDGET = "files/empty-budget.sqlite"
 
 /** Stands for To budget on either side of Move money. */
-internal const val TO_BUDGET_ID = "to-budget"
+internal const val TO_BUDGET_ID = ACTUAL_TO_BUDGET_ID
 
 internal const val UNSELECTED_GROUP_DELETE_DESTINATION = "__choose_group_delete_destination__"
 
@@ -384,6 +385,7 @@ internal const val MATCH_ID_FIELD = "matchId"
 internal const val MONTH_FIELD = "month"
 internal const val NAME_FIELD = "name"
 internal const val NOTES_FIELD = "notes"
+internal const val NOTE_AMOUNT_FIELD = "noteAmount"
 internal const val NOTE_FIELD = "note"
 internal const val NUM1_FIELD = "num1"
 internal const val NUM2_FIELD = "num2"
@@ -546,3 +548,6 @@ internal const val COMPACT_DATE_LENGTH = 8
 internal const val COMPACT_MONTH_END = 6
 internal val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 internal const val SCHEME_SEPARATOR = "://"
+
+/** Money flow charts fold nodes smaller than this share of the flow into Other, so every bar is thick enough to label. */
+internal const val THIN_NODE_SHARE = 0.02

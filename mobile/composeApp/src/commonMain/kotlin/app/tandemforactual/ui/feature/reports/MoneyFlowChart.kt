@@ -18,12 +18,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -34,47 +36,26 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.flow.FlowBand
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowLayout
-import app.tandemforactual.data.flow.FlowLayoutSpec
 import app.tandemforactual.data.flow.MoneyFlow
-import app.tandemforactual.data.flow.layoutMoneyFlow
-import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.theme.TandemMotion
-import app.tandemforactual.ui.design.theme.TandemPalette
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlin.math.roundToInt
 
-/** A laid-out flow with each node's measured label and colour, kept between frames. */
-private class FlowGeometry(
-    val layout: FlowLayout,
-    val labels: Map<String, TextLayoutResult>,
-    val colors: Map<String, Color>,
-)
-
 /**
- * A Sankey chart of [flow]: curved ribbons between node bars, every label wrapped in full beside its bar. Columns
- * keep a readable width, so a flow with many columns scrolls sideways on a narrow screen, and the chart grows taller
- * than [minHeight] when its labels need the room. Tapping a node or ribbon selects it; tapping it again clears it.
+ * A Sankey chart of [flow]: curved ribbons between node bars, every label wrapped in full beside or above its bar and
+ * never over a ribbon's end. The chart fits the width it has, scrolling sideways only when a word wouldn't fit, and
+ * grows taller than [minHeight] when its labels need the room. Tapping a node or ribbon selects it; again clears it.
  */
 @Composable
 internal fun MoneyFlowChart(
@@ -97,84 +78,30 @@ internal fun MoneyFlowChart(
     val density = LocalDensity.current
     val path = remember { Path() }
     BoxWithConstraints(modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
-        val columns =
-            flow.nodes
-                .map { it.layer }
-                .distinct()
-                .size
-                .coerceAtLeast(1)
-        val width = maxOf(maxWidth, MIN_COLUMN_WIDTH * columns)
+        val available = with(density) { maxWidth.toPx() }
         val geometry =
-            remember(flow, words, width, minHeight, density, palette) {
-                flowGeometry(flow, words, measurer, density, palette, with(density) { Size(width.toPx(), minHeight.toPx()) })
+            remember(flow, words, available, minHeight, density, palette) {
+                flowGeometry(flow, words, measurer, density, palette, Size(available, with(density) { minHeight.toPx() }))
             }
         val related = remember(flow, focus) { flow.related(focus) }
-        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            Box(Modifier.size(width, with(density) { geometry.layout.height.toDp() })) {
+        val size = with(density) { DpSize(geometry.layout.width.toDp(), geometry.layout.height.toDp()) }
+        Box(Modifier.fillMaxWidth().clipToBounds().horizontalScroll(rememberScrollState())) {
+            Box(Modifier.size(size)) {
                 MoneyFlowSemantics(flow, geometry.layout, words, selection, onSelect)
                 Canvas(
-                    Modifier.size(width, with(density) { geometry.layout.height.toDp() }).pointerInput(geometry, selection) {
+                    Modifier.size(size).pointerInput(geometry, selection) {
                         detectTapGestures { offset ->
                             val hit = geometry.layout.hit(offset.x, offset.y, TAP_SLOP.toPx())
                             onSelect(if (hit == selection) null else hit)
                         }
                     },
                 ) {
-                    drawMoneyFlow(flow, geometry, related, emphasis, reveal.value, path, palette)
+                    drawMoneyFlow(geometry, related, FlowFrame(emphasis, reveal.value), path)
                 }
             }
         }
     }
 }
-
-private fun flowGeometry(
-    flow: MoneyFlow,
-    words: MoneyFlowWords,
-    measurer: TextMeasurer,
-    density: Density,
-    palette: TandemPalette,
-    size: Size,
-): FlowGeometry =
-    with(density) {
-        val columns =
-            flow.nodes
-                .map { it.layer }
-                .distinct()
-                .size
-                .coerceAtLeast(1)
-        val labelWidth = (size.width / columns - NODE_WIDTH.toPx() - LABEL_PADDING.toPx() * 3).roundToInt().coerceAtLeast(1)
-        val style =
-            TextStyle(
-                fontSize = TandemTypography.caption,
-                lineHeight = TandemTypography.tightLineHeight,
-                fontFeatureSettings = TABULAR_NUMERALS,
-            )
-        val labels =
-            flow.nodes.associate { node ->
-                node.id to measurer.measure(labelText(words, node.id, palette), style, constraints = Constraints(maxWidth = labelWidth))
-            }
-        val spec =
-            FlowLayoutSpec(
-                width = size.width,
-                height = size.height,
-                nodeWidth = NODE_WIDTH.toPx(),
-                nodeGap = NODE_GAP.toPx(),
-                minBarHeight = MIN_BAR.toPx(),
-                labelHeights = labels.mapValues { it.value.size.height + LABEL_PADDING.toPx() * 2 },
-            )
-        FlowGeometry(layoutMoneyFlow(flow, spec), labels, flow.nodes.associate { it.id to flowColor(flow, it, palette) })
-    }
-
-private fun labelText(
-    words: MoneyFlowWords,
-    id: String,
-    palette: TandemPalette,
-): AnnotatedString =
-    buildAnnotatedString {
-        withStyle(SpanStyle(color = palette.text, fontWeight = FontWeight.SemiBold)) { append(words.names.getValue(id)) }
-        append("\n")
-        withStyle(SpanStyle(color = palette.muted)) { append(words.values.getValue(id)) }
-    }
 
 /** The last selection, kept while its highlight fades out after it's cleared. */
 private class FocusHolder(
@@ -204,28 +131,31 @@ private fun MoneyFlow.related(focus: FlowHit?): FlowRelated =
         }
     }
 
+/** How far a selection's highlight and the chart's entrance have got. */
+private class FlowFrame(
+    val emphasis: Float,
+    val reveal: Float,
+)
+
 private fun DrawScope.drawMoneyFlow(
-    flow: MoneyFlow,
     geometry: FlowGeometry,
     related: FlowRelated,
-    emphasis: Float,
-    reveal: Float,
+    frame: FlowFrame,
     path: Path,
-    palette: TandemPalette,
 ) {
-    val eased = TandemMotion.movementEasing.transform(reveal)
+    val eased = TandemMotion.movementEasing.transform(frame.reveal)
     val layout = geometry.layout
     clipRect(right = size.width * eased) {
         layout.bands.forEach { band ->
-            val color = geometry.colors.getValue(flow.bandColorNode(flow.links[band.link]).id)
-            val alpha = mix(BAND_ALPHA, if (band.link in related.links) BAND_FOCUS_ALPHA else BAND_DIM_ALPHA, emphasis)
+            val alpha = mix(BAND_ALPHA, if (band.link in related.links) BAND_FOCUS_ALPHA else BAND_DIM_ALPHA, frame.emphasis)
             path.ribbon(band, MIN_RIBBON.toPx())
-            drawPath(path, color.copy(alpha = alpha))
+            drawPath(path, geometry.brushes.getValue(band.link), alpha = alpha)
         }
     }
     val corner = CornerRadius(BAR_CORNER.toPx())
+    val halo = Stroke(width = HALO.toPx(), join = StrokeJoin.Round)
     layout.nodes.forEach { box ->
-        val dim = mix(1f, if (box.id in related.nodes) 1f else NODE_DIM_ALPHA, emphasis)
+        val dim = mix(1f, if (box.id in related.nodes) 1f else NODE_DIM_ALPHA, frame.emphasis)
         val bar = (box.bottom - box.top) * eased
         val middle = (box.top + box.bottom) / 2f
         drawRoundRect(
@@ -234,16 +164,9 @@ private fun DrawScope.drawMoneyFlow(
             Size(layout.nodeWidth, bar),
             corner,
         )
-        val label = geometry.labels.getValue(box.id)
-        val padding = LABEL_PADDING.toPx()
-        val topLeft = Offset(box.left + layout.nodeWidth + padding * 2, box.center - label.size.height / 2f)
-        drawRoundRect(
-            palette.surface.copy(alpha = LABEL_BACKDROP_ALPHA * eased),
-            topLeft - Offset(padding, padding),
-            Size(label.size.width + padding * 2, label.size.height + padding * 2),
-            corner,
-        )
-        drawText(label, topLeft = topLeft, alpha = eased * dim)
+        val topLeft = Offset(box.label.left, box.label.top)
+        drawText(geometry.halos.getValue(box.id), topLeft = topLeft, alpha = eased, drawStyle = halo)
+        drawText(geometry.labels.getValue(box.id), topLeft = topLeft, alpha = eased * dim)
     }
 }
 
@@ -280,22 +203,22 @@ private fun MoneyFlowSemantics(
     val density = LocalDensity.current
     layout.nodes.forEach { box ->
         val hit = FlowHit.Node(box.id)
+        val target = layout.target(box, 0f)
         Box(
             Modifier
-                .offset { IntOffset(box.left.roundToInt(), box.slotTop.roundToInt()) }
-                .size(with(density) { layout.pitch.toDp() }, with(density) { (box.slotBottom - box.slotTop).toDp() })
+                .offset { IntOffset(target.left.roundToInt(), target.top.roundToInt()) }
+                .size(with(density) { DpSize((target.right - target.left).toDp(), (target.bottom - target.top).toDp()) })
                 .flowSemantics(words.nodeDescriptions.getValue(box.id), selection == hit) { onSelect(if (selection == hit) null else hit) },
         )
     }
+    val targetSize = with(density) { BAND_TARGET.toPx() }
     flow.links.indices.forEach { index ->
-        val band = layout.bands.firstOrNull { it.link == index } ?: return@forEach
+        val target = layout.bandTarget(index, targetSize) ?: return@forEach
         val hit = FlowHit.Link(index)
-        val x = (band.x0 + band.x1) / 2f
-        val y = band.topAt(x) + band.thickness / 2f
         Box(
             Modifier
-                .offset { IntOffset((x - BAND_TARGET.toPx() / 2f).roundToInt(), (y - BAND_TARGET.toPx() / 2f).roundToInt()) }
-                .size(BAND_TARGET)
+                .offset { IntOffset(target.left.roundToInt(), target.top.roundToInt()) }
+                .size(with(density) { DpSize((target.right - target.left).toDp(), (target.bottom - target.top).toDp()) })
                 .flowSemantics(words.bandDescriptions[index], selection == hit) { onSelect(if (selection == hit) null else hit) },
         )
     }
@@ -316,17 +239,12 @@ private fun Modifier.flowSemantics(
         }
     }
 
-private val MIN_COLUMN_WIDTH = 112.dp
-private val NODE_WIDTH = 10.dp
-private val NODE_GAP = 8.dp
-private val MIN_BAR = 3.dp
 private val MIN_RIBBON = 1.dp
-private val BAR_CORNER = 3.dp
-private val LABEL_PADDING = 3.dp
+private val BAR_CORNER = 2.dp
+private val HALO = 3.dp
 private val TAP_SLOP = 6.dp
 private val BAND_TARGET = 24.dp
-private const val BAND_ALPHA = 0.38f
-private const val BAND_FOCUS_ALPHA = 0.72f
-private const val BAND_DIM_ALPHA = 0.1f
+private const val BAND_ALPHA = 0.3f
+private const val BAND_FOCUS_ALPHA = 0.6f
+private const val BAND_DIM_ALPHA = 0.08f
 private const val NODE_DIM_ALPHA = 0.35f
-private const val LABEL_BACKDROP_ALPHA = 0.82f
