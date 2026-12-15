@@ -61,9 +61,14 @@ class RuleApplyOfferTest {
             offer.offer(body) { done++ }
             assertEquals(listOf("t1", "t2"), offer.request?.ids)
             assertEquals(2, done)
+            assertEquals(true, offer.request?.searchedAll)
             offer.finish()
             assertNull(offer.request)
             assertEquals(3, done)
+
+            val partial = ApplyRuleOffer({ false }) { listOf("t1") }
+            partial.offer(body) { done++ }
+            assertEquals(false, partial.request?.searchedAll)
         }
 
     @Test

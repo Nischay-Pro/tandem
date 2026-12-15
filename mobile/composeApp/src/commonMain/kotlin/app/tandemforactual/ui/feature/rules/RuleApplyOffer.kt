@@ -12,7 +12,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.RULE_PREVIEW_WINDOW
 import app.tandemforactual.data.store.BulkTransactionEdit
+import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.ACTIONS_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -22,10 +24,12 @@ import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.SET_OPERATOR
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
+import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -33,14 +37,18 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.rules_apply_matches
 import app.tandemforactual.ui.generated.resources.rules_apply_matches_message
 import app.tandemforactual.ui.generated.resources.rules_apply_matches_title
+import app.tandemforactual.ui.generated.resources.rules_apply_newest_only
 import app.tandemforactual.ui.generated.resources.rules_apply_not_now
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -75,10 +83,12 @@ internal class RuleApplyRequest(
     val ids: List<String>,
     val edits: List<BulkTransactionEdit>,
     val onDone: () -> Unit,
+    val searchedAll: Boolean = true,
 )
 
 /** After a rule is saved, offers to apply it to the transactions it matches, as Actual does. */
 internal class ApplyRuleOffer(
+    private val searchesAll: suspend () -> Boolean = { true },
     private val find: suspend (JsonObject) -> List<String>,
 ) {
     var request by mutableStateOf<RuleApplyRequest?>(null)
@@ -91,7 +101,7 @@ internal class ApplyRuleOffer(
     ) {
         val edits = body.ruleBulkEdits()
         val ids = if (edits == null) emptyList() else find(body)
-        if (edits == null || ids.isEmpty()) onDone() else request = RuleApplyRequest(ids, edits, onDone)
+        if (edits == null || ids.isEmpty()) onDone() else request = RuleApplyRequest(ids, edits, onDone, searchesAll())
     }
 
     fun finish() {
@@ -109,7 +119,7 @@ internal fun rememberApplyRuleOffer(
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val offer =
         remember(state.selectedBudgetId) {
-            ApplyRuleOffer { body ->
+            ApplyRuleOffer({ transactionCount(mobileSession, state.selectedBudgetId) <= RULE_PREVIEW_WINDOW }) { body ->
                 mobileSession.insights
                     .previewRule(state.selectedBudgetId, body, password, Int.MAX_VALUE)
                     .orEmpty()
@@ -118,18 +128,25 @@ internal fun rememberApplyRuleOffer(
         }
     val scope = rememberCoroutineScope()
     val request = offer.request ?: return offer
-    ApplyRuleDialog(request.ids.size, onDismiss = offer::finish) {
+    val verb = uiText(Res.string.rules_applied)
+    ApplyRuleDialog(request.ids.size, request.searchedAll, onDismiss = offer::finish) {
         scope.launch {
-            request.edits.forEach { mobileSession.transactions.applyBulkEdit(state.selectedBudgetId, request.ids, it) }
+            mobileSession.transactions.applyBulkEdits(state.selectedBudgetId, request.ids, request.edits, verb)
             offer.finish()
         }
     }
     return offer
 }
 
+private suspend fun transactionCount(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+): Long = mobileSession.repository?.countVisibleRecords(budgetId, TRANSACTION_RECORD) ?: 0L
+
 @Composable
 private fun ApplyRuleDialog(
     count: Int,
+    searchedAll: Boolean,
     onDismiss: () -> Unit,
     onApply: () -> Unit,
 ) {
@@ -156,6 +173,12 @@ private fun ApplyRuleDialog(
             },
         ) {
             BodyText(stringResource(Res.string.rules_apply_matches_message))
+            if (!searchedAll) {
+                InlineMessage(
+                    stringResource(Res.string.rules_apply_newest_only, formatInteger(RULE_PREVIEW_WINDOW)),
+                    InlineMessageKind.INFO,
+                )
+            }
         }
     }
 }

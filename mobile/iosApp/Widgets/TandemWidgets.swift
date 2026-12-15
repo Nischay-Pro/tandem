@@ -287,7 +287,7 @@ struct UpcomingBillsWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Upcoming schedules")
-        .description("See the bills due in the next two weeks.")
+        .description("See the schedules due in the next two weeks.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }

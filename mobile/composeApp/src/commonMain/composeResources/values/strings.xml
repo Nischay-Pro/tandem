@@ -4017,12 +4017,14 @@
     <string name="rules_amount_sign_hint">Use a minus sign for money out, or choose Money out as the field.</string>
     <string name="rules_any_match">Any match</string>
     <string name="rules_any_match_detail">One matching condition is enough.</string>
+    <string name="rules_applied">Rule applied</string>
     <plurals name="rules_apply_matches">
         <item quantity="one">Apply to %1$s transaction</item>
         <item quantity="other">Apply to %1$s transactions</item>
     </plurals>
     <string name="rules_apply_matches_message">The rule changes new transactions from now on. It can also change the transactions it already matches.</string>
     <string name="rules_apply_matches_title">Apply this rule now?</string>
+    <string name="rules_apply_newest_only">Only the newest %1$s transactions were checked, so older ones that match stay as they are.</string>
     <string name="rules_apply_not_now">Not now</string>
     <string name="rules_choose">Choose</string>
     <string name="rules_choose_another">Choose another</string>
