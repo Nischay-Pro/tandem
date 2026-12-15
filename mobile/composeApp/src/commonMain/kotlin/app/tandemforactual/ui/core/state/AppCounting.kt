@@ -2,9 +2,12 @@ package app.tandemforactual.ui.core.state
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.counting.CountedBalances
 import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.counting.CountedRows
@@ -24,6 +27,7 @@ import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -154,6 +158,12 @@ internal fun rememberBuiltCounting(
     val budgetId = state.selectedBudgetId
     val holder = mobileSession.counting
     val today = rememberTodayIsoDate()
+    val accounts =
+        remember(mobileSession, budgetId) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                mobileSession.budgetQueue.accountRecordsWithQueuedEdits(budgetId, mobileSession.accountRecords)
+            }
+        }.value
     val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId)
     val inputs =
         CountingInputs(
@@ -163,7 +173,7 @@ internal fun rememberBuiltCounting(
                 mobileSession.categoryRecords,
                 mobileSession.categoryGroupRecords,
                 mobileSession.payeeRecords,
-                mobileSession.accountRecords,
+                accounts,
             ),
             mobileSession.planning.accountCurrencies,
             state.budgetCurrencyCode,

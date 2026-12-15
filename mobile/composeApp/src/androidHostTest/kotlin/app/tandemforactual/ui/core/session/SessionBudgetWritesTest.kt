@@ -15,7 +15,7 @@ import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.budget.accountRecordsWithPendingCreates
+import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
@@ -259,7 +259,7 @@ class SessionBudgetWritesTest {
                 assertEquals(
                     "Travel card",
                     session.budgetQueue
-                        .accountRecordsWithPendingCreates("budget-1", emptyList())
+                        .accountRecordsWithQueuedEdits("budget-1", emptyList())
                         .single()
                         .displayName,
                 )
