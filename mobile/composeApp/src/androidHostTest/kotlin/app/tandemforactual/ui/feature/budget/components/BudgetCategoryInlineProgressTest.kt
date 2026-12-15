@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,10 +23,12 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class BudgetCategoryInlineProgressTest {
@@ -134,6 +137,23 @@ class BudgetCategoryInlineProgressTest {
             bars.map { it[SemanticsProperties.ProgressBarRangeInfo] },
         )
         assertEquals(List(bars.size) { null }, bars.map { it.getOrNull(SemanticsProperties.ContentDescription) })
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun ringStaysBesideTheTitleWhenTheAssignedAndSpentLineIsLong() {
+        val state = AppState().apply { budgetCategoryStyle = BudgetCategoryStyle.RINGS }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column(Modifier.width(340.dp)) {
+                    BudgetCategoryCard(state, LiveCategorySummary("rent", "Rent", 1_850_00, -1_850_00, 0), compact = false) {}
+                }
+            }
+        }
+
+        val ring = composeTestRule.onNodeWithContentDescription("100% spent", useUnmergedTree = true).getBoundsInRoot()
+        val assigned = composeTestRule.onNodeWithText("Assigned", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(ring.top < assigned.bottom, "ring at ${ring.top} sits under the Assigned line ending at ${assigned.bottom}")
     }
 
     @Test

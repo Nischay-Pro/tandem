@@ -6,8 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -214,14 +212,13 @@ private fun BudgetCategoryListCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryAssignedAndSpent(
     state: AppState,
     category: LiveCategorySummary,
     words: BudgetCategoryWords,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+    WrappingPieces(TandemSpacing.xxSmall) {
         words.plan?.let { plan ->
             Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                 Text(stringResource(plan), color = tandemPalette.muted, fontSize = TandemTypography.caption)
