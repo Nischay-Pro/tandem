@@ -10,11 +10,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +28,8 @@ import androidx.compose.ui.semantics.Role
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -29,6 +37,9 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
+import app.tandemforactual.ui.feature.activity.components.SaveActivitySearchSheet
+import app.tandemforactual.ui.feature.activity.components.SaveActivitySearchState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
 import com.composables.icons.lucide.CalendarDays
@@ -44,6 +55,8 @@ import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Zap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -179,5 +192,40 @@ internal fun ActivitySearchQuickFilter(
             tint = palette.accent,
         )
         Text(label, color = palette.text, fontSize = TandemTypography.caption)
+    }
+}
+
+/** Clears the selection and returns to the top when the query or filters change, so new suggestions are in view. */
+@Composable
+internal fun SearchQueryChangedEffect(
+    search: String,
+    filters: List<ActivitySearchFilter>,
+    selection: ActivitySelectionState,
+    resultsListState: LazyListState,
+) {
+    var shownQuery by remember { mutableStateOf(search to filters) }
+    LaunchedEffect(search, filters) {
+        selection.clear()
+        if (shownQuery != (search to filters)) {
+            shownQuery = search to filters
+            resultsListState.scrollToItem(0)
+        }
+    }
+}
+
+@Composable
+internal fun ActivitySaveSearchSheet(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    saveSearch: SaveActivitySearchState,
+    search: String,
+    filters: List<ActivitySearchFilter>,
+) {
+    val savedSearches = mobileSession.planning.savedSearches
+    SaveActivitySearchSheet(saveSearch) { name ->
+        val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
+        val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
+        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
     }
 }
