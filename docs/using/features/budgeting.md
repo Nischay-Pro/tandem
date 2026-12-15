@@ -87,7 +87,7 @@ Tandem fills the sheet in for you. If the category is overspent, it moves money 
 
 Moving from or to **To budget** only changes the category's assigned amount.
 
-Like Actual, a move between two categories adds a line such as "- Reassigned 136.00 from Household → Car maintenance on December 15" to the month's note. **Undo** on the notice puts both categories back to exactly what they had assigned before and takes that line back out of the note, even if the category the money came back to has less available now.
+Like Actual, every move, including one to or from **To budget**, adds a line to the selected month's note, such as "- Reassigned $136.00 from Household → Car maintenance on December 15" or "- Reassigned $20.00 from Groceries → To Budget on December 15". The amount uses the budget's currency and number format, like the rest of the app. **Undo** on the notice puts each category back to exactly what it had assigned before and takes that line back out of the note. It works even if the category the money went to has spent some of it since, so it no longer has that much available.
 
 ### Hold for next month
 

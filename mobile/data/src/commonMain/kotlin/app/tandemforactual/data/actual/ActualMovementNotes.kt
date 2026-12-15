@@ -18,30 +18,29 @@ private val MONTH_NAMES =
         "December",
     )
 
-/** Actual's `addMovementNotes`: appends a "Reassigned" line to the month's budget note. */
+/** Actual's `addMovementNotes`: appends a "Reassigned" line for [moved] to the month's budget note. */
 internal fun ActualBudgetEdits.addMovementNote(
     month: String,
-    amount: Long,
-    fromCategoryId: String,
-    toCategoryId: String,
+    moved: MovedMoney,
 ) {
     val day = today()
     val displayDay = "${MONTH_NAMES[day.substring(5, 7).toInt() - 1]} ${day.substring(8, 10)}"
     val existing = monthNote(month)?.takeIf { it.isNotEmpty() }
-    val line = "${movementLineStart(amount, fromCategoryId, toCategoryId)}$displayDay"
+    val line = "${movementLineStarts(moved).first()}$displayDay"
     writer.update("notes", ActualNoteIds.month(month), mapOf("note" to "${existing?.let { "$it\n" }.orEmpty()}$line"))
 }
 
-/** Takes the last Reassigned line [addMovementNote] wrote for this move, on any day, back out of the month's note. */
+/**
+ * Takes the last Reassigned line for [moved], on any day, back out of the month's note: the one Tandem wrote with the app's
+ * amount format, or one in Actual's own format.
+ */
 internal fun ActualBudgetEdits.removeMovementNote(
     month: String,
-    amount: Long,
-    fromCategoryId: String,
-    toCategoryId: String,
+    moved: MovedMoney,
 ) {
     val lines = monthNote(month)?.split("\n") ?: return
-    val start = movementLineStart(amount, fromCategoryId, toCategoryId)
-    val index = lines.indexOfLast { it.startsWith(start) }
+    val starts = movementLineStarts(moved)
+    val index = lines.indexOfLast { line -> starts.any { line.startsWith(it) } }
     if (index < 0) return
     writer.update("notes", ActualNoteIds.month(month), mapOf("note" to lines.filterIndexed { i, _ -> i != index }.joinToString("\n")))
 }
@@ -49,16 +48,17 @@ internal fun ActualBudgetEdits.removeMovementNote(
 private fun ActualBudgetEdits.monthNote(month: String): String? =
     db.first("SELECT note FROM notes WHERE id = ?", ActualNoteIds.month(month))?.get("note") as String?
 
-private fun ActualBudgetEdits.movementLineStart(
-    amount: Long,
-    fromCategoryId: String,
-    toCategoryId: String,
-): String {
+/** How a Reassigned line for [moved] starts: with its [MovedMoney.noteAmount] first, then with Actual's own amount format. */
+private fun ActualBudgetEdits.movementLineStarts(moved: MovedMoney): List<String> {
     val preferences = db.query("SELECT id, value FROM preferences").associate { it["id"] as String to it["value"] as String? }
-    val displayAmount = formatActualAmount(amount, budgetDisplaySettings(preferences))
-    val names = categories().associate { it["id"] as String to it["name"] as String? }
-    return "- Reassigned $displayAmount from ${names[fromCategoryId]} → ${names[toCategoryId]} on "
+    val actualAmount = formatActualAmount(moved.amount, budgetDisplaySettings(preferences))
+    val names = categories().associate { it["id"] as String to it["name"] as String? } + (ACTUAL_TO_BUDGET_ID to TO_BUDGET_NAME)
+    return listOfNotNull(moved.noteAmount, actualAmount).map { amount ->
+        "- Reassigned $amount from ${names[moved.fromCategoryId]} → ${names[moved.toCategoryId]} on "
+    }
 }
+
+private const val TO_BUDGET_NAME = "To Budget"
 
 /** Actual's `integerToCurrencyWithDecimal` with a currency code: the budget's number format at the currency's decimal places. */
 internal fun formatActualAmount(

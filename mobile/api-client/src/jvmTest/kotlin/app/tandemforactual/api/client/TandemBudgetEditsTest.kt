@@ -154,6 +154,7 @@ class TandemBudgetEditsTest {
         client.resetBudgetHold("group", "2026-11", null)
         client.setBudgetCategoryAmount("group", groceries, "2026-11", 900_000, null)
         client.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null)
+        client.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null, null, "$1.00")
         client.undoMoneyMove("group", "2026-11", MovedMoney(groceries, dining, 100, 900_000, 0), null)
         client.setBudgetType("group", "tracking", null)
         client.setBudgetType("group", "envelope", null)

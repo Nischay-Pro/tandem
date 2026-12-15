@@ -38,13 +38,20 @@ class MoveMoneyRefusalsTest {
     @Test
     fun aPlainOrIncompleteMoveIsNotAnUndo() {
         assertNull(payload("""{"fromCategoryId":"a","toCategoryId":"b","amountMinor":1}""").undoneMove())
+        assertNull(payload("""{"fromCategoryId":"a","toCategoryId":"b","amountMinor":1,"assignments":[]}""").undoneMove())
         assertNull(payload("""{"toCategoryId":"b","amountMinor":1,"assignments":[]}""").undoneMove())
         assertNull(payload("""{"fromCategoryId":"a","amountMinor":1}""").undoneMove())
         assertNull(payload("""{"fromCategoryId":"a","toCategoryId":"b"}""").undoneMove())
-        assertNull(
-            payload("""{"fromCategoryId":"a","toCategoryId":"b","amountMinor":1,"assignments":[{"categoryId":"a","amountMinor":1}]}""")
-                .undoneMove(),
-        )
+    }
+
+    @Test
+    fun undoingAToBudgetMoveRestoresOnlyTheCategoryAndKeepsTheNoteAmount() {
+        val undo =
+            payload(
+                """{"fromCategoryId":"to-budget","toCategoryId":"food","amountMinor":500,"noteAmount":"$5.00",
+                "assignments":[{"categoryId":"food","amountMinor":1000}]}""",
+            )
+        assertEquals(MovedMoney("food", "to-budget", 500, 1_000, 0, "$5.00"), undo.undoneMove())
     }
 
     @Test

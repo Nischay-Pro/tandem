@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -20,6 +21,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.sync_mutation_category_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_money_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_money_label
@@ -61,8 +63,13 @@ internal fun budgetMutationPendingSummary(
 ): String {
     val payload = mutationPayload(mutation)
     val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
+    val toBudget = stringResource(Res.string.budget_to_budget)
     val categoryName: (String?) -> String = { id ->
-        id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
+        if (id == TO_BUDGET_ID) {
+            toBudget
+        } else {
+            id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
+        }
     }
     return when (mutation.kind) {
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {

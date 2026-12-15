@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+import kotlinx.serialization.json.JsonObject
+
 internal fun ActualBudgetEdits.setBuffer(
     month: String,
     amount: Long,
@@ -43,27 +45,43 @@ const val MOVE_TYPE_MISMATCH = "move_type_mismatch"
 /** The error code of a move refused because the destination would pass the largest amount Actual can assign. */
 const val MOVE_OVER_LIMIT = "move_over_limit"
 
-/** A finished move of [amount] from [fromCategoryId] to [toCategoryId], which had [fromAssigned] and [toAssigned] before it. */
+/** Actual's id for To budget as one side of a move. */
+const val ACTUAL_TO_BUDGET_ID = "to-budget"
+
+/**
+ * A finished move of [amount] from [fromCategoryId] to [toCategoryId], either of which may be [ACTUAL_TO_BUDGET_ID]. The
+ * categories had [fromAssigned] and [toAssigned] before it, and [noteAmount] is how its Reassigned line shows the amount.
+ */
 data class MovedMoney(
     val fromCategoryId: String,
     val toCategoryId: String,
     val amount: Long,
     val fromAssigned: Long,
     val toAssigned: Long,
+    val noteAmount: String? = null,
 )
 
 private const val CATEGORY_MISSING = "Choose categories in this budget month"
+
+private const val OVER_LIMIT = "The destination category would exceed the maximum budget amount"
 
 private fun refuse(
     message: String,
     code: String,
 ): Nothing = throw ActualEditException(message, code)
 
+private fun budgeted(category: JsonObject?) = category?.value("budgeted") as Long? ?: 0L
+
+/**
+ * Actual's `transferCategory`: moves [amount] between two categories, or between one and To budget, which only changes the
+ * category's assigned amount, then adds a Reassigned line to the month's note with the amount shown as [noteAmount].
+ */
 fun ActualBudgetEdits.moveMoney(
     month: String,
     fromCategoryId: String,
     toCategoryId: String,
     amount: Long,
+    noteAmount: String? = null,
 ) = writer.batch {
     if (amount <= 0 || amount > MAX_BUDGET_AMOUNT_MINOR) fail("Enter a positive move amount up to 1,000,000,000 major units")
     if (fromCategoryId == toCategoryId) fail("Choose two different categories")
@@ -71,37 +89,48 @@ fun ActualBudgetEdits.moveMoney(
     val cats = monthCategories(month)
     val source = cats.firstOrNull { it.value("id") == fromCategoryId }
     val destination = cats.firstOrNull { it.value("id") == toCategoryId }
-    if (source == null || destination == null) refuse(CATEGORY_MISSING, MOVE_CATEGORY_MISSING)
+    if ((source == null && fromCategoryId != ACTUAL_TO_BUDGET_ID) || (destination == null && toCategoryId != ACTUAL_TO_BUDGET_ID)) {
+        refuse(CATEGORY_MISSING, MOVE_CATEGORY_MISSING)
+    }
+    if (source != null && destination != null) checkMoveBetween(source, destination, amount)
+    if (budgeted(destination) > MAX_BUDGET_AMOUNT_MINOR - amount || budgeted(source) < amount - MAX_BUDGET_AMOUNT_MINOR) {
+        refuse(OVER_LIMIT, MOVE_OVER_LIMIT)
+    }
+    source?.let { setBudget(month, fromCategoryId, budgeted(it) - amount) }
+    destination?.let { setBudget(month, toCategoryId, budgeted(it) + amount) }
+    addMovementNote(month, MovedMoney(fromCategoryId, toCategoryId, amount, 0L, 0L, noteAmount))
+}
+
+private fun checkMoveBetween(
+    source: JsonObject,
+    destination: JsonObject,
+    amount: Long,
+) {
     if (source.value("is_income") != destination.value("is_income")) {
         refuse("Move money between categories of the same type", MOVE_TYPE_MISMATCH)
     }
     if ((source.value("balance") as Long? ?: 0L) < amount) {
         refuse("The source category does not have enough available money", MOVE_SOURCE_SHORT)
     }
-    val destinationBudgeted = destination.value("budgeted") as Long? ?: 0L
-    if (destinationBudgeted > MAX_BUDGET_AMOUNT_MINOR - amount) {
-        refuse("The destination category would exceed the maximum budget amount", MOVE_OVER_LIMIT)
-    }
-    setBudget(month, fromCategoryId, (source.value("budgeted") as Long? ?: 0L) - amount)
-    setBudget(month, toCategoryId, destinationBudgeted + amount)
-    addMovementNote(month, amount, fromCategoryId, toCategoryId)
 }
 
 /**
- * Undoes [moveMoney] the way Actual's undo does: both categories get back exactly what they had assigned before, whatever
- * is available now, and the move's Reassigned line leaves the month's note.
+ * Undoes [moveMoney] the way Actual's undo does: each category gets back exactly what it had assigned before, whatever is
+ * available now, and the move's Reassigned line leaves the month's note. Sent again after it applied, it changes nothing,
+ * so it never takes out the line of an identical earlier move.
  */
 fun ActualBudgetEdits.undoMoveMoney(
     month: String,
     moved: MovedMoney,
 ) = writer.batch {
     requireMonth(month)
-    val ids = monthCategories(month).map { it.value("id") }.toSet()
+    val ids = monthCategories(month).map { it.value("id") }.toSet() + ACTUAL_TO_BUDGET_ID
     if (moved.fromCategoryId !in ids || moved.toCategoryId !in ids) refuse(CATEGORY_MISSING, MOVE_CATEGORY_MISSING)
-    if (listOf(moved.fromAssigned, moved.toAssigned).any { it !in -MAX_BUDGET_AMOUNT_MINOR..MAX_BUDGET_AMOUNT_MINOR }) {
-        fail(BUDGET_AMOUNT_TOO_LARGE)
-    }
-    setBudget(month, moved.fromCategoryId, moved.fromAssigned)
-    setBudget(month, moved.toCategoryId, moved.toAssigned)
-    removeMovementNote(month, moved.amount, moved.fromCategoryId, moved.toCategoryId)
+    val restore =
+        listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)
+            .filter { it.first != ACTUAL_TO_BUDGET_ID }
+    if (restore.any { it.second !in -MAX_BUDGET_AMOUNT_MINOR..MAX_BUDGET_AMOUNT_MINOR }) fail(BUDGET_AMOUNT_TOO_LARGE)
+    val changed = restore.filter { (category, amount) -> getBudget(month, category) != amount }
+    changed.forEach { (category, amount) -> setBudget(month, category, amount) }
+    if (changed.isNotEmpty()) removeMovementNote(month, moved)
 }

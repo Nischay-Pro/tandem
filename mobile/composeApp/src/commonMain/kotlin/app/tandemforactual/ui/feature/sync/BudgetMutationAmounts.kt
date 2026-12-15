@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatMonth
@@ -71,21 +72,6 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-internal fun budgetMoneyMoveTransitions(
-    fromName: String,
-    fromBefore: Long,
-    toName: String,
-    toBefore: Long,
-    amount: Long,
-    formatAmount: (Long) -> String,
-): List<BudgetAmountChange> {
-    if (amount <= 0L) return emptyList()
-    return listOf(
-        BudgetAmountChange(fromName, formatAmount(fromBefore), formatAmount(fromBefore - amount)),
-        BudgetAmountChange(toName, formatAmount(toBefore), formatAmount(toBefore + amount)),
-    )
-}
-
 @Composable
 internal fun budgetMutationAmountChanges(
     mutation: QueuedBudgetReorder?,
@@ -123,6 +109,7 @@ private fun categoryAmountChange(
     )
 }
 
+/** Each category's assigned amount before and after a move or its undo. To budget has none, so it isn't listed. */
 @Composable
 private fun budgetMoneyMoveChanges(
     payload: JsonObject,
@@ -133,20 +120,30 @@ private fun budgetMoneyMoveChanges(
     val fromId = payload.stringValue(FROM_CATEGORY_ID_FIELD) ?: return emptyList()
     val toId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return emptyList()
     val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return emptyList()
-    val fromBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, fromId, monthId) ?: return emptyList()
-    val toBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, toId, monthId) ?: return emptyList()
-    val fromName =
-        mobileSession.categoryRecords.firstOrNull { it.recordId == fromId }?.recordName()
-            ?: stringResource(Res.string.sync_mutation_from_category)
-    val toName =
-        mobileSession.categoryRecords.firstOrNull { it.recordId == toId }?.recordName()
-            ?: stringResource(Res.string.sync_mutation_to_category)
-    val undone = payload.undoneMove() ?: return budgetMoneyMoveTransitions(fromName, fromBefore, toName, toBefore, amount, formatAmount)
+    if (amount <= 0L) return emptyList()
+    val undone = payload.undoneMove()
+    val fromFallback = stringResource(Res.string.sync_mutation_from_category)
+    val toFallback = stringResource(Res.string.sync_mutation_to_category)
     return listOf(
-        BudgetAmountChange(fromName, formatAmount(fromBefore), formatAmount(undone.toAssigned)),
-        BudgetAmountChange(toName, formatAmount(toBefore), formatAmount(undone.fromAssigned)),
-    )
+        MoveSide(fromId, fromFallback, undone?.toAssigned, -amount),
+        MoveSide(toId, toFallback, undone?.fromAssigned, amount),
+    ).filter { it.id != TO_BUDGET_ID }
+        .mapNotNull { side ->
+            val before = budgetCategoryAssignedMinorFromLastSync(mobileSession, side.id, monthId) ?: return@mapNotNull null
+            BudgetAmountChange(
+                mobileSession.categoryRecords.firstOrNull { it.recordId == side.id }?.recordName() ?: side.fallbackName,
+                formatAmount(before),
+                formatAmount(side.restored ?: (before + side.change)),
+            )
+        }
 }
+
+private class MoveSide(
+    val id: String,
+    val fallbackName: String,
+    val restored: Long?,
+    val change: Long,
+)
 
 @Composable
 internal fun budgetMutationTitle(

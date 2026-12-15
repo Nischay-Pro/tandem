@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
 import app.tandemforactual.ui.core.TOTAL_BUDGETED_FIELD
 import app.tandemforactual.ui.core.TOTAL_SPENT_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -231,12 +232,13 @@ private class LiveBudgetMonthBuilder(
         val toCategoryId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return
         val amount = payload.longValue(AMOUNT_MINOR_FIELD) ?: return
         val undone = payload.undoneMove()
-        replayedAssignments[fromCategoryId] = undone?.toAssigned ?: ((replayedAssignments[fromCategoryId] ?: 0L) - amount)
-        replayedAssignments[toCategoryId] = undone?.fromAssigned ?: ((replayedAssignments[toCategoryId] ?: 0L) + amount)
-        effectiveBudgetOverrides[fromCategoryId] = replayedAssignments.getValue(fromCategoryId)
-        effectiveBudgetOverrides[toCategoryId] = replayedAssignments.getValue(toCategoryId)
-        pendingCategoryIds += fromCategoryId
-        pendingCategoryIds += toCategoryId
+        listOf(Triple(fromCategoryId, undone?.toAssigned, -amount), Triple(toCategoryId, undone?.fromAssigned, amount))
+            .filter { it.first != TO_BUDGET_ID }
+            .forEach { (categoryId, restored, change) ->
+                replayedAssignments[categoryId] = restored ?: ((replayedAssignments[categoryId] ?: 0L) + change)
+                effectiveBudgetOverrides[categoryId] = replayedAssignments.getValue(categoryId)
+                pendingCategoryIds += categoryId
+            }
     }
 
     fun monthGroups(): List<LiveCategoryGroupSummary> =

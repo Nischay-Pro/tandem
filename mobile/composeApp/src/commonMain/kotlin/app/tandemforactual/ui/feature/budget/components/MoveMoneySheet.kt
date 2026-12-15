@@ -92,7 +92,7 @@ internal fun MoveMoneySheet(
                 }
             val balances = state.categoryBalances()
             val amountMinor = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)
-            val move = moneyMove(sheets.moveMoneyFromId, sheets.moveMoneyToId, amountMinor, choices::assigned)
+            val move = moneyMove(sheets.moveMoneyFromId, sheets.moveMoneyToId, amountMinor, choices::assigned, state::formatCurrency)
             val canMove = move != null && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
             val submit = { if (canMove) submitMove(state, mobileSession, sheets, choices, move, scope, haptics) }
             SheetCard(

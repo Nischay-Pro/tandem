@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_ASSIGNMENTS
 import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NOTE_AMOUNT_FIELD
+import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.uiText
@@ -143,6 +145,7 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
     toCategoryId: String,
     amountMinor: Long,
     encryptionPassword: String?,
+    noteAmount: String? = null,
 ): Boolean {
     if (fromCategoryId == toCategoryId || amountMinor <= 0L) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_move_money_invalid)
@@ -158,14 +161,15 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
             put(FROM_CATEGORY_ID_FIELD, fromCategoryId)
             put(TO_CATEGORY_ID_FIELD, toCategoryId)
             put(AMOUNT_MINOR_FIELD, amountMinor)
+            noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
         },
         encryptionPassword,
     )
 }
 
 /**
- * Queues the undo of [moved], which flows back from its destination to its source: both categories get back exactly what
- * they had assigned before, so it can't be refused for what's available now.
+ * Queues the undo of [moved], which flows back from its destination to its source: each category gets back exactly what
+ * it had assigned before, so it can't be refused for what's available now. To budget has no assigned amount to restore.
  */
 internal suspend fun BudgetEdits.undoBudgetMoneyMove(
     budgetId: String,
@@ -183,9 +187,13 @@ internal suspend fun BudgetEdits.undoBudgetMoneyMove(
             put(FROM_CATEGORY_ID_FIELD, moved.toCategoryId)
             put(TO_CATEGORY_ID_FIELD, moved.fromCategoryId)
             put(AMOUNT_MINOR_FIELD, moved.amount)
+            moved.noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
             put(
                 ASSIGNMENTS_FIELD,
-                assignmentsJson(listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)),
+                assignmentsJson(
+                    listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)
+                        .filter { it.first != TO_BUDGET_ID },
+                ),
             )
         },
         encryptionPassword,

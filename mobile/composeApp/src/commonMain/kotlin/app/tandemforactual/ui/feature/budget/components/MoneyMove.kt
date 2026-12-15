@@ -19,18 +19,23 @@ internal class BudgetMonthTarget(
     val encryptionPassword: String?,
 )
 
-/** A move between two categories, or to or from To budget, which only changes the category's assigned amount. */
+/** A change to assigned amounts: Move money, or a category's assigned amount set directly. */
 internal sealed interface MoneyMove {
     /** The change that puts both sides back to exactly what they had assigned before this one. */
     fun undo(): MoneyMove
 
-    /** [fromAssignedMinor] and [toAssignedMinor] are what each side had assigned before the move. */
+    /**
+     * A move between two categories, or between one and To budget, which only changes the category's assigned amount.
+     * [fromAssignedMinor] and [toAssignedMinor] are what each side had assigned before, and [noteAmount] is the amount as
+     * the month's note shows it.
+     */
     data class Between(
         val fromId: String,
         val toId: String,
         val amountMinor: Long,
         val fromAssignedMinor: Long,
         val toAssignedMinor: Long,
+        val noteAmount: String,
     ) : MoneyMove {
         override fun undo() = Undo(this)
     }
@@ -57,13 +62,16 @@ internal fun moneyMove(
     toId: String,
     amountMinor: Long?,
     assignedOf: (String) -> Long?,
+    formatAmount: (Long) -> String,
 ): MoneyMove? {
     if (amountMinor == null || amountMinor <= 0L) return null
     if (fromId.isBlank() || toId.isBlank() || fromId == toId) return null
-    return when {
-        fromId == TO_BUDGET_ID -> assignedOf(toId)?.let { MoneyMove.SetAssigned(toId, it + amountMinor, it) }
-        toId == TO_BUDGET_ID -> assignedOf(fromId)?.let { MoneyMove.SetAssigned(fromId, it - amountMinor, it) }
-        else -> assignedOf(fromId)?.let { from -> assignedOf(toId)?.let { to -> MoneyMove.Between(fromId, toId, amountMinor, from, to) } }
+    val fromAssigned = if (fromId == TO_BUDGET_ID) 0L else assignedOf(fromId)
+    val toAssigned = if (toId == TO_BUDGET_ID) 0L else assignedOf(toId)
+    return if (fromAssigned == null || toAssigned == null) {
+        null
+    } else {
+        MoneyMove.Between(fromId, toId, amountMinor, fromAssigned, toAssigned, formatAmount(amountMinor))
     }
 }
 
@@ -81,6 +89,7 @@ internal suspend fun TandemMobileSession.applyMoneyMove(
                 move.toId,
                 move.amountMinor,
                 target.encryptionPassword,
+                move.noteAmount,
             )
         }
 
@@ -93,7 +102,7 @@ internal suspend fun TandemMobileSession.applyMoneyMove(
             budgetEdits.undoBudgetMoneyMove(
                 target.budgetId,
                 target.month,
-                MovedMoney(moved.fromId, moved.toId, moved.amountMinor, moved.fromAssignedMinor, moved.toAssignedMinor),
+                MovedMoney(moved.fromId, moved.toId, moved.amountMinor, moved.fromAssignedMinor, moved.toAssignedMinor, moved.noteAmount),
                 target.encryptionPassword,
             )
         }

@@ -104,4 +104,51 @@ class ActualMoveMoneyUndoTest {
         f.edits.setBudgetAmount(dining, month, MAX_BUDGET_AMOUNT_MINOR)
         assertEquals(MOVE_OVER_LIMIT, f.code { moveMoney(month, groceries, dining, 1) })
     }
+
+    @Test
+    fun movesToAndFromToBudgetChangeOnlyTheCategoryAndWriteActualsLine() {
+        val f = editsFixture()
+        val groceries = f.id("categories", "Groceries")
+        f.db.execute("DELETE FROM notes WHERE id = ?", "budget-$month")
+        f.edits.setBudgetAmount(groceries, month, 1_000)
+        f.edits.moveMoney(month, ACTUAL_TO_BUDGET_ID, groceries, 500, "$5.00")
+        assertEquals(1_500L, f.category(month, groceries).value("budgeted"))
+        f.edits.moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 3_000)
+        assertEquals(-1_500L, f.category(month, groceries).value("budgeted"))
+        assertEquals(
+            "- Reassigned $5.00 from To Budget → Groceries on November 21\n- Reassigned 30.00 from Groceries → To Budget on November 21",
+            f.note(),
+        )
+
+        f.edits.undoMoveMoney(month, MovedMoney(groceries, ACTUAL_TO_BUDGET_ID, 3_000, 1_500, 0, "$30.00"))
+        assertEquals(1_500L, f.category(month, groceries).value("budgeted"))
+        assertEquals("- Reassigned $5.00 from To Budget → Groceries on November 21", f.note())
+        f.edits.undoMoveMoney(month, MovedMoney(ACTUAL_TO_BUDGET_ID, groceries, 500, 0, 1_000, "$5.00"))
+        assertEquals(1_000L, f.category(month, groceries).value("budgeted"))
+        assertEquals("", f.note())
+
+        assertEquals(MOVE_CATEGORY_MISSING, f.code { moveMoney(month, ACTUAL_TO_BUDGET_ID, "missing", 1) })
+        assertEquals(MOVE_CATEGORY_MISSING, f.code { moveMoney(month, "missing", ACTUAL_TO_BUDGET_ID, 1) })
+        f.edits.setBudgetAmount(groceries, month, -MAX_BUDGET_AMOUNT_MINOR)
+        assertEquals(MOVE_OVER_LIMIT, f.code { moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 1) })
+    }
+
+    @Test
+    fun anUndoSentAgainLeavesTheLineOfAnIdenticalEarlierMove() {
+        val f = editsFixture()
+        val groceries = f.id("categories", "Groceries")
+        val dining = f.id("categories", "Dining")
+        f.db.execute("DELETE FROM notes WHERE id = ?", "budget-$month")
+        f.edits.setBudgetAmount(groceries, month, 500_000)
+        f.edits.setBudgetAmount(dining, month, 0)
+        f.edits.moveMoney(month, groceries, dining, 500, "$5.00")
+        f.edits.moveMoney(month, groceries, dining, 500, "$5.00")
+        val undo = MovedMoney(groceries, dining, 500, 499_500, 500, "$5.00")
+
+        f.edits.undoMoveMoney(month, undo)
+        f.edits.undoMoveMoney(month, undo)
+
+        assertEquals("- Reassigned $5.00 from Groceries → Dining on November 21", f.note())
+        assertEquals(499_500L, f.category(month, groceries).value("budgeted"))
+    }
 }

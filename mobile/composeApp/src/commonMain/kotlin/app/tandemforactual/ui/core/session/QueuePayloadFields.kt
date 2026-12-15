@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.MATCH_ID_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.NOTE_AMOUNT_FIELD
 import app.tandemforactual.ui.core.PAYEE_NAME_FIELD
 import app.tandemforactual.ui.core.SKIPPED_CATEGORY_IDS_FIELD
 import app.tandemforactual.ui.core.TARGET_ACCOUNT_ID_FIELD
@@ -36,18 +37,20 @@ internal fun JsonObject.requiredAssignments(): List<Pair<String, Long>> =
             categoryId to amountMinor
         }.orEmpty()
 
-/** The move a queued Move money undoes, or null for a plain move; its money flows back from `to` to `from`. */
+/**
+ * The move a queued Move money undoes, or null for a plain move; its money flows back from `to` to `from`. A side with no
+ * assigned amount to restore is To budget.
+ */
 internal fun JsonObject.undoneMove(): MovedMoney? {
     val restore = requiredAssignments().toMap()
     val returnedFrom = stringValue(FROM_CATEGORY_ID_FIELD)
     val returnedTo = stringValue(TO_CATEGORY_ID_FIELD)
     val amount = this[AMOUNT_MINOR_FIELD]?.jsonPrimitive?.longOrNull
-    val fromAssigned = restore[returnedTo]
-    val toAssigned = restore[returnedFrom]
-    return if (returnedFrom == null || returnedTo == null || amount == null || fromAssigned == null || toAssigned == null) {
+    return if (restore.isEmpty() || returnedFrom == null || returnedTo == null || amount == null) {
         null
     } else {
-        MovedMoney(returnedTo, returnedFrom, amount, fromAssigned, toAssigned)
+        val fromAssigned = restore[returnedTo] ?: 0L
+        MovedMoney(returnedTo, returnedFrom, amount, fromAssigned, restore[returnedFrom] ?: 0L, optionalString(NOTE_AMOUNT_FIELD))
     }
 }
 

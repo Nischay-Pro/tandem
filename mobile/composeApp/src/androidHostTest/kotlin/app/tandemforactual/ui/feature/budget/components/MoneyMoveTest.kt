@@ -10,38 +10,43 @@ import kotlin.test.assertNull
 class MoneyMoveTest {
     private val assigned = mapOf("food" to 300_00L, "rent" to 900_00L)
 
+    private val format: (Long) -> String = { "$" + it / 100 }
+
+    private fun move(
+        fromId: String,
+        toId: String,
+        amountMinor: Long?,
+    ) = moneyMove(fromId, toId, amountMinor, assigned::get, format)
+
     @Test
     fun movingBetweenCategoriesUndoesByRestoringBothAssignedAmounts() {
-        val move = moneyMove("food", "rent", 50_00, assigned::get)
-        val between = MoneyMove.Between("food", "rent", 50_00, 300_00, 900_00)
-        assertEquals(between, move)
-        assertEquals(MoneyMove.Undo(between), move?.undo())
-        assertEquals(between, move?.undo()?.undo())
+        val between = MoneyMove.Between("food", "rent", 50_00, 300_00, 900_00, "$50")
+        assertEquals(between, move("food", "rent", 50_00))
+        assertEquals(MoneyMove.Undo(between), between.undo())
+        assertEquals(between, between.undo().undo())
     }
 
     @Test
-    fun toBudgetOnEitherSideChangesOnlyTheCategorysAssignedAmount() {
-        val fromToBudget = moneyMove(TO_BUDGET_ID, "food", 25_00, assigned::get)
-        assertEquals(MoneyMove.SetAssigned("food", 325_00, 300_00), fromToBudget)
-        assertEquals(MoneyMove.SetAssigned("food", 300_00, 325_00), fromToBudget?.undo())
-        assertEquals(MoneyMove.SetAssigned("rent", 800_00, 900_00), moneyMove("rent", TO_BUDGET_ID, 100_00, assigned::get))
+    fun toBudgetOnEitherSideIsAMoveSoItsNoteLineIsWrittenAndUndone() {
+        assertEquals(MoneyMove.Between(TO_BUDGET_ID, "food", 25_00, 0, 300_00, "$25"), move(TO_BUDGET_ID, "food", 25_00))
+        assertEquals(MoneyMove.Between("rent", TO_BUDGET_ID, 100_00, 900_00, 0, "$100"), move("rent", TO_BUDGET_ID, 100_00))
     }
 
     @Test
-    fun movingCarriedOverMoneyToBudgetLeavesANegativeAssignedAmountLikeActual() {
-        assertEquals(MoneyMove.SetAssigned("food", -200_00, 300_00), moneyMove("food", TO_BUDGET_ID, 500_00, assigned::get))
+    fun anAssignedAmountUndoesToThePreviousAmount() {
+        assertEquals(MoneyMove.SetAssigned("food", 300_00, 325_00), MoneyMove.SetAssigned("food", 325_00, 300_00).undo())
     }
 
     @Test
     fun nothingMovesUntilBothSidesAndAnAmountAreChosen() {
-        assertNull(moneyMove("food", "food", 1_00, assigned::get))
-        assertNull(moneyMove("", "food", 1_00, assigned::get))
-        assertNull(moneyMove("food", "", 1_00, assigned::get))
-        assertNull(moneyMove("food", "rent", 0, assigned::get))
-        assertNull(moneyMove("food", "rent", null, assigned::get))
-        assertNull(moneyMove(TO_BUDGET_ID, "gone", 1_00, assigned::get))
-        assertNull(moneyMove("gone", "food", 1_00, assigned::get))
-        assertNull(moneyMove("food", "gone", 1_00, assigned::get))
+        assertNull(move("food", "food", 1_00))
+        assertNull(move("", "food", 1_00))
+        assertNull(move("food", "", 1_00))
+        assertNull(move("food", "rent", 0))
+        assertNull(move("food", "rent", null))
+        assertNull(move(TO_BUDGET_ID, "gone", 1_00))
+        assertNull(move("gone", "food", 1_00))
+        assertNull(move("food", "gone", 1_00))
     }
 
     @Test

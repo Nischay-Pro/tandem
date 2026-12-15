@@ -5,9 +5,11 @@ import app.tandemforactual.api.client.undoMoneyMove
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
+import app.tandemforactual.ui.core.NOTE_AMOUNT_FIELD
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.optionalString
 import app.tandemforactual.ui.core.session.requirePayload
 import app.tandemforactual.ui.core.session.requiredLong
 import app.tandemforactual.ui.core.session.requiredString
@@ -27,7 +29,7 @@ internal suspend fun BudgetEditQueue.sendMoneyMoveBetween(request: QueuedBudgetR
         null,
     ) {
         if (undone != null) {
-            host.apiClient.undoMoneyMove(request.budgetId, month, undone, request.encryptionPassword, request.operationId)
+            host.apiClient.undoMoneyMove(request.budgetId, month, undone, request.encryptionPassword)
         } else {
             host.apiClient.moveMoneyBetweenCategories(
                 request.budgetId,
@@ -37,6 +39,7 @@ internal suspend fun BudgetEditQueue.sendMoneyMoveBetween(request: QueuedBudgetR
                 payload.requiredLong(AMOUNT_MINOR_FIELD),
                 request.encryptionPassword,
                 request.operationId,
+                payload.optionalString(NOTE_AMOUNT_FIELD),
             )
         }
     }

@@ -73,13 +73,12 @@ suspend fun TandemApiClient.moveMoneyBetweenCategories(
     amountMinor: Long,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.moveMoney(month, fromCategoryId, toCategoryId, amountMinor) }
+    noteAmount: String? = null,
+) = edit(budgetId, encryptionPassword) { it.moveMoney(month, fromCategoryId, toCategoryId, amountMinor, noteAmount) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.undoMoneyMove(
     budgetId: String,
     month: String,
     moved: MovedMoney,
     encryptionPassword: String?,
-    idempotencyKeyOverride: String? = null,
 ) = edit(budgetId, encryptionPassword) { it.undoMoveMoney(month, moved) }
