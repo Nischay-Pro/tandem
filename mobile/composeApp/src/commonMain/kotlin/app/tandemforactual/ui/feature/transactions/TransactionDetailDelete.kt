@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
-import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -33,16 +32,16 @@ import org.jetbrains.compose.resources.stringResource
 internal fun DeleteTransactionButton(
     state: AppState,
     mobileSession: TandemMobileSession,
-    navigation: AppNavigation,
     transactionId: String,
+    reconciled: Boolean,
+    onDeleted: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var confirming by remember(transactionId) { mutableStateOf(false) }
-    val reconciled = transactionIsReconciled(mobileSession.transactionRecords, transactionId)
     val delete = {
         confirming = false
         scope.launch {
-            if (mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))) navigation.back()
+            if (mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))) onDeleted()
         }
         Unit
     }

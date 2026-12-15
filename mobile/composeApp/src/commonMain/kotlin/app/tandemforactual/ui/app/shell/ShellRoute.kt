@@ -389,7 +389,7 @@ private fun BoxScope.RouteFloatingActions(
                 derivedStateOf { routeScrollState.value > 72 || routeLazyListState.firstVisibleItemIndex > 0 }
             }
         AnimatedVisibility(
-            visible = ctx.budgetScoped.activitySelectionTotalMinor == null,
+            visible = !ctx.state.activitySelecting && ctx.budgetScoped.activitySelectionTotalMinor == null,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

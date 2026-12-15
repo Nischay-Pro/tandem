@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.activity.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -57,6 +58,8 @@ internal fun ActivityBulkActions(
     items: List<ActivityBulkItem>,
 ) {
     TandemBackHandler(enabled = selection.selectionMode, onBack = selection::clear, onBackProgress = { _, _ -> })
+    LaunchedEffect(selection.selectionMode) { state.activitySelecting = selection.selectionMode }
+    DisposableEffect(selection) { onDispose { state.activitySelecting = false } }
     ActivityBulkMenu(
         visible = selection.bulkMenuOpen && items.isNotEmpty(),
         items = items,
