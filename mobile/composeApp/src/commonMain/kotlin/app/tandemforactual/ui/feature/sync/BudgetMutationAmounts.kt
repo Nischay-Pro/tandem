@@ -150,7 +150,7 @@ private class MoveSide(
 @Composable
 internal fun toBudgetCapNote(mutation: QueuedBudgetReorder?): String? {
     val payload = mutation?.takeIf { it.kind == BudgetReorderKind.MOVE_BUDGET_MONEY }?.let(::mutationPayload)
-    val fromToBudget = payload?.stringValue(FROM_CATEGORY_ID_FIELD) == TO_BUDGET_ID && payload?.undoneMove() == null
+    val fromToBudget = payload?.stringValue(FROM_CATEGORY_ID_FIELD) == TO_BUDGET_ID && payload.undoneMove() == null
     return if (fromToBudget) stringResource(Res.string.sync_mutation_to_budget_cap) else null
 }
 
