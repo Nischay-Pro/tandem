@@ -32,13 +32,13 @@ import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
 import app.tandemforactual.ui.core.state.payeesInRules
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
+import app.tandemforactual.ui.core.ui.payeeLeading
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowAction
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.common_back
@@ -53,7 +53,6 @@ import app.tandemforactual.ui.generated.resources.rules_saving
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -184,7 +183,7 @@ private fun LazyListScope.payeeItems(
         SurfaceCard {
             ListRow(
                 name,
-                leading = RowLeading.Merchant(merchantIconMatcher?.iconFor(name), fallback = Lucide.Tags),
+                leading = payeeLeading(name, merchantIconMatcher?.iconFor(name)),
                 options =
                     ListRowOptions(
                         trailingAction =
