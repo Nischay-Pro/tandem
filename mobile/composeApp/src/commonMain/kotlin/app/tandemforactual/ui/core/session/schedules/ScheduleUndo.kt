@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.session.recoverExpected
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Takes back a schedule's delete: one still waiting on this device is dropped, and one already sent is followed by a
@@ -22,16 +23,18 @@ internal suspend fun ScheduleActionController.undoScheduleDelete(
 
 /**
  * Takes back a schedule's post: one still waiting on this device is dropped, and one already sent is followed by an
- * unpost that removes the transaction it added and returns the schedule to [postedDate].
+ * unpost that removes only the transaction the post added, named in [transaction], and returns the schedule to
+ * [postedDate].
  */
 internal suspend fun ScheduleActionController.undoSchedulePost(
     budgetId: String,
     scheduleId: String,
     postedDate: String,
+    transaction: JsonObject,
     encryptionPassword: String?,
 ): Boolean =
     dropWaiting(budgetId, scheduleId, POST_ACTION) ||
-        manageBudgetSchedule(budgetId, scheduleId, UNPOST_ACTION, null, encryptionPassword, expectedNextDate = postedDate)
+        manageBudgetSchedule(budgetId, scheduleId, UNPOST_ACTION, null, encryptionPassword, transaction, expectedNextDate = postedDate)
 
 private suspend fun ScheduleActionController.dropWaiting(
     budgetId: String,

@@ -189,7 +189,7 @@ private fun editSchedule(
     edits.schedules.rename(scheduleId, "Rent $tag")
     edits.schedules.edit(scheduleId, monthEndRentSchedule())
     edits.schedules.skip(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
-    return edits.schedules.post(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)), 0)
+    return edits.schedules.post(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)), 0, null)
 }
 
 private fun monthEndRentSchedule(): JsonObject =

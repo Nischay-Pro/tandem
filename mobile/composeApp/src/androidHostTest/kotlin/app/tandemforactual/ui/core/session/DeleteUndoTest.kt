@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_NAME_TAKEN
+import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
 import app.tandemforactual.data.actual.SCHEDULE_RESTORE_CHANGED
 import app.tandemforactual.data.actual.SCHEDULE_RESTORE_NAME_TAKEN
 import app.tandemforactual.data.store.AppPreferencesStore
@@ -56,6 +57,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -103,15 +106,19 @@ class DeleteUndoTest {
                 val post = repository.readScheduleActionQueue().single()
                 assertEquals(POST_ACTION to QUEUED_STATUS, post.action to post.status)
                 assertTrue(post.patchJson.contains(""""expectedPosted":1"""))
+                val postedId = Regex(""""transactionId":"([^"]+)"""").find(post.patchJson)?.groupValues?.get(1)
+                assertTrue(!postedId.isNullOrBlank())
                 val notice = checkNotNull(session.transactions.undoNotice)
                 assertEquals(uiText(Res.string.schedule_posted_notice, "Rent"), notice.message)
                 session.transactions.runUndo(notice)
                 assertEquals(emptyList(), repository.readScheduleActionQueue())
 
-                assertTrue(session.schedules.undoSchedulePost("budget-1", "rent", "2026-12-01", null))
+                val transaction = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, "posted-1") }
+                assertTrue(session.schedules.undoSchedulePost("budget-1", "rent", "2026-12-01", transaction, null))
                 val unpost = repository.readScheduleActionQueue().single()
                 assertEquals(UNPOST_ACTION to QUEUED_STATUS, unpost.action to unpost.status)
                 assertTrue(unpost.patchJson.contains(""""expectedNextDate":"2026-12-01""""))
+                assertTrue(unpost.patchJson.contains(""""transactionId":"posted-1""""))
                 session.stopWork()
             } finally {
                 database.close()

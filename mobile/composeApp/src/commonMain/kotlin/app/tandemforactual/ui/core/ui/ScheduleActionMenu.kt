@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
@@ -54,8 +55,11 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.stringResource
 
 /** A schedule sheet's title row: the schedule's name (or "Edit schedule" while [editing]) and a close button. */
@@ -110,6 +114,7 @@ internal suspend fun TandemMobileSession.postScheduleWithUndo(
     alreadyPosted: Int,
     encryptionPassword: String?,
 ): Boolean {
+    val transaction = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, Uuid.random().toString()) }
     val posted =
         schedules.manageBudgetSchedule(
             budgetId,
@@ -117,12 +122,13 @@ internal suspend fun TandemMobileSession.postScheduleWithUndo(
             POST_ACTION,
             null,
             encryptionPassword,
+            transaction,
             expectedNextDate = schedule.nextDate,
             expectedPosted = alreadyPosted,
         )
     if (!posted) return false
     transactions.showUndoNotice(uiText(Res.string.schedule_posted_notice, schedule.name), budgetId) {
-        schedules.undoSchedulePost(budgetId, schedule.id, schedule.nextDate, encryptionPassword)
+        schedules.undoSchedulePost(budgetId, schedule.id, schedule.nextDate, transaction, encryptionPassword)
     }
     return true
 }

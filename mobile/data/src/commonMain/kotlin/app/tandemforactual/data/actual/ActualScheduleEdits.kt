@@ -112,7 +112,10 @@ class ActualScheduleEdits(
     }
 
     /** `postTransactionForSchedule`'s transaction: the schedule's payee, account and amount on its next date, linked to it. */
-    internal fun postNext(schedule: JsonObject): String {
+    internal fun postNext(
+        schedule: JsonObject,
+        transactionId: String? = null,
+    ): String {
         val account = schedule.value("account") as String? ?: fail("Choose an account before posting this schedule")
         val transaction =
             linkedMapOf(
@@ -123,6 +126,7 @@ class ActualScheduleEdits(
                 "schedule" to schedule.value("id"),
                 "cleared" to false,
             )
+        transactionId?.let { transaction["id"] = it }
         return transactions.addTransactions(account, listOf(transaction), runTransfers = true).first()
     }
 
