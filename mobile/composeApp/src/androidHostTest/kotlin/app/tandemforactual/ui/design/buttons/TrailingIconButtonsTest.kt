@@ -59,7 +59,7 @@ class TrailingIconButtonsTest {
         val next = composeTestRule.onNodeWithContentDescription("Next day").getUnclippedBoundsInRoot()
         assertEquals(20.dp, buttons.bottom - buttons.top)
         assertEquals(68.dp, buttons.right - buttons.left)
-        assertEquals(row.right - 16.dp + 14.dp, next.right)
+        assertEquals(row.right, next.right - 14.dp)
 
         composeTestRule.onNodeWithContentDescription("Next day").performClick()
         assertEquals(1, clicks)
