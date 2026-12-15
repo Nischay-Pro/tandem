@@ -20,27 +20,35 @@ internal fun ActualScheduleEdits.setNextDate(
             ActualRecurrence.nextDateFrom(dateCondition["value"], Day.parse(today()))
         } ?: return
     if (next == currentDay) return
-    val row = db.first("SELECT id, base_next_date_ts FROM schedules_next_date WHERE schedule_id = ?", id) ?: return
-    val repr = ActualMonths.dateInt(next.toString())
     if (mode == NextDate.RESET) {
+        val row = db.first("SELECT id FROM schedules_next_date WHERE schedule_id = ?", id) ?: return
         writer.update(
             "schedules_next_date",
             row["id"] as String,
             linkedMapOf(
-                "base_next_date" to repr,
+                "base_next_date" to ActualMonths.dateInt(next.toString()),
                 "base_next_date_ts" to writer.nowMillis(),
             ),
         )
     } else {
-        writer.update(
-            "schedules_next_date",
-            row["id"] as String,
-            linkedMapOf(
-                "local_next_date" to repr,
-                "local_next_date_ts" to row["base_next_date_ts"],
-            ),
-        )
+        setNextDateTo(id, next)
     }
+}
+
+/** Moves the schedule's next date to [next] on this device, as advancing or refreshing it does. */
+internal fun ActualScheduleEdits.setNextDateTo(
+    id: String,
+    next: Day,
+) {
+    val row = db.first("SELECT id, base_next_date_ts FROM schedules_next_date WHERE schedule_id = ?", id) ?: return
+    writer.update(
+        "schedules_next_date",
+        row["id"] as String,
+        linkedMapOf(
+            "local_next_date" to ActualMonths.dateInt(next.toString()),
+            "local_next_date_ts" to row["base_next_date_ts"],
+        ),
+    )
 }
 
 /** `allowAutoPostingToRunAgainToday`: lets the schedule service post a schedule saved after today's run. */

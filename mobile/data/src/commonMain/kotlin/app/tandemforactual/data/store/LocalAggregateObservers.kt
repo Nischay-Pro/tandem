@@ -31,3 +31,12 @@ fun LocalBudgetRepository.observeAccountBalanceThrough(
     observeAccountDailyActivity(budgetId, throughDate).map { days ->
         days.filter { it.accountId == accountId }.sumOf { it.amountMinor }
     }
+
+/** Each account's balance through [throughDate] on this device, counting unsent edits; accounts without transactions are left out. */
+fun LocalBudgetRepository.observeAccountBalances(
+    budgetId: String,
+    throughDate: String,
+): Flow<Map<String, Long>> =
+    observeAccountDailyActivity(budgetId, throughDate).map { days ->
+        days.groupBy { it.accountId }.mapValues { (_, accountDays) -> accountDays.sumOf { it.amountMinor } }
+    }

@@ -10,17 +10,17 @@ import androidx.room3.PrimaryKey
     primaryKeys = ["budgetId", "recordType", "recordId"],
     indices = [
         Index(
-            value = ["budgetId", "recordType", "accountId", "recordDate", "recordId"],
-            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC],
+            value = ["budgetId", "recordType", "accountId", "recordDate", "sortOrder", "recordId"],
+            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.DESC, Index.Order.ASC],
         ),
         Index(value = ["budgetId", "recordType", "categoryId", "recordDate"]),
         Index(
-            value = ["budgetId", "recordType", "payeeId", "recordDate", "recordId"],
-            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC],
+            value = ["budgetId", "recordType", "payeeId", "recordDate", "sortOrder", "recordId"],
+            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.DESC, Index.Order.ASC],
         ),
         Index(
-            value = ["budgetId", "recordType", "recordDate", "recordId"],
-            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC],
+            value = ["budgetId", "recordType", "recordDate", "sortOrder", "recordId"],
+            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.DESC, Index.Order.ASC],
         ),
     ],
 )
@@ -49,6 +49,8 @@ data class BudgetRecordEntity(
     val transfer: Boolean? = null,
     @ColumnInfo(defaultValue = "0")
     val isParent: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val sortOrder: Double = 0.0,
 )
 
 @Entity(

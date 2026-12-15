@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.feature.activity.activityCategoryGroups
 import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.buildSearchActivityRecords
+import app.tandemforactual.ui.feature.activity.initialSortedMatches
 import app.tandemforactual.ui.feature.activity.needsCategoryIds
 import app.tandemforactual.ui.feature.activity.recentActivitySearchMonthFilters
 import app.tandemforactual.ui.feature.activity.sortActivitySearchIndices
@@ -251,6 +252,7 @@ internal class ActivitySearchMatches(
 /** The matching result indices, in list order and in the chosen sort, plus refinement suggestions. */
 internal class ActivitySearchEvaluationState(
     cachedEvaluation: ActivitySearchResultCache?,
+    sortOrder: ActivitySortOrder,
 ) {
     var suggestions by mutableStateOf(cachedEvaluation?.suggestions ?: emptyList())
     var matches by mutableStateOf(
@@ -258,7 +260,7 @@ internal class ActivitySearchEvaluationState(
     )
     val resultIndices: List<Int> get() = matches.indices
     var isEvaluatingSearch by mutableStateOf(cachedEvaluation == null)
-    var sortedMatches by mutableStateOf(matches)
+    var sortedMatches by mutableStateOf(initialSortedMatches(cachedEvaluation, matches, sortOrder))
 
     suspend fun evaluate(
         state: AppState,
@@ -325,22 +327,22 @@ internal fun rememberActivitySearchEvaluation(
     quickFilters: List<ActivitySearchFilter>,
     cachedEvaluation: ActivitySearchResultCache?,
 ): ActivitySearchEvaluationState {
-    val evaluation = remember(state.selectedBudgetId) { ActivitySearchEvaluationState(cachedEvaluation) }
+    val evaluation = remember(state.selectedBudgetId) { ActivitySearchEvaluationState(cachedEvaluation, state.activitySortOrder) }
     LaunchedEffect(state.selectedBudgetId, search, filters, searchableRecords, quickFilters, state.budgetDisplaySettings) {
         evaluation.evaluate(state, search, filters, searchableRecords, quickFilters)
     }
     val selectedSortOrder = state.activitySortOrder
     val matches = evaluation.matches
     LaunchedEffect(matches, selectedSortOrder) {
-        evaluation.sortedMatches =
-            if (selectedSortOrder == ActivitySortOrder.NEWEST_FIRST) {
-                matches
-            } else {
-                withContext(Dispatchers.Default) {
-                    val sorted = sortActivitySearchIndices(matches.indices, matches.records, selectedSortOrder)
-                    ActivitySearchMatches(matches.records, sorted)
-                }
+        if (selectedSortOrder == ActivitySortOrder.NEWEST_FIRST) {
+            evaluation.sortedMatches = matches
+        } else {
+            val sorted = withContext(Dispatchers.Default) { sortActivitySearchIndices(matches.indices, matches.records, selectedSortOrder) }
+            evaluation.sortedMatches = ActivitySearchMatches(matches.records, sorted)
+            state.activitySearchResultCache?.takeIf { it.indices === matches.indices }?.let { cache ->
+                state.activitySearchResultCache = cache.copy(sortedIndices = selectedSortOrder to sorted)
             }
+        }
     }
     return evaluation
 }

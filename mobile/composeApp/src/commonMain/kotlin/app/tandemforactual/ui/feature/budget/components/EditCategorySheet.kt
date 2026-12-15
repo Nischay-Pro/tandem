@@ -17,6 +17,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +31,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.NamedItem
+import app.tandemforactual.ui.core.state.categoriesInGroup
 import app.tandemforactual.ui.core.state.categoryIconVector
+import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
@@ -41,6 +45,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind.ERROR
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
@@ -54,6 +60,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_category_group
+import app.tandemforactual.ui.generated.resources.budget_category_name_taken
 import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_edit_category
 import app.tandemforactual.ui.generated.resources.budget_icon
@@ -110,12 +117,7 @@ internal fun EditCategorySheet(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                     ) {
-                        TextFieldCard(
-                            stringResource(Res.string.budget_name),
-                            sheets.editName,
-                            { sheets.editName = it },
-                            TextFieldOptions(placeholder = category.name),
-                        )
+                        CategoryNameField(mobileSession, liveBudgetMonth, category, sheets)
                         val destinationGroups =
                             liveBudgetMonth?.groups.orEmpty().filter { candidateGroup ->
                                 candidateGroup.isIncome == currentIncomeType
@@ -124,11 +126,45 @@ internal fun EditCategorySheet(
                         CategoryIconPicker(state, category, sheets)
                         budgetActionFeedbackMessage(mobileSession)
                     }
-                    EditCategoryActions(state, mobileSession, category, selectedGroup, sheets, scope)
+                    EditCategoryActions(state, mobileSession, liveBudgetMonth, category, selectedGroup, sheets, scope)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CategoryNameField(
+    mobileSession: TandemMobileSession,
+    liveBudgetMonth: LiveBudgetMonthSummary?,
+    category: LiveCategorySummary,
+    sheets: CategoryDetailSheetState,
+) {
+    TextFieldCard(
+        stringResource(Res.string.budget_name),
+        sheets.editName,
+        { sheets.editName = it },
+        TextFieldOptions(placeholder = category.name),
+    )
+    rememberCategoryRenameClash(mobileSession, liveBudgetMonth, category, sheets)?.let {
+        InlineMessage(stringResource(Res.string.budget_category_name_taken, it.name), ERROR)
+    }
+}
+
+/** The category the new name or destination group would clash with, as Actual refuses two same-named categories in a group. */
+@Composable
+private fun rememberCategoryRenameClash(
+    mobileSession: TandemMobileSession,
+    liveBudgetMonth: LiveBudgetMonthSummary?,
+    category: LiveCategorySummary,
+    sheets: CategoryDetailSheetState,
+): NamedItem? {
+    val groups = liveBudgetMonth?.groups.orEmpty()
+    val siblings =
+        remember(sheets.editCategoryGroupId, groups, mobileSession.categoryRecords) {
+            categoriesInGroup(sheets.editCategoryGroupId, groups, mobileSession.categoryRecords)
+        }
+    return nameClash(sheets.editName, siblings, category.id)
 }
 
 @Composable
@@ -195,11 +231,13 @@ private fun CategoryIconPicker(
 private fun EditCategoryActions(
     state: AppState,
     mobileSession: TandemMobileSession,
+    liveBudgetMonth: LiveBudgetMonthSummary?,
     category: LiveCategorySummary,
     selectedGroup: LiveCategoryGroupSummary?,
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
 ) {
+    val nameAvailable = rememberCategoryRenameClash(mobileSession, liveBudgetMonth, category, sheets) == null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -217,7 +255,7 @@ private fun EditCategoryActions(
                 TandemActionButtonTone.PRIMARY,
                 modifier = Modifier.weight(1f),
                 icon = Lucide.Check,
-                enabled = !state.readOnlyMode && sheets.editName.isNotBlank(),
+                enabled = !state.readOnlyMode && sheets.editName.isNotBlank() && nameAvailable,
             ) {
                 scope.launch { saveCategoryEdits(state, mobileSession, category, selectedGroup, sheets) }
             }

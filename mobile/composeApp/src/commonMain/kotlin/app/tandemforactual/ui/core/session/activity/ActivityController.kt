@@ -46,9 +46,7 @@ internal class ActivityController(
     var activityTransactionPageGeneration by mutableStateOf(0)
         private set
 
-    private var activityCursorDate: String? = null
-
-    private var activityCursorId = ""
+    private var activityCursor: BudgetRecordEntity? = null
 
     private val activityTransactionPageMutex = Mutex()
 
@@ -71,8 +69,7 @@ internal class ActivityController(
                     activityTransactionRecordsVersion += 1
                     activityTransactionPageGeneration += 1
                 }
-                activityCursorDate = null
-                activityCursorId = ""
+                activityCursor = null
                 hasMoreActivityTransactions = true
                 activityTransactionPageError = null
             }
@@ -85,9 +82,10 @@ internal class ActivityController(
                         val page =
                             localRepository.findTransactionPage(
                                 budgetId = budgetId,
-                                cursorDate = activityCursorDate,
-                                cursorId = activityCursorId,
+                                cursorDate = activityCursor?.recordDate,
+                                cursorId = activityCursor?.recordId.orEmpty(),
                                 limit = ACTIVITY_TRANSACTION_PAGE_SIZE,
+                                cursorSortOrder = activityCursor?.sortOrder ?: 0.0,
                             )
                         if (activityTransactionPageBudgetId != budgetId) return
                         val knownIds = activityTransactionRecords.asSequence().map(BudgetRecordEntity::recordId).toHashSet()
@@ -98,10 +96,7 @@ internal class ActivityController(
                                 activityTransactionRecordsVersion += 1
                             }
                         }
-                        page.lastOrNull()?.let { last ->
-                            activityCursorDate = last.recordDate
-                            activityCursorId = last.recordId
-                        }
+                        page.lastOrNull()?.let { activityCursor = it }
                         hasMoreActivityTransactions = page.size == ACTIVITY_TRANSACTION_PAGE_SIZE
                     },
                 ) { activityTransactionPageError = uiText(Res.string.session_activity_older_failed) }
@@ -140,13 +135,7 @@ internal class ActivityController(
                             activityTransactionRecords.addAll(merged)
                             activityTransactionRecordsVersion += 1
                         }
-                        merged.lastOrNull()?.let { last ->
-                            activityCursorDate = last.recordDate
-                            activityCursorId = last.recordId
-                        } ?: run {
-                            activityCursorDate = null
-                            activityCursorId = ""
-                        }
+                        activityCursor = merged.lastOrNull()
                         hasMoreActivityTransactions = previouslyHadMore || refreshed.size == refreshLimit
                         activityTransactionPageError = null
                     },

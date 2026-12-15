@@ -93,6 +93,7 @@ internal fun liveAccountSummaries(
     closedOverrides: Map<String, Boolean> = emptyMap(),
     accountKinds: Map<String, AccountKind> = emptyMap(),
     cardNetworks: Map<String, CardNetwork> = emptyMap(),
+    ledgerBalances: Map<String, Long>? = null,
 ): List<LiveAccountSummary> {
     val groupNames = accountGroupRecords.associate { it.recordId to (it.recordName() ?: it.recordId) }
     return accountRecords.mapNotNull { record ->
@@ -103,7 +104,7 @@ internal fun liveAccountSummaries(
         LiveAccountSummary(
             id = record.recordId,
             name = name,
-            balanceMinor = body.longValue(BALANCE_CURRENT_COLUMN),
+            balanceMinor = ledgerBalances?.let { it[record.recordId] ?: 0L } ?: body.longValue(BALANCE_CURRENT_COLUMN),
             kind = kind.kind,
             kindChosen = kind.chosen,
             cardNetwork = cardNetworks[record.recordId]?.takeIf { kind.kind == AccountKind.CREDIT_CARD },

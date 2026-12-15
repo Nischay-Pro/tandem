@@ -164,7 +164,7 @@ class TrackingBudgetTest {
         val state = trackingState()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TrackingMonthSummaryCard(state, "summary", listOf(income, living), BillsStillDue(0, 0), 16.dp)
+                TrackingMonthSummaryCard(state, "summary", listOf(income, living), BillsStillDue(0, 0), null, 16.dp)
             }
         }
 
