@@ -112,6 +112,7 @@ internal fun ActivitySearchScreen(
     val quickFilters = rememberActivityQuickFilters(searchableRecords)
     val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
+    val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     var shownQuery by remember { mutableStateOf(search to filters) }
     LaunchedEffect(search, filters) {
         selection.clear()
@@ -120,7 +121,6 @@ internal fun ActivitySearchScreen(
             resultsListState.scrollToItem(0)
         }
     }
-    val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     val onSearchChange: (String) -> Unit = {
         search = it
         state.activitySearchQuery = it
