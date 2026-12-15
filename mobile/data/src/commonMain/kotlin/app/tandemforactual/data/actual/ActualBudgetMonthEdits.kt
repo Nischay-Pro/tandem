@@ -124,7 +124,8 @@ fun ActualBudgetEdits.applyBudgetTemplate(
     requireMonth(month)
     if (assignments.isEmpty() || assignments.size > MAX_TEMPLATE_CATEGORIES) fail("Choose a template with 1 to 500 categories")
     val repeated = assignments.map { it.first }.toSet().size != assignments.size
-    if (repeated || assignments.any(::isInvalidAssignment)) fail("The template contains an invalid category amount")
+    val invalid = assignments.any { (category, amount) -> category.isBlank() || amount !in 0..MAX_BUDGET_AMOUNT_MINOR }
+    if (repeated || invalid) fail("The template contains an invalid category amount")
     val monthIds = monthCategories(month).map { it.value("id") as String }.toSet()
     val active = categories().filter { !truthy(it["hidden"]) }.map { it["id"] as String }.toSet()
     if (assignments.any { it.first !in active || it.first !in monthIds }) fail("A template category is no longer active in this month")
@@ -132,6 +133,3 @@ fun ActualBudgetEdits.applyBudgetTemplate(
 }
 
 private const val MAX_TEMPLATE_CATEGORIES = 500
-
-private fun isInvalidAssignment(assignment: Pair<String, Long>) =
-    assignment.first.isBlank() || assignment.second !in 0..MAX_BUDGET_AMOUNT_MINOR
