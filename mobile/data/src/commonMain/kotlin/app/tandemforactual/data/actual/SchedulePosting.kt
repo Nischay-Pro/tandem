@@ -7,9 +7,9 @@ import kotlinx.serialization.json.jsonObject
 /**
  * `schedule/post-transaction`: adds the scheduled transaction on its next date, running the budget's rules so the
  * schedule's category and other actions apply, then moves a schedule posted ahead of its date on to the next one.
- * The new transaction gets [transactionId] when given, so Undo can remove exactly it. [expectedPosted] is how many
- * transactions already linked on that date the person saw; finding more means this post already went through, so it
- * isn't added twice.
+ * The new transaction gets [transactionId] when given, so Undo can remove exactly it, and a retry that finds it, even
+ * after the schedule moved on, returns it. [expectedPosted] is how many transactions already linked on that date the
+ * person saw; finding more means this post already went through, so it isn't added twice.
  */
 fun ActualScheduleEdits.post(
     id: String,
@@ -18,14 +18,11 @@ fun ActualScheduleEdits.post(
     transactionId: String?,
 ): String =
     writer.batch {
+        if (transactionId != null && transactionId in linkedOn(id, expectedNextDate)) return@batch transactionId
         val schedule = schedules().active(id) ?: changed()
         if (schedule.value("next_date") != expectedNextDate) changed()
         val linked = linkedOn(id, expectedNextDate)
-        when {
-            transactionId != null && transactionId in linked -> transactionId
-            linked.size > expectedPosted -> linked.first()
-            else -> postNext(schedule, transactionId).also { advanceEarlyPost(schedule) }
-        }
+        if (linked.size > expectedPosted) linked.first() else postNext(schedule, transactionId).also { advanceEarlyPost(schedule) }
     }
 
 /**

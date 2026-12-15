@@ -302,6 +302,7 @@ class ActualPostingTest {
         val first = f.schedules.post(id, "2026-12-02", 0, "posted-1")
         assertEquals("posted-1", first)
         assertEquals("2027-01-02", f.schedules.nextDate(id))
+        assertEquals(first, f.schedules.post(id, "2026-12-02", 0, "posted-1"))
         assertFailsWith<ActualEditException> { f.schedules.post(id, "2026-12-02", 0, null) }
         f.schedules.unpost(id, "2026-12-02", first)
         assertEquals("2026-12-02", f.schedules.nextDate(id))
