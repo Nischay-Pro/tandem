@@ -1,6 +1,5 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualCardPayments
 import app.tandemforactual.data.actual.ActualDataHealth
 import app.tandemforactual.data.actual.ActualImport
@@ -40,10 +39,7 @@ suspend fun ActualDirectBudget.ledger(
 ): List<LedgerTransaction> = locked { ActualImport(writer).ledger(accountId, from, to) }
 
 /** The amounts Copy last month would write into [month], read with the same rules the copy applies. */
-suspend fun ActualDirectBudget.copiedBudgets(
-    today: String,
-    month: String,
-): Map<String, Long> = locked { ActualBudgetEdits(writer, { today }, release = { server.knownRelease }).plannedCopy(month) }
+suspend fun ActualDirectBudget.copiedBudgets(month: String): Map<String, Long> = locked { db.plannedCopy(month) }
 
 suspend fun ActualDirectBudget.cardPaymentMatches(
     cardId: String,

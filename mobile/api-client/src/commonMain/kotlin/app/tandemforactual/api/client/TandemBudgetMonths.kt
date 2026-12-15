@@ -43,7 +43,7 @@ suspend fun TandemApiClient.budgetMonthCopy(
     budgetId: String,
     month: String,
     encryptionPassword: String?,
-): Map<String, Long> = call { budget(budgetId, encryptionPassword).copiedBudgets(today(), month) }
+): Map<String, Long> = call { budget(budgetId, encryptionPassword).copiedBudgets(month) }
 
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.applyBudgetTemplate(

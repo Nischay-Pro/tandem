@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.ConnectedServiceRows
 import app.tandemforactual.ui.core.ui.externalConnections
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -25,7 +26,6 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.feature.about.ConnectedServiceRows
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.about_services
 import app.tandemforactual.ui.generated.resources.about_services_detail

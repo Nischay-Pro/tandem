@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.about
+package app.tandemforactual.ui.core.ui
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.ui.generated.resources.Res

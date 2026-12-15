@@ -111,7 +111,7 @@ class ActualBudgetMonthEditsTest {
         f.edits.setBudgetAmount(power, "2026-12", 5_000)
         f.edits.setBudgetAmount(misc, "2026-12", 9)
 
-        val planned = f.edits.copiedBudgets("2026-12")
+        val planned = f.db.copiedBudgets("2026-12")
         assertEquals(40_000L, planned[groceries])
         assertEquals(0L, planned[power])
         assertTrue(listOf(dining, misc, old, income).none { it in planned })

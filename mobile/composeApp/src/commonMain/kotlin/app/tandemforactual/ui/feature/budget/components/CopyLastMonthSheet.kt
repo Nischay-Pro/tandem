@@ -28,6 +28,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -121,7 +122,9 @@ private fun CopyLastMonthBody(
         color = tandemPalette.muted,
         fontSize = TandemTypography.body,
     )
-    preview?.let { Text(copyPreviewText(it, state), color = tandemPalette.text, fontSize = TandemTypography.body) }
+    preview?.let {
+        Text(copyPreviewText(it, state), color = tandemPalette.text, fontSize = TandemTypography.body, style = tabularTextStyle)
+    }
     InlineMessage(stringResource(Res.string.budget_copy_undo_hint), InlineMessageKind.INFO)
     budgetActionFeedbackMessage(mobileSession)
 }
