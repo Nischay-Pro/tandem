@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,6 +41,9 @@ import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
+/** Below this width, scaled by the text size, "Add group" shows only its icon so "Add transaction" keeps its label. */
+private val DOCK_LABELS_MIN_WIDTH = 360.dp
+
 /** Floating "Add group" and new-transaction buttons on the budget screen. */
 @Composable
 internal fun BudgetActionDock(
@@ -51,33 +55,35 @@ internal fun BudgetActionDock(
     onNewTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = tandemFloatingEnter(tandemReduceMotion),
-        exit = tandemFloatingExit(tandemReduceMotion),
-    ) {
-        Row(
-            Modifier
-                .padding(end = TandemSpacing.large, bottom = TandemSpacing.large),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
+    BoxWithConstraints(modifier) {
+        val groupLabelFits = maxWidth >= DOCK_LABELS_MIN_WIDTH * LocalDensity.current.fontScale
+        AnimatedVisibility(
+            visible = visible,
+            enter = tandemFloatingEnter(tandemReduceMotion),
+            exit = tandemFloatingExit(tandemReduceMotion),
         ) {
-            FloatingAction(
-                compact = actionsCompact,
-                enabled = !readOnlyMode,
-                label = stringResource(Res.string.budget_add_group),
-                contentDescription = stringResource(Res.string.budget_add_category_group),
-                icon = Lucide.Folder,
-                outlined = true,
-                onClick = onAddGroup,
-            )
-            if (showTransactionAction) {
-                FloatingTransactionAction(
-                    compact = actionsCompact,
+            Row(
+                Modifier
+                    .padding(end = TandemSpacing.large, bottom = TandemSpacing.large),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FloatingAction(
+                    compact = actionsCompact || !groupLabelFits,
                     enabled = !readOnlyMode,
-                    onClick = onNewTransaction,
+                    label = stringResource(Res.string.budget_add_group),
+                    contentDescription = stringResource(Res.string.budget_add_category_group),
+                    icon = Lucide.Folder,
+                    outlined = true,
+                    onClick = onAddGroup,
                 )
+                if (showTransactionAction) {
+                    FloatingTransactionAction(
+                        compact = actionsCompact,
+                        enabled = !readOnlyMode,
+                        onClick = onNewTransaction,
+                    )
+                }
             }
         }
     }

@@ -17,7 +17,7 @@ Home shows cards for the open budget, such as **Safe to spend today**, **Upcomin
 
 ## Searchable App Menu and Pinned features
 
-The title on **Home** and **Budget** is the open budget's name. Tap it to switch budgets.
+The title on **Home** and **Budget** is the open budget's name. Tap it to switch budgets. On a phone, Home shows the name on its own line under the buttons.
 
 Tap the menu button in the header to open the **App Menu**:
 

@@ -22,7 +22,7 @@ From top to bottom, the screen shows:
 
 If the month has no budget yet, Budget shows **No plan for this month**. Sync a month that exists in Actual, or pick another month.
 
-Use **Add group** at the bottom to create a category group, and **Add transaction** for a new transaction. Once you scroll, both shrink to their icons.
+Use **Add group** at the bottom to create a category group, and **Add transaction** for a new transaction. Once you scroll, both shrink to their icons. On a narrow screen or with large text, **Add group** shows only its icon.
 
 A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it.
 

@@ -1,17 +1,21 @@
 package app.tandemforactual.ui.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.shell.AppShellState
 import app.tandemforactual.ui.app.shell.ShellNavigator
 import app.tandemforactual.ui.app.shell.appNavigation
@@ -195,7 +199,23 @@ class NavigationEntryPointsTest {
     }
 
     @Test
-    fun theAddGroupButtonIsLabelled() {
+    fun theAddGroupButtonIsLabelledWhenThereIsRoom() {
+        showDock(480.dp)
+
+        composeTestRule.onNodeWithText("Add group").assertExists()
+        composeTestRule.onNodeWithContentDescription("Add category group").assertExists()
+    }
+
+    @Test
+    fun aNarrowBudgetKeepsAddGroupToItsIconAndDescription() {
+        showDock(280.dp)
+
+        composeTestRule.onNodeWithText("Add group").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Add category group").assertExists()
+        composeTestRule.onNodeWithText("Add transaction").assertExists()
+    }
+
+    private fun showDock(width: Dp) =
         show {
             BudgetActionDock(
                 visible = true,
@@ -204,12 +224,9 @@ class NavigationEntryPointsTest {
                 actionsCompact = false,
                 onAddGroup = {},
                 onNewTransaction = {},
+                modifier = Modifier.requiredWidth(width),
             )
         }
-
-        composeTestRule.onNodeWithText("Add group").assertExists()
-        composeTestRule.onNodeWithContentDescription("Add category group").assertExists()
-    }
 
     @Test
     fun accountsAndReportsHaveTheirOwnTabIcons() {
@@ -284,11 +301,11 @@ class NavigationEntryPointsTest {
 
     @Test
     fun requestsAreDroppedOnceTheirScreenIsLeft() {
-        state.choosingStatementAccount = true
         state.receiptScanRequested = true
-
         state.dropRequestsLeftBehind(AppRoute.NEW_TRANSACTION)
         assertTrue(state.receiptScanRequested)
+
+        state.choosingStatementAccount = true
         state.dropRequestsLeftBehind(AppRoute.ACCOUNTS)
         assertTrue(state.choosingStatementAccount)
         assertFalse(state.receiptScanRequested)
@@ -359,13 +376,14 @@ class NavigationEntryPointsTest {
             }
         }
 
-        state.receiptScanRequested = true
-        composeTestRule.waitUntil(timeoutMillis = 5_000) { opened.isNotEmpty() }
-        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.runOnIdle { state.receiptScanRequested = true }
         composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
-        assertEquals(listOf("on top"), opened)
-        assertFalse(state.receiptScanRequested)
+        composeTestRule.runOnIdle {
+            assertEquals(listOf("on top"), opened)
+            assertFalse(state.receiptScanRequested)
+        }
     }
 
     @Test
