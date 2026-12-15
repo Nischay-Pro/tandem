@@ -141,7 +141,7 @@ internal fun CategoryGroupScreen(
             CategoryGroupList(group, orderedCategories, hidden, context, scope)
         }
         if (group != null && shouldShowBudgetCreateAction(isLiveBudget, screen.selectedCategoryOrderId != null)) {
-            AddCategoryAction(state, mobileSession, screen, Modifier.align(Alignment.BottomEnd))
+            AddCategoryAction(context, Modifier.align(Alignment.BottomEnd))
         }
     }
     if (isLiveBudget && group != null) {
@@ -156,23 +156,17 @@ internal fun CategoryGroupScreen(
 
 @Composable
 private fun AddCategoryAction(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    screen: CategoryGroupScreenState,
+    context: CategoryGroupListContext,
     modifier: Modifier,
 ) {
     FloatingAction(
         compact = true,
-        enabled = !state.readOnlyMode,
+        enabled = !context.state.readOnlyMode,
         label = stringResource(Res.string.budget_add_category),
         contentDescription = stringResource(Res.string.budget_add_category),
         icon = Lucide.Plus,
         outlined = true,
-        onClick = {
-            screen.newCategoryName = ""
-            mobileSession.feedback.clearBudgetActionMessage()
-            screen.showCreateCategoryDialog = true
-        },
+        onClick = context::startAddingCategory,
         modifier =
             modifier
                 .padding(bottom = bottomBarOverlap())
@@ -295,7 +289,7 @@ private fun CategoryGroupList(
             }
         } else {
             categoryGroupHeaderItems(group, categoryMoveStatus, context)
-            categoryGroupCategoryItems(group, orderedCategories, context)
+            categoryGroupCategoryItems(group, orderedCategories, context, hidden.hiddenCategoryRecords.isNotEmpty())
             hiddenCategoryItems(group, hidden, context, scope)
         }
     }

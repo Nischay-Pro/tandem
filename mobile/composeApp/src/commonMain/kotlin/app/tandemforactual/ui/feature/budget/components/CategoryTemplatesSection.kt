@@ -39,6 +39,8 @@ import app.tandemforactual.ui.core.ui.noteWithPendingEdit
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -129,11 +131,7 @@ private fun TemplatesBody(
     val money: (Double) -> String = { state.maskedCurrency((it * HUNDREDTHS_PER_UNIT).roundToLong()) }
     val templates = remember(note) { goalTemplatesFromNote(note) }
     if (templates.isEmpty()) {
-        Text(
-            stringResource(Res.string.budget_category_templates_none),
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.body,
-        )
+        InlineMessage(stringResource(Res.string.budget_category_templates_none), InlineMessageKind.INFO)
     } else {
         val snoozed = mobileSession.planning.snoozedTargets(state.selectedMonthId)
         val isSnoozed = category.id in snoozed

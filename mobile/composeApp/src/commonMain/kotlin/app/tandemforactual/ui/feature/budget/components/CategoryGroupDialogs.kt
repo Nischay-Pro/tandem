@@ -17,6 +17,7 @@ import app.tandemforactual.ui.generated.resources.budget_category_placeholder
 import app.tandemforactual.ui.generated.resources.budget_edit_category_group
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Tag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -101,6 +102,7 @@ internal fun AddCategoryDialog(
                 mobileSession.feedback::retryBudgetAction
             },
         placeholder = stringResource(Res.string.budget_category_placeholder),
+        leadingIcon = Lucide.Tag,
         onDismiss = { screen.showCreateCategoryDialog = false },
         onSave = {
             scope.launch {

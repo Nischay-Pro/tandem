@@ -12,8 +12,7 @@ Rename payees, merge duplicates, give a payee a default category, and clear out 
 The list shows every payee in the budget, A to Z, with its merchant icon when Tandem has one. Payees for transfers between your accounts aren't listed. The count above the list says how many payees there are.
 
 - **Find a payee** narrows the list.
-- Tap a payee to see its transactions in Activity.
-- Tap the pencil beside a payee to manage it.
+- Tap a payee to manage it. Its transactions are under **Where is this used?**.
 - Tap **Add payee** to add one.
 - Tap **Clean up payees** to find duplicates and unused payees. It shows when there are at least two payees.
 
@@ -29,7 +28,7 @@ You can't add, rename, merge or delete payees while [read-only](../security/app-
 
 ## Manage a payee
 
-Tap the pencil beside a payee. The sheet shows:
+Tap a payee. The sheet shows:
 
 - **Where is this used?**: how many transactions and rules use the payee. Tap a count to open those transactions, or the [rules that name it](rules.md#rules-that-name-a-payee-category-or-account).
 - **Default category**: see below.
@@ -41,7 +40,7 @@ Tap the pencil beside a payee. The sheet shows:
 
 A default category is an Actual rule: when the payee is this payee, set the category. Tandem makes, changes or removes that rule for you.
 
-1. Tap the pencil beside a payee, then **Default category**.
+1. Tap a payee, then **Default category**.
 2. Choose a **Category**, or **No default** to remove it.
 3. Tap **Save**.
 
@@ -53,7 +52,7 @@ Hidden categories aren't offered.
 
 Merging moves one payee's transactions to another and removes the first payee.
 
-1. Tap the pencil beside the payee you want to remove, then **Merge into another**.
+1. Tap the payee you want to remove, then **Merge into another**.
 2. Choose the payee to keep.
 3. Tandem asks **Merge payees?** Tap **Merge**, or **Choose another** to pick a different payee.
 
@@ -61,7 +60,7 @@ Actual remembers the merge, so anything that still points at the removed payee n
 
 ## Delete a payee
 
-1. Tap the pencil beside the payee, then **Delete**.
+1. Tap the payee, then **Delete**.
 2. The alert shows how many transactions and rules use it. Tap **Delete** to confirm, or **Keep payee**.
 
 Its transactions lose this payee, and rules that name it may stop working. Merge instead if you want to keep the transactions under another name.

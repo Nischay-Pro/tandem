@@ -15,6 +15,7 @@ import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,10 +44,10 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -61,10 +62,10 @@ import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -138,11 +139,14 @@ private fun CategoryGroupPicker(
     sheets: CategoryDetailSheetState,
 ) {
     var categoryGroupMenuExpanded by rememberSaveable(state.selectedBudgetId, state.selectedCategoryId) { mutableStateOf(false) }
-    TransactionPickerRow(
-        value = destinationGroups.firstOrNull { it.id == sheets.editCategoryGroupId }?.name.orEmpty(),
-        placeholder = stringResource(Res.string.budget_category_group),
-        icon = Lucide.Tags,
-    ) { categoryGroupMenuExpanded = true }
+    CompositionLocalProvider(*rowsAmongFields) {
+        ListRow(
+            stringResource(Res.string.budget_category_group),
+            destinationGroups.firstOrNull { it.id == sheets.editCategoryGroupId }?.name,
+            leading = RowLeading.Icon(Lucide.Folder),
+            onClick = { categoryGroupMenuExpanded = true },
+        )
+    }
     DropdownMenu(
         expanded = categoryGroupMenuExpanded,
         onDismissRequest = { categoryGroupMenuExpanded = false },
@@ -171,14 +175,16 @@ private fun CategoryIconPicker(
     val automatic = financeIcon(category.name) ?: Lucide.Receipt
     val color = tandemPalette.colorFor(category.id)
     val thesvgIcon = thesvgIconResourceForChoice(choice)
-    ListRow(
-        stringResource(Res.string.budget_icon),
-        choice?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
-        leading =
-            thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
-                ?: RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),
-        onClick = if (state.readOnlyMode) null else ({ choosing = true }),
-    )
+    CompositionLocalProvider(*rowsAmongFields) {
+        ListRow(
+            stringResource(Res.string.budget_icon),
+            choice?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
+            leading =
+                thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
+                    ?: RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),
+            onClick = if (state.readOnlyMode) null else ({ choosing = true }),
+        )
+    }
     IconPickerSheet(
         visible = choosing,
         itemName = category.name,

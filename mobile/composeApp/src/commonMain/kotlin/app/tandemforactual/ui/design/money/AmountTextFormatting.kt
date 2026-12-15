@@ -59,4 +59,9 @@ internal fun amountColor(incoming: Boolean): Color = if (incoming) tandemPalette
 
 internal fun TextStyle.withTabularFigures(): TextStyle = merge(TABULAR_NUMERALS_STYLE)
 
+/** Whether [text] reads as an amount: it has a digit and no word longer than a currency code, unlike a version such as Apache-2.0. */
+internal fun looksLikeAmount(text: String): Boolean = text.any(Char::isDigit) && !WORD.containsMatchIn(text)
+
+private val WORD = Regex("\\p{L}{4,}")
+
 private val AMOUNT_DECIMAL_SEPARATORS = setOf('.', ',', '\u066b', '\uff0e')

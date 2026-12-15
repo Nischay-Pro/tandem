@@ -93,7 +93,7 @@ import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Tags
+import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Watch
 import com.composables.icons.lucide.Zap
@@ -243,7 +243,7 @@ private fun BudgetSyncSection(
         SettingsPageRow(
             stringResource(Res.string.settings_manage_payees),
             stringResource(Res.string.settings_manage_payees_detail),
-            Lucide.Tags,
+            Lucide.Store,
             AppRoute.MANAGE_PAYEES,
             navigation,
         )

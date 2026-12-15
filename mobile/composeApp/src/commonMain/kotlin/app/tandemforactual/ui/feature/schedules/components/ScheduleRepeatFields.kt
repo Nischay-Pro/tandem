@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
@@ -308,7 +309,7 @@ private fun ScheduleDateField(
             FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
                 Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
                 if (inline) {
-                    DayStepButtons(date, onStep)
+                    DayStepButtons(date, onDateChange = onStep)
                 } else {
                     Icon(
                         Lucide.ChevronDown,
@@ -318,7 +319,14 @@ private fun ScheduleDateField(
                     )
                 }
             }
-            if (!inline) Row(Modifier.align(Alignment.End)) { DayStepButtons(date, onStep) }
+            if (!inline) {
+                DayStepButtons(
+                    date,
+                    Modifier.align(Alignment.End).padding(end = TandemSpacing.large),
+                    inRow = false,
+                    onDateChange = onStep,
+                )
+            }
         }
     }
 }

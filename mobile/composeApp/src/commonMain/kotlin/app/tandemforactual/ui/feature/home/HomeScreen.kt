@@ -126,7 +126,7 @@ internal fun HomeScreen(
     val toBudgetCard: @Composable () -> Unit = {
         HomeToBudgetEntry(toBudget ?: 0, state, settings, navigation) { autoAssigning = true }
     }
-    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money) }
+    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized) }
     val hasToBudget = toBudget != null
     val loaded = rememberHomeLoaded(state, mobileSession, accounts, month)
     val cards =
@@ -306,7 +306,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.REVIEW_INBOX -> {
-            ReviewInboxCard(module, state, navigation, uncategorized, money)
+            ReviewInboxCard(module, state, navigation, uncategorized)
         }
 
         HomeModule.CATEGORY_PROGRESS -> {
@@ -334,7 +334,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.RECENT_ACTIVITY -> {
-            RecentActivityCard(module, state, navigation, transactions, money)
+            RecentActivityCard(module, state, navigation, transactions)
         }
 
         HomeModule.SHARED_BILLS -> {

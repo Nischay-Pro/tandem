@@ -59,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.about_registry_source
 import app.tandemforactual.ui.generated.resources.about_registry_source_description
 import app.tandemforactual.ui.generated.resources.about_tandem_app
 import app.tandemforactual.ui.generated.resources.about_tandem_app_detail
+import app.tandemforactual.ui.generated.resources.about_tandem_app_license
 import app.tandemforactual.ui.generated.resources.setup_tandem
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
@@ -209,7 +210,7 @@ private fun LazyListScope.libraryItems(libraries: List<OpenSourceLibrary>) {
             ListRow(
                 stringResource(Res.string.about_tandem_app),
                 stringResource(Res.string.about_tandem_app_detail),
-                "AGPL-3.0",
+                stringResource(Res.string.about_tandem_app_license),
                 leading = RowLeading.Icon(Lucide.Info),
                 options = ListRowOptions(showChevron = false),
             )

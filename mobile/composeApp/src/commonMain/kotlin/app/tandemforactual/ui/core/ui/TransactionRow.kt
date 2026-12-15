@@ -281,6 +281,21 @@ internal fun activityAmountAnnotatedString(
     fractionDigits: Int,
 ): AnnotatedString = amountAnnotatedString(value, fractionDigits)
 
+/** [transaction]'s amount as Activity shows it: signed, with small cents, in the income colour when money comes in. */
+@Composable
+internal fun TransactionAmount(
+    transaction: TransactionItem,
+    privacyModeEnabled: Boolean,
+    fractionDigits: Int,
+) {
+    ActivityTransactionAmount(
+        formatSignedCurrency(transaction.amountMinorUnits, transaction.displaySettings),
+        transaction.amountMinorUnits,
+        privacyModeEnabled,
+        fractionDigits,
+    )
+}
+
 @Composable
 private fun ActivityTransactionAmount(
     value: String,

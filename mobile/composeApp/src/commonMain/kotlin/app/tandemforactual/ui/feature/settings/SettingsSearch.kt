@@ -86,7 +86,7 @@ import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Tags
+import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Watch
 import com.composables.icons.lucide.Zap
@@ -159,7 +159,7 @@ private fun budgetEntries(): List<SettingsEntry> {
             AppRoute.BUDGET_PREFERENCES,
             Res.string.settings_search_keywords_budget,
         ),
-        SettingsEntry(Res.string.settings_manage_payees, budget, Lucide.Tags, AppRoute.MANAGE_PAYEES),
+        SettingsEntry(Res.string.settings_manage_payees, budget, Lucide.Store, AppRoute.MANAGE_PAYEES),
         SettingsEntry(Res.string.settings_tags, budget, Lucide.Hash, AppRoute.TAGS),
         SettingsEntry(Res.string.settings_budget_rules, budget, Lucide.ListChecks, AppRoute.BUDGET_RULES),
         SettingsEntry(

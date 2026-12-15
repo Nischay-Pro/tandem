@@ -19,8 +19,8 @@ import app.tandemforactual.ui.generated.resources.budget_group_description
 import app.tandemforactual.ui.generated.resources.budget_group_name
 import app.tandemforactual.ui.generated.resources.budget_group_placeholder
 import app.tandemforactual.ui.generated.resources.budget_new_category_group
+import com.composables.icons.lucide.FolderPlus
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,7 +59,7 @@ internal fun CreateCategoryGroupDialog(
         placeholder = stringResource(Res.string.budget_group_placeholder),
         nameLabel = stringResource(Res.string.budget_group_name),
         description = stringResource(Res.string.budget_group_description),
-        leadingIcon = Lucide.Tags,
+        leadingIcon = Lucide.FolderPlus,
         isIncome = isIncome,
         onIncomeChange = onIncomeChange,
         saveLabel = stringResource(Res.string.budget_create_group),
