@@ -73,7 +73,7 @@ surfaces:
   home-section:SHARED_BILLS:
     docs: using/features/home.md#shared-bills
   home-section:UPCOMING_BILLS:
-    docs: using/features/home.md#upcoming-bills
+    docs: using/features/home.md#upcoming-schedules
   ios-app-shortcut:*:
     docs: using/automations/apple-shortcuts.md#app-intents-reference
   ios-control:*:

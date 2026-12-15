@@ -2586,7 +2586,7 @@
     <string name="module_savings_goals_detail">Progress toward what you’re saving for</string>
     <string name="module_shared_bills">Shared bills</string>
     <string name="module_shared_bills_detail">Who has paid their share this month</string>
-    <string name="module_upcoming_bills">Upcoming bills</string>
+    <string name="module_upcoming_bills">Upcoming schedules</string>
     <string name="module_upcoming_bills_detail">Scheduled payments from Actual</string>
     <string name="money_flow_band">%1$s to %2$s</string>
     <string name="money_flow_band_description">%1$s to %2$s: %3$s, %4$s of the total</string>
@@ -4221,7 +4221,7 @@
     <string name="savings_goals_saved_of_target_monthly">%1$s of %2$s · about %3$s a month</string>
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
-    <string name="schedule_delete_message">Remove %1$s from upcoming bills?</string>
+    <string name="schedule_delete_message">Remove %1$s from your schedules?</string>
     <string name="schedule_delete_title">Delete schedule?</string>
     <string name="schedule_deleted_notice">Schedule %1$s deleted</string>
     <string name="schedule_deleting">Deleting…</string>
@@ -4249,7 +4249,7 @@
     <string name="schedules_amount_between">Between two amounts</string>
     <string name="schedules_amount_exact">Exact amount</string>
     <string name="schedules_amount_rule">Amount rule</string>
-    <string name="schedules_choose_bill">Choose a bill</string>
+    <string name="schedules_choose_bill">Choose a schedule</string>
     <string name="schedules_choose_bill_detail">Post it, skip it or change it here.</string>
     <string name="schedules_choose_end_date">Choose end date</string>
     <plurals name="schedules_count">
@@ -4262,6 +4262,7 @@
     </plurals>
     <string name="schedules_discovery_choose">Choose payments to add</string>
     <string name="schedules_discovery_failed">Couldn’t look through this budget’s transactions.</string>
+    <string name="schedules_discovery_intro">Tap each payment you want to schedule, then add them. Payments that already have a schedule aren’t shown.</string>
     <string name="schedules_discovery_next">Next %1$s</string>
     <string name="schedules_discovery_none">No recurring payments found</string>
     <string name="schedules_discovery_none_detail">Payments to the same payee, for a similar amount, at a regular interval show here.</string>
@@ -4272,6 +4273,7 @@
     <string name="schedules_error_account_missing">Choose an account.</string>
     <string name="schedules_error_amount_invalid">Enter a valid amount.</string>
     <string name="schedules_error_amount_out_of_range">Schedule amounts must be within the supported limit.</string>
+    <string name="schedules_error_check_fields">Fix the problem shown above, then save again.</string>
     <string name="schedules_error_end_date_before_start">The end date must be on or after the start date.</string>
     <string name="schedules_error_end_date_invalid">Choose a valid end date.</string>
     <string name="schedules_error_interval_invalid">Repeat interval must be between 1 and 999.</string>
@@ -4296,7 +4298,7 @@
     <string name="schedules_next_dates">Next: %1$s</string>
     <string name="schedules_no_category">No category</string>
     <string name="schedules_no_upcoming_dates">No upcoming dates</string>
-    <string name="schedules_none_upcoming">No upcoming bills</string>
+    <string name="schedules_none_upcoming">No upcoming schedules</string>
     <string name="schedules_none_upcoming_detail">Add a schedule for rent, subscriptions or pay, or find the ones already in your transactions.</string>
     <string name="schedules_number_of_repeats">Number of repeats</string>
     <string name="schedules_ordinal_1">1st</string>
@@ -6377,6 +6379,7 @@
     <string name="transactions_add_again">Add again</string>
     <string name="transactions_add_note">Add a note</string>
     <string name="transactions_amount_format_hint">Enter an amount using this budget’s number format.</string>
+    <string name="transactions_amount_too_many_decimals">Too many decimals for this budget. Enter an amount such as %1$s.</string>
     <string name="transactions_amount_use_comma">Use a comma for decimals in this budget, such as %1$s.</string>
     <string name="transactions_amount_use_period">Use a period for decimals in this budget, such as %1$s.</string>
     <string name="transactions_amount_whole_only">This budget doesn’t use decimals. Enter a whole amount, such as 12.</string>

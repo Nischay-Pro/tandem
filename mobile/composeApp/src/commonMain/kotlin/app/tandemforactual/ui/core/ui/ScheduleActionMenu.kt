@@ -44,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.schedule_menu_skip_next
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.SkipForward
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
@@ -170,7 +171,7 @@ internal fun ScheduleActionMenu(
             stringResource(Res.string.schedule_menu_skip_next),
             TandemActionButtonTone.NEUTRAL,
             modifier = Modifier.fillMaxWidth(),
-            icon = Lucide.CalendarDays,
+            icon = Lucide.SkipForward,
             enabled = !busy && !blocked,
             loading = busy,
         ) { run(SKIP_ACTION) }

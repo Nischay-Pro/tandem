@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -32,6 +33,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.ErrorState
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -45,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amou
 import app.tandemforactual.ui.generated.resources.schedules_discovery_add
 import app.tandemforactual.ui.generated.resources.schedules_discovery_choose
 import app.tandemforactual.ui.generated.resources.schedules_discovery_failed
+import app.tandemforactual.ui.generated.resources.schedules_discovery_intro
 import app.tandemforactual.ui.generated.resources.schedules_discovery_next
 import app.tandemforactual.ui.generated.resources.schedules_discovery_none
 import app.tandemforactual.ui.generated.resources.schedules_discovery_none_detail
@@ -80,13 +84,14 @@ internal fun ScheduleDiscoverySheet(
     state: AppState,
     mobileSession: TandemMobileSession,
     discovery: ScheduleDiscoveryState,
+    schedules: List<LiveScheduleSummary>,
     names: (DiscoveredSchedule) -> Pair<String, String>,
 ) {
     LaunchedEffect(discovery.attempt) {
         if (!discovery.visible) return@LaunchedEffect
         val found = mobileSession.insights.discoverSchedules(state.selectedBudgetId, state.encryptedPassword.takeIf { it.isNotBlank() })
         discovery.failed = found == null
-        discovery.results = found
+        discovery.results = found?.filterNot { it.isScheduledBy(schedules) }
     }
     val close = { if (!mobileSession.isPerformingBudgetAction) discovery.visible = false }
     TandemTaskSheet(visible = discovery.visible, onDismissRequest = close, onDismissed = {}) {
@@ -135,6 +140,7 @@ private fun DiscoveredScheduleList(
 ) {
     val today = rememberTodayIsoDate()
     val scope = rememberCoroutineScope()
+    InlineMessage(stringResource(Res.string.schedules_discovery_intro), InlineMessageKind.INFO)
     results.withIndex().filter { it.index !in discovery.added }.forEachIndexed { row, (index, found) ->
         if (row > 0) DividerLine()
         val selected = index in discovery.selected
