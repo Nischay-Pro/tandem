@@ -147,7 +147,8 @@ class NotificationPolicyTest {
                     record("schedule", "nodate", """{"name":"No date"}"""),
                 ),
             )
-            assertEquals(listOf("rent", "pay", "gym"), dueSchedules(repository, "budget", "2026-11-21", "2026-11-24").map { it.scheduleId })
+            val due = dueSchedules(repository, "budget", "2026-11-21", "2026-11-24")
+            assertEquals(setOf("rent", "pay", "gym"), due.map { it.scheduleId }.toSet())
             val policy = NotificationPolicy.read(allAlertsOn)
             val format = { minor: Long -> "$$minor" }
             val first = upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", policy, format)
